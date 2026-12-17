@@ -1,44 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const { transport, publish, pageReadContext } = vi.hoisted(() => ({
-  transport: vi.fn(),
-  publish: vi.fn(),
-  pageReadContext: vi.fn((url: string, _init: unknown, _company: unknown, page: string) => ({ url, page })),
-}));
-
-vi.mock("@/lib/companyCacheScope", () => ({
-  captureCompanyReadSnapshot: () => ({ companyId: 7, transitioning: false }),
-}));
-vi.mock("@/lib/offline/offlineBackgroundTransport", () => ({
-  getOfflineBackgroundTransport: () => transport,
-}));
-vi.mock("@/lib/offline/offlinePreparationSelections", () => ({
-  loadOfflinePreparationSelections: () => ({
-    singleCapture: {
-      containers: false,
-      accounts: false,
-      parties: false,
-      posCustomers: false,
-      priceListLocationId: null,
-      combinedInventory: false,
-      netPositionToDate: null,
-      netProfitStartDate: null,
-      netProfitEndDate: null,
-      supplierProfit: null,
-      salesComparison: null,
-      salesSummary: null,
-      openingStockLocationIds: [62, 61],
-    },
-  }),
-}));
-vi.mock("@/lib/offline/offlinePageSnapshots", () => ({
-  discardPageResponse: vi.fn(),
-  pageReadContext,
-  readPageResponse: vi.fn(),
-  savePageResponsesAtomically: publish,
-}));
-
+import { beforeEach, describe, expect, it } from "vitest";
 import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
+import {
+  offlineReadHeaders,
+  verifiedOfflineWorkspace,
+  type OfflinePreparationWorld,
+} from "./offline/offlinePreparationWorld";
+
+const actor = { companyId: 7, userId: "actor-a" };
+let world: OfflinePreparationWorld;
 
 const source = (overrides: Record<string, unknown> = {}) => ({
   basisVersion: "opening-stock-atomic-v1",
@@ -58,7 +27,17 @@ const source = (overrides: Record<string, unknown> = {}) => ({
       itemCount: 1,
       opening: { quantity: 2 },
       closing: { quantity: 5 },
-      items: [{ id: 41, code: "A", name: "Alpha", uom: "EA", opening: { quantity: 2 }, closing: { quantity: 5 }, openingRate: 999 }],
+      items: [
+        {
+          id: 41,
+          code: "A",
+          name: "Alpha",
+          uom: "EA",
+          opening: { quantity: 2 },
+          closing: { quantity: 5 },
+          openingRate: 999,
+        },
+      ],
     },
     {
       id: 5,
@@ -74,35 +53,31 @@ const source = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("Opening Stock preparation publication", () => {
-  beforeEach(() => {
-    transport.mockReset();
-    publish.mockReset();
-    pageReadContext.mockClear();
-    publish.mockResolvedValue(true);
+  beforeEach(async () => {
+    world = await verifiedOfflineWorkspace(actor, { openingStockLocationIds: [62, 61] });
   });
 
   it("publishes summary and every grouped detail together under one revision", async () => {
-    transport.mockResolvedValue(new Response(JSON.stringify(source()), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
-    }));
+    world.transport.mockResolvedValue(
+      new Response(JSON.stringify(source()), { status: 200, headers: offlineReadHeaders(actor) })
+    );
 
-    await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).resolves.toEqual({
+    await expect(prepareSelectedSingleCaptures(actor)).resolves.toEqual({
       state: "complete",
       ready: ["openingStock"],
     });
-    expect(transport).toHaveBeenCalledWith(
+    expect(world.transport).toHaveBeenCalledWith(
       "/api/offline-reports/opening-stock?locationIds=61%2C62",
       expect.objectContaining({ credentials: "include", cache: "no-store" })
     );
-    expect(publish).toHaveBeenCalledTimes(1);
-    const entries = publish.mock.calls[0][0] as Array<{ context: { url: string; page: string }; response: Response }>;
-    expect(entries.map((entry) => [entry.context.page, entry.context.url])).toEqual([
-      ["/opening-stock", "/api/reports/opening-stock-summary"],
-      ["/opening-stock/4", "/api/reports/opening-stock-summary/4/items"],
-      ["/opening-stock/5", "/api/reports/opening-stock-summary/5/items"],
-    ]);
-    const bodies = await Promise.all(entries.map((entry) => entry.response.clone().json()));
+    // One atomic generation holds the summary and every grouped detail.
+    expect(world.publications()).toBe(1);
+    expect(world.store.offlineReadSnapshots.bulkPuts.at(-1)).toHaveLength(3);
+    const bodies = (await Promise.all([
+      world.page("/api/reports/opening-stock-summary", "/opening-stock"),
+      world.page("/api/reports/opening-stock-summary/4/items", "/opening-stock/4"),
+      world.page("/api/reports/opening-stock-summary/5/items", "/opening-stock/5"),
+    ])) as Array<{ offlineScope: { revision: string }; stockGroups?: unknown[]; items?: unknown[] }>;
     expect(bodies.map((body) => body.offlineScope.revision)).toEqual(["901:901:", "901:901:", "901:901:"]);
     expect(bodies[0].stockGroups).toHaveLength(2);
     expect(bodies[1].items).toEqual([
@@ -113,43 +88,41 @@ describe("Opening Stock preparation publication", () => {
   });
 
   it("publishes nothing when group and item counts are inconsistent", async () => {
-    transport.mockResolvedValue(new Response(JSON.stringify(source({ totalItems: 3 })), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
-    }));
-
-    await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).rejects.toThrow(
-      "OFFLINE_OPENING_STOCK_CAPTURE_INVALID"
+    world.transport.mockResolvedValue(
+      new Response(JSON.stringify(source({ totalItems: 3 })), { status: 200, headers: offlineReadHeaders(actor) })
     );
-    expect(publish).not.toHaveBeenCalled();
+
+    await expect(prepareSelectedSingleCaptures(actor)).rejects.toThrow("OFFLINE_OPENING_STOCK_CAPTURE_INVALID");
+    expect(world.publications()).toBe(0);
   });
 
   it("publishes nothing when group or grand totals do not match the minimized items", async () => {
-    transport.mockResolvedValue(new Response(JSON.stringify(source({
-      grandTotal: { opening: { quantity: 999 }, closing: { quantity: 12 } },
-    })), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
-    }));
-
-    await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).rejects.toThrow(
-      "OFFLINE_OPENING_STOCK_CAPTURE_INVALID"
+    world.transport.mockResolvedValue(
+      new Response(
+        JSON.stringify(
+          source({
+            grandTotal: { opening: { quantity: 999 }, closing: { quantity: 12 } },
+          })
+        ),
+        { status: 200, headers: offlineReadHeaders(actor) }
+      )
     );
-    expect(publish).not.toHaveBeenCalled();
 
-    transport.mockResolvedValue(new Response(JSON.stringify(source({
-      groups: [
-        { ...source().groups[0], opening: { quantity: 99 } },
-        source().groups[1],
-      ],
-    })), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
-    }));
+    await expect(prepareSelectedSingleCaptures(actor)).rejects.toThrow("OFFLINE_OPENING_STOCK_CAPTURE_INVALID");
+    expect(world.publications()).toBe(0);
 
-    await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).rejects.toThrow(
-      "OFFLINE_OPENING_STOCK_CAPTURE_INVALID"
+    world.transport.mockResolvedValue(
+      new Response(
+        JSON.stringify(
+          source({
+            groups: [{ ...source().groups[0], opening: { quantity: 99 } }, source().groups[1]],
+          })
+        ),
+        { status: 200, headers: offlineReadHeaders(actor) }
+      )
     );
-    expect(publish).not.toHaveBeenCalled();
+
+    await expect(prepareSelectedSingleCaptures(actor)).rejects.toThrow("OFFLINE_OPENING_STOCK_CAPTURE_INVALID");
+    expect(world.publications()).toBe(0);
   });
 });
