@@ -12,6 +12,7 @@ import { db, type DbTransaction } from "../../db";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../accounting/voucherCorrection";
 import { expectedVoucherVersion } from "../accounting/voucher/voucherEditVersion";
+import { reassignVoucherEntryAccountTx } from "../accounting/replaceVoucherEntriesTx";
 import { ledgerPostingLeafCondition } from "../accounting/postableLedgerAccountPolicy";
 import { NormalVoucherMirrorError, type NormalVoucherMatch } from "./normalVoucherMatching";
 
@@ -204,10 +205,7 @@ async function reclassifyReceiptTx(tx: DbTransaction, input: ReceiptReclassifica
   await assertPostingAccounts(tx, companyId, [...new Set([oldId, cashId, target])], cashId);
   await assertNotMappedElsewhere(tx, companyId, oldId, target);
   if (oldId === target) return { voucher, entries: lines, whatsapp: { prompt: false } };
-  await tx
-    .update(voucherEntries)
-    .set({ ledgerAccountId: target })
-    .where(and(eq(voucherEntries.id, credit.id), eq(voucherEntries.voucherId, voucherId)));
+  await reassignVoucherEntryAccountTx(tx, voucherId, credit.id, target);
   const audit = await recordVoucherEditAuditTx(tx, {
     voucherId,
     before: edit.before,

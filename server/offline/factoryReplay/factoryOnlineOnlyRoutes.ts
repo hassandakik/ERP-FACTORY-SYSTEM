@@ -23,6 +23,7 @@ const WHY = Object.freeze({
   R7: "Sends a message (WhatsApp): needs the internet.",
   R8: "Setup, display or messaging setting: online-only by owner decision 2026-11-23.",
   R9: "Master bale and REF SAC stock: weight is reserved atomically online; offline creation is unsupported (REF SAC docs, phases 2 and 5).",
+  R10: "FX wallet funding links an existing unmatched USD ledger transfer: it is matched online against the posted ledger.",
 });
 
 const online = (method: FactoryOfflineMethod, path: string, why: string): FactoryOnlineOnlyRoute => ({
@@ -70,7 +71,11 @@ export const FACTORY_ONLINE_ONLY_ROUTES: readonly FactoryOnlineOnlyRoute[] = Obj
   online("DELETE", "/api/factory/customer-logos/:id", WHY.R4),
   online("PATCH", "/api/factory/customer-logos/:id", WHY.R4),
   online("POST", "/api/factory/customer-orders/:id/bales/bulk-import", WHY.R3),
-  online("POST", "/api/factory/customer-orders/:id/ignore-proforma", "Container-specific authorization is issued by the online server."),
+  online(
+    "POST",
+    "/api/factory/customer-orders/:id/ignore-proforma",
+    "Container-specific authorization is issued by the online server."
+  ),
   online("POST", "/api/factory/customer-orders/:id/container-extra-items/import", WHY.R3),
   online("POST", "/api/factory/employees/:id/recalculate-balance", WHY.R2),
   online("POST", "/api/factory/employees/recalculate-balances", WHY.R2),
@@ -79,6 +84,7 @@ export const FACTORY_ONLINE_ONLY_ROUTES: readonly FactoryOnlineOnlyRoute[] = Obj
   online("POST", "/api/factory/french-catalog/import/apply", WHY.R3),
   online("POST", "/api/factory/french-catalog/import/preview", WHY.R3),
   online("PATCH", "/api/factory/french-catalog/products/:id", WHY.R8),
+  online("POST", "/api/factory/fx-agent-wallets/:id/fund-eur", WHY.R10),
   online("POST", "/api/factory/fx-rates", WHY.R8),
   online("DELETE", "/api/factory/fx-rates/:currency", WHY.R8),
   online("POST", "/api/factory/fx-rates/fetched", WHY.R8),

@@ -11,7 +11,7 @@
  *   - new lines with no equal existing line are inserted.
  * Returns every line of the voucher afterwards, kept rows first.
  */
-import { eq, getTableColumns, inArray } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray } from "drizzle-orm";
 import { voucherEntries, type VoucherEntry } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 
@@ -86,4 +86,21 @@ export async function replaceVoucherEntriesTx(
         .returning()
     : [];
   return [...kept, ...inserted];
+}
+
+/**
+ * Moves one existing line of a voucher to another ledger account without
+ * changing its amounts. The caller has already locked the voucher and checked
+ * that the account is a valid posting target.
+ */
+export async function reassignVoucherEntryAccountTx(
+  tx: DbTransaction,
+  voucherId: number,
+  entryId: number,
+  ledgerAccountId: number
+): Promise<void> {
+  await tx
+    .update(voucherEntries)
+    .set({ ledgerAccountId })
+    .where(and(eq(voucherEntries.id, entryId), eq(voucherEntries.voucherId, voucherId)));
 }
