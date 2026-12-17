@@ -71,25 +71,31 @@ export async function enforceUserLocationConfigurationScope(req: Request, res: R
 
   if (method !== "PUT") return true;
 
-  if (route.kind === "locations") {
-    const locationIds = req.body?.locationIds;
-    if (!Array.isArray(locationIds)) return true;
-    const ids = positiveIds(locationIds);
-    if (ids == null) {
-      return deny(req, res, "USER_LOCATION_ID_INVALID", 400, "Invalid location ID");
-    }
-    if (ids.length === 0) return true;
+  return route.kind === "locations"
+    ? validateAssignedLocations(req, res, scopeCompanyId)
+    : validateCashMappings(req, res, scopeCompanyId);
+}
 
-    const rows = await db
-      .select({ id: locations.id })
-      .from(locations)
-      .where(and(inArray(locations.id, ids), eq(locations.companyId, scopeCompanyId), isNull(locations.deletedAt)));
-    if (rows.length !== ids.length) {
-      return deny(req, res, "USER_LOCATION_OWNERSHIP_INVALID", 400, "Invalid location selection");
-    }
-    return true;
+async function validateAssignedLocations(req: Request, res: Response, scopeCompanyId: number): Promise<boolean> {
+  const locationIds = req.body?.locationIds;
+  if (!Array.isArray(locationIds)) return true;
+  const ids = positiveIds(locationIds);
+  if (ids == null) {
+    return deny(req, res, "USER_LOCATION_ID_INVALID", 400, "Invalid location ID");
   }
+  if (ids.length === 0) return true;
 
+  const rows = await db
+    .select({ id: locations.id })
+    .from(locations)
+    .where(and(inArray(locations.id, ids), eq(locations.companyId, scopeCompanyId), isNull(locations.deletedAt)));
+  if (rows.length !== ids.length) {
+    return deny(req, res, "USER_LOCATION_OWNERSHIP_INVALID", 400, "Invalid location selection");
+  }
+  return true;
+}
+
+async function validateCashMappings(req: Request, res: Response, scopeCompanyId: number): Promise<boolean> {
   const mappings = req.body?.mappings;
   if (!Array.isArray(mappings)) return true;
 
