@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   automaticMonthlyPayrollPostingEnabled,
   buildMonthlyPayrollVoucherLines,
+  isSalaryExpenseAccountType,
 } from "../server/services/payroll/monthlyPayrollPostingHelpers";
 import type { MonthlyPayrollCalculationRow } from "../server/services/payroll/monthlySalaryCalculation";
 
@@ -27,6 +28,13 @@ const row = (overrides: Partial<MonthlyPayrollCalculationRow> = {}): MonthlyPayr
 });
 
 describe("automatic monthly payroll posting", () => {
+  it("accepts existing direct and indirect expense salary account classifications", () => {
+    expect(isSalaryExpenseAccountType("Expense")).toBe(true);
+    expect(isSalaryExpenseAccountType("Indirect Expense")).toBe(true);
+    expect(isSalaryExpenseAccountType("Income")).toBe(false);
+    expect(isSalaryExpenseAccountType("Asset")).toBe(false);
+  });
+
   it("is disabled unless the explicit production opt-in is exactly true", () => {
     expect(automaticMonthlyPayrollPostingEnabled(undefined)).toBe(false);
     expect(automaticMonthlyPayrollPostingEnabled("false")).toBe(false);
