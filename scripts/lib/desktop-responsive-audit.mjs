@@ -1,6 +1,12 @@
 import { execFileSync } from "node:child_process";
 import os from "node:os";
 
+const TABLE_REGION_SELECTOR = "[data-table-scroll-region], [data-horizontal-scroll]";
+
+export function outermostTableRegions(elements) {
+  return elements.filter((element) => !element.parentElement?.closest(TABLE_REGION_SELECTOR));
+}
+
 const desktopProfiles = [
   { name: "desktop-1366-100", width: 1366, height: 638, deviceScaleFactor: 1 },
   { name: "desktop-1366-125", width: 1093, height: 510, deviceScaleFactor: 1.25 },
@@ -83,13 +89,9 @@ export async function readDesktopSurface(page) {
     };
     const tableRegions = Array.from(main?.querySelectorAll("[data-table-scroll-region], [data-horizontal-scroll]") || [])
       .filter(visible);
-    // Measure the outermost scroll owner only. Some tables intentionally expose a
-    // nested data-horizontal-scroll element inside a wider table wrapper; counting
-    // both makes the inner content look like an overflowing workspace region even
-    // though its parent correctly owns horizontal scrolling.
-    const tables = tableRegions
-      .filter((el) => !el.parentElement?.closest("[data-table-scroll-region], [data-horizontal-scroll]"))
-      .map((el) => {
+    // Measure the outermost scroll owner only; nested inner content is not a
+    // separate workspace region when its parent already owns scrolling.
+    const tables = tableRegions.map((el) => {
         const rect = el.getBoundingClientRect();
         return {
           width: rect.width,
