@@ -13,6 +13,9 @@ import { rehearseHistoricalLinkedReceiptTx } from "../../../server/services/inte
 import { assertOriginalVoucherEvidence } from "../../../server/services/intercompany/payment-core/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../../../server/services/security/transactionCompanyScope";
 import { readPostedStockMovements } from "../../../server/routes/inventory-movement/readPostedStockMovements";
+import { adjustInventory } from "../../../server/inventoryHelper";
+import { postStockMovementTx } from "../../../server/services/inventory/stockMovementIntegrityService";
+import { createDatabaseStockMovementAdapter } from "../../../server/services/inventory/databaseStockMovementAdapter";
 import type { HistoricalOtwOperation, RehearsalContext, RehearsalState } from "./context";
 
 /** Receipt request used by the shortage, receipt and reverse-receipt phases. */
@@ -289,10 +292,7 @@ export async function rehearseLinkedReceipt(
       receiptId: posted.receiptId,
     });
     const originalCostMemory = planBeforeConsumption.evidence[0].before.costMemory;
-    const [stockBeforeConsumption] = await tx
-      .select()
-      .from(inventory)
-      .where(eq(inventory.id, receivedStock.id));
+    const [stockBeforeConsumption] = await tx.select().from(inventory).where(eq(inventory.id, receivedStock.id));
     const consumedQty = Number(expectedQty) + 2;
     await adjustInventory(tx, locationId, expectedStockItemId, -consumedQty, erp);
     const movement = await postStockMovementTx(
