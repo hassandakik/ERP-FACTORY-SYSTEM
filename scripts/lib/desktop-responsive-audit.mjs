@@ -105,16 +105,16 @@ export async function readDesktopSurface(page) {
     // Measure the outermost scroll owner only; nested inner content is not a
     // separate workspace region when its parent already owns scrolling.
     const tables = tableRegions.map((el) => {
-        const rect = el.getBoundingClientRect();
-        return {
-          width: rect.width,
-          height: rect.height,
-          scrollWidth: el.scrollWidth,
-          scrollHeight: el.scrollHeight,
-          overflowX: getComputedStyle(el).overflowX,
-          overflowY: getComputedStyle(el).overflowY,
-        };
-      });
+      const rect = el.getBoundingClientRect();
+      return {
+        width: rect.width,
+        height: rect.height,
+        scrollWidth: el.scrollWidth,
+        scrollHeight: el.scrollHeight,
+        overflowX: getComputedStyle(el).overflowX,
+        overflowY: getComputedStyle(el).overflowY,
+      };
+    });
     return {
       dpr: devicePixelRatio,
       screen: { width: screen.width, height: screen.height },
