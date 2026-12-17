@@ -1,4 +1,5 @@
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { sendFailure, recipientName, visibilityFlags, selectLocation, restrictPosAccess } from "./fastSendPresentation";
+
 import type { Express, Request, Response } from "express";
 import { and, eq, sql } from "drizzle-orm";
 
@@ -118,21 +119,21 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    if (req.user && hasRolePermission(req.user.role, "pos.terminal") && voucher.shiftId) {
+    const posScope = restrictPosAccess(req, voucher);
+    if (posScope) {
       const [shift] = await db
         .select({ userId: posShifts.userId })
         .from(posShifts)
-        .where(eq(posShifts.id, voucher.shiftId))
+        .where(eq(posShifts.id, posScope.shiftId))
         .limit(1);
-      if (!shift || shift.userId !== req.user.id) {
+      if (!shift || shift.userId !== posScope.userId) {
         res.status(403).json({ message: "Access denied" });
         return;
       }
     }
 
     const requestedLocationId = Number(req.body?.locationId);
-    const locationId =
-      Number.isInteger(requestedLocationId) && requestedLocationId > 0 ? requestedLocationId : voucher.locationId;
+    const locationId = selectLocation(requestedLocationId, voucher);
     if (!locationId) {
       res.status(400).json({ message: "Voucher has no location" });
       return;
@@ -153,8 +154,7 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
     }
 
     const erpVis = await getErpExportVisibility(req);
-    const hideProfitCols = erpVis.hideSelling || erpVis.hideCost;
-    const compactMode = true;
+    const { hideProfitCols, compactMode } = visibilityFlags(erpVis);
     const whatsappMode = true;
     const {
       buffer: pdfBuffer,
@@ -166,8 +166,7 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
       whatsappMode,
     });
 
-    const pdfSize = pdfBuffer?.length ?? 0;
-    const pdfProblem = invoicePdfProblem(pdfBuffer, pageCount, itemCount);
+    const { pdfSize, pdfProblem } = measurePdf(pdfBuffer, pageCount, itemCount);
     if (pdfProblem || !pdfBuffer) {
       res.status(500).json({ message: pdfProblem });
       return;
@@ -185,9 +184,7 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
       customerName = customerEntry?.name || null;
     }
 
-    const rawName = customerName
-      ? `${customerName} Invoice ${location.name} ${dateStr}`
-      : `${location.name} Invoice ${dateStr}`;
+    const rawName = recipientName(customerName, location, dateStr);
     const fileName = `${rawName.replace(/[^\w\s.()-]/g, "_").trim()}.pdf`;
 
     if (req.body?.dryRun) {
@@ -214,8 +211,7 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
     );
     if (!result.success) {
       // A 409 stops the client retry loop when delivery is ambiguous.
-      res.status(result.uncertain ? 409 : 502).json({ message: result.error ?? "WhatsApp send failed" });
-      return;
+      return sendFailure(res, result);
     }
 
     logger.info("POS invoice WhatsApp send accepted", {
@@ -284,4 +280,10 @@ export function registerWhatsAppFastSendRoutes(app: Express): void {
     validateRequest(sendAccountStatementInput),
     sendAccountStatementFast
   );
+}
+
+function measurePdf(pdfBuffer: Buffer<ArrayBufferLike>, pageCount: number, itemCount: number) {
+  const pdfSize = pdfBuffer?.length ?? 0;
+  const pdfProblem = invoicePdfProblem(pdfBuffer, pageCount, itemCount);
+  return { pdfSize, pdfProblem };
 }

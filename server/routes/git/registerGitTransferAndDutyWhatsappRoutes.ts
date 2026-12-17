@@ -133,7 +133,7 @@ export function registerGitTransferAndDutyWhatsappRoutes(app: Express) {
         const { getAgentDutyWaCredentials, sendWhatsAppFileToChatId } = await import("../../services/whatsappService");
         const settings = await getAgentDutyWaCredentials();
         if (!settings) return res.status(400).json({ message: "WhatsApp not configured." });
-        const groupChatId = settings.groups[agentName] ?? settings.groups[agentName.toLowerCase()] ?? null;
+        const groupChatId = agentDutyGroup(settings.groups, agentName);
         if (!groupChatId) {
           return res.status(400).json({
             message: `No WhatsApp group configured for agent "${agentName}". Configure it in Settings → Agent Duty WA.`,
@@ -170,13 +170,7 @@ export function registerGitTransferAndDutyWhatsappRoutes(app: Express) {
           return res.status(400).json({ message: "Image payload is empty." });
         }
 
-        const today = new Date().toISOString().substring(0, 10);
-        const ext = mimeType === "image/jpeg" ? "jpg" : "png";
-        const fallbackName = `AgentDuty_${agentName}_${today}.${ext}`;
-        let finalFileName = String(fileName || req.file?.originalname || fallbackName);
-        if (!finalFileName.toLowerCase().match(new RegExp(`\\.(?:${ext}|jpeg)$`))) {
-          finalFileName = finalFileName.replace(/\.[^.]+$/, "") + `.${ext}`;
-        }
+        const finalFileName = dutyImageName(agentName, mimeType, fileName, req.file?.originalname);
         const caption = "";
         const result = await sendWhatsAppFileToChatId(groupChatId, buffer, finalFileName, caption, mimeType);
         if (!result.success) return res.status(500).json({ message: result.error || "Failed to send" });
@@ -187,4 +181,19 @@ export function registerGitTransferAndDutyWhatsappRoutes(app: Express) {
       }
     }
   );
+}
+
+function dutyImageName(agentName: string, mimeType: string, fileName: unknown, originalName?: string) {
+  const today = new Date().toISOString().substring(0, 10);
+  const ext = mimeType === "image/jpeg" ? "jpg" : "png";
+  const fallbackName = `AgentDuty_${agentName}_${today}.${ext}`;
+  let finalFileName = String(fileName || originalName || fallbackName);
+  if (!finalFileName.toLowerCase().match(new RegExp(`\\.(?:${ext}|jpeg)$`))) {
+    finalFileName = finalFileName.replace(/\.[^.]+$/, "") + `.${ext}`;
+  }
+  return finalFileName;
+}
+
+function agentDutyGroup(groups: Readonly<Record<string, string>>, agentName: string) {
+  return groups[agentName] ?? groups[agentName.toLowerCase()] ?? null;
 }

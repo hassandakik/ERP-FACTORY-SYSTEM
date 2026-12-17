@@ -154,7 +154,7 @@ export async function applyZeroCostMixBatchSourcesFix(
           }
         }
 
-        if (!correctedCostPerKgUsd || correctedCostPerKgUsd <= 0) {
+        if (!hasPositiveCost(correctedCostPerKgUsd)) {
           return {
             sourceId,
             batchId: batch.id,
@@ -254,3 +254,7 @@ export async function applyZeroCostMixBatchSourcesFix(
 // ─────────────────────────────────────────────────────────────────────────────
 // getFullAuditScan
 // ─────────────────────────────────────────────────────────────────────────────
+
+function hasPositiveCost(cost: number | null): cost is number {
+  return cost !== null && cost > 0;
+}

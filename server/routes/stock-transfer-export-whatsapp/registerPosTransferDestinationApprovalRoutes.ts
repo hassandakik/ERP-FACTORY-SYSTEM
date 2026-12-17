@@ -1,3 +1,4 @@
+import { hasDistinctIds } from "./validSelection";
 // Extracted from ./posTransferDelegatedApprovalRoutes.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
@@ -49,13 +50,7 @@ export function registerPosTransferDestinationApprovalRoutes(
         // destination. Never approve transfers added to the queue after the
         // button was clicked or rely on destination equality as an order link.
         const transferIds: unknown = req.body?.transferIds;
-        if (
-          !Array.isArray(transferIds) ||
-          transferIds.length < 1 ||
-          transferIds.length > 100 ||
-          new Set(transferIds).size !== transferIds.length ||
-          transferIds.some((value) => !Number.isSafeInteger(value) || value <= 0)
-        ) {
+        if (!hasDistinctIds(transferIds, 100)) {
           return res.status(400).json({ message: "Select between 1 and 100 valid transfer vouchers." });
         }
         const configured = await pool.query(

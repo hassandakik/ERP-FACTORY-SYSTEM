@@ -53,7 +53,7 @@ export async function previewPropertiesFreightHandoverTx(tx:DbTransaction,input:
     eq(propertiesCutoverReportingPairs.pairKind,"migration-clearing"),eq(propertiesCutoverReportingPairs.leftCompanyId,input.propertiesId),eq(propertiesCutoverReportingPairs.rightCompanyId,input.formerParentId))).limit(1);
   if(!pair?.rightLedgerAccountId)throw new Error("Verified original migration clearing pair missing");
   const [old]=await tx.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.id,accountId),eq(ledgerAccounts.companyId,input.formerParentId))).for("update");
-  if(!old||old.deletedAt||!old.active||!creditTypes.has(old.accountType))throw new Error("Original active freight liability account is unavailable");
+  verifyOriginalAccount(old);
   const existing=await tx.select({id:intercompanyAuditEvents.id}).from(intercompanyAuditEvents).where(eq(intercompanyAuditEvents.eventKey,freightHandoverKey(input.propertiesId,accountId))).limit(1);
   if(existing.length)throw new Error("This historical freight creditor was already handed over; do not migrate it again");
   const conflict=await tx.select({id:ledgerAccounts.id}).from(ledgerAccounts).where(and(eq(ledgerAccounts.companyId,input.propertiesId),eq(ledgerAccounts.code,old.code))).limit(1);
@@ -74,8 +74,7 @@ export async function previewPropertiesFreightHandoverTx(tx:DbTransaction,input:
   const day=await companyBusinessDate(input.propertiesId,tx);
   const balance=await getPartyBalance(tx,{companyId:input.formerParentId,kind:"ledger",id:accountId});
   const dated=await getPartyBalance(tx,{companyId:input.formerParentId,kind:"ledger",id:accountId,asOf:day});
-  if(!balance||!dated||balance.openingSideAssumed||!exactAmount(balance.closing).eq(balance.historicalBaseClosing)||!exactAmount(balance.closing).eq(dated.closing))
-    throw new Error("Original freight account has unresolved currency, opening or future-dated balance evidence");
+  verifyClosingEvidence(balance,dated);
   const history=await tx.select({entry:voucherEntries,voucher:vouchers}).from(voucherEntries).innerJoin(vouchers,eq(voucherEntries.voucherId,vouchers.id))
     .where(and(eq(voucherEntries.ledgerAccountId,accountId),eq(vouchers.companyId,input.formerParentId))).orderBy(voucherEntries.id);
   const left=await getPartyBalance(tx,{companyId:input.propertiesId,kind:"ledger",id:pair.leftLedgerAccountId});
@@ -142,4 +141,14 @@ export async function executePropertiesFreightHandoverTx(tx:DbTransaction,input:
       totalEntries:0,movedVoucherIds:[],movedVoucherCount:0,sharedVoucherCount:0,
       accounts:[{accountId:successor.id,accountName:d.originalName,originalCode:d.originalCode,finalCode:d.originalCode,entryCount:0,wasRenamed:false}]};
   });
+}
+
+type FreightBalance = Awaited<ReturnType<typeof getPartyBalance>>;
+function verifyClosingEvidence(balance:FreightBalance,dated:FreightBalance): asserts balance is NonNullable<FreightBalance> {
+  if(!balance||!dated||balance.openingSideAssumed||!exactAmount(balance.closing).eq(balance.historicalBaseClosing)||!exactAmount(balance.closing).eq(dated.closing))
+    throw new Error("Original freight account has unresolved currency, opening or future-dated balance evidence");
+
+}
+function verifyOriginalAccount(old: typeof ledgerAccounts.$inferSelect | undefined): asserts old is typeof ledgerAccounts.$inferSelect {
+  if(!old||old.deletedAt||!old.active||!creditTypes.has(old.accountType))throw new Error("Original active freight liability account is unavailable");
 }

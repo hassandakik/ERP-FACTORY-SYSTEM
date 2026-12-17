@@ -87,16 +87,9 @@ export async function normalizeLegacyIntercompanyProfit(
       if (
         !value.gt(0) ||
         original.length !== 2 ||
-        !sale ||
-        sale.companyId !== pair.sourceCompanyId ||
-        sale.voucherType !== "Sales" ||
-        sale.deletedAt ||
-        !cost ||
-        cost.companyId !== pair.sourceCompanyId ||
-        cost.voucherType !== "Journal" ||
-        cost.deletedAt ||
-        !cents(sale.totalAmount).eq(value) ||
-        !cents(cost.totalAmount).eq(value)
+        !isOriginalVoucher(sale, pair.sourceCompanyId, "Sales") ||
+        !isOriginalVoucher(cost, pair.sourceCompanyId, "Journal") ||
+        !matchingTotals(sale, cost, value)
       ) {
         rejectEdit(
           "Original intercompany sale/cost vouchers do not match the confirmed landed cost",
@@ -175,4 +168,17 @@ export async function normalizeLegacyIntercompanyProfit(
       };
     })
   );
+}
+
+type OriginalVoucher = typeof vouchers.$inferSelect;
+function isOriginalVoucher(
+  voucher: OriginalVoucher | undefined,
+  companyId: number,
+  kind: "Sales" | "Journal"
+): voucher is OriginalVoucher {
+  return !!voucher && voucher.companyId === companyId && voucher.voucherType === kind && !voucher.deletedAt;
+}
+
+function matchingTotals(sale: OriginalVoucher, cost: OriginalVoucher, value: ReturnType<typeof cents>) {
+  return cents(sale.totalAmount).eq(value) && cents(cost.totalAmount).eq(value);
 }

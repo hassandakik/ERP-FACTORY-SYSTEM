@@ -1,3 +1,15 @@
+import {
+  currentUser,
+  shouldAllocate,
+  addQuantity,
+  optionalGroup,
+  shouldSetGroup,
+  rememberGroup,
+  resolveGroupCode,
+  groupCacheKey,
+  verifyWeight,
+} from "./stockEntryValues";
+
 // Extracted from ./registerStockEntryRoute.ts
 import type { Request } from "express";
 import { allocateAutomaticPriorityBaleTx } from "../customer-orders/priority-auto-allocation/priorityAutoAllocation";
@@ -85,11 +97,7 @@ export async function postStockEntryInventoryTx(
 
   if (mixBatch) {
     const mixRemaining = toMoney(mixBatch.totalWeightKg).minus(toMoney(mixBatch.usedKg));
-    if (totalWeight.gt(mixRemaining.plus(0.001))) {
-      throw new Error(
-        `Not enough mix batch remaining. Need ${totalWeight.toFixed(3)} kg but only ${mixRemaining.toFixed(3)} kg available`
-      );
-    }
+    verifyWeight(totalWeight, mixRemaining);
 
     await tx
       .update(factoryMixBatches)
@@ -117,8 +125,7 @@ export async function postStockEntryInventoryTx(
       if (cat) {
         const catName = cat.name as string;
         const catId = cat.id as number;
-        const cacheKey = String(catId || catName);
-        const cached = stockGroupCache.get(cacheKey);
+        const { cacheKey, cached } = groupCacheKey(catId, catName, stockGroupCache);
         if (cached) {
           stockGroupId = cached;
         } else {
@@ -130,13 +137,7 @@ export async function postStockEntryInventoryTx(
           if (existingGroup) {
             stockGroupId = existingGroup.id;
           } else {
-            const groupCode = catId
-              ? `FCAT-${catId}`
-              : "F-" +
-                catName
-                  .replace(/[^A-Z0-9]/gi, "")
-                  .substring(0, 10)
-                  .toUpperCase();
+            const groupCode = resolveGroupCode(catId, catName);
             const [created] = await tx
               .insert(stockGroups)
               .values({ companyId, name: catName, code: groupCode })
@@ -152,7 +153,7 @@ export async function postStockEntryInventoryTx(
               stockGroupId = byCode?.id;
             }
           }
-          if (stockGroupId) stockGroupCache.set(cacheKey, stockGroupId);
+          rememberGroup(stockGroupId, stockGroupCache, cacheKey);
         }
       }
     }
@@ -167,7 +168,7 @@ export async function postStockEntryInventoryTx(
 
       if (existing) {
         erpStockItemId = existing.id;
-        if (stockGroupId && !existing.stockGroupId) {
+        if (shouldSetGroup(stockGroupId, existing)) {
           await tx.update(stockItems).set({ stockGroupId }).where(eq(stockItems.id, existing.id));
         }
       } else {
@@ -179,7 +180,7 @@ export async function postStockEntryInventoryTx(
             name: factoryProduct.name as string,
             uom: "BALE",
             active: true,
-            ...(stockGroupId ? { stockGroupId } : {}),
+            ...optionalGroup(stockGroupId),
           })
           .returning({ id: stockItems.id });
         erpStockItemId = created.id;
@@ -188,8 +189,7 @@ export async function postStockEntryInventoryTx(
     }
 
     // Accumulate instead of calling adjustInventory per bale
-    const prev = inventoryAdjMap.get(erpStockItemId) ?? { qty: 0 };
-    inventoryAdjMap.set(erpStockItemId, { qty: prev.qty + 1 });
+    addQuantity(inventoryAdjMap, erpStockItemId);
   }
 
   // A stock entry has no header row of its own — it writes a batch of
@@ -207,7 +207,7 @@ export async function postStockEntryInventoryTx(
 
     // Canonical evidence for the stock this entry received, on the same
     // transaction that applied it, at the rate the mirror received (0).
-    if (canonicalBatchKey && qty > 0) {
+    if (shouldAllocate(canonicalBatchKey, qty)) {
       await postStockMovementTx(
         tx,
         {
@@ -239,19 +239,23 @@ export async function postStockEntryInventoryTx(
     tx,
     companyId,
     insertedBales.map((bale) => bale.id),
-    req.session.userId == null ? null : String(req.session.userId)
+    currentUser(req)
   );
 
   const autoPriorityAllocations = [];
   if (automaticMode) {
     for (const bale of insertedBales) {
-      const allocation = await allocateAutomaticPriorityBaleTx(tx, {
-        companyId,
-        baleId: bale.id,
-        userId: req.session.userId == null ? null : String(req.session.userId),
-        username: String(req.session.username || req.session.userId || "automatic"),
-        source: "stock-entry",
-      });
+      function allocationInput() {
+        return {
+          companyId,
+          baleId: bale.id,
+          userId: req.session.userId == null ? null : String(req.session.userId),
+          username: String(req.session.username || req.session.userId || "automatic"),
+          source: "stock-entry" as const,
+        };
+      }
+
+      const allocation = await allocateAutomaticPriorityBaleTx(tx, allocationInput());
       if (allocation) autoPriorityAllocations.push(allocation);
     }
   }

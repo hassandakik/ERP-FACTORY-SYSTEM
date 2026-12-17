@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 9021,
+    "scannedFiles": 9027,
     "perRoot": {
-      "server": 4853,
+      "server": 4859,
       "shared": 325,
       "scripts": 365,
       "migrations": 182,
@@ -10044,7 +10044,7 @@
       "findingId": "RSQL-0442",
       "id": "c814e1ff987b04dfe22f",
       "path": "server/routes/stock-transfer-export-whatsapp/registerPosTransferDestinationApprovalRoutes.ts",
-      "line": 61,
+      "line": 56,
       "category": "query-text",
       "sink": "pool.query",
       "context": "registerPosTransferDestinationApprovalRoutes",
@@ -10062,7 +10062,7 @@
       "findingId": "RSQL-0443",
       "id": "f226a701f254bb0e3720",
       "path": "server/routes/stock-transfer-export-whatsapp/registerPosTransferDestinationApprovalRoutes.ts",
-      "line": 109,
+      "line": 104,
       "category": "query-text",
       "sink": "pool.query",
       "context": "registerPosTransferDestinationApprovalRoutes",
@@ -10080,7 +10080,7 @@
       "findingId": "RSQL-0444",
       "id": "d252e118c3d43bedb74c",
       "path": "server/routes/stock-transfer-export-whatsapp/registerPosTransferDestinationApprovalRoutes.ts",
-      "line": 186,
+      "line": 181,
       "category": "query-text",
       "sink": "pool.query",
       "context": "registerPosTransferDestinationApprovalRoutes",

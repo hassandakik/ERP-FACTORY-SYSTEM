@@ -36,21 +36,6 @@ export function MobileIconButton(props: {
   );
 }
 
-export function renderVoucherActions(
-  voucher: Voucher,
-  canEdit: (v: Voucher) => boolean,
-  canDelete: () => boolean,
-  voucherLocked: boolean,
-  linkedVoucherIds: ReadonlySet<number>
-) {
-  return (
-    !voucher.retailPurchaseId &&
-    (voucher.retailTransferId
-      ? canEdit(voucher) && voucher.retailTransferStatus === "received"
-      : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id)))
-  );
-}
-
 export function renderLockedActions(
   isLockedType: boolean,
   handleEdit: (v: Voucher) => void,
@@ -96,12 +81,6 @@ export function voucherRowClass(isDvHidden: boolean, showHidden: boolean, isDvPe
     isDvHidden && showHidden && "opacity-50",
     isDvPendingSync && "opacity-75"
   );
-}
-
-export function getVoucherSyncState(voucher: Voucher) {
-  const isDvPendingSync = voucher.id < 0 && !voucher.retailTransferId && !voucher.retailPurchaseId;
-  const dvid = `voucher-${voucher.id}`;
-  return { isDvPendingSync, dvid };
 }
 
 export function renderOffloadRow(

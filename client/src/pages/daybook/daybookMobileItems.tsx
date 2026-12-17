@@ -1,11 +1,10 @@
+import { canModifyVoucher, classifyPendingSync } from "./daybookVoucherCells";
 import {
   mobileVoucherDescription,
   MobileIconButton,
-  renderVoucherActions,
   renderLockedActions,
   renderVoucherAmount,
   voucherRowClass,
-  getVoucherSyncState,
   renderOffloadRow,
 } from "./daybookMobileRows";
 
@@ -111,7 +110,7 @@ export function buildDaybookMobileItems({
       renderOffloadRow(o, mobileItems, hideAmounts, formatAmount, navigate);
     } else {
       const voucher = row.data as Voucher;
-      const { isDvPendingSync, dvid } = getVoucherSyncState(voucher);
+      const { isDvPendingSync, dvid } = classifyPendingSync(voucher);
       const isDvHidden = hiddenRowIds.has(dvid);
       const isLockedType = voucher.voucherType === "Sales" || voucher.voucherType === "Purchase";
       const voucherLocked = isVoucherMutationBlocked(voucher);
@@ -177,7 +176,7 @@ export function buildDaybookMobileItems({
                 ) : (
                   renderLockedActions(isLockedType, handleEdit, voucher, canEdit)
                 )}
-                {renderVoucherActions(voucher, canEdit, canDelete, voucherLocked, linkedVoucherIds) && (
+                {canModifyVoucher(voucher, canEdit, canDelete, voucherLocked, linkedVoucherIds) && (
                   <MobileIconButton
                     onClick={() => handleDelete(voucher)}
                     label={`Delete ${voucher.voucherNumber}`}

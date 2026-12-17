@@ -205,15 +205,27 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
         ...po,
         linkedEdit,
         items: lineItems,
-        supplierName: supplier?.legalName || "Unknown Supplier",
-        supplierCode: supplier?.code || "",
-        containerNumber: container?.containerNumber || "",
+        ...purchaseOrderHeader(supplier, container),
         ...(linkedEdit ? linkedPoCharges(po) : finalCharges),
-        itemsTotal: po.itemsTotal?.toString() || "0",
+        itemsTotal: displayItemsTotal(po.itemsTotal),
       });
     } catch (error: unknown) {
       logger.error("Get PO error:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function purchaseOrderHeader(
+  supplier: Pick<typeof suppliers.$inferSelect, "legalName" | "code"> | undefined,
+  container: Pick<typeof containers.$inferSelect, "containerNumber"> | null | undefined
+) {
+  return {
+    supplierName: supplier?.legalName || "Unknown Supplier",
+    supplierCode: supplier?.code || "",
+    containerNumber: container?.containerNumber || "",
+  };
+}
+function displayItemsTotal(value: typeof purchaseOrders.$inferSelect.itemsTotal) {
+  return value?.toString() || "0";
 }

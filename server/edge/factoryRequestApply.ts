@@ -1,3 +1,6 @@
+import { replyToReplay, hasLocalKey, rejectConflicts, requireDependencies, resolveSite } from "./factoryReplayChecks";
+import type { InjectedResponse } from "../offline/factoryReplay/injectRequest";
+import type { Phase9FactoryWrite } from "./factoryRequestEnvelope.d.mts";
 /**
  * Full offline mode (Phase E): cloud apply handler for `factory.request.v1`, a
  * factory request a person made on a PC offline.
@@ -23,20 +26,16 @@
 import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
 import { runWithPinnedDbClient } from "../lib/pinnedDbClient";
-import { getReplayApp, injectRequest } from "../offline/factoryReplay/injectRequest";
-import { matchFactoryOfflineRoute } from "../offline/factoryReplay/factoryOfflineRoutes";
+import { injectRequest } from "../offline/factoryReplay/injectRequest";
+
 import {
   canonicalFactoryRow,
   collectLocalIds,
   localIdOf,
   translateLocalIds,
 } from "../offline/factoryReplay/factoryRowCanonical";
-import { Phase9ApplyRefusal, Phase9EventConflict } from "./cloudEventStore.mjs";
-import {
-  PHASE9_FACTORY_REPLAY_APP_MISSING,
-  PHASE9_FACTORY_REPLAY_FAILED,
-  PHASE9_FACTORY_ROW_CHANGED_CONFLICT,
-} from "./factoryRequestEnvelope.mjs";
+import { Phase9EventConflict } from "./cloudEventStore.mjs";
+import { PHASE9_FACTORY_REPLAY_FAILED } from "./factoryRequestEnvelope.mjs";
 import { Phase9PcRecordNotYetSynced, recordPhase9PcRecordMapping } from "./pcRecordMap.mjs";
 import {
   authorize,
@@ -54,7 +53,7 @@ const retryable = (status: number) => status >= 500 || RETRYABLE_STATUSES.has(st
 // until the receipt transaction ends, so no online change lands between the check and the replay.
 export type { Phase9FactoryRequestEvent } from "./factoryRequestApplyHelpers";
 
-type Context = {
+export type Context = {
   readonly overrideConflicts: readonly string[];
   readonly siteId?: string;
   readonly pcRecordSite?: string;
@@ -112,12 +111,7 @@ function pathRefOf(params: Record<string, string>, map: Map<number, number>) {
 
 async function apply(client: Queryable, event: Phase9FactoryRequestEvent, context: Context): Promise<Result> {
   const p = event.payload;
-  const site = context.pcRecordSite ?? context.siteId;
-  if (!site) throw new Phase9ApplyRefusal("PHASE9_PC_RECORD_SITE_MISSING");
-  const match = matchFactoryOfflineRoute(p.method, p.path);
-  if (!match || match.route.path !== p.route) {
-    throw new Phase9EventConflict("PHASE9_FACTORY_ROUTE_NOT_OFFLINE", { method: p.method, route: p.route });
-  }
+  const { site, match } = resolveSite(context, p);
 
   // 2. The PC's own ids: those the request names must be filed; those inside
   // its rows are translated where they are.
@@ -132,10 +126,7 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
   );
   const map = await filedIds(client, site, event.companyId, [...candidates]);
   const missing = [...named].filter((id) => !map.has(id));
-  if (missing.length) throw new Phase9PcRecordNotYetSynced(missing.map((id) => `row:${id}`));
-
-  // 3. Rows the PC changed must be unchanged in the cloud.
-  const changed: Array<{ table: string; key: Record<string, unknown> }> = [];
+  const changed = requireDependencies(missing);
   const seen = new Set<string>();
   for (const write of p.writes) {
     if (write.op === "I") continue;
@@ -143,9 +134,7 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
     if (insertedKeys.has(ident) || seen.has(ident)) continue;
     seen.add(ident);
     const key = translateLocalIds(write.key, map);
-    if (hasUnfiledLocalId(write.key, map)) {
-      throw new Phase9PcRecordNotYetSynced([`row:${write.table}`]);
-    }
+    requireCloudIds(write, map);
     const found = await client.query("SELECT factory_edge_lock_row_json($1, $2::jsonb) AS row", [
       write.table,
       JSON.stringify(key),
@@ -157,21 +146,19 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
       "SELECT sha256 FROM factory_edge_pc_row_digests WHERE site_id = $1::uuid AND table_name = $2 AND row_key = $3",
       [site, write.table, keyText(key)]
     );
-    const unchanged = !cloudRow
-      ? false
-      : stored.rows.length
-        ? digestOf(write.table, cloudRow) === String(stored.rows[0].sha256)
-        : canonicalFactoryRow(write.table, cloudRow) ===
-          canonicalFactoryRow(write.table, translateLocalIds(write.before ?? {}, map));
-    if (!unchanged) changed.push({ table: write.table, key });
-  }
-  if (changed.length && !context.overrideConflicts.includes(PHASE9_FACTORY_ROW_CHANGED_CONFLICT)) {
-    throw new Phase9EventConflict(PHASE9_FACTORY_ROW_CHANGED_CONFLICT, { rows: changed.slice(0, 20) });
-  }
+    function matchesCloudRow() {
+      const unchanged = !cloudRow
+        ? false
+        : stored.rows.length
+          ? digestOf(write.table, cloudRow) === String(stored.rows[0].sha256)
+          : canonicalFactoryRow(write.table, cloudRow) ===
+            canonicalFactoryRow(write.table, translateLocalIds(write.before ?? {}, map));
+      if (!unchanged) changed.push({ table: write.table, key });
+    }
 
-  // 4. Replay through the live route on this transaction.
-  const app = getReplayApp();
-  if (!app) throw new Error(PHASE9_FACTORY_REPLAY_APP_MISSING);
+    matchesCloudRow();
+  }
+  const app = rejectConflicts(changed, context);
   const positions = new Map<string, number | null>();
   for (const table of inserted.keys()) {
     const found = await client.query("SELECT factory_edge_serial_position($1) AS position", [table]);
@@ -188,13 +175,7 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
       session,
     })
   );
-  if (retryable(response.status)) throw new Error(PHASE9_FACTORY_REPLAY_FAILED);
-  if (response.status < 200 || response.status >= 300) {
-    throw new Phase9EventConflict("PHASE9_FACTORY_REQUEST_REFUSED", {
-      status: response.status,
-      message: refusalMessage(response.body),
-    });
-  }
+  checkReplayResponse(response);
 
   // 5. File the rows the replay created against the PC's.
   let firstCloudId: number | null = null;
@@ -236,9 +217,7 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
             const id = m.get(local);
             return id === undefined ? null : { id };
           })
-        : Object.values(key).some((value) => localIdOf(value) !== null)
-          ? null
-          : key;
+        : hasLocalKey(key);
     if (!cloudKey) continue;
     written.set(`${write.table}:${keyText(cloudKey)}`, { table: write.table, key: cloudKey, op: write.op });
   }
@@ -265,11 +244,7 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
   }
 
   const pathRef = pathRefOf(match.params, map);
-  return {
-    outcome: "cloud-applied",
-    cloudRef: firstCloudId ?? pathRef ?? event.companyId,
-    businessDate: p.businessDate,
-  };
+  return replyToReplay(firstCloudId, pathRef, event, p);
 }
 
 /** Read back: every row the replay filed for this request exists. */
@@ -290,3 +265,19 @@ async function verify(client: Queryable, event: Phase9FactoryRequestEvent): Prom
 }
 
 export const phase9FactoryRequestApplyHandler = Object.freeze({ authorize, apply, verify });
+
+function checkReplayResponse(response: InjectedResponse) {
+  if (retryable(response.status)) throw new Error(PHASE9_FACTORY_REPLAY_FAILED);
+  if (response.status < 200 || response.status >= 300) {
+    throw new Phase9EventConflict("PHASE9_FACTORY_REQUEST_REFUSED", {
+      status: response.status,
+      message: refusalMessage(response.body),
+    });
+  }
+}
+
+function requireCloudIds(write: Phase9FactoryWrite, map: Map<number, number>) {
+  if (hasUnfiledLocalId(write.key, map)) {
+    throw new Phase9PcRecordNotYetSynced([`row:${write.table}`]);
+  }
+}

@@ -104,23 +104,7 @@ export function consolidateContainerCharges(
     // inferred amounts: a genuine posted customer debit Journal only.
     if (!isPostedCustomerDebitJournal(row) || row.referenceId == null) return;
 
-    let orderId: number | undefined;
-    // Historical PRE-vouchers may not have a charge.voucher_id backlink.
-    // Parse their deterministic identity before trying a narration fallback.
-    const historicalPre = /^CHARGE-PRE-(\d+)-(\d+)$/.exec(row.referenceNumber ?? "");
-    if (chargeOrderByVoucherId.has(row.referenceId)) {
-      const linkedId = chargeOrderByVoucherId.get(row.referenceId);
-      if (linkedId !== undefined && linkedId > 0 && orderInfo(linkedId)) orderId = linkedId;
-      // An ambiguous or invalid explicit link must not fall back to narration.
-    } else if (historicalPre) {
-      const preOrderId = Number(historicalPre[1]);
-      if (orderInfo(preOrderId)) orderId = preOrderId;
-    } else {
-      const container = containerFromChargeNarration(row.description);
-      if (!container) return;
-      const candidates = ordersByContainer.get(container) ?? [];
-      if (candidates.length === 1) orderId = candidates[0];
-    }
+    const orderId = chargeOrder(row, row.referenceId, chargeOrderByVoucherId, ordersByContainer, orderInfo);
     if (orderId === undefined) return;
     const order = orderInfo(orderId);
     if (!order || row.companyId !== rows[0]?.companyId || row.customerId !== rows[0]?.customerId) return;
@@ -171,4 +155,31 @@ export function consolidateContainerCharges(
     }
   });
   return result.filter((_, index) => !removed.has(index));
+}
+
+function chargeOrder(
+  row: FactoryStatementRow,
+  referenceId: number,
+  links: ReadonlyMap<number, number>,
+  byContainer: ReadonlyMap<string, number[]>,
+  orderInfo: (id: number) => StatementContainerOrder | null
+) {
+  // An explicit but invalid or ambiguous link must never fall back to narration.
+  if (links.has(referenceId)) {
+    const id = links.get(referenceId);
+    return id !== undefined && id > 0 && orderInfo(id) ? id : undefined;
+  }
+  const historical = /^CHARGE-PRE-(\d+)-(\d+)$/.exec(row.referenceNumber ?? "");
+  if (historical) {
+    const id = Number(historical[1]);
+    return orderInfo(id) ? id : undefined;
+  }
+  return uniqueOrderFromNarration(row, byContainer);
+}
+
+function uniqueOrderFromNarration(row: FactoryStatementRow, byContainer: ReadonlyMap<string, number[]>) {
+  const container = containerFromChargeNarration(row.description);
+  if (!container) return;
+  const candidates = byContainer.get(container) ?? [];
+  if (candidates.length === 1) return candidates[0];
 }

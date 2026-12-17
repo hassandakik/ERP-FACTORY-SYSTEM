@@ -1,3 +1,4 @@
+import { hasDistinctIds } from "./validSelection";
 /**
  * Manually send a cost-free Stock Transfer Order workbook to 1-2 configured
  * WhatsApp groups. Independent of automatic destination notifications.
@@ -163,13 +164,7 @@ export function registerStockTransferExportWhatsAppRoutes(app: Express) {
         const id = companyId(req);
         if (!id) return res.status(400).json({ message: "Select a company." });
         const groupIds: unknown = req.body?.groupIds;
-        if (
-          !Array.isArray(groupIds) ||
-          groupIds.length < 1 ||
-          groupIds.length > 2 ||
-          new Set(groupIds).size !== groupIds.length ||
-          groupIds.some((v) => !Number.isSafeInteger(v) || v <= 0)
-        ) {
+        if (!hasDistinctIds(groupIds, 2)) {
           return res.status(400).json({ message: "Choose one or two different WhatsApp groups." });
         }
         const items = parseItems(req.body?.items);

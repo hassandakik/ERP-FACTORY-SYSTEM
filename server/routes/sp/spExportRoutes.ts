@@ -28,12 +28,7 @@ export function registerSpExportRoutes(app: Express) {
 
       const { fromDate: fromDateRaw, toDate: toDateRaw, locationId: locationIdRaw } = req.query;
 
-      if (
-        typeof fromDateRaw !== "string" ||
-        typeof toDateRaw !== "string" ||
-        fromDateRaw.length === 0 ||
-        toDateRaw.length === 0
-      ) {
+      if (!isDateText(fromDateRaw) || !isDateText(toDateRaw)) {
         return res.status(400).json({ message: "fromDate and toDate must each be a single YYYY-MM-DD value" });
       }
       if (locationIdRaw !== undefined && typeof locationIdRaw !== "string") {
@@ -45,7 +40,7 @@ export function registerSpExportRoutes(app: Express) {
       let locId: number | undefined;
       if (locationIdRaw) {
         const parsedLocationId = Number.parseInt(locationIdRaw, 10);
-        if (!Number.isSafeInteger(parsedLocationId) || parsedLocationId <= 0) {
+        if (!isPositiveId(parsedLocationId)) {
           return res.status(400).json({ message: "locationId must be a single positive integer" });
         }
         locId = parsedLocationId;
@@ -62,7 +57,7 @@ export function registerSpExportRoutes(app: Express) {
             .select({ name: locations.name })
             .from(locations)
             .where(and(eq(locations.id, locId), eq(locations.companyId, companyId)));
-          locationName = locationRow?.name ?? "";
+          locationName = exportName(locationRow);
         }
       } catch {
         // Failure here is non-fatal and the surrounding flow continues deliberately.
@@ -72,7 +67,7 @@ export function registerSpExportRoutes(app: Express) {
           .select({ name: companies.name })
           .from(companies)
           .where(eq(companies.id, companyId));
-        companyName = companyRow?.name ?? "";
+        companyName = exportName(companyRow);
       } catch {
         // Failure here is non-fatal and the surrounding flow continues deliberately.
       }
@@ -113,12 +108,7 @@ export function registerSpExportRoutes(app: Express) {
         cashAccountId: cashAccountIdRaw,
       } = req.query;
 
-      if (
-        typeof fromDateRaw !== "string" ||
-        typeof toDateRaw !== "string" ||
-        fromDateRaw.length === 0 ||
-        toDateRaw.length === 0
-      ) {
+      if (!isDateText(fromDateRaw) || !isDateText(toDateRaw)) {
         return res.status(400).json({ message: "fromDate and toDate must each be a single YYYY-MM-DD value" });
       }
       if (locationIdRaw !== undefined && typeof locationIdRaw !== "string") {
@@ -133,7 +123,7 @@ export function registerSpExportRoutes(app: Express) {
       let locId: number | undefined;
       if (locationIdRaw) {
         const parsedLocationId = Number.parseInt(locationIdRaw, 10);
-        if (!Number.isSafeInteger(parsedLocationId) || parsedLocationId <= 0) {
+        if (!isPositiveId(parsedLocationId)) {
           return res.status(400).json({ message: "locationId must be a single positive integer" });
         }
         locId = parsedLocationId;
@@ -142,7 +132,7 @@ export function registerSpExportRoutes(app: Express) {
       let cashId: number | undefined;
       if (cashAccountIdRaw) {
         const parsedCashId = Number.parseInt(cashAccountIdRaw, 10);
-        if (!Number.isSafeInteger(parsedCashId) || parsedCashId <= 0) {
+        if (!isPositiveId(parsedCashId)) {
           return res.status(400).json({ message: "cashAccountId must be a single positive integer" });
         }
         cashId = parsedCashId;
@@ -177,7 +167,7 @@ export function registerSpExportRoutes(app: Express) {
             .select({ name: locations.name })
             .from(locations)
             .where(and(eq(locations.id, locId), eq(locations.companyId, companyId)));
-          locationName = locationRow?.name ?? "";
+          locationName = exportName(locationRow);
         }
       } catch {
         // Failure here is non-fatal and the surrounding flow continues deliberately.
@@ -187,7 +177,7 @@ export function registerSpExportRoutes(app: Express) {
           .select({ name: companies.name })
           .from(companies)
           .where(eq(companies.id, companyId));
-        companyName = companyRow?.name ?? "";
+        companyName = exportName(companyRow);
       } catch {
         // Failure here is non-fatal and the surrounding flow continues deliberately.
       }
@@ -216,4 +206,14 @@ export function registerSpExportRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function isDateText(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0;
+}
+function isPositiveId(id: number) {
+  return Number.isSafeInteger(id) && id > 0;
+}
+function exportName(row: { name: string | null } | undefined) {
+  return row?.name ?? "";
 }
