@@ -31,6 +31,14 @@ describe("month-end payroll period resolver", () => {
     });
   });
 
+  it("keeps retrying held or missed payroll through the first seven days only", () => {
+    expect(monthEndPayrollPeriodAt(new Date("2027-01-07T12:00:00.000Z"), "UTC")).toMatchObject({
+      payrollMonth: "2026-12",
+      trigger: "missed-month-end-catch-up",
+    });
+    expect(monthEndPayrollPeriodAt(new Date("2027-01-08T12:00:00.000Z"), "UTC")).toBeNull();
+  });
+
   it("handles February in leap and non-leap years", () => {
     expect(monthEndPayrollPeriodAt(new Date("2028-02-29T23:30:00.000Z"), "UTC")?.payrollMonth).toBe("2028-02");
     expect(monthEndPayrollPeriodAt(new Date("2027-02-28T23:30:00.000Z"), "UTC")?.payrollMonth).toBe("2027-02");
