@@ -1,5 +1,8 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// Dexie builds (lazy) query objects only when IDBKeyRange exists; node has
+// none. Every method that would execute against IndexedDB is spied below.
+vi.hoisted(() => vi.stubGlobal("IDBKeyRange", class {}));
 import { defined } from "@shared/defined";
 import type { BrowserDeviceKey, BrowserOperationRecord } from "../../client/src/lib/db";
 import {
@@ -11,55 +14,17 @@ import {
   saveBrowserOperation,
   updateBrowserOperation,
 } from "../../client/src/lib/offline/browserOutbox";
+import { db } from "../../client/src/lib/db";
+import { installMemoryDexie } from "./dexieMemoryTables";
 
-// Serialize read/write transactions as IndexedDB does. WebCrypto remains real,
-// so concurrent calls still interleave before an append or revision check.
-const store = vi.hoisted(() => ({
+// The real Dexie tables, backed by memory: read/write transactions run
+// serially as IndexedDB does. WebCrypto remains real, so concurrent calls
+// still interleave before an append or revision check.
+const store = {
   rows: new Map<string, BrowserOperationRecord>(),
   keys: new Map<string, BrowserDeviceKey>(),
-  tail: Promise.resolve(),
-  writing: false,
-}));
-vi.mock("../../client/src/lib/db", () => {
-  function table<T extends { id: string }>(map: Map<string, T>) {
-    return {
-      get: async (id: string) => structuredClone(map.get(id)),
-      put: async (value: T) => { map.set(value.id, structuredClone(value)); },
-      add: async (value: T) => {
-        if (map.has(value.id)) throw new Error("ConstraintError");
-        map.set(value.id, structuredClone(value));
-      },
-    };
-  }
-  return {
-    db: {
-      browserDeviceKeys: table(store.keys),
-      browserOperations: {
-        ...table(store.rows),
-        where: () => ({
-          equals: ([companyId, userId]: [number, string]) => ({
-            toArray: async () => structuredClone([...store.rows.values()].filter(
-              (row) => row.companyId === companyId && row.userId === userId
-            )),
-          }),
-        }),
-      },
-      transaction: (...args: unknown[]) => {
-        const execute = args.at(-1) as () => Promise<unknown>;
-        const next = store.tail.then(async () => {
-          store.writing = true;
-          try {
-            return await execute();
-          } finally {
-            store.writing = false;
-          }
-        });
-        store.tail = next.then(() => undefined, () => undefined);
-        return next;
-      },
-    },
-  };
-});
+};
+let storage: ReturnType<typeof installMemoryDexie>;
 
 const actor = { companyId: 7, userId: "u-1" };
 const kind = "stock.quick-adjust.v1";
@@ -74,6 +39,16 @@ const sale = () => ({
 beforeEach(() => {
   store.rows.clear();
   store.keys.clear();
+  storage = installMemoryDexie();
+  storage.memoryTable(db.browserDeviceKeys, store.keys, (row) => row.id);
+  storage.memoryTable(db.browserOperations, store.rows, (row) => row.id);
+  storage.memoryIndex(db.browserOperations, (value) =>
+    [...store.rows.values()].filter((row) => JSON.stringify([row.companyId, row.userId]) === JSON.stringify(value))
+  );
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("Offline transaction storage", () => {
@@ -109,7 +84,7 @@ describe("Offline transaction storage", () => {
 
   it("uses the authenticated scope at commit time, after the caller's data has been copied", async () => {
     await browserDeviceKey(actor);
-    const guard = () => { if (store.writing) throw new Error("company changed"); };
+    const guard = () => { if (storage.state.writing) throw new Error("company changed"); };
     await expect(saveBrowserOperation(actor, kind, adjustment, Date.now(), guard)).rejects.toThrow("company changed");
     expect(await listBrowserOperations(actor)).toEqual([]);
     const input = { ...adjustment };
