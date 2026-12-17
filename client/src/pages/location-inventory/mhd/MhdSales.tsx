@@ -1,4 +1,5 @@
-import { formatNumber, formatQuantity } from "@/lib/formatNumber";
+import { formatMoneyNumber } from "@/lib/moneyDisplay";
+import { formatQuantity } from "@/lib/formatNumber";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { createContext, useContext, useState, useRef, useEffect } from "react";
 import { differenceInCalendarDays, parseISO } from "date-fns";
@@ -14,7 +15,7 @@ export type Comparison = {
 };
 export const MhdSales = createContext<Comparison | null>(null);
 function price(value: number | null) {
-  return value === null ? "—" : formatNumber(value, 2, 2);
+  return value === null ? "—" : formatMoneyNumber(value);
 }
 export function details(view: Comparison, id: number) {
   const rows = view.companies.map((c) => {
