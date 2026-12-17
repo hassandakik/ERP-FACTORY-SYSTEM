@@ -82,6 +82,8 @@ export interface GitContainersResponse {
     delayed: number;
     overdue: number;
     totalCost: number;
+    totalTransport: number;
+    totalDuty: number;
     totalTransportDuty: number;
   };
   facets?: {
