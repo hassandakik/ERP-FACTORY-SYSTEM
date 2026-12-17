@@ -144,19 +144,37 @@ export async function findMonthEndPayrollCandidates(now: Date = new Date()): Pro
 }
 
 /**
- * Discover and calculate payroll for each due company. This phase is still
- * read-only: calculation never creates runs, vouchers, deductions or balance
- * changes. Phase 4 will add the employee-credit posting transaction.
+ * Discover, calculate and (only after explicit production opt-in) post payroll
+ * for each due company. Calculation remains read-only. Posting is disabled by
+ * default until Phase 5 configures AUTO_MONTHLY_PAYROLL_POSTING_ENABLED=true.
  */
 export async function runMonthEndPayrollSchedulerTick(now: Date = new Date()): Promise<{
   candidateCount: number;
   calculatedCompanyCount: number;
   failedCompanyIds: number[];
+  postingEnabled: boolean;
+  postingResults: Array<{
+    companyId: number;
+    payrollMonth: string;
+    status: string;
+    voucherId?: number;
+    employeeCount: number;
+    totalSalary: string;
+    heldReasons?: Record<string, number>;
+    error?: string;
+  }>;
   candidates: MonthEndPayrollCandidate[];
 }> {
   const candidates = await findMonthEndPayrollCandidates(now);
   if (candidates.length === 0) {
-    return { candidateCount: 0, calculatedCompanyCount: 0, failedCompanyIds: [], candidates };
+    return {
+      candidateCount: 0,
+      calculatedCompanyCount: 0,
+      failedCompanyIds: [],
+      postingEnabled: false,
+      postingResults: [],
+      candidates,
+    };
   }
 
   const { calculateMonthEndPayrollCandidates } = await import("../payroll/monthlySalaryCalculationService");
@@ -166,38 +184,70 @@ export async function runMonthEndPayrollSchedulerTick(now: Date = new Date()): P
   const invalidTimezoneCompanies = candidates
     .filter((candidate) => candidate.timezoneFallback)
     .map((candidate) => candidate.companyId);
+  const { automaticMonthlyPayrollPostingEnabled } = await import("../payroll/monthlyPayrollPostingService");
+  const postingEnabled = automaticMonthlyPayrollPostingEnabled(process.env.AUTO_MONTHLY_PAYROLL_POSTING_ENABLED);
+  let postingResults: Array<{
+    companyId: number;
+    payrollMonth: string;
+    status: string;
+    voucherId?: number;
+    employeeCount: number;
+    totalSalary: string;
+    heldReasons?: Record<string, number>;
+    error?: string;
+  }> = [];
 
+  if (postingEnabled) {
+    const { postMonthEndPayrollCalculations } = await import("../payroll/monthlyPayrollPostingService");
+    postingResults = await postMonthEndPayrollCalculations(result.calculations);
+  }
+
+  const postingByCompany = new Map(postingResults.map((item) => [item.companyId, item]));
   for (const calculation of result.calculations) {
     const heldReasons = calculation.held.reduce<Record<string, number>>((counts, item) => {
       counts[item.reason] = (counts[item.reason] ?? 0) + 1;
       return counts;
     }, {});
-    logger.info("Monthly payroll calculation completed; accounting posting remains disabled", {
-      module: "scheduler",
-      action: "automaticMonthlyPayroll",
-      companyId: calculation.companyId,
-      payrollMonth: calculation.payrollMonth,
-      payrollDate: calculation.payrollDate,
-      calculatedEmployees: calculation.calculatedEmployees,
-      heldEmployees: calculation.heldEmployees,
-      totalBaseSalary: calculation.totalBaseSalary,
-      currency: calculation.currency,
-      heldReasons,
-    });
+    const posting = postingByCompany.get(calculation.companyId);
+    logger.info(
+      postingEnabled ? "Monthly payroll calculation and posting attempt completed" : "Monthly payroll calculation completed; posting remains disabled",
+      {
+        module: "scheduler",
+        action: "automaticMonthlyPayroll",
+        companyId: calculation.companyId,
+        payrollMonth: calculation.payrollMonth,
+        payrollDate: calculation.payrollDate,
+        calculatedEmployees: calculation.calculatedEmployees,
+        heldEmployees: calculation.heldEmployees,
+        totalBaseSalary: calculation.totalBaseSalary,
+        currency: calculation.currency,
+        heldReasons,
+        postingStatus: posting?.status ?? "disabled",
+        voucherId: posting?.voucherId ?? null,
+        postingError: posting?.error ?? null,
+      }
+    );
   }
 
-  if (result.failedCompanyIds.length > 0 || invalidTimezoneCompanies.length > 0) {
-    logger.warn("Monthly payroll calculation has company-level exceptions", {
+  if (
+    result.failedCompanyIds.length > 0 ||
+    invalidTimezoneCompanies.length > 0 ||
+    postingResults.some((item) => item.status === "failed" || item.status === "held")
+  ) {
+    logger.warn("Monthly payroll calculation/posting has company-level exceptions", {
       module: "scheduler",
       action: "automaticMonthlyPayroll",
       failedCompanyIds: result.failedCompanyIds,
       invalidTimezoneCompanies,
+      postingFailures: postingResults.filter((item) => item.status === "failed" || item.status === "held"),
     });
   }
   return {
     candidateCount: candidates.length,
     calculatedCompanyCount: result.calculations.length,
     failedCompanyIds: result.failedCompanyIds,
+    postingEnabled,
+    postingResults,
     candidates,
   };
 }
