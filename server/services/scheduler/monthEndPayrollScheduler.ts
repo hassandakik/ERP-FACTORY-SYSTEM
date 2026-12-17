@@ -144,27 +144,60 @@ export async function findMonthEndPayrollCandidates(now: Date = new Date()): Pro
 }
 
 /**
- * Phase 2 is discovery-only. Later payroll phases will replace this reporting
- * step with the existing salary calculation and employee-credit posting path.
- * Keeping this tick read-only prevents partial implementation from changing
- * live accounting.
+ * Discover and calculate payroll for each due company. This phase is still
+ * read-only: calculation never creates runs, vouchers, deductions or balance
+ * changes. Phase 4 will add the employee-credit posting transaction.
  */
 export async function runMonthEndPayrollSchedulerTick(now: Date = new Date()): Promise<{
   candidateCount: number;
+  calculatedCompanyCount: number;
+  failedCompanyIds: number[];
   candidates: MonthEndPayrollCandidate[];
 }> {
   const candidates = await findMonthEndPayrollCandidates(now);
-  if (candidates.length > 0) {
-    const invalidTimezoneCompanies = candidates
-      .filter((candidate) => candidate.timezoneFallback)
-      .map((candidate) => candidate.companyId);
-    logger.info("Month-end payroll periods discovered; automatic posting is not enabled yet", {
+  if (candidates.length === 0) {
+    return { candidateCount: 0, calculatedCompanyCount: 0, failedCompanyIds: [], candidates };
+  }
+
+  const { calculateMonthEndPayrollCandidates } = await import("../payroll/monthlySalaryCalculation");
+  const result = await calculateMonthEndPayrollCandidates(
+    candidates.map(({ companyId, payrollMonth }) => ({ companyId, payrollMonth }))
+  );
+  const invalidTimezoneCompanies = candidates
+    .filter((candidate) => candidate.timezoneFallback)
+    .map((candidate) => candidate.companyId);
+
+  for (const calculation of result.calculations) {
+    const heldReasons = calculation.held.reduce<Record<string, number>>((counts, item) => {
+      counts[item.reason] = (counts[item.reason] ?? 0) + 1;
+      return counts;
+    }, {});
+    logger.info("Monthly payroll calculation completed; accounting posting remains disabled", {
       module: "scheduler",
       action: "automaticMonthlyPayroll",
-      candidateCount: candidates.length,
-      payrollMonths: [...new Set(candidates.map((candidate) => candidate.payrollMonth))],
+      companyId: calculation.companyId,
+      payrollMonth: calculation.payrollMonth,
+      payrollDate: calculation.payrollDate,
+      calculatedEmployees: calculation.calculatedEmployees,
+      heldEmployees: calculation.heldEmployees,
+      totalBaseSalary: calculation.totalBaseSalary,
+      currency: calculation.currency,
+      heldReasons,
+    });
+  }
+
+  if (result.failedCompanyIds.length > 0 || invalidTimezoneCompanies.length > 0) {
+    logger.warn("Monthly payroll calculation has company-level exceptions", {
+      module: "scheduler",
+      action: "automaticMonthlyPayroll",
+      failedCompanyIds: result.failedCompanyIds,
       invalidTimezoneCompanies,
     });
   }
-  return { candidateCount: candidates.length, candidates };
+  return {
+    candidateCount: candidates.length,
+    calculatedCompanyCount: result.calculations.length,
+    failedCompanyIds: result.failedCompanyIds,
+    candidates,
+  };
 }
