@@ -1,3 +1,4 @@
+import { offlineError } from "./offlineError";
 import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 import {
   arrayField,
@@ -25,7 +26,7 @@ function sanitizeAccountBalances({ parsedUrl, parsed, activeCompanyId }: Snapsho
     !Array.isArray(record.rows) ||
     record.rows.length > 10_000
   )
-    throw new Error("OFFLINE_ACCOUNT_BALANCES_ROWS");
+    throw offlineError("OFFLINE_ACCOUNT_BALANCES_ROWS");
   return JSON.stringify({
     basisVersion: record.basisVersion,
     companyId: record.companyId,
@@ -49,7 +50,7 @@ function sanitizePartyBalances({ parsedUrl, path, parsed, activeCompanyId }: Sna
     !Array.isArray(record.rows) ||
     record.rows.length > 10_000
   )
-    throw new Error("OFFLINE_PARTY_BALANCES_SCOPE");
+    throw offlineError("OFFLINE_PARTY_BALANCES_SCOPE");
   return JSON.stringify({
     basisVersion,
     companyId: record.companyId,
@@ -74,7 +75,7 @@ function sanitizeVoucherHistory({ parsedUrl, parsed, activeCompanyId }: Snapshot
     !Array.isArray(record.rows) ||
     record.rows.length > 5_000
   )
-    throw new Error("OFFLINE_VOUCHER_HISTORY_SCOPE");
+    throw offlineError("OFFLINE_VOUCHER_HISTORY_SCOPE");
   return JSON.stringify({
     basisVersion: record.basisVersion,
     companyId: record.companyId,
@@ -129,7 +130,7 @@ function readSalesComparison(record: Row, parsedUrl: URL, requestedCodes: string
     !allInCompanies(companies, "code", requestedCodes) ||
     !allInCompanies(rows, "companyCode", requestedCodes)
   )
-    throw new Error("OFFLINE_SALES_COMPARISON_INCOMPLETE");
+    throw offlineError("OFFLINE_SALES_COMPARISON_INCOMPLETE");
   return { responseCodes, companies, rows };
 }
 
@@ -142,7 +143,7 @@ function sanitizeSalesComparison({ parsedUrl, parsed }: SnapshotSanitizeInput): 
     new Set(requestedCodes).size !== requestedCodes.length ||
     !isPlainObject(parsed)
   )
-    throw new Error("OFFLINE_SALES_COMPARISON_SCOPE");
+    throw offlineError("OFFLINE_SALES_COMPARISON_SCOPE");
   const record = parsed;
   const { responseCodes, companies, rows } = readSalesComparison(record, parsedUrl, requestedCodes);
   return JSON.stringify({
@@ -160,8 +161,8 @@ function sanitizeSalesComparison({ parsedUrl, parsed }: SnapshotSanitizeInput): 
 
 function sanitizeNetPosition({ parsed, activeCompanyId }: SnapshotSanitizeInput): string {
   const record = requirePlainObject(parsed, "OFFLINE_NET_POSITION_SHAPE");
-  if (record.basisVersion !== "net-position-canonical-v3-3868") throw new Error("OFFLINE_NET_POSITION_STALE_BASIS");
-  if (record.companyId !== activeCompanyId) throw new Error("OFFLINE_NET_POSITION_COMPANY_SCOPE");
+  if (record.basisVersion !== "net-position-canonical-v3-3868") throw offlineError("OFFLINE_NET_POSITION_STALE_BASIS");
+  if (record.companyId !== activeCompanyId) throw offlineError("OFFLINE_NET_POSITION_COMPANY_SCOPE");
   return JSON.stringify(
     pick(record, [
       "basisVersion",
@@ -178,7 +179,7 @@ function sanitizeNetPosition({ parsed, activeCompanyId }: SnapshotSanitizeInput)
 }
 
 function netProfitSection(value: unknown) {
-  if (!isPlainObject(value)) throw new Error("OFFLINE_NET_PROFIT_SECTION");
+  if (!isPlainObject(value)) throw offlineError("OFFLINE_NET_PROFIT_SECTION");
   return {
     total: value.total,
     count: value.count,
@@ -189,14 +190,14 @@ function netProfitSection(value: unknown) {
 }
 
 function sanitizeNetProfit({ parsedUrl, parsed, activeCompanyId }: SnapshotSanitizeInput): string {
-  if (hasUnexpectedParams(parsedUrl, DATE_PARAMS) || !isPlainObject(parsed)) throw new Error("OFFLINE_NET_PROFIT_SCOPE");
+  if (hasUnexpectedParams(parsedUrl, DATE_PARAMS) || !isPlainObject(parsed)) throw offlineError("OFFLINE_NET_PROFIT_SCOPE");
   const record = parsed;
   if (
     record.basisVersion !== "net-profit-statement-canonical-v1" ||
     record.currency !== "USD" ||
     record.companyId !== activeCompanyId
   )
-    throw new Error("OFFLINE_NET_PROFIT_SHAPE");
+    throw offlineError("OFFLINE_NET_PROFIT_SHAPE");
   const left = record.leftPane as Row;
   const right = record.rightPane as Row;
   return JSON.stringify({
@@ -246,14 +247,14 @@ const SUPPLIER_PROFIT_ITEM_FIELDS = [
 
 function sanitizeSupplierProfit({ parsedUrl, parsed, activeCompanyId }: SnapshotSanitizeInput): string {
   if (hasUnexpectedParams(parsedUrl, SUPPLIER_PROFIT_PARAMS) || !isPlainObject(parsed))
-    throw new Error("OFFLINE_SUPPLIER_PROFIT_SCOPE");
+    throw offlineError("OFFLINE_SUPPLIER_PROFIT_SCOPE");
   const record = parsed;
   if (
     !isCompleteCapture(record, "supplier-profit-reconciliation-v1", activeCompanyId) ||
     record.detailsTruncated === true ||
     record.itemsTruncated === true
   )
-    throw new Error("OFFLINE_SUPPLIER_PROFIT_INCOMPLETE");
+    throw offlineError("OFFLINE_SUPPLIER_PROFIT_INCOMPLETE");
   return JSON.stringify({
     basisVersion: record.basisVersion,
     companyId: record.companyId,

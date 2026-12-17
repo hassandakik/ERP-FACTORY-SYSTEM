@@ -1,3 +1,4 @@
+import { offlineError } from "./offlineError";
 import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 import {
   hasUnexpectedParams,
@@ -14,7 +15,7 @@ import {
 } from "./offlineSnapshotSanitizeShared";
 
 function sanitizeCombinedInventory({ parsedUrl, parsed, activeCompanyId }: SnapshotSanitizeInput): string {
-  if (parsedUrl.search || !isPlainObject(parsed)) throw new Error("OFFLINE_COMBINED_INVENTORY_SCOPE");
+  if (parsedUrl.search || !isPlainObject(parsed)) throw offlineError("OFFLINE_COMBINED_INVENTORY_SCOPE");
   const record = parsed;
   if (
     !isCompleteCapture(record, "combined-inventory-atomic-v1", activeCompanyId) ||
@@ -22,7 +23,7 @@ function sanitizeCombinedInventory({ parsedUrl, parsed, activeCompanyId }: Snaps
     !Array.isArray(record.rows) ||
     record.rows.length > 5_000
   )
-    throw new Error("OFFLINE_COMBINED_INVENTORY_SHAPE");
+    throw offlineError("OFFLINE_COMBINED_INVENTORY_SHAPE");
   return JSON.stringify({
     basisVersion: record.basisVersion,
     companyId: record.companyId,
@@ -44,7 +45,7 @@ function sanitizeCombinedInventory({ parsedUrl, parsed, activeCompanyId }: Snaps
 
 function sanitizeStockTransfers({ parsedUrl, parsed }: SnapshotSanitizeInput): string {
   if (hasUnexpectedParams(parsedUrl, ["startDate", "endDate"]) || !Array.isArray(parsed))
-    throw new Error("OFFLINE_STOCK_TRANSFER_HISTORY_SCOPE");
+    throw offlineError("OFFLINE_STOCK_TRANSFER_HISTORY_SCOPE");
   return JSON.stringify(
     pickEach(parsed, [
       "voucherNumber",
@@ -83,19 +84,19 @@ const ITEM_MARKET_ROW_FIELDS = [
 function itemMarketRecord({ parsedUrl, parsed, activeCompanyId }: SnapshotSanitizeInput): Row {
   const companyValues = parsedUrl.searchParams.getAll("companyIds");
   if (!Number.isSafeInteger(activeCompanyId) || companyValues.length !== 1 || companyValues[0] !== String(activeCompanyId))
-    throw new Error("OFFLINE_ITEM_MARKET_COMPANY_SCOPE");
+    throw offlineError("OFFLINE_ITEM_MARKET_COMPANY_SCOPE");
   if (hasUnexpectedParams(parsedUrl, ITEM_MARKET_PARAMS) || !isPlainObject(parsed))
-    throw new Error("OFFLINE_ITEM_MARKET_SHAPE");
+    throw offlineError("OFFLINE_ITEM_MARKET_SHAPE");
   return parsed;
 }
 
 function sanitizeItemMarket(input: SnapshotSanitizeInput): string {
   const record = itemMarketRecord(input);
   if (!Array.isArray(record.rows) || !Array.isArray(record.companySummaries) || !isObjectValue(record.summary))
-    throw new Error("OFFLINE_ITEM_MARKET_ROWS");
+    throw offlineError("OFFLINE_ITEM_MARKET_ROWS");
   const scoped = (value: unknown) => isObjectValue(value) && (value as Row).companyId === input.activeCompanyId;
   if (!record.rows.every(scoped) || !record.companySummaries.every(scoped))
-    throw new Error("OFFLINE_ITEM_MARKET_RESPONSE_SCOPE");
+    throw offlineError("OFFLINE_ITEM_MARKET_RESPONSE_SCOPE");
   return JSON.stringify({
     rows: record.rows.map((value) => pick(value as Row, ITEM_MARKET_ROW_FIELDS)),
     companySummaries: record.companySummaries.map((value) =>
@@ -125,7 +126,7 @@ function openingStockScope(record: Row, activeCompanyId: number | undefined): Ro
       !offlineScope.revision ||
       !Array.isArray(offlineScope.locationIds))
   )
-    throw new Error("OFFLINE_OPENING_STOCK_SCOPE");
+    throw offlineError("OFFLINE_OPENING_STOCK_SCOPE");
   return offlineScope;
 }
 
@@ -146,7 +147,7 @@ const pickWithQuantities = (values: unknown[], keys: readonly string[]) =>
 
 function sanitizeOpeningStockSummary({ parsed, activeCompanyId }: SnapshotSanitizeInput): string {
   const record = requirePlainObject(parsed, "OFFLINE_OPENING_STOCK_SUMMARY_SHAPE");
-  if (!Array.isArray(record.stockGroups)) throw new Error("OFFLINE_OPENING_STOCK_GROUPS");
+  if (!Array.isArray(record.stockGroups)) throw offlineError("OFFLINE_OPENING_STOCK_GROUPS");
   const offlineScope = openingStockScope(record, activeCompanyId);
   return JSON.stringify({
     stockGroups: pickWithQuantities(record.stockGroups, ["id", "code", "name", "itemCount"]),
@@ -157,7 +158,7 @@ function sanitizeOpeningStockSummary({ parsed, activeCompanyId }: SnapshotSaniti
 
 function sanitizeOpeningStockItems({ parsed, activeCompanyId }: SnapshotSanitizeInput): string {
   const record = requirePlainObject(parsed, "OFFLINE_OPENING_STOCK_DETAIL_SHAPE");
-  if (!Array.isArray(record.items)) throw new Error("OFFLINE_OPENING_STOCK_ITEMS");
+  if (!Array.isArray(record.items)) throw offlineError("OFFLINE_OPENING_STOCK_ITEMS");
   const offlineScope = openingStockScope(record, activeCompanyId);
   return JSON.stringify({
     stockGroup: pickObject(record.stockGroup, ["id", "code", "name"]),

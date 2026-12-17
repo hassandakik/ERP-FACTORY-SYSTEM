@@ -1,3 +1,4 @@
+import { offlineError } from "./offlineError";
 import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 import {
   hasUnexpectedParams,
@@ -48,7 +49,7 @@ const SALES_SUMMARY_TOTAL_FIELDS = [
 
 function sanitizeSalesSummary({ path, parsed }: SnapshotSanitizeInput): string {
   const record = requirePlainObject(parsed, "OFFLINE_SALES_SUMMARY_SHAPE");
-  if (!Array.isArray(record.groups)) throw new Error("OFFLINE_SALES_SUMMARY_GROUPS");
+  if (!Array.isArray(record.groups)) throw offlineError("OFFLINE_SALES_SUMMARY_GROUPS");
   return JSON.stringify({
     ...(path === OFFLINE_API.reports.salesSummary
       ? {
@@ -73,7 +74,7 @@ const STOCK_IN_SALES_FIELDS = [
 
 function sanitizeStockInSales({ parsed }: SnapshotSanitizeInput): string {
   const record = requirePlainObject(parsed, "OFFLINE_STOCK_IN_SALES_SHAPE");
-  if (!Array.isArray(record.rows) || !isObjectValue(record.summary)) throw new Error("OFFLINE_STOCK_IN_SALES_ROWS");
+  if (!Array.isArray(record.rows) || !isObjectValue(record.summary)) throw offlineError("OFFLINE_STOCK_IN_SALES_ROWS");
   return JSON.stringify({
     rows: pickEach(record.rows, ["periodKey", "periodStart", "periodEnd", ...STOCK_IN_SALES_FIELDS]),
     summary: pick(record.summary as Row, STOCK_IN_SALES_FIELDS),
@@ -92,7 +93,7 @@ const SALES_DETAIL_PARAMS = [
 ];
 
 function pickSalesDetailRow(row: unknown, kind: "in" | "out") {
-  if (!isObjectValue(row)) throw new Error("OFFLINE_SALES_DETAIL_ROW");
+  if (!isObjectValue(row)) throw offlineError("OFFLINE_SALES_DETAIL_ROW");
   return pick(
     row as Row,
     kind === "in"
@@ -103,10 +104,10 @@ function pickSalesDetailRow(row: unknown, kind: "in" | "out") {
 
 /** One bounded stock-in or stock-out page; stock-out sales are presented as totalValue. */
 function salesDetailPage(value: unknown, kind: "in" | "out", limit: number) {
-  if (!isObjectValue(value) || !Array.isArray((value as Row).rows)) throw new Error("OFFLINE_SALES_DETAIL_ROWS");
+  if (!isObjectValue(value) || !Array.isArray((value as Row).rows)) throw offlineError("OFFLINE_SALES_DETAIL_ROWS");
   const page = value as Row;
   const rows = page.rows as unknown[];
-  if (rows.length > limit) throw new Error("OFFLINE_SALES_DETAIL_LIMIT");
+  if (rows.length > limit) throw offlineError("OFFLINE_SALES_DETAIL_LIMIT");
   return {
     ...pick(page, ["total", "page", "limit", "totalPages", "truncated"]),
     rows: rows
@@ -125,7 +126,7 @@ function sanitizeSalesDetail({ parsedUrl, parsed }: SnapshotSanitizeInput): stri
     limit > 100 ||
     !isPlainObject(parsed)
   )
-    throw new Error("OFFLINE_SALES_DETAIL_SCOPE");
+    throw offlineError("OFFLINE_SALES_DETAIL_SCOPE");
   const record = parsed;
   return JSON.stringify({
     generatedAt: record.generatedAt,
@@ -156,7 +157,7 @@ function sanitizeLedgerPeriod({ parsed }: SnapshotSanitizeInput): string {
 
 function sanitizeLedgerMonthly({ parsed }: SnapshotSanitizeInput): string {
   const record = requirePlainObject(parsed, "OFFLINE_LEDGER_MONTHLY_SHAPE");
-  if (!Array.isArray(record.months)) throw new Error("OFFLINE_LEDGER_MONTHLY_MONTHS");
+  if (!Array.isArray(record.months)) throw offlineError("OFFLINE_LEDGER_MONTHLY_MONTHS");
   return JSON.stringify({
     account: pickObject(record.account, ["id", "code", "name"]),
     ...pick(record, ["openingBalance"]),
@@ -168,7 +169,7 @@ function sanitizeLedgerMonthly({ parsed }: SnapshotSanitizeInput): string {
 
 function sanitizeLocationMovements({ parsed }: SnapshotSanitizeInput): string {
   const record = requirePlainObject(parsed, "OFFLINE_LOCATION_MOVEMENT_SHAPE");
-  if (!Array.isArray(record.transactions)) throw new Error("OFFLINE_LOCATION_MOVEMENT_TRANSACTIONS");
+  if (!Array.isArray(record.transactions)) throw offlineError("OFFLINE_LOCATION_MOVEMENT_TRANSACTIONS");
   return JSON.stringify({
     stockItem: pickObject(record.stockItem, ["id", "code", "name", "uom"]),
     location: pickObject(record.location, ["id", "code", "name"]),
