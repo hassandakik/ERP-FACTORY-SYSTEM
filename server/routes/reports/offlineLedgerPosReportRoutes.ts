@@ -404,7 +404,7 @@ export function registerOfflineLedgerPosReportRoutes(app: Express) {
           active: row.active,
           balance: Math.abs(Number(row.balance)),
           balanceSide: row.balanceSide === "Cr" ? "Cr" : "Dr",
-          balanceBasis: row.balanceBasis,
+          balanceBasis: "ledger",
         }));
         if (rows.some((row) => !Number.isFinite(row.balance)))
           return res.status(409).json({ message: "Customer balance view is incomplete" });

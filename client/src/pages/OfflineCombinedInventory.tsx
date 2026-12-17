@@ -1,9 +1,10 @@
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type Row = {
-  stockItemId: number | null;
+  stockItemId?: number | null;
   stockItemCode: string;
   stockItemName: string;
   stockGroupName: string;
@@ -16,7 +17,7 @@ const number = (value: unknown): value is number => typeof value === "number" &&
 
 function parse(read: SavedStockQueryRead, companyId: number, now: number): Capture | null {
   try {
-    if (read.expiresAt <= now || read.cachedAt > now || read.variants.length || read.page !== "/inventory") return null;
+    if (!isCurrentDefaultRead(read, now) || read.page !== "/inventory") return null;
     const url = new URL(read.label, "https://offline.invalid");
     if (url.pathname !== "/api/offline-reports/combined-inventory" || url.search || url.hash) return null;
     const value = JSON.parse(read.body) as Record<string, unknown>;
@@ -34,7 +35,8 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Captu
     if (
       !locations.every((id) => Number.isSafeInteger(id) && Number(id) > 0) ||
       !rows.every(
-        (row) =>
+        (row): row is Row =>
+          (row.stockItemId == null || Number.isSafeInteger(row.stockItemId)) &&
           typeof row.stockItemName === "string" &&
           typeof row.stockItemCode === "string" &&
           typeof row.stockGroupName === "string" &&
@@ -45,7 +47,7 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Captu
       )
     )
       return null;
-    return { cachedAt: read.cachedAt, locationIds: locations as number[], rows: rows as unknown as Row[] };
+    return { cachedAt: read.cachedAt, locationIds: locations as number[], rows };
   } catch {
     return null;
   }

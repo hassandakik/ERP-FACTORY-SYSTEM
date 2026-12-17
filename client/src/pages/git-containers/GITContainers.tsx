@@ -153,7 +153,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
         </div>
       </div>
     );
-  if (!isAllowed) return <Redirect to="/" />;
+  if (!isAllowed) return <Redirect replace to="/" />;
 
   if (!user || isLoading) {
     return (

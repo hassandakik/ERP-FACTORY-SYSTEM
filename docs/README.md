@@ -127,6 +127,16 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [factory-lan-edge.md](operations/factory-lan-edge.md) | Phase 3 LAN server setup, trusted TLS, database cutover controls |
 | [factory-lan-phase4-checkpoint-transfer.md](operations/factory-lan-phase4-checkpoint-transfer.md) | Phase 4 cloud write fence and encrypted staging; remaining sync blockers |
 | [factory-lan-phase6-certification.md](operations/factory-lan-phase6-certification.md) | Phase 6 independent release gate; not yet certified |
+| [offline-phase2-route-matrix.md](offline-phase2-route-matrix.md) | Offline route matrix |
+| [browser-offline-page-rollout.md](operations/browser-offline-page-rollout.md) | Browser offline rollout |
+| [browser-offline-phase2-page-coverage.md](operations/browser-offline-phase2-page-coverage.md) | Browser offline page coverage |
+| [browser-offline-phase3-automatic-preparation.md](operations/browser-offline-phase3-automatic-preparation.md) | Automatic preparation |
+| [browser-offline-phase5-transactions.md](operations/browser-offline-phase5-transactions.md) | Offline transactions |
+| [online-retail-orders-phase2.md](online-retail-orders-phase2.md) | Retail checkout |
+| [online-retail-orders-phase3.md](online-retail-orders-phase3.md) | Staff WhatsApp notifications |
+| [online-retail-orders-phase4.md](online-retail-orders-phase4.md) | Phone verification |
+| [online-retail-orders-phase5.md](online-retail-orders-phase5.md) | Staff order inbox |
+| [online-retail-orders-phase6.md](online-retail-orders-phase6.md) | Approved orders to POS sales |
 | [factory-offline-operations-runbook.md](operations/factory-offline-operations-runbook.md) | Phases 9–11 offline workflows, authority handover, conflicts, backup/restore, monitoring and verification evidence |
 | [global-force-refresh-all-users-2026-10-28.md](operations/global-force-refresh-all-users-2026-10-28.md) | Current global force refresh all users 2026 10 28 reference |
 | [offline-drills/README.md](operations/offline-drills/README.md) | Staging drills for the offline plan batches: setup, roles and the common procedure |

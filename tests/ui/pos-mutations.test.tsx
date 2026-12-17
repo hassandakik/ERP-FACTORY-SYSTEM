@@ -27,13 +27,13 @@ vi.mock("@tanstack/react-query", () => ({
   useMutation: (options: {
     mutationFn: (variables: unknown) => Promise<unknown>;
     onSuccess?: (data: unknown, variables: unknown) => unknown;
-    onError?: (error: unknown) => void;
+    onError?: (error: unknown, variables: unknown) => void;
   }) => ({
     isPending: false,
     mutate: (variables?: unknown) =>
       options.mutationFn(variables).then(
         (data) => options.onSuccess?.(data, variables),
-        (error) => options.onError?.(error)
+        (error) => options.onError?.(error, variables)
       ),
   }),
 }));

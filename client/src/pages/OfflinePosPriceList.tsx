@@ -1,3 +1,4 @@
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
@@ -14,9 +15,9 @@ type Saved = { locationId: number; fromDate: string; toDate: string; rows: Row[]
 
 function parse(read: SavedStockQueryRead, now: number): Saved | null {
   try {
-    if (read.expiresAt <= now || read.cachedAt > now || !Array.isArray(read.variants) || read.variants.length)
+    if (!isCurrentDefaultRead(read, now)) return null;
+    if (!read.page || !["/pos-price-list", "/price-list", "/sales-tools?tab=pricelist"].includes(read.page))
       return null;
-    if (!["/pos-price-list", "/price-list", "/sales-tools?tab=pricelist"].includes(read.page)) return null;
     const url = new URL(read.label, "https://offline.invalid");
     if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/pos/price-list" || url.hash) return null;
     const locationId = Number(url.searchParams.get("locationId"));
@@ -37,7 +38,7 @@ function parse(read: SavedStockQueryRead, now: number): Saved | null {
     const rows = value as Array<Record<string, unknown>>;
     if (
       !rows.every(
-        (row) =>
+        (row): row is Row =>
           Number.isSafeInteger(row.stockItemId) &&
           typeof row.code === "string" &&
           typeof row.name === "string" &&
@@ -47,7 +48,7 @@ function parse(read: SavedStockQueryRead, now: number): Saved | null {
       )
     )
       return null;
-    return { locationId, fromDate, toDate, rows: rows as unknown as Row[], cachedAt: read.cachedAt };
+    return { locationId, fromDate, toDate, rows, cachedAt: read.cachedAt };
   } catch {
     return null;
   }

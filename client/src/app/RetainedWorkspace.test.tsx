@@ -1,6 +1,6 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useLocation, useSearch } from "wouter";
 import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
@@ -13,14 +13,25 @@ import { defined } from "@shared/defined";
 
 const load = vi.fn(async () => "Loaded inventory");
 const keys = vi.fn();
+const activeEffects = new Map<string, number>();
 let client: QueryClient;
 
 function Inventory() {
   const [path] = useLocation();
   const search = useSearch();
   const [filter, setFilter] = useHistoryViewState("filter", "");
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useHistoryViewState("page", 1);
+  const [selected, setSelected] = useHistoryViewState("selected", false);
+  const [expanded, setExpanded] = useHistoryViewState("expanded", false);
   const { data } = useQuery({ queryKey: ["inventory"], queryFn: load });
+  useEffect(() => {
+    activeEffects.set(path, (activeEffects.get(path) ?? 0) + 1);
+    return () => {
+      const remaining = (activeEffects.get(path) ?? 1) - 1;
+      if (remaining > 0) activeEffects.set(path, remaining);
+      else activeEffects.delete(path);
+    };
+  }, [path]);
   useEffect(() => {
     const handler = () => keys(path);
     window.addEventListener("keyup", handler);
@@ -33,10 +44,18 @@ function Inventory() {
       </span>
       <span>{data}</span>
       <input aria-label="Filter" value={filter} onChange={(event) => setFilter(event.target.value)} />
-      <button onClick={() => setPage(page + 1)}>Page {page}</button>
+      <button onClick={() => setPage((current) => current + 1)}>Page {page}</button>
+      <button aria-label="Toggle details" onClick={() => setExpanded((current) => !current)}>
+        Toggle details
+      </button>
       <div data-table-scroll-region="inventory" data-testid="grid">
-        <input type="checkbox" aria-label="Select row" />
-        <details>
+        <input
+          type="checkbox"
+          aria-label="Select row"
+          checked={selected}
+          onChange={(event) => setSelected(event.target.checked)}
+        />
+        <details open={expanded}>
           <summary>Details</summary>Row
         </details>
       </div>
@@ -76,6 +95,7 @@ async function traverse(forward = false) {
 beforeEach(() => {
   history.replaceState({}, "", "/stock?group=EG");
   client = new QueryClient({ defaultOptions: { queries: { refetchOnMount: false } } });
+  activeEffects.clear();
 });
 
 afterEach(() => {
@@ -96,7 +116,7 @@ describe("retained workspace visits", () => {
     fireEvent.change(screen.getByLabelText("Filter"), { target: { value: "cotton" } });
     fireEvent.click(screen.getByText("Page 1"));
     fireEvent.click(screen.getByLabelText("Select row"));
-    defined(grid.querySelector("details"), "details").open = true;
+    fireEvent.click(screen.getByLabelText("Toggle details"));
     main.scrollTop = 742;
     main.scrollLeft = 31;
     grid.scrollTop = 88;
@@ -184,10 +204,46 @@ describe("retained workspace visits", () => {
     await screen.findByText("Loaded inventory");
     const original = screen.getByTestId("grid");
     fireEvent.change(screen.getByLabelText("Filter"), { target: { value: "EG" } });
+    const main = screen.getByRole("main");
+    main.scrollTop = 314;
+    fireEvent.click(screen.getByText("Page 1"));
+    fireEvent.click(screen.getByLabelText("Select row"));
+    fireEvent.click(screen.getByLabelText("Toggle details"));
     for (let i = 1; i <= 8; i++) push("/stock/" + i);
     for (let i = 1; i <= 8; i++) await traverse();
     expect(screen.getByTestId("grid")).not.toBe(original);
     expect(screen.getByDisplayValue("EG")).toBeTruthy();
+    expect(screen.getByText("Page 2")).toBeTruthy();
+    expect(defined(screen.getByTestId("grid").querySelector("input"), "input").checked).toBe(true);
+    expect(defined(screen.getByTestId("grid").querySelector("details"), "details").open).toBe(true);
+    await waitFor(() => expect(main.scrollTop).toBe(314));
+  });
+
+  it("pauses hidden page effects and resumes them when that visit becomes active again", async () => {
+    render(<Workspace />);
+    await screen.findByText("Loaded inventory");
+    expect(activeEffects.get("/stock")).toBe(1);
+    push("/stock/1");
+    expect(activeEffects.has("/stock")).toBe(false);
+    expect(activeEffects.get("/stock/1")).toBe(1);
+    await traverse();
+    expect(activeEffects.get("/stock")).toBe(1);
+    expect(activeEffects.has("/stock/1")).toBe(false);
+  });
+
+  it("clears retained page fields and unmounts parked pages on logout", async () => {
+    const view = render(<Workspace />);
+    await screen.findByText("Loaded inventory");
+    fireEvent.change(screen.getByLabelText("Filter"), { target: { value: "logout-only" } });
+    const key = getWorkspaceHistoryEntryKey() + ":filter";
+    expect(readViewField(key, null)).toBe("logout-only");
+    push("/stock/1");
+    const active = screen.getByTestId("grid");
+    view.unmount();
+    expect(readViewField(key, null)).toBeNull();
+    expect(getWorkspaceHistoryEntryKey()).toBeNull();
+    expect(active.isConnected).toBe(false);
+    expect(activeEffects.size).toBe(0);
   });
 
   it("clears retained controls on a company change", async () => {
@@ -249,6 +305,22 @@ describe("retained workspace visits", () => {
     act(() => document.dispatchEvent(new Event("visibilitychange")));
     act(() => vi.advanceTimersByTime(300000));
     vi.useRealTimers();
+    await traverse();
+    expect(screen.getByTestId("grid")).toBe(second);
+    await traverse();
+    expect(screen.getByTestId("grid")).not.toBe(first);
+  });
+
+  it("keeps only the active and immediately previous visit when the page freezes", async () => {
+    render(<Workspace />);
+    await screen.findByText("Loaded inventory");
+    const first = screen.getByTestId("grid");
+    push("/stock/1");
+    const second = screen.getByTestId("grid");
+    push("/stock/2");
+
+    act(() => document.dispatchEvent(new Event("freeze")));
+
     await traverse();
     expect(screen.getByTestId("grid")).toBe(second);
     await traverse();

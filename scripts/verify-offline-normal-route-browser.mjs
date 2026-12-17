@@ -563,12 +563,12 @@ try {
       const grouping = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Sales Summary grouping"))?.querySelector("select");
       const profit = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Sales Summary profit filter"))?.querySelector("select");
       const merge = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Merge cash and credit sales"))?.querySelector('input[type="checkbox"]');
-      if (!(grouping instanceof HTMLSelectElement) || !(profit instanceof HTMLSelectElement) || !(merge instanceof HTMLInputElement)) throw new Error("OFFLINE_SALES_SUMMARY_FILTER_MISSING");
+      if (!(grouping instanceof window.HTMLSelectElement) || !(profit instanceof window.HTMLSelectElement) || !(merge instanceof HTMLInputElement)) throw new Error("OFFLINE_SALES_SUMMARY_FILTER_MISSING");
       grouping.value = "monthly"; grouping.dispatchEvent(new Event("change", { bubbles: true }));
       profit.value = "positive"; profit.dispatchEvent(new Event("change", { bubbles: true }));
       if (!merge.checked) merge.click();
       const stockSalesGrouping = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Stock & Sales grouping"))?.querySelector("select");
-      if (!(stockSalesGrouping instanceof HTMLSelectElement)) throw new Error("OFFLINE_STOCK_SALES_GROUPING_MISSING");
+      if (!(stockSalesGrouping instanceof window.HTMLSelectElement)) throw new Error("OFFLINE_STOCK_SALES_GROUPING_MISSING");
       stockSalesGrouping.value = "monthly"; stockSalesGrouping.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await page.evaluate(() => {
@@ -600,7 +600,7 @@ try {
     });
     await page.evaluate(() => {
       const save = [...document.querySelectorAll("button")].find((item) => item.textContent?.trim() === "Save preparation scope");
-      if (!(save instanceof HTMLButtonElement)) throw new Error("OFFLINE_SCOPE_SAVE_MISSING");
+      if (!(save instanceof window.HTMLButtonElement)) throw new Error("OFFLINE_SCOPE_SAVE_MISSING");
       save.click();
     });
     await page.waitForFunction(() => document.body.innerText.includes("Exact preparation scope saved."));
@@ -631,7 +631,7 @@ try {
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
       const cancel = [...document.querySelectorAll("button")].some((item) => item.textContent?.includes("Cancel preparation"));
-      return prepare instanceof HTMLButtonElement && !prepare.disabled && prepare.textContent?.includes("Update offline data") && !cancel;
+      return prepare instanceof window.HTMLButtonElement && !prepare.disabled && prepare.textContent?.includes("Update offline data") && !cancel;
     });
     await page.type('#offline-vault-passphrase', passphrase);
     await page.click('[data-testid="button-prepare-offline"]');
@@ -642,7 +642,7 @@ try {
     assert.equal(prepareGeneration, 2, "OFFLINE_PREP_UI_SECOND_RUN_NOT_IN_FLIGHT");
     const cancelled = await page.evaluate(() => {
       const button = [...document.querySelectorAll("button")].find((item) => item.textContent?.includes("Cancel preparation"));
-      if (!(button instanceof HTMLButtonElement)) return false;
+      if (!(button instanceof window.HTMLButtonElement)) return false;
       button.click();
       return true;
     });
@@ -651,7 +651,7 @@ try {
     await page.type('#offline-vault-passphrase', passphrase);
     await page.evaluate(() => {
       const button = [...document.querySelectorAll("button")].find((item) => item.textContent?.trim() === "Unlock prepared data");
-      if (!(button instanceof HTMLButtonElement)) throw new Error("OFFLINE_PREP_UI_UNLOCK_MISSING");
+      if (!(button instanceof window.HTMLButtonElement)) throw new Error("OFFLINE_PREP_UI_UNLOCK_MISSING");
       button.click();
     });
     await page.waitForSelector('[aria-label="Prepared offline scopes"]');
@@ -683,7 +683,7 @@ try {
     assert.ok(singleCapturePrepareRequests >= 44, `OFFLINE_SINGLE_CAPTURE_FINAL_PREP_REQUESTS_MISSING:${singleCapturePrepareRequests}`);
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
-      return prepare instanceof HTMLButtonElement && !prepare.disabled && prepare.textContent?.includes("Update offline data");
+      return prepare instanceof window.HTMLButtonElement && !prepare.disabled && prepare.textContent?.includes("Update offline data");
     }, { timeout: 30000 });
     const finalPreparationText = await page.evaluate(() => document.body.innerText.slice(-2200));
     assert.doesNotMatch(finalPreparationText, /Preparation failed|capture invalid|not published/i, `OFFLINE_FINAL_PREP_FAILED:${finalPreparationText}`);
@@ -697,17 +697,13 @@ try {
     const entry = [...document.querySelectorAll('script[type="module"][src]')]
       .map((script) => new URL(script.src).pathname)
       .find((path) => /^\/assets\/.*\.js$/.test(path));
-    const resources = performance
-      .getEntriesByType("resource")
-      .map((item) => item.name)
-      .filter((name) => /\/assets\/.*\.(?:js|css)$/.test(name));
-    await Promise.all(resources.map((name) => fetch(name)));
-    const preloads = [...document.querySelectorAll('link[rel="modulepreload"],link[rel="stylesheet"]')]
-      .map((link) => new URL(link.href).pathname);
-    const assets = [...new Set([...offlineAssets, ...preloads, ...resources.slice().reverse().map((name) => new URL(name).pathname)])].slice(0, 139);
+    const declared = document.querySelector('meta[name="erp-offline-assets"]')?.content.split(" ") ?? [];
+    if (!offlineAssets.every((asset) => declared.includes(asset)) || !declared.includes(entry))
+      throw new Error("offline shell does not include every required entry");
+    const assets = declared.filter((asset) => asset !== entry);
     if (!entry || !navigator.serviceWorker.controller) throw new Error("offline shell prerequisites missing");
     await new Promise((resolve, reject) => {
-      const channel = new MessageChannel();
+      const channel = new window.MessageChannel();
       const timeout = setTimeout(() => reject(new Error("offline shell timeout")), 30000);
       channel.port1.onmessage = (event) => {
         clearTimeout(timeout);
@@ -746,9 +742,9 @@ try {
     const state = await page.evaluate(async (browserErrors) => ({
       online: navigator.onLine,
       controlled: Boolean(navigator.serviceWorker?.controller),
-      databases: await indexedDB.databases(),
+      databases: await window.indexedDB.databases(),
       tickets: await new Promise((resolve) => {
-        const open = indexedDB.open("ERPDatabase");
+        const open = window.indexedDB.open("ERPDatabase");
         open.onerror = () => resolve("open-error");
         open.onsuccess = () => {
           const db = open.result;
@@ -778,7 +774,7 @@ try {
     await page.evaluate(() => {
       const selects = document.querySelectorAll('[data-testid="offline-daybook"] select');
       const picker = selects.item(selects.length - 1);
-      if (!(picker instanceof HTMLSelectElement) || selects.length < 2)
+      if (!(picker instanceof window.HTMLSelectElement) || selects.length < 2)
         throw new Error(`OFFLINE_DAYBOOK_PAGE_PICKER_MISSING:${selects.length}:${document.body.innerText.slice(0, 800)}`);
       picker.value = "2";
       picker.dispatchEvent(new Event("change", { bubbles: true }));
@@ -799,8 +795,8 @@ try {
     await page.waitForSelector('[aria-labelledby="offline-stock-items-heading"]', { timeout: 15000 });
     const stockPicker = await page.evaluate(() => {
       const picker = [...document.querySelectorAll('[aria-labelledby="offline-stock-items-heading"] select')]
-        .find((element) => element instanceof HTMLSelectElement && [...element.options].some((option) => option.value === "2"));
-      if (!(picker instanceof HTMLSelectElement)) return null;
+        .find((element) => element instanceof window.HTMLSelectElement && [...element.options].some((option) => option.value === "2"));
+      if (!(picker instanceof window.HTMLSelectElement)) return null;
       const options = [...picker.options].map((option) => option.value);
       picker.selectedIndex = options.indexOf("2");
       picker.dispatchEvent(new Event("input", { bubbles: true }));

@@ -1,3 +1,4 @@
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 
 export type SafeBalanceRow = {
@@ -23,22 +24,35 @@ export function parseSavedAccountBalances(read: SavedStockQueryRead, now: number
   if (
     read.page !== "/accounts" ||
     read.label !== "/api/offline-reports/account-balances" ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    read.variants.length
-  ) return null;
+    !isCurrentDefaultRead(read, now)
+  )
+    return null;
   try {
     const payload: unknown = JSON.parse(read.body);
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
     const record = payload as Record<string, unknown>;
-    if (record.basisVersion !== "offline-account-balances-book-v1" || record.companyId !== companyId || record.complete !== true || !Array.isArray(record.rows) || record.rows.length > 10_000) return null;
+    if (
+      record.basisVersion !== "offline-account-balances-book-v1" ||
+      record.companyId !== companyId ||
+      record.complete !== true ||
+      !Array.isArray(record.rows) ||
+      record.rows.length > 10_000
+    )
+      return null;
     const rows = record.rows.map((value) => {
       if (!value || typeof value !== "object" || Array.isArray(value)) return null;
       const row = value as Record<string, unknown>;
       const id = Number(row.accountId ?? row.id);
       const balance = amount(row.balance);
       const balanceSide = side(row.balanceSide, row.balance);
-      if (!Number.isSafeInteger(id) || id <= 0 || typeof row.name !== "string" || !row.name.trim() || balance === null || !balanceSide)
+      if (
+        !Number.isSafeInteger(id) ||
+        id <= 0 ||
+        typeof row.name !== "string" ||
+        !row.name.trim() ||
+        balance === null ||
+        !balanceSide
+      )
         return null;
       return { id, code: typeof row.code === "string" ? row.code : "", name: row.name, balance, balanceSide };
     });
@@ -60,20 +74,33 @@ export function parseSavedPartyBalances(
   companyId: number,
   label: "/api/offline-reports/customer-balances" | "/api/offline-reports/supplier-balances"
 ) {
-  if (read.page !== "/parties" || read.label !== label || read.expiresAt <= now || read.cachedAt > now || read.variants.length)
-    return null;
+  if (read.page !== "/parties" || read.label !== label || !isCurrentDefaultRead(read, now)) return null;
   try {
     const payload: unknown = JSON.parse(read.body);
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
     const record = payload as Record<string, unknown>;
     const basisVersion = label.includes("customer-") ? "offline-customer-balances-v1" : "offline-supplier-balances-v1";
-    if (record.basisVersion !== basisVersion || record.companyId !== companyId || record.complete !== true || !Array.isArray(record.rows) || record.rows.length > 10_000) return null;
+    if (
+      record.basisVersion !== basisVersion ||
+      record.companyId !== companyId ||
+      record.complete !== true ||
+      !Array.isArray(record.rows) ||
+      record.rows.length > 10_000
+    )
+      return null;
     const rows = record.rows.map((value) => {
       if (!value || typeof value !== "object" || Array.isArray(value)) return null;
       const row = value as Record<string, unknown>;
       const balance = amount(row.balance);
       const balanceSide = side(row.balanceSide, row.balance);
-      if (!Number.isSafeInteger(row.id) || Number(row.id) <= 0 || typeof row.legalName !== "string" || !row.legalName.trim() || balance === null || !balanceSide)
+      if (
+        !Number.isSafeInteger(row.id) ||
+        Number(row.id) <= 0 ||
+        typeof row.legalName !== "string" ||
+        !row.legalName.trim() ||
+        balance === null ||
+        !balanceSide
+      )
         return null;
       return {
         id: Number(row.id),

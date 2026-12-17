@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
@@ -60,7 +61,10 @@ describe("offline Opening Stock", () => {
   });
 
   it("renders only the exact saved group detail", () => {
-    const route = parseOfflineOpeningStockDetailRoute("/opening-stock/91", "name=Cloth")!;
+    const route = defined(
+      parseOfflineOpeningStockDetailRoute("/opening-stock/91", "name=Cloth"),
+      "parseOfflineOpeningStockDetailRoute"
+    );
     render(<OfflineOpeningStockDetail companyId={7} reads={[detail]} now={20} route={route} />);
     expect(screen.getByText(/Synthetic cloth \(S-41\)/)).toBeTruthy();
     expect(screen.getByText(/Quantity-only/)).toBeTruthy();
@@ -80,11 +84,16 @@ describe("offline Opening Stock", () => {
   });
 
   it("labels the exact prepared locations and requires the detail to share the summary revision", () => {
-    const route = parseOfflineOpeningStockDetailRoute("/opening-stock/91", "name=Cloth")!;
+    const route = defined(
+      parseOfflineOpeningStockDetailRoute("/opening-stock/91", "name=Cloth"),
+      "parseOfflineOpeningStockDetailRoute"
+    );
     const { rerender } = render(<OfflineOpeningStockSummary companyId={7} reads={[preparedSummary]} now={20} />);
     expect(screen.getByText(/Locations 61, 62/)).toBeTruthy();
 
-    rerender(<OfflineOpeningStockDetail companyId={7} reads={[preparedSummary, preparedDetail]} now={20} route={route} />);
+    rerender(
+      <OfflineOpeningStockDetail companyId={7} reads={[preparedSummary, preparedDetail]} now={20} route={route} />
+    );
     expect(screen.getByText(/Synthetic cloth \(S-41\)/)).toBeTruthy();
 
     const mismatched = { ...preparedDetail, body: preparedDetail.body.replace("901:901:", "902:902:") };

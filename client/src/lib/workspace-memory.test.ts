@@ -18,6 +18,21 @@ describe("workspace memory limits", () => {
     expect(limitVisits(pages, new Map())).toEqual(pages.slice(0, count));
   });
 
+  it("uses a conservative pointer fallback when device memory is unavailable", () => {
+    const original = Object.getOwnPropertyDescriptor(window, "matchMedia");
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: vi.fn().mockReturnValue({ matches: true }),
+    });
+    vi.stubGlobal("navigator", {});
+    try {
+      expect(limitVisits(pages, new Map())).toEqual(pages.slice(0, 3));
+    } finally {
+      if (original) Object.defineProperty(window, "matchMedia", original);
+      else Reflect.deleteProperty(window, "matchMedia");
+    }
+  });
+
   it("exempts the active page and bounds the total size of parked tables", () => {
     vi.stubGlobal("navigator", { deviceMemory: 2 });
     const costs = new Map([

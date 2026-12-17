@@ -153,7 +153,7 @@ export function factoryPartiesAndAdminRoutes({
       <Route path="/factory/waste-dispatch" component={WasteDispatchPage} />
       <Route path="/factory/pos" component={FactoryPOS} />
       <Route path="/factory/bale-ledger">
-        {() => <Redirect replace to="/factory/production-report?tab=product-comparison" />}
+        {() => <Redirect replace to="/factory/others?tab=product-comparison" />}
       </Route>
       <Route path="/factory/intelligence/mhd-view" component={FactoryMhdViewManagerPage} />
       <Route path="/factory/intelligence/settings" component={FactoryIntelSettings} />

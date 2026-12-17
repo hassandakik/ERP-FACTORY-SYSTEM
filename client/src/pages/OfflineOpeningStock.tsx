@@ -46,15 +46,25 @@ function preparedScope(value: unknown, companyId: number): PreparedScope | null 
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const scope = value as Record<string, unknown>;
   if (
-    scope.basisVersion !== "opening-stock-atomic-v1" || scope.companyId !== companyId || scope.complete !== true ||
-    typeof scope.capturedAt !== "string" || !Number.isFinite(Date.parse(scope.capturedAt)) ||
-    typeof scope.revision !== "string" || !scope.revision || !Array.isArray(scope.locationIds) ||
-    scope.locationIds.length < 1 || scope.locationIds.length > 100 ||
+    scope.basisVersion !== "opening-stock-atomic-v1" ||
+    scope.companyId !== companyId ||
+    scope.complete !== true ||
+    typeof scope.capturedAt !== "string" ||
+    !Number.isFinite(Date.parse(scope.capturedAt)) ||
+    typeof scope.revision !== "string" ||
+    !scope.revision ||
+    !Array.isArray(scope.locationIds) ||
+    scope.locationIds.length < 1 ||
+    scope.locationIds.length > 100 ||
     scope.locationIds.some((id) => !Number.isSafeInteger(id) || Number(id) <= 0) ||
     new Set(scope.locationIds).size !== scope.locationIds.length
-  ) return false;
+  )
+    return false;
   return {
-    companyId, locationIds: scope.locationIds as number[], capturedAt: scope.capturedAt, revision: scope.revision,
+    companyId,
+    locationIds: scope.locationIds as number[],
+    capturedAt: scope.capturedAt,
+    revision: scope.revision,
   };
 }
 
@@ -65,7 +75,7 @@ function summary(read: SavedStockQueryRead, now: number, companyId: number) {
     const groups = value.stockGroups as Array<Record<string, unknown>>;
     if (
       !groups.every(
-        (row) =>
+        (row): row is Group =>
           Number.isSafeInteger(row.id) &&
           Number(row.id) > 0 &&
           typeof row.code === "string" &&
@@ -80,13 +90,19 @@ function summary(read: SavedStockQueryRead, now: number, companyId: number) {
     if (!filters || filters.locationId !== null) return null;
     const scope = preparedScope(value.offlineScope, companyId);
     if (scope === false) return null;
-    return { groups: groups as unknown as Group[], cachedAt: read.cachedAt, scope };
+    return { groups, cachedAt: read.cachedAt, scope };
   } catch {
     return null;
   }
 }
 
-function detail(read: SavedStockQueryRead, route: DetailRoute, now: number, companyId: number, reads: readonly SavedStockQueryRead[]) {
+function detail(
+  read: SavedStockQueryRead,
+  route: DetailRoute,
+  now: number,
+  companyId: number,
+  reads: readonly SavedStockQueryRead[]
+) {
   try {
     const page = `/opening-stock/${route.groupId}`;
     const api = `/api/reports/opening-stock-summary/${route.groupId}/items`;
@@ -105,7 +121,7 @@ function detail(read: SavedStockQueryRead, route: DetailRoute, now: number, comp
     const items = value.items as Array<Record<string, unknown>>;
     if (
       !items.every(
-        (row) =>
+        (row): row is Item =>
           Number.isSafeInteger(row.id) &&
           Number(row.id) > 0 &&
           typeof row.code === "string" &&
@@ -121,13 +137,16 @@ function detail(read: SavedStockQueryRead, route: DetailRoute, now: number, comp
     if (scope) {
       const matchingSummary = reads
         .map((candidate) => summary(candidate, now, companyId))
-        .find((candidate) => candidate?.scope?.revision === scope.revision &&
-          JSON.stringify(candidate.scope.locationIds) === JSON.stringify(scope.locationIds));
+        .find(
+          (candidate) =>
+            candidate?.scope?.revision === scope.revision &&
+            JSON.stringify(candidate.scope.locationIds) === JSON.stringify(scope.locationIds)
+        );
       if (!matchingSummary) return null;
     }
     return {
       group: group as { id: number; code: string; name: string },
-      items: items as unknown as Item[],
+      items,
       cachedAt: read.cachedAt,
       scope,
     };
@@ -165,8 +184,10 @@ export function OfflineOpeningStockSummary({
         <>
           <p className="text-sm text-muted-foreground">
             Saved at {new Date(saved.cachedAt).toLocaleString()}.
-            {saved.scope ? ` Locations ${saved.scope.locationIds.join(", ")}; capture revision ${saved.scope.revision}.` : ""}
-            {" "}No groups, filters, or snapshots are combined.
+            {saved.scope
+              ? ` Locations ${saved.scope.locationIds.join(", ")}; capture revision ${saved.scope.revision}.`
+              : ""}{" "}
+            No groups, filters, or snapshots are combined.
           </p>
           <ErpListTable companyId={companyId} pageKey="offline-opening-stock" scrollLabel="Saved opening stock groups">
             <TableHeader>
@@ -226,8 +247,10 @@ export function OfflineOpeningStockDetail({
           <p className="text-sm text-muted-foreground">
             Saved at {new Date(saved.cachedAt).toLocaleString()}. Quantity-only configured opening and current counted
             closing values; this is not a historical as-of balance.
-            {saved.scope ? ` Locations ${saved.scope.locationIds.join(", ")}; capture revision ${saved.scope.revision}.` : ""}
-            {" "}No item rows or snapshots are combined.
+            {saved.scope
+              ? ` Locations ${saved.scope.locationIds.join(", ")}; capture revision ${saved.scope.revision}.`
+              : ""}{" "}
+            No item rows or snapshots are combined.
           </p>
           <ErpListTable
             companyId={companyId}

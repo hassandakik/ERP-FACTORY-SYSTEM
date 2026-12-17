@@ -122,7 +122,11 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
       const { identity, match, policyTableAvailable } = await inspect(req);
       if (req.body?.localReceiptId !== undefined) {
         if (!match || req.body.localReceiptId !== match.relationshipId || isPhase9LanPrimary()) {
-          throw new NormalVoucherMirrorError("IC_LOCAL_RECEIPT_STALE", "Refresh the Properties receipt and verify the linked account.", 409);
+          throw new NormalVoucherMirrorError(
+            "IC_LOCAL_RECEIPT_STALE",
+            "Refresh the Properties receipt and verify the linked account.",
+            409
+          );
         }
         await verifyPropertiesReceipt(req, match);
         // Only the ordinary single-company posting engine may handle this request.
@@ -166,7 +170,10 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
         throw new NormalVoucherMirrorError("IC_VOUCHER_ENTRY", "Enter exactly one positive intercompany amount");
       }
       if (req.body.intercompanyMirror == null) {
-        throw new NormalVoucherMirrorError("IC_VOUCHER_INPUT", "Refresh the voucher and select a posting scope for the linked account.");
+        throw new NormalVoucherMirrorError(
+          "IC_VOUCHER_INPUT",
+          "Refresh the voucher and select a posting scope for the linked account."
+        );
       }
       const details = mirror.parse(req.body.intercompanyMirror);
       const reqId = req.body.clientRequestId;

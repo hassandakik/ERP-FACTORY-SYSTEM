@@ -79,21 +79,25 @@ async function ledger() {
 }
 
 async function requestStatus() {
-  let handler: ((req: unknown, res: unknown) => Promise<unknown>) | undefined;
-  registerLocationMonthlyVoucherRoutes({
-    get: (_path: string, ...handlers: never[]) => (handler = handlers.at(-1)),
-  } as never);
-  let status = 200;
-  await handler!(
-    { params: { locationId: "1", stockItemId: "2", year: "2026", month: "3" }, session: { currentCompanyId: 7 } },
-    {
-      status: (value: number) => {
-        status = value;
-        return { json: () => undefined };
-      },
-      json: () => undefined,
-    }
+  const handler = routeHandler(
+    appWithRoutes(registerLocationMonthlyVoucherRoutes),
+    "GET /api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month"
   );
+  let status = 200;
+  const req: RequestDouble = {
+    params: { locationId: "1", stockItemId: "2", year: "2026", month: "3" },
+    session: { currentCompanyId: 7 },
+  };
+  const res: JsonResponse = {
+    status(value) {
+      status = value;
+      return this;
+    },
+    json() {
+      return this;
+    },
+  };
+  await handler(req as Request, res as Response, () => undefined);
   return status;
 }
 

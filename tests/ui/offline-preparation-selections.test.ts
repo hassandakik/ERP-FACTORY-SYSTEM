@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   loadOfflinePreparationSelections,
@@ -24,16 +25,41 @@ describe("bounded offline preparation selections", () => {
   it("stores choices under the exact actor and company and builds one canonical Daybook variant", () => {
     saveOfflinePreparationSelections(actor, selection);
     expect(loadOfflinePreparationSelections(actor)?.daybook).toEqual(selection);
-    expect(loadOfflinePreparationSelections(actor)?.stockItems).toEqual({ enabled: false, search: "", active: "all", pageSize: 100 });
-    expect(loadOfflinePreparationSelections(actor)?.salesDetail).toMatchObject({ enabled: false, startDate: selection.startDate, endDate: selection.endDate, pageSize: 100 });
+    expect(loadOfflinePreparationSelections(actor)?.stockItems).toEqual({
+      enabled: false,
+      search: "",
+      active: "all",
+      pageSize: 100,
+    });
+    expect(loadOfflinePreparationSelections(actor)?.salesDetail).toMatchObject({
+      enabled: false,
+      startDate: selection.startDate,
+      endDate: selection.endDate,
+      pageSize: 100,
+    });
     expect(loadOfflinePreparationSelections(actor)?.singleCapture).toEqual({
-      containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null,
-      combinedInventory: false, netPositionToDate: null,
-      netProfitStartDate: null, netProfitEndDate: null,
-      supplierProfit: null, salesComparison: null, salesSummary: null, openingStockLocationIds: null,
-      transferHistory: null, stockInSales: null, itemMarket: null,
-      stockQueryPage: null, offloadSearch: null, locationStockMovements: null,
-      ledgerMonthly: null, ledgerPeriod: null, posDaybook: null,
+      containers: false,
+      accounts: false,
+      parties: false,
+      posCustomers: false,
+      priceListLocationId: null,
+      combinedInventory: false,
+      netPositionToDate: null,
+      netProfitStartDate: null,
+      netProfitEndDate: null,
+      supplierProfit: null,
+      salesComparison: null,
+      salesSummary: null,
+      openingStockLocationIds: null,
+      transferHistory: null,
+      stockInSales: null,
+      itemMarket: null,
+      stockQueryPage: null,
+      offloadSearch: null,
+      locationStockMovements: null,
+      ledgerMonthly: null,
+      ledgerPeriod: null,
+      posDaybook: null,
     });
     expect(loadOfflinePreparationSelections({ ...actor, companyId: 8 })).toBeNull();
     expect(loadOfflinePreparationSelections({ ...actor, userId: "actor-b" })).toBeNull();
@@ -41,56 +67,121 @@ describe("bounded offline preparation selections", () => {
     const [recipe] = plannedOfflinePreparationRecipes(actor);
     expect(recipe).toEqual({
       page: "/daybook",
-      url:
-        "/api/daybook?endDate=2026-12-11&hideHistoricalOtw=1&page=1&pageSize=100&profile=page&sort=desc&sortOrder=desc&startDate=2026-12-01",
+      url: "/api/daybook?endDate=2026-12-11&hideHistoricalOtw=1&page=1&pageSize=100&profile=page&sort=desc&sortOrder=desc&startDate=2026-12-01",
       headers: [],
     });
-    expect(preparationVariantKey(actor, recipe)).not.toBe(
-      preparationVariantKey({ ...actor, companyId: 8 }, recipe)
-    );
+    expect(preparationVariantKey(actor, recipe)).not.toBe(preparationVariantKey({ ...actor, companyId: 8 }, recipe));
   });
 
   it("binds single captures to explicit choices and one exact Price List location", () => {
-    const base = saveOfflinePreparationSelections(
-      actor, selection, undefined, undefined, undefined,
-      { containers: true, accounts: true, parties: true, posCustomers: true, priceListLocationId: 61, combinedInventory: true, netPositionToDate: "2026-12-11", netProfitStartDate: "2026-12-01", netProfitEndDate: "2026-12-11", supplierProfit: { supplierId: 2, groupId: null, startDate: "2026-12-01", endDate: "2026-12-11", grouping: "daily" }, salesComparison: { companyCodes: ["A", "B"], startDate: "2026-12-01", endDate: "2026-12-11" }, salesSummary: { startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", mergeView: false, profitFilter: "positive", search: "fabric", locationIds: [61], stockGroupIds: [4] }, openingStockLocationIds: [61, 62], transferHistory: { startDate: "2026-12-02", endDate: "2026-12-09" } }
-    );
+    const base = saveOfflinePreparationSelections(actor, selection, undefined, undefined, undefined, {
+      containers: true,
+      accounts: true,
+      parties: true,
+      posCustomers: true,
+      priceListLocationId: 61,
+      combinedInventory: true,
+      netPositionToDate: "2026-12-11",
+      netProfitStartDate: "2026-12-01",
+      netProfitEndDate: "2026-12-11",
+      supplierProfit: {
+        supplierId: 2,
+        groupId: null,
+        startDate: "2026-12-01",
+        endDate: "2026-12-11",
+        grouping: "daily",
+      },
+      salesComparison: { companyCodes: ["A", "B"], startDate: "2026-12-01", endDate: "2026-12-11" },
+      salesSummary: {
+        startDate: "2026-12-01",
+        endDate: "2026-12-11",
+        grouping: "monthly",
+        mergeView: false,
+        profitFilter: "positive",
+        search: "fabric",
+        locationIds: [61],
+        stockGroupIds: [4],
+      },
+      openingStockLocationIds: [61, 62],
+      transferHistory: { startDate: "2026-12-02", endDate: "2026-12-09" },
+      stockInSales: null,
+      itemMarket: null,
+      stockQueryPage: null,
+      offloadSearch: null,
+      locationStockMovements: null,
+      ledgerMonthly: null,
+      ledgerPeriod: null,
+      posDaybook: null,
+    });
     expect(base.singleCapture.priceListLocationId).toBe(61);
     expect(base.singleCapture.combinedInventory).toBe(true);
     expect(base.singleCapture.salesSummary).toEqual({
-      startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", mergeView: false, profitFilter: "positive", search: "fabric", locationIds: [61], stockGroupIds: [4],
+      startDate: "2026-12-01",
+      endDate: "2026-12-11",
+      grouping: "monthly",
+      mergeView: false,
+      profitFilter: "positive",
+      search: "fabric",
+      locationIds: [61],
+      stockGroupIds: [4],
     });
     expect(base.singleCapture.openingStockLocationIds).toEqual([61, 62]);
     expect(base.singleCapture.transferHistory).toEqual({ startDate: "2026-12-02", endDate: "2026-12-09" });
-    expect(validatePreparationSelections(actor, {
-      ...base, singleCapture: { ...base.singleCapture, priceListLocationId: 0 },
-    })).toBeNull();
-    expect(validatePreparationSelections(actor, {
-      ...base, singleCapture: { ...base.singleCapture, netPositionToDate: "2026-02-30" },
-    })).toBeNull();
-    expect(validatePreparationSelections(actor, {
-      ...base, singleCapture: { ...base.singleCapture, netProfitEndDate: null },
-    })).toBeNull();
-    expect(validatePreparationSelections(actor, {
-      ...base, singleCapture: { ...base.singleCapture, accounts: "yes" },
-    })).toBeNull();
-    expect(validatePreparationSelections(actor, {
-      ...base, singleCapture: { ...base.singleCapture, salesSummary: { ...base.singleCapture.salesSummary!, grouping: "weekly" } },
-    })).toBeNull();
-    expect(validatePreparationSelections(actor, {
-      ...base, singleCapture: { ...base.singleCapture, openingStockLocationIds: [61, 61] },
-    })).toBeNull();
-    expect(validatePreparationSelections(actor, {
-      ...base, singleCapture: { ...base.singleCapture, transferHistory: { startDate: "2026-12-10", endDate: "2026-12-01" } },
-    })).toBeNull();
+    expect(
+      validatePreparationSelections(actor, {
+        ...base,
+        singleCapture: { ...base.singleCapture, priceListLocationId: 0 },
+      })
+    ).toBeNull();
+    expect(
+      validatePreparationSelections(actor, {
+        ...base,
+        singleCapture: { ...base.singleCapture, netPositionToDate: "2026-02-30" },
+      })
+    ).toBeNull();
+    expect(
+      validatePreparationSelections(actor, {
+        ...base,
+        singleCapture: { ...base.singleCapture, netProfitEndDate: null },
+      })
+    ).toBeNull();
+    expect(
+      validatePreparationSelections(actor, {
+        ...base,
+        singleCapture: { ...base.singleCapture, accounts: "yes" },
+      })
+    ).toBeNull();
+    expect(
+      validatePreparationSelections(actor, {
+        ...base,
+        singleCapture: {
+          ...base.singleCapture,
+          salesSummary: {
+            ...defined(base.singleCapture.salesSummary, "base.singleCapture.salesSummary"),
+            grouping: "weekly",
+          },
+        },
+      })
+    ).toBeNull();
+    expect(
+      validatePreparationSelections(actor, {
+        ...base,
+        singleCapture: { ...base.singleCapture, openingStockLocationIds: [61, 61] },
+      })
+    ).toBeNull();
+    expect(
+      validatePreparationSelections(actor, {
+        ...base,
+        singleCapture: { ...base.singleCapture, transferHistory: { startDate: "2026-12-10", endDate: "2026-12-01" } },
+      })
+    ).toBeNull();
   });
 
   it("keeps prior saved selections usable when Sales Summary was not yet selectable", () => {
     const current = saveOfflinePreparationSelections(actor, selection);
-    const prior = { ...current, singleCapture: { ...current.singleCapture } } as typeof current & {
-      singleCapture: Partial<typeof current.singleCapture>;
-    };
-    delete prior.singleCapture.salesSummary;
+    const singleCapture: Partial<typeof current.singleCapture> = { ...current.singleCapture };
+    delete singleCapture.salesSummary;
+    const prior = { ...current, singleCapture };
     expect(validatePreparationSelections(actor, prior)?.singleCapture.salesSummary).toBeNull();
   });
 
@@ -101,9 +192,16 @@ describe("bounded offline preparation selections", () => {
       { enabled: false, locationId: null, pageSize: 100 },
       { enabled: true, search: "cloth", active: "true", pageSize: 250 }
     );
-    expect(loadOfflinePreparationSelections(actor)?.stockItems).toEqual({ enabled: true, search: "cloth", active: "true", pageSize: 250 });
-    const saved = loadOfflinePreparationSelections(actor)!;
-    expect(validatePreparationSelections(actor, { ...saved, stockItems: { ...saved.stockItems, search: "x".repeat(101) } })).toBeNull();
+    expect(loadOfflinePreparationSelections(actor)?.stockItems).toEqual({
+      enabled: true,
+      search: "cloth",
+      active: "true",
+      pageSize: 250,
+    });
+    const saved = defined(loadOfflinePreparationSelections(actor), "loadOfflinePreparationSelections");
+    expect(
+      validatePreparationSelections(actor, { ...saved, stockItems: { ...saved.stockItems, search: "x".repeat(101) } })
+    ).toBeNull();
   });
 
   it("does not create work for a disabled selection", () => {
