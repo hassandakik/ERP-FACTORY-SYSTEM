@@ -73,8 +73,7 @@ export function registerBaleLookupRoutes(app: Express) {
               eq(factoryBales.companyId, companyId), eq(factoryBales.id, label.productionBaleId)
             )).limit(1).for("update");
             if (linked) {
-              if ((bale && bale.id !== linked.id) ||
-                  String(linked.referenceNumber ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "") !== normalizedRef) return ambiguous;
+              if (conflictingBale(bale, linked, normalizedRef)) return ambiguous;
               bale = linked;
             }
           }
@@ -119,8 +118,7 @@ export function registerBaleLookupRoutes(app: Express) {
             id: factoryBales.id, productId: factoryBales.productId, articleCode: factoryBales.articleCode,
             productName: factoryBales.productName,
           });
-          if (!updated || updated.productId !== newProduct.id || updated.articleCode !== newArticleCode ||
-              updated.productName !== newProductName) throw new Error("Bale product update did not persist");
+          verifyBaleUpdate(updated, newProduct.id, newArticleCode, newProductName);
           if (labels.length) {
             const updatedLabels = await tx.update(baleLabelPrints).set({
               productionBaleId: bale.id, articleCode: newArticleCode, productId: newProduct.id,
@@ -156,4 +154,30 @@ export function registerBaleLookupRoutes(app: Express) {
       }
     }
   );
+}
+
+type Bale = typeof factoryBales.$inferSelect;
+
+function conflictingBale(bale: Bale | undefined, linked: Bale, normalizedRef: string) {
+  return (
+    (bale && bale.id !== linked.id) ||
+    String(linked.referenceNumber ?? "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "") !== normalizedRef
+  );
+}
+
+function verifyBaleUpdate(
+  updated: Pick<Bale, "productId" | "articleCode" | "productName"> | undefined,
+  productId: number,
+  newArticleCode: Bale["articleCode"],
+  newProductName: Bale["productName"]
+) {
+  if (
+    !updated ||
+    updated.productId !== productId ||
+    updated.articleCode !== newArticleCode ||
+    updated.productName !== newProductName
+  )
+    throw new Error("Bale product update did not persist");
 }
