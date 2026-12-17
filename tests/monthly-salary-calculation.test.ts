@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  calculateMonthlySalaryRows,
-  monthlyPayrollBaseTotal,
-} from "../server/services/payroll/monthlySalaryCalculation";
+import { calculateMonthlySalaryRows } from "../server/services/payroll/monthlySalaryCalculation";
 
 const employee = (overrides: Partial<{
   id: number;
@@ -167,7 +164,6 @@ describe("attendance-free monthly salary calculation", () => {
       ],
     });
 
-    expect(monthlyPayrollBaseTotal(result.rows)).toBe("300.30");
     expect(result.totalBaseSalary).toBe("300.30");
   });
 });
