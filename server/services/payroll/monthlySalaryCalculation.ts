@@ -43,6 +43,7 @@ export type MonthlyPayrollCalculationHold = {
   reason:
     | "MID_MONTH_START_REQUIRES_PRORATION_POLICY"
     | "MULTIPLE_ACTIVE_EMPLOYEE_GROUPS"
+    | "INVALID_SALARY"
     | "INVALID_NATIVE_SALARY"
     | "APPROVED_ZMW_RATE_UNAVAILABLE";
 };
