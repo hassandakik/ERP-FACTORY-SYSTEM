@@ -49,6 +49,16 @@ const deleteEmployeeAdvanceInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
+/** A posted id, or null when none was chosen. */
+function optionalId(value: unknown): number | null {
+  const id = parseInt(String(value ?? ""));
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+function repaymentDateOrToday(value: unknown): string {
+  return typeof value === "string" && value ? value : new Date().toISOString().slice(0, 10);
+}
+
 export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
   app.get("/api/factory/employee-advances", requireAuth, async (req: Request, res: Response) => {
     try {
@@ -88,7 +98,6 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
         const { employeeId, advanceDate, amount, cashAccountId, notes } = req.body;
         if (!employeeId || !advanceDate || !amount)
           return res.status(400).json({ message: "employeeId, advanceDate, amount required" });
-        if (!cashAccountId) return res.status(400).json({ message: "Cash account is required" });
         const amt = parseMoneyInput(amount);
         if (!amt || amt.lessThanOrEqualTo(0)) return res.status(400).json({ message: "Invalid amount" });
 
@@ -97,7 +106,7 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
           employeeId: parseInt(employeeId),
           advanceDate,
           amount: amt,
-          cashAccountId: parseInt(cashAccountId),
+          cashAccountId: optionalId(cashAccountId),
           notes: notes || null,
           requestId: factoryRequestSourceId(req),
           actor: factorySessionActor(req),
@@ -122,14 +131,13 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
         const { repaymentDate, amount, cashAccountId, notes } = req.body;
         const amt = parseMoneyInput(amount);
         if (!amt || amt.lessThanOrEqualTo(0)) return res.status(400).json({ message: "Invalid amount" });
-        if (!cashAccountId) return res.status(400).json({ message: "Cash account is required" });
 
         const outcome = await recordEmployeeAdvanceRepayment({
           companyId,
           advanceId: advId,
           amount: amt,
-          repaymentDate: repaymentDate || new Date().toISOString().slice(0, 10),
-          cashAccountId: parseInt(cashAccountId),
+          repaymentDate: repaymentDateOrToday(repaymentDate),
+          cashAccountId: optionalId(cashAccountId),
           notes: notes || null,
           requestId: factoryRequestSourceId(req),
           actor: factorySessionActor(req),

@@ -69,7 +69,8 @@ export interface CreateEmployeeAdvanceInput {
   employeeId: number;
   advanceDate: string;
   amount: Decimal;
-  cashAccountId: number;
+  /** The ledger account the advance was paid from; required. */
+  cashAccountId: number | null;
   notes: string | null;
   /** The request's retry identity: a resend returns the advance it created. */
   requestId: string;
@@ -87,6 +88,7 @@ export async function createEmployeeAdvance(
       .from(employees)
       .where(and(eq(employees.id, employeeId), eq(employees.companyId, companyId)));
     if (!employee) return { status: 404, message: "Employee not found" } as const;
+    if (cashAccountId === null) return { status: 400, message: "Cash account is required" } as const;
     if (!(await isCompanyCashAccountTx(tx, companyId, cashAccountId))) {
       return { status: 400, message: "Cash account not found" } as const;
     }

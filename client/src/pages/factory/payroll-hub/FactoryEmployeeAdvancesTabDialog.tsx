@@ -1,4 +1,5 @@
 // Extracted from ./FactoryEmployeeAdvancesTab.tsx; the form is built on FormDialog.
+import type { Control } from "react-hook-form";
 import { z } from "zod";
 
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
@@ -75,23 +76,7 @@ export function FactoryEmployeeAdvancesTabDialog({
           inputProps={{ placeholder: "0.00" }}
         />
       </div>
-      <FormField
-        control={form.control}
-        name="cashAccountId"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Cash Account</FormLabel>
-            <UnifiedAccountPicker
-              options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
-              value={field.value}
-              onChange={field.onChange}
-              placeholder="Select account"
-              testId="select-cash-account"
-            />
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      <CashAccountField control={form.control} cashAccounts={cashAccounts} />
       <FormTextareaField
         control={form.control}
         name="notes"
@@ -100,5 +85,34 @@ export function FactoryEmployeeAdvancesTabDialog({
         textareaProps={{ placeholder: "Optional notes...", rows: 2 }}
       />
     </FormDialog>
+  );
+}
+
+/** The required cash account the advance is paid from. */
+function CashAccountField({
+  control,
+  cashAccounts,
+}: {
+  control: Control<z.infer<typeof employeeAdvanceSchema>>;
+  cashAccounts: ReturnType<typeof useFactoryEmployeeAdvancesTabState>["cashAccounts"];
+}) {
+  return (
+    <FormField
+      control={control}
+      name="cashAccountId"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>Cash Account</FormLabel>
+          <UnifiedAccountPicker
+            options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
+            value={field.value}
+            onChange={field.onChange}
+            placeholder="Select account"
+            testId="select-cash-account"
+          />
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   );
 }

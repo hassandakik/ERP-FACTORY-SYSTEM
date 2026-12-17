@@ -34,7 +34,8 @@ export interface EmployeeAdvanceRepaymentInput {
   advanceId: number;
   amount: Decimal;
   repaymentDate: string;
-  cashAccountId: number;
+  /** The ledger account the cash went into; required. */
+  cashAccountId: number | null;
   notes: string | null;
   /** The request's retry identity: a resend records nothing more. */
   requestId: string;
@@ -92,6 +93,7 @@ function recordRepaymentTx(input: EmployeeAdvanceRepaymentInput): Promise<string
       `)
     );
     if (!advance) return null;
+    if (cashAccountId === null) return { status: 400, message: "Cash account is required" } as const;
     if (!(await isCompanyCashAccountTx(tx, companyId, cashAccountId))) {
       return { status: 400, message: "Cash account not found" } as const;
     }
