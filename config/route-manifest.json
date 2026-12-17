@@ -2076,7 +2076,7 @@
     "GET /api/dashboard-account-selections/:type [requireAuth > <anonymous>]",
     "PUT /api/dashboard-account-selections/:type [requireAuth > validateRequest > <anonymous>]",
     "GET /api/dashboard/container-tracking [requireAuth > <anonymous>]",
-    "GET /api/offline-reports/voucher-history [requireAuth > requireNonPOS > <anonymous> > <anonymous> > voucherHistoryHandler]",
+    "GET /api/offline-reports/voucher-history [requireAuth > requireNonPOS > <anonymous> > <anonymous> > <anonymous>]",
     "GET /api/offline-reports/account-balances [requireAuth > requireNonPOS > <anonymous> > <anonymous> > <anonymous>]",
     "GET /api/offline-reports/supplier-balances [requireAuth > requireNonPOS > <anonymous> > <anonymous> > <anonymous>]",
     "GET /api/offline-reports/customer-balances [requireAuth > requireNonPOS > <anonymous> > <anonymous> > <anonymous>]",
