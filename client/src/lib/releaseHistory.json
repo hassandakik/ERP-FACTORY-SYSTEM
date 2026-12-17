@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.16.6",
+    "date": "2026-12-17",
+    "changes": [
+      "Qualify memory-bounded page eviction with restoration of filters, pagination, selected rows and expanded details after a page is rebuilt.",
+      "Verify hidden retained pages pause their effects and resume them on return, and that logout clears retained browsing state."
+    ]
+  },
+  {
     "version": "3.16.5",
     "date": "2026-12-17",
     "changes": [
