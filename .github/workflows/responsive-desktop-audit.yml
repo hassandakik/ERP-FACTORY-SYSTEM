@@ -1,7 +1,5 @@
 name: Desktop Responsive Audit
 on:
-  push:
-    branches: [feature/shared-responsive-workspace]
   pull_request:
     branches: [main]
     paths:
@@ -9,6 +7,9 @@ on:
       - "scripts/verify-iphone-duo-browser.mjs"
       - ".github/workflows/responsive-desktop-audit.yml"
   workflow_dispatch:
+concurrency:
+  group: desktop-responsive-audit-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
