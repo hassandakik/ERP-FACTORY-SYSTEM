@@ -1,12 +1,33 @@
 [
   {
-    "version": "3.15.4",
+    "version": "3.16.1",
     "date": "2026-12-17",
     "changes": [
       "Bring the codebase back to zero type errors, lint findings and type escapes after the browser offline mode merge, with no new allowances.",
       "Fix offline issues found on the way: the Stock in Sales location check, cold-start refusals that now report their status, and listener and identity guards covered by tests.",
-      "Use the app confirm dialog and standard tables in offline mode screens, and register their API paths centrally."
+      "Use the app confirm dialog and standard tables in offline mode screens, and register their API paths centrally.",
+      "Translate new offline, online-order and wallet text, use the app's date, number and money formats in offline screens, and restore right-to-left layout, role, schema and documentation checks."
     ]
+  },
+  {
+    "version": "3.16.0",
+    "date": "2026-12-17",
+    "changes": ["Format financially finalized Factory trip invoices like the commercial invoice and offer downloads with or without costs and charges."]
+  },
+  {
+    "version": "3.15.6",
+    "date": "2026-12-17",
+    "changes": ["Add a simple Article Code, Item Name and verified Qty worksheet to Factory dispatch Excel exports."]
+  },
+  {
+    "version": "3.15.5",
+    "date": "2026-12-17",
+    "changes": ["Restore Sessions & Users, Scheduled Messages, Recurring Journals and POS Setup in Settings for admins."]
+  },
+  {
+    "version": "3.15.4",
+    "date": "2026-12-17",
+    "changes": ["Show separate Transport and Duty totals on Containers OTW."]
   },
   {
     "version": "3.15.3",
