@@ -91,21 +91,9 @@ If this is not this kind of quantity-target multi-source transfer request, respo
       .replace(/```json\n?|```/g, "")
       .trim();
 
-    if (rawMulti !== "null" && rawMulti.startsWith("{")) {
-      const parsedMulti = JSON.parse(rawMulti);
-      destinationName = parsedMulti.destinationLocationName || "";
-      sourceNames = Array.isArray(parsedMulti.sourceLocationNames)
-        ? parsedMulti.sourceLocationNames.filter(
-            (n: unknown): n is string => typeof n === "string" && n.trim().length > 0
-          )
-        : [];
-      targetQty =
-        Number.isFinite(Number(parsedMulti.targetQty)) && Number(parsedMulti.targetQty) > 0
-          ? Math.floor(Number(parsedMulti.targetQty))
-          : undefined;
-      optional = parsedMulti.optional === true;
-      onlyDestinationStockGroups = parsedMulti.onlyDestinationStockGroups !== false;
-      dateStr = parsedMulti.date || today;
+    const parsed = parseTransferRequest(rawMulti, today);
+    if (parsed) {
+      ({ destinationName, sourceNames, targetQty, optional, onlyDestinationStockGroups, dateStr } = parsed);
       haveParsedParams = true;
     }
   }
@@ -158,7 +146,7 @@ If this is not this kind of quantity-target multi-source transfer request, respo
           { onlyDestinationStockGroups }
         );
 
-        const missingNote = unresolvedSources.length > 0 ? ` (couldn't find: ${unresolvedSources.join(", ")})` : "";
+        const missingNote = missingSourcesNote(unresolvedSources);
 
         if (ctx.noEligibleStock) {
           stockTransferResponseOverride = onlyDestinationStockGroups
@@ -181,7 +169,7 @@ If this is not this kind of quantity-target multi-source transfer request, respo
           }
 
           const sourcesLabel = usableSources.map((s) => s.name).join("/");
-          const draftWord = draftsPayload.length > 1 ? "drafts" : "draft";
+          const draftWord = draftLabel(draftsPayload.length);
           stockTransferResponseOverride = ctx.shortfall
             ? `Only ${ctx.achievedQty} eligible bale(s)/item(s) found out of requested ${targetQty}${missingNote}. I prepared ${optional ? "optional " : ""}stock transfer ${draftWord} for ${destMatch.matched.name} using the available eligible stock from ${sourcesLabel}. Review below.`
             : `I prepared ${optional ? "an optional " : ""}stock transfer ${draftWord} for ${ctx.achievedQty} bale(s)/item(s) from ${sourcesLabel} to ${destMatch.matched.name}${missingNote}. Review below.`;
@@ -194,4 +182,32 @@ If this is not this kind of quantity-target multi-source transfer request, respo
   }
 
   return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
+}
+
+function parseTransferRequest(rawMulti: string, today: string) {
+  if (rawMulti !== "null" && rawMulti.startsWith("{")) {
+    const parsedMulti = JSON.parse(rawMulti);
+    const destinationName = parsedMulti.destinationLocationName || "";
+    const sourceNames = Array.isArray(parsedMulti.sourceLocationNames)
+      ? parsedMulti.sourceLocationNames.filter(
+          (n: unknown): n is string => typeof n === "string" && n.trim().length > 0
+        )
+      : [];
+    const targetQty =
+      Number.isFinite(Number(parsedMulti.targetQty)) && Number(parsedMulti.targetQty) > 0
+        ? Math.floor(Number(parsedMulti.targetQty))
+        : undefined;
+    const optional = parsedMulti.optional === true;
+    const onlyDestinationStockGroups = parsedMulti.onlyDestinationStockGroups !== false;
+    const dateStr = parsedMulti.date || today;
+
+    return { destinationName, sourceNames, targetQty, optional, onlyDestinationStockGroups, dateStr };
+  }
+}
+function missingSourcesNote(unresolvedSources: readonly string[]) {
+  return unresolvedSources.length > 0 ? ` (couldn't find: ${unresolvedSources.join(", ")})` : "";
+}
+
+function draftLabel(count: number) {
+  return count > 1 ? "drafts" : "draft";
 }

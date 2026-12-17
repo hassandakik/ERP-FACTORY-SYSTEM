@@ -124,9 +124,7 @@ export default function FactoryDispatchOrderFinancialReview({
                 </p>
               </div>
             </div>
-            {value?.approval ? (
-              <Badge variant="outline">{value.approvalCurrent?"Signed & locked":"Signed — source changed"}</Badge>
-            ) : <Badge variant="outline">{value?.ready?"Ready for approval":"Review required"}</Badge>}
+            {approvalBadge(value)}
           </div>
           {loading && <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Comparing posted financial evidence…
@@ -205,23 +203,7 @@ export default function FactoryDispatchOrderFinancialReview({
                   onFinalized={onRefresh}
                 />
               )}
-              {value.approval && (
-                <div className={"rounded-lg border p-3 text-xs "+(value.approvalCurrent?
-                  "border-success-soft-border bg-emerald-50/70 dark:bg-emerald-950/20":
-                  "border-destructive-soft-border bg-destructive-soft")}>
-                  <p className="flex items-center gap-2 font-semibold">
-                    {value.approvalCurrent?<CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />:
-                      <AlertTriangle className="h-4 w-4 text-destructive-soft-foreground" />}
-                    {value.approvalCurrent?"Reconciliation signed":"Signed evidence is no longer current"}
-                  </p>
-                  <p className="mt-1 text-muted-foreground">
-                    Approved {new Date(value.approval.approvedAt).toLocaleString()} · {value.approval.reason}
-                  </p>
-                  <p className="mt-1 font-mono text-[10px] text-muted-foreground break-all">
-                    Fingerprint: {value.approval.fingerprint}
-                  </p>
-                </div>
-              )}
+              {approvalDetails(value)}
               {isSupervisor && !value.approval && (
                 <Button type="button" className="w-full"
                   disabled={!value.canApprove || mutation.isPending}
@@ -278,4 +260,29 @@ export default function FactoryDispatchOrderFinancialReview({
       </Dialog>
     </>
   );
+}
+
+function approvalBadge(value:DispatchOrderReconciliation|null|undefined) {
+return (value?.approval ? (
+              <Badge variant="outline">{value.approvalCurrent?"Signed & locked":"Signed — source changed"}</Badge>
+            ) : <Badge variant="outline">{value?.ready?"Ready for approval":"Review required"}</Badge>);
+}
+function approvalDetails(value:DispatchOrderReconciliation) {
+return (value.approval && (
+                <div className={"rounded-lg border p-3 text-xs "+(value.approvalCurrent?
+                  "border-success-soft-border bg-emerald-50/70 dark:bg-emerald-950/20":
+                  "border-destructive-soft-border bg-destructive-soft")}>
+                  <p className="flex items-center gap-2 font-semibold">
+                    {value.approvalCurrent?<CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />:
+                      <AlertTriangle className="h-4 w-4 text-destructive-soft-foreground" />}
+                    {value.approvalCurrent?"Reconciliation signed":"Signed evidence is no longer current"}
+                  </p>
+                  <p className="mt-1 text-muted-foreground">
+                    Approved {new Date(value.approval.approvedAt).toLocaleString()} · {value.approval.reason}
+                  </p>
+                  <p className="mt-1 font-mono text-[10px] text-muted-foreground break-all">
+                    Fingerprint: {value.approval.fingerprint}
+                  </p>
+                </div>
+              ));
 }

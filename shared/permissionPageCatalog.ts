@@ -104,37 +104,21 @@ function parsePage(raw: RawPage): PermissionPageEntry {
   const id = typeof raw.id === "string" ? raw.id : "";
   const paths = stringList(raw.paths);
   const actions = stringList(raw.actions);
-  const files = raw.files === undefined ? undefined : stringList(raw.files);
-  const pageFiles = raw.pageFiles === undefined ? undefined : stringList(raw.pageFiles);
-  const reviewed = raw.reviewedMutations === undefined ? undefined : raw.reviewedMutations;
-  const reviewedValid =
-    reviewed === undefined ||
-    (Array.isArray(reviewed) &&
-      reviewed.every(
-        (item) =>
-          typeof item === "object" &&
-          item !== null &&
-          typeof (item as { file?: unknown }).file === "string" &&
-          typeof (item as { reason?: unknown }).reason === "string" &&
-          (item as { reason: string }).reason.length > 10
-      ));
+  const files = optionalFiles(raw.files);
+  const pageFiles = optionalFiles(raw.pageFiles);
+  const reviewed = raw.reviewedMutations;
   if (
     !id ||
-    !AREAS.has(String(raw.area)) ||
+    !validCatalogEnums(raw) ||
     !paths?.length ||
     !paths.every((path) => path.startsWith("/")) ||
-    !RESOURCES.has(String(raw.resource)) ||
     !actions?.length ||
     !actions.every((action) => ACTIONS.has(action)) ||
-    !MODES.has(String(raw.mode)) ||
-    !GATING.has(String(raw.inPage)) ||
     files === null ||
     pageFiles === null ||
-    !reviewedValid ||
-    (raw.inPage === "component" && !files?.length) ||
-    ((raw.inPage === "read_only" || raw.inPage === "gated_graph") && !pageFiles?.length) ||
-    (raw.createOnlyCreate !== undefined && !isCreateOnlyVerifiedCreateName(String(raw.createOnlyCreate))) ||
-    (raw.readView !== undefined && (typeof raw.readView !== "string" || !raw.readView.startsWith("/")))
+    !validReview(reviewed) ||
+    !validGatingFiles(raw, files, pageFiles) ||
+    !validViewOptions(raw)
   ) {
     throw new Error("permission_page_catalog_invalid", { cause: id || JSON.stringify(raw).slice(0, 80) });
   }
@@ -258,4 +242,44 @@ export function permissionPageCatalogSummary() {
     routes += entry.paths.length;
   }
   return { pages: PERMISSION_PAGE_CATALOG.length, routes, byArea, byInPage };
+}
+
+function validReview(reviewed: unknown) {
+  return (
+    reviewed === undefined ||
+    (Array.isArray(reviewed) &&
+      reviewed.every(
+        (item) =>
+          typeof item === "object" &&
+          item !== null &&
+          typeof (item as { file?: unknown }).file === "string" &&
+          typeof (item as { reason?: unknown }).reason === "string" &&
+          (item as { reason: string }).reason.length > 10
+      ))
+  );
+}
+function validGatingFiles(raw: RawPage, files: string[] | undefined, pageFiles: string[] | undefined) {
+  return !(
+    (raw.inPage === "component" && !files?.length) ||
+    ((raw.inPage === "read_only" || raw.inPage === "gated_graph") && !pageFiles?.length)
+  );
+}
+function validViewOptions(raw: RawPage) {
+  return !(
+    (raw.createOnlyCreate !== undefined && !isCreateOnlyVerifiedCreateName(String(raw.createOnlyCreate))) ||
+    (raw.readView !== undefined && (typeof raw.readView !== "string" || !raw.readView.startsWith("/")))
+  );
+}
+
+function optionalFiles(value: unknown) {
+  return value === undefined ? undefined : stringList(value);
+}
+
+function validCatalogEnums(raw: RawPage) {
+  return (
+    AREAS.has(String(raw.area)) &&
+    RESOURCES.has(String(raw.resource)) &&
+    MODES.has(String(raw.mode)) &&
+    GATING.has(String(raw.inPage))
+  );
 }

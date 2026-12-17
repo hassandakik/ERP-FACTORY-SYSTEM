@@ -130,7 +130,12 @@ export async function deriveLegacyPrepaidPlanBody(
     for (const row of candidates.rows) {
       const expected = toMoney(row.expected_amount);
       if (expected.lte(TOLERANCE)) continue;
-      const dueDate = getRentalPeriodDueDate(row.year, row.month, getRentalBillingDay(row.start_date.slice(0, 10), row.contract_id), row.contract_id);
+      const dueDate = getRentalPeriodDueDate(
+        row.year,
+        row.month,
+        getRentalBillingDay(row.start_date.slice(0, 10), row.contract_id),
+        row.contract_id
+      );
       if (dueDate > asOfDate) continue;
 
       const payments = await executor.execute<PaymentRow>(sql`
@@ -171,39 +176,7 @@ export async function deriveLegacyPrepaidPlanBody(
         byVoucher.set(entry.voucher_id, [...(byVoucher.get(entry.voucher_id) ?? []), entry]);
       }
 
-      let remaining: Decimal = expected;
-      let ambiguous = false;
-      const chunks: Array<{ payment: PaymentRow; amount: Decimal }> = [];
-      for (const payment of earlyPayments) {
-        if (remaining.lte(TOLERANCE)) break;
-        const paymentAmount = toMoney(payment.amount);
-        if (paymentAmount.lte(TOLERANCE) || payment.voucher_id === null) {
-          ambiguous = true;
-          break;
-        }
-        const allocated = MoneyDecimal.min(paymentAmount, remaining);
-        const summaries = byVoucher.get(payment.voucher_id) ?? [];
-        const prepaidDebit = sumMoney(
-          summaries.filter((e) => e.name.toLowerCase() === "prepaid rent").map((e) => e.debit)
-        );
-        const rentExpenseDebit = sumMoney(
-          summaries
-            .filter(
-              (e) =>
-                (e.account_type === "Indirect Expense" || e.account_type === "Expense") &&
-                e.name.toLowerCase().includes("rent")
-            )
-            .map((e) => e.debit)
-        );
-        const alreadyPrepaid = prepaidDebit.gte(allocated.minus(TOLERANCE));
-        const directExpense = !alreadyPrepaid && rentExpenseDebit.gte(allocated.minus(TOLERANCE));
-        if (!alreadyPrepaid && !directExpense) {
-          ambiguous = true;
-          break;
-        }
-        if (directExpense) chunks.push({ payment, amount: allocated });
-        remaining = remaining.minus(allocated);
-      }
+      const { remaining, ambiguous, chunks } = allocateEarlyPayments(expected, earlyPayments, byVoucher);
       if (ambiguous || remaining.gt(TOLERANCE)) {
         skipped.push({ ledgerRowId: row.id, reason: "AMBIGUOUS" });
         continue;
@@ -257,4 +230,44 @@ export async function deriveLegacyPrepaidPlanBody(
 
   const body = { companyId, module, asOfDate, closedThrough, accounts, rows, skipped, blockers };
   return { body };
+}
+
+function allocateEarlyPayments(expected: Decimal, earlyPayments: PaymentRow[], byVoucher: Map<number, DebitSummary[]>) {
+  let remaining: Decimal = expected;
+  let ambiguous = false;
+  const chunks: Array<{ payment: PaymentRow; amount: Decimal }> = [];
+  for (const payment of earlyPayments) {
+    if (remaining.lte(TOLERANCE)) break;
+    const paymentAmount = toMoney(payment.amount);
+    if (paymentAmount.lte(TOLERANCE) || payment.voucher_id === null) {
+      ambiguous = true;
+      break;
+    }
+    const allocated = MoneyDecimal.min(paymentAmount, remaining);
+    const { alreadyPrepaid, directExpense } = classifyDebits(byVoucher.get(payment.voucher_id) ?? [], allocated);
+    if (!alreadyPrepaid && !directExpense) {
+      ambiguous = true;
+      break;
+    }
+    if (directExpense) chunks.push({ payment, amount: allocated });
+    remaining = remaining.minus(allocated);
+  }
+
+  return { remaining, ambiguous, chunks };
+}
+
+function classifyDebits(summaries: DebitSummary[], allocated: Decimal) {
+  const prepaidDebit = sumMoney(summaries.filter((e) => e.name.toLowerCase() === "prepaid rent").map((e) => e.debit));
+  const rentExpenseDebit = sumMoney(
+    summaries
+      .filter(
+        (e) =>
+          (e.account_type === "Indirect Expense" || e.account_type === "Expense") &&
+          e.name.toLowerCase().includes("rent")
+      )
+      .map((e) => e.debit)
+  );
+  const alreadyPrepaid = prepaidDebit.gte(allocated.minus(TOLERANCE));
+  const directExpense = !alreadyPrepaid && rentExpenseDebit.gte(allocated.minus(TOLERANCE));
+  return { alreadyPrepaid, directExpense };
 }

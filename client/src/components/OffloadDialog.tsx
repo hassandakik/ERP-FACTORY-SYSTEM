@@ -1,3 +1,4 @@
+import {receiptStatus, submissionDisabled, submitLabel} from "./offloadReceiptStatus";
 import {
   Dialog,
   DialogContent,
@@ -205,24 +206,7 @@ export function OffloadDialog({
               )}
             </fieldset>
 
-            {m.linkedTrade &&
-              ((m.linkedTrade.received && !m.correcting) ||
-                m.receivingOptions.isLoading ||
-                m.receivingOptions.isError ||
-                (m.receivingOptions.data && m.receivingOptions.data.inventoryAccountStatus !== "ready")) && (
-                <div className="space-y-2 rounded border p-3 text-sm">
-                  {m.receivingOptions.isLoading && <p>Checking destination inventory account…</p>}
-                  {m.receivingOptions.isError && (
-                    <p className="text-destructive">Could not verify receiving options.</p>
-                  )}
-                  {m.receivingOptions.data && m.receivingOptions.data.inventoryAccountStatus !== "ready" && (
-                    <p className="text-destructive">Destination INVENTORY account must be uniquely configured.</p>
-                  )}
-                  {m.linkedTrade.received && !m.correcting && (
-                    <p>This linked container is already received. A second receipt is not allowed.</p>
-                  )}
-                </div>
-              )}
+            {receiptStatus(m)}
 
             {/* Destination Location */}
             <div className="space-y-1.5">
@@ -253,20 +237,10 @@ export function OffloadDialog({
             {m.recordChanges.allowed && (
               <Button
                 type="submit"
-                disabled={
-                  m.offloadMutation.isPending ||
-                  (!m.locationId && !(m.correcting && m.correctionAction === "reverse")) ||
-                  (!!m.linkedTrade && !m.canSubmitLinkedReceipt)
-                }
+              disabled={submissionDisabled(m)}
                 data-testid="button-offload"
               >
-                {m.offloadMutation.isPending
-                  ? "Saving..."
-                  : m.correcting
-                    ? m.correctionAction === "reverse"
-                      ? "Reverse Linked Offload"
-                      : "Save Corrected Offload"
-                    : "Offload Container"}
+              {submitLabel(m)}
               </Button>
             )}
           </DialogFooter>

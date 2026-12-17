@@ -78,26 +78,7 @@ If the intent is unclear or amounts/accounts are too ambiguous to resolve, respo
         .trim()
         .replace(/```json\n?|```/g, "")
         .trim();
-      if (raw !== "null" && raw.startsWith("{")) {
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.type && parsed.entries && parsed.entries.length >= 2) {
-          // Enrich entries with balanceBefore by fetching current account balances
-          try {
-            const balanceByAccount = await loadChatDraftAccountBalances(
-              companyId,
-              parsed.entries.map((entry: { accountId?: number }) => entry.accountId)
-            );
-            for (const entry of parsed.entries) {
-              if (entry.accountId) {
-                entry.balanceBefore = draftAmountFor(balanceByAccount, entry.accountId);
-              }
-            }
-          } catch (_) {
-            // Failure here is non-fatal and the surrounding flow continues deliberately.
-          }
-          voucherDraft = parsed;
-        }
-      }
+      voucherDraft = await readVoucherDraft(raw, companyId);
     } catch (_) {
       // Extraction failed silently — no voucherDraft
     }
@@ -173,26 +154,7 @@ If intent is unclear, respond with exactly: null`;
               rate: rateMap.get(item.stockItemId) ?? 0,
             }));
           }
-          // Enrich items with currentStock and projectedStock
-          try {
-            if (parsedAdj.locationId) {
-              const stockByItem = await loadChatDraftStockQuantities(
-                companyId,
-                parsedAdj.locationId,
-                parsedAdj.items.map((item: { stockItemId?: number }) => item.stockItemId)
-              );
-              for (const item of parsedAdj.items) {
-                if (item.stockItemId) {
-                  const currentStock = requireDraftAmount(stockByItem, item.stockItemId);
-                  item.currentStock = toMoney(currentStock.toFixed(3)).toNumber();
-                  const delta = item.type === "PRODUCE" ? item.quantity : -item.quantity;
-                  item.projectedStock = toMoney((currentStock + delta).toFixed(3)).toNumber();
-                }
-              }
-            }
-          } catch (_) {
-            // Failure here is non-fatal and the surrounding flow continues deliberately.
-          }
+          await addStockProjection(parsedAdj, companyId);
           stockAdjustmentDraft = parsedAdj;
         }
       }
@@ -202,4 +164,60 @@ If intent is unclear, respond with exactly: null`;
   }
 
   return { voucherDraft, stockAdjustmentDraft };
+}
+
+async function readVoucherDraft(raw: string, companyId: number) {
+  if (!raw.startsWith("{")) return;
+  const parsed = JSON.parse(raw);
+  if (!(parsed && parsed.type && parsed.entries && parsed.entries.length >= 2)) return;
+  // Enrich entries with balanceBefore by fetching current account balances
+  try {
+    const balanceByAccount = await loadChatDraftAccountBalances(
+      companyId,
+      parsed.entries.map((entry: { accountId?: number }) => entry.accountId)
+    );
+    for (const entry of parsed.entries) {
+      if (entry.accountId) {
+        entry.balanceBefore = draftAmountFor(balanceByAccount, entry.accountId);
+      }
+    }
+  } catch (_) {
+    // Failure here is non-fatal and the surrounding flow continues deliberately.
+  }
+  return parsed;
+}
+
+async function addStockProjection(
+  parsedAdj: {
+    locationId: number;
+    items: Array<{
+      stockItemId?: number;
+      currentStock?: number;
+      projectedStock?: number;
+      type: string;
+      quantity: number;
+    }>;
+  },
+  companyId: number
+) {
+  // Enrich items with currentStock and projectedStock
+  try {
+    if (parsedAdj.locationId) {
+      const stockByItem = await loadChatDraftStockQuantities(
+        companyId,
+        parsedAdj.locationId,
+        parsedAdj.items.map((item: { stockItemId?: number }) => item.stockItemId)
+      );
+      for (const item of parsedAdj.items) {
+        if (item.stockItemId) {
+          const currentStock = requireDraftAmount(stockByItem, item.stockItemId);
+          item.currentStock = toMoney(currentStock.toFixed(3)).toNumber();
+          const delta = item.type === "PRODUCE" ? item.quantity : -item.quantity;
+          item.projectedStock = toMoney((currentStock + delta).toFixed(3)).toNumber();
+        }
+      }
+    }
+  } catch (_) {
+    // Failure here is non-fatal and the surrounding flow continues deliberately.
+  }
 }
