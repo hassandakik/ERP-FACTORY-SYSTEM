@@ -52,6 +52,13 @@ function assertReclassifyRequest(
     companyId !== match.sourceCompanyId ||
     !isPrivilegedRole(role) ||
     phase9PaymentFollowUpCaptureActive() ||
+    !isUsdLedgerReceiptBody(body)
+  )
+    refuse();
+}
+
+function isUsdLedgerReceiptBody(body: Request["body"]): boolean {
+  return !(
     body.intercompanyMirror != null ||
     body.optional === true ||
     body.voucherType !== "Receipt" ||
@@ -59,18 +66,23 @@ function assertReclassifyRequest(
     body.entries?.length !== 1 ||
     body.entries[0]?.accountType !== "ledger" ||
     (body.currency || "USD") !== "USD"
-  )
-    refuse();
+  );
+}
+
+function isEditableUsdErpReceipt(voucher: EditableVoucher): boolean {
+  return !(
+    voucherMutationBlockReason(voucher) ||
+    (voucher.sourceModule != null && voucher.sourceModule !== "ERP") ||
+    voucher.voucherType !== "Receipt" ||
+    voucher.optional ||
+    voucher.currency !== "USD"
+  );
 }
 
 function assertReceiptHeaderUnchanged(voucher: EditableVoucher, body: Request["body"]): void {
   const date = (value: unknown) => (value ? String(value).slice(0, 10) : null);
   if (
-    voucherMutationBlockReason(voucher) ||
-    (voucher.sourceModule != null && voucher.sourceModule !== "ERP") ||
-    voucher.voucherType !== "Receipt" ||
-    voucher.optional ||
-    voucher.currency !== "USD" ||
+    !isEditableUsdErpReceipt(voucher) ||
     date(body.voucherDate) !== date(voucher.voucherDate) ||
     date(body.effectiveDate) !== date(voucher.effectiveDate) ||
     String(body.notes ?? "").trim() !== String(voucher.description ?? "").trim()

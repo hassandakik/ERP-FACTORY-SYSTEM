@@ -15,18 +15,30 @@ function isPropertiesReceiptRequest(
 ): boolean {
   return !(
     match.role !== "source-receipt" ||
-    body.voucherType !== "Receipt" ||
-    body.intercompanyMirror != null ||
-    body.localSupplierVoucher != null ||
-    body.optional === true ||
-    body.entries?.length !== 1 ||
-    body.entries[0].accountType !== "ledger" ||
+    !isPlainLedgerReceiptBody(body) ||
     !Number.isSafeInteger(target) ||
     !Number.isSafeInteger(cash) ||
     !["ledger", "bank"].includes(body.paymentAccountType) ||
     typeof body.clientRequestId !== "string" ||
     !/^[a-zA-Z0-9._:-]{8,110}$/.test(body.clientRequestId)
   );
+}
+
+function isPlainLedgerReceiptBody(body: Request["body"]): boolean {
+  return !(
+    body.voucherType !== "Receipt" ||
+    body.intercompanyMirror != null ||
+    body.localSupplierVoucher != null ||
+    body.optional === true ||
+    body.entries?.length !== 1 ||
+    body.entries[0].accountType !== "ledger"
+  );
+}
+
+function assertPropertiesFinanceAccess(companyId: number, role: unknown, match: NormalVoucherMatch): void {
+  if (companyId !== match.sourceCompanyId || !isPrivilegedRole(role)) {
+    throw new NormalVoucherMirrorError("IC_LOCAL_RECEIPT_ACCESS", "Properties finance access is required.", 403);
+  }
 }
 
 async function activeBankAccountExists(companyId: number, cash: number): Promise<boolean> {
@@ -58,9 +70,7 @@ export async function verifyPropertiesReceipt(req: Request, match: NormalVoucher
       422
     );
   };
-  if (companyId !== match.sourceCompanyId || !isPrivilegedRole(role)) {
-    throw new NormalVoucherMirrorError("IC_LOCAL_RECEIPT_ACCESS", "Properties finance access is required.", 403);
-  }
+  assertPropertiesFinanceAccess(companyId, role, match);
   if (!isPropertiesReceiptRequest(match, body, target, cash)) refuse();
 
   const [company] = await db
