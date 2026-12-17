@@ -95,7 +95,7 @@ describe("POST /api/factory/employee-advances/:id/repay", () => {
   async function createAdvance(amount: string) {
     const response = await agent
       .post("/api/factory/employee-advances")
-      .send({ employeeId, advanceDate: "2026-09-01", amount });
+      .send({ employeeId, advanceDate: "2026-09-01", cashAccountId: ctx.cashAccountId, amount });
     expect(response.status, response.text).toBe(201);
     return Number(response.body.id);
   }
@@ -107,7 +107,7 @@ describe("POST /api/factory/employee-advances/:id/repay", () => {
       Array.from({ length: 4 }, () =>
         agent
           .post(`/api/factory/employee-advances/${advanceId}/repay`)
-          .send({ repaymentDate: "2026-09-05", amount: "20" })
+          .send({ repaymentDate: "2026-09-05", cashAccountId: ctx.cashAccountId, amount: "20" })
       )
     );
     for (const response of responses) expect(response.status, response.text).toBe(200);
@@ -136,7 +136,7 @@ describe("POST /api/factory/employee-advances/:id/repay", () => {
 
     const response = await agent
       .post(`/api/factory/employee-advances/${foreignAdvanceId}/repay`)
-      .send({ repaymentDate: "2026-09-05", amount: "40" });
+      .send({ repaymentDate: "2026-09-05", cashAccountId: ctx.cashAccountId, amount: "40" });
     expect(response.status).toBe(404);
 
     const advance = await pool.query<{ remaining_balance: string }>(

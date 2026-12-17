@@ -14,10 +14,14 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { API } from "@/lib/api/endpoints";
 
 const FactoryEmployeePayrollTab = lazyRetry(() => import("@/pages/factory/payroll-hub/FactoryEmployeePayrollTab"));
-const FactoryEmployeeAttendanceTab = lazyRetry(() => import("@/pages/factory/payroll-hub/FactoryEmployeeAttendanceTab"));
+const FactoryEmployeeAttendanceTab = lazyRetry(
+  () => import("@/pages/factory/payroll-hub/FactoryEmployeeAttendanceTab")
+);
 const FactoryEmployeeAdvancesTab = lazyRetry(() => import("@/pages/factory/payroll-hub/FactoryEmployeeAdvancesTab"));
 const FactoryEmployeeBonusesTab = lazyRetry(() => import("@/pages/factory/payroll-hub/FactoryEmployeeBonusesTab"));
-const FactoryEmployeeWithdrawalsTab = lazyRetry(() => import("@/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTab"));
+const FactoryEmployeeWithdrawalsTab = lazyRetry(
+  () => import("@/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTab")
+);
 
 type TabValue = "employees" | "payroll" | "attendance" | "advances" | "bonuses" | "withdrawals";
 

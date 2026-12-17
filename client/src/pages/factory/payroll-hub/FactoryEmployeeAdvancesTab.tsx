@@ -170,7 +170,7 @@ export default function FactoryEmployeeAdvancesTab() {
               </div>
             </div>
             <div>
-              <Label>Cash Account (optional)</Label>
+              <Label>Cash Account</Label>
               <UnifiedAccountPicker
                 options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
                 value={repayForm.cashAccountId}
@@ -196,7 +196,7 @@ export default function FactoryEmployeeAdvancesTab() {
             </Button>
             <Button
               onClick={() => repayMutation.mutate()}
-              disabled={repayMutation.isPending || !repayForm.amount}
+              disabled={repayMutation.isPending || !repayForm.amount || !repayForm.cashAccountId}
               data-testid="button-confirm-repay"
             >
               {repayMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}

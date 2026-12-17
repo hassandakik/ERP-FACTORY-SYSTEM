@@ -11,14 +11,14 @@ import {
 } from "@/components/form-dialog/FormDialogFields";
 import { numberText, optionalText, requiredChoice, requiredText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
-import { FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useFactoryEmployeeAdvancesTabState } from "./useFactoryEmployeeAdvancesTabState";
 
 const employeeAdvanceSchema = z.object({
   employeeId: requiredChoice(),
   advanceDate: requiredText(),
   amount: numberText({ positive: true }),
-  cashAccountId: z.string(),
+  cashAccountId: requiredChoice(),
   notes: optionalText(),
 });
 
@@ -80,7 +80,7 @@ export function FactoryEmployeeAdvancesTabDialog({
         name="cashAccountId"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Cash Account (optional)</FormLabel>
+            <FormLabel>Cash Account</FormLabel>
             <UnifiedAccountPicker
               options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
               value={field.value}
@@ -88,6 +88,7 @@ export function FactoryEmployeeAdvancesTabDialog({
               placeholder="Select account"
               testId="select-cash-account"
             />
+            <FormMessage />
           </FormItem>
         )}
       />
