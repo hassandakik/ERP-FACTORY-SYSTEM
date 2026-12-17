@@ -96,7 +96,7 @@ function matchesPattern(pattern, concreteRoute) {
   );
 }
 
-function isCanonicalWorkspaceRoute(group, route) {
+export function isCanonicalWorkspaceRoute(group, route) {
   const pathname = route.split("?")[0];
   return group.routes.some((candidate) => candidate.split("?")[0] === pathname) ||
     group.parameterized.some((pattern) => matchesPattern(pattern, pathname));
@@ -633,6 +633,17 @@ for (const language of LANGUAGES) {
                 const ids = await resolveFactoryMobileSeeds(page, {
                   companyId: selectedWorkspaceCompany.companyId,
                   createMissing: Boolean(desktop && process.env.ERP_DUO_CREATE_FIXTURES === "1"),
+                });
+                const requiredSeedKeys = [...new Set(SEEDED_ROUTES.flatMap((definition) =>
+                  SEED_KEYS[definition.key] || [definition.key]
+                ))];
+                const missingSeedKeys = requiredSeedKeys.filter((key) =>
+                  !Number.isSafeInteger(ids[key]) || ids[key] <= 0
+                );
+                report.factorySeedDiagnostics.push({
+                  companyCode: group.companyCode,
+                  availableSeedKeys: Object.keys(ids).filter((key) => Number.isSafeInteger(ids[key]) && ids[key] > 0),
+                  missingSeedKeys,
                 });
                 for (const definition of SEEDED_ROUTES) {
                   const keys = SEED_KEYS[definition.key] || [definition.key];
