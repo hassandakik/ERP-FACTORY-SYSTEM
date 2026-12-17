@@ -3,6 +3,7 @@
  * were refunded, their returns and exchanges, and their sales — and clear them.
  */
 import { screen, waitFor } from "@testing-library/react";
+import { formatDate } from "@/lib/format/dates";
 import { CUSTOMERS_URL, CUSTOMER_HISTORY, openHistory, searches } from "./retail-history-page";
 
 const mocks = vi.hoisted(() => ({
@@ -26,7 +27,7 @@ describe("Retail sales history — customer", () => {
     expect(screen.getByText("Total spent").parentElement).toHaveTextContent("Total spent1,234.50");
     expect(screen.getByText("Refunded").parentElement).toHaveTextContent("Refunded23.00");
     expect(screen.getByText("Last purchase").parentElement).toHaveTextContent(
-      `Last purchase${new Date("2026-11-30T15:00:00Z").toLocaleDateString()}`
+      `Last purchase${formatDate(new Date("2026-11-30T15:00:00Z"))}`
     );
     expect(screen.getByText("Sale #1001 · 1 item(s)").parentElement).toHaveTextContent("-23.00");
     expect(screen.getByText("Sale #990 → #1001").parentElement).toHaveTextContent("15.75");
