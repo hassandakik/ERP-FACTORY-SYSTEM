@@ -13,7 +13,8 @@
       "Fix the AI assistant's confirmed stock transfer, which the security check refused.",
       "Update the Vite build tool to 8.3.8 for a security fix.",
       "Writes attempted from the saved offline workspace are refused with a clear read-only status.",
-      "The group consolidation refresh button wraps its label on small phones instead of making the page scroll sideways.",
+      "Fix the factory Supplier Scores page, which showed an error instead of the scoreboard whenever a supplier had stock received in the period.",
+    "The group consolidation refresh button wraps its label on small phones instead of making the page scroll sideways.",
       "Restore passing repository checks: type, lint, formatting, test and contract failures carried over from earlier changes are fixed."
     ]
   },
