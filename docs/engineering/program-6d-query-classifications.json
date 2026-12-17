@@ -7681,6 +7681,14 @@
       "status": "transaction-order-dependency",
       "rationale": "The approved rental contract IDs come from HADI_UNLINK_CONTRACT_IDS. Each contract acquires the advisory lock shared with payment allocation before reading its evidence.",
       "orderingDependency": "Take each contract advisory lock in list order before locking contracts, ledger rows and payments for the unlink transaction."
+    },
+    {
+      "id": "P6D-492f71b44288",
+      "reviewedAt": "2026-12-17",
+      "status": "intentional-full-read",
+      "rationale": "The WhatsApp order photo sheet reads one company-owned catalog photo per order line while drawing it, so only one decoded image is held in memory at a time.",
+      "maximumRows": 100,
+      "boundingEvidence": "The outer allocation query is LIMIT 100 and company scoped; each photo read is a primary-key lookup (company_id, id) capped at 14 MB of base64. Preloading every photo in one query would hold up to 100 such payloads at once."
     }
   ]
 }
