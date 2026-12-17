@@ -113,7 +113,7 @@ export function planLinkedPeriodicSuspension(
     // memory while the incremental shortage is recorded in negative layers.
     // For positive remaining stock, calculate its rate from the surviving value.
     const rate =
-      qty.lte(0) || value.lte(0)
+      qty.isZero() || qty.lt(0) || value.isZero() || value.lt(0)
         ? rebuilt.before.costMemory
         : value.div(qty).toFixed(7);
     return {
