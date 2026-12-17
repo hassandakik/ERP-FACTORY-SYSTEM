@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.16.0",
+    "version": "3.17.0",
     "date": "2026-12-17",
     "changes": [
       "Post accounting entries for factory employee advances: giving an advance records a payment from the chosen cash account, a cash repayment records a receipt, and payroll recovery no longer charges the employee twice. The cash account is now required.",
@@ -13,6 +13,16 @@
       "Fix the AI assistant's confirmed stock transfer, which the security check refused.",
       "Update the Vite build tool to 8.3.8 for a security fix."
     ]
+  },
+  {
+    "version": "3.16.0",
+    "date": "2026-12-17",
+    "changes": ["Format financially finalized Factory trip invoices like the commercial invoice and offer downloads with or without costs and charges."]
+  },
+  {
+    "version": "3.15.6",
+    "date": "2026-12-17",
+    "changes": ["Add a simple Article Code, Item Name and verified Qty worksheet to Factory dispatch Excel exports."]
   },
   {
     "version": "3.15.5",

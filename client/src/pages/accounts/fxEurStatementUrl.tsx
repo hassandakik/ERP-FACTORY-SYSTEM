@@ -31,7 +31,7 @@ import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 
 export const eur = (amount: string) =>
-  formatNumber(Number(amount), { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+  formatNumber(Number(amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function fxEurStatementUrl(walletId: number, period: PeriodFilterValue, extension = "", showDeleted = false) {
   const params = new URLSearchParams();

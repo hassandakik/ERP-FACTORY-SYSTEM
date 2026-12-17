@@ -149,7 +149,7 @@ export function useFactoryLoadingDispatchPosting(
     (mode === "post" ? !canPost : !canReverse || reason.trim().length < 10 || reason.trim().length > 1000);
 
   const [exportingInvoice, setExportingInvoice] = useState(false);
-  const exportTripInvoice = async () => {
+  const exportTripInvoice = async (includeCosts: boolean) => {
     setExportingInvoice(true);
     try {
       const url =
@@ -157,12 +157,12 @@ export function useFactoryLoadingDispatchPosting(
         orderId +
         "/loading-dispatches/order-overview/trips/" +
         dispatchId +
-        "/invoice.xlsx";
+        "/invoice.xlsx?includeCosts=" + String(includeCosts);
       await downloadFromUrl(url, {
         fileName: exportFileName("factory trip invoice " + dispatchId, "xlsx"),
         preferLocalFileName: true,
       });
-      toast({ title: "Excel trip invoice downloaded" });
+      toast({ title: includeCosts ? "Trip invoice with costs downloaded" : "Trip invoice without costs downloaded" });
     } catch (error) {
       toast({ title: "Export failed", description: errorText(error), variant: "destructive" });
     } finally {
