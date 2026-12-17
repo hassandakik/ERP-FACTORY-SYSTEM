@@ -14,7 +14,6 @@ import type {
   ViewMode,
 } from "./CombinedInventoryTypes";
 import { API } from "@/lib/api/endpoints";
-import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 import { loadCombinedInventoryPreview, loadCompleteCombinedInventory } from "./loadCompleteCombinedInventory";
 import { idKey, nameKey, addContainerItems, isContainerDetailComplete, addInHandToRow } from "./addContainerItems";
@@ -40,7 +39,13 @@ export function useCombinedInventoryData() {
     refetchOnReconnect: false,
   });
 
-  const { data: containers = [], isLoading: loadingContainers, isSuccess: containersReady, isError: containersError, isFetching: containersFetching } = useQuery<Container[]>({
+  const {
+    data: containers = [],
+    isLoading: loadingContainers,
+    isSuccess: containersReady,
+    isError: containersError,
+    isFetching: containersFetching,
+  } = useQuery<Container[]>({
     queryKey: [API.containers.list.path, selectedCompany?.id, selectedCompany?.role],
     enabled: scopeReady,
   });

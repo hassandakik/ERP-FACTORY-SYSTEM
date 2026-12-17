@@ -84,6 +84,10 @@ function seedRecipe(page: string, url: string): OfflineReadRecipe {
   return { page, url, headers };
 }
 
+const stopNothing = () => {
+  /* Nothing was started, so there is nothing to stop. */
+};
+
 /** The scheduler is scoped to the current company, never switches the shared
  * session, and never stores a passphrase. Foreground/browser connectivity and
  * an unlocked, unexpired encrypted grant are mandatory. */
@@ -92,7 +96,7 @@ export function startOfflineBackgroundPreparation(
   type: CompanyType,
   role?: string | null
 ): () => void {
-  if (!SHOW_ENCRYPTED_OFFLINE_READS) return () => {};
+  if (!SHOW_ENCRYPTED_OFFLINE_READS) return stopNothing;
   let stopped = false,
     running = false,
     controller: AbortController | null = null;
@@ -232,7 +236,7 @@ export function startOfflineBackgroundPreparation(
             signal: abort.signal,
           });
           if (!current()) {
-            void response.body?.cancel().catch(() => {});
+            void response.body?.cancel().catch(() => undefined);
             partial = true;
             break;
           }
@@ -243,7 +247,7 @@ export function startOfflineBackgroundPreparation(
             response.status === 410
           ) {
             await discardPageResponse(context, response.status === 401 || response.status === 403);
-            void response.body?.cancel().catch(() => {});
+            void response.body?.cancel().catch(() => undefined);
             partial = true;
           } else if (await savePageResponse(context, response)) {
             completed++;

@@ -1,4 +1,5 @@
 // Extracted from ./OfflinePrepPanelContent.tsx
+import { defined } from "@shared/defined";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Shield, WifiOff, XCircle } from "lucide-react";
@@ -26,6 +27,9 @@ import { prepareSelectedDaybookPages } from "@/lib/offline/prepareSelectedDayboo
 import { prepareSelectedStockItemPages } from "@/lib/offline/prepareSelectedStockItemPages";
 import { prepareSelectedSalesDetailPages } from "@/lib/offline/prepareSelectedSalesDetailPages";
 import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
+
+/** The scope a completed preparation just verified; the follow-up page captures run under it. */
+const verifiedScope = () => defined(getVerifiedOfflineReadScope(), "verified offline read scope");
 
 export function useOfflinePrepPanelState() {
   const { isOnline } = useConnectivity();
@@ -127,11 +131,11 @@ export function useOfflinePrepPanelState() {
       );
       await loadReadiness();
       if (outcome.phase === "done") {
-        await prepareSelectedDaybookPages(getVerifiedOfflineReadScope()!, controller.signal);
-        await prepareSelectedInventoryPages(getVerifiedOfflineReadScope()!, controller.signal);
-        await prepareSelectedStockItemPages(getVerifiedOfflineReadScope()!, controller.signal);
-        await prepareSelectedSalesDetailPages(getVerifiedOfflineReadScope()!, controller.signal);
-        await prepareSelectedSingleCaptures(getVerifiedOfflineReadScope()!, controller.signal);
+        await prepareSelectedDaybookPages(verifiedScope(), controller.signal);
+        await prepareSelectedInventoryPages(verifiedScope(), controller.signal);
+        await prepareSelectedStockItemPages(verifiedScope(), controller.signal);
+        await prepareSelectedSalesDetailPages(verifiedScope(), controller.signal);
+        await prepareSelectedSingleCaptures(verifiedScope(), controller.signal);
         if (OFFLINE_PAGE_READS_ENABLED) await prepareSavedWorkspaceAssets();
         toast({ title: t("offlineReads.preparedTitle"), description: t("offlineReads.preparedDetail") });
       } else {
