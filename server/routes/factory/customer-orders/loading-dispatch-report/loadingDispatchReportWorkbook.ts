@@ -112,6 +112,20 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
 
   const comp = report.comparison;
   const summary = comp.summary;
+
+  // First worksheet is the simple operational export requested by dispatch users:
+  // one row per article with the physically verified quantity only.
+  makeSheet(
+    wb,
+    "Items",
+    ["Article Code", "Item Name", "Qty"],
+    comp.articles.map((article) => [
+      article.articleCode,
+      article.productName,
+      article.scannedQty,
+    ]),
+    { counts: [3] }
+  );
   const meta: SheetCell[][] = [
     ["Report", report.trip ? "Truck Dispatch Manifest" : "Loading Dispatch Reconciliation"],
     ["Mode", report.source === "CLOSURE" ? "Historical closure (frozen)" : "Live verification"],
