@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.14.6",
+    "date": "2026-12-17",
+    "changes": ["Show posted USD amounts and the current system rate on Factory supplier payment references, and count each USD debit once."]
+  },
+  {
     "version": "3.14.5",
     "date": "2026-12-17",
     "changes": ["Save a linked receivable in Properties without recording a cash payment in the other company."]
