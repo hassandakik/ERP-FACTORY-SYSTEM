@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8985,
+    "scannedFiles": 8994,
     "perRoot": {
-      "server": 4817,
+      "server": 4826,
       "shared": 325,
       "scripts": 365,
       "migrations": 182,
@@ -6107,7 +6107,7 @@
       "findingId": "RSQL-0262",
       "id": "8b684660fe54216a4774",
       "path": "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts",
-      "line": 33,
+      "line": 34,
       "category": "indirect-query-text",
       "sink": "tx.execute",
       "context": "arr",
@@ -17705,7 +17705,7 @@
       "findingId": "RSQL-0805",
       "id": "1b217bde7ef09db56f5c",
       "path": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts",
-      "line": 214,
+      "line": 194,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "rewindCheckpointToLegacySales.rewindMovement",

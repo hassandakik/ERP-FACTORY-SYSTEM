@@ -1,3 +1,5 @@
+import { collectInvoiceIssues, checkDispatchSignature } from "./combinedInvoiceChecks";
+
 // Extracted from ./loadingDispatchCombinedInvoiceService.ts to keep that module under the source-size cap.
 import { eq, sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../../db";
@@ -14,7 +16,6 @@ import {
   raise,
   moneyText,
   numberId,
-  sameIds,
   type PostedBale,
   type OriginalCharge,
   type LoadedPlan,
@@ -161,28 +162,9 @@ export async function loadCombinedInvoicePlanTx(tx: DbTransaction, s: OrderRecon
   `
   );
   const signed = signedRows[0];
-  if (!signed || !signed.reconciledAt || signed.status !== "DRAFT") {
-    raise(
-      "COMBINED_INVOICE_RECONCILIATION_REQUIRED",
-      "Approve the exact all-truck reconciliation before creating the combined invoice"
-    );
-  }
+  checkDispatchSignature(signed);
   const current = (await loadOrderDispatchReconciliationTx(tx, s)).result;
-  const issues = [...current.blockingReasons];
-  if (!current.ready || current.fingerprint !== signed.fingerprint) {
-    issues.push("The approved all-truck fingerprint no longer matches live physical and financial evidence");
-  }
-  if (!sameIds(current.includedPostingIds, Array.isArray(signed.postingIds) ? signed.postingIds.map(String) : [])) {
-    issues.push("Signed financial posting IDs no longer match the approved order");
-  }
-  for (const [name, a, b] of [
-    ["goods", current.summary.goodsSubtotal, signed.goods],
-    ["billable charges", current.summary.billableChargesTotal, signed.billable],
-    ["discounts", current.summary.discountTotal, signed.discounts],
-    ["customer total", current.summary.customerTotal, signed.total],
-  ]) {
-    if (!money(a).eq(money(b))) issues.push("Signed " + name + " changed");
-  }
+  const issues = collectInvoiceIssues(current, signed);
   const [order] = await arr(
     tx,
     sql`

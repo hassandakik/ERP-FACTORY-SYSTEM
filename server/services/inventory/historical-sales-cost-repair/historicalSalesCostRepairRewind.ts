@@ -1,24 +1,26 @@
+import {
+  revaluationMessage,
+  describeRateChange,
+  findNextMovement,
+  hasCanonicalEvidence,
+} from "./historicalRevaluationEvidence";
 /** Checkpoint rewind for the historical sales-cost repair dry run. */
 import Decimal from "decimal.js";
 
 import {
   repairMoney,
   repairQuantity,
-  posJournalCostIsNotInventoryRate,
-  isExactValuationReset,
   repairRate,
   type HistoricalSalesRepairMovement,
   type HistoricalSalesRepairProposal,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import { isRecordedLiveRateObservation } from "./historicalSalesCostRepairEngineReplay";
 import {
-  CANONICAL_SALE_SOURCE_TYPES,
   LegacyInverseAmbiguity,
   type RepairCheck,
   ReanchorRequest,
   RewindAlternate,
   RewindAmplification,
-  d,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { compareMovementMutationAscending } from "./historicalSalesCostRepairEvidence";
 import { historicalSalesCostRepairRewindStep } from "./historicalSalesCostRepairRewindStep";
@@ -123,12 +125,7 @@ export function rewindCheckpointToLegacySales({
     // V33: only an original POS sale issue journals the locked live rate. An
     // edit re-issue journals the preserved old sale-line cost, so it is not
     // evidence about the inventory rate and must not be compared with it.
-    if (
-      movement.evidence === "canonical" &&
-      CANONICAL_SALE_SOURCE_TYPES.has(movement.sourceType) &&
-      !posJournalCostIsNotInventoryRate(movement) &&
-      d(movement.quantityDelta).lt(0)
-    ) {
+    if (hasCanonicalEvidence(movement)) {
       const recorded = repairRate(movement.unitCost ?? "0");
       const inferred = repairRate(reversed.stateBefore.averageRate);
       if (!recorded.eq(inferred)) {
@@ -141,18 +138,7 @@ export function rewindCheckpointToLegacySales({
         // V47: outbound movements between two recorded live rates move the
         // stored rate by at most one cent of rounding each, so a larger gap
         // than 0.02 plus a cent per intervening issue cannot come from them.
-        let nextMovement: HistoricalSalesRepairMovement | undefined = nextMovementAtKey(key, movement);
-        let issuesBetween = 0;
-        while (
-          nextMovement &&
-          !isRecordedLiveRateObservation(nextMovement) &&
-          d(nextMovement.quantityDelta).lt(0) &&
-          (nextMovement.exactValue === null || nextMovement.exactValue === undefined) &&
-          !isExactValuationReset(nextMovement)
-        ) {
-          issuesBetween += 1;
-          nextMovement = nextMovementAtKey(key, nextMovement);
-        }
+        const { nextMovement, issuesBetween } = findNextMovement(nextMovementAtKey, key, movement);
         let unrecordedRevaluation = false;
         if (
           nextMovement &&
@@ -170,11 +156,7 @@ export function rewindCheckpointToLegacySales({
             status: "warning",
             expected: recorded.toFixed(2),
             actual: repairRate(defined(nextMovement.unitCost, "recorded unit cost")).toFixed(2),
-            detail: `Locked live rate moved from ${recorded.toFixed(2)} (${movement.movementId}, ${
-              movement.createdAt ?? movement.occurredAt
-            }) to ${repairRate(defined(nextMovement.unitCost, "recorded unit cost")).toFixed(2)} (${nextMovement.movementId}, ${
-              nextMovement.createdAt ?? nextMovement.occurredAt
-            }) with ${issuesBetween ? issuesBetween + " outbound movement(s)" : "no stock movement"} between them`,
+            detail: describeRateChange(recorded, movement, nextMovement, issuesBetween),
           });
           unrecordedRevaluation = true;
         }
@@ -199,9 +181,7 @@ export function rewindCheckpointToLegacySales({
             inferred,
             unresolvedSales,
             transition: unrecordedRevaluation ? "UNRECORDED_REVALUATION" : "COST_MEMORY_RESET",
-            transitionMovementId: unrecordedRevaluation
-              ? (nextMovement?.movementId ?? movement.movementId)
-              : defined(costMemoryReset, "cost memory reset").movementId,
+            transitionMovementId: revaluationMessage(unrecordedRevaluation, nextMovement, movement, costMemoryReset),
           });
           checks.push({
             companyId,

@@ -1,38 +1,18 @@
+import { validateAdjustments, collectSupplierEvents, indexReceipts, indexContainerRates } from "./supplierCostEvidence";
+
 // Extracted from ./replay-preview.ts
 import Decimal from "decimal.js";
 import { getAuthoritativeSupplierRemainingKgWithExecutor } from "../../rawStockLockedRate";
-import {
-  type ReplayQueryExecutor,
-  type SupplierEvent,
-  type ReplayContainerRow,
-  type ReplaySourceRow,
-  numeric,
-} from "../types";
+import { type ReplayQueryExecutor, type ReplayContainerRow, type ReplaySourceRow, numeric } from "../types";
 import { computeBatchCorrections, loadBaleCountsByBatch } from "./corrections";
-import {
-  AdjustmentEvent,
-  BatchConsumptionEvent,
-  ContainerReceiptEvent,
-  buildAdjustmentEvents,
-  buildBatchConsumptionEvents,
-  buildReceiptEvents,
-} from "./events";
+import { buildAdjustmentEvents, buildBatchConsumptionEvents, buildReceiptEvents } from "./events";
 import { SupplierTimelineResult, replaySupplierTimeline } from "./timeline";
 import { computeCanonicalCosts, loadContainerUniverse } from "./universe-costs";
 
 export async function loadHistoricalCostReplayPreviewFacts(executor: ReplayQueryExecutor, companyId: number) {
   const universe = await loadContainerUniverse(executor, companyId);
   const canonicals = await computeCanonicalCosts(executor, companyId, universe);
-  const canonicalRateByContainer = new Map<number, number>();
-  for (const canonical of canonicals) {
-    if (!canonical.fxUnresolved)
-      canonicalRateByContainer.set(canonical.universe.container.id, canonical.canonicalCostPerKgUsd);
-  }
-
-  const supplierIds = new Set<number>();
-  for (const canonical of canonicals) {
-    if (canonical.universe.container.supplierId) supplierIds.add(canonical.universe.container.supplierId);
-  }
+  const { canonicalRateByContainer, supplierIds } = indexContainerRates(canonicals);
 
   let supplierRows: Array<{ id: number; name: string; currentRawMaterialCostPerKgUsd: string | null }> = [];
   if (supplierIds.size > 0) {
@@ -74,67 +54,23 @@ export async function loadHistoricalCostReplayPreviewFacts(executor: ReplayQuery
       .map((e) => e.supplierId)
   );
 
-  const receiptsBySupplier = new Map<number, ContainerReceiptEvent[]>();
-  for (const event of receiptEvents) {
-    if (event.supplierId == null) continue;
-    const values = receiptsBySupplier.get(event.supplierId) ?? [];
-    values.push(event);
-    receiptsBySupplier.set(event.supplierId, values);
-  }
-  const adjustmentsBySupplier = new Map<number, AdjustmentEvent[]>();
-  for (const event of adjustmentEventsAll) {
-    const values = adjustmentsBySupplier.get(event.supplierId) ?? [];
-    values.push(event);
-    adjustmentsBySupplier.set(event.supplierId, values);
-  }
-  const consumptionBySupplier = new Map<number, BatchConsumptionEvent[]>();
-  for (const event of consumptionEvents) {
-    const values = consumptionBySupplier.get(event.supplierId) ?? [];
-    values.push(event);
-    consumptionBySupplier.set(event.supplierId, values);
-  }
+  const { receiptsBySupplier, adjustmentsBySupplier, consumptionBySupplier } = indexReceipts(
+    receiptEvents,
+    adjustmentEventsAll,
+    consumptionEvents
+  );
 
   const timelineResults: SupplierTimelineResult[] = [];
   const allExpectedRatesAtBatch = new Map<string, number>();
   for (const supplierId of supplierIds) {
     const supplier = supplierMap.get(supplierId);
     if (!supplier) continue;
-    const allEvents: SupplierEvent[] = [];
-    for (const event of receiptsBySupplier.get(supplierId) ?? []) {
-      allEvents.push({
-        kind: "RECEIPT",
-        effectiveDate: event.effectiveDate,
-        createdAt: event.createdAt,
-        stableId: event.stableId,
-        containerId: event.containerId,
-        canonicalRateUsd: event.canonicalRateUsd,
-        receiptKg: event.receiptKg,
-      });
-    }
-    for (const event of adjustmentsBySupplier.get(supplierId) ?? []) {
-      allEvents.push({
-        kind: event.kind,
-        effectiveDate: event.effectiveDate,
-        createdAt: event.createdAt,
-        stableId: event.stableId,
-        adjustKg: event.adjustKg,
-        costPerKgUsd: event.costPerKgUsd,
-        valuationBasis: event.valuationBasis,
-        removeKg: event.kind === "ADD_ADJUSTMENT" ? undefined : event.adjustKg,
-      });
-    }
-    for (const event of consumptionBySupplier.get(supplierId) ?? []) {
-      allEvents.push({
-        kind: "BATCH_CONSUMPTION",
-        effectiveDate: event.effectiveDate,
-        createdAt: event.createdAt,
-        stableId: event.stableId,
-        batchId: event.batchId,
-        batchCode: event.batchCode,
-        consumptionKg: event.consumptionKg,
-        sourceIds: event.sourceIds,
-      });
-    }
+    const allEvents = collectSupplierEvents(
+      receiptsBySupplier,
+      supplierId,
+      adjustmentsBySupplier,
+      consumptionBySupplier
+    );
     if (allEvents.length === 0) continue;
 
     const authoritativeRemainingKg = await getAuthoritativeSupplierRemainingKgWithExecutor(
@@ -151,17 +87,13 @@ export async function loadHistoricalCostReplayPreviewFacts(executor: ReplayQuery
       authoritativeRemainingKg
     );
     // Block suppliers with unclassified valued adjustments.
-    if (
-      unclassifiedAdjustmentSupplierIds.has(supplierId) &&
-      !timeline.reasons.includes("ADJUSTMENT_VALUATION_UNCLASSIFIED")
-    ) {
-      timeline.reasons.push("ADJUSTMENT_VALUATION_UNCLASSIFIED");
-      timeline.safeToRepair = false;
-    }
-    timelineResults.push(timeline);
-    for (const [batchId, rate] of timeline.expectedRateAtBatch) {
-      allExpectedRatesAtBatch.set(`${supplierId}:${batchId}`, rate);
-    }
+    validateAdjustments(
+      unclassifiedAdjustmentSupplierIds,
+      supplierId,
+      timeline,
+      timelineResults,
+      allExpectedRatesAtBatch
+    );
   }
 
   const { corrections: batchCorrections } = computeBatchCorrections(

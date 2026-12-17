@@ -1,14 +1,11 @@
+import { renderMissingLinks, renderAccountStatus, countSetupIssues } from "./spSetupStatus";
+
 import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, AlertCircle, Loader2, Zap, ShieldCheck, Landmark, ArrowLeftRight } from "lucide-react";
-import {
-  requestSetupConfirmation,
-  IntercompanyReadinessRow,
-  type GoldenCoastRoleStatus,
-  type GoldenCoastSetupStatus,
-} from "./SpSetupPanelParts";
+import { requestSetupConfirmation, IntercompanyReadinessRow, type GoldenCoastRoleStatus } from "./SpSetupPanelParts";
 import { useSpSetupPanelState } from "./useSpSetupPanelState";
 import { voidAsync } from "@/lib/voidAsync";
 
@@ -31,9 +28,11 @@ export default function SpSetupPanel() {
     );
   }
 
-  const requiredAccountCount = status?.requiredAccountCount ?? status?.spAccounts?.length ?? 0;
-  const supplierLinkGapCount = Number(status?.supplierVoucherLinkGapCount ?? 0);
-  const goldenCoast: GoldenCoastSetupStatus | undefined = goldenCoastScoped ?? goldenCoastBase ?? status?.goldenCoast;
+  const { requiredAccountCount, supplierLinkGapCount, goldenCoast } = countSetupIssues(
+    status,
+    goldenCoastScoped,
+    goldenCoastBase
+  );
   const goldenCoastRoles: GoldenCoastRoleStatus[] = goldenCoast?.roles ?? [];
   const phase13 = goldenCoast?.phase13;
   const goldenCoastReady = goldenCoast?.isConfigured === true && phase13?.isConfigured === true;
@@ -61,27 +60,7 @@ export default function SpSetupPanel() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          {status?.spAccounts && status.spAccounts.length > 0 && (
-            <div className="grid gap-1.5">
-              {status.spAccounts.map((acct) => (
-                <div
-                  key={acct.id}
-                  className="flex items-center justify-between text-sm py-1 border-b border-border/40 last:border-0"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs text-muted-foreground w-24">{acct.code}</span>
-                    <span>{acct.name}</span>
-                    {acct.isHidden && (
-                      <Badge variant="secondary" className="text-xs py-0">
-                        hidden
-                      </Badge>
-                    )}
-                  </div>
-                  <span className="text-xs text-muted-foreground">{acct.accountType}</span>
-                </div>
-              ))}
-            </div>
-          )}
+          {renderAccountStatus(status)}
 
           {status?.locations && status.locations.length > 0 && (
             <div className="text-sm">
@@ -99,20 +78,7 @@ export default function SpSetupPanel() {
             </div>
           )}
 
-          {supplierLinkGapCount > 0 ? (
-            <div className="flex items-start gap-2 text-sm text-warning-soft-foreground bg-warning-soft rounded-md p-3">
-              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>
-                {supplierLinkGapCount} Goods-OTW voucher{supplierLinkGapCount === 1 ? "" : "s"} need supplier-ledger
-                repair. Re-run Setup to fix them safely.
-              </span>
-            </div>
-          ) : (
-            <div className="flex items-start gap-2 text-sm text-success-soft-foreground bg-success-soft rounded-md p-3">
-              <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>Container suppliers and Goods-OTW voucher headers are synchronized.</span>
-            </div>
-          )}
+          {renderMissingLinks(supplierLinkGapCount)}
 
           <Button
             onClick={voidAsync(async () => {

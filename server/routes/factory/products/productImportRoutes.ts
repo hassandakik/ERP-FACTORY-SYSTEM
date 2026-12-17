@@ -1,3 +1,11 @@
+import {
+  readImportField,
+  buildBaleEntry,
+  readProductionDate,
+  readArticleCode,
+  logBatch,
+  readLocation,
+} from "./importedBaleFields";
 /**
  * factoryProductsRoutes: FactoryProductImport endpoints.
  *
@@ -5,7 +13,7 @@
  * first-match, so that order is behaviour.
  */
 import type { Express, Request, Response } from "express";
-import { parseId } from "../../../lib/parseId";
+
 import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { readUploadedWorkbook, sheetRowsAsObjects } from "../../../lib/uploadedWorkbook";
@@ -57,7 +65,7 @@ function registerBaleExcelImportRoute(app: Express) {
 
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
-        const locationId = req.body.locationId ? (parseId(req.body.locationId) ?? -1) : null;
+        const locationId = readLocation(req);
         if (locationId !== null && !(await isFactorySessionLocation(req.session, locationId))) {
           return res.status(400).json({ message: "Location not found" });
         }
@@ -65,16 +73,6 @@ function registerBaleExcelImportRoute(app: Express) {
         const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true, file: req.file });
         const sheetName = workbook.SheetNames[0];
         const rows = sheetRowsAsObjects(workbook.sheets.get(sheetName));
-
-        const getVal = (row: Record<string, unknown>, ...keys: string[]) => {
-          const rowKeys = Object.keys(row);
-          for (const k of keys) {
-            const found = rowKeys.find((rk) => rk.trim().toLowerCase() === k.toLowerCase());
-            if (found && row[found] !== undefined && row[found] !== null && String(row[found]).trim() !== "")
-              return row[found];
-          }
-          return undefined;
-        };
 
         const allProducts = await db
           .select()
@@ -93,24 +91,10 @@ function registerBaleExcelImportRoute(app: Express) {
         const rowGroups: { product: ImportedProduct; qty: number; weight: number; prodDate: Date }[] = [];
         let totalBalesNeeded = 0;
 
-        logger.info(`Bale import: processing ${rows.length} rows`, {
-          firstRowKeys: rows.length > 0 ? Object.keys(rows[0]) : "none",
-        });
+        logBatch(rows);
 
         for (const row of rows) {
-          const rawCode = getVal(
-            row,
-            "ITEM BARCODE",
-            "Item Barcode",
-            "itemBarcode",
-            "articleCode",
-            "article_code",
-            "ArticleCode",
-            "Article Code",
-            "barcode",
-            "Barcode"
-          );
-          const articleCode = rawCode ? String(rawCode).trim().toUpperCase() : "";
+          const articleCode = readArticleCode(row);
           if (!articleCode) {
             skippedRows++;
             skippedDetails.push("Row with empty article code");
@@ -124,7 +108,9 @@ function registerBaleExcelImportRoute(app: Express) {
             continue;
           }
 
-          const rawQty = parseInt(String(getVal(row, "QUANTITY", "Quantity", "quantity", "qty", "Qty") ?? "1"));
+          const rawQty = parseInt(
+            String(readImportField(row, "QUANTITY", "Quantity", "quantity", "qty", "Qty") ?? "1")
+          );
           if (isNaN(rawQty) || rawQty <= 0) {
             skippedRows++;
             skippedDetails.push(`Article "${articleCode}" has invalid quantity`);
@@ -133,25 +119,7 @@ function registerBaleExcelImportRoute(app: Express) {
           const qty = rawQty;
           const weight = toMoney(product.weightPerBaleKg || "25").toNumber();
 
-          let prodDate: Date | null = null;
-          const rawDate = getVal(
-            row,
-            "PRODUCTION DATE",
-            "Production Date",
-            "productionDate",
-            "production_date",
-            "date",
-            "Date"
-          );
-          if (rawDate instanceof Date && !isNaN(rawDate.getTime())) {
-            prodDate = rawDate;
-          } else if (rawDate) {
-            const dateStr = String(rawDate).trim();
-            const parsed = new Date(dateStr);
-            if (!isNaN(parsed.getTime())) {
-              prodDate = parsed;
-            }
-          }
+          const prodDate = readProductionDate(row);
           if (!prodDate) {
             skippedRows++;
             skippedDetails.push(`Article "${articleCode}" has no valid production date`);
@@ -254,12 +222,7 @@ function registerBaleExcelImportRoute(app: Express) {
 
         if (totalBalesCreated > 0) {
           const excelImportToday = getClientDate(req);
-          await writeDaybookEntry(db, {
-            companyId,
-            txDate: excelImportToday,
-            txType: "BALE_IMPORT",
-            description: `Bale Excel import: ${totalBalesCreated} bale${totalBalesCreated !== 1 ? "s" : ""} created${skippedRows > 0 ? ` (${skippedRows} rows skipped)` : ""}`,
-          });
+          await writeDaybookEntry(db, buildBaleEntry(companyId, excelImportToday, totalBalesCreated, skippedRows));
         }
         res.json({ totalBalesCreated, skippedRows, skippedDetails: skippedDetails.slice(0, 20), importBatchId });
       } catch (innerError: unknown) {

@@ -1,3 +1,5 @@
+import { amountPresentation, rowClass } from "./supplierStatementPresentation";
+
 import { useMemo } from "react";
 import { EmptyState } from "@/components/ui/page-state";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
@@ -202,16 +204,8 @@ export function SupplierStatementRows({
                         {row.detail && <span className="text-xs text-muted-foreground font-normal">{row.detail}</span>}
                       </div>
                     </TableCell>
-                    <TableCell
-                      className={`text-end text-sm tabular-nums font-medium ${row.optional ? "text-muted-foreground line-through" : row.type === "payment" ? "text-success-soft-foreground" : row.type === "purchase" || row.type === "freight" || row.type === "commission" ? "text-destructive-soft-foreground" : row.amountIsNeg ? "text-destructive" : ""}`}
-                    >
-                      {row.type !== "payment" &&
-                      row.type !== "purchase" &&
-                      row.type !== "freight" &&
-                      row.type !== "commission" &&
-                      row.amountIsNeg
-                        ? "−"
-                        : ""}
+                    <TableCell className={`text-end text-sm tabular-nums font-medium ${rowClass(row)}`}>
+                      {amountPresentation(row)}
                       {row.amount}
                       {!row.optional &&
                         (row.type === "purchase" || row.type === "freight" || row.type === "commission") && (

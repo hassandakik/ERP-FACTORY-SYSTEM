@@ -1,3 +1,5 @@
+import { resolvePaymentLogVisibility, includeHistoricalPayments } from "./rentalPaymentVisibility";
+
 // Extracted from ./PropertyRentalPage.tsx to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -96,9 +98,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     localCurrencyView && !showHistoricalPaid && !usesRentExpensePaidBasis
       ? summaryMoney(totals.totalPaid)
       : paidFigure.amount === null
-        ? showHistoricalPaid || usesRentExpensePaidBasis
-          ? "Unavailable"
-          : "Non-USD or unverified currencies — see contracts"
+        ? includeHistoricalPayments(showHistoricalPaid, usesRentExpensePaidBasis)
         : formatMoneyDisplay(paidFigure.amount, { currency: paidFigure.currency });
   const guaranteeValue = showHistoricalPaid
     ? guaranteeReady
@@ -128,9 +128,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   const paymentsLogUrl = rentalSectionHref(rentalModule, "payments");
   // Factory Payments Log is an admin page. Do not show a link that the
   // central Factory route guard will immediately reject for other roles.
-  const showPaymentsLog = Boolean(
-    !isPropertiesRental && (rentalModule !== "FACTORY" || hasRolePermission(currentRole, "system.admin"))
-  );
+  const showPaymentsLog = resolvePaymentLogVisibility(isPropertiesRental, rentalModule, currentRole);
   const postDue = usePostDueRent(apiBase, toast);
 
   const deleteUnit = useMutation({

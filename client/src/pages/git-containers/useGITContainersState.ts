@@ -1,3 +1,5 @@
+import { shouldFetchNextPage, readTransportFacets, readCompanyFacets } from "./gitContainerFacets";
+
 // Extracted from ./GITContainers.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
 import { useEffect, useRef, useState } from "react";
@@ -118,24 +120,8 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const totalCost = summaryFormat(data?.summary?.totalCost ?? localSummary.totalCostUsd, 0);
   const totalTransportDuty = summaryFormat(data?.summary?.totalTransportDuty ?? localSummary.totalTransportDutyUsd, 0);
 
-  const companies = data?.facets?.companies ?? [...new Set(allContainers.map((c) => c.companyName))].sort();
-  const containerNumbers =
-    data?.facets?.containerNumbers ?? [...new Set(allContainers.map((c) => c.containerNumber))].sort();
-  const suppliers =
-    data?.facets?.suppliers ??
-    ([...new Set(allContainers.map((c) => c.supplierCode).filter(Boolean))].sort() as string[]);
-  const transporters =
-    data?.facets?.transporters ??
-    ([...new Set(allContainers.map((c) => c.transporter).filter(Boolean))].sort() as string[]);
-  const agents =
-    data?.facets?.agents ?? ([...new Set(allContainers.map((c) => c.agent).filter(Boolean))].sort() as string[]);
-  const trucks =
-    data?.facets?.trucks ?? ([...new Set(allContainers.map((c) => c.numberPlate).filter(Boolean))].sort() as string[]);
-  const locations =
-    data?.facets?.locations ??
-    ([...new Set(allContainers.map((c) => c.trackingLocation).filter(Boolean))].sort() as string[]);
-  const allEtaDates =
-    data?.facets?.etaDates ?? ([...new Set(allContainers.map((c) => c.eta).filter(Boolean))].sort() as string[]);
+  const { companies, containerNumbers, suppliers, transporters } = readCompanyFacets(data, allContainers);
+  const { agents, trucks, locations, allEtaDates } = readTransportFacets(data, allContainers);
   const hasContainersWithNoEta = data?.facets?.hasContainersWithNoEta ?? allContainers.some((c) => !c.eta);
 
   async function openDrawer(c: EnrichedContainerRow) {
@@ -165,7 +151,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     setHeaderFilterQuery,
     headerScope,
     headerQueryUrl: queryUrl,
-    canExportCompleteRows: !isFetching && !isError && !!data && !data.hasMore && data.containers.length === data.total,
+    canExportCompleteRows: shouldFetchNextPage(isFetching, isError, data),
     allEtaDates,
     arrived,
     atPort,

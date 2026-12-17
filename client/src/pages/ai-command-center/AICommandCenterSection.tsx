@@ -1,10 +1,12 @@
+import { renderEmptyTasks } from "./commandTaskEmptyState";
+
 // Extracted from ./AICommandCenter.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
-import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { ErrorState } from "@/components/ui/page-state";
 import { AlertTriangle, Ban, Bot, CheckCheck, History, Loader2, Play, RotateCcw, ShieldCheck } from "lucide-react";
 import {
   ApprovalCard,
@@ -241,9 +243,7 @@ export function AICommandCenterSection({
           {tasksQuery.isError && !tasksQuery.data && (
             <ErrorState onAction={() => void tasksQuery.refetch()} actionLabel="Try again" className="py-16" />
           )}
-          {!tasksQuery.isLoading && !(tasksQuery.isError && !tasksQuery.data) && allTasks.length === 0 && (
-            <EmptyState icon={History} title="No tasks yet" className="py-16" />
-          )}
+          {renderEmptyTasks(tasksQuery, allTasks)}
           {allTasks.length > 0 && (
             <div className="space-y-1.5">
               {allTasks.map((task) => {

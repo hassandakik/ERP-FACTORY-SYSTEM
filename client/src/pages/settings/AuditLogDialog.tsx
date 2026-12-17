@@ -1,3 +1,6 @@
+import { renderEntries, renderItemChanges, eventTitle, readEntrySnapshots } from "./auditEventDetails";
+import type { AuditItem } from "./AuditLogDialogRevisionItemsTable";
+import type { AuditChangePair } from "./normalizeAuditChanges";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -13,14 +16,13 @@ import {
   tableShortName,
 } from "./AuditLogUtils";
 import {
-  RevisionItemsTable,
   StructuredValue,
   compareEntries,
   getHeaderSentence,
   type AuditEntry,
   type AuditJson,
 } from "./AuditLogDialogRevisionItemsTable";
-import { fmtEntryAmount, asAuditItems, isChangePair, EntryTable } from "./AuditLogDialogParts";
+import { asAuditItems, isChangePair } from "./AuditLogDialogParts";
 
 function valuesEqual(a: AuditJson, b: AuditJson): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
@@ -41,18 +43,17 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
       ([key]) => key !== "entries" && !["items", "lines", "lineItems", "affectedItems"].includes(key)
     )
   );
-  const oldEntries: AuditEntry[] = Array.isArray(entriesChange?.old) ? (entriesChange.old as AuditEntry[]) : [];
-  const newEntries: AuditEntry[] = Array.isArray(entriesChange?.new) ? (entriesChange.new as AuditEntry[]) : [];
+  const { oldEntries, newEntries } = readEntrySnapshots(entriesChange);
   const oldItems = asAuditItems(itemsChange?.old);
   const newItems = asAuditItems(itemsChange?.new);
   const hasItems = oldItems.length > 0 || newItems.length > 0;
-  const itemSnapshotsChanged = oldItems.length > 0 && newItems.length > 0 && !valuesEqual(oldItems, newItems);
-  const hasEntries = oldEntries.length > 0 || newEntries.length > 0;
-  const entryDiff = compareEntries(oldEntries, newEntries);
-
-  const voucherTypeRaw =
-    changes.voucherType?.new ?? changes.voucherType?.old ?? changes.type?.new ?? changes.type?.old ?? "";
-  const voucherType = typeof voucherTypeRaw === "string" ? voucherTypeRaw : String(voucherTypeRaw ?? "");
+  const { itemSnapshotsChanged, hasEntries, entryDiff, voucherType } = compareItemSnapshots(
+    oldItems,
+    newItems,
+    oldEntries,
+    newEntries,
+    changes
+  );
 
   const fieldPriority = [
     "status",
@@ -205,30 +206,9 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
         </div>
 
         <div className="space-y-1.5 min-w-0">
-          <p className="text-sm font-semibold">
-            {isSecurity
-              ? "Security event details"
-              : isDelete
-                ? "Deleted record details"
-                : isCreate
-                  ? "Created record details"
-                  : hasBeforeAfter
-                    ? "What changed"
-                    : "Activity details"}
-          </p>
+          <p className="text-sm font-semibold">{eventTitle(isSecurity, isDelete, isCreate, hasBeforeAfter)}</p>
           {renderedRows.length > 0 && <div className="rounded-md border px-3 divide-y min-w-0">{renderedRows}</div>}
-          {hasItems && (
-            <div className="space-y-2 pt-1">
-              {itemSnapshotsChanged ? (
-                <>
-                  <RevisionItemsTable items={oldItems} label="Before items" />
-                  <RevisionItemsTable items={newItems} label="After items" />
-                </>
-              ) : (
-                <RevisionItemsTable items={newItems.length > 0 ? newItems : oldItems} label="Items" />
-              )}
-            </div>
-          )}
+          {renderItemChanges(hasItems, itemSnapshotsChanged, oldItems, newItems)}
           {renderedRows.length === 0 && !hasItems && (
             <p className="text-sm text-muted-foreground">No additional details were captured for this activity.</p>
           )}
@@ -237,42 +217,27 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
         {hasEntries && (
           <div className="space-y-3 min-w-0">
             <p className="text-sm font-semibold">Accounting Details</p>
-            {hasBeforeAfter ? (
-              <>
-                <EntryTable entries={entryDiff.added} label="Accounts added" />
-                <EntryTable entries={entryDiff.removed} label="Accounts removed" />
-                {entryDiff.changed.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-medium text-muted-foreground">Accounts changed</p>
-                    {entryDiff.changed.map(({ account, old, new: next }) => (
-                      <div key={account} className="rounded-md border p-3 space-y-2 text-xs min-w-0">
-                        <p className="font-semibold wrap-break-word">{account}</p>
-                        <div className="grid grid-cols-[60px_1fr] gap-2 min-w-0">
-                          <span className="text-muted-foreground">Before</span>
-                          <span className="wrap-break-word">
-                            Debit {fmtEntryAmount(old.debit)}, Credit {fmtEntryAmount(old.credit)}
-                            {old.narration ? ` — ${old.narration}` : ""}
-                          </span>
-                          <span className="text-muted-foreground">After</span>
-                          <span className="font-medium wrap-break-word">
-                            Debit {fmtEntryAmount(next.debit)}, Credit {fmtEntryAmount(next.credit)}
-                            {next.narration ? ` — ${next.narration}` : ""}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {entryDiff.added.length === 0 && entryDiff.removed.length === 0 && entryDiff.changed.length === 0 && (
-                  <EntryTable entries={newEntries} label="Current accounting entries" />
-                )}
-              </>
-            ) : (
-              <EntryTable entries={isDelete ? oldEntries : newEntries} />
-            )}
+            {renderEntries(hasBeforeAfter, entryDiff, newEntries, isDelete, oldEntries)}
           </div>
         )}
       </DialogContent>
     </Dialog>
   );
+}
+
+function compareItemSnapshots(
+  oldItems: AuditItem[],
+  newItems: AuditItem[],
+  oldEntries: AuditEntry[],
+  newEntries: AuditEntry[],
+  changes: Record<string, AuditChangePair>
+) {
+  const itemSnapshotsChanged = oldItems.length > 0 && newItems.length > 0 && !valuesEqual(oldItems, newItems);
+  const hasEntries = oldEntries.length > 0 || newEntries.length > 0;
+  const entryDiff = compareEntries(oldEntries, newEntries);
+
+  const voucherTypeRaw =
+    changes.voucherType?.new ?? changes.voucherType?.old ?? changes.type?.new ?? changes.type?.old ?? "";
+  const voucherType = typeof voucherTypeRaw === "string" ? voucherTypeRaw : String(voucherTypeRaw ?? "");
+  return { itemSnapshotsChanged, hasEntries, entryDiff, voucherType };
 }

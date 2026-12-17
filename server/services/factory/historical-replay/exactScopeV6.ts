@@ -1,3 +1,11 @@
+import {
+  indexBlockedBatches,
+  expandDependencies,
+  addCompletedBatch,
+  indexContainerRates,
+  indexExpectedRates,
+} from "./exactScopeDependencies";
+
 import { type ReplayQueryExecutor, type ReplayScopeInternal } from "./types";
 import { buildBatchConsumptionEvents, loadContainerUniverse } from "./read-model";
 import { computeCanonicalCostsV6 } from "./canonicalCostsV6";
@@ -71,25 +79,11 @@ export async function buildExactHistoricalReplayScopeInternalV6(params: {
 
   const { sourceInfos, batchInfoMap } = await buildBatchConsumptionEvents(executor, companyId, safeSupplierIds);
   const previewSourceById = new Map(fullPreview.sourceRows.map((source) => [source.sourceId, source]));
-  const expectedRates = new Map<string, number>();
-  for (const source of sourceInfos) {
-    if (source.pricingBasis !== "SUPPLIER_LOCKED_RATE" || source.supplierId == null) continue;
-    const previewSource = previewSourceById.get(source.sourceId);
-    expectedRates.set(
-      `${source.supplierId}:${source.batchId}`,
-      previewSource?.expectedHistoricalCostPerKg ?? source.storedCostPerKg
-    );
-  }
+  const expectedRates = indexExpectedRates(sourceInfos, previewSourceById);
 
   const universe = await loadContainerUniverse(executor, companyId);
   const canonicals = await computeCanonicalCostsV6(executor, companyId, universe);
-  const canonicalRateByContainer = new Map<number, number>();
-  const canonicalTotalUsdByContainer = new Map<number, number>();
-  for (const canonical of canonicals) {
-    if (canonical.fxUnresolved) continue;
-    canonicalRateByContainer.set(canonical.universe.container.id, canonical.canonicalCostPerKgUsd);
-    canonicalTotalUsdByContainer.set(canonical.universe.container.id, canonical.canonicalTotalUsd);
-  }
+  const { canonicalRateByContainer, canonicalTotalUsdByContainer } = indexContainerRates(canonicals);
 
   const plan = buildSelectedSupplierCorrectionPlan({
     batchInfoMap,
@@ -103,27 +97,10 @@ export async function buildExactHistoricalReplayScopeInternalV6(params: {
   if (!includeCompletedBatches) {
     for (const correction of plan.changedBatchCorrections) {
       const batch = batchInfoMap.get(correction.batchId);
-      if (batch && ["COMPLETED", "CLOSED"].includes(batch.status)) {
-        optionBlockedReasons.set(correction.batchId, "COMPLETED_BATCH_REQUIRES_INCLUDE_COMPLETED");
-      }
+      addCompletedBatch(batch, optionBlockedReasons, correction);
     }
 
-    let expanded = true;
-    while (expanded) {
-      expanded = false;
-      for (const source of sourceInfos) {
-        if (
-          source.pricingBasis === "BATCH" &&
-          source.sourceBatchId != null &&
-          optionBlockedReasons.has(source.sourceBatchId) &&
-          plan.closureBatchIds.has(source.batchId) &&
-          !optionBlockedReasons.has(source.batchId)
-        ) {
-          optionBlockedReasons.set(source.batchId, "UPSTREAM_COMPLETED_BATCH_EXCLUDED");
-          expanded = true;
-        }
-      }
-    }
+    expandDependencies(sourceInfos, optionBlockedReasons, plan);
   }
 
   const eligibleClosureBatchIds = new Set<number>();
@@ -243,28 +220,7 @@ export async function buildExactHistoricalReplayScopeInternalV6(params: {
     }
   }
 
-  const blockedByBatchId = new Map<number, { batchId: number; batchCode: string; reasons: Set<string> }>();
-  for (const blocked of plan.blockedBatches) {
-    if (!plan.closureBatchIds.has(blocked.batchId)) continue;
-    blockedByBatchId.set(blocked.batchId, {
-      batchId: blocked.batchId,
-      batchCode: blocked.batchCode,
-      reasons: new Set(blocked.reasons),
-    });
-  }
-  for (const [batchId, reason] of optionBlockedReasons) {
-    const batch = batchInfoMap.get(batchId);
-    const existing = blockedByBatchId.get(batchId);
-    if (existing) {
-      existing.reasons.add(reason);
-    } else {
-      blockedByBatchId.set(batchId, {
-        batchId,
-        batchCode: batch?.batchCode ?? `BATCH-${batchId}`,
-        reasons: new Set([reason]),
-      });
-    }
-  }
+  const blockedByBatchId = indexBlockedBatches(plan, optionBlockedReasons, batchInfoMap);
 
   return {
     supplierIds: sortNumbers([...safeSupplierIds]),

@@ -1,3 +1,5 @@
+import { formatOpeningBalance, renderOpeningBalance, renderDebitTotals } from "./transactionBalanceCells";
+
 // Extracted from ./AccountTransactionRows.tsx
 import { Checkbox } from "@/components/ui/checkbox";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
@@ -68,24 +70,10 @@ export function AccountTransactionRowsTableBody({
             <span className="font-semibold text-foreground">Opening Balance</span>
           </TableCell>
           <TableCell className="text-end font-mono py-3 text-sm tabular-nums">
-            {!hideBalances &&
-              (isSupplier
-                ? openingBalance < 0
-                  ? fmt(Math.abs(openingBalance))
-                  : "—"
-                : openingBalance > 0
-                  ? fmt(openingBalance)
-                  : "—")}
+            {renderOpeningBalance(hideBalances, isSupplier, openingBalance, fmt)}
           </TableCell>
           <TableCell className="text-end font-mono py-3 text-sm tabular-nums">
-            {!hideBalances &&
-              (isSupplier
-                ? openingBalance > 0
-                  ? fmt(openingBalance)
-                  : "—"
-                : openingBalance < 0
-                  ? fmt(Math.abs(openingBalance))
-                  : "—")}
+            {!hideBalances && formatOpeningBalance(isSupplier, openingBalance, fmt)}
           </TableCell>
           <TableCell className="text-end font-mono font-semibold py-3 text-sm tabular-nums">
             {!hideBalances && (
@@ -153,19 +141,7 @@ export function AccountTransactionRowsTableBody({
                 {v.destination?.trim() || "—"}
               </TableCell>
             )}
-            {!hideBalances && (
-              <TableCell className="py-3 text-end font-mono text-sm tabular-nums">
-                {v.totalDebit > 0 ? (
-                  <span className="text-foreground">
-                    {formatTransactionAmount && v.transactionCurrency
-                      ? formatTransactionAmount(v.transactionDebitAmount || v.totalDebit, v.transactionCurrency)
-                      : fmt(v.totalDebit)}
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground/40">—</span>
-                )}
-              </TableCell>
-            )}
+            {renderDebitTotals(hideBalances, v, formatTransactionAmount, fmt)}
             {!hideBalances && (
               <TableCell className="py-3 text-end font-mono text-sm tabular-nums">
                 {v.totalCredit > 0 ? (
