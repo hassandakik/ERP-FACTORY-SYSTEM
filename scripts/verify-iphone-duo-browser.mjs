@@ -12,6 +12,7 @@ import {
   recordDesktopBrowser,
   readDesktopSurface,
   assertDesktopSurface,
+  isCanonicalWorkspaceRoute,
 } from "./lib/desktop-responsive-audit.mjs";
 
 const BASE_URL = (process.env.ERP_SMOKE_BASE_URL || "http://127.0.0.1:5000").replace(/\/$/, "");
@@ -96,11 +97,6 @@ function matchesPattern(pattern, concreteRoute) {
   );
 }
 
-export function isCanonicalWorkspaceRoute(group, route) {
-  const pathname = route.split("?")[0];
-  return group.routes.some((candidate) => candidate.split("?")[0] === pathname) ||
-    group.parameterized.some((pattern) => matchesPattern(pattern, pathname));
-}
 
 function fileSafe(value) {
   return (
