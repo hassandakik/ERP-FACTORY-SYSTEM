@@ -94,7 +94,7 @@ function useTicketWatch(
       }
     };
     void verify();
-    const timer = setInterval(verify, 2000);
+    const timer = setInterval(() => void verify(), 2000);
     return () => {
       active = false;
       clearInterval(timer);
