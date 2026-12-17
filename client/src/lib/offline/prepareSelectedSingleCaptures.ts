@@ -9,7 +9,7 @@ import {
 } from "./offlinePageSnapshots";
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
-import { derivedResponse, prepareOpeningStock } from "./offlineOpeningStockPreparation";
+import { derivedResponse, prepareOpeningStock } from "./offlineOpeningPreparation";
 import { assertCompleteCapture } from "./offlineSingleCaptureChecks";
 import { specs, type Spec } from "./offlineSingleCaptureSpecs";
 

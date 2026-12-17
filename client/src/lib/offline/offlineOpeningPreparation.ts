@@ -1,0 +1,94 @@
+import { captureCompanyReadSnapshot } from "../companyCacheScope";
+import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
+import {
+  discardPageResponse,
+  pageReadContext,
+  savePageResponsesAtomically,
+  type AtomicPageResponse,
+} from "./offlinePageSnapshots";
+import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
+import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
+import { openingStockCapture } from "./offlineOpeningCaptureChecks";
+
+export function derivedResponse(body: unknown, source: Response): Response {
+  const headers = new Headers({ "Content-Type": "application/json" });
+  const scope = source.headers.get("X-ERP-Offline-Read-Scope");
+  if (scope) headers.set("X-ERP-Offline-Read-Scope", scope);
+  return new Response(JSON.stringify(body), { status: 200, headers });
+}
+
+export async function prepareOpeningStock(
+  actor: OfflineReadActor,
+  signal: AbortSignal | undefined,
+  company: ReturnType<typeof captureCompanyReadSnapshot>
+) {
+  const selected = loadOfflinePreparationSelections(actor)?.singleCapture.openingStockLocationIds;
+  if (selected === null || selected === undefined) return false;
+  const selectedLocationIds = [...selected].sort((a, b) => a - b);
+  const query = new URLSearchParams();
+  if (selectedLocationIds.length) query.set("locationIds", selectedLocationIds.join(","));
+  const sourceUrl = `/api/offline-reports/opening-stock${query.size ? `?${query}` : ""}`;
+  const transport = getOfflineBackgroundTransport();
+  if (!transport) throw new Error("OFFLINE_PREP_LIVE_TRANSPORT_REQUIRED");
+  const summaryContext = pageReadContext("/api/reports/opening-stock-summary", { signal }, company, "/opening-stock");
+  if (!summaryContext) throw new Error("OFFLINE_OPENING_STOCK_SCOPE_INVALID");
+  const source = await transport(sourceUrl, {
+    credentials: "include",
+    cache: "no-store",
+    redirect: "error",
+    signal,
+    headers: { "X-ERP-Offline-Read": "1" },
+  });
+  if (!source.ok) {
+    if (source.status === 401 || source.status === 403) await discardPageResponse(summaryContext, true);
+    throw new Error(`OFFLINE_OPENING_STOCK_PREP_HTTP_${source.status}`);
+  }
+  const capture = openingStockCapture(await source.json(), actor, selectedLocationIds);
+  const offlineScope = {
+    basisVersion: capture.basisVersion,
+    companyId: capture.companyId,
+    locationIds: capture.locationIds,
+    capturedAt: capture.capturedAt,
+    revision: capture.revision,
+    complete: true,
+  };
+  const publication: AtomicPageResponse[] = [
+    {
+      context: summaryContext,
+      response: derivedResponse(
+        {
+          stockGroups: capture.groups.map(({ items: _items, ...group }) => group),
+          grandTotal: capture.grandTotal,
+          filters: { locationId: null },
+          offlineScope,
+        },
+        source
+      ),
+    },
+  ];
+  for (const group of capture.groups) {
+    const url = `/api/reports/opening-stock-summary/${group.id}/items`;
+    const context = pageReadContext(url, { signal }, company, `/opening-stock/${group.id}`);
+    if (!context) throw new Error("OFFLINE_OPENING_STOCK_SCOPE_INVALID");
+    publication.push({
+      context,
+      response: derivedResponse(
+        {
+          stockGroup: { id: group.id, code: group.code, name: group.name },
+          items: group.items.map((item) => ({
+            id: item.id,
+            code: item.code,
+            name: item.name,
+            uom: item.uom,
+            opening: item.opening,
+            closing: item.closing,
+          })),
+          offlineScope,
+        },
+        source
+      ),
+    });
+  }
+  if (!(await savePageResponsesAtomically(publication))) throw new Error("OFFLINE_OPENING_STOCK_NOT_PUBLISHED");
+  return true;
+}

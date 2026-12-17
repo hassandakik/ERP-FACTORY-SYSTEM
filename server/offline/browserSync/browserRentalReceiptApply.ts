@@ -44,21 +44,8 @@ async function authorize(client: PoolClient, event: Event) {
   if (found.rows.length !== 1 || found.rows[0].pos_view_only || !hasRolePermission(found.rows[0].role, "system.admin"))
     throw held("access_revoked");
 }
-async function apply(client: PoolClient, event: Event, _context?: unknown): Promise<Result> {
-  const p = validateBrowserRentalReceiptEvent(event);
-  const identity = groupIdentity(p);
-  if (!identity.prefix || !identity.groupId) throw held("request_identity_missing");
-  // Same lock order as live immediate payment creation.
-  await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
-    `rental-payment:${p.companyId}:${identity.prefix}`,
-  ]);
-  const previous = await client.query(
-    "SELECT id FROM property_payments WHERE company_id=$1 AND module='PROPERTIES' AND payment_group_id LIKE $2 LIMIT 1",
-    [p.companyId, identity.prefix + "%"]
-  );
-  // An independently submitted live request is not proven to belong to this
-  // browser entry. A normal lost offline response recovers the atomic receipt.
-  if (previous.rows.length) throw held("payment_request_already_exists");
+/** Locks the lease and refuses it unless the unit, payment history and rent cashbox are as prepared. */
+async function lockUnchangedLease(client: PoolClient, p: ReturnType<typeof validateBrowserRentalReceiptEvent>) {
   await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`rental-contract:${p.companyId}:${p.contractId}`]);
   const tx = clientTransaction(client);
   const [contract] = await tx
@@ -79,6 +66,25 @@ async function apply(client: PoolClient, event: Event, _context?: unknown): Prom
     [p.cashAccountId, p.companyId]
   );
   if (cash.rows.length !== 1) throw held("rent_cashbox_changed");
+  return { tx, contract, unit };
+}
+
+async function apply(client: PoolClient, event: Event, _context?: unknown): Promise<Result> {
+  const p = validateBrowserRentalReceiptEvent(event);
+  const identity = groupIdentity(p);
+  if (!identity.prefix || !identity.groupId) throw held("request_identity_missing");
+  // Same lock order as live immediate payment creation.
+  await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
+    `rental-payment:${p.companyId}:${identity.prefix}`,
+  ]);
+  const previous = await client.query(
+    "SELECT id FROM property_payments WHERE company_id=$1 AND module='PROPERTIES' AND payment_group_id LIKE $2 LIMIT 1",
+    [p.companyId, identity.prefix + "%"]
+  );
+  // An independently submitted live request is not proven to belong to this
+  // browser entry. A normal lost offline response recovers the atomic receipt.
+  if (previous.rows.length) throw held("payment_request_already_exists");
+  const { tx, contract, unit } = await lockUnchangedLease(client, p);
   const today = await companyBusinessDate(p.companyId, tx);
   if (
     p.paymentDate > today ||

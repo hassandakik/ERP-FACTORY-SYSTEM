@@ -11,6 +11,21 @@ type Statement = {
   rightPane: Row;
 };
 
+const text = (value: unknown) => (typeof value === "string" ? value : null);
+
+/** Builds the statement from a saved body whose identity and panes were checked. */
+function toStatement(value: Row, companyId: number): Statement {
+  return {
+    companyId,
+    currency: "USD",
+    startDate: text(value.startDate),
+    endDate: text(value.endDate),
+    capturedAt: String(value.capturedAt),
+    leftPane: value.leftPane as Row,
+    rightPane: value.rightPane as Row,
+  };
+}
+
 function number(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
@@ -40,16 +55,7 @@ export function OfflineNetProfitStatement({
           !value.rightPane
         )
           return null;
-        const statement: Statement = {
-          companyId,
-          currency: "USD",
-          startDate: typeof value.startDate === "string" ? value.startDate : null,
-          endDate: typeof value.endDate === "string" ? value.endDate : null,
-          capturedAt: value.capturedAt,
-          leftPane: value.leftPane as Row,
-          rightPane: value.rightPane as Row,
-        };
-        return statement;
+        return toStatement(value, companyId);
       } catch {
         return null;
       }
