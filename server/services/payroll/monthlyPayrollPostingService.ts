@@ -14,7 +14,6 @@ import { currentAuditActor, runWithAuditReason } from "../audit/auditActorContex
 import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { runInCompanyPostingScope } from "../accounting/scheduledPostingScope";
 import { syncEmployeeBalancesFromEntries } from "../../routes/helpers/_helpers";
-import { createLedgerAccountTx } from "../../routes/ledger/ledgerAccountCreate";
 import { toMoney } from "../../lib/money";
 import type { MonthlyPayrollCalculation } from "./monthlySalaryCalculation";
 import { buildMonthlyPayrollVoucherLines } from "./monthlyPayrollPostingHelpers";
@@ -216,35 +215,43 @@ export async function postCompanyMonthlyPayroll(
                   )
                   .limit(1);
 
-                if (existingAccount) {
-                  if (
-                    existingAccount.deletedAt != null ||
-                    !existingAccount.active ||
-                    existingAccount.isHidden ||
-                    existingAccount.accountType !== "Expense"
-                  ) {
-                    throw new Error(
-                      `Salary expense account ${row.salaryExpenseAccountCode} is deleted, inactive, hidden or not an Expense account.`
-                    );
-                  }
-                  accountIdsByCode.set(row.salaryExpenseAccountCode, existingAccount.id);
-                  continue;
+                if (!existingAccount) {
+                  await tx
+                    .insert(ledgerAccounts)
+                    .values({
+                      companyId,
+                      code: row.salaryExpenseAccountCode,
+                      name: row.salaryExpenseAccountName,
+                      accountType: "Expense",
+                      openingBalance: "0",
+                      openingBalanceSide: "Dr",
+                      active: true,
+                    })
+                    .onConflictDoNothing();
                 }
 
-                const created = await createLedgerAccountTx(
-                  tx,
-                  {
-                    companyId,
-                    code: row.salaryExpenseAccountCode,
-                    name: row.salaryExpenseAccountName,
-                    accountType: "Expense",
-                    openingBalance: "0",
-                    openingBalanceSide: "Dr",
-                    active: true,
-                  },
-                  actor
-                );
-                accountIdsByCode.set(row.salaryExpenseAccountCode, created.id);
+                const [salaryAccount] = await tx
+                  .select()
+                  .from(ledgerAccounts)
+                  .where(
+                    and(
+                      eq(ledgerAccounts.companyId, companyId),
+                      eq(ledgerAccounts.code, row.salaryExpenseAccountCode)
+                    )
+                  )
+                  .limit(1);
+                if (
+                  !salaryAccount ||
+                  salaryAccount.deletedAt != null ||
+                  !salaryAccount.active ||
+                  salaryAccount.isHidden ||
+                  salaryAccount.accountType !== "Expense"
+                ) {
+                  throw new Error(
+                    `Salary expense account ${row.salaryExpenseAccountCode} is missing, deleted, inactive, hidden or not an Expense account.`
+                  );
+                }
+                accountIdsByCode.set(row.salaryExpenseAccountCode, salaryAccount.id);
               }
 
               const lines = buildMonthlyPayrollVoucherLines(rows, accountIdsByCode).map((line) => ({
