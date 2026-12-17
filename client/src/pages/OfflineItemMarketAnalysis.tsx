@@ -2,6 +2,7 @@ import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-qu
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { API } from "@/lib/api/endpoints";
+import { formatDateTime } from "@/lib/format";
 
 type Row = {
   companyId: number;
@@ -94,7 +95,7 @@ export function OfflineItemMarketAnalysis({
           <section className="space-y-2" key={capture.cachedAt}>
             <h3 className="font-medium">{capture.filters}</h3>
             <p className="text-sm text-muted-foreground">
-              Saved at {new Date(capture.cachedAt).toLocaleString()}. Companies, filters, and captures are not combined.
+              Saved at {formatDateTime(capture.cachedAt)}. Companies, filters, and captures are not combined.
             </p>
             <ErpListTable
               companyId={companyId}

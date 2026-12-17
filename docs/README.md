@@ -72,6 +72,11 @@ How each business module and feature behaves today.
 | [online-retail-sack-lifecycle-phase9.md](online-retail-sack-lifecycle-phase9.md) | Sack profitability definitions and Excel exports |
 | [online-retail-sack-lifecycle-phase10.md](online-retail-sack-lifecycle-phase10.md) | Operator permissions and regression coverage |
 | [online-retail-sack-lifecycle-phase11.md](online-retail-sack-lifecycle-phase11.md) | Release verification, operator workflow and activation settings |
+| [online-retail-orders-phase2.md](online-retail-orders-phase2.md) | Online Retail orders: guest checkout from the signed catalog link and its activation settings |
+| [online-retail-orders-phase3.md](online-retail-orders-phase3.md) | Online Retail orders: staff WhatsApp notification for each reservation |
+| [online-retail-orders-phase4.md](online-retail-orders-phase4.md) | Online Retail orders: customer WhatsApp phone verification before checkout |
+| [online-retail-orders-phase5.md](online-retail-orders-phase5.md) | Online Retail orders: Retail staff order inbox and decisions |
+| [online-retail-orders-phase6.md](online-retail-orders-phase6.md) | Online Retail orders: fulfilling approved orders as POS sales |
 
 ## Accounting — [`accounting/`](accounting/)
 
@@ -113,6 +118,7 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 
 | Doc | What it covers |
 |---|---|
+| [browser-offline-page-rollout.md](operations/browser-offline-page-rollout.md) | Browser offline saved pages: settings, release and rollback |
 | [database-backup-rollback-recovery.md](operations/database-backup-rollback-recovery.md) | Backup and recovery runbook |
 | [deployment.md](operations/deployment.md) | Local and production deployment |
 | [external-alerting-checklist.md](operations/external-alerting-checklist.md) | Wiring health signals to a monitor |

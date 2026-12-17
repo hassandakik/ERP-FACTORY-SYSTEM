@@ -2,6 +2,7 @@ import { useState } from "react";
 import { OfflineSavedPagePicker } from "@/components/OfflineSavedPagePicker";
 import { StockQueryResults } from "@/pages/StockQueryResults";
 import { parseSavedStockQuery, type SavedStockQueryRead } from "./savedStockQuery";
+import { formatDateTime } from "@/lib/format";
 
 type SavedStockQueryPage = NonNullable<ReturnType<typeof parseSavedStockQuery>>;
 
@@ -37,7 +38,7 @@ export function OfflineStockQuery({
         <p role="status">Stock Query page {page} was not saved for this company and search. Reconnect to open it.</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {new Date(current.cachedAt).toLocaleString()}</p>
+          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(current.cachedAt)}</p>
           {current.items.length === 0 ? (
             <p>No items in this saved result.</p>
           ) : (

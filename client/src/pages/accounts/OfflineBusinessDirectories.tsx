@@ -4,9 +4,9 @@ import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseSavedBusinessDirectory, type SafeDirectoryRow } from "./savedBusinessDirectories";
 import { parseSavedAccountBalances, parseSavedPartyBalances, type SafeBalanceRow } from "./savedBalanceDirectories";
 import { API } from "@/lib/api/endpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
-const formatAmount = (value: number) =>
-  value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const formatAmount = (value: number) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function BalanceDirectory({
   companyId,
@@ -24,7 +24,7 @@ function BalanceDirectory({
         <p role="status">This balance view wasn’t saved for this company.</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {new Date(saved.cachedAt).toLocaleString()}</p>
+          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(saved.cachedAt)}</p>
           <ErpListTable companyId={companyId} pageKey={`offline-balance-${title}`} scrollLabel={`Saved ${title}`}>
             <TableHeader>
               <TableRow>
@@ -66,7 +66,7 @@ function Directory({
         <p role="status">This directory wasn’t saved for this company.</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {new Date(saved.cachedAt).toLocaleString()}</p>
+          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(saved.cachedAt)}</p>
           <ErpListTable companyId={companyId} pageKey={`offline-${title}`} scrollLabel={`Saved ${title}`}>
             <TableHeader>
               <TableRow>
@@ -133,7 +133,9 @@ export function OfflinePartiesDirectory({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
-  const balance = (label: typeof API.offlineReports.supplierBalances.path | typeof API.offlineReports.customerBalances.path) =>
+  const balance = (
+    label: typeof API.offlineReports.supplierBalances.path | typeof API.offlineReports.customerBalances.path
+  ) =>
     reads
       .map((read) => parseSavedPartyBalances(read, now, companyId, label))
       .filter((value): value is NonNullable<ReturnType<typeof parseSavedPartyBalances>> => value !== null)
@@ -153,12 +155,20 @@ export function OfflinePartiesDirectory({
         require a connection.
       </p>
       {balance(API.offlineReports.supplierBalances.path) ? (
-        <BalanceDirectory companyId={companyId} title="Suppliers" saved={balance(API.offlineReports.supplierBalances.path)} />
+        <BalanceDirectory
+          companyId={companyId}
+          title="Suppliers"
+          saved={balance(API.offlineReports.supplierBalances.path)}
+        />
       ) : (
         <Directory companyId={companyId} title="Suppliers" saved={latest(API.suppliers.list.path)} />
       )}
       {balance(API.offlineReports.customerBalances.path) ? (
-        <BalanceDirectory companyId={companyId} title="Customers" saved={balance(API.offlineReports.customerBalances.path)} />
+        <BalanceDirectory
+          companyId={companyId}
+          title="Customers"
+          saved={balance(API.offlineReports.customerBalances.path)}
+        />
       ) : (
         <Directory companyId={companyId} title="Customers" saved={latest(API.customers.list.path)} />
       )}

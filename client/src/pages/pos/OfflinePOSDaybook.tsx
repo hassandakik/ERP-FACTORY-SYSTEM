@@ -3,6 +3,7 @@ import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { API } from "@/lib/api/endpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 type Row = {
   voucherType: "Sales" | "Stock Transfer" | "StockTransfer" | "Transfer";
@@ -43,7 +44,14 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
     const startDate = url.searchParams.get("startDate") ?? "";
     const endDate = url.searchParams.get("endDate") ?? "";
     const locationId = Number(url.searchParams.get("locationId"));
-    if (!day.test(startDate) || !day.test(endDate) || startDate > endDate || !Number.isSafeInteger(locationId) || locationId <= 0) return null;
+    if (
+      !day.test(startDate) ||
+      !day.test(endDate) ||
+      startDate > endDate ||
+      !Number.isSafeInteger(locationId) ||
+      locationId <= 0
+    )
+      return null;
     const body = JSON.parse(read.body) as unknown;
     if (
       !Array.isArray(body) ||
@@ -69,14 +77,20 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
       })
     )
       return null;
-    return { key: `${startDate}:${endDate}:${locationId}`, startDate, endDate, locationId, rows: body as Row[], cachedAt: read.cachedAt };
+    return {
+      key: `${startDate}:${endDate}:${locationId}`,
+      startDate,
+      endDate,
+      locationId,
+      rows: body as Row[],
+      cachedAt: read.cachedAt,
+    };
   } catch {
     return null;
   }
 }
 
-const amount = (value: string) =>
-  Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const amount = (value: string) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function OfflinePOSDaybook({
   companyId,
@@ -118,7 +132,7 @@ export function OfflinePOSDaybook({
           >
             {[...unique.values()].map((item) => (
               <option value={item.key} key={item.key}>
-                {item.startDate} to {item.endDate} · Location {item.locationId} · {new Date(item.cachedAt).toLocaleString()}
+                {item.startDate} to {item.endDate} · Location {item.locationId} · {formatDateTime(item.cachedAt)}
               </option>
             ))}
           </select>
@@ -129,8 +143,8 @@ export function OfflinePOSDaybook({
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Saved at {new Date(saved.cachedAt).toLocaleString()}. This is one complete server-scoped response; date
-            windows, locations, or snapshots are never combined.
+            Saved at {formatDateTime(saved.cachedAt)}. This is one complete server-scoped response; date windows,
+            locations, or snapshots are never combined.
           </p>
           <p>{saved.rows.length} posted transactions</p>
           <ErpListTable companyId={companyId} pageKey="offline-pos-daybook" scrollLabel="Saved POS daybook">
@@ -145,7 +159,7 @@ export function OfflinePOSDaybook({
             <TableBody>
               {saved.rows.map((row, index) => (
                 <TableRow key={`${row.createdAt}:${row.locationId}:${index}`}>
-                  <TableCell>{new Date(row.createdAt).toLocaleString()}</TableCell>
+                  <TableCell>{formatDateTime(row.createdAt)}</TableCell>
                   <TableCell>{row.voucherType === "Sales" ? "Sale" : "Transfer"}</TableCell>
                   <TableCell>{row.locationName || `Location ${row.locationId}`}</TableCell>
                   <TableCell>

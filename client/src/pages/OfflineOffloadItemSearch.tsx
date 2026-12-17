@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { API } from "@/lib/api/endpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 type Row = {
   itemName: string;
@@ -62,7 +63,7 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
   }
 }
 
-const amount = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+const amount = (value: number) => formatNumber(value);
 
 export function OfflineOffloadItemSearch({
   companyId,
@@ -112,14 +113,14 @@ export function OfflineOffloadItemSearch({
             >
               {saved.map((item, index) => (
                 <option key={`${item.query}:${item.cachedAt}`} value={index}>
-                  {item.query} · {new Date(item.cachedAt).toLocaleString()}
+                  {item.query} · {formatDateTime(item.cachedAt)}
                 </option>
               ))}
             </select>
           </label>
           <p className="text-sm text-muted-foreground">
-            Saved at {new Date(current.cachedAt).toLocaleString()}. This is one complete response; searches and
-            snapshots are never combined.
+            Saved at {formatDateTime(current.cachedAt)}. This is one complete response; searches and snapshots are never
+            combined.
           </p>
           <p>
             {current.rows.length} lines · {new Set(current.rows.map((row) => row.containerNumber)).size} containers ·

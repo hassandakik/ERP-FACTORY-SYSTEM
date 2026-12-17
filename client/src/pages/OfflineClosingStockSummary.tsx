@@ -2,6 +2,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseCompleteSavedInventoryGeneration } from "@/pages/location-inventory/savedLocationDirectory";
+import { formatDateTime } from "@/lib/format";
 export function OfflineClosingStockSummary({
   companyId,
   reads,
@@ -35,7 +36,7 @@ export function OfflineClosingStockSummary({
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            As of saved capture {new Date(saved.cachedAt).toLocaleString()}. No other snapshot is combined.
+            As of saved capture {formatDateTime(saved.cachedAt)}. No other snapshot is combined.
           </p>
           <ErpListTable
             companyId={companyId}

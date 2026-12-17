@@ -6,6 +6,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseSavedDaybook } from "./savedDaybook";
+import { formatDateTime } from "@/lib/format";
 
 export function OfflineDaybook({
   companyId,
@@ -34,9 +35,7 @@ export function OfflineDaybook({
     savedPages.length === Math.max(1, current.totalPages) &&
     savedPages.every(
       (item) =>
-        item.revision === current.revision &&
-        item.total === current.total &&
-        item.totalPages === current.totalPages
+        item.revision === current.revision && item.total === current.total && item.totalPages === current.totalPages
     )
       ? current.revision
       : null;
@@ -69,7 +68,7 @@ export function OfflineDaybook({
         </p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {new Date(current.cachedAt).toLocaleString()}</p>
+          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(current.cachedAt)}</p>
           {current.rows.length === 0 ? (
             <p>No records in this saved result.</p>
           ) : (

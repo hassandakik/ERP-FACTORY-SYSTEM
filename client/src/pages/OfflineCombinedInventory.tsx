@@ -2,6 +2,7 @@ import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-qu
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { API } from "@/lib/api/endpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 type Row = {
   stockItemId: number | null;
@@ -54,7 +55,7 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Captu
   }
 }
 
-const qty = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 3 });
+const qty = (value: number) => formatNumber(value, { maximumFractionDigits: 3 });
 export function OfflineCombinedInventory({
   companyId,
   reads,
@@ -82,7 +83,7 @@ export function OfflineCombinedInventory({
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Locations {capture.locationIds.join(", ")} · saved {new Date(capture.cachedAt).toLocaleString()}
+            Locations {capture.locationIds.join(", ")} · saved {formatDateTime(capture.cachedAt)}
           </p>
           <ErpListTable
             companyId={companyId}

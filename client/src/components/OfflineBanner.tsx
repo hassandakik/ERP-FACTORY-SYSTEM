@@ -14,6 +14,7 @@ import { runSync } from "@/lib/syncEngine";
 import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 import { OfflineModePanel } from "@/components/OfflineModePanel";
 import type { OfflineOperation } from "@/lib/offline/operationContract";
+import { formatDateTime } from "@/lib/format";
 
 const OfflinePrepPanel = lazy(() =>
   import("@/components/OfflinePrepPanel").then((module) => ({ default: module.OfflinePrepPanel }))
@@ -165,12 +166,12 @@ function OfflineBannerInner() {
           {syntheticPreviewReadyCompany !== null && isOnline
             ? `Automatic offline data ready · Company ${syntheticPreviewReadyCompany}`
             : cachedPageAt !== null
-            ? `Saved data · as old as ${new Date(cachedPageAt).toLocaleString()}`
-            : !isOnline
-              ? "Connection unavailable · saved data where available"
-              : visible
-                ? "Offline work requires review"
-                : "Offline data"}
+              ? `Saved data · as old as ${formatDateTime(cachedPageAt)}`
+              : !isOnline
+                ? "Connection unavailable · saved data where available"
+                : visible
+                  ? "Offline work requires review"
+                  : "Offline data"}
           {pending > 0 ? ` · ${pending} device-pending` : ""}
           {laptopPending > 0 ? ` · ${laptopPending} ${t("offlineMode.pendingSync").toLowerCase()}` : ""}
           {laptopReview > 0 ? ` · ${laptopReview} ${t("offlineMode.failed").toLowerCase()}` : ""}

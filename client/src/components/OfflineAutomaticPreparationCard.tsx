@@ -12,6 +12,7 @@ import {
   setOfflineAutoPreparationEnabled,
 } from "@/lib/offline/offlineBackgroundPreparation";
 import { useCompany } from "@/contexts/CompanyContext";
+import { formatDateTime } from "@/lib/format";
 
 export function OfflineAutomaticPreparationCard() {
   const { selectedCompany } = useCompany();
@@ -78,9 +79,7 @@ export function OfflineAutomaticPreparationCard() {
         </>
       )}
       {status?.lastUpdatedAt && (
-        <p className="text-xs text-muted-foreground">
-          Last page download: {new Date(status.lastUpdatedAt).toLocaleString()}
-        </p>
+        <p className="text-xs text-muted-foreground">Last page download: {formatDateTime(status.lastUpdatedAt)}</p>
       )}
     </section>
   );

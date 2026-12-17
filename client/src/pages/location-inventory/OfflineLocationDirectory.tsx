@@ -3,6 +3,7 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseSavedInventoryRows, parseSavedLocationDirectory } from "./savedLocationDirectory";
 import { API } from "@/lib/api/endpoints";
+import { formatDateTime } from "@/lib/format";
 
 export function OfflineLocationDirectory({
   companyId,
@@ -46,7 +47,7 @@ export function OfflineLocationDirectory({
         <p role="status">The Inventory by Location directory wasn’t saved for this company. Reconnect to open it.</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {new Date(saved.cachedAt).toLocaleString()}</p>
+          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(saved.cachedAt)}</p>
           {saved.locations.length === 0 ? (
             <p>No locations in this saved directory.</p>
           ) : (
@@ -83,7 +84,7 @@ export function OfflineLocationDirectory({
         <>
           <h3 className="text-lg font-semibold">Saved stock rows</h3>
           <p className="text-sm text-muted-foreground">
-            Captured independently at {new Date(inventory.cachedAt).toLocaleString()} · page {inventory.page} of{" "}
+            Captured independently at {formatDateTime(inventory.cachedAt)} · page {inventory.page} of{" "}
             {inventory.totalPages}. No combined valuation or total is reported.
           </p>
           {inventory.rows.length === 0 ? (

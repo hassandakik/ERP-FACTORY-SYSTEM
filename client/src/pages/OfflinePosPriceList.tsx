@@ -2,6 +2,7 @@ import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-qu
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { API } from "@/lib/api/endpoints";
+import { formatDateTime } from "@/lib/format";
 
 type Row = {
   stockItemId: number;
@@ -85,7 +86,7 @@ export function OfflinePosPriceList({
           <section className="space-y-2" key={`${capture.locationId}:${capture.cachedAt}`}>
             <h3 className="font-medium">Location {capture.locationId}</h3>
             <p className="text-sm text-muted-foreground">
-              Saved at {new Date(capture.cachedAt).toLocaleString()}
+              Saved at {formatDateTime(capture.cachedAt)}
               {capture.fromDate || capture.toDate
                 ? ` · sales window ${capture.fromDate || "start"} to ${capture.toDate || "present"} (history not retained)`
                 : ""}

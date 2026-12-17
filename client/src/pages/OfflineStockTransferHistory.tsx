@@ -1,6 +1,7 @@
 import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
 import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { API } from "@/lib/api/endpoints";
+import { formatDateTime } from "@/lib/format";
 
 type Row = {
   voucherNumber: string;
@@ -66,7 +67,7 @@ export function OfflineStockTransferHistory({ reads, now }: { reads: readonly Sa
       ) : (
         <>
           <p>
-            Saved range {saved.start} to {saved.end} · captured {new Date(saved.cachedAt).toLocaleString()} · read only
+            Saved range {saved.start} to {saved.end} · captured {formatDateTime(saved.cachedAt)} · read only
           </p>
           <DataTable
             columns={transferColumns}

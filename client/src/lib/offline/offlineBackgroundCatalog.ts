@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { CompanyType } from "@/contracts/sessionContracts";
 import { API_PATH_PREFIX, OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
@@ -108,7 +109,8 @@ export function offlineSeedReads(
   role?: string | null,
   businessDate?: string
 ): readonly OfflineSeedRead[] {
-  if (role === "POS") return type === "retail" ? RETAIL.filter((x) => x.page === "/retail/pos") : POS;
+  if (hasRolePermission(role, "pos.terminal"))
+    return type === "retail" ? RETAIL.filter((x) => x.page === "/retail/pos") : POS;
   switch (type) {
     case "erp": {
       if (!validBusinessDate(businessDate)) return ERP;
