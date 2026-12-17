@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join, resolve } from "node:path";
 import puppeteer from "puppeteer";
@@ -404,35 +404,20 @@ async function switchOnlineCompany(page, companyId) {
   assert.equal(activeCompanyId, companyId, `OFFLINE_PHASE3_SERVER_SWITCH_FAILED:${companyId}`);
 }
 
-async function prepareShell(page, origin) {
-  const assets = (await readdir(join(publicRoot, "assets")))
-    .filter((name) => /^(?:OfflineSavedWorkspace|offlineReadCache)-.*\.js$/.test(name))
-    .map((name) => `/assets/${name}`);
-  await page.evaluate(async (offlineAssets) => {
-    for (const asset of offlineAssets) {
-      const response = await fetch(asset);
-      if (!response.ok) throw new Error(`OFFLINE_PHASE3_ASSET_FAILED:${asset}`);
-    }
-    const entry = [...document.querySelectorAll('script[type="module"][src]')]
-      .map((script) => new URL(script.src).pathname)
-      .find((path) => /^\/assets\/.*\.js$/.test(path));
-    const resources = performance.getEntriesByType("resource")
-      .map((item) => item.name)
-      .filter((name) => /\/assets\/.*\.(?:js|css)$/.test(name));
-    const preloads = [...document.querySelectorAll('link[rel="modulepreload"],link[rel="stylesheet"]')]
-      .map((link) => new URL(link.href).pathname);
-    const list = [...new Set([...offlineAssets, ...preloads, ...resources.slice().reverse().map((name) => new URL(name).pathname)])].slice(0, 139);
-    if (!entry || !navigator.serviceWorker.controller) throw new Error("OFFLINE_PHASE3_SHELL_PREREQUISITES_MISSING");
-    await new Promise((resolveReady, reject) => {
-      const channel = new window.MessageChannel();
-      const timeout = setTimeout(() => reject(new Error("OFFLINE_PHASE3_SHELL_TIMEOUT")), 30000);
-      channel.port1.onmessage = (event) => {
-        clearTimeout(timeout);
-        event.data?.ready ? resolveReady() : reject(new Error(`OFFLINE_PHASE3_SHELL_REFUSED:${JSON.stringify(event.data)}`));
-      };
-      navigator.serviceWorker.controller.postMessage({ type: "PREPARE_OFFLINE_SHELL", entry, assets: list }, [channel.port2]);
-    });
-  }, assets, origin);
+async function assertPreparedShell(page) {
+  const result = await page.evaluate(async () => {
+    const declared = document.querySelector('meta[name="erp-offline-assets"]')?.content.split(" ") ?? [];
+    const name = (await caches.keys()).find((key) => key.endsWith("-prepared-shell"));
+    if (!name) throw new Error("OFFLINE_PHASE3_SHELL_MISSING");
+    const cache = await caches.open(name);
+    const saved = new Set((await cache.keys()).map((request) => new URL(request.url).pathname));
+    return {
+      viewer: declared.some((file) => file.startsWith("/assets/OfflineSavedWorkspace-")),
+      missing: ["/", ...declared].filter((file) => !saved.has(file)),
+      unexpected: [...saved].filter((file) => file !== "/" && !declared.includes(file)),
+    };
+  });
+  assert.deepEqual(result, { viewer: true, missing: [], unexpected: [] });
 }
 
 async function setOffline(page) {
@@ -552,7 +537,7 @@ try {
   failNextInventoryFor = 7;
   await prepareCompany(page, 7, { expectFailure: true });
   assert.equal(inventoryGenerations.get(7), 2, "OFFLINE_PHASE3_FAILED_REFRESH_NOT_ATTEMPTED");
-  await prepareShell(page, origin);
+  await assertPreparedShell(page);
 
   const ticketCount = await page.evaluate(() => new Promise((resolveCount, reject) => {
     const open = window.indexedDB.open("ERPDatabase");
@@ -631,7 +616,7 @@ try {
   await waitForOnlineApp(page, origin);
   await prepareCompany(page, 7);
   assert.equal(inventoryGenerations.get(7), 3, "OFFLINE_PHASE3_FRESH_REFRESH_MISSING");
-  await prepareShell(page, origin);
+  await assertPreparedShell(page);
   await browser.close();
   browser = null;
   await closeServer();

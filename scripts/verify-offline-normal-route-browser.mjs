@@ -697,14 +697,10 @@ try {
     const entry = [...document.querySelectorAll('script[type="module"][src]')]
       .map((script) => new URL(script.src).pathname)
       .find((path) => /^\/assets\/.*\.js$/.test(path));
-    const resources = performance
-      .getEntriesByType("resource")
-      .map((item) => item.name)
-      .filter((name) => /\/assets\/.*\.(?:js|css)$/.test(name));
-    await Promise.all(resources.map((name) => fetch(name)));
-    const preloads = [...document.querySelectorAll('link[rel="modulepreload"],link[rel="stylesheet"]')]
-      .map((link) => new URL(link.href).pathname);
-    const assets = [...new Set([...offlineAssets, ...preloads, ...resources.slice().reverse().map((name) => new URL(name).pathname)])].slice(0, 139);
+    const declared = document.querySelector('meta[name="erp-offline-assets"]')?.content.split(" ") ?? [];
+    if (!offlineAssets.every((asset) => declared.includes(asset)) || !declared.includes(entry))
+      throw new Error("offline shell does not include every required entry");
+    const assets = declared.filter((asset) => asset !== entry);
     if (!entry || !navigator.serviceWorker.controller) throw new Error("offline shell prerequisites missing");
     await new Promise((resolve, reject) => {
       const channel = new window.MessageChannel();
