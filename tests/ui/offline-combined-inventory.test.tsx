@@ -25,7 +25,7 @@ const read = {
       },
     ],
   }),
-} as never;
+};
 
 it("renders one complete atomic quantity capture", () => {
   render(<OfflineCombinedInventory companyId={7} reads={[read]} now={1000} />);

@@ -1,3 +1,4 @@
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -14,7 +15,7 @@ type Metrics = {
 type Row = Metrics & { periodKey: string; periodStart: string; periodEnd: string };
 type Capture = { cachedAt: number; filters: string; rows: Row[]; summary: Metrics };
 const numeric = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-const validMetrics = (row: Record<string, unknown>) =>
+const validMetrics = (row: Record<string, unknown>): row is Metrics =>
   [
     "openingStockQty",
     "stockInQty",
@@ -27,14 +28,7 @@ const validMetrics = (row: Record<string, unknown>) =>
 
 function parse(read: SavedStockQueryRead, now: number): Capture | null {
   try {
-    if (
-      read.expiresAt <= now ||
-      read.cachedAt > now ||
-      !Array.isArray(read.variants) ||
-      read.variants.length ||
-      !read.page?.startsWith("/stock-in-sales-report")
-    )
-      return null;
+    if (!isCurrentDefaultRead(read, now) || !read.page?.startsWith("/stock-in-sales-report")) return null;
     const url = new URL(read.label, "https://offline.invalid");
     if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/reports/stock-in-sales" || url.hash)
       return null;
@@ -68,10 +62,11 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
     )
       return null;
     const rows = value.rows as Array<Record<string, unknown>>;
+    const summary = value.summary as Record<string, unknown>;
     if (
-      !validMetrics(value.summary as Record<string, unknown>) ||
+      !validMetrics(summary) ||
       !rows.every(
-        (row) =>
+        (row): row is Row =>
           typeof row.periodKey === "string" &&
           typeof row.periodStart === "string" &&
           typeof row.periodEnd === "string" &&
@@ -82,8 +77,8 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
     return {
       cachedAt: read.cachedAt,
       filters: `${start || "beginning"} to ${end || "present"} · ${grouping}${url.searchParams.get("locationIds") ? ` · locations ${url.searchParams.get("locationIds")}` : " · authorized locations"}${url.searchParams.get("stockGroupIds") ? ` · groups ${url.searchParams.get("stockGroupIds")}` : ""}${url.searchParams.get("search") ? ` · search ${url.searchParams.get("search")}` : ""}`,
-      rows: rows as unknown as Row[],
-      summary: value.summary as unknown as Metrics,
+      rows,
+      summary,
     };
   } catch {
     return null;

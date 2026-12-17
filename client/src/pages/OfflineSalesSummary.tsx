@@ -1,3 +1,4 @@
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
@@ -39,14 +40,7 @@ function validIds(value: string | null) {
 }
 
 function parseSaved(read: SavedStockQueryRead, now: number, companyId: number): Saved | null {
-  if (
-    read.page !== "/sales-report" ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    !Array.isArray(read.variants) ||
-    read.variants.length
-  )
-    return null;
+  if (read.page !== "/sales-report" || !isCurrentDefaultRead(read, now)) return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
     const prepared = url.pathname === "/api/offline-reports/sales-summary";
@@ -56,40 +50,9 @@ function parseSaved(read: SavedStockQueryRead, now: number, companyId: number): 
       url.hash
     )
       return null;
-    const allowed = new Set([
-      "startDate",
-      "endDate",
-      "grouping",
-      "mergeView",
-      "profitFilter",
-      "search",
-      "locationIds",
-      "stockGroupIds",
-    ]);
-    if ([...url.searchParams.keys()].some((key) => !allowed.has(key))) return null;
-    const startDate = exactOne(url.searchParams, "startDate");
-    const endDate = exactOne(url.searchParams, "endDate");
-    const grouping = exactOne(url.searchParams, "grouping");
-    const mergeView = exactOne(url.searchParams, "mergeView");
-    const profitFilter = exactOne(url.searchParams, "profitFilter");
-    if (
-      !startDate ||
-      !endDate ||
-      !datePattern.test(startDate) ||
-      !datePattern.test(endDate) ||
-      startDate > endDate ||
-      !grouping ||
-      !["daily", "monthly", "yearly"].includes(grouping) ||
-      !["true", "false"].includes(mergeView ?? "") ||
-      !["all", "positive", "negative"].includes(profitFilter ?? "") ||
-      !validIds(url.searchParams.get("locationIds")) ||
-      !validIds(url.searchParams.get("stockGroupIds")) ||
-      url.searchParams.getAll("locationIds").length > 1 ||
-      url.searchParams.getAll("stockGroupIds").length > 1 ||
-      url.searchParams.getAll("search").length > 1 ||
-      (url.searchParams.get("search")?.length ?? 0) > 100
-    )
-      return null;
+    const filters = summaryFilters(url);
+    if (!filters) return null;
+    const { startDate, endDate, grouping, mergeView, profitFilter } = filters;
     const value = JSON.parse(read.body) as Record<string, unknown>;
     if (prepared) {
       const scope = value.scope as Record<string, unknown> | null;
@@ -219,4 +182,53 @@ export function OfflineSalesSummary({
       )}
     </section>
   );
+}
+
+function summaryFilters(url: URL) {
+  const allowed = new Set([
+    "startDate",
+    "endDate",
+    "grouping",
+    "mergeView",
+    "profitFilter",
+    "search",
+    "locationIds",
+    "stockGroupIds",
+  ]);
+  if ([...url.searchParams.keys()].some((key) => !allowed.has(key))) return null;
+  const startDate = exactOne(url.searchParams, "startDate");
+  const endDate = exactOne(url.searchParams, "endDate");
+  const grouping = exactOne(url.searchParams, "grouping");
+  const mergeView = exactOne(url.searchParams, "mergeView");
+  const profitFilter = exactOne(url.searchParams, "profitFilter");
+  if (
+    !startDate ||
+    !endDate ||
+    !validSummaryDates(startDate, endDate) ||
+    !grouping ||
+    !["daily", "monthly", "yearly"].includes(grouping) ||
+    !validViewFilters(mergeView, profitFilter) ||
+    !validSummarySearch(url)
+  )
+    return null;
+  return { startDate, endDate, grouping, mergeView, profitFilter };
+}
+
+function validSummarySearch(url: URL) {
+  return !(
+    !validIds(url.searchParams.get("locationIds")) ||
+    !validIds(url.searchParams.get("stockGroupIds")) ||
+    url.searchParams.getAll("locationIds").length > 1 ||
+    url.searchParams.getAll("stockGroupIds").length > 1 ||
+    url.searchParams.getAll("search").length > 1 ||
+    (url.searchParams.get("search")?.length ?? 0) > 100
+  );
+}
+
+function validSummaryDates(startDate: string, endDate: string) {
+  return datePattern.test(startDate) && datePattern.test(endDate) && startDate <= endDate;
+}
+
+function validViewFilters(mergeView: string | null, profitFilter: string | null) {
+  return ["true", "false"].includes(mergeView ?? "") && ["all", "positive", "negative"].includes(profitFilter ?? "");
 }

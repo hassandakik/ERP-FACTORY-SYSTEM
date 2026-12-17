@@ -41,15 +41,7 @@ export async function apiRequest(
   const actionScope = captureCompanyMutationSnapshot(method, new URL(url, "http://localhost").pathname);
   const posCashCapture = OFFLINE_POS_CASH_ENABLED && method.toUpperCase() === "POST" && url === OFFLINE_POS_SALE_ROUTE;
   if (((OFFLINE_MODE_ENABLED && changing) || posCashCapture) && isKnownOffline()) {
-    if (
-      OFFLINE_POS_CASH_ENABLED &&
-      !OFFLINE_MODE_ENABLED &&
-      (!posCashCapture ||
-        !hasRolePermission(queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role, "pos.terminal") ||
-        !isOfflinePosCashInput(data, getAppDate()))
-    ) {
-      throw offlineError("OFFLINE_WRITE_NOT_AVAILABLE");
-    }
+    assertOfflineCaptureAllowed(posCashCapture, data);
     // Never convert a transport retry into a new offline transaction. Pin
     // identity before loading the module, even on a very slow connection.
     if (_isRetry) throw offlineError("OFFLINE_CONNECTION_CHANGED");
@@ -62,18 +54,7 @@ export async function apiRequest(
     return captureOfflineWriteForSignedInUser(user, method, url, data);
   }
   if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === "/api/vouchers/with-entries") {
-    // Existing connected journal path. Never let the saved viewer enter it.
-    const user = queryClient.getQueryData<{ id?: string | number }>([API.auth.me.path]);
-    if (!user?.id || !actionScope?.companyId) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
-    const { submitDurableVoucherWithEntries } = await import("./offline/voucherCapture");
-    assertCompanyMutationSnapshot(actionScope);
-    if (offlineWritesBlocked() || isKnownOffline() || queryClient.getQueryData([API.auth.me.path]) !== user)
-      throw offlineError("OFFLINE_CONNECTION_CHANGED");
-    return submitDurableVoucherWithEntries(
-      { companyId: actionScope.companyId, userId: String(user.id) },
-      data,
-      getAppDate()
-    );
+    return submitConnectedVoucher(actionScope, data);
   }
   const prepared = await prepareApiRequest(method, url, data, timeoutMs);
 
@@ -111,5 +92,32 @@ export async function apiRequest(
       throw rejectedWrite;
     }
     throw error;
+  }
+}
+
+async function submitConnectedVoucher(actionScope: ReturnType<typeof captureCompanyMutationSnapshot>, data: unknown) {
+  // Existing connected journal path. Never let the saved viewer enter it.
+  const user = queryClient.getQueryData<{ id?: string | number }>([API.auth.me.path]);
+  if (!user?.id || !actionScope?.companyId) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
+  const { submitDurableVoucherWithEntries } = await import("./offline/voucherCapture");
+  assertCompanyMutationSnapshot(actionScope);
+  if (offlineWritesBlocked() || isKnownOffline() || queryClient.getQueryData([API.auth.me.path]) !== user)
+    throw offlineError("OFFLINE_CONNECTION_CHANGED");
+  return submitDurableVoucherWithEntries(
+    { companyId: actionScope.companyId, userId: String(user.id) },
+    data,
+    getAppDate()
+  );
+}
+
+function assertOfflineCaptureAllowed(posCashCapture: boolean, data: unknown) {
+  if (
+    OFFLINE_POS_CASH_ENABLED &&
+    !OFFLINE_MODE_ENABLED &&
+    (!posCashCapture ||
+      !hasRolePermission(queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role, "pos.terminal") ||
+      !isOfflinePosCashInput(data, getAppDate()))
+  ) {
+    throw offlineError("OFFLINE_WRITE_NOT_AVAILABLE");
   }
 }

@@ -1,3 +1,4 @@
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 
 export type SafeBalanceRow = {
@@ -23,10 +24,7 @@ export function parseSavedAccountBalances(read: SavedStockQueryRead, now: number
   if (
     read.page !== "/accounts" ||
     read.label !== "/api/offline-reports/account-balances" ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    !Array.isArray(read.variants) ||
-    read.variants.length
+    !isCurrentDefaultRead(read, now)
   )
     return null;
   try {
@@ -76,15 +74,7 @@ export function parseSavedPartyBalances(
   companyId: number,
   label: "/api/offline-reports/customer-balances" | "/api/offline-reports/supplier-balances"
 ) {
-  if (
-    read.page !== "/parties" ||
-    read.label !== label ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    !Array.isArray(read.variants) ||
-    read.variants.length
-  )
-    return null;
+  if (read.page !== "/parties" || read.label !== label || !isCurrentDefaultRead(read, now)) return null;
   try {
     const payload: unknown = JSON.parse(read.body);
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;

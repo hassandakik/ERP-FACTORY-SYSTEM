@@ -1,3 +1,4 @@
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -23,8 +24,7 @@ const validRow = (value: unknown): value is Row =>
 
 function parse(read: SavedStockQueryRead, now: number, query: string): Capture | null {
   try {
-    if (read.expiresAt <= now || read.cachedAt > now || !Array.isArray(read.variants) || read.variants.length)
-      return null;
+    if (!isCurrentDefaultRead(read, now)) return null;
     if (!read.page) return null;
     const savedPage = new URL(read.page, "https://offline.invalid");
     const requestedPage = new URL(

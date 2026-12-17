@@ -131,6 +131,89 @@ export function useOfflineWorkspaceSession() {
   const [search, setSearch] = useState("");
   const [now, setNow] = useState(Date.now);
   const automaticAttempts = useRef(new Set<string>());
+  useWorkspaceLifetime({ generation, setWorkspace, setPassphrase, setTickets, setSelected, setNow });
+  const unlock = async () => {
+    const ticket = tickets.find((item) => item.key === selected);
+    if (!ticket || busy) return;
+    const attempt = ++generation.current;
+    setBusy(true);
+    setError("");
+    setWorkspace(null);
+    try {
+      const result = await openWorkspace(ticket, passphrase);
+      if (attempt !== generation.current) return;
+      if (result) {
+        setWorkspace(result);
+        setIndex(0);
+        setSearch("");
+      } else setError("Saved workspace unavailable or expired.");
+    } catch {
+      setError("Unable to unlock this saved workspace.");
+    } finally {
+      setPassphrase("");
+      setBusy(false);
+    }
+  };
+  usePreviewUnlock({
+    workspace,
+    busy,
+    selected,
+    automaticAttempts,
+    tickets,
+    generation,
+    setBusy,
+    setError,
+    setWorkspace,
+    setIndex,
+    setSearch,
+  });
+  useTicketVerification({ workspace, generation, setWorkspace });
+  return {
+    generation,
+    automaticAttempts,
+    selected,
+    setSelected,
+    workspace,
+    setWorkspace,
+    passphrase,
+    setPassphrase,
+    tickets,
+    index,
+    setIndex,
+    search,
+    setSearch,
+    busy,
+    error,
+    now,
+    unlock,
+  };
+}
+
+type SessionControls = {
+  generation: { current: number };
+  automaticAttempts: { current: Set<string> };
+  tickets: OfflineColdStartTicket[];
+  workspace: Workspace | null;
+  selected: string;
+  busy: boolean;
+  setWorkspace: React.Dispatch<React.SetStateAction<Workspace | null>>;
+  setPassphrase: (value: string) => void;
+  setTickets: (value: OfflineColdStartTicket[]) => void;
+  setSelected: (value: string) => void;
+  setNow: (value: number) => void;
+  setBusy: (value: boolean) => void;
+  setError: (value: string) => void;
+  setIndex: (value: number) => void;
+  setSearch: (value: string) => void;
+};
+function useWorkspaceLifetime({
+  generation,
+  setWorkspace,
+  setPassphrase,
+  setTickets,
+  setSelected,
+  setNow,
+}: Pick<SessionControls, "generation" | "setWorkspace" | "setPassphrase" | "setTickets" | "setSelected" | "setNow">) {
   useEffect(() => {
     let active = true;
     const clear = () => {
@@ -169,29 +252,21 @@ export function useOfflineWorkspaceSession() {
       clearInterval(timer);
       window.removeEventListener("storage", onStorage);
     };
-  }, []);
-  const unlock = async () => {
-    const ticket = tickets.find((item) => item.key === selected);
-    if (!ticket || busy) return;
-    const attempt = ++generation.current;
-    setBusy(true);
-    setError("");
-    setWorkspace(null);
-    try {
-      const result = await openWorkspace(ticket, passphrase);
-      if (attempt !== generation.current) return;
-      if (result) {
-        setWorkspace(result);
-        setIndex(0);
-        setSearch("");
-      } else setError("Saved workspace unavailable or expired.");
-    } catch {
-      setError("Unable to unlock this saved workspace.");
-    } finally {
-      setPassphrase("");
-      setBusy(false);
-    }
-  };
+  }, [generation, setWorkspace, setPassphrase, setTickets, setSelected, setNow]);
+}
+function usePreviewUnlock({
+  workspace,
+  busy,
+  selected,
+  automaticAttempts,
+  tickets,
+  generation,
+  setBusy,
+  setError,
+  setWorkspace,
+  setIndex,
+  setSearch,
+}: Omit<SessionControls, "setPassphrase" | "setTickets" | "setSelected" | "setNow">) {
   useEffect(() => {
     if (workspace || busy || !selected || automaticAttempts.current.has(selected)) return;
     const ticket = tickets.find((item) => item.key === selected);
@@ -214,7 +289,25 @@ export function useOfflineWorkspaceSession() {
       .finally(() => {
         if (attempt === generation.current) setBusy(false);
       });
-  }, [busy, selected, tickets, workspace]);
+  }, [
+    busy,
+    selected,
+    tickets,
+    workspace,
+    automaticAttempts,
+    generation,
+    setBusy,
+    setError,
+    setWorkspace,
+    setIndex,
+    setSearch,
+  ]);
+}
+function useTicketVerification({
+  workspace,
+  generation,
+  setWorkspace,
+}: Pick<SessionControls, "workspace" | "generation" | "setWorkspace">) {
   useEffect(() => {
     if (!workspace) return;
     let active = true;
@@ -235,24 +328,5 @@ export function useOfflineWorkspaceSession() {
       active = false;
       clearInterval(timer);
     };
-  }, [workspace]);
-  return {
-    generation,
-    automaticAttempts,
-    selected,
-    setSelected,
-    workspace,
-    setWorkspace,
-    passphrase,
-    setPassphrase,
-    tickets,
-    index,
-    setIndex,
-    search,
-    setSearch,
-    busy,
-    error,
-    now,
-    unlock,
-  };
+  }, [workspace, generation, setWorkspace]);
 }

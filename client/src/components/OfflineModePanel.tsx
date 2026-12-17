@@ -177,15 +177,7 @@ export function OfflineModePanel() {
     const rows = await exportUnsyncedBrowserOperations(actor);
     if (!valid()) throw new Error("OFFLINE_SCOPE_MISMATCH");
     for (const row of rows) requireBrowserKindAccess(actor, row.kind, row.input);
-    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries: rows }, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `offline-entries-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadEntries(rows);
   };
 
   return (
@@ -207,4 +199,16 @@ export function OfflineModePanel() {
       download={() => act(download)}
     />
   );
+}
+
+function downloadEntries(rows: Awaited<ReturnType<typeof exportUnsyncedBrowserOperations>>) {
+  const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries: rows }, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `offline-entries-${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
 }

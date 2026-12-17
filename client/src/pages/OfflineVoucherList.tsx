@@ -1,3 +1,4 @@
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
@@ -15,14 +16,7 @@ type Voucher = {
 };
 
 function parse(read: SavedStockQueryRead, now: number) {
-  if (
-    read.page !== "/vouchers" ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    !Array.isArray(read.variants) ||
-    read.variants.length
-  )
-    return null;
+  if (read.page !== "/vouchers" || !isCurrentDefaultRead(read, now)) return null;
   const url = new URL(read.label, "https://offline.invalid");
   if (
     url.pathname !== "/api/offline-reports/voucher-history" ||

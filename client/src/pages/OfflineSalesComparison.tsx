@@ -5,22 +5,7 @@ import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 type Row = Record<string, unknown>;
 
 export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedStockQueryRead[]; now: number }) {
-  const saved = reads
-    .map((read) => {
-      try {
-        if (
-          read.expiresAt <= now ||
-          new URL(read.label, "https://offline.invalid").pathname !== "/api/dashboard/sales-report-comparison"
-        )
-          return null;
-        const value = JSON.parse(read.body) as Row;
-        return value.basisVersion === "sales-comparison-exact-v1" && value.complete === true ? value : null;
-      } catch {
-        return null;
-      }
-    })
-    .filter((value): value is Row => value !== null)
-    .sort((a, b) => Date.parse(String(b.capturedAt)) - Date.parse(String(a.capturedAt)))[0];
+  const saved = savedComparison(reads, now);
   if (!saved)
     return <p className="p-6 text-sm text-muted-foreground">No exact authorized Sales Comparison was saved.</p>;
   const companies = saved.companies as Row[];
@@ -98,4 +83,23 @@ export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedSt
       </p>
     </section>
   );
+}
+
+function savedComparison(reads: readonly SavedStockQueryRead[], now: number) {
+  return reads
+    .map((read) => {
+      try {
+        if (
+          read.expiresAt <= now ||
+          new URL(read.label, "https://offline.invalid").pathname !== "/api/dashboard/sales-report-comparison"
+        )
+          return null;
+        const value = JSON.parse(read.body) as Row;
+        return value.basisVersion === "sales-comparison-exact-v1" && value.complete === true ? value : null;
+      } catch {
+        return null;
+      }
+    })
+    .filter((value): value is Row => value !== null)
+    .sort((a, b) => Date.parse(String(b.capturedAt)) - Date.parse(String(a.capturedAt)))[0];
 }
