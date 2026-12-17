@@ -74,8 +74,9 @@ function monthKey(year: number, month: number): string {
  * Resolve the payroll period due for one company's local clock.
  *
  * The scheduler starts the current month's payroll during the final local
- * hour. If the app was unavailable at month-end, the first day of the next
- * month is a catch-up window for the just-completed month. The enrollment
+ * hour. If the app was unavailable at month-end, or payroll was held pending
+ * corrected employee data, the first seven local days of the next month are
+ * a catch-up window for the just-completed month. The enrollment
  * rollout and durable month claim are handled separately from this clock
  * resolver; no payroll or accounting records are written here.
  */
@@ -99,7 +100,7 @@ export function monthEndPayrollPeriodAt(
     };
   }
 
-  if (local.day === 1) {
+  if (local.day >= 1 && local.day <= 7) {
     const previousMonth = new Date(Date.UTC(local.year, local.month - 2, 1));
     return {
       payrollMonth: monthKey(previousMonth.getUTCFullYear(), previousMonth.getUTCMonth() + 1),
