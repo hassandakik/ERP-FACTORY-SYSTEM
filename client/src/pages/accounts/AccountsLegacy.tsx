@@ -58,6 +58,8 @@ export default function Accounts() {
     unifiedAccountingLinks,
   } = useAccountsState();
 
+  const showAccountActions = showViewAccounts && !phoneStatementOpen;
+  const countsAvailable = canDisplayCounts(model);
   return (
     <div className="relative space-y-6 pb-6" data-testid="accounts-overview">
       <PageHeader
@@ -69,7 +71,7 @@ export default function Accounts() {
           </span>
         }
       >
-        {showViewAccounts && !phoneStatementOpen && hasRolePermission(model.currentUser?.role, "system.developer") && (
+        {showAccountActions && hasRolePermission(model.currentUser?.role, "system.developer") && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" data-testid="button-unified-accounting-menu">
@@ -90,7 +92,7 @@ export default function Accounts() {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {showViewAccounts && !phoneStatementOpen && hasRolePermission(model.currentUser?.role, "system.admin") && (
+        {showAccountActions && hasRolePermission(model.currentUser?.role, "system.admin") && (
           <Button
             variant="outline"
             data-testid="button-account-groups"
@@ -100,7 +102,7 @@ export default function Accounts() {
             <Layers className="w-4 h-4 me-2" /> Account Groups
           </Button>
         )}
-        {showViewAccounts && !phoneStatementOpen && (
+        {showAccountActions && (
           <Button
             data-testid="button-create-account"
             className="h-10 rounded-xl bg-blue-600 px-5 font-semibold text-white shadow-md shadow-blue-600/20 transition-all hover:bg-blue-700 dark:shadow-blue-900/40"
@@ -125,9 +127,7 @@ export default function Accounts() {
             <div>
               <p className="text-sm text-muted-foreground">Total Accounts</p>
               <p className="text-2xl font-bold tabular-nums" data-testid="accounts-total-count">
-                {model.accountsLoading || model.accountsError || !model.selectedCompany
-                  ? "—"
-                  : totalAccounts.toLocaleString()}
+                {countsAvailable ? totalAccounts.toLocaleString() : "—"}
               </p>
             </div>
           </div>
@@ -139,9 +139,7 @@ export default function Accounts() {
               <div>
                 <p className="text-sm text-muted-foreground">Accounts with Balance</p>
                 <p className="text-2xl font-bold tabular-nums" data-testid="accounts-with-balance-count">
-                  {model.accountsLoading || model.accountsError || !model.selectedCompany
-                    ? "—"
-                    : accountsWithBalance.toLocaleString()}
+                  {countsAvailable ? accountsWithBalance.toLocaleString() : "—"}
                 </p>
               </div>
             </div>
@@ -217,4 +215,8 @@ export default function Accounts() {
       {showViewAccounts && <AccountsConfirmDialogs model={model} />}
     </div>
   );
+}
+
+function canDisplayCounts(model: ReturnType<typeof useAccountsState>["model"]) {
+  return !model.accountsLoading && !model.accountsError && Boolean(model.selectedCompany);
 }
