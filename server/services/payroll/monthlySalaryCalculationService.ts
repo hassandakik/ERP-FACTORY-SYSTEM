@@ -12,18 +12,18 @@ import {
   type MonthlyPayrollCalculation,
 } from "./monthlySalaryCalculation";
 
-type EmployeeGroupRow = { employeeId: number; groupName: string };
+type EmployeeGroupRow = { employeeId: number; groupId: number; groupName: string };
 
 function groupMembershipsByEmployee(rows: EmployeeGroupRow[]): Map<number, string[]> {
-  const groups = new Map<number, Set<string>>();
+  const groups = new Map<number, Map<number, string>>();
   for (const row of rows) {
     const name = row.groupName.trim();
     if (!name) continue;
-    const current = groups.get(row.employeeId) ?? new Set<string>();
-    current.add(name);
+    const current = groups.get(row.employeeId) ?? new Map<number, string>();
+    current.set(row.groupId, name);
     groups.set(row.employeeId, current);
   }
-  return new Map([...groups].map(([employeeId, names]) => [employeeId, [...names].sort()]));
+  return new Map([...groups].map(([employeeId, memberships]) => [employeeId, [...memberships.values()].sort()]));
 }
 
 /** Read and calculate one company under its tenant scope; no records are written. */
@@ -62,7 +62,7 @@ export async function calculateCompanyMonthlyPayroll(
     const employeeIds = employeeRows.map((employee) => employee.id);
     const groupRows = employeeIds.length
       ? await db
-          .select({ employeeId: employeeGroupMembers.employeeId, groupName: employeeGroups.name })
+          .select({ employeeId: employeeGroupMembers.employeeId, groupId: employeeGroups.id, groupName: employeeGroups.name })
           .from(employeeGroupMembers)
           .innerJoin(employeeGroups, eq(employeeGroupMembers.employeeGroupId, employeeGroups.id))
           .where(
