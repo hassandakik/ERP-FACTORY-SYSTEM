@@ -470,3 +470,47 @@ A reviewed validation should accept only if the exact USD equivalent of the evid
 January remains a hard hold. The confirmed Feb–Apr coverage and monthly contractual rent imply a contractual rent obligation of 2,250,000 CFA, but that is not proof of the actual CFA settlement amount or the exchange rate used on 2026-01-28. Do not infer a January rate from $3,947, the contractual rent, the later Jan 30 rate, or any other nearby rate. Obtain the original receipt, money-exchange slip, contemporaneous cashbook/settlement record or another owner-approved source. If unavailable, do not convert January or mark Depot 1 fully ready.
 
 No production records were changed during this evidence review.
+
+
+## 21. Depot 1 whole-USD FX rounding implementation update
+
+Owner reports that commit `7d3e18566317d27fc6c623e09ce8dc19c3663fea` was pushed to the same feature branch. The commit was inspected. It adds:
+- A separate settlement-CFA amount to the reviewed payment input.
+- Same-day ERP exchange-rate and rent-narration verification.
+- Explicit rounding residual storage for audit only.
+- A documented original rent account/prepaid account/source voucher digest and monthly preimage for successful undo.
+- A lifecycle preview for historical recognition and reversal.
+- Tests for the three observed whole-dollar rounding residuals and rejection outside the defined half-dollar interval.
+
+Owner reports disposable PostgreSQL tests recognized USD 11,728.00 at original book cost and left USD 3,676.00 prepaid at October 31; successful audited undo restored all four original rent debit accounts and reversed recognition journals without cash movement. Duplicate operations were blocked and forced failure rolled back the undo. These test results are owner-reported; no production conversion was performed.
+
+### Important source/evidence limitation
+
+The new evidence verifier requires a rent-specific CFA amount in the source voucher narration or header description and a same-day company exchange-rate record. It does not infer settlement CFA from USD or from the rental contract. This correctly leaves January blocked.
+
+The three later payment facts:
+- Apr 28: narration 2,250,000 CFA and same-day USD/CFA rate 560.
+- Jul 28: narration 2,250,000 CFA and same-day USD/CFA rate 598.
+- Oct 31: narration 2,250,000 CFA and same-day USD/CFA rate 612.
+
+The January 28 voucher has no CFA amount in its Rent Depot narration, no voucher description, no Jan 28 exchange-rate row and no contemporaneous linked CFA settlement entry found in the read-only search. The Jan 30 rate 570 is not a valid substitute.
+
+Therefore:
+- Depot 1 four-payment batch preview remains blocked.
+- Do not convert April, July and October separately.
+- Do not use synthetic January fixture evidence for live review.
+- No live voucher, Rentals payment, rental account, or cash record has been changed.
+- Live apply remains disabled.
+- No merge or deployment has occurred.
+
+### Exact acceptable January evidence to unblock
+
+Obtain one contemporaneous source that establishes the actual CFA settlement amount and rate used for the Jan 28 payment, such as:
+1. Original exchange receipt or money-exchange slip dated Jan 28.
+2. Cash settlement record or cashbook entry showing CFA paid and the USD/CFA conversion.
+3. A bank/FX transaction receipt or external exchange-agent statement linked to the rent payment.
+4. Original landlord receipt explicitly recording the CFA amount received and settlement date, paired with a reliable contemporaneous rate source.
+
+A contract amount of 2,250,000 CFA alone proves the obligation, not the actual settlement or exchange rate. A nearby Jan 30 rate is not acceptable.
+
+The owner has not supplied the January receipt/settlement evidence yet. Until it is supplied and independently reviewed, all four Depot 1 conversions remain on hold.
