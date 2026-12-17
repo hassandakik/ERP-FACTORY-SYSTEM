@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull, lte } from "drizzle-orm";
 import { companies, employeeGroupMembers, employeeGroups, employees, exchangeRates } from "@shared/schema";
 import type { DbTransaction } from "../../db";
-import { toMoney } from "../../lib/money";
+import { parseMoneyInput, toMoney } from "../../lib/money";
 import type { MonthlyPayrollCalculation } from "./monthlySalaryCalculation";
 
 /**
@@ -13,7 +13,7 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
   tx: DbTransaction,
   calculation: MonthlyPayrollCalculation
 ): Promise<void> {
-  const { companyId, payrollDate, rows } = calculation;
+  const { companyId, payrollDate, rows, held, skipped } = calculation;
   const [company] = await tx
     .select({ id: companies.id })
     .from(companies)
@@ -46,22 +46,43 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
     .orderBy(employees.id)
     .for("update");
 
-  if (lockedEmployees.length !== calculation.totalEmployees || lockedEmployees.length !== rows.length) {
+  if (
+    lockedEmployees.length !== calculation.totalEmployees ||
+    lockedEmployees.length !== rows.length + held.length + skipped.length
+  ) {
     throw new Error("Eligible employee roster changed after payroll calculation; retry the next scheduler tick.");
   }
 
   const calculatedByEmployee = new Map(rows.map((row) => [row.employeeId, row]));
+  const heldByEmployee = new Map(held.map((item) => [item.employeeId, item]));
+  const skippedByEmployee = new Map(skipped.map((item) => [item.employeeId, item]));
   for (const employee of lockedEmployees) {
     const row = calculatedByEmployee.get(employee.id);
-    if (!row || employee.code !== row.employeeCode || employee.joinDate !== row.joinDate) {
+    const heldEmployee = heldByEmployee.get(employee.id);
+    const skippedEmployee = skippedByEmployee.get(employee.id);
+    const snapshot = row ?? heldEmployee ?? skippedEmployee;
+    if (!snapshot || employee.code !== snapshot.employeeCode || employee.joinDate !== (row?.joinDate ?? employee.joinDate)) {
       throw new Error("Employee eligibility changed after payroll calculation; no payroll was posted.");
     }
-    if (row.salaryCurrency === "ZMW") {
+    if (row?.salaryCurrency === "ZMW") {
       if (employee.monthlySalaryZmw == null || !toMoney(employee.monthlySalaryZmw).eq(row.nativeSalaryZmw ?? "0")) {
         throw new Error(`Native salary changed for ${row.employeeName}; no payroll was posted.`);
       }
-    } else if (employee.monthlySalaryZmw != null || !toMoney(employee.monthlySalary).eq(row.baseSalary)) {
-      throw new Error(`Monthly salary changed for ${row.employeeName}; no payroll was posted.`);
+    } else if (row) {
+      if (employee.monthlySalaryZmw != null || !toMoney(employee.monthlySalary).eq(row.baseSalary)) {
+        throw new Error(`Monthly salary changed for ${row.employeeName}; no payroll was posted.`);
+      }
+    } else if (skippedEmployee) {
+      const native = employee.monthlySalaryZmw == null ? null : parseMoneyInput(employee.monthlySalaryZmw);
+      const monthly = employee.monthlySalary == null || employee.monthlySalary.trim() === ""
+        ? null
+        : parseMoneyInput(employee.monthlySalary);
+      const stillUnpaid = employee.monthlySalaryZmw != null
+        ? native != null && native.eq(0)
+        : monthly == null || monthly.eq(0);
+      if (!stillUnpaid) {
+        throw new Error(`Salary was added or changed for skipped employee ${skippedEmployee.employeeName}; no payroll was posted.`);
+      }
     }
   }
 
