@@ -40,14 +40,14 @@ describe("native iOS leading-edge Back gesture", () => {
   it("recognizes a decisive leading-edge swipe in LTR", () => {
     begin(10);
     end(110);
-    expect(back).toHaveBeenCalledOnce();
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it("recognizes the mirrored leading edge in RTL", () => {
     document.documentElement.dir = "rtl";
     begin(380);
     end(280);
-    expect(back).toHaveBeenCalledOnce();
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it("does not treat the physical left edge as the leading edge in RTL", () => {
