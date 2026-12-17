@@ -1,15 +1,28 @@
 [
   {
-    "version": "3.15.2",
+    "version": "3.16.0",
     "date": "2026-12-17",
     "changes": [
+      "Post accounting entries for factory employee advances: giving an advance records a payment from the chosen cash account, a cash repayment records a receipt, and payroll recovery no longer charges the employee twice. The cash account is now required.",
+      "Allow each bale on a loading only once; bales already listed twice are kept and marked for review.",
       "Always use the signed-in company for worker and bale photo uploads, refuse another company's id sent in any upload form, and check that the bale belongs to your company.",
       "Refuse web pages and scripts uploaded as shipping container or invoice documents, and serve those documents as safe downloads.",
       "Delete a freight charge's payments only for your own company's freight, together with the charge, in one transaction.",
       "Lock an employee advance while recording a repayment, and update employee balances in place during bulk payroll, so simultaneous or repeated entries are no longer lost.",
       "Stop bulk bale imports adding the same bale to a loading twice when they run at the same time.",
-      "Fix the AI assistant's confirmed stock transfer, which the security check refused."
+      "Fix the AI assistant's confirmed stock transfer, which the security check refused.",
+      "Update the Vite build tool to 8.3.8 for a security fix."
     ]
+  },
+  {
+    "version": "3.15.3",
+    "date": "2026-12-17",
+    "changes": ["Register EUR wallet funding in the route access manifest and accept pasted amounts with thousands separators."]
+  },
+  {
+    "version": "3.15.2",
+    "date": "2026-12-17",
+    "changes": ["Allow exact posted USD payments to reconcile against fractional-cent historical FX book differences."]
   },
   {
     "version": "3.15.1",

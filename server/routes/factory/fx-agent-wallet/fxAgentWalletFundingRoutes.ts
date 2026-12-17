@@ -72,7 +72,7 @@ export function registerFxAgentWalletFundingRoutes(app: Express) {
               l.currency === "USD" && usd.eq(String(l.debit)) && toMoney(String(l.credit)).isZero());
             const credit = legs.rows.find(l => l.ledgerId && Number(l.ledgerId) !== wallet.ledgerAccountId &&
               l.currency === "USD" && usd.eq(String(l.credit)) && toMoney(String(l.debit)).isZero());
-            if (legs.rows.length !== 2 || !debit || !credit || !usd.eq(snapshot.bookDifferenceUsd))
+            if (legs.rows.length !== 2 || !debit || !credit || usd.minus(snapshot.bookDifferenceUsd).abs().gt("0.01"))
               throw new Error("Voucher must be the exact unmatched USD transfer into this wallet");
             actualSource = Number(credit.ledgerId);
             postedId = voucherId;

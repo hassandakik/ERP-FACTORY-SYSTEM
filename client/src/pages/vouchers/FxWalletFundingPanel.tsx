@@ -66,8 +66,8 @@ export function FxWalletFundingPanel({ accounts, editId, requestPickers }: { acc
         </select>
       </label>
       {wallet && editId && <p className="text-sm">Unmatched USD ledger amount: {wallet.bookDifferenceUsd}</p>}
-      <label className="block text-sm">USD paid<Input value={usd} onChange={e => setUsd(e.target.value)} inputMode="decimal" disabled={pending}/></label>
-      <label className="block text-sm">EUR received<Input value={eur} onChange={e => setEur(e.target.value)} inputMode="decimal" disabled={pending}/></label>
+      <label className="block text-sm">USD paid<Input value={usd} onChange={e => setUsd(e.target.value.replace(/,/g, ""))} inputMode="decimal" disabled={pending}/></label>
+      <label className="block text-sm">EUR received<Input value={eur} onChange={e => setEur(e.target.value.replace(/,/g, ""))} inputMode="decimal" disabled={pending}/></label>
       {Number(eur) > 0 && Number(usd) > 0 && <p>Agreed USD/EUR rate: {(Number(usd) / Number(eur)).toFixed(6)}</p>}
       <Button type="button" disabled={pending || !wallet || (!editId && !source) || !(Number(usd)>0 && Number(eur)>0)} onClick={() => void save()}>
         {editId ? "Link payment" : "Post transfer"}
