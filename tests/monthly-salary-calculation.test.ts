@@ -95,20 +95,44 @@ describe("attendance-free monthly salary calculation", () => {
     expect(result.held[0]?.reason).toBe("APPROVED_ZMW_RATE_UNAVAILABLE");
   });
 
-  it("holds missing, zero and invalid salaries instead of inventing a value", () => {
+  it("skips employees with missing, blank or zero salaries without holding their company", () => {
     const result = calculateMonthlySalaryRows({
       companyId: 7,
       payrollMonth: "2026-12",
       employees: [
         employee({ id: 1, monthlySalary: null }),
-        employee({ id: 2, monthlySalary: "0" }),
-        employee({ id: 3, monthlySalary: "not-money" }),
+        employee({ id: 2, monthlySalary: "" }),
+        employee({ id: 3, monthlySalary: "0" }),
+        employee({ id: 4, monthlySalary: "125.00" }),
+        employee({ id: 5, monthlySalary: null, joinDate: "2026-12-15", active: true }),
+        employee({ id: 6, monthlySalary: null, monthlySalaryZmw: "0" }),
+      ],
+      activeGroupsByEmployee: new Map([[5, ["Group A", "Group B"]]]),
+    });
+
+    expect(result.rows.map((row) => row.employeeId)).toEqual([4]);
+    expect(result.held).toHaveLength(0);
+    expect(result.skipped.map((row) => row.employeeId)).toEqual([1, 2, 3, 5, 6]);
+    expect(result.skippedEmployees).toBe(5);
+    expect(result.totalEmployees).toBe(6);
+    expect(result.totalBaseSalary).toBe("125.00");
+  });
+
+  it("holds malformed or negative salary data rather than silently skipping it", () => {
+    const result = calculateMonthlySalaryRows({
+      companyId: 7,
+      payrollMonth: "2026-12",
+      employees: [
+        employee({ id: 1, monthlySalary: "not-money" }),
+        employee({ id: 2, monthlySalary: "-10.00" }),
+        employee({ id: 3, monthlySalaryZmw: "-100.00" }),
       ],
     });
 
     expect(result.rows).toHaveLength(0);
+    expect(result.skipped).toHaveLength(0);
     expect(result.held).toHaveLength(3);
-    expect(result.held.every((row) => row.reason === "MISSING_OR_INVALID_SALARY")).toBe(true);
+    expect(result.held.map((row) => row.reason)).toEqual(["INVALID_SALARY", "INVALID_SALARY", "INVALID_NATIVE_SALARY"]);
   });
 
   it("holds mid-month hires pending an approved proration policy but pays a first-day hire a full month", () => {
