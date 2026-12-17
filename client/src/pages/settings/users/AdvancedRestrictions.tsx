@@ -129,9 +129,9 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                     </label>
                   </div>
                 )}
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900 dark:bg-emerald-950/20 space-y-2">
+                <div className="rounded-lg border border-success-soft-border bg-success-soft p-3 space-y-2">
                   <div className="flex items-center gap-2 text-sm font-medium">
-                    <Factory className="h-4 w-4 text-emerald-600" />
+                    <Factory className="h-4 w-4 text-success-soft-foreground" />
                     Pressing Operator access
                   </div>
                   <p className="text-xs text-muted-foreground">
