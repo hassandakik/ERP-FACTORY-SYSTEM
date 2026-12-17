@@ -14,6 +14,18 @@ type Row = {
 type Capture = { cachedAt: number; locationIds: number[]; rows: Row[] };
 const number = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
+function isRow(row: Record<string, unknown>): row is Record<string, unknown> & Row {
+  return (
+    typeof row.stockItemName === "string" &&
+    typeof row.stockItemCode === "string" &&
+    typeof row.stockGroupName === "string" &&
+    number(row.inHandQty) &&
+    number(row.otwQty) &&
+    number(row.totalQty) &&
+    Math.abs(row.inHandQty + row.otwQty - row.totalQty) < 1e-9
+  );
+}
+
 function parse(read: SavedStockQueryRead, companyId: number, now: number): Capture | null {
   try {
     if (read.expiresAt <= now || read.cachedAt > now || hasSavedReadVariants(read) || read.page !== "/inventory")
@@ -32,21 +44,9 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Captu
       return null;
     const locations = value.locationIds as unknown[];
     const rows = value.rows as Array<Record<string, unknown>>;
-    if (
-      !locations.every((id) => Number.isSafeInteger(id) && Number(id) > 0) ||
-      !rows.every(
-        (row) =>
-          typeof row.stockItemName === "string" &&
-          typeof row.stockItemCode === "string" &&
-          typeof row.stockGroupName === "string" &&
-          number(row.inHandQty) &&
-          number(row.otwQty) &&
-          number(row.totalQty) &&
-          Math.abs(row.inHandQty + row.otwQty - row.totalQty) < 1e-9
-      )
-    )
-      return null;
-    return { cachedAt: read.cachedAt, locationIds: locations as number[], rows: rows as unknown as Row[] };
+    if (!locations.every((id): id is number => Number.isSafeInteger(id) && Number(id) > 0)) return null;
+    if (!rows.every(isRow)) return null;
+    return { cachedAt: read.cachedAt, locationIds: locations, rows };
   } catch {
     return null;
   }

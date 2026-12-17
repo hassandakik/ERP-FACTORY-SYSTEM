@@ -40,7 +40,16 @@ export function OfflineNetProfitStatement({
           !value.rightPane
         )
           return null;
-        return value as unknown as Statement;
+        const statement: Statement = {
+          companyId,
+          currency: "USD",
+          startDate: typeof value.startDate === "string" ? value.startDate : null,
+          endDate: typeof value.endDate === "string" ? value.endDate : null,
+          capturedAt: value.capturedAt,
+          leftPane: value.leftPane as Row,
+          rightPane: value.rightPane as Row,
+        };
+        return statement;
       } catch {
         return null;
       }

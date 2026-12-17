@@ -14,7 +14,7 @@ type Metrics = {
 type Row = Metrics & { periodKey: string; periodStart: string; periodEnd: string };
 type Capture = { cachedAt: number; filters: string; rows: Row[]; summary: Metrics };
 const numeric = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-const validMetrics = (row: Record<string, unknown>) =>
+const validMetrics = (row: Record<string, unknown>): row is Record<string, unknown> & Metrics =>
   [
     "openingStockQty",
     "stockInQty",
@@ -67,10 +67,11 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
     )
       return null;
     const rows = value.rows as Array<Record<string, unknown>>;
+    const summary = value.summary as Record<string, unknown>;
     if (
-      !validMetrics(value.summary as Record<string, unknown>) ||
+      !validMetrics(summary) ||
       !rows.every(
-        (row) =>
+        (row): row is Record<string, unknown> & Row =>
           typeof row.periodKey === "string" &&
           typeof row.periodStart === "string" &&
           typeof row.periodEnd === "string" &&
@@ -81,8 +82,8 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
     return {
       cachedAt: read.cachedAt,
       filters: `${start || "beginning"} to ${end || "present"} · ${grouping}${url.searchParams.get("locationIds") ? ` · locations ${url.searchParams.get("locationIds")}` : " · authorized locations"}${url.searchParams.get("stockGroupIds") ? ` · groups ${url.searchParams.get("stockGroupIds")}` : ""}${url.searchParams.get("search") ? ` · search ${url.searchParams.get("search")}` : ""}`,
-      rows: rows as unknown as Row[],
-      summary: value.summary as unknown as Metrics,
+      rows,
+      summary,
     };
   } catch {
     return null;

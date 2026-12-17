@@ -37,7 +37,7 @@ function parse(read: SavedStockQueryRead, now: number): Saved | null {
     const rows = value as Array<Record<string, unknown>>;
     if (
       !rows.every(
-        (row) =>
+        (row): row is Record<string, unknown> & Row =>
           Number.isSafeInteger(row.stockItemId) &&
           typeof row.code === "string" &&
           typeof row.name === "string" &&
@@ -47,7 +47,7 @@ function parse(read: SavedStockQueryRead, now: number): Saved | null {
       )
     )
       return null;
-    return { locationId, fromDate, toDate, rows: rows as unknown as Row[], cachedAt: read.cachedAt };
+    return { locationId, fromDate, toDate, rows, cachedAt: read.cachedAt };
   } catch {
     return null;
   }
