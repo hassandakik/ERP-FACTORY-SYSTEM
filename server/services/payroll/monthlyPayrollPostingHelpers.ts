@@ -41,3 +41,8 @@ export function buildMonthlyPayrollVoucherLines(
 export function automaticMonthlyPayrollPostingEnabled(value: string | undefined): boolean {
   return value === "true";
 }
+
+/** Existing salary accounts may be classified as direct or indirect expense. */
+export function isSalaryExpenseAccountType(accountType: string): boolean {
+  return accountType === "Expense" || accountType === "Indirect Expense";
+}
