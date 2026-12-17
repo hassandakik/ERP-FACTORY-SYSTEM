@@ -108,17 +108,19 @@ export default function Settings() {
             </div>
           )}
           {activeSection === "users-permissions" && <UsersPermissionsHub userRole={effectiveRole} appMode={appMode} />}
-          {activeSection === "sessions-hub" && isDeveloperMode && (
+          {activeSection === "sessions-hub" && canAccessSystemTools && (
             <SessionsHub isAdmin={true} isDev={isDeveloperMode} />
           )}
           {activeSection === "supplier-tracking-defaults" && isDeveloperMode && showSupplierTrackingDefaults && (
             <SupplierTrackingDefaultsTab canManage={true} />
           )}
-          {activeSection === "recurring-journals" && isDeveloperMode && <RecurringJournalsTab />}
-          {activeSection === "scheduled-whatsapp-messages" && isDeveloperMode && <ScheduledWhatsAppMessagesTab />}
+          {activeSection === "recurring-journals" && canAccessSystemTools && <RecurringJournalsTab />}
+          {activeSection === "scheduled-whatsapp-messages" && canAccessSystemTools && <ScheduledWhatsAppMessagesTab />}
           {activeSection === "edit-log" && <EditLogTab selectedCompany={selectedCompany} />}
           {activeSection === "data-tools" && isDeveloperMode && <DataToolsTab />}
-          {activeSection === "pos-setup" && isDeveloperMode && <PosSetupHub userRole={effectiveRole} />}
+          {activeSection === "pos-setup" && canAccessSystemTools && appMode !== "factory" && (
+            <PosSetupHub userRole={effectiveRole} />
+          )}
           {activeSection === "automatic-priority-printing" && canAccessAdminSections && appMode === "factory" && (
             <div className="space-y-5 max-w-3xl">
               <AutomaticPriorityPrintingCard />
