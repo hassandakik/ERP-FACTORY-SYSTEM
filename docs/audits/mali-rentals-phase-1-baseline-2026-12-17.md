@@ -570,3 +570,77 @@ This matches the existing whole-USD rounding model used for April, July and Octo
 5. The audit record identifies the source as OWNER_ATTESTATION, not documentary proof.
 
 No live conversion has been executed. No production exchange-rate row or voucher has been changed.
+
+
+## 24. Live setup update — owner-reported and read-only verified (2026-12-17)
+
+Owner reports that the live ERP now contains:
+- Unit #84: `MALI DEPOT 1`, type SHOP, created as a separate unit.
+- Ledger account #4920: `Prepaid Rent – Mali`, Current Asset, zero opening balance, zero voucher entries.
+- Generic unit #46 was not modified.
+- The original 48 voucher entries were re-read after setup and remained unchanged, including the combined original Mali Cash credits of 48,552.45 USD.
+
+A read-only query against the live Mali ledger_accounts table independently confirms account #4920 exists with:
+- Code: `PREREN–MAL`
+- Name: `Prepaid Rent – Mali`
+- Type: Asset
+- Debits: 0.00 USD
+- Credits: 0.00 USD
+
+The same query found no existing account named or coded as a qualifying `Rental Expenses – Mali` expense leaf. Existing rent expense accounts remain:
+- Rent House (#465), zero activity.
+- Rent Shop (#466), 12,910.98 USD debit.
+- Rent Depot (#473), 15,404.00 USD debit.
+- Rent Expense (#3890), zero activity.
+- Rent Depot 2 (#4814), 4,959.00 USD debit.
+- Rent Zakaria House (#4907), 505.71 USD debit.
+
+No new expense account was created in this audit. A suitable rental expense leaf must be created or explicitly selected only after its account code, type, parent and reporting behavior are reviewed. Do not use a generic or unrelated expense account by assumption.
+
+### Contract creation hold
+
+The unit #84 remains vacant. The live contract form offers only an active `Start Contract` operation, not a non-posting draft. A backdated active contract could create due periods that the scheduled rental posting worker may process. Therefore no contract was started.
+
+Required before live contract setup:
+1. Owner supplies the actual lease party/tenant name exactly as it should appear on the contract.
+2. Implement or identify a non-posting draft contract setup path.
+3. Verify the scheduled due-period and posting workers ignore draft contracts.
+4. Verify no journal, due collection, payment voucher, receivable or cash movement is created by saving a draft.
+5. Add authorization, tenant/company scoping, audit and regression tests.
+6. Only then convert the reviewed draft to an active contract under explicit owner approval, with historical coverage periods and no unintended automatic postings.
+
+### Fresh preview / financial schedule
+
+The owner supplied a refreshed read-only 48-entry preview dated 2026-12-17 12:42:23 UTC. It confirms all four source vouchers balance and all 48 original entries are unchanged. The preview still is a data-level read-only preview, not a successful in-app conversion preview.
+
+The four proposed Rent Depot reclassifications total 15,404.00 USD. The original full Mali Cash credits total 48,552.45 USD and remain unchanged. The Jan 28 Rent Shop debit #11319 (5,263.00 USD) and cash credit #11320 remain untouched.
+
+At the December 17 reporting cutoff, the schedule is:
+- Rental expense eligible through November 2026: 12,953.33 USD (10 monthly allocations).
+- December 2026 remains prepaid until month-end: 1,225.33 USD.
+- January 2027 remains prepaid: 1,225.34 USD.
+- Total remaining prepaid at the cutoff: 2,450.67 USD.
+
+This schedule is distinct from the earlier October 31 test that left 3,676.00 USD prepaid. The December 17 cutoff schedule supersedes that earlier interim figure for the current preview.
+
+### Branch/main divergence
+
+At this audit update, GitHub compare reports:
+- `feature/mali-rentals-historical-accounting`: 13 commits ahead of `main`.
+- Feature branch: 24 commits behind `main`.
+- Branch status: diverged.
+- Files changed in the compare: 28.
+
+Do not merge, force-push, reset, or overwrite either side. Reconcile the feature branch against the latest main in a separate integration step, preserving both lines of work. The owner reports that a separate integration copy against current main passed all 94 migrations and PostgreSQL tests; TypeScript still reports the same two payroll errors present on main. These are owner-reported integration results and should be recorded as such until their exact logs/artifacts are attached.
+
+### Current live safety status
+
+- No rental contract has been started.
+- No Rental Expenses – Mali account has been created.
+- No original voucher or voucher entry has been edited.
+- No Rentals payment link has been created for the four source vouchers.
+- No rental accrual or journal has been posted.
+- No cash or bank movement has occurred.
+- No migration payment voucher has been created.
+- No merge or deployment has occurred.
+- Live apply remains disabled.
