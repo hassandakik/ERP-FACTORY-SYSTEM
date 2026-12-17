@@ -56,7 +56,7 @@ describe("native Android Back", () => {
 
     expect(hasOpenOverlay(document)).toBe(true);
     expect(handleBackButton({ canGoBack: true }, baseEnvironment())).toBe("close-overlay");
-    expect(close).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledTimes(1);
     expect(dialog.isConnected).toBe(false);
     expect(historyBack).not.toHaveBeenCalled();
     expect(exitApp).not.toHaveBeenCalled();
@@ -64,13 +64,13 @@ describe("native Android Back", () => {
 
   it("uses browser history when the native WebView can go back", () => {
     expect(handleBackButton({ canGoBack: true }, baseEnvironment())).toBe("history-back");
-    expect(historyBack).toHaveBeenCalledOnce();
+    expect(historyBack).toHaveBeenCalledTimes(1);
     expect(exitApp).not.toHaveBeenCalled();
   });
 
   it("exits only when there is no overlay and no previous native history", () => {
     expect(handleBackButton({ canGoBack: false }, baseEnvironment())).toBe("exit");
-    expect(exitApp).toHaveBeenCalledOnce();
+    expect(exitApp).toHaveBeenCalledTimes(1);
     expect(historyBack).not.toHaveBeenCalled();
   });
 
@@ -94,7 +94,7 @@ describe("native Android Back", () => {
     const handle = await installBackButtonHandler(env);
     expect(app.addListener).toHaveBeenCalledWith("backButton", expect.any(Function));
     listener?.({ canGoBack: false });
-    expect(exitApp).toHaveBeenCalledOnce();
+    expect(exitApp).toHaveBeenCalledTimes(1);
     await handle.remove();
   });
 });
