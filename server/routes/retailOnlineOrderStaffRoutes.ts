@@ -32,12 +32,10 @@ async function staffContext(req: Request, res: Response) {
 function sendStaffError(error: unknown, res: Response) {
   if (error instanceof ActiveCompanyPermissionContextError) return res.sendStatus(error.status);
   if (error instanceof Error && error.message === "Order unavailable or expired") {
-    return res
-      .status(409)
-      .json({
-        code: "ORDER_UNAVAILABLE",
-        message: "Order is no longer available for this decision. Refresh the inbox.",
-      });
+    return res.status(409).json({
+      code: "ORDER_UNAVAILABLE",
+      message: "Order is no longer available for this decision. Refresh the inbox.",
+    });
   }
   return res.status(503).json({ code: "ORDER_INBOX_UNAVAILABLE" });
 }

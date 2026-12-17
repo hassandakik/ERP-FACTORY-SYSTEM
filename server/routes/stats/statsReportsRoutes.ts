@@ -16,12 +16,33 @@ import {
 } from "./openingStockSummary";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
-import { resolveStockInSalesLocationIds, StockInSalesLocationAccessError } from "../../services/reports/stockInSalesLocationAccess";
+import {
+  resolveStockInSalesLocationIds,
+  StockInSalesLocationAccessError,
+} from "../../services/reports/stockInSalesLocationAccess";
 import { readOfflineOpeningStock } from "../../services/reports/readOfflineOpeningStock";
 
 export function registerStatsReportsRoutes(app: Express) {
   registerSalesAndStockMovementReportRoutes(app);
   registerContainerReportRoutes(app);
+}
+
+// Keep only the resolved locations that are still active in the company.
+async function activeOpeningStockLocationIds(companyId: number, locationIds: number[]): Promise<number[]> {
+  const activeLocations =
+    locationIds.length === 0
+      ? []
+      : await db
+          .select({ id: locations.id })
+          .from(locations)
+          .where(
+            and(
+              eq(locations.companyId, companyId),
+              isNull(locations.deletedAt),
+              inArray(locations.id, [...locationIds])
+            )
+          );
+  return [...new Set(activeLocations.map((location) => location.id))];
 }
 
 function registerContainerReportRoutes(app: Express) {
@@ -60,18 +81,15 @@ function registerContainerReportRoutes(app: Express) {
           requestedLocationIds: parts.map(Number),
         });
         if (parts.length === 0) {
-          const activeLocations = locationIds.length === 0 ? [] : await db
-            .select({ id: locations.id })
-            .from(locations)
-            .where(and(
-              eq(locations.companyId, context.companyId),
-              isNull(locations.deletedAt),
-              inArray(locations.id, [...locationIds])
-            ));
-          locationIds = [...new Set(activeLocations.map((location) => location.id))];
+          locationIds = await activeOpeningStockLocationIds(context.companyId, locationIds);
         }
         res.setHeader("Cache-Control", "private, no-store");
-        return res.json(await readOfflineOpeningStock(context.companyId, [...locationIds].sort((a, b) => a - b)));
+        return res.json(
+          await readOfflineOpeningStock(
+            context.companyId,
+            [...locationIds].sort((a, b) => a - b)
+          )
+        );
       } catch (error: unknown) {
         if (error instanceof StockInSalesLocationAccessError) {
           return res.status(error.statusCode).json({ message: error.message });
