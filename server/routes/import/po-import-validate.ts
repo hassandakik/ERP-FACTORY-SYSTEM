@@ -1,3 +1,4 @@
+import type { FactoryTripPoReceipt } from "./factoryDispatchPoImportReceipt";
 /**
  * importRoutes: the PO Import validation endpoint.
  *
@@ -109,13 +110,7 @@ export function registerPoImportValidateRoute(app: Express) {
         if (factoryTripCheck.identity) {
           resolvedItems.splice(0, resolvedItems.length, ...factoryTripCheck.resolvedItems);
           const previous = await inspectFactoryTripPoReceipt(companyId, factoryTripCheck.identity);
-          if (previous) {
-            errors.push(
-              previous.status === "IMPORTED"
-                ? "This Factory dispatch truck has already been imported into ERP."
-                : "An earlier Factory dispatch PO import requires reconciliation; do not retry or double post."
-            );
-          }
+          reportPriorImport(previous, errors);
         }
 
         // Validate parent freight account when freight is present and paid by parent
@@ -138,4 +133,14 @@ export function registerPoImportValidateRoute(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function reportPriorImport(previous: FactoryTripPoReceipt | null, errors: string[]) {
+  if (previous) {
+    errors.push(
+      previous.status === "IMPORTED"
+        ? "This Factory dispatch truck has already been imported into ERP."
+        : "An earlier Factory dispatch PO import requires reconciliation; do not retry or double post."
+    );
+  }
 }

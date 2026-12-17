@@ -110,12 +110,7 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
 
       // ── Period / filter info ──
       if (dateFromParam || dateToParam || destFilterParam) {
-        const periodParts: string[] = [];
-        if (dateFromParam || dateToParam) {
-          periodParts.push(
-            `Period: ${dateFromParam ? fmtDate(dateFromParam) : "Start"} – ${dateToParam ? fmtDate(dateToParam) : "End"}`
-          );
-        }
+        const periodParts = statementPeriod(dateFromParam, dateToParam, fmtDate);
         if (destFilterParam) periodParts.push(`Destination: ${destFilterParam.toUpperCase()}`);
         doc
           .fillColor("#555555")
@@ -292,4 +287,14 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function statementPeriod(dateFromParam: string, dateToParam: string, fmtDate: (d: string) => string) {
+  const periodParts: string[] = [];
+  if (dateFromParam || dateToParam) {
+    periodParts.push(
+      `Period: ${dateFromParam ? fmtDate(dateFromParam) : "Start"} – ${dateToParam ? fmtDate(dateToParam) : "End"}`
+    );
+  }
+  return periodParts;
 }

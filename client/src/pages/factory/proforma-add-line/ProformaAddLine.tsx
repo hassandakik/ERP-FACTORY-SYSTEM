@@ -115,11 +115,7 @@ export default function ProformaAddLine() {
 
       {/* Item count */}
       <div className="px-4 pt-2 pb-1">
-        <p className="text-xs text-muted-foreground">
-          {itemsLoading
-            ? "Loading..."
-            : `${filtered.length} item${filtered.length !== 1 ? "s" : ""}${search ? ` matching "${search}"` : ""}`}
-        </p>
+        <p className="text-xs text-muted-foreground">{itemCountLabel(itemsLoading, filtered, search)}</p>
       </div>
 
       {/* Items grid — padded at bottom for the sticky bar (literal classes so Tailwind emits them,
@@ -285,4 +281,10 @@ export default function ProformaAddLine() {
       )}
     </div>
   );
+}
+
+function itemCountLabel(itemsLoading: boolean, filtered: { length: number }, search: string) {
+  return itemsLoading
+    ? "Loading..."
+    : `${filtered.length} item${filtered.length !== 1 ? "s" : ""}${search ? ` matching "${search}"` : ""}`;
 }

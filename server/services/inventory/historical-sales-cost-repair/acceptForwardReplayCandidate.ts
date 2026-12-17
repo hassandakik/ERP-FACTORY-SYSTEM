@@ -1,3 +1,4 @@
+import type { HistoricalInventoryState } from "../historical-sales-cost-repair-loaders/historicalRateWithinEvidencedRangeTypes";
 // Extracted from ./historicalSalesCostRepairForwardReplay.ts: a stage of historicalSalesCostRepairForwardReplay.
 import Decimal from "decimal.js";
 import {
@@ -67,14 +68,7 @@ export function acceptForwardReplayCandidate({
     // immutable checkpoint and durable net movement, but keep the separately
     // pinned item opening rate as the independent cost anchor. This remains a
     // candidate until the full quantity/rate/value replay matches exactly.
-    for (const [locationId, quantity] of inferredOpeningQtyByLocation) {
-      if (quantity.gt(0)) {
-        const value = repairMoney(quantity.times(openingRate));
-        openingStates.set(locationId, createHistoricalInventoryStateFromSnapshot(quantity, openingRate, value));
-      } else {
-        openingStates.set(locationId, stateForZeroOpening(openingRate));
-      }
-    }
+    seedOpeningQuantities(inferredOpeningQtyByLocation, openingRate, openingStates);
   } else if (openingQty.isZero()) {
     if (openingValue.abs().gt(MONEY_TOLERANCE)) {
       checks.push({
@@ -89,9 +83,7 @@ export function acceptForwardReplayCandidate({
       });
       return { done: true as const, value: undefined };
     }
-    for (const locationId of locationIds) {
-      openingStates.set(locationId, stateForZeroOpening(openingRate));
-    }
+    initializeMissingLocations(locationIds, openingStates, openingRate);
   } else if (positiveOpeningLocations.length === 1) {
     const [openingLocationId, locationQty] = positiveOpeningLocations[0];
     if (!locationQty.eq(openingQty)) return { done: true as const, value: undefined };
@@ -208,7 +200,7 @@ export function acceptForwardReplayCandidate({
   let proofMode: "raw" | "normalized-pos-lifecycle" = "raw";
   let normalizedReplay: ReturnType<typeof replayToCheckpoint> | undefined;
 
-  if (!rawReplay.exact && normalizedQuantityCompatible && normalizedLifecycleChanged) {
+  if (assessReplay(rawReplay, normalizedQuantityCompatible, normalizedLifecycleChanged)) {
     normalizedReplay = replayToCheckpoint(normalizedItemMovements);
     if (normalizedReplay.exact) {
       acceptedReplay = normalizedReplay;
@@ -262,4 +254,42 @@ export function acceptForwardReplayCandidate({
   }
 
   return { done: false as const, acceptedReplay, proofMode };
+}
+
+function assessReplay(
+  rawReplay: {
+    exact: boolean;
+    detail: string | null;
+    replayProposals: Map<number, HistoricalSalesRepairProposal>;
+    peakNegativeLayerQuantity: Decimal;
+  },
+  normalizedQuantityCompatible: boolean,
+  normalizedLifecycleChanged: boolean
+) {
+  return !rawReplay.exact && normalizedQuantityCompatible && normalizedLifecycleChanged;
+}
+
+function initializeMissingLocations(
+  locationIds: Set<number>,
+  openingStates: Map<number, HistoricalInventoryState>,
+  openingRate: Decimal
+) {
+  for (const locationId of locationIds) {
+    openingStates.set(locationId, stateForZeroOpening(openingRate));
+  }
+}
+
+function seedOpeningQuantities(
+  inferredOpeningQtyByLocation: Map<number, Decimal>,
+  openingRate: Decimal,
+  openingStates: Map<number, HistoricalInventoryState>
+) {
+  for (const [locationId, quantity] of inferredOpeningQtyByLocation) {
+    if (quantity.gt(0)) {
+      const value = repairMoney(quantity.times(openingRate));
+      openingStates.set(locationId, createHistoricalInventoryStateFromSnapshot(quantity, openingRate, value));
+    } else {
+      openingStates.set(locationId, stateForZeroOpening(openingRate));
+    }
+  }
 }

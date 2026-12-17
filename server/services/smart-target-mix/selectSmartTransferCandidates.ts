@@ -1,3 +1,6 @@
+import type { HistoricalTransferItemPerformance } from "./smartTransferHistoryAnalysisTypes";
+import type { OtwStockResult } from "../stock-transfer-analysis/loadOtwStockByItemHelpers";
+import type { SmartTransferSourceStock } from "./allocateWholeUnitsByWeight";
 // Extracted from ./buildSmartTransferPreview.ts
 import {
   classificationMultiplier,
@@ -38,15 +41,7 @@ export function selectSmartTransferCandidates({
 
   for (const performance of history.items) {
     const meta = itemMetaById.get(performance.stockItemId);
-    const otwQty = wholeNonNegative(otwResult.otwQtyByItem.get(performance.stockItemId) ?? 0);
-    const sourceStocks = (sourceStocksByItem.get(performance.stockItemId) ?? [])
-      .filter((source) => source.availableQty > 0)
-      .sort(
-        (a, b) =>
-          b.availableQty - a.availableQty ||
-          a.sourceLocationName.localeCompare(b.sourceLocationName) ||
-          a.sourceLocationId - b.sourceLocationId
-      );
+    const { otwQty, sourceStocks } = resolveInboundAndSourceStock(otwResult, performance, sourceStocksByItem);
     const totalAvailable = sourceStocks.reduce((sum, source) => sum + source.availableQty, 0);
 
     const exclude = (reason: string) => {
@@ -94,21 +89,7 @@ export function selectSmartTransferCandidates({
     const recentRate =
       performance.latestSalesPerDay > 0 ? performance.latestSalesPerDay : performance.averageSalesPerDay;
     const coverageNeed = Math.max(0, Math.ceil(recentRate * targetCoverageDays - effectiveDestinationStock));
-    const historicalReferenceQty =
-      performance.newerTransferQty > 0 ? performance.newerTransferQty : performance.olderTransferQty;
-    const historicalNeed = Math.max(
-      0,
-      Math.ceil(
-        historicalReferenceQty * classificationMultiplier(performance.classification) - effectiveDestinationStock
-      )
-    );
-
-    let calculatedNeed = Math.max(coverageNeed, historicalNeed);
-    if (performance.classification === "slow_seller") {
-      const lowCoverage =
-        performance.estimatedDaysOfStockRemaining === null || performance.estimatedDaysOfStockRemaining < 14;
-      calculatedNeed = lowCoverage ? coverageNeed : 0;
-    }
+    const calculatedNeed = calculateTransferNeed(performance, effectiveDestinationStock, coverageNeed);
 
     // If the destination already has enough stock to cover the target period AND
     // is actively selling the item, it's self-sufficient — skip it.
@@ -169,4 +150,42 @@ export function selectSmartTransferCandidates({
     requestedTarget = candidates.reduce((sum, c) => sum + c.calculatedNeed, 0);
   }
   return { candidates, excludedItems, requestedTarget };
+}
+
+function calculateTransferNeed(
+  performance: HistoricalTransferItemPerformance,
+  effectiveDestinationStock: number,
+  coverageNeed: number
+) {
+  const historicalReferenceQty =
+    performance.newerTransferQty > 0 ? performance.newerTransferQty : performance.olderTransferQty;
+  const historicalNeed = Math.max(
+    0,
+    Math.ceil(historicalReferenceQty * classificationMultiplier(performance.classification) - effectiveDestinationStock)
+  );
+
+  let calculatedNeed = Math.max(coverageNeed, historicalNeed);
+  if (performance.classification === "slow_seller") {
+    const lowCoverage =
+      performance.estimatedDaysOfStockRemaining === null || performance.estimatedDaysOfStockRemaining < 14;
+    calculatedNeed = lowCoverage ? coverageNeed : 0;
+  }
+  return calculatedNeed;
+}
+
+function resolveInboundAndSourceStock(
+  otwResult: OtwStockResult,
+  performance: HistoricalTransferItemPerformance,
+  sourceStocksByItem: Map<number, SmartTransferSourceStock[]>
+) {
+  const otwQty = wholeNonNegative(otwResult.otwQtyByItem.get(performance.stockItemId) ?? 0);
+  const sourceStocks = (sourceStocksByItem.get(performance.stockItemId) ?? [])
+    .filter((source) => source.availableQty > 0)
+    .sort(
+      (a, b) =>
+        b.availableQty - a.availableQty ||
+        a.sourceLocationName.localeCompare(b.sourceLocationName) ||
+        a.sourceLocationId - b.sourceLocationId
+    );
+  return { otwQty, sourceStocks };
 }

@@ -1,3 +1,4 @@
+import type { PosContainerRow } from "./usePOSContainerTrackingStateHelpers";
 // Extracted from ./POSContainerTracking.tsx to keep that module under the source-size cap.
 import type { ReactNode } from "react";
 import { COLUMN_DEFS, type ColumnKey } from "./usePOSContainerTrackingStateHelpers";
@@ -130,9 +131,7 @@ export function POSContainerTrackingSection({
                       {daysSincePortDeparture(container.portDepartureDate, todayISO) ?? "—"}
                     </TableCell>
                   ) : null}
-                  {isColumnVisible("truck") ? (
-                    <TableCell className="whitespace-nowrap font-mono">{container.numberPlate || "—"}</TableCell>
-                  ) : null}
+                  {renderTruckCell(isColumnVisible, container)}
                   {isColumnVisible("location") ? (
                     <TableCell className="whitespace-nowrap">{container.trackingLocation || "—"}</TableCell>
                   ) : null}
@@ -174,4 +173,10 @@ export function POSContainerTrackingSection({
       )}
     </div>
   );
+}
+
+function renderTruckCell(isColumnVisible: (key: ColumnKey) => boolean, container: PosContainerRow) {
+  return isColumnVisible("truck") ? (
+    <TableCell className="whitespace-nowrap font-mono">{container.numberPlate || "—"}</TableCell>
+  ) : null;
 }

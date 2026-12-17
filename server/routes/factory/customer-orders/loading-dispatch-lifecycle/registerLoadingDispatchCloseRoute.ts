@@ -1,3 +1,4 @@
+import type { Raw } from "./loadingDispatchLifecycleHelpers";
 // Extracted from ./loadingDispatchLifecycleRoutes.ts
 import type { Express } from "express";
 import { notifyFactoryCommitted } from "../../../../lib/factoryLifecycleNotifications";
@@ -163,13 +164,7 @@ export function registerLoadingDispatchCloseRoute(
           containerNumberSnapshot: lockedTrip.containerNumberSnapshot,
           createdByUsername: lockedTrip.createdByUsername,
           createdAt: lockedTrip.createdAt,
-          loadingMetadata: {
-            companyName: label.companyName ?? null,
-            customerName: label.customerName ?? null,
-            proformaName: label.proformaName ?? null,
-            containerNumber: label.containerNumber ?? null,
-            status: label.loadingStatus ?? null,
-          },
+          loadingMetadata: formatDispatchLabel(label),
         };
         const summaryJson = JSON.stringify(evaluation.summary);
         const comparisonJson = JSON.stringify(evaluation.comparison);
@@ -238,4 +233,14 @@ export function registerLoadingDispatchCloseRoute(
       return sendFailure(res, error, "Error ending Factory truck dispatch");
     }
   });
+}
+
+function formatDispatchLabel(label: Raw) {
+  return {
+    companyName: label.companyName ?? null,
+    customerName: label.customerName ?? null,
+    proformaName: label.proformaName ?? null,
+    containerNumber: label.containerNumber ?? null,
+    status: label.loadingStatus ?? null,
+  };
 }

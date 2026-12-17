@@ -108,14 +108,7 @@ export function ProformaCard(props: ProformaCardProps) {
   } = props;
 
   const recordChangeReason = recordChanges.reason ?? undefined;
-  const displayLines = detailProforma?.lines ?? [];
-  const totalQty = detailProforma ? displayLines.reduce((s, l) => s + l.quantity, 0) : Number(proforma.totalQty || 0);
-  const totalWeight = detailProforma
-    ? displayLines.reduce((s, l) => s + l.quantity * parseFloat(l.weightPerBaleKg || "0"), 0)
-    : Number(proforma.totalWeightKg || 0);
-  const totalAmount = detailProforma
-    ? displayLines.reduce((s, l) => s + l.quantity * effectivePricePerBale(l), 0)
-    : Number(proforma.totalAmount || 0);
+  const { displayLines, totalQty, totalWeight, totalAmount } = summarizeProforma(detailProforma, proforma);
   const lineCount = detailProforma ? displayLines.length : Number(proforma.lineCount || 0);
   const d = formatProformaDate(proforma.createdAt, proforma.updatedAt);
 
@@ -284,4 +277,16 @@ function renderBadge(proforma: Proforma) {
       {proforma.destination ? `Destination: ${proforma.destination}` : "Destination not linked"}
     </Badge>
   );
+}
+
+function summarizeProforma(detailProforma: { lines: ProformaLine[] } | undefined, proforma: Proforma) {
+  const displayLines = detailProforma?.lines ?? [];
+  const totalQty = detailProforma ? displayLines.reduce((s, l) => s + l.quantity, 0) : Number(proforma.totalQty || 0);
+  const totalWeight = detailProforma
+    ? displayLines.reduce((s, l) => s + l.quantity * parseFloat(l.weightPerBaleKg || "0"), 0)
+    : Number(proforma.totalWeightKg || 0);
+  const totalAmount = detailProforma
+    ? displayLines.reduce((s, l) => s + l.quantity * effectivePricePerBale(l), 0)
+    : Number(proforma.totalAmount || 0);
+  return { displayLines, totalQty, totalWeight, totalAmount };
 }

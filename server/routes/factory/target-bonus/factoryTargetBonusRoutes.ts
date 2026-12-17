@@ -1,3 +1,4 @@
+import type { TargetBonusRow } from "../../../services/factory/target-bonus-review/targetBonusReview";
 import type { Express, Request, Response } from "express";
 import { randomUUID } from "node:crypto";
 import { mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
@@ -175,13 +176,7 @@ export function registerFactoryTargetBonusRoutes(app: Express): void {
             }
             if (method === "weekly_flat")
               throw httpError(409, "Weekly flat bonus is selected for this week; daily per-bale reviews are disabled");
-            if (
-              (choice.expectedProducedBales !== undefined && item.producedBales !== choice.expectedProducedBales) ||
-              (choice.expectedTargetBales !== undefined &&
-                Math.round(item.targetBales * 100) !== Math.round(choice.expectedTargetBales * 100))
-            ) {
-              throw httpError(409, "Worker production or target changed since review; refresh before approving");
-            }
+            verifyProductionSnapshot(choice, item);
             if (Math.round(item.proposedAmount * 100) !== Math.round(choice.expectedAmount * 100)) {
               throw httpError(409, "Bonus amount changed since review; refresh and review again");
             }
@@ -271,4 +266,14 @@ export function registerFactoryTargetBonusRoutes(app: Express): void {
       }
     }
   );
+}
+
+function verifyProductionSnapshot(choice: BonusDecision, item: TargetBonusRow) {
+  if (
+    (choice.expectedProducedBales !== undefined && item.producedBales !== choice.expectedProducedBales) ||
+    (choice.expectedTargetBales !== undefined &&
+      Math.round(item.targetBales * 100) !== Math.round(choice.expectedTargetBales * 100))
+  ) {
+    throw httpError(409, "Worker production or target changed since review; refresh before approving");
+  }
 }

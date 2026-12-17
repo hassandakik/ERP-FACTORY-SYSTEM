@@ -217,6 +217,10 @@ export function evaluateAccessControl(input: AccessControlEvaluationInput): Acce
     }
   }
 
+  return evaluatePermissionOverrides(input);
+}
+
+function evaluatePermissionOverrides(input: AccessControlEvaluationInput): AccessControlEvaluation {
   if (input.userDecision && input.userDecision !== "inherit") {
     return { allowed: input.userDecision === "allow", reason: "user_override" };
   }

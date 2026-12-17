@@ -1,3 +1,4 @@
+import type { DialogMode } from "./CreateMixBatchDialogTypes";
 import { formatNumber } from "@/lib/formatNumber";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -259,13 +260,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
                 disabled={isPending || !hasAnySources || (mode === "topup" && !targetBatchId)}
                 data-testid="button-submit"
               >
-                {isPending
-                  ? mode === "topup"
-                    ? "Adding..."
-                    : "Creating..."
-                  : mode === "topup"
-                    ? "Add to Batch"
-                    : "Create Batch"}
+                {submissionLabel(isPending, mode)}
               </Button>
             )}
           </div>
@@ -273,4 +268,14 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
       </DialogContent>
     </Dialog>
   );
+}
+
+function submissionLabel(isPending: boolean, mode: DialogMode) {
+  return isPending
+    ? mode === "topup"
+      ? "Adding..."
+      : "Creating..."
+    : mode === "topup"
+      ? "Add to Batch"
+      : "Create Batch";
 }

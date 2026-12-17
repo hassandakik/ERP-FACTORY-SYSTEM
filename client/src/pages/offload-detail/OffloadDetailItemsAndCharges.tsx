@@ -174,14 +174,7 @@ export function OffloadDetailItemsAndCharges({
                   Landing Charges
                 </td>
               </tr>
-              {(displayDuties > 0 || storedDuties > 0) && (
-                <ChargeRow
-                  label="Duties"
-                  original={storedDuties}
-                  live={live?.hasVouchers ? live.duties : undefined}
-                  indent
-                />
-              )}
+              {renderDutyCharge(displayDuties, storedDuties, live)}
               {(displayOfficeCharges > 0 || storedOfficeCharges > 0) && (
                 <ChargeRow
                   label="Office Charges"
@@ -287,5 +280,17 @@ function OffloadGrandSummary({
         Open Container
       </Button>
     </div>
+  );
+}
+
+function renderDutyCharge(
+  displayDuties: number,
+  storedDuties: number,
+  live: { hasVouchers: boolean; duties: number } | undefined
+) {
+  return (
+    (displayDuties > 0 || storedDuties > 0) && (
+      <ChargeRow label="Duties" original={storedDuties} live={live?.hasVouchers ? live.duties : undefined} indent />
+    )
   );
 }

@@ -57,7 +57,7 @@ export function registerSupplierProfitAddStockItemRoutes(app: Express, requireAu
       if (!normalizedCode || !normalizedName) return res.status(400).json({ message: "Code and name are required" });
       if (!Number.isInteger(supplierId) || supplierId <= 0)
         return res.status(400).json({ message: "supplierId required" });
-      if (stockGroupId !== null && (!Number.isInteger(stockGroupId) || stockGroupId <= 0)) {
+      if (invalidStockGroup(stockGroupId)) {
         return res.status(400).json({ message: "Invalid stockGroupId" });
       }
 
@@ -101,8 +101,7 @@ export function registerSupplierProfitAddStockItemRoutes(app: Express, requireAu
 
         const parsedDubai = Number(dubaiPrice);
         const parsedAvg = Number(avgSellPrice);
-        const hasDubai = Number.isFinite(parsedDubai) && parsedDubai > 0;
-        const hasAvg = Number.isFinite(parsedAvg) && parsedAvg > 0;
+        const { hasDubai, hasAvg } = parseCostFlags(parsedDubai, parsedAvg);
         if (hasDubai || hasAvg) {
           await client.query(
             `
@@ -130,4 +129,14 @@ export function registerSupplierProfitAddStockItemRoutes(app: Express, requireAu
       }
     }
   );
+}
+
+function parseCostFlags(parsedDubai: number, parsedAvg: number) {
+  const hasDubai = Number.isFinite(parsedDubai) && parsedDubai > 0;
+  const hasAvg = Number.isFinite(parsedAvg) && parsedAvg > 0;
+  return { hasDubai, hasAvg };
+}
+
+function invalidStockGroup(stockGroupId: number | null) {
+  return stockGroupId !== null && (!Number.isInteger(stockGroupId) || stockGroupId <= 0);
 }

@@ -1,3 +1,4 @@
+import type { PosContainerRow } from "./usePOSContainerTrackingStateHelpers";
 // Extracted from ./POSContainerTracking.tsx to keep that module under the source-size cap.
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -73,12 +74,7 @@ export function POSContainerTrackingPosContainerMobileList({
               )}
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-muted/30 p-2 text-xs">
-              {isColumnVisible("eta") && (
-                <div>
-                  <span className="block text-muted-foreground">ETA</span>
-                  <strong>{container.eta ? formatDisplayDate(container.eta) : "—"}</strong>
-                </div>
-              )}
+              {renderEta(isColumnVisible, container, formatDisplayDate)}
               {isColumnVisible("daysSinceDeparture") && (
                 <div>
                   <span className="block text-muted-foreground">{dt("daysSincePort")}</span>
@@ -152,5 +148,20 @@ export function POSContainerTrackingPosContainerMobileList({
         ))
       )}
     </section>
+  );
+}
+
+function renderEta(
+  isColumnVisible: (key: "eta") => boolean,
+  container: PosContainerRow,
+  formatDisplayDate: (date: Date | string) => string
+) {
+  return (
+    isColumnVisible("eta") && (
+      <div>
+        <span className="block text-muted-foreground">ETA</span>
+        <strong>{container.eta ? formatDisplayDate(container.eta) : "—"}</strong>
+      </div>
+    )
   );
 }

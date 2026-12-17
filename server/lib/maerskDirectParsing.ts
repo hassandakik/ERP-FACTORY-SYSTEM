@@ -108,25 +108,7 @@ export function extractFromJson(
     const locations = jsonArray(jsonPath(c, "locations"));
 
     if (locations.length > 0) {
-      const allEvents: TrackingEvent[] = [];
-      for (const loc of locations) {
-        const locLabel = [jsonPath(loc, "terminal"), jsonPath(loc, "city"), jsonPath(loc, "country")]
-          .filter(Boolean)
-          .join(", ");
-        for (const ev of jsonArray(jsonPath(loc, "events"))) {
-          const eventDate = parseDate(jsonPath(ev, "event_time") ?? null);
-          const activity = jsonString(jsonPath(ev, "activity"));
-          const vesselName = jsonString(jsonPath(ev, "vessel_name"));
-          allEvents.push({
-            date: eventDate,
-            status: activity,
-            location: locLabel,
-            description: vesselName
-              ? `${activity ?? ""} via ${vesselName} ${jsonString(jsonPath(ev, "voyage_num")) ?? ""}`.trim()
-              : activity,
-          });
-        }
-      }
+      const allEvents = collectTrackingEvents(locations);
 
       allEvents.sort((a, b) => {
         if (!a.date && !b.date) return 0;
@@ -176,17 +158,7 @@ export function extractFromJson(
 
       const eta = formatEtaDate(etaRaw);
 
-      let latestActualStatus: string | null = null;
-      for (let i = locations.length - 1; i >= 0; i--) {
-        for (const ev of jsonArray(jsonPath(locations[i], "events")).slice().reverse()) {
-          const activity = jsonString(jsonPath(ev, "activity"));
-          if (jsonPath(ev, "event_time_type") === "ACTUAL" && activity) {
-            latestActualStatus = activity;
-            break;
-          }
-        }
-        if (latestActualStatus) break;
-      }
+      const latestActualStatus = latestActualEvent(locations);
       const statusFromField: string | null = jsonString(jsonPath(c, "status"));
       const latestStatus = latestActualStatus ?? statusFromField;
 
@@ -269,4 +241,42 @@ export function extractFromJson(
   const eta = formatEtaDate(etaRaw);
 
   return { events, eta, latestStatus: null, synergy: false };
+}
+
+function latestActualEvent(locations: unknown[]) {
+  let latestActualStatus: string | null = null;
+  for (let i = locations.length - 1; i >= 0; i--) {
+    for (const ev of jsonArray(jsonPath(locations[i], "events")).slice().reverse()) {
+      const activity = jsonString(jsonPath(ev, "activity"));
+      if (jsonPath(ev, "event_time_type") === "ACTUAL" && activity) {
+        latestActualStatus = activity;
+        break;
+      }
+    }
+    if (latestActualStatus) break;
+  }
+  return latestActualStatus;
+}
+
+function collectTrackingEvents(locations: unknown[]) {
+  const allEvents: TrackingEvent[] = [];
+  for (const loc of locations) {
+    const locLabel = [jsonPath(loc, "terminal"), jsonPath(loc, "city"), jsonPath(loc, "country")]
+      .filter(Boolean)
+      .join(", ");
+    for (const ev of jsonArray(jsonPath(loc, "events"))) {
+      const eventDate = parseDate(jsonPath(ev, "event_time") ?? null);
+      const activity = jsonString(jsonPath(ev, "activity"));
+      const vesselName = jsonString(jsonPath(ev, "vessel_name"));
+      allEvents.push({
+        date: eventDate,
+        status: activity,
+        location: locLabel,
+        description: vesselName
+          ? `${activity ?? ""} via ${vesselName} ${jsonString(jsonPath(ev, "voyage_num")) ?? ""}`.trim()
+          : activity,
+      });
+    }
+  }
+  return allEvents;
 }

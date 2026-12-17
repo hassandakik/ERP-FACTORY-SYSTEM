@@ -1,3 +1,4 @@
+import type { Company } from "../../contexts/useCompanySelectionState";
 // Extracted from ./AuditLog.tsx to keep that module under the source-size cap.
 import { PaginationBar } from "@/components/PaginationBar";
 import { Button } from "@/components/ui/button";
@@ -82,14 +83,7 @@ export function AuditLog({
 
   return (
     <div className="space-y-4">
-      {showHeading && (
-        <div>
-          <h3 className="text-base font-semibold">{context === "daybook" ? "Edits & Activity" : "Activity History"}</h3>
-          <p className="text-xs text-muted-foreground">
-            {selectedCompany ? `Showing activity for ${selectedCompany.name} only.` : "Selecting company…"}
-          </p>
-        </div>
-      )}
+      {renderAuditHeading(showHeading, context, selectedCompany)}
 
       {(() => {
         return renderAuditLogFilters(
@@ -221,5 +215,18 @@ export function AuditLog({
 
       {selectedLog && <AuditLogDialog log={selectedLogDetail || selectedLog} onClose={() => setSelectedLog(null)} />}
     </div>
+  );
+}
+
+function renderAuditHeading(showHeading: boolean, context: "daybook" | "settings", selectedCompany: Company | null) {
+  return (
+    showHeading && (
+      <div>
+        <h3 className="text-base font-semibold">{context === "daybook" ? "Edits & Activity" : "Activity History"}</h3>
+        <p className="text-xs text-muted-foreground">
+          {selectedCompany ? `Showing activity for ${selectedCompany.name} only.` : "Selecting company…"}
+        </p>
+      </div>
+    )
   );
 }

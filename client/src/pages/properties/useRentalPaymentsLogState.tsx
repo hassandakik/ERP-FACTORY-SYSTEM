@@ -206,9 +206,7 @@ export function useRentalPaymentsLogState({
   const paymentTotals = receiptTotals(filtered);
   const isFullHistory = isHassanProperties && noFilters && !columnRules.active;
   const reconciliationReady =
-    isFullHistory &&
-    !isLoading &&
-    !paymentsError &&
+    canShowPaymentHistory(isFullHistory, isLoading, paymentsError) &&
     reconciliation !== null &&
     reconciliation.companyId === selectedCompany?.id &&
     !reconciliation.loading &&
@@ -283,4 +281,8 @@ export function useRentalPaymentsLogState({
     SectionIcon,
     header,
   };
+}
+
+function canShowPaymentHistory(isFullHistory: boolean, isLoading: boolean, paymentsError: boolean) {
+  return isFullHistory && !isLoading && !paymentsError;
 }

@@ -133,14 +133,13 @@ export async function requireAttendanceEditApproval(
     .where(eq(users.username, username))
     .limit(1);
 
-  if (
-    !admin ||
-    !admin.active ||
-    !hasRolePermission(admin.role, "company.admin") ||
-    !(await verifyPasswordBcryptOnly(password, admin.password))
-  ) {
+  if (lacksAdminAccess(admin) || !(await verifyPasswordBcryptOnly(password, admin.password))) {
     res.status(401).json({ message: "Invalid Admin credentials for this factory company" });
     return undefined;
   }
   return { id: admin.id, username: admin.username, authorizationMethod: "admin_password" };
+}
+
+function lacksAdminAccess(admin: { id: string; username: string; password: string; active: boolean; role: string }) {
+  return !admin || !admin.active || !hasRolePermission(admin.role, "company.admin");
 }

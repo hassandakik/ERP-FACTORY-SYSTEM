@@ -1,3 +1,4 @@
+import type { ExistingAllocation } from "../../../../shared/containerCustomerAllocationHelpers";
 // Extracted from ./registerV5ContainerPlanAllocationRoutes.ts
 import type { Express, Request, Response } from "express";
 import { companyIdFor, positiveInt } from "./container-plan-request";
@@ -119,28 +120,11 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
             { productName: line.productName, plannedQty: line.plannedQty },
           ])
         );
-        const existingByArticle = new Map<string, number>();
-        const currentCustomerByArticle = new Map<string, number>();
-        const otherContainerByArticle = new Map<string, number>();
-        for (const allocation of allocations) {
-          if (allocation.containerId === containerId) {
-            existingByArticle.set(
-              allocation.articleCode,
-              (existingByArticle.get(allocation.articleCode) ?? 0) + allocation.allocatedQty
-            );
-            if (allocation.customerId === customerId) {
-              currentCustomerByArticle.set(
-                allocation.articleCode,
-                (currentCustomerByArticle.get(allocation.articleCode) ?? 0) + allocation.allocatedQty
-              );
-            }
-          } else if (allocation.customerId === customerId) {
-            otherContainerByArticle.set(
-              allocation.articleCode,
-              (otherContainerByArticle.get(allocation.articleCode) ?? 0) + allocation.allocatedQty
-            );
-          }
-        }
+        const { existingByArticle, currentCustomerByArticle, otherContainerByArticle } = indexCustomerQuantities(
+          allocations,
+          containerId,
+          customerId
+        );
 
         let demandByArticle: Map<string, number> | undefined;
         if (orderId) {
@@ -238,4 +222,30 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
       }
     }
   );
+}
+
+function indexCustomerQuantities(allocations: ExistingAllocation[], containerId: number, customerId: number) {
+  const existingByArticle = new Map<string, number>();
+  const currentCustomerByArticle = new Map<string, number>();
+  const otherContainerByArticle = new Map<string, number>();
+  for (const allocation of allocations) {
+    if (allocation.containerId === containerId) {
+      existingByArticle.set(
+        allocation.articleCode,
+        (existingByArticle.get(allocation.articleCode) ?? 0) + allocation.allocatedQty
+      );
+      if (allocation.customerId === customerId) {
+        currentCustomerByArticle.set(
+          allocation.articleCode,
+          (currentCustomerByArticle.get(allocation.articleCode) ?? 0) + allocation.allocatedQty
+        );
+      }
+    } else if (allocation.customerId === customerId) {
+      otherContainerByArticle.set(
+        allocation.articleCode,
+        (otherContainerByArticle.get(allocation.articleCode) ?? 0) + allocation.allocatedQty
+      );
+    }
+  }
+  return { existingByArticle, currentCustomerByArticle, otherContainerByArticle };
 }

@@ -216,8 +216,7 @@ export function useJournalAccountSidebar({
         accountName = customers.find((customer) => customer.id === accountId)?.legalName || "";
       }
       const usesLockedZmw = voucherToEdit.currency === "ZMW";
-      const debit = parseFloat(String((usesLockedZmw ? entry.transactionDebitAmount : entry.debitAmount) || "0"));
-      const credit = parseFloat(String((usesLockedZmw ? entry.transactionCreditAmount : entry.creditAmount) || "0"));
+      const { debit, credit } = readJournalAmounts(usesLockedZmw, entry);
       return {
         type: debit > 0 ? "DR" : "CR",
         accountType,
@@ -276,4 +275,10 @@ export function useJournalAccountSidebar({
     showAccountSidebar,
     showCreateAccountModal,
   };
+}
+
+function readJournalAmounts(usesLockedZmw: boolean, entry: JournalVoucherEntry) {
+  const debit = parseFloat(String((usesLockedZmw ? entry.transactionDebitAmount : entry.debitAmount) || "0"));
+  const credit = parseFloat(String((usesLockedZmw ? entry.transactionCreditAmount : entry.creditAmount) || "0"));
+  return { debit, credit };
 }

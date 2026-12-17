@@ -1,3 +1,4 @@
+import type { DeliveryEntry } from "./LocationWhatsappDeliveryHistoryDialogHelpers";
 import { releaseDebtEnglish } from "@/i18n/finalCloseoutTranslations";
 import { History, Loader2, RefreshCw, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -179,7 +180,7 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
                             </div>
                             <div>
                               <span className="text-muted-foreground">{releaseDebtEnglish("User:")}</span>{" "}
-                              {delivery.initiatedByUsername || delivery.initiatedByUserId || "System"}
+                              {deliveryInitiator(delivery)}
                             </div>
                             <div>
                               <span className="text-muted-foreground">{releaseDebtEnglish("Generated:")}</span>{" "}
@@ -236,12 +237,7 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
                               {delivery.error}
                             </div>
                           )}
-                          {costRetryRestricted && delivery.canRetry && (
-                            <p className="text-xs text-muted-foreground">
-                              This WITH COST attempt can only be retried by a user with cost-price and total-value
-                              permission.
-                            </p>
-                          )}
+                          {renderRetryRestriction(costRetryRestricted, delivery)}
                         </div>
                       );
                     })}
@@ -254,4 +250,19 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
       </Dialog>
     </>
   );
+}
+
+function renderRetryRestriction(costRetryRestricted: boolean, delivery: DeliveryEntry) {
+  return (
+    costRetryRestricted &&
+    delivery.canRetry && (
+      <p className="text-xs text-muted-foreground">
+        This WITH COST attempt can only be retried by a user with cost-price and total-value permission.
+      </p>
+    )
+  );
+}
+
+function deliveryInitiator(delivery: DeliveryEntry) {
+  return delivery.initiatedByUsername || delivery.initiatedByUserId || "System";
 }

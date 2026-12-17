@@ -8733,7 +8733,7 @@
       "findingId": "RSQL-0381",
       "id": "6be6b0d2d30068486d7b",
       "path": "server/routes/ledger/accountDisplayLayoutRoutes.ts",
-      "line": 138,
+      "line": 135,
       "category": "query-text",
       "sink": "client.query",
       "context": "registerAccountDisplayLayoutRoutes",

@@ -90,12 +90,7 @@ export async function factoryProductionAccountingAuditTx(
       "Factory costs, order statuses and voucher lifecycle are current, NOT reconstructed as of the selected date. Financial discrepancies and historical GL-to-cost comparison are withheld."
     );
   if (!cut) warnings.push("Perpetual inventory cutover is not applied. Factory daily stock journal not required.");
-  if (!PERPETUAL_INVENTORY_POSTING_READY)
-    warnings.push("Perpetual inventory posting gate is disabled; no opening or daily journals were activated.");
-  if (partner)
-    warnings.push(
-      "Supplier Partner inventory is accounted for separately; Factory journal comparison is not applicable."
-    );
+  collectPostingWarnings(warnings, partner);
   if (invoices.some((i) => i.status !== "FINALIZED"))
     warnings.push("Unfinalized/verified/loading orders remain operational and do not create customer receivables.");
   if (containers.some((c) => c.receiptCount === 0 && value(c.rawReceivedKg).gt(0)))
@@ -164,4 +159,13 @@ export async function factoryProductionAccountingAuditTx(
         "Historical Factory raw/mix/bale cost reconstruction cannot be inferred from current overwritten cost rows.",
     },
   };
+}
+
+function collectPostingWarnings(warnings: string[], partner: boolean) {
+  if (!PERPETUAL_INVENTORY_POSTING_READY)
+    warnings.push("Perpetual inventory posting gate is disabled; no opening or daily journals were activated.");
+  if (partner)
+    warnings.push(
+      "Supplier Partner inventory is accounted for separately; Factory journal comparison is not applicable."
+    );
 }

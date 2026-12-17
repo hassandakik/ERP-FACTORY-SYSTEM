@@ -61,12 +61,7 @@ export function registerBalesImportRoutes(app: Express) {
               and(eq(factoryContainers.companyId, companyId), sql`${factoryContainers.containerNumber} LIKE ${"OB-%"}`)
             );
 
-          let nextNum = 1;
-          for (const c of existingOBs) {
-            const parts = c.containerNumber.split("-");
-            const num = parseInt(parts[parts.length - 1]) || 0;
-            if (num >= nextNum) nextNum = num + 1;
-          }
+          let nextNum = nextOpeningNumber(existingOBs);
 
           for (let i = 0; i < items.length; i++) {
             const item = items[i];
@@ -202,4 +197,14 @@ export function registerBalesImportRoutes(app: Express) {
   // ───────────────────────────────────────────────
   // Factory Daybook
   // ───────────────────────────────────────────────
+}
+
+function nextOpeningNumber(existingOBs: { containerNumber: string }[]) {
+  let nextNum = 1;
+  for (const c of existingOBs) {
+    const parts = c.containerNumber.split("-");
+    const num = parseInt(parts[parts.length - 1]) || 0;
+    if (num >= nextNum) nextNum = num + 1;
+  }
+  return nextNum;
 }

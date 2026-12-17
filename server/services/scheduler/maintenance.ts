@@ -1,3 +1,5 @@
+import type { ScheduledWhatsAppClaim } from "./claimScheduledWhatsAppOccurrence";
+import type { ContainersWaSettings } from "../whatsapp-green-api-transport/whatsappGroupSettings";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { fetchAllCompanies } from "../export-data";
@@ -30,7 +32,7 @@ export async function checkAndRunContainersWhatsApp(): Promise<void> {
     const settings = await getContainersWaSettings();
 
     if (!settings?.scheduleEnabled || !settings?.groupChatId) return;
-    if (!settings?.instanceId || !settings?.apiToken || !settings?.enabled) return;
+    if (whatsappUnavailable(settings)) return;
 
     const recipientKey = `group:${settings.groupChatId}`;
     let claim = await claimRetryableScheduledWhatsAppOccurrence({
@@ -69,13 +71,7 @@ export async function checkAndRunContainersWhatsApp(): Promise<void> {
     }
 
     if (!claim?.acquired) {
-      if (claim) {
-        logger.info("[ContainersWA] Occurrence already owned or completed — skipping.", {
-          occurrenceKey: claim.occurrenceKey,
-          recipient: recipientKey,
-          result: claim.status,
-        });
-      }
+      recordClaimConflict(claim, recipientKey);
       return;
     }
 
@@ -285,3 +281,17 @@ export async function triggerDailyWhatsAppSendNow(fromDate?: string, toDate?: st
 }
 
 export { runDailyExport };
+
+function recordClaimConflict(claim: ScheduledWhatsAppClaim | null, recipientKey: string) {
+  if (claim) {
+    logger.info("[ContainersWA] Occurrence already owned or completed — skipping.", {
+      occurrenceKey: claim.occurrenceKey,
+      recipient: recipientKey,
+      result: claim.status,
+    });
+  }
+}
+
+function whatsappUnavailable(settings: ContainersWaSettings) {
+  return !settings?.instanceId || !settings?.apiToken || !settings?.enabled;
+}

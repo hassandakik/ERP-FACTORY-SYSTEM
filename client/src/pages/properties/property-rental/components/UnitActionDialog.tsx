@@ -1,3 +1,4 @@
+import type { Contract } from "../types";
 /**
  * UnitActionDialog — extracted sub-component.
  *
@@ -46,9 +47,7 @@ function UnitActionDialog({
   const contractTabDefault = showPaymentTab ? "payment" : "ledger";
   // Source-module references can read their original contract when the same
   // company is active; a cross-company projection remains read-only.
-  const referenceBase =
-    unit.sourceModule === "ERP" ? "/api/erp/rental" : unit.sourceModule === "FACTORY" ? "/api/factory/rental" : apiBase;
-  const detailApiBase = unit.isInternalLeaseProjection ? referenceBase : apiBase;
+  const detailApiBase = resolveRentalEndpoints(unit, apiBase);
   const canReadSourceDetail =
     !unit.isInternalLeaseProjection || (unit.sourceCompanyId === selectedCompany?.id && Boolean(unit.sourceModule));
   const { data: detail, isLoading } = useQuery<UnitActionDetail>({
@@ -72,13 +71,7 @@ function UnitActionDialog({
             <Badge variant="outline">{unit.unitNumber}</Badge>
             {contract && <span className="text-base font-normal text-muted-foreground">— {contract.tenantName}</span>}
             {!contract && <Badge variant="secondary">Vacant</Badge>}
-            {unit.isInternalLeaseProjection ? (
-              <Badge className="text-xs">
-                Internal {unit.sourceModule === "ERP" ? "ERP" : "Factory"} lease · read only
-              </Badge>
-            ) : isShared ? (
-              <Badge className="text-xs">Shared from {unit.ownerCompanyName ?? "another company"}</Badge>
-            ) : null}
+            {renderLeaseBadge(unit, isShared)}
           </DialogTitle>
         </DialogHeader>
 
@@ -124,21 +117,7 @@ function UnitActionDialog({
             </Tabs>
           )
         ) : unit.isInternalLeaseProjection ? (
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Reference-only {unit.sourceModule === "ERP" ? "ERP" : "Factory"} lease. Manage rent, payments and
-              accounting from {unit.sourceModule === "ERP" ? "ERP" : "Factory"} Rentals.
-            </p>
-            <LedgerView
-              ledger={detail?.ledger ?? []}
-              postedPayments={detail?.postedPayments ?? []}
-              scheduledPayments={detail?.scheduledPayments ?? []}
-              guaranteePayments={detail?.guaranteePayments ?? []}
-              contract={contract}
-              unitId={unit.id}
-              readOnly
-            />
-          </div>
+          renderReferenceLease(unit, detail, contract)
         ) : isShared ? (
           <Tabs defaultValue={contractTabDefault} className="w-full">
             <TabsList aria-label="Rental unit actions">
@@ -200,3 +179,38 @@ function UnitActionDialog({
 // ──────────────────────────────────────────────────────────
 // START CONTRACT (vacant unit)
 // ──────────────────────────────────────────────────────────
+
+function renderReferenceLease(unit: Unit, detail: UnitActionDetail | undefined, contract: Contract) {
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        Reference-only {unit.sourceModule === "ERP" ? "ERP" : "Factory"} lease. Manage rent, payments and accounting
+        from {unit.sourceModule === "ERP" ? "ERP" : "Factory"} Rentals.
+      </p>
+      <LedgerView
+        ledger={detail?.ledger ?? []}
+        postedPayments={detail?.postedPayments ?? []}
+        scheduledPayments={detail?.scheduledPayments ?? []}
+        guaranteePayments={detail?.guaranteePayments ?? []}
+        contract={contract}
+        unitId={unit.id}
+        readOnly
+      />
+    </div>
+  );
+}
+
+function renderLeaseBadge(unit: Unit, isShared: boolean | undefined) {
+  return unit.isInternalLeaseProjection ? (
+    <Badge className="text-xs">Internal {unit.sourceModule === "ERP" ? "ERP" : "Factory"} lease · read only</Badge>
+  ) : isShared ? (
+    <Badge className="text-xs">Shared from {unit.ownerCompanyName ?? "another company"}</Badge>
+  ) : null;
+}
+
+function resolveRentalEndpoints(unit: Unit, apiBase: string) {
+  const referenceBase =
+    unit.sourceModule === "ERP" ? "/api/erp/rental" : unit.sourceModule === "FACTORY" ? "/api/factory/rental" : apiBase;
+  const detailApiBase = unit.isInternalLeaseProjection ? referenceBase : apiBase;
+  return detailApiBase;
+}

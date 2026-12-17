@@ -103,16 +103,7 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
       const sheet = workbook.addWorksheet("Proforma Invoice");
 
       const COL_COUNT = hideSellingExcel ? 6 : 8;
-      const baseCols = [
-        { key: "num", width: 6 },
-        { key: "articleCode", width: 18 },
-        { key: "productName", width: 32 },
-        { key: "qty", width: 12 },
-        { key: "kgPerBale", width: 13 },
-      ];
-      if (!hideSellingExcel) baseCols.push({ key: "pricePerBale", width: 14 });
-      baseCols.push({ key: "totalKg", width: 13 });
-      if (!hideSellingExcel) baseCols.push({ key: "totalPrice", width: 15 });
+      const baseCols = proformaColumns(hideSellingExcel);
       sheet.columns = baseCols;
 
       try {
@@ -226,4 +217,18 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
   });
 
   registerProformaPdfExportRoute(app);
+}
+
+function proformaColumns(hideSellingExcel: boolean) {
+  const baseCols = [
+    { key: "num", width: 6 },
+    { key: "articleCode", width: 18 },
+    { key: "productName", width: 32 },
+    { key: "qty", width: 12 },
+    { key: "kgPerBale", width: 13 },
+  ];
+  if (!hideSellingExcel) baseCols.push({ key: "pricePerBale", width: 14 });
+  baseCols.push({ key: "totalKg", width: 13 });
+  if (!hideSellingExcel) baseCols.push({ key: "totalPrice", width: 15 });
+  return baseCols;
 }

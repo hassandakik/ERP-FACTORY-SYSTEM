@@ -1,3 +1,5 @@
+import type { MonthlyProductionExcelRow } from "./monthlyProductionExcelExportModel";
+import type { MonthlyProductionExportBale } from "./monthlyProductionWorkbookDrilldown";
 import { exportFileName } from "@/lib/exportFile";
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
@@ -60,27 +62,7 @@ export function buildMonthlyProductionExcelWorkbook(
     throw new Error("Production matrix export contains mismatched month columns.");
   }
   // The exported file must be self-contained: no external ERP links or network requests after download.
-  const validProducts = new Set(rows.map((row) => row.productId));
-  const validMonths = new Set(months);
-  const actualCounts = new Map<string, number>();
-  const seenBales = new Set<string>();
-  for (const bale of bales) {
-    if (!validProducts.has(bale.productId) || !validMonths.has(bale.month)) {
-      throw new Error("Production details fall outside the selected matrix filters.");
-    }
-    const baleKey = bale.productId + "|" + bale.baleId;
-    if (seenBales.has(baleKey)) throw new Error("Duplicate bale found in production export.");
-    seenBales.add(baleKey);
-    const key = matrixPeriodKey(bale.productId, bale.month);
-    actualCounts.set(key, (actualCounts.get(key) ?? 0) + 1);
-  }
-  for (const row of rows) {
-    for (let i = 0; i < months.length; i += 1) {
-      if (row.values[i] !== (actualCounts.get(matrixPeriodKey(row.productId, months[i])) ?? 0)) {
-        throw new Error("Production counts changed during export. Please export again.");
-      }
-    }
-  }
+  validateExportProducts(rows, months, bales);
 
   const workbook = new excel.Workbook();
   workbook.creator = "Business OS Factory";
@@ -281,4 +263,32 @@ export async function exportMonthlyProductionExcel(options: MonthlyProductionExc
   ]);
   const workbook = buildMonthlyProductionExcelWorkbook({ ...options, appearance }, excel);
   await writeFile(workbook, exportFileName("factory monthly production", "xlsx"));
+}
+
+function validateExportProducts(
+  rows: MonthlyProductionExcelRow[],
+  months: string[],
+  bales: MonthlyProductionExportBale[]
+) {
+  const validProducts = new Set(rows.map((row) => row.productId));
+  const validMonths = new Set(months);
+  const actualCounts = new Map<string, number>();
+  const seenBales = new Set<string>();
+  for (const bale of bales) {
+    if (!validProducts.has(bale.productId) || !validMonths.has(bale.month)) {
+      throw new Error("Production details fall outside the selected matrix filters.");
+    }
+    const baleKey = bale.productId + "|" + bale.baleId;
+    if (seenBales.has(baleKey)) throw new Error("Duplicate bale found in production export.");
+    seenBales.add(baleKey);
+    const key = matrixPeriodKey(bale.productId, bale.month);
+    actualCounts.set(key, (actualCounts.get(key) ?? 0) + 1);
+  }
+  for (const row of rows) {
+    for (let i = 0; i < months.length; i += 1) {
+      if (row.values[i] !== (actualCounts.get(matrixPeriodKey(row.productId, months[i])) ?? 0)) {
+        throw new Error("Production counts changed during export. Please export again.");
+      }
+    }
+  }
 }

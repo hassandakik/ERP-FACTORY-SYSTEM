@@ -127,12 +127,12 @@ async function handleGoldenCoastPosDelete(req: Request, res: Response, next: Nex
       companyId,
       sourceSaleCandidate ? possibleSourceClientSaleId : undefined
     );
-    const selectedMarker = currentMarkers.find((marker) => marker.voucherId === voucherId) ?? null;
-    const selectedMarkerSource = selectedMarker ? parseSettlementSourceId(selectedMarker.sourceId) : null;
-    const sourceAnchor = sourceSaleCandidate ? sourceSaleAnchor(currentMarkers, possibleSourceClientSaleId) : null;
-
-    const manualCashTransferDelete = Boolean(selectedMarkerSource && isCashTransferRole(selectedMarkerSource.role));
-    const sourcePosDelete = Boolean(sourceSaleCandidate && sourceAnchor);
+    const { selectedMarker, sourceAnchor, manualCashTransferDelete, sourcePosDelete } = resolveSourceAnchor(
+      currentMarkers,
+      voucherId,
+      sourceSaleCandidate,
+      possibleSourceClientSaleId
+    );
 
     // This route only shadows the generic deletion path for the linked Golden
     // Coast cash-settlement lifecycle. Everything else keeps its existing route.
@@ -209,4 +209,19 @@ export function registerGoldenCoastPosSettlementDeleteRoute(app: Express): void 
     requireRole("Admin"),
     (req, res, next) => void handleGoldenCoastPosDelete(req, res, next)
   );
+}
+
+function resolveSourceAnchor(
+  currentMarkers: SettlementMarker[],
+  voucherId: number,
+  sourceSaleCandidate: boolean,
+  possibleSourceClientSaleId: string
+) {
+  const selectedMarker = currentMarkers.find((marker) => marker.voucherId === voucherId) ?? null;
+  const selectedMarkerSource = selectedMarker ? parseSettlementSourceId(selectedMarker.sourceId) : null;
+  const sourceAnchor = sourceSaleCandidate ? sourceSaleAnchor(currentMarkers, possibleSourceClientSaleId) : null;
+
+  const manualCashTransferDelete = Boolean(selectedMarkerSource && isCashTransferRole(selectedMarkerSource.role));
+  const sourcePosDelete = Boolean(sourceSaleCandidate && sourceAnchor);
+  return { selectedMarker, sourceAnchor, manualCashTransferDelete, sourcePosDelete };
 }

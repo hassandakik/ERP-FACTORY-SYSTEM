@@ -108,9 +108,7 @@ export async function buildCustomerStatementWorkbook({
   ]);
   sheet.mergeCells(`A${r4.number}:G${r4.number}`);
   if (dateFromXlsx || dateToXlsx || destFilterXlsx) {
-    const periodParts: string[] = [];
-    if (dateFromXlsx || dateToXlsx) periodParts.push(`Period: ${dateFromXlsx || "Start"} to ${dateToXlsx || "End"}`);
-    if (destFilterXlsx) periodParts.push(`Destination filter: ${destFilterXlsx.toUpperCase()}`);
+    const periodParts = statementPeriod(dateFromXlsx, dateToXlsx, destFilterXlsx);
     const r4b = sheet.addRow([periodParts.join("   |   ")]);
     sheet.mergeCells(`A${r4b.number}:G${r4b.number}`);
     r4b.getCell(1).font = { italic: true, color: { argb: "FF555555" } };
@@ -230,4 +228,11 @@ export async function buildCustomerStatementWorkbook({
   cbRow.getCell(5).alignment = { horizontal: "right" };
   cbRow.getCell(6).alignment = { horizontal: "right" };
   return { closingLedger, closingNotInLedger, numFmt, allBorders, workbook, sheet, hdrRow };
+}
+
+function statementPeriod(dateFromXlsx: string, dateToXlsx: string, destFilterXlsx: string) {
+  const periodParts: string[] = [];
+  if (dateFromXlsx || dateToXlsx) periodParts.push(`Period: ${dateFromXlsx || "Start"} to ${dateToXlsx || "End"}`);
+  if (destFilterXlsx) periodParts.push(`Destination filter: ${destFilterXlsx.toUpperCase()}`);
+  return periodParts;
 }

@@ -1,3 +1,5 @@
+import type { VoucherNoteItem } from "../../../../shared/voucherNoteItems";
+import type { Voucher } from "./types";
 import { renderPurchaseEntries } from "./renderPurchaseEntries";
 import { useVoucherTransferDetail } from "./useVoucherTransferDetail";
 import { voucherDialogPresentation } from "./voucherDialogPresentation";
@@ -143,9 +145,7 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
                 voucherType={selectedVoucher.voucherType}
               />
             )}
-            {props.open && ownerNoteItems && (
-              <VoucherNoteItems voucherType={selectedVoucher.voucherType} items={ownerNoteItems} />
-            )}
+            {renderVoucherNotes(props, ownerNoteItems, selectedVoucher)}
 
             {props.open && company && retailSaleId !== null && (
               <RetailSaleVoucherDetails
@@ -230,5 +230,16 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
         />
       )}
     </>
+  );
+}
+
+function renderVoucherNotes(
+  props: VoucherDetailsDialogProps,
+  ownerNoteItems: VoucherNoteItem[] | undefined,
+  selectedVoucher: Voucher
+) {
+  return (
+    props.open &&
+    ownerNoteItems && <VoucherNoteItems voucherType={selectedVoucher.voucherType} items={ownerNoteItems} />
   );
 }

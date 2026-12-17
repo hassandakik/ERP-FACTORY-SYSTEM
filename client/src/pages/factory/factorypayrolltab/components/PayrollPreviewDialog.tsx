@@ -1,3 +1,4 @@
+import type { PreviewWorkerRow } from "../types";
 // Extracted from ./PayrollRunDialogs.tsx
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { X } from "lucide-react";
@@ -44,8 +45,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
             const hasAtt = r.presentDates.length > 0 || r.absentDates.length > 0 || r.halfDayDates.length > 0;
             const deductAmt = parseFloat(payroll.advanceOverrides[r.id] || "0");
             const monthlyRate = parseFloat(payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2));
-            const proratedTransport =
-              hasAtt && r.totalWorkingDays > 0 ? (r.presentDays / r.totalWorkingDays) * monthlyRate : monthlyRate;
+            const proratedTransport = calculateProratedTransport(hasAtt, r, monthlyRate);
             const salaryDeductions = r.pendingDeductions || 0;
             const computedNet = r.base + r.bonus + proratedTransport - deductAmt - salaryDeductions;
             const isExpanded = payroll.expandedAdvanceWorkers.has(r.id);
@@ -286,4 +286,10 @@ function PayrollPreviewLoans({ r }: { r: FactoryPayrollState["previewRows"][numb
       </div>
     </div>
   );
+}
+
+function calculateProratedTransport(hasAtt: boolean, r: PreviewWorkerRow, monthlyRate: number) {
+  const proratedTransport =
+    hasAtt && r.totalWorkingDays > 0 ? (r.presentDays / r.totalWorkingDays) * monthlyRate : monthlyRate;
+  return proratedTransport;
 }

@@ -1,3 +1,4 @@
+import type { ScannedLoadingBale } from "./orderBaleScanTypes";
 // Extracted from ./scan.ts to keep that module under the source-size cap.
 import type { Request } from "express";
 import { db } from "../../../../db";
@@ -88,8 +89,7 @@ export async function recordOrderBaleScan(
     if (pricedBale.done) return pricedBale.value;
     const { priceUsed } = pricedBale;
 
-    const resolvedBaleName =
-      bale.canonicalProductName || bale.productName || bale.articleCode || bale.baleCode || "Bale";
+    const resolvedBaleName = resolveScannedBale(bale);
 
     const [insertedOrderBale] = await tx
       .insert(customerOrderBales)
@@ -172,4 +172,9 @@ export async function recordOrderBaleScan(
     };
   });
   return { result };
+}
+
+function resolveScannedBale(bale: ScannedLoadingBale) {
+  const resolvedBaleName = bale.canonicalProductName || bale.productName || bale.articleCode || bale.baleCode || "Bale";
+  return resolvedBaleName;
 }

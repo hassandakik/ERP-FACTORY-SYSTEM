@@ -1,3 +1,5 @@
+import type { Account } from "../types";
+import type { JSX } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,30 +50,8 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                   <Skeleton key={i} className="h-14 w-full" />
                 ))}
               </div>
-            ) : assetAccounts.length === 0 ? (
-              <EmptyState title="No asset accounts found" />
             ) : (
-              <div className="table-responsive">
-                <Table mobileLayout="cards">
-                  <TableHeader className="sticky top-0 z-30 bg-background">
-                    <TableRow>
-                      <TableHead>Account Name</TableHead>
-                      <TableHead className="text-end">Balance</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>{renderHierarchicalAccounts(assetAccounts)}</TableBody>
-                  <TableFooter>
-                    <TableRow>
-                      <TableCell className="font-semibold">Total</TableCell>
-                      <TableCell
-                        className={`text-end font-bold font-mono ${assetTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
-                      >
-                        {formatSignedSmartCurrency(assetTotal)}
-                      </TableCell>
-                    </TableRow>
-                  </TableFooter>
-                </Table>
-              </div>
+              renderAssets(assetAccounts, renderHierarchicalAccounts, assetTotal)
             )}
           </CardContent>
         </Card>
@@ -239,5 +219,37 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
         </Card>
       )}
     </>
+  );
+}
+
+function renderAssets(
+  assetAccounts: Account[],
+  renderHierarchicalAccounts: (accountList: Account[]) => JSX.Element,
+  assetTotal: number
+) {
+  return assetAccounts.length === 0 ? (
+    <EmptyState title="No asset accounts found" />
+  ) : (
+    <div className="table-responsive">
+      <Table mobileLayout="cards">
+        <TableHeader className="sticky top-0 z-30 bg-background">
+          <TableRow>
+            <TableHead>Account Name</TableHead>
+            <TableHead className="text-end">Balance</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>{renderHierarchicalAccounts(assetAccounts)}</TableBody>
+        <TableFooter>
+          <TableRow>
+            <TableCell className="font-semibold">Total</TableCell>
+            <TableCell
+              className={`text-end font-bold font-mono ${assetTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
+            >
+              {formatSignedSmartCurrency(assetTotal)}
+            </TableCell>
+          </TableRow>
+        </TableFooter>
+      </Table>
+    </div>
   );
 }

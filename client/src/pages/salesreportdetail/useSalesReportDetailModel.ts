@@ -73,18 +73,8 @@ export function useSalesReportDetailModel() {
   const companyFilter = params.get("companyFilter") || "";
   const isCreditSaleParam = params.get("isCreditSale");
 
-  const queryParams = new URLSearchParams();
-  if (startDate) queryParams.append("startDate", startDate);
-  if (endDate) queryParams.append("endDate", endDate);
-  if (locationId && locationId !== "all") queryParams.append("locationId", locationId);
-  if (stockItemId && stockItemId !== "all") queryParams.append("stockItemId", stockItemId);
-  if (stockGroupId && stockGroupId !== "all") queryParams.append("stockGroupId", stockGroupId);
-  if (allCompanies && stockGroupName) queryParams.append("stockGroupName", stockGroupName);
-  if (allCompanies && companyFilter) queryParams.append("companyFilter", companyFilter);
-  const queryString = queryParams.toString();
-
-  const apiBase = allCompanies ? "/api/dashboard/sales-report-all" : "/api/sales-report";
-  const apiUrl = queryString ? `${apiBase}?${queryString}` : apiBase;
+  const queryParams = buildReportParams(startDate, endDate, locationId, stockItemId);
+  const apiUrl = buildDetailUrl(stockGroupId, queryParams, allCompanies, stockGroupName, companyFilter);
 
   const {
     data: reportItems = [],
@@ -281,4 +271,30 @@ function buildCreditCustomerLabel(creditCustomerNames: string[]) {
     : creditCustomerNames.length > 1
       ? `${creditCustomerNames.length} customers`
       : null;
+}
+
+function buildDetailUrl(
+  stockGroupId: string,
+  queryParams: URLSearchParams,
+  allCompanies: boolean,
+  stockGroupName: string,
+  companyFilter: string
+) {
+  if (stockGroupId && stockGroupId !== "all") queryParams.append("stockGroupId", stockGroupId);
+  if (allCompanies && stockGroupName) queryParams.append("stockGroupName", stockGroupName);
+  if (allCompanies && companyFilter) queryParams.append("companyFilter", companyFilter);
+  const queryString = queryParams.toString();
+
+  const apiBase = allCompanies ? "/api/dashboard/sales-report-all" : "/api/sales-report";
+  const apiUrl = queryString ? `${apiBase}?${queryString}` : apiBase;
+  return apiUrl;
+}
+
+function buildReportParams(startDate: string, endDate: string, locationId: string, stockItemId: string) {
+  const queryParams = new URLSearchParams();
+  if (startDate) queryParams.append("startDate", startDate);
+  if (endDate) queryParams.append("endDate", endDate);
+  if (locationId && locationId !== "all") queryParams.append("locationId", locationId);
+  if (stockItemId && stockItemId !== "all") queryParams.append("stockItemId", stockItemId);
+  return queryParams;
 }

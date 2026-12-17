@@ -122,7 +122,7 @@ export function registerHistoricalReplayPhase6GuardRoutes(app: Express): void {
             message: "Only supplier-linked ADD adjustments can be classified for replay.",
           });
         }
-        if (valuationBasis !== "QUANTITY_ONLY" && String(row.currency_code || "USD").toUpperCase() !== "USD") {
+        if (requiresCurrencyConversion(valuationBasis, row)) {
           await client.query("ROLLBACK");
           return res.status(409).json({
             message:
@@ -167,10 +167,7 @@ export function registerHistoricalReplayPhase6GuardRoutes(app: Express): void {
         return res.json({ success: true, adjustmentId, valuationBasis });
       } catch (error: unknown) {
         await client.query("ROLLBACK");
-        return res.status(500).json({
-          message: getErrorMessage(error) || "Failed to classify adjustment",
-          code: (error as { code?: string }).code,
-        });
+        return res.status(500).json(classificationError(error));
       } finally {
         client.release();
       }
@@ -273,4 +270,25 @@ export function registerHistoricalReplayPhase6GuardRoutes(app: Express): void {
       });
     }
   });
+}
+
+function classificationError(error: unknown) {
+  return {
+    message: getErrorMessage(error) || "Failed to classify adjustment",
+    code: (error as { code?: string }).code,
+  };
+}
+
+function requiresCurrencyConversion(
+  valuationBasis: string,
+  row: {
+    id: number;
+    type: string;
+    supplier_id: number | null;
+    valuation_basis: string | null;
+    currency_code: string | null;
+    cost_per_kg: string | null;
+  }
+) {
+  return valuationBasis !== "QUANTITY_ONLY" && String(row.currency_code || "USD").toUpperCase() !== "USD";
 }

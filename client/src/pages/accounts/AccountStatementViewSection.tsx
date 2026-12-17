@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 // Extracted from ./AccountStatementView.tsx to keep that module under the source-size cap.
 import {
   ChevronRight,
@@ -169,18 +170,8 @@ export function AccountStatementViewSection({
             />
           )}
           {selectedAccount &&
-            ["ledger", "bank-account", "bank", "supplier", "employee"].includes(selectedAccount.type) && (
-              <Button
-                size="icon"
-                variant="ghost"
-                title={isEurTab ? "Export EUR Excel Statement" : "Export Excel Statement"}
-                aria-label={isEurTab ? "Export Excel (EUR)" : "Export Excel"}
-                data-testid="button-export-excel"
-                onClick={exportExcel}
-              >
-                <FileSpreadsheet className="h-4 w-4 text-success-soft-foreground" />
-              </Button>
-            )}
+            ["ledger", "bank-account", "bank", "supplier", "employee"].includes(selectedAccount.type) &&
+            renderExportButton(isEurTab, exportExcel)}
           {/* Language selection applies to the historical USD PDF only. */}
           {!isEurTab && (
             <div className="flex items-center rounded-sm border text-[11px] font-semibold overflow-hidden">
@@ -237,19 +228,44 @@ export function AccountStatementViewSection({
           )}
           <PeriodFilter value={periodFilter} onChange={setPeriodFilter} />
           {destinationSelect}
-          {!isEurTab && (
-            <Button
-              variant={showDeletedVouchers ? "secondary" : "outline"}
-              size="sm"
-              onClick={() => setShowDeletedVouchers((p: boolean) => !p)}
-              data-testid="button-show-deleted"
-            >
-              <Clock className="h-4 w-4 me-1" />
-              {showDeletedVouchers ? "Hide Deleted" : "Show Deleted"}
-            </Button>
-          )}
+          {renderDeletedToggle(isEurTab, showDeletedVouchers, setShowDeletedVouchers)}
         </div>
       </div>
     </div>
+  );
+}
+
+function renderDeletedToggle(
+  isEurTab: boolean,
+  showDeletedVouchers: boolean,
+  setShowDeletedVouchers: Dispatch<SetStateAction<boolean>>
+) {
+  return (
+    !isEurTab && (
+      <Button
+        variant={showDeletedVouchers ? "secondary" : "outline"}
+        size="sm"
+        onClick={() => setShowDeletedVouchers((p: boolean) => !p)}
+        data-testid="button-show-deleted"
+      >
+        <Clock className="h-4 w-4 me-1" />
+        {showDeletedVouchers ? "Hide Deleted" : "Show Deleted"}
+      </Button>
+    )
+  );
+}
+
+function renderExportButton(isEurTab: boolean, exportExcel: () => void) {
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      title={isEurTab ? "Export EUR Excel Statement" : "Export Excel Statement"}
+      aria-label={isEurTab ? "Export Excel (EUR)" : "Export Excel"}
+      data-testid="button-export-excel"
+      onClick={exportExcel}
+    >
+      <FileSpreadsheet className="h-4 w-4 text-success-soft-foreground" />
+    </Button>
   );
 }

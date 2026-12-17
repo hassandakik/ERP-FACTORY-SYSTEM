@@ -90,13 +90,7 @@ export function useStockTransferOrderRevisionAndImport({
       const key: RevKey = `${item.stockItemId}-${item.sourceLocationId ?? "null"}`;
       const stockItem = stockItems.find((candidate) => candidate.id === item.stockItemId);
       const sourceLocation = locations.find((location) => location.id === item.sourceLocationId);
-      originalMap.set(key, {
-        qty: parseFloat(String(item.quantity)) || 0,
-        name: stockItem?.name || "",
-        srcName: sourceLocation?.name || "",
-        stockItemId: item.stockItemId,
-        sourceLocationId: item.sourceLocationId ?? null,
-      });
+      originalMap.set(key, parseTransferItem(item, stockItem, sourceLocation));
     }
 
     const currentMap = new Map<RevKey, OrderItem>();
@@ -173,8 +167,7 @@ export function useStockTransferOrderRevisionAndImport({
       const preview: ImportPreviewRow[] = rows
         .filter((row) => row.Code !== undefined || row.Name !== undefined || row["Item Name"] !== undefined)
         .map((row) => {
-          const code = String(row.Code ?? "").trim();
-          const name = String(row.Name ?? row["Item Name"] ?? "").trim();
+          const { code, name } = readSpreadsheetRow(row);
           const change = parseFloat(String(row["Qty Change"] ?? row.Change ?? row.Qty ?? "0")) || 0;
 
           let matched = code ? stockItems.find((item) => item.code?.toLowerCase() === code.toLowerCase()) : undefined;
@@ -265,5 +258,25 @@ export function useStockTransferOrderRevisionAndImport({
     computeRevisionItems,
     downloadImportTemplate,
     handleImportFile,
+  };
+}
+
+function readSpreadsheetRow(row: ImportSheetRow) {
+  const code = String(row.Code ?? "").trim();
+  const name = String(row.Name ?? row["Item Name"] ?? "").trim();
+  return { code, name };
+}
+
+function parseTransferItem(
+  item: ExistingTransferItem,
+  stockItem: StockItemOption | undefined,
+  sourceLocation: Location | undefined
+) {
+  return {
+    qty: parseFloat(String(item.quantity)) || 0,
+    name: stockItem?.name || "",
+    srcName: sourceLocation?.name || "",
+    stockItemId: item.stockItemId,
+    sourceLocationId: item.sourceLocationId ?? null,
   };
 }
