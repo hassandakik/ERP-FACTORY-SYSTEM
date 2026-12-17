@@ -14,7 +14,8 @@ interface SupplierScore {
   supplierName: string;
   totalKg: number;
   wasteKg: number;
-  wastePercent: number;
+  /** Named as /api/factory/suppliers/score sends it. */
+  wastePct: number;
   avgCostPerKg: number;
   outputBales: number;
   score: number;
@@ -80,7 +81,7 @@ export default function FactorySupplierScoreboard() {
               { header: "Supplier Name", value: (s) => s.supplierName },
               { header: "Total KG", value: (s) => Number(s.totalKg.toFixed(1)), type: "number" },
               { header: "Waste KG", value: (s) => Number(s.wasteKg.toFixed(1)), type: "number" },
-              { header: "Waste %", value: (s) => Number(s.wastePercent.toFixed(1)), type: "number" },
+              { header: "Waste %", value: (s) => Number(s.wastePct.toFixed(1)), type: "number" },
               { header: "Avg Cost/KG (USD)", value: (s) => s.avgCostPerKg ?? 0, type: "number" },
               { header: "Output Bales", value: (s) => s.outputBales, type: "number" },
               { header: "Score", value: (s) => Number(s.score.toFixed(1)), type: "number" },
@@ -193,11 +194,14 @@ export default function FactorySupplierScoreboard() {
                         {supplier.wasteKg.toFixed(1)}
                       </TableCell>
                       <TableCell className="font-mono" data-testid={`text-waste-percent-${idx}`}>
-                        {supplier.wastePercent.toFixed(1)}%
+                        {supplier.wastePct.toFixed(1)}%
                       </TableCell>
                       <TableCell className="font-mono" data-testid={`text-avg-cost-${idx}`}>
                         $
-                        {formatNumber((supplier.avgCostPerKg ?? 0), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                        {formatNumber(supplier.avgCostPerKg ?? 0, {
+                          minimumFractionDigits: 0,
+                          maximumFractionDigits: 2,
+                        })}
                       </TableCell>
                       <TableCell className="font-mono" data-testid={`text-output-bales-${idx}`}>
                         {supplier.outputBales}
