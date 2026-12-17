@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assertDesktopSurface, desktopAuditSettings } from "../scripts/lib/desktop-responsive-audit.mjs";
+import { assertDesktopSurface, desktopAuditSettings, outermostTableRegions } from "../scripts/lib/desktop-responsive-audit.mjs";
 
 test("all nine desktop emulations have distinct dimensions and are explicitly not native tests", () => {
   const settings = desktopAuditSettings({ ERP_DESKTOP_AUDIT: "emulated" });
@@ -48,4 +48,11 @@ test("failed route rendering, width caps, missing table scroll ownership and cli
     "sample"
   );
   assert.equal(failures.length, 5);
+});
+
+test("desktop surface audit measures outer scroll owners without double-counting nested table content", () => {
+  const outer = { name: "outer", parentElement: { closest: () => null } };
+  const nested = { name: "nested", parentElement: { closest: () => outer } };
+  const sibling = { name: "sibling", parentElement: { closest: () => null } };
+  assert.deepEqual(outermostTableRegions([outer, nested, sibling]), [outer, sibling]);
 });
