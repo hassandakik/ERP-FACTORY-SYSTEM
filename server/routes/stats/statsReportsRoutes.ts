@@ -60,7 +60,7 @@ function registerContainerReportRoutes(app: Express) {
           requestedLocationIds: parts.map(Number),
         });
         if (parts.length === 0) {
-          const activeLocations = locationIds.size === 0 ? [] : await db
+          const activeLocations = locationIds.length === 0 ? [] : await db
             .select({ id: locations.id })
             .from(locations)
             .where(and(
@@ -68,7 +68,7 @@ function registerContainerReportRoutes(app: Express) {
               isNull(locations.deletedAt),
               inArray(locations.id, [...locationIds])
             ));
-          locationIds = new Set(activeLocations.map((location) => location.id));
+          locationIds = [...new Set(activeLocations.map((location) => location.id))];
         }
         res.setHeader("Cache-Control", "private, no-store");
         return res.json(await readOfflineOpeningStock(context.companyId, [...locationIds].sort((a, b) => a - b)));

@@ -1,14 +1,13 @@
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../auth";
-import { pool } from "../db";
 import { emptyQuery, validateRequest, validatedInput } from "../lib/validateRequest";
 import {
   getActiveCompanyPermissionContext,
   ActiveCompanyPermissionContextError,
 } from "../services/security/activeCompanyPermissionContext";
-import { mayManageOnlineOrders, readOnlineOrderInbox } from "../services/retail/onlineOrderStaffInbox";
-import { decideOnlineOrder } from "../services/retail/onlineOrders";
+import { mayManageOnlineOrders } from "../services/retail/onlineOrderStaffInbox";
+import { decideStaffOnlineOrder, readStaffOnlineOrderInbox } from "../services/retail/onlineOrderStaffActions";
 import { staffOrderQuery, staffOrderDecision } from "@shared/retailOnlineOrderStaffContract";
 import { requireRetailCompany } from "./retailCompanyGuard";
 
@@ -54,7 +53,7 @@ export function registerRetailOnlineOrderStaffRoutes(app: Express) {
       try {
         const context = await staffContext(req, res);
         if (!context) return;
-        return res.json(await readOnlineOrderInbox(pool, context.companyId, validatedInput(req, listInput).query));
+        return res.json(await readStaffOnlineOrderInbox(context.companyId, validatedInput(req, listInput).query));
       } catch (error) {
         return sendStaffError(error, res);
       }
@@ -72,7 +71,7 @@ export function registerRetailOnlineOrderStaffRoutes(app: Express) {
         if (!context) return;
         const { params, body } = validatedInput(req, decisionInput);
         return res.json(
-          await decideOnlineOrder(pool, context.companyId, params.id, context.userId, body.decision, body.reason)
+          await decideStaffOnlineOrder(context.companyId, params.id, context.userId, body.decision, body.reason)
         );
       } catch (error) {
         return sendStaffError(error, res);

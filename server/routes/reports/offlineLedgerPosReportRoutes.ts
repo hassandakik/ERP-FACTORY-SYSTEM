@@ -1,19 +1,14 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { and, eq, gte, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { db, pool } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { debitMinusCredit, signedOpeningBalance, sumMoney, toMoney } from "../../lib/money";
 import { hasCompanyFeaturePermissions, requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
-import { runWithPinnedDbClient } from "../../lib/pinnedDbClient";
 import { retailAllowedLocationIds } from "../pos/retailLocationAccess";
 import { getPosTransferScopes, isStockTransferVoucherType } from "../../services/pos/posDaybookTransferAccess";
 import { withPosZmwNativeTotals } from "../../services/pos/posVoucherNativeTotals";
 import { ActiveCompanyPermissionContextError, getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { storage } from "../../storage";
-import { ledgerAccounts, locations, voucherEntries, vouchers } from "@shared/schema";
-import { monthlyStatementAccountIds } from "./reportsLedgerRoutesMonthlyStatementAccountIds";
+import { findCompanyLocation, monthlyProjection, periodProjection, repeatableRead } from "../../services/reports/offlineLedgerProjections";
 import { loadAccountListBalances } from "../accounts/loadAccountListBalances";
 import { buildAccountListEntries } from "../accounts/buildAccountListEntries";
 import { supplierService } from "../suppliers/supplierService";
@@ -25,11 +20,6 @@ import {
 } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
 function exactDay(value: unknown): value is string {
   if (typeof value !== "string" || !ISO_DAY.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
@@ -39,146 +29,6 @@ function exactDay(value: unknown): value is string {
 function onlyQuery(req: Request, keys: readonly string[]): boolean {
   return Object.keys(req.query).every((key) => keys.includes(key)) &&
     Object.values(req.query).every((value) => !Array.isArray(value));
-}
-
-async function repeatableRead<T>(work: () => Promise<T>): Promise<T> {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
-    const result = await runWithPinnedDbClient(client, work);
-    await client.query("COMMIT");
-    return result;
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
-}
-
-async function ledgerAccount(companyId: number, accountId: number) {
-  return db
-    .select({
-      id: ledgerAccounts.id,
-      code: ledgerAccounts.code,
-      name: ledgerAccounts.name,
-      openingBalance: ledgerAccounts.openingBalance,
-      openingBalanceSide: ledgerAccounts.openingBalanceSide,
-    })
-    .from(ledgerAccounts)
-    .where(and(eq(ledgerAccounts.id, accountId), eq(ledgerAccounts.companyId, companyId), isNull(ledgerAccounts.deletedAt)))
-    .limit(1)
-    .then((rows) => rows[0] ?? null);
-}
-
-async function openingBalance(
-  companyId: number,
-  accountIds: number[],
-  account: NonNullable<Awaited<ReturnType<typeof ledgerAccount>>>,
-  startDate: string,
-  useBaseAmounts: boolean
-) {
-  const debit = useBaseAmounts
-    ? sql<string>`COALESCE(SUM(NULLIF(COALESCE(${voucherEntries.baseDebitAmount}, ${voucherEntries.debitAmount}), 'NaN')), 0)::text`
-    : sql<string>`COALESCE(SUM(NULLIF(${voucherEntries.debitAmount}, 'NaN')), 0)::text`;
-  const credit = useBaseAmounts
-    ? sql<string>`COALESCE(SUM(NULLIF(COALESCE(${voucherEntries.baseCreditAmount}, ${voucherEntries.creditAmount}), 'NaN')), 0)::text`
-    : sql<string>`COALESCE(SUM(NULLIF(${voucherEntries.creditAmount}, 'NaN')), 0)::text`;
-  const rows = await db
-    .select({ debit, credit })
-    .from(voucherEntries)
-    .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
-    .where(and(
-      inArray(voucherEntries.ledgerAccountId, accountIds),
-      eq(vouchers.companyId, companyId),
-      isNull(vouchers.deletedAt),
-      eq(vouchers.optional, false),
-      lt(vouchers.voucherDate, startDate)
-    ));
-  return toMoney(0)
-    .minus(signedOpeningBalance(account.openingBalance, account.openingBalanceSide || "Dr"))
-    .minus(debitMinusCredit(rows.map((row) => ({ debitAmount: row.debit, creditAmount: row.credit }))));
-}
-
-async function monthlyProjection(companyId: number, accountId: number, startDate: string, endDate: string) {
-  const account = await ledgerAccount(companyId, accountId);
-  if (!account) return null;
-  const accountIds = await monthlyStatementAccountIds(companyId, accountId);
-  const opening = await openingBalance(companyId, accountIds, account, startDate, true);
-  const monthExpression = sql<number>`EXTRACT(MONTH FROM ${vouchers.voucherDate})::int`;
-  const rows = await db
-    .select({
-      month: monthExpression,
-      debit: sql<string>`COALESCE(SUM(NULLIF(COALESCE(${voucherEntries.baseDebitAmount}, ${voucherEntries.debitAmount}), 'NaN')), 0)::text`,
-      credit: sql<string>`COALESCE(SUM(NULLIF(COALESCE(${voucherEntries.baseCreditAmount}, ${voucherEntries.creditAmount}), 'NaN')), 0)::text`,
-    })
-    .from(voucherEntries)
-    .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
-    .where(and(
-      inArray(voucherEntries.ledgerAccountId, accountIds),
-      eq(vouchers.companyId, companyId),
-      isNull(vouchers.deletedAt),
-      eq(vouchers.optional, false),
-      gte(vouchers.voucherDate, startDate),
-      lte(vouchers.voucherDate, endDate)
-    ))
-    .groupBy(monthExpression);
-  const byMonth = new Map(rows.map((row) => [Number(row.month), row]));
-  let running = opening;
-  const months = MONTH_NAMES.map((monthName, index) => {
-    const row = byMonth.get(index + 1);
-    const debit = toMoney(row?.debit ?? 0);
-    const credit = toMoney(row?.credit ?? 0);
-    running = running.plus(credit).minus(debit);
-    return { month: index + 1, monthName, debit: debit.toNumber(), credit: credit.toNumber(), closingBalance: running.toNumber() };
-  });
-  return {
-    account: { id: account.id, code: account.code, name: account.name },
-    openingBalance: opening.toNumber(),
-    months,
-    grandTotal: {
-      debit: sumMoney(months.map((row) => row.debit)).toNumber(),
-      credit: sumMoney(months.map((row) => row.credit)).toNumber(),
-      closingBalance: running.toNumber(),
-    },
-    dateRange: { startDate, endDate },
-  };
-}
-
-async function periodProjection(companyId: number, accountId: number, year: number, month: number, startDate: string, endDate: string) {
-  const account = await ledgerAccount(companyId, accountId);
-  if (!account) return null;
-  const accountIds = await monthlyStatementAccountIds(companyId, accountId);
-  const opening = await openingBalance(companyId, accountIds, account, startDate, false);
-  const rows = await db
-    .select({
-      debit: sql<string>`COALESCE(SUM(NULLIF(${voucherEntries.debitAmount}, 'NaN')), 0)::text`,
-      credit: sql<string>`COALESCE(SUM(NULLIF(${voucherEntries.creditAmount}, 'NaN')), 0)::text`,
-    })
-    .from(voucherEntries)
-    .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
-    .where(and(
-      inArray(voucherEntries.ledgerAccountId, accountIds),
-      eq(vouchers.companyId, companyId),
-      isNull(vouchers.deletedAt),
-      eq(vouchers.optional, false),
-      gte(vouchers.voucherDate, startDate),
-      lte(vouchers.voucherDate, endDate)
-    ));
-  const debit = toMoney(rows[0]?.debit ?? 0);
-  const credit = toMoney(rows[0]?.credit ?? 0);
-  return {
-    companyId,
-    account: { id: account.id, code: account.code, name: account.name },
-    startDate,
-    endDate,
-    year,
-    month,
-    monthName: MONTH_NAMES[month - 1],
-    openingBalance: opening.toNumber(),
-    totals: { debit: debit.toNumber(), credit: credit.toNumber() },
-    closingBalance: opening.plus(credit).minus(debit).toNumber(),
-  };
 }
 
 async function denyNonPosWithoutDaybookPage(req: Request, res: Response): Promise<boolean> {
@@ -206,12 +56,7 @@ async function posDaybookProjection(req: Request, res: Response) {
     res.status(403).json({ message: "You are not assigned to this Retail location" });
     return null;
   }
-  const location = await db
-    .select({ id: locations.id, name: locations.name })
-    .from(locations)
-    .where(and(eq(locations.id, locationId), eq(locations.companyId, context.companyId)))
-    .limit(1)
-    .then((rows) => rows[0] ?? null);
+  const location = await findCompanyLocation(context.companyId, locationId);
   if (!location) {
     res.status(404).json({ message: "Location not found" });
     return null;
@@ -404,7 +249,7 @@ export function registerOfflineLedgerPosReportRoutes(app: Express) {
           active: row.active,
           balance: Math.abs(Number(row.balance)),
           balanceSide: row.balanceSide === "Cr" ? "Cr" : "Dr",
-          balanceBasis: row.balanceBasis,
+          balanceBasis: "ledger",
         }));
         if (rows.some((row) => !Number.isFinite(row.balance)))
           return res.status(409).json({ message: "Customer balance view is incomplete" });

@@ -5,7 +5,7 @@ import { addInventoryValues, toInventoryDecimal } from "../../lib/inventoryMath"
 export const OFFLINE_OPENING_STOCK_BASIS = "opening-stock-atomic-v1";
 const MAX_ITEMS = 5_000;
 
-interface OpeningStockRow {
+type OpeningStockRow = {
   group_id: number;
   group_code: string;
   group_name: string;
@@ -15,7 +15,7 @@ interface OpeningStockRow {
   item_uom: string;
   opening_quantity: string;
   closing_quantity: string;
-}
+};
 
 export async function readOfflineOpeningStock(companyId: number, locationIds: number[]) {
   if (

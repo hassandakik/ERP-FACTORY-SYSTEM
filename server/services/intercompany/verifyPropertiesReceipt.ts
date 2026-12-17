@@ -3,9 +3,9 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { companies, ledgerAccounts, bankAccounts } from "@shared/schema";
 import { db } from "../../db";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
-import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
-import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
-import { NormalVoucherMirrorError, type NormalVoucherMatch } from "../../services/intercompany/normalVoucherMatching";
+import { ledgerPostingLeafCondition } from "../accounting/postableLedgerAccountPolicy";
+import { getActiveCompanyPermissionContext } from "../security/activeCompanyPermissionContext";
+import { NormalVoucherMirrorError, type NormalVoucherMatch } from "./normalVoucherMatching";
 
 // inspect() has already verified the enabled relationship and its single mapped ledger.
 export async function verifyPropertiesReceipt(req: Request, match: NormalVoucherMatch) {

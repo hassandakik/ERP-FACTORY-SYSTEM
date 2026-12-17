@@ -1,8 +1,7 @@
 import type { PoolClient } from "pg";
-import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq } from "drizzle-orm";
 import * as schema from "@shared/schema";
-import type { DbTransaction } from "../../db";
+import { clientTransaction } from "../../lib/clientTransaction";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { BrowserRentalReceiptInput } from "@shared/browserTransactionInput";
 import { Phase9EventConflict } from "../../edge/cloudEventStore.mjs";
@@ -43,7 +42,7 @@ async function apply(client:PoolClient,event:Event,_context?:unknown):Promise<Re
   // browser entry. A normal lost offline response recovers the atomic receipt.
   if(previous.rows.length)throw held("payment_request_already_exists");
   await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",[`rental-contract:${p.companyId}:${p.contractId}`]);
-  const tx=drizzle(client,{schema}) as unknown as DbTransaction;
+  const tx=clientTransaction(client);
   const [contract]=await tx.select().from(schema.propertyContracts).where(and(eq(schema.propertyContracts.id,p.contractId),eq(schema.propertyContracts.companyId,p.companyId))).for("update");
   const [unit]=await tx.select().from(schema.propertyUnits).where(and(eq(schema.propertyUnits.id,p.unitId),eq(schema.propertyUnits.companyId,p.companyId))).for("share");
   if(!contract||!unit||!ordinaryBrowserRental(p.companyId,contract,unit))throw held("lease_changed");

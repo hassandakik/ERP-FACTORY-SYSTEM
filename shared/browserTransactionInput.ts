@@ -84,7 +84,15 @@ const receiving = z.strictObject({
   (Number(value.duties) === 0 ? value.dutiesAccountId == null : value.dutiesAccountId != null) &&
   (Number(value.transportFees) === 0 ? value.transportAccountId == null : value.transportAccountId != null));
 
-const factoryReference = z.string().min(1).max(100).refine(value => value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value));
+/** True when any UTF-16 code unit is a C0 control (U+0000-U+001F) or DEL (U+007F). */
+function hasControlCharacter(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+const factoryReference = z.string().min(1).max(100).refine(value => value.trim() === value && !hasControlCharacter(value));
 const factoryScan = z.discriminatedUnion("scanType", [
   z.strictObject({ scanType: z.literal("daily"), companyId: cloudId, businessDate: day,
     baleId: cloudId, referenceNumber: factoryReference }),

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import type { Express, Request } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { pool } from "../../db";
@@ -322,7 +323,7 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
           const accessibleByCode = new Map(accessibleCompanies.map((company) => [company.code, company]));
           if (codes.some((code) => !accessibleByCode.has(code)))
             return res.status(403).json({ message: "Every selected comparison company must be authorized" });
-          const selected = codes.map((code) => accessibleByCode.get(code)!);
+          const selected = codes.map((code) => defined(accessibleByCode.get(code), `comparison company ${code}`));
           const authorizedIds = accessibleCompanies.map((company) => company.id);
           const activeCompanyId = Number(req.session.currentCompanyId);
           if (!authorizedIds.includes(activeCompanyId))

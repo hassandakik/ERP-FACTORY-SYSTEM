@@ -282,7 +282,7 @@ export async function runOfflineDaybookPagesQuery(input: DaybookQueryInput) {
   const total = Number(record.total ?? 0);
   if (!Number.isSafeInteger(total) || total < 0 || total > OFFLINE_DAYBOOK_MAX_ROWS)
     return res.status(413).json({ message: "Daybook scope exceeds the offline preparation limit" });
-  const items = (Array.isArray(record.items) ? record.items : []).map(offlineDaybookRow);
+  const items: Array<Record<string, unknown> | null> = (Array.isArray(record.items) ? record.items : []).map(offlineDaybookRow);
   if (items.some((row) => row === null) || items.length !== total)
     return res.status(500).json({ message: "Daybook capture is incomplete" });
   const summary = record.summary ?? null;

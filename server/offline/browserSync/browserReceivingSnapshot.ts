@@ -86,11 +86,29 @@ export async function assertBrowserReceivingSnapshot(client: PoolClient, event: 
   if (allowed.rows.length !== accounts.length) throw held("charge_account_changed");
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The receipt fields of a prepared browser receiving payload (built by
+ * browserOperationKinds as a phase9ReceivingEnvelope). A malformed payload
+ * cannot match the committed receipt, so it is refused the same way. */
+function receivingReceiptFields(payload: Record<string, unknown>) {
+  const mismatch = () => new BrowserSyncRefusal("OFFLINE_BROWSER_RECEIVING_RECEIPT_MISMATCH",500);
+  const offload = payload.offload;
+  if(!isRecord(offload) || !Array.isArray(offload.additionalCharges)) throw mismatch();
+  const chargeAmounts = offload.additionalCharges.map((line: unknown) => {
+    if(!isRecord(line) || (typeof line.amount !== "string" && typeof line.amount !== "number")) throw mismatch();
+    return line.amount;
+  });
+  return { containerId: payload.containerId, locationId: payload.locationId, offloadDate: payload.offloadDate,
+    duties: offload.duties, transportFees: offload.transportFees, chargeAmounts };
+}
+
 /** Verify the exact destination, date, manual landed charges and received
  * quantities before the caller commits the immutable receipt. */
 export async function verifyBrowserReceiving(client: PoolClient,event: PreparedOperation["event"],cloudRef:number) {
   if(event.kind !== PHASE9_RECEIVING_KIND) return;
-  const p = event.payload as unknown as Phase9ReceivingEvent["payload"];
+  const p = receivingReceiptFields(event.payload);
   const result = await client.query(
     `WITH expected AS (
        SELECT l.stock_item_id, SUM(l.quantity) AS qty FROM po_line_items l
@@ -105,7 +123,7 @@ export async function verifyBrowserReceiving(client: PoolClient,event: PreparedO
        AND o.total_bales=(SELECT SUM(qty) FROM expected)
        AND NOT EXISTS (SELECT * FROM expected EXCEPT SELECT * FROM actual)
        AND NOT EXISTS (SELECT * FROM actual EXCEPT SELECT * FROM expected)`,
-    [event.companyId,p.containerId,cloudRef,p.locationId,p.offloadDate,p.offload.duties,p.offload.transportFees,
-      p.offload.additionalCharges.reduce((sum,line)=>sum.plus(line.amount),toMoney(0)).toFixed()]);
+    [event.companyId,p.containerId,cloudRef,p.locationId,p.offloadDate,p.duties,p.transportFees,
+      p.chargeAmounts.reduce((sum,amount)=>sum.plus(amount),toMoney(0)).toFixed()]);
   if(result.rows.length !== 1) throw new BrowserSyncRefusal("OFFLINE_BROWSER_RECEIVING_RECEIPT_MISMATCH",500);
 }

@@ -8,16 +8,17 @@ import {
   voucherEntries,
 } from "@shared/schema";
 import type { Request } from "express";
+import { defined } from "@shared/defined";
 import { db } from "../../db";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
-import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
-import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../../services/accounting/voucherCorrection";
-import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
-import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
-import { NormalVoucherMirrorError, type NormalVoucherMatch } from "../../services/intercompany/normalVoucherMatching";
+import { getActiveCompanyPermissionContext } from "../security/activeCompanyPermissionContext";
+import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../accounting/voucherCorrection";
+import { expectedVoucherVersion } from "../accounting/voucher/voucherEditVersion";
+import { ledgerPostingLeafCondition } from "../accounting/postableLedgerAccountPolicy";
+import { NormalVoucherMirrorError, type NormalVoucherMatch } from "./normalVoucherMatching";
 
 function refuse(): never {
   throw new NormalVoucherMirrorError(
@@ -141,8 +142,9 @@ export async function reclassifyExistingIntercompanyReceipt(
       lines.some((line) => line.transactionCurrency && line.transactionCurrency !== "USD")
     )
       refuse();
-    const oldId = credit.ledgerAccountId!;
-    const cashId = debit.ledgerAccountId!;
+    // Every line was checked above to carry a ledger account.
+    const oldId = defined(credit.ledgerAccountId, "receipt credit ledger account");
+    const cashId = defined(debit.ledgerAccountId, "receipt debit ledger account");
     if (target === cashId || oldId === cashId) refuse();
     const ids = [...new Set([oldId, cashId, target])];
     const accounts = await tx

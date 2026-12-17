@@ -1,4 +1,4 @@
-import { verifyPropertiesReceipt } from "./verifyPropertiesReceipt";
+import { verifyPropertiesReceipt } from "../../services/intercompany/verifyPropertiesReceipt";
 import { editLinkedTransport } from "../../services/intercompany/editLinkedTransport";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { intercompanyReceiptLocalChargeVouchers as localCharges } from "@shared/schema";
@@ -29,7 +29,7 @@ import { getPairPaymentSetup } from "../../services/intercompany/paymentQueries"
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { validateRequest } from "../../lib/validateRequest";
 import { actor, inspect } from "./normalIntercompanyVoucherRoutesHelpers";
-import { reclassifyExistingIntercompanyReceipt } from "./reclassifyExistingIntercompanyReceipt";
+import { reclassifyExistingIntercompanyReceipt } from "../../services/intercompany/reclassifyExistingIntercompanyReceipt";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { sendPropertiesCutoverRefusal } from "../../services/accounting/voucherCorrectionHelpers";
 import { voucherPreviewInput } from "./voucherPreviewInput";
