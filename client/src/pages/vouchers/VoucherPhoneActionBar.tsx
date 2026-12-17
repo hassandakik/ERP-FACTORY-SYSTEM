@@ -32,6 +32,16 @@ export interface VoucherPhoneActionBarProps {
 export const VOUCHER_STICKY_ACTIONS_FLAG = "data-voucher-sticky-actions-shown";
 
 /**
+ * Whether a voucher action bar uses the phone layout. The desktop bar flags `#main-content` here;
+ * on phones `VoucherPhoneActionBar` sets the flag itself.
+ */
+export function useVoucherActionBarLayout(): boolean {
+  const isPhone = useErpPhoneLayout();
+  useMainContentFlag(VOUCHER_STICKY_ACTIONS_FLAG, !isPhone);
+  return isPhone;
+}
+
+/**
  * Phone save bar shared by every voucher form. It sticks to the bottom of the scroll area with
  * the running totals, the validation state and Cancel | Save, so a long voucher never hides its
  * Save button. It only renders on ERP phone layouts; forms keep their own action row on tablet

@@ -4,10 +4,8 @@ import { AlertTriangle, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
-import { useMainContentFlag } from "@/hooks/use-main-content-flag";
 import { cn } from "@/lib/utils";
-import { VOUCHER_STICKY_ACTIONS_FLAG, VoucherPhoneActionBar, useVoucherEditCancel } from "./VoucherPhoneActionBar";
+import { VoucherPhoneActionBar, useVoucherActionBarLayout, useVoucherEditCancel } from "./VoucherPhoneActionBar";
 import { useVoucherShortcuts, voucherShortcutLabels } from "./useVoucherShortcuts";
 
 /** The one pair of save labels every voucher form uses. */
@@ -85,9 +83,7 @@ export function VoucherActionBar({
   "data-testid": testId = "voucher-action-bar",
   className,
 }: VoucherActionBarProps) {
-  const isPhone = useErpPhoneLayout();
-  // The phone branch renders VoucherPhoneActionBar, which sets the flag itself.
-  useMainContentFlag(VOUCHER_STICKY_ACTIONS_FLAG, !isPhone);
+  const isPhone = useVoucherActionBarLayout();
   const containerRef = useVoucherEditGuard(saving);
   const backToParent = useVoucherEditCancel(isEditing);
   const cancel = isEditing ? (onCancel ?? backToParent) : undefined;
