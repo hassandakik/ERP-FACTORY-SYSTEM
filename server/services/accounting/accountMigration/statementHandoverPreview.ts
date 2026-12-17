@@ -1,14 +1,12 @@
-import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { handoverSource, verifiedBalance } from "./statementHandoverSource";
+import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import {
-  accountStatementHandovers,
-  companies,
   customers,
   ledgerAccounts,
   voucherEntries,
   vouchers,
 } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
-import { toMoney } from "../../../lib/money";
 import { getPartyBalance } from "../balances/ledgerBalanceEngine";
 import { companyBusinessDate } from "../companyBusinessDate";
 import { originalFreightIdentity } from "../../intercompany/historicalFreightAccount";
@@ -83,50 +81,7 @@ async function freightBinding(tx: DbTransaction, input: StatementHandoverInput) 
 /** Read-only plan of one handover; its digest is the execute gate. */
 export async function previewStatementHandoverTx(tx: DbTransaction, input: StatementHandoverInput) {
   const { sourceCompanyId, destinationCompanyId, accountId } = input;
-  if (sourceCompanyId === destinationCompanyId)
-    throw new AccountMigrationConflict("Choose two different companies.", 400);
-  const companyRows = await tx
-    .select()
-    .from(companies)
-    .where(inArray(companies.id, [sourceCompanyId, destinationCompanyId]));
-  const source = companyRows.find((row) => row.id === sourceCompanyId);
-  const destination = companyRows.find((row) => row.id === destinationCompanyId);
-  if (!source || !destination || !source.active || !destination.active)
-    throw new AccountMigrationConflict("Both companies must exist and be active.", 404);
-
-  const [done] = await tx
-    .select({ id: accountStatementHandovers.id })
-    .from(accountStatementHandovers)
-    .where(eq(accountStatementHandovers.originalAccountId, accountId));
-  if (done)
-    throw new AccountMigrationConflict(
-      `Account #${accountId} was already handed over (receipt #${done.id}); it must not be moved again.`
-    );
-  const [account] = await tx
-    .select()
-    .from(ledgerAccounts)
-    .where(and(eq(ledgerAccounts.id, accountId), eq(ledgerAccounts.companyId, sourceCompanyId)))
-    .for("update");
-  if (!account) throw new AccountMigrationConflict(`Account #${accountId} is not in ${source.name}.`, 404);
-  if (!account.active || account.deletedAt)
-    throw new AccountMigrationConflict(`Account #${accountId} is inactive or deleted.`);
-  if (account.subType === "account_migration_clearing" || account.accountType === "Intercompany")
-    throw new AccountMigrationConflict("Clearing accounts cannot be handed over.");
-
-  const linked = await tx
-    .select()
-    .from(customers)
-    .where(
-      and(
-        eq(customers.companyId, sourceCompanyId),
-        eq(customers.ledgerAccountId, accountId),
-        isNull(customers.deletedAt)
-      )
-    )
-    .for("update");
-  if (linked.length > 1)
-    throw new AccountMigrationConflict(`Account #${accountId} is linked to several customers; review ownership first.`);
-  const customer = linked[0] ?? null;
+  const { source, destination, account, customer } = await handoverSource(tx, input);
 
   const held = await heldControls(tx, accountId);
   const links = await handoverLinks(tx, accountId, sourceCompanyId, destinationCompanyId);
@@ -179,20 +134,7 @@ export async function previewStatementHandoverTx(tx: DbTransaction, input: State
       )
     : { rows: [{ n: 0 }] };
 
-  const kind = customer ? ("customer" as const) : ("ledger" as const);
-  const partyId = customer ? customer.id : accountId;
-  const balance = await getPartyBalance(tx, { companyId: sourceCompanyId, kind, id: partyId });
-  if (!balance || balance.openingSideAssumed)
-    throw new AccountMigrationConflict("The opening balance side is not recorded; set it before the handover.");
-  const lineTotal = live.reduce(
-    (sum, hit) => sum.plus(toMoney(hit.entry.debitAmount ?? "0")).minus(toMoney(hit.entry.creditAmount ?? "0")),
-    toMoney(balance.masterOpening)
-  );
-  if (!lineTotal.eq(toMoney(balance.closing)) || !toMoney(balance.closing).eq(toMoney(balance.historicalBaseClosing))) {
-    throw new AccountMigrationConflict(
-      `Account #${accountId} statement does not reconcile to its ledger balance; review it first.`
-    );
-  }
+  const { balance, kind, partyId } = await verifiedBalance(tx, input, customer, live);
 
   const [destLedgers, destCustomers] = await Promise.all([
     tx

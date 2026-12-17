@@ -34,6 +34,70 @@ const editEntryInput = {
   }),
 } satisfies RequestSchemas;
 
+function editAccess(req: Request, res: Response) {
+  const rawEntryId = Number(req.params.entryId);
+  if (isNaN(rawEntryId)) return void res.status(400).json({ message: "Invalid entry ID" });
+  const session = req.session;
+  const companyId = session.factoryCompanyId || session.currentCompanyId;
+  if (!companyId) return void res.status(400).json({ message: "No company selected" });
+  const userId = session.userId ?? null;
+  const { reason } = req.body;
+
+  if (!reason || typeof reason !== "string" || reason.trim().length === 0) {
+    return void res.status(400).json({ message: "Edit reason is required" });
+  }
+
+  const { canEdit, currentRole } = daybookPermission(session);
+  if (!canEdit) return void res.status(403).json({ message: "You do not have permission to edit daybook entries" });
+
+  return { rawEntryId, session, companyId, userId, reason, currentRole };
+}
+function editRefusal(
+  existing: { txDate: string; txType: string },
+  currentRole: string,
+  session: Request["session"],
+  res: Response
+) {
+  const isPrivilegedRole = ["admin", "owner", "developer"].includes(currentRole);
+  if (!isPrivilegedRole && session.daybookEditDays) {
+    const entryDate = new Date(existing.txDate);
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - session.daybookEditDays);
+    if (entryDate < cutoff) {
+      return res
+        .status(403)
+        .json({ message: `Entry is older than ${session.daybookEditDays} days and cannot be edited` });
+    }
+  }
+
+  // Posted bonus Daybook rows are immutable accounting evidence.
+  // Reversal is the only supported correction path for these entries.
+  if (
+    existing.txType.startsWith("PRODUCTION_TARGET_BONUS_") ||
+    existing.txType.startsWith("PRODUCTION_TARGET_WEEKLY_BONUS_")
+  ) {
+    return res
+      .status(409)
+      .json({ message: "Posted bonus Daybook entries cannot be edited. Reverse the payment instead." });
+  }
+}
+function editValues({
+  description,
+  amountCurrency,
+  amountUsd,
+  currencyCode,
+  fxRateToUsd,
+  txDate,
+}: z.infer<typeof editEntryInput.body>) {
+  const updates: PgUpdateSetSource<typeof factoryDaybookEntries> = {};
+  if (description !== undefined) updates.description = description;
+  if (amountCurrency !== undefined) updates.amountCurrency = String(amountCurrency);
+  if (amountUsd !== undefined) updates.amountUsd = String(amountUsd);
+  if (currencyCode !== undefined) updates.currencyCode = currencyCode;
+  if (fxRateToUsd !== undefined) updates.fxRateToUsd = String(fxRateToUsd);
+  if (txDate !== undefined) updates.txDate = txDate;
+  return updates;
+}
 export function registerDaybookEntryEditRoutes(app: Express) {
   // ─────── DAYBOOK ENTRY EDIT ───────
 
@@ -43,57 +107,11 @@ export function registerDaybookEntryEditRoutes(app: Express) {
     validateRequest(editEntryInput),
     async (req: Request, res: Response) => {
       try {
-        const rawEntryId = Number(req.params.entryId);
-        if (isNaN(rawEntryId)) return res.status(400).json({ message: "Invalid entry ID" });
-        const session = req.session;
-        const companyId = session.factoryCompanyId || session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const userId = session.userId ?? null;
-        const { reason, description, amountCurrency, amountUsd, currencyCode, fxRateToUsd, txDate } = req.body;
-
-        if (!reason || typeof reason !== "string" || reason.trim().length === 0) {
-          return res.status(400).json({ message: "Edit reason is required" });
-        }
-
-        const currentRole = (session.currentRole || session.role || "").toLowerCase();
-        const canEdit = ["admin", "owner", "developer"].includes(currentRole) || (session.daybookEditDays ?? 0) > 0;
-        if (!canEdit) return res.status(403).json({ message: "You do not have permission to edit daybook entries" });
-
-        let existing:
-          | {
-              id: number;
-              companyId: number;
-              createdAt: Date;
-              currencyCode: string;
-              fxRateToUsd: string;
-              description: string;
-              effectiveDate: string | null;
-              createdBy: string | null;
-              referenceId: number | null;
-              amountUsd: string;
-              txDate: string;
-              txType: string;
-              referenceTable: string | null;
-              metaJson: string | null;
-              amountCurrency: string;
-            }
-          | {
-              id: number;
-              companyId: number;
-              txDate: string;
-              txType: string;
-              referenceId: number | null;
-              referenceTable: string | null;
-              description: string;
-              metaJson: string | null;
-              currencyCode: string;
-              amountCurrency: string;
-              fxRateToUsd: string;
-              amountUsd: string;
-              effectiveDate: string | null;
-              createdAt: Date;
-              createdBy: string | null;
-            };
+        const access = editAccess(req, res);
+        if (!access) return;
+        const { rawEntryId, session, companyId, userId, reason, currentRole } = access;
+        const { description, txDate } = req.body;
+        let existing: typeof factoryDaybookEntries.$inferSelect;
         let realEntryId: number;
 
         if (rawEntryId < 0) {
@@ -157,38 +175,10 @@ export function registerDaybookEntryEditRoutes(app: Express) {
           realEntryId = rawEntryId;
         }
 
-        const isPrivilegedRole = ["admin", "owner", "developer"].includes(currentRole);
-        if (!isPrivilegedRole && session.daybookEditDays) {
-          const entryDate = new Date(existing.txDate);
-          const cutoff = new Date();
-          cutoff.setDate(cutoff.getDate() - session.daybookEditDays);
-          if (entryDate < cutoff) {
-            return res
-              .status(403)
-              .json({ message: `Entry is older than ${session.daybookEditDays} days and cannot be edited` });
-          }
-        }
-
-        // Posted bonus Daybook rows are immutable accounting evidence.
-        // Reversal is the only supported correction path for these entries.
-        if (
-          existing.txType.startsWith("PRODUCTION_TARGET_BONUS_") ||
-          existing.txType.startsWith("PRODUCTION_TARGET_WEEKLY_BONUS_")
-        ) {
-          return res
-            .status(409)
-            .json({ message: "Posted bonus Daybook entries cannot be edited. Reverse the payment instead." });
-        }
-
+        const refused = editRefusal(existing, currentRole, session, res);
+        if (refused) return refused;
         const beforeJson = JSON.stringify(existing);
-
-        const updates: PgUpdateSetSource<typeof factoryDaybookEntries> = {};
-        if (description !== undefined) updates.description = description;
-        if (amountCurrency !== undefined) updates.amountCurrency = String(amountCurrency);
-        if (amountUsd !== undefined) updates.amountUsd = String(amountUsd);
-        if (currencyCode !== undefined) updates.currencyCode = currencyCode;
-        if (fxRateToUsd !== undefined) updates.fxRateToUsd = String(fxRateToUsd);
-        if (txDate !== undefined) updates.txDate = txDate;
+        const updates = editValues(req.body);
 
         // Phase 22 (C): the daybook edit, its edit record and the source voucher's
         // sync commit together; a voucher date change is an edit of the posted
@@ -261,4 +251,9 @@ export function registerDaybookEntryEditRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+function daybookPermission(session: Request["session"]) {
+  const currentRole = (session.currentRole || session.role || "").toLowerCase();
+  const canEdit = ["admin", "owner", "developer"].includes(currentRole) || (session.daybookEditDays ?? 0) > 0;
+  return { canEdit, currentRole };
 }

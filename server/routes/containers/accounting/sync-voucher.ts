@@ -1,3 +1,4 @@
+import { standardDebit, updateOwnFreightEntries } from "./syncVoucherEntries";
 import { planVoucherFreight, planParentEntries } from "./syncVoucherPlan";
 /**
  * containerAccountingRoutes: ContainerSyncVoucher endpoints.
@@ -13,7 +14,6 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { vouchers, voucherEntries, suppliers } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
 import { syncIntercoParentVoucher } from "../containerHelpers";
-import { toMoney } from "../../../lib/money";
 import { usdLineAmounts } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../../services/factory/factoryVoucherCorrection";
 import { failSyncVoucher, finishSyncVoucher, syncVoucherInput, syncVoucherStep1 } from "./sync-voucherSteps";
@@ -33,6 +33,7 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
         let updatedLocalVouchers = 0;
         let updatedParentVouchers = 0;
         for (const po of pos) {
+          const plan = planVoucherFreight(po);
           const {
             poTotal,
             poIntercoTotal,
@@ -42,7 +43,7 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
             hasOwnFreight,
             freightAccountId,
             poLocalTotal,
-          } = planVoucherFreight(po);
+          } = plan;
 
           if (poTotal.lte(0)) {
             skipped.push(`PO ${po.poNumber}: total is 0`);
@@ -153,37 +154,7 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
                     // Own-paid freight: DR Purchases (intercoTotal) + DR FreightOwnAccount (freight)
                     //                   CR Supplier (intercoTotal) + CR FreightOwnAccount (freight)
                     // Identify freight CR entry by ledgerAccountId = freightAccountId (own)
-                    let purchasesAcctId: number | null = null;
-                    let freightCrFound = false;
-                    for (const entry of entries) {
-                      const isDebit = toMoney(entry.debitAmount).gt(0) && toMoney(entry.creditAmount).isZero();
-                      const isCredit = toMoney(entry.creditAmount).gt(0) && toMoney(entry.debitAmount).isZero();
-                      if (isDebit) {
-                        if (!purchasesAcctId) purchasesAcctId = entry.ledgerAccountId ?? null;
-                        // Goods DR entry — update to intercoTotal; freight DR will be added/kept separately
-                        if (entry.ledgerAccountId !== freightAccountId) {
-                          await tx
-                            .update(voucherEntries)
-                            .set(usdLineAmounts(poIntercoTotal.toFixed(2), 0))
-                            .where(eq(voucherEntries.id, entry.id));
-                        }
-                      } else if (isCredit) {
-                        if (entry.ledgerAccountId === freightAccountId) {
-                          // Freight CR entry — update to current freight amount
-                          freightCrFound = true;
-                          await tx
-                            .update(voucherEntries)
-                            .set(usdLineAmounts(0, poFreight.toFixed(2)))
-                            .where(eq(voucherEntries.id, entry.id));
-                        } else {
-                          // Goods CR entry (supplier account) — update to intercoTotal
-                          await tx
-                            .update(voucherEntries)
-                            .set(usdLineAmounts(0, poIntercoTotal.toFixed(2)))
-                            .where(eq(voucherEntries.id, entry.id));
-                        }
-                      }
-                    }
+                    const { purchasesAcctId, freightCrFound } = await updateOwnFreightEntries(tx, entries, plan);
                     // If no freight CR entry exists yet, add the freight pair
                     if (!freightCrFound && purchasesAcctId) {
                       await tx.insert(voucherEntries).values([
@@ -204,18 +175,7 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
                   } else {
                     // Standard: update all entries to poLocalTotal
                     for (const entry of entries) {
-                      const origDebit = toMoney(entry.debitAmount);
-                      const origCredit = toMoney(entry.creditAmount);
-                      let isDebitEntry: boolean;
-                      if (origDebit.gt(0) && origCredit.isZero()) {
-                        isDebitEntry = true;
-                      } else if (origCredit.gt(0) && origDebit.isZero()) {
-                        isDebitEntry = false;
-                      } else {
-                        const nar = (entry.narration || "").toLowerCase();
-                        isDebitEntry = !entry.supplierId && (nar.includes("purchases") || nar.includes("owes us"));
-                      }
-                      if (isDebitEntry) {
+                      if (standardDebit(entry)) {
                         await tx
                           .update(voucherEntries)
                           .set(usdLineAmounts(poLocalTotal.toFixed(2), 0))

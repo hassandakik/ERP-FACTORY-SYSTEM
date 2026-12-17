@@ -1,3 +1,4 @@
+import { editVoucherEntryInput, editAmounts } from "./voucherEditAmounts";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertStoredPairedCashOwnershipTx } from "../../services/retail/sackPairedCashPostingGuard";
 import type { Express } from "express";
@@ -9,9 +10,7 @@ import {
   sendIntercompanyTransferLegRefusal,
 } from "../../services/accounting/intercompanyTransferLegGuard";
 import { requireAuth } from "../../auth";
-import { z } from "zod";
-import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { optionalNumeric, optionalText } from "../vouchers/voucherWriteInputSchemas";
+import { validateRequest } from "../../lib/validateRequest";
 import { voucherEntries, vouchers } from "@shared/schema";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { normalizeVoucherEntryAmounts } from "../../services/accounting/currencyAmounts";
@@ -37,19 +36,6 @@ function canEditVoucherDate(role: string, voucherDate: string | Date): boolean {
 }
 
 // The id is read with parseInt (the handler answers its own 400), so it stays a string.
-const editVoucherEntryInput = {
-  params: z.strictObject({ id: stringParam }),
-  query: emptyQuery,
-  body: z.strictObject({
-    debitAmount: optionalNumeric,
-    creditAmount: optionalNumeric,
-    transactionDebitAmount: optionalNumeric,
-    transactionCreditAmount: optionalNumeric,
-    historicalExchangeRate: optionalNumeric,
-    transactionCurrency: optionalText,
-    narration: optionalText,
-  }),
-} satisfies RequestSchemas;
 
 export function registerVoucherEntryCurrencyEditRoutes(app: Express) {
   // Registered before voucherEntryRoutes. Existing clients keep the same URL,
@@ -124,71 +110,10 @@ export function registerVoucherEntryCurrencyEditRoutes(app: Express) {
 
       // Direct entry edits must never replace the historical rate/currency of
       // a posted Kwacha voucher, even if the general voucher editor is bypassed.
-      if (row.voucher.currency === "ZMW") {
-        if (
-          (req.body.transactionCurrency != null && String(req.body.transactionCurrency).toUpperCase() !== "ZMW") ||
-          (row.entry.transactionCurrency && row.entry.transactionCurrency !== "ZMW")
-        ) {
-          return res.status(409).json({
-            code: "ZMW_ENTRY_CURRENCY_LOCKED",
-            message: "Posted Kwacha entry currency is immutable. Reverse and rebook to change it.",
-          });
-        }
-        const originalRate = String(row.entry.historicalExchangeRate ?? row.voucher.exchangeRate ?? "");
-        const requestedRate = req.body.historicalExchangeRate;
-        if (
-          !originalRate ||
-          !Number.isFinite(Number(originalRate)) ||
-          Number(originalRate) <= 0 ||
-          (requestedRate != null && Number(requestedRate) !== Number(originalRate))
-        ) {
-          return res.status(409).json({
-            code: "ZMW_ENTRY_RATE_LOCKED",
-            message: "The original Kwacha exchange rate is missing or cannot be changed.",
-          });
-        }
-        if (row.entry.transactionDebitAmount == null || row.entry.transactionCreditAmount == null) {
-          return res.status(409).json({
-            code: "ZMW_ENTRY_NATIVE_AMOUNT_UNRESOLVED",
-            message: "Historical Kwacha original amounts must be resolved before editing.",
-          });
-        }
-      }
 
-      const transactionCurrency =
-        req.body.transactionCurrency || row.entry.transactionCurrency || row.voucher.currency || "USD";
-      const isLegacyForeign =
-        !row.entry.transactionCurrency && String(row.voucher.currency || "USD").toUpperCase() !== "USD";
-
-      if (
-        isLegacyForeign &&
-        req.body.transactionDebitAmount === undefined &&
-        req.body.transactionCreditAmount === undefined
-      ) {
-        return res.status(409).json({
-          code: "HISTORICAL_CURRENCY_DATA_UNRESOLVED",
-          message:
-            "This legacy foreign-currency entry has no preserved transaction amount. " +
-            "Run the backfill dry-run and review it before editing the amount.",
-        });
-      }
-
-      // For migrated entries, legacy debitAmount/creditAmount inputs are treated as
-      // transaction-currency values. New clients may submit explicit transaction fields.
-      const txDebit =
-        req.body.transactionDebitAmount ??
-        req.body.debitAmount ??
-        row.entry.transactionDebitAmount ??
-        row.entry.debitAmount ??
-        "0";
-      const txCredit =
-        req.body.transactionCreditAmount ??
-        req.body.creditAmount ??
-        row.entry.transactionCreditAmount ??
-        row.entry.creditAmount ??
-        "0";
-      const historicalRate =
-        req.body.historicalExchangeRate ?? row.entry.historicalExchangeRate ?? row.voucher.exchangeRate ?? null;
+      const amounts = editAmounts(row, req.body, res);
+      if (amounts.refused) return amounts.refused;
+      const { transactionCurrency, historicalRate, txDebit, txCredit } = amounts;
 
       const normalized = normalizeVoucherEntryAmounts({
         transactionCurrency,

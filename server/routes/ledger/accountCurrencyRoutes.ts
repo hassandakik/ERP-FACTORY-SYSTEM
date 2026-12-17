@@ -1,14 +1,18 @@
+import { displayAmount, historicalResponse, datedBankResponse } from "./accountBalanceResponses";
 import type { Express, RequestHandler } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import Decimal from "decimal.js";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { bankAccounts, companies, ledgerAccounts } from "@shared/schema";
 import { getCashLedgerAccountSummary } from "../../services/accounting/cashLedgerAccountSummaryService";
-import { getCashBankAccountSummary, getCashBankRevaluation } from "../../services/accounting/cash-bank-revaluation/cashBankRevaluationService";
+import {
+  getCashBankAccountSummary,
+  getCashBankRevaluation,
+} from "../../services/accounting/cash-bank-revaluation/cashBankRevaluationService";
 import { errorStatus } from "../../lib/httpHandlers";
 import {
   OPENING_FIELDS,
@@ -51,8 +55,7 @@ async function getBaseCurrency(companyId: number): Promise<string> {
 export const normalizeAccountOpeningBalance: RequestHandler = async (req, res, next) => {
   try {
     if (req.method !== "POST" && req.method !== "PUT" && req.method !== "PATCH") return next();
-    const isLedger = req.path === "/api/ledger-accounts" || /^\/api\/ledger-accounts\/\d+$/.test(req.path);
-    const isBank = req.path === "/api/bank-accounts" || /^\/api\/bank-accounts\/\d+$/.test(req.path);
+    const { isLedger, isBank } = openingRoute(req.path);
     if (!isLedger && !isBank) return next();
     if (!hasOpeningPayload(req.body || {})) return next();
 
@@ -177,62 +180,13 @@ export function registerAccountCurrencyRoutes(app: Express) {
           // on voucher and statement screens; no journal or rate is changed.
           return res.json({ balance: bookBalance, balanceBasis: "book", ...cashSummary });
         }
-        const displayBalance = cashSummary.currentTranslatedBaseBalance ?? cashSummary.historicalBaseBalance;
-        // historicalBaseBalance only covers entries whose currency is fully resolved to a
-        // USD base amount. Add back the two missing pieces so the returned balance equals
-        // (OB + all_debits − all_credits) — the same formula used by the legacy route:
-        //   1. Unresolved opening balance (OB whose currency metadata was never backfilled)
-        //   2. Unresolved legacy entry raw net (non-USD entries without a base conversion)
-        let balance = Number(displayBalance);
-        if (cashSummary.openingBalanceCurrencyUnresolved && cashSummary.unresolvedOpeningBalanceRaw != null) {
-          balance += Number(cashSummary.unresolvedOpeningBalanceRaw);
-        }
-        balance += Number(cashSummary.unresolvedLegacyNetRaw || 0);
+        const balance = displayAmount(cashSummary);
         return res.json({ balance, ...cashSummary });
       }
 
       const historical = await getHistoricalLedgerBalance(companyId, id, asOf);
-      if (historical) {
-        if (balanceBasis === "book") {
-          const bookBalance = await postedBookBalance("ledger");
-          if (bookBalance !== null) {
-            return res.json({ balance: bookBalance, balanceBasis: "book", ...historical });
-          }
-        }
-        // historicalBaseBalance = resolved-entry net (USD-denominated).
-        // Add back: (1) unresolved OB, (2) unresolved legacy entry raw net.
-        // Together these reproduce: OB_signed + total_debits − total_credits.
-        let balance = Number(historical.historicalBaseBalance);
-        if (historical.openingBalanceCurrencyUnresolved && historical.unresolvedOpeningBalanceRaw != null) {
-          balance += Number(historical.unresolvedOpeningBalanceRaw);
-        }
-        balance += Number(historical.unresolvedLegacyNetRaw || 0);
-        return res.json({
-          balance,
-          currentTranslatedBaseBalance: null,
-          translationDifference: null,
-          nativeBalancesByCurrency: {},
-          totalsProvisional: historical.openingBalanceCurrencyUnresolved || historical.unresolvedLegacyEntryCount > 0,
-          ...historical,
-        });
-      }
-
-      if (asOf) {
-        // The revaluation summary has no date cut: a dated bank balance is the
-        // engine's (its own opening and its bank-only lines, historical base).
-        const [bank] = await db
-          .select({ id: bankAccounts.id })
-          .from(bankAccounts)
-          .where(and(eq(bankAccounts.id, id), eq(bankAccounts.companyId, companyId), isNull(bankAccounts.deletedAt)))
-          .limit(1);
-        if (!bank) return res.status(404).json({ message: "Account not found" });
-        // Loaded on demand: the engine is only needed for a dated bank balance.
-        const { getPartyBalance } = await import("../../services/accounting/balances/ledgerBalanceEngine");
-        const party = await getPartyBalance(db, { companyId, kind: "bank", id, asOf });
-        if (balanceBasis === "book")
-          return res.json({ balance: Number(party?.closing ?? 0), asOf, balanceBasis: "book" });
-        return res.json({ balance: Number(party?.historicalBaseClosing ?? 0), asOf });
-      }
+      if (historical) return await historicalResponse(historical, balanceBasis, postedBookBalance, res);
+      if (asOf) return await datedBankResponse(companyId, id, asOf, balanceBasis, res);
       const bankSummary = await getCashBankAccountSummary(companyId, "bank", id);
       if (!bankSummary) return res.status(404).json({ message: "Account not found" });
       if (balanceBasis === "book") {
@@ -240,12 +194,7 @@ export function registerAccountCurrencyRoutes(app: Express) {
         if (bookBalance === null) return res.status(404).json({ message: "Account not found" });
         return res.json({ balance: bookBalance, balanceBasis: "book", ...bankSummary });
       }
-      const displayBalance = bankSummary.currentTranslatedBaseBalance ?? bankSummary.historicalBaseBalance;
-      let bankBalance = Number(displayBalance);
-      if (bankSummary.openingBalanceCurrencyUnresolved && bankSummary.unresolvedOpeningBalanceRaw != null) {
-        bankBalance += Number(bankSummary.unresolvedOpeningBalanceRaw);
-      }
-      bankBalance += Number(bankSummary.unresolvedLegacyNetRaw || 0);
+      const bankBalance = displayAmount(bankSummary);
       return res.json({ balance: bankBalance, ...bankSummary });
     } catch (error: unknown) {
       return res.status(500).json({ message: getErrorMessage(error) });
@@ -291,4 +240,9 @@ export function registerAccountCurrencyRoutes(app: Express) {
       return res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+function openingRoute(path: string) {
+  const isLedger = path === "/api/ledger-accounts" || /^\/api\/ledger-accounts\/\d+$/.test(path);
+  const isBank = path === "/api/bank-accounts" || /^\/api\/bank-accounts\/\d+$/.test(path);
+  return { isLedger, isBank };
 }
