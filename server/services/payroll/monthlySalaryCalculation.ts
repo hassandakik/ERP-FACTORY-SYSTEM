@@ -3,6 +3,7 @@ import { employeeGroupMembers, employeeGroups, employees } from "@shared/schema"
 import { salaryExpenseAccountIdentity } from "../../routes/erp-payroll/payrollGroupExpenseHeads";
 import { MoneyDecimal, moneyString, parseMoneyInput, sumMoney } from "../../lib/money";
 import { db } from "../../db";
+import { logger } from "../../lib/logger";
 import { getExchangeRateForDate } from "../../storage/accounting/exchange-rates";
 import { assertApprovedZmwVoucherRate, ZambiaVoucherRateError } from "../accounting/zambia/zambiaVoucherRatePolicy";
 import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
@@ -311,8 +312,15 @@ export async function calculateMonthEndPayrollCandidates(
   for (const candidate of candidates) {
     try {
       calculations.push(await calculateCompanyMonthlyPayroll(candidate.companyId, candidate.payrollMonth));
-    } catch {
+    } catch (error: unknown) {
       failedCompanyIds.push(candidate.companyId);
+      logger.error("Monthly payroll calculation failed for company", {
+        module: "scheduler",
+        action: "automaticMonthlyPayroll",
+        companyId: candidate.companyId,
+        payrollMonth: candidate.payrollMonth,
+        error,
+      });
     }
   }
   return { calculations, failedCompanyIds };
