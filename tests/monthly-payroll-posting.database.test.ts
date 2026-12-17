@@ -8,6 +8,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const PREFIX = "autopayrollpost";
 let ctx: TestContext;
 let employeeId: number;
+let factoryCompanyId: number;
 
 beforeAll(async () => {
   ctx = await seedTestData(PREFIX);
@@ -19,6 +20,12 @@ beforeAll(async () => {
     [ctx.companyId, `${PREFIX.toUpperCase()}-E1`]
   );
   employeeId = result.rows[0].id;
+  const factory = await pool.query<{ id: number }>(
+    `INSERT INTO companies (code, name, company_type, active, base_currency)
+     VALUES ($1, $2, 'factory', true, 'USD') RETURNING id`,
+    [`${PREFIX.toUpperCase()}-FACTORY`, `${PREFIX}_FactoryScope`]
+  );
+  factoryCompanyId = factory.rows[0].id;
 }, 120_000);
 
 afterAll(async () => {
@@ -27,6 +34,12 @@ afterAll(async () => {
 }, 60_000);
 
 describe("automatic monthly payroll journal posting", () => {
+  it("refuses to calculate payroll for factory, retail or properties company types", async () => {
+    await expect(calculateCompanyMonthlyPayroll(factoryCompanyId, "2026-11")).rejects.toThrow(
+      "Automatic monthly payroll only supports active ERP companies."
+    );
+  });
+
   it("debits salary expense, credits the employee balance, and replays without a second credit", async () => {
     const calculation = await calculateCompanyMonthlyPayroll(ctx.companyId, "2026-11");
     expect(calculation.held).toEqual([]);
