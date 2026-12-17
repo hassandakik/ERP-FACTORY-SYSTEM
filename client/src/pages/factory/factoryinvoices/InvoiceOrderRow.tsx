@@ -24,37 +24,34 @@ export {
   type InvoiceOrderRowContext,
 } from "./InvoiceOrderRowParts";
 
-export function InvoiceOrderRow({
-  order,
-  indented,
-  disableReorder = false,
-  isDropTarget,
-  isDragging,
-  onDragStart,
-  onDragOver,
-  onDrop,
-  onDragEnd,
-  onMoveUp,
-  onMoveDown,
-  isColumnVisible,
-  formatDisplayDate,
-  getStatusBadge,
-  onRowClick,
-  onToggleHideOrder,
-  onDownload,
-  isAdmin,
-  unfinalizePending,
-  onRevertOrder,
-  onDeleteOrder,
-  onChangeCustomer,
-  onSaveShippingField,
-}: InvoiceOrderRowProps) {
-  const { recordChanges, recordChangeReason, remaining, expected, overloaded, displayDate } = useInvoiceOrderRowState({
+export function InvoiceOrderRow(props: InvoiceOrderRowProps) {
+  const {
+    order,
+    indented,
+    disableReorder = false,
+    isDropTarget,
+    isDragging,
+    onDragStart,
+    onDragOver,
+    onDrop,
+    onDragEnd,
+    onMoveUp,
+    onMoveDown,
+    formatDisplayDate,
+    onRowClick,
+    onToggleHideOrder,
+    onDownload,
+    isAdmin,
+    unfinalizePending,
+    onRevertOrder,
+    onDeleteOrder,
+    onChangeCustomer,
+  } = props;
+  const state = useInvoiceOrderRowState({
     order,
     formatDisplayDate,
   });
-
-  const extras = invoiceExtrasTotal([order]);
+  const { recordChanges, recordChangeReason } = state;
   return (
     <TableRow
       key={order.id}
@@ -81,6 +78,33 @@ export function InvoiceOrderRow({
       <TableCell data-testid={`text-customer-name-${order.id}`}>
         {indented ? <span className="ps-5 text-muted-foreground/50 text-xs">↳</span> : order.customerName}
       </TableCell>
+      <ShippingCells row={props} />
+      <StatusCells row={props} state={state} />
+      <LoadingProgressCells row={props} state={state} />
+      <InvoiceTotalCells row={props} />
+      <InvoiceOrderRowTableCell
+        isAdmin={isAdmin}
+        onChangeCustomer={onChangeCustomer}
+        onDeleteOrder={onDeleteOrder}
+        onDownload={onDownload}
+        onRevertOrder={onRevertOrder}
+        onRowClick={onRowClick}
+        onToggleHideOrder={onToggleHideOrder}
+        order={order}
+        recordChangeReason={recordChangeReason}
+        recordChanges={recordChanges}
+        unfinalizePending={unfinalizePending}
+      />
+    </TableRow>
+  );
+}
+
+type RowState = ReturnType<typeof useInvoiceOrderRowState>;
+
+function ShippingCells({ row }: { row: InvoiceOrderRowProps }) {
+  const { order, isColumnVisible, onSaveShippingField } = row;
+  return (
+    <>
       {isColumnVisible("loading") && (
         <TableCell className="font-mono text-sm text-muted-foreground" data-testid={`text-loading-number-${order.id}`}>
           #{order.id}
@@ -141,12 +165,30 @@ export function InvoiceOrderRow({
           />
         </TableCell>
       )}
+    </>
+  );
+}
+
+function StatusCells({ row, state }: { row: InvoiceOrderRowProps; state: RowState }) {
+  const { order, isColumnVisible, getStatusBadge } = row;
+  const { displayDate } = state;
+  return (
+    <>
       {isColumnVisible("date") && (
         <TableCell className="font-mono text-sm" data-testid={`text-order-date-${order.id}`}>
           {displayDate}
         </TableCell>
       )}
       {isColumnVisible("status") && <TableCell>{getStatusBadge(order.status)}</TableCell>}
+    </>
+  );
+}
+
+function LoadingProgressCells({ row, state }: { row: InvoiceOrderRowProps; state: RowState }) {
+  const { order, isColumnVisible } = row;
+  const { remaining, expected, overloaded } = state;
+  return (
+    <>
       {isColumnVisible("bales") && (
         <TableCell
           className="text-end font-mono text-sm font-semibold tabular-nums"
@@ -173,6 +215,15 @@ export function InvoiceOrderRow({
           )}
         </TableCell>
       )}
+    </>
+  );
+}
+
+function InvoiceTotalCells({ row }: { row: InvoiceOrderRowProps }) {
+  const { order, isColumnVisible } = row;
+  const extras = invoiceExtrasTotal([order]);
+  return (
+    <>
       {isColumnVisible("extras") && (
         <TableCell className="text-end font-mono text-sm" data-testid={`text-extras-${order.id}`}>
           {extras === 0 ? (
@@ -184,34 +235,22 @@ export function InvoiceOrderRow({
                 ["trips", order.tripChargesTotal],
                 ["freight", order.freightAmount],
                 ["other", order.otherChargesTotal],
-              ].map(([label, amount]) => Number(amount) ? (
-                <span key={label} className="text-muted-foreground text-xs whitespace-nowrap">
-                  ${formatNumber(Number(amount), { maximumFractionDigits: 2 })} {label}
-                </span>
-              ) : null)}
+              ].map(([label, amount]) =>
+                Number(amount) ? (
+                  <span key={label} className="text-muted-foreground text-xs whitespace-nowrap">
+                    ${formatNumber(Number(amount), { maximumFractionDigits: 2 })} {label}
+                  </span>
+                ) : null
+              )}
             </div>
           )}
         </TableCell>
       )}
       {isColumnVisible("total") && (
         <TableCell className="text-end font-mono font-semibold" data-testid={`text-grand-total-${order.id}`}>
-          $
-          {formatNumber(parseFloat(order.grandTotal || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+          ${formatNumber(parseFloat(order.grandTotal || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
         </TableCell>
       )}
-      <InvoiceOrderRowTableCell
-        isAdmin={isAdmin}
-        onChangeCustomer={onChangeCustomer}
-        onDeleteOrder={onDeleteOrder}
-        onDownload={onDownload}
-        onRevertOrder={onRevertOrder}
-        onRowClick={onRowClick}
-        onToggleHideOrder={onToggleHideOrder}
-        order={order}
-        recordChangeReason={recordChangeReason}
-        recordChanges={recordChanges}
-        unfinalizePending={unfinalizePending}
-      />
-    </TableRow>
+    </>
   );
 }
