@@ -93,7 +93,9 @@ describe("Payment voucher", () => {
     await page.user.type(input, "Rent{Enter}");
     expect(screen.getByTestId("button-save-voucher")).toBeDisabled();
     await saveVoucher(page);
-    expect(page.writes()).toEqual([]);
+    // The intercompany matching preview is a read-only POST keyed on the chosen accounts.
+    const preview = "/api/intercompany-container-trading/payments/voucher-preview";
+    expect(page.writes().filter((write) => write.path !== preview)).toEqual([]);
   });
 
   it("reports a rejected payment and keeps the entries", async () => {
