@@ -56,12 +56,14 @@ function resolveLayerOrGuard(event: KeyboardEvent, app: RegisteredHandler | unde
 }
 
 function handleDocumentEscape(event: KeyboardEvent) {
-  // The control that owns an open overlay must receive Escape first.
-  if (ignoredEscape(event)) return;
-  if (event.repeat) {
+  // A held Escape key must not close one layer per auto-repeat, including an
+  // open Radix overlay, so swallow repeats before any control can see them.
+  if (event.key === "Escape" && event.repeat) {
     consumeEscape(event);
     return;
   }
+  // The control that owns an open overlay must receive Escape first.
+  if (ignoredEscape(event)) return;
   if (hasAnyOpenDialog()) return;
 
   const app = activeHandler("app");
