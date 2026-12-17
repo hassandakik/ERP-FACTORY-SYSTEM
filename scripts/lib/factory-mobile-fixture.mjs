@@ -15,6 +15,7 @@
 
 /** Runs inside the page. Returns the ids the seeded routes need. */
 async function resolveInPage({ seeds, createMissing, companyId }) {
+  const diagnostics = [];
   const request = async (method, url, body) => {
     try {
       const response = await fetch(url, {
@@ -24,9 +25,14 @@ async function resolveInPage({ seeds, createMissing, companyId }) {
         headers: body ? { "content-type": "application/json" } : undefined,
         body: body ? JSON.stringify(body) : undefined,
       });
-      if (!response.ok) return undefined;
+      if (!response.ok) {
+        const detail = await response.json().catch(() => null);
+        diagnostics.push({ method, url, status: response.status, detail });
+        return undefined;
+      }
       return await response.json();
-    } catch {
+    } catch (error) {
+      diagnostics.push({ method, url, error: error instanceof Error ? error.message : String(error) });
       return undefined;
     }
   };
