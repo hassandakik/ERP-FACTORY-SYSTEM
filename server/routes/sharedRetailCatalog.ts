@@ -25,7 +25,9 @@ export function registerSharedRetailCatalog(app: Express, sendCode = sendOrderPh
   app.get("/shared-stock/data", limit, async (req, res) => {
     res.set("Cache-Control", "private, no-store");
     res.set("X-Content-Type-Options", "nosniff");
-    const companyId = catalogCompany(req.get("X-Catalog-Key") ?? "", process.env.SESSION_SECRET);
+    const key = req.get("X-Catalog-Key") ?? "";
+    res.vary("X-Catalog-Key");
+    const companyId = catalogCompany(key, process.env.SESSION_SECRET);
     if (!companyId) return res.sendStatus(403);
     return runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), async () => {
       try {
@@ -34,10 +36,15 @@ export function registerSharedRetailCatalog(app: Express, sendCode = sendOrderPh
           if (!Number.isInteger(variant) || variant < 1 || variant > 2147483647) return res.sendStatus(404);
           const photo = await readSharedRetailCatalogPhoto(companyId, variant, req.query.view === "detail");
           if (!photo) return res.sendStatus(404);
+          // Cache only the authorized image, never inventory or checkout data.
+          // A cached image must not outlive the signed link.
+          const seconds = Math.max(0, Math.min(3600, Math.floor((Number(key.split(".")[1]) - Date.now()) / 1000)));
+          if (photo.cacheable && seconds > 0) res.set("Cache-Control", `private, max-age=${seconds}`);
           return res.type(photo.type).send(photo.bytes);
         }
-        res.set("X-Catalog-Ordering", catalogOrderingEnabled(companyId) ? "enabled" : "disabled");
-        return res.json(await readSharedRetailCatalog(companyId));
+        const orderingEnabled = catalogOrderingEnabled(companyId);
+        res.set("X-Catalog-Ordering", orderingEnabled ? "enabled" : "disabled");
+        return res.json(await readSharedRetailCatalog(companyId, orderingEnabled));
       } catch {
         return res.sendStatus(503);
       }
