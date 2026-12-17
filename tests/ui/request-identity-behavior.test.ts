@@ -137,9 +137,26 @@ describe("accounting request identity", () => {
     ["PATCH", "/api/factory/payrolls/9", {}, false],
     ["DELETE", "/api/payroll/pay-worker", {}, false],
     ["POST", "/api/payroll/pay-worker", [1], false],
+    ["POST", "/api/bale-transfers", {}, true],
+    ["POST", "/api/factory/suppliers/4/bulk-fx-settlement", {}, true],
+    ["POST", "/api/factory/suppliers/4/bulk-fx-settlement", { dryRun: true }, false],
   ])("%s %s %j protected: %s", async (method, url, data, expected) => {
     const { accounting } = await load();
     expect(accounting.isProtectedAccountingRequest(method, url, data)).toBe(expected);
+  });
+
+  it("reports a pending identity only for a protected request that was sent and not yet released", async () => {
+    const { accounting } = await load();
+    const url = "/api/vouchers/journal";
+
+    expect(accounting.hasPendingAccountingIdentity("POST", url, journal)).toBe(false);
+    accounting.attachAccountingRequestIdentity("POST", url, journal);
+    expect(accounting.hasPendingAccountingIdentity("POST", `${url}?retry=1`, journal)).toBe(true);
+    expect(accounting.hasPendingAccountingIdentity("POST", url, { ...journal, amount: 11 })).toBe(false);
+    expect(accounting.hasPendingAccountingIdentity("GET", url, journal)).toBe(false);
+
+    accounting.releaseAccountingRequestIdentity("POST", url, journal);
+    expect(accounting.hasPendingAccountingIdentity("POST", url, journal)).toBe(false);
   });
 
   it("reads the 409 outcome code and decides when an identity may be released", async () => {

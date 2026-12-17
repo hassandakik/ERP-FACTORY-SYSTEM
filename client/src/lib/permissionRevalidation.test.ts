@@ -46,6 +46,48 @@ describe("permission revalidation", () => {
     expect(invalidate).toHaveBeenCalledTimes(2);
   });
 
+  it("recognises the legacy ERP Tester and Create Only refusal messages", () => {
+    expect(isPermissionDenial(403, undefined, "ERP Tester accounts cannot access payroll")).toBe(true);
+    expect(isPermissionDenial(403, 12, "This action is not available to Create Only users.")).toBe(true);
+    expect(isPermissionDenial(403, undefined, { message: "View Only accounts cannot make changes" })).toBe(false);
+  });
+
+  it("still refreshes this tab when storage refuses the cross-tab signal", () => {
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries").mockResolvedValue(undefined);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    expect(requestPermissionRevalidation(client, 50_000)).toBe(true);
+    expect(invalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it("refetches only access queries", async () => {
+    const client = new QueryClient();
+    const access = vi.fn(async () => ({ role: "Cashier" }));
+    const vouchers = vi.fn(async () => []);
+    const accessObserver = client.getQueryCache().build(client, { queryKey: ["/api/my-permissions"], queryFn: access });
+    const voucherObserver = client.getQueryCache().build(client, { queryKey: ["/api/vouchers"], queryFn: vouchers });
+    await accessObserver.fetch();
+    await voucherObserver.fetch();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+
+    requestPermissionRevalidation(client, 90_000);
+
+    const [filters] = invalidate.mock.calls[0];
+    expect(filters?.predicate?.(accessObserver)).toBe(true);
+    expect(filters?.predicate?.(voucherObserver)).toBe(false);
+  });
+
+  it("ignores a cleared signal from another tab", () => {
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries").mockResolvedValue(undefined);
+    const stop = installPermissionRevalidationListener(client);
+    window.dispatchEvent(new StorageEvent("storage", { key: PERMISSION_REVALIDATE_STORAGE_KEY, newValue: null }));
+    expect(invalidate).not.toHaveBeenCalled();
+    stop();
+  });
+
   it("follows revalidation requests from another tab", () => {
     const client = new QueryClient();
     const invalidate = vi.spyOn(client, "invalidateQueries").mockResolvedValue(undefined);
