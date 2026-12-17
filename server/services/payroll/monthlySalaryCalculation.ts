@@ -104,6 +104,19 @@ function skipNoSalary(employee: EmployeeSalaryRecord): MonthlyPayrollCalculation
   };
 }
 
+function isActiveCompanyEmployee(employee: EmployeeSalaryRecord, companyId: number): boolean {
+  return (
+    employee.companyId === companyId && employee.employeeType === "Employee" && employee.active && !employee.deletedAt
+  );
+}
+
+/** A zero or blank salary is an intentional exclusion, not an invalid salary. */
+function hasNoConfiguredSalary(employee: EmployeeSalaryRecord): boolean {
+  if (employee.monthlySalaryZmw != null) return Boolean(parseMoneyInput(employee.monthlySalaryZmw)?.eq(0));
+  if (employee.monthlySalary == null || employee.monthlySalary.trim() === "") return true;
+  return Boolean(parseMoneyInput(employee.monthlySalary)?.eq(0));
+}
+
 function buildSalaryRow(
   employee: EmployeeSalaryRecord,
   groupName: string | null,
@@ -151,27 +164,15 @@ export function calculateMonthlySalaryRows(input: {
   const skipped: MonthlyPayrollCalculationSkipped[] = [];
 
   for (const employee of employeeRows) {
-    if (employee.companyId !== companyId || employee.employeeType !== "Employee" || !employee.active || employee.deletedAt) continue;
+    if (!isActiveCompanyEmployee(employee, companyId)) continue;
     if (employee.joinDate > payrollDate) continue;
 
     // No salary is an intentional exclusion, not a company-level payroll error.
     // Apply this before group/proration checks so unpaid employees never block
     // colleagues with valid monthly salaries.
-    if (employee.monthlySalaryZmw != null) {
-      const native = parseMoneyInput(employee.monthlySalaryZmw);
-      if (native?.eq(0)) {
-        skipped.push(skipNoSalary(employee));
-        continue;
-      }
-    } else if (employee.monthlySalary == null || employee.monthlySalary.trim() === "") {
+    if (hasNoConfiguredSalary(employee)) {
       skipped.push(skipNoSalary(employee));
       continue;
-    } else {
-      const monthly = parseMoneyInput(employee.monthlySalary);
-      if (monthly?.eq(0)) {
-        skipped.push(skipNoSalary(employee));
-        continue;
-      }
     }
     if (employee.joinDate > payrollStart && employee.joinDate <= payrollDate) {
       held.push(hold(employee, "MID_MONTH_START_REQUIRES_PRORATION_POLICY"));
@@ -247,8 +248,7 @@ export function calculateMonthlySalaryRows(input: {
     held,
     skipped,
     totalEmployees: employeeRows.filter(
-      (employee) =>
-        employee.companyId === companyId && employee.employeeType === "Employee" && employee.active && !employee.deletedAt && employee.joinDate <= payrollDate
+      (employee) => isActiveCompanyEmployee(employee, companyId) && employee.joinDate <= payrollDate
     ).length,
     calculatedEmployees: rows.length,
     heldEmployees: held.length,
@@ -258,4 +258,3 @@ export function calculateMonthlySalaryRows(input: {
     currency: "USD",
   };
 }
-
