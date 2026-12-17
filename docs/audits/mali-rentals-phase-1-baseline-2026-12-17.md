@@ -656,3 +656,64 @@ The live `property_contracts` schema stores this value in `tenant_name`. A read-
 - The employee spelling differs from the owner-supplied lease-party spelling. Do not automatically link the employee record or change the supplied contract name based on this similarity. Confirm party identity before linking an existing party record; otherwise use the exact owner-supplied tenant display name in the rental draft.
 
 This name is owner-provided setup data, not confirmation that the contract draft mechanism or rental expense account is ready. No contract has been created or activated.
+
+
+## 26. Depot 1 non-posting contract draft feature — implementation review
+
+Owner supplied commit `2dbfabba0201072e74f2c65f4c4d4ce29714f6a3` and the private draft specification. The commit was inspected. It adds:
+- Migration `0094_mali_depot_contract_draft.sql`.
+- A company-9-only `mali_depot_contract_drafts` table, separate from active `property_contracts`.
+- Owner-only GET/POST endpoints for reading/saving the draft.
+- Fixed DRAFT status, Jan 28 2026 start, CFA 750,000 calendar-month rent and zero opening charge.
+- No activation, conversion, due-period, payment or journal action in this feature.
+- RLS company scoping and application-role SELECT/INSERT grants with UPDATE/DELETE revoked.
+- Unit validation for the dedicated active ERP SHOP unit named `MALI DEPOT 1`, with no active contract.
+- Account validation requiring active Mali Current Asset named `Prepaid Rent – Mali` and active Mali Indirect Expense named `Rental Expenses – Mali`.
+- Audit event on first draft save; exact repeat is idempotent and conflicting replacement is refused.
+
+A read-only query of live Mali company_id=9 independently confirms:
+- Unit #84: `MALI DEPOT 1`, active, SHOP.
+- Account #4920: `Prepaid Rent – Mali`, active Asset.
+- Account #4921: `Rental Expenses – Mali`, active Indirect Expense.
+- No active contract currently exists for unit #84.
+
+The private draft specification supplied by owner:
+- Tenant display name: Mohammad Khtoun.
+- No linkage to employee #104 (Mohammad Khatoun); spelling differs and identity has not been established.
+- Start date: 2026-01-28.
+- Billing: calendar month.
+- Rent: 750,000 CFA per calendar month.
+- January 2026 opening charge: zero.
+- Historical payment coverage: February 2026 through January 2027; January 2027 is not a lease end date.
+- No guarantee is included in this draft.
+
+The private draft file was inspected but was not committed to GitHub because it contains the lease-party detail. Do not store a real tenant name or live draft payload in repository documentation.
+
+### Release and save status
+
+The draft feature is on the development branch only and has not been deployed. Consequently, the UI and endpoint are not yet available in the live ERP, and the draft is not saved in the live database. No contract has been started or activated.
+
+Owner reports that the disposable PostgreSQL scheduled rental worker test against a saved draft created no billable periods, payments or accruals; all 30 focused checks passed. These are owner-reported test results, not production-worker execution. The feature contains no active-contract insertion path or draft activation path.
+
+### Branch reconciliation status
+
+GitHub comparison of the feature branch against current main reports:
+- 16 commits ahead.
+- 24 commits behind.
+- Diverged history.
+- 31 changed files.
+
+The owner reports a separate integration copy against current main passed all 94 migrations and PostgreSQL tests; TypeScript still has the same two payroll errors as main. Do not merge, deploy or reset until the actual integration tree is reconciled and the focused tests are confirmed on the exact candidate commit.
+
+### Remaining prerequisites before a live draft can be saved
+
+1. Reconcile feature branch with latest main without overwriting either side.
+2. Run migration 0094 on the exact integration candidate and verify schema/RLS/grants.
+3. Re-run focused authorization, idempotency, company-isolation, draft immutability and scheduled-worker tests against that candidate.
+4. Verify the migration cannot activate a draft and no scheduler queries the draft table as an active contract source.
+5. Prepare a release for explicit owner approval. No merge/deployment is implied by the draft being ready.
+6. After an approved release, authenticate as Mali Owner and save the review-only draft with unit #84, account #4920, account #4921 and tenant display name Mohammad Khtoun.
+7. Read it back and verify exact values and DRAFT status.
+8. Keep historical voucher conversion disabled until a fresh in-app conversion preview is generated and separately approved.
+
+No production contract, voucher, rental payment, accrual or cash movement has been created or modified by this draft feature.
