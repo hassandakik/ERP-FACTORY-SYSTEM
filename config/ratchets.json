@@ -23690,9 +23690,9 @@
     },
     "balance-recompute-ratchet": {
       "version": 1,
-      "description": "Per-file counts of SQL SUMs over voucher debit/credit amounts or stock total_value outside the balance engine (server/services/accounting/balances), the stock engine (server/services/inventory/stock-valuation/stockValuation*) and the integrity diagnostics, enforced by scripts/audit-balance-recompute.mjs (npm run audit:balance-recompute). Audit 3.8: reports read balances and stock from the engines; a file may not gain a sum and a new file may have none. Lower with --update after moving a report onto the engines.",
+      "description": "Per-file counts of SQL SUMs over voucher debit/credit amounts or stock total_value outside the balance engine (server/services/accounting/balances), the stock engine (server/services/inventory/stock-valuation/stockValuation*) and the integrity diagnostics, enforced by scripts/audit-balance-recompute.mjs (npm run audit:balance-recompute). Audit 3.8: reports read balances and stock from the engines; a file may not gain a sum and a new file may have none. Lower with --update after moving a report onto the engines. The container-offload total_value sum moved unchanged from globalDaybookFeed.ts (3 to 2) to allDaybookCte.ts (1) when the All Daybook CTE was extracted on main (#3922), so the count is the same.",
       "total": 280,
-      "fileCount": 100,
+      "fileCount": 101,
       "files": {
         "server/chat/draftBalanceBatchReads.ts": 2,
         "server/chat/reports/implementations/agingInventoryReportCases.ts": 6,
@@ -23722,7 +23722,8 @@
         "server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadCombinedInvoicePlanTx.ts": 2,
         "server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts": 2,
         "server/routes/factory/staff-tracking/productionTargetBonusWeeklyReconciliationRoutes.ts": 12,
-        "server/routes/global/globalDaybookFeed.ts": 3,
+        "server/routes/global/allDaybookCte.ts": 1,
+        "server/routes/global/globalDaybookFeed.ts": 2,
         "server/routes/ledger/accountCurrencyRoutesHelpers.ts": 3,
         "server/routes/ledger/initializeBalancesStep.ts": 2,
         "server/routes/reports/registerLedgerMonthlySummaryRoutes.ts": 2,
