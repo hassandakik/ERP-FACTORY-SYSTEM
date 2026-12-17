@@ -15,7 +15,7 @@ import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPo
 import { runInCompanyPostingScope } from "../accounting/scheduledPostingScope";
 import { syncEmployeeBalancesFromEntries } from "../../routes/helpers/_helpers";
 import { createLedgerAccountTx } from "../../routes/ledger/ledgerAccountCreate";
-import { toMoney, sumMoney } from "../../lib/money";
+import { toMoney } from "../../lib/money";
 import type { MonthlyPayrollCalculation } from "./monthlySalaryCalculation";
 
 export type MonthlyPayrollPostingResult = {
@@ -134,7 +134,7 @@ export async function postCompanyMonthlyPayroll(
               const calculatedByEmployee = new Map(rows.map((row) => [row.employeeId, row]));
               for (const employee of lockedEmployees) {
                 const row = calculatedByEmployee.get(employee.id);
-                if (!row || employee.employeeType !== "Employee" || !employee.active || employee.deletedAt) {
+                if (!row || employee.code !== row.employeeCode || employee.employeeType !== "Employee" || !employee.active || employee.deletedAt) {
                   throw new Error("Employee eligibility changed after payroll calculation; no payroll was posted.");
                 }
                 if (row.salaryCurrency === "ZMW") {
@@ -166,6 +166,7 @@ export async function postCompanyMonthlyPayroll(
                 );
               const groupsByEmployee = new Map<number, Set<string>>();
               for (const group of currentGroupRows) {
+                if (!group.groupName.trim()) continue;
                 const set = groupsByEmployee.get(group.employeeId) ?? new Set<string>();
                 set.add(group.groupName.trim());
                 groupsByEmployee.set(group.employeeId, set);
@@ -193,7 +194,7 @@ export async function postCompanyMonthlyPayroll(
                   )
                   .orderBy(desc(exchangeRates.effectiveDate))
                   .limit(1);
-                if (!approvedRate || nativeRows.some((row) => row.salaryExchangeRate !== String(approvedRate.rate))) {
+                if (!approvedRate || nativeRows.some((row) => !toMoney(row.salaryExchangeRate).eq(approvedRate.rate))) {
                   throw new Error("The approved USD/ZMW rate changed after payroll calculation; no payroll was posted.");
                 }
               }
