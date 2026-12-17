@@ -55,12 +55,13 @@ function localDateTime(now: Date, configuredTimezone: string | null | undefined)
     });
   }
 
-  const parts = new Map(formatter.formatToParts(now).map((part) => [part.type, part.value]));
+  const parts = formatter.formatToParts(now);
+  const value = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
   return {
-    year: Number(parts.get("year")),
-    month: Number(parts.get("month")),
-    day: Number(parts.get("day")),
-    hour: Number(parts.get("hour")),
+    year: Number(value("year")),
+    month: Number(value("month")),
+    day: Number(value("day")),
+    hour: Number(value("hour")),
     timezone,
     timezoneFallback,
   };
