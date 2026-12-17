@@ -51,6 +51,7 @@ export async function calculateCompanyMonthlyPayroll(
       .where(
         and(
           eq(employees.companyId, companyId),
+          eq(employees.employeeType, "Employee"),
           eq(employees.active, true),
           isNull(employees.deletedAt),
           lte(employees.joinDate, payrollDate)
