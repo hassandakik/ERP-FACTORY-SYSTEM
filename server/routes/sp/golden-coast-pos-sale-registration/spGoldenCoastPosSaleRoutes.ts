@@ -22,21 +22,24 @@ export async function handlePostSale(req: Request, res: Response): Promise<void>
     const goldenCoastPosSaleResult = await postGoldenCoastPosSale(companyId, res, req, userId);
     if (goldenCoastPosSaleResult.done) return goldenCoastPosSaleResult.value;
     const { selectedCompany, sale, revenueUsd, result } = goldenCoastPosSaleResult;
+    function logSettlement() {
+      logger.info("Golden Coast Phase 6 POS sale posted", {
+        module: "golden-coast-phase6",
+        companyId: selectedCompany,
+        userId,
+        clientRequestId: sale.clientRequestId,
+        locationId: sale.locationId,
+        replayed: result.replayed,
+        voucherIds: result.postings.map((item) => item.voucher.id),
+        deductionUsd: result.deductionPlan?.deductionUsd ?? "0.00",
+        automaticHadiCompanyId: result.automaticHadiCollection?.pair.hadiCompanyId ?? null,
+        automaticHadiCashAccount: result.automaticHadiCollection?.hadiCashAccount ?? null,
+        automaticHadiReplayed: result.automaticHadiCollection?.replayed ?? false,
+        durationMs: Date.now() - startedAt,
+      });
+    }
 
-    logger.info("Golden Coast Phase 6 POS sale posted", {
-      module: "golden-coast-phase6",
-      companyId: selectedCompany,
-      userId,
-      clientRequestId: sale.clientRequestId,
-      locationId: sale.locationId,
-      replayed: result.replayed,
-      voucherIds: result.postings.map((item) => item.voucher.id),
-      deductionUsd: result.deductionPlan?.deductionUsd ?? "0.00",
-      automaticHadiCompanyId: result.automaticHadiCollection?.pair.hadiCompanyId ?? null,
-      automaticHadiCashAccount: result.automaticHadiCollection?.hadiCashAccount ?? null,
-      automaticHadiReplayed: result.automaticHadiCollection?.replayed ?? false,
-      durationMs: Date.now() - startedAt,
-    });
+    logSettlement();
 
     res.json({
       clientRequestId: sale.clientRequestId,
@@ -87,17 +90,25 @@ export async function handlePostSale(req: Request, res: Response): Promise<void>
       return;
     }
     if (error instanceof GoldenCoastPhase5SaleError) {
-      const status = error.code === "GC_PHASE5_INPUT_INVALID" ? 400 : 409;
-      res.status(status).json({ code: error.code, message: error.message });
+      respondWithSettlementError(error, res);
       return;
     }
     if (respondToSpInventoryIntegrityError(res, error)) return;
     if (error instanceof PostingValidationError) {
-      res
-        .status(error.code === "POSTING_IDEMPOTENCY_CORRUPT" ? 409 : 400)
-        .json({ code: error.code, message: error.message });
+      respondWithPostingError(res, error);
       return;
     }
     res.status(500).json({ message: getErrorMessage(error) });
   }
+}
+
+function respondWithPostingError(res: Response, error: PostingValidationError) {
+  res
+    .status(error.code === "POSTING_IDEMPOTENCY_CORRUPT" ? 409 : 400)
+    .json({ code: error.code, message: error.message });
+}
+
+function respondWithSettlementError(error: GoldenCoastPhase5SaleError, res: Response) {
+  const status = error.code === "GC_PHASE5_INPUT_INVALID" ? 400 : 409;
+  res.status(status).json({ code: error.code, message: error.message });
 }

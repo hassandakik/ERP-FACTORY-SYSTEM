@@ -1,3 +1,5 @@
+import type { HistoricalMixAuditReport } from "../../../services/factory/historical-mix-batch-reconciliation/historicalMixBatchEvidenceHelpers";
+import type { Phase4SourceProvenanceReport } from "../../../services/factory/mix-provenance-audit/mixProvenanceAuditHelpers";
 import { loadMixBatchCosts } from "../../../services/factory/mix-batches/loadMixBatchCosts";
 import { maskMixCosts } from "../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
@@ -116,16 +118,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
             .json({ message: "Raw-stock reconciliation requires Admin, Owner or Developer access." });
         }
         const report = await getPhase4MixProvenanceReport(companyId);
-        res.set("Cache-Control", "private, no-store");
-        res.set("X-ERP-Payload-Profile", "factory-mix-raw-provenance-read-only");
-        if (req.query.format === "csv") {
-          const section =
-            req.query.section === "ownership" || req.query.section === "adjustments" ? req.query.section : "stock";
-          res.set("Content-Type", "text/csv; charset=utf-8");
-          res.set("Content-Disposition", `attachment; filename="factory-mix-${section}-audit.csv"`);
-          return res.send(phase4MixProvenanceCsv(report, section));
-        }
-        return res.json(report);
+        return respondWithProvenance(res, req, report);
       }
 
       // Phase 3: a full read-only snapshot of recorded historical values.
@@ -140,21 +133,7 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
             .json({ message: "Historical reconciliation requires Admin, Owner or Developer access." });
         }
         const report = await getHistoricalMixBatchReconciliation(companyId);
-        res.set("Cache-Control", "private, no-store");
-        res.set("X-ERP-Payload-Profile", "historical-mix-batch-audit-read-only");
-        if (req.query.format === "csv") {
-          const level = req.query.level === "sources" ? "sources" : "batches";
-          res.set("Content-Type", "text/csv; charset=utf-8");
-          res.set("Content-Disposition", 'attachment; filename="factory-mix-historical-' + level + '-audit.csv"');
-          return res.send(historicalMixAuditCsv(report, level));
-        }
-        if (req.query.includeSources === "false") {
-          return res.json({
-            ...report,
-            batches: report.batches.map(({ sources: _sources, ...batch }) => batch),
-          });
-        }
-        return res.json(report);
+        return respondWithMixAudit(res, req, report);
       }
 
       const where = and(eq(factoryMixBatches.companyId, companyId), isNull(factoryMixBatches.deletedAt));
@@ -273,4 +252,35 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function respondWithMixAudit(res: Response, req: Request, report: HistoricalMixAuditReport) {
+  res.set("Cache-Control", "private, no-store");
+  res.set("X-ERP-Payload-Profile", "historical-mix-batch-audit-read-only");
+  if (req.query.format === "csv") {
+    const level = req.query.level === "sources" ? "sources" : "batches";
+    res.set("Content-Type", "text/csv; charset=utf-8");
+    res.set("Content-Disposition", 'attachment; filename="factory-mix-historical-' + level + '-audit.csv"');
+    return res.send(historicalMixAuditCsv(report, level));
+  }
+  if (req.query.includeSources === "false") {
+    return res.json({
+      ...report,
+      batches: report.batches.map(({ sources: _sources, ...batch }) => batch),
+    });
+  }
+  return res.json(report);
+}
+
+function respondWithProvenance(res: Response, req: Request, report: Phase4SourceProvenanceReport) {
+  res.set("Cache-Control", "private, no-store");
+  res.set("X-ERP-Payload-Profile", "factory-mix-raw-provenance-read-only");
+  if (req.query.format === "csv") {
+    const section =
+      req.query.section === "ownership" || req.query.section === "adjustments" ? req.query.section : "stock";
+    res.set("Content-Type", "text/csv; charset=utf-8");
+    res.set("Content-Disposition", `attachment; filename="factory-mix-${section}-audit.csv"`);
+    return res.send(phase4MixProvenanceCsv(report, section));
+  }
+  return res.json(report);
 }

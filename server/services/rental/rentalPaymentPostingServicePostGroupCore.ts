@@ -176,13 +176,7 @@ export async function postGroupCore(
             ).rows as Array<{ amount: string }>;
             const actualPrepaid = toMoney(paidBeforeBilling[0]?.amount ?? 0).toDecimalPlaces(2);
             const remainingPayable = expected.minus(actualPrepaid);
-            if (!actualPrepaid.eq(prior) || remainingPayable.lt(chunk) || !remainingPayable.gt("0.005")) {
-              const error: RentalPostingError = new Error(
-                "RENTAL_PREPAID_SOURCE_REQUIRES_REVIEW: posted prepaid vouchers and monthly rent do not agree"
-              );
-              error.status = 409;
-              throw error;
-            }
+            validatePrepaidBalance(actualPrepaid, prior, remainingPayable, chunk);
             const expenseId = await findOrCreateLedgerAccount(
               tx,
               companyId,
@@ -222,14 +216,17 @@ export async function postGroupCore(
             // previously paid prepaid/advance months as new rent. They need
             // existing-voucher review or normal scheduled recognition FIRST.
             const lr = evidence[0];
-            if (
-              isRentRecognitionHeld(lr.notes) ||
-              lr.accrual_voucher_id !== null ||
-              lr.used_prepaid_account ||
-              lr.used_advance_account ||
-              toMoney(lr.paid_amount).gt("0.005") ||
-              toMoney(lr.expected_amount).lt(chunk)
-            ) {
+            function recognitionHeld() {
+              return (
+                isRentRecognitionHeld(lr.notes) ||
+                lr.accrual_voucher_id !== null ||
+                lr.used_prepaid_account ||
+                lr.used_advance_account ||
+                toMoney(lr.paid_amount).gt("0.005")
+              );
+            }
+
+            if (recognitionHeld() || toMoney(lr.expected_amount).lt(chunk)) {
               const error: RentalPostingError = new Error(
                 "RENTAL_MONTH_RECOGNITION_REQUIRES_REVIEW: cannot settle or re-accrue this existing month until its posted voucher is reconciled"
               );
@@ -284,5 +281,15 @@ export async function postGroupCore(
       },
       tx
     );
+  }
+}
+
+function validatePrepaidBalance(actualPrepaid: Decimal, prior: Decimal, remainingPayable: Decimal, chunk: Decimal) {
+  if (!actualPrepaid.eq(prior) || remainingPayable.lt(chunk) || !remainingPayable.gt("0.005")) {
+    const error: RentalPostingError = new Error(
+      "RENTAL_PREPAID_SOURCE_REQUIRES_REVIEW: posted prepaid vouchers and monthly rent do not agree"
+    );
+    error.status = 409;
+    throw error;
   }
 }

@@ -1,3 +1,6 @@
+import type { UseMutationResult } from "@tanstack/react-query";
+import type { Validation } from "./SpPOImportSpPost";
+import type { SpExcelImportContainer } from "../../../../shared/spContainerExcelImport";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,14 +48,11 @@ export default function SpPOImport() {
   } = spPOImportData;
 
   const canValidate =
-    !!selected &&
-    (freshStartOtw || !!supplierId) &&
-    !!containerNumber.trim() &&
-    !!invoiceNumber.trim() &&
+    canValidateImport(selected, freshStartOtw, supplierId, containerNumber, invoiceNumber) &&
     !!invoiceDate &&
     companyMatches &&
     !validateMutation.isPending;
-  const canImport = canValidate && validation !== null && validation.errors.length === 0 && !importMutation.isPending;
+  const canImport = resolveImportActions(canValidate, validation, importMutation);
 
   return (
     <div className="space-y-4">
@@ -147,7 +147,10 @@ export default function SpPOImport() {
                 </TableHeader>
                 <TableBody>
                   {selected.lines.map((line, index) => (
-                    <TableRow key={index} className={isDiscountOrNegativeLine(line) ? "text-destructive-soft-foreground" : undefined}>
+                    <TableRow
+                      key={index}
+                      className={isDiscountOrNegativeLine(line) ? "text-destructive-soft-foreground" : undefined}
+                    >
                       <TableCell>{line.poNumber}</TableCell>
                       <TableCell>{line.description}</TableCell>
                       <TableCell className="text-end">{line.qty}</TableCell>
@@ -219,4 +222,23 @@ export default function SpPOImport() {
       )}
     </div>
   );
+}
+
+function resolveImportActions(
+  canValidate: boolean,
+  validation: Validation | null,
+  importMutation: UseMutationResult<{ id?: number; container?: { id: number } }, Error, void, unknown>
+) {
+  const canImport = canValidate && validation !== null && validation.errors.length === 0 && !importMutation.isPending;
+  return canImport;
+}
+
+function canValidateImport(
+  selected: SpExcelImportContainer | null,
+  freshStartOtw: boolean,
+  supplierId: string,
+  containerNumber: string,
+  invoiceNumber: string
+) {
+  return !!selected && (freshStartOtw || !!supplierId) && !!containerNumber.trim() && !!invoiceNumber.trim();
 }

@@ -1,3 +1,4 @@
+import type { CreditNoteLineBody } from "./creditNoteCreateTypes";
 /**
  * A Credit or Debit Note on the caller's transaction: the one way the live route
  * (POST /api/credit-notes) and the replay of a note made offline on a PC
@@ -49,16 +50,7 @@ export async function createCreditNoteTx(
   }
 
   for (const item of items) {
-    if (!item.stockItemId || isNaN(Number(item.stockItemId))) {
-      throw new HttpError(400, `Invalid stockItemId: ${item.stockItemId}`);
-    }
-    if (!item.locationId || isNaN(Number(item.locationId))) {
-      throw new HttpError(400, `Invalid locationId for item ${item.stockItemId}: ${item.locationId}`);
-    }
-    const qty = toInventoryDecimal(item.quantity);
-    if (!qty.isFinite() || !qty.isPositive()) {
-      throw new HttpError(400, `Invalid quantity for item ${item.stockItemId}: ${item.quantity}`);
-    }
+    validateCreditItem(item);
   }
 
   const lockedPosCurrency = await resolveLockedZmwPosCurrency(companyId, voucherDate, currency, exchangeRate);
@@ -70,17 +62,7 @@ export async function createCreditNoteTx(
     lockedPosCurrency
   );
 
-  let totalRefundAmount = toInventoryDecimal(0);
-  let totalInventoryValue = toInventoryDecimal(0);
-  for (const item of items) {
-    const qty = toInventoryDecimal(item.quantity);
-    const refundRate = toInventoryDecimal(item.refundRate || item.rate);
-    const inventoryCost = toInventoryDecimal(item.inventoryCost || item.rate);
-    if (!qty.isPositive()) throw new HttpError(400, "Invalid quantity for item");
-    if (refundRate.isNegative()) throw new HttpError(400, "Invalid refund rate for item");
-    totalRefundAmount = addInventoryValues(totalRefundAmount, multiplyInventoryValues(qty, refundRate));
-    totalInventoryValue = addInventoryValues(totalInventoryValue, multiplyInventoryValues(qty, inventoryCost));
-  }
+  const { totalRefundAmount, totalInventoryValue } = calculateRefundTotals(items);
 
   // Phase 22 (B), PE8: the gapless number (CN-/DN-<company>-YYYY-000001).
   // The header is created first: the inventory lines are the value the
@@ -227,4 +209,32 @@ export async function createCreditNoteTx(
   );
 
   return createdVoucher;
+}
+
+function calculateRefundTotals(items: CreditNoteLineBody[]) {
+  let totalRefundAmount = toInventoryDecimal(0);
+  let totalInventoryValue = toInventoryDecimal(0);
+  for (const item of items) {
+    const qty = toInventoryDecimal(item.quantity);
+    const refundRate = toInventoryDecimal(item.refundRate || item.rate);
+    const inventoryCost = toInventoryDecimal(item.inventoryCost || item.rate);
+    if (!qty.isPositive()) throw new HttpError(400, "Invalid quantity for item");
+    if (refundRate.isNegative()) throw new HttpError(400, "Invalid refund rate for item");
+    totalRefundAmount = addInventoryValues(totalRefundAmount, multiplyInventoryValues(qty, refundRate));
+    totalInventoryValue = addInventoryValues(totalInventoryValue, multiplyInventoryValues(qty, inventoryCost));
+  }
+  return { totalRefundAmount, totalInventoryValue };
+}
+
+function validateCreditItem(item: CreditNoteLineBody) {
+  if (!item.stockItemId || isNaN(Number(item.stockItemId))) {
+    throw new HttpError(400, `Invalid stockItemId: ${item.stockItemId}`);
+  }
+  if (!item.locationId || isNaN(Number(item.locationId))) {
+    throw new HttpError(400, `Invalid locationId for item ${item.stockItemId}: ${item.locationId}`);
+  }
+  const qty = toInventoryDecimal(item.quantity);
+  if (!qty.isFinite() || !qty.isPositive()) {
+    throw new HttpError(400, `Invalid quantity for item ${item.stockItemId}: ${item.quantity}`);
+  }
 }

@@ -1,5 +1,3 @@
-import type { VoucherNoteItem } from "../../../../shared/voucherNoteItems";
-import type { Voucher } from "./types";
 import { renderPurchaseEntries } from "./renderPurchaseEntries";
 import { useVoucherTransferDetail } from "./useVoucherTransferDetail";
 import { voucherDialogPresentation } from "./voucherDialogPresentation";
@@ -25,7 +23,7 @@ import type { VoucherDetailsDialogProps } from "./voucherdetailsdialog/types";
 import { RetailSaleVoucherDetails } from "./voucherdetailsdialog/RetailSaleVoucherDetails";
 import { RetailSupplierReceiptDetails } from "./RetailSupplierReceiptDetails";
 import { LedgerVoucherEntries } from "./voucherdetailsdialog/LedgerVoucherEntries";
-import { LocalVoucherNoteItems, VoucherNoteItems } from "./voucherdetailsdialog/VoucherNoteItems";
+import { LocalVoucherNoteItems, OwnerVoucherNoteItems } from "./voucherdetailsdialog/VoucherNoteItems";
 import { VoucherRevisionHistory } from "./voucherdetailsdialog/VoucherRevisionHistory";
 import { InvoiceVoucherSummary } from "./InvoiceVoucherSummary";
 import { VoucherDetailsDialogFooter } from "./VoucherDetailsDialogFooter";
@@ -145,7 +143,7 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
                 voucherType={selectedVoucher.voucherType}
               />
             )}
-            {renderVoucherNotes(props, ownerNoteItems, selectedVoucher)}
+            <OwnerVoucherNoteItems open={props.open} items={ownerNoteItems} voucherType={selectedVoucher.voucherType} />
 
             {props.open && company && retailSaleId !== null && (
               <RetailSaleVoucherDetails
@@ -230,16 +228,5 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
         />
       )}
     </>
-  );
-}
-
-function renderVoucherNotes(
-  props: VoucherDetailsDialogProps,
-  ownerNoteItems: VoucherNoteItem[] | undefined,
-  selectedVoucher: Voucher
-) {
-  return (
-    props.open &&
-    ownerNoteItems && <VoucherNoteItems voucherType={selectedVoucher.voucherType} items={ownerNoteItems} />
   );
 }

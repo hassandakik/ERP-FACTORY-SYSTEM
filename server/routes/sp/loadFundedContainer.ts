@@ -1,3 +1,4 @@
+import type { Decimal } from "decimal.js";
 // Extracted from ./spGoldenCoastContainerOffloadRoutes.ts to keep that module under the source-size cap.
 import type { Request, Response } from "express";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
@@ -75,10 +76,7 @@ export async function loadFundedContainer(
   `);
   const markers = resultRows(markerResult);
   let origin: GoldenCoastPhase8ContainerOrigin;
-  if (
-    markers.length === 1 &&
-    String(markers[0].source_id ?? "").endsWith(`:${GOLDEN_COAST_FRESH_START_EXCEL_FUNDING_MARKER}`)
-  ) {
+  if (matchesFundingMarker(markers)) {
     origin = "fresh_start_excel";
   } else if (markers.length === 1 && String(markers[0].source_id ?? "").endsWith(":fund")) {
     origin = "phase8";
@@ -121,22 +119,26 @@ export async function loadFundedContainer(
       Number(entry.ledgerAccountId) === accounts.containerReserveAccountId && toMoney(entry.debitAmount).greaterThan(0)
   );
   const creditEntries = entries.filter((entry) => toMoney(entry.creditAmount).greaterThan(0));
-  if (stockEntry.length !== 1 || reserveEntry.length > 1 || creditEntries.length !== 1) {
-    throw new GoldenCoastPhase8RouteError(
-      origin === "cutover"
-        ? "Cutover Goods OTW voucher no longer has the expected single Stock OTW debit and single clearing credit"
-        : "Phase 8 funding voucher no longer has the expected Stock OTW / Container Reserve / funding shape",
-      "GC_PHASE8_FUNDING_CORRUPT",
-      409
-    );
+  function validateStockEntries() {
+    if (stockEntry.length !== 1 || reserveEntry.length > 1 || creditEntries.length !== 1) {
+      throw new GoldenCoastPhase8RouteError(
+        origin === "cutover"
+          ? "Cutover Goods OTW voucher no longer has the expected single Stock OTW debit and single clearing credit"
+          : "Phase 8 funding voucher no longer has the expected Stock OTW / Container Reserve / funding shape",
+        "GC_PHASE8_FUNDING_CORRUPT",
+        409
+      );
+    }
+    if ((origin === "cutover" || origin === "fresh_start_excel") && reserveEntry.length > 0) {
+      throw new GoldenCoastPhase8RouteError(
+        "A migration cutover container cannot carry a Phase 8 container reserve",
+        "GC_PHASE8_FUNDING_CORRUPT",
+        409
+      );
+    }
   }
-  if ((origin === "cutover" || origin === "fresh_start_excel") && reserveEntry.length > 0) {
-    throw new GoldenCoastPhase8RouteError(
-      "A migration cutover container cannot carry a Phase 8 container reserve",
-      "GC_PHASE8_FUNDING_CORRUPT",
-      409
-    );
-  }
+
+  validateStockEntries();
   const credit = creditEntries[0];
   const fundingAccount: GoldenCoastPhase8PostingAccount = credit.bankAccountId
     ? { kind: "bank", id: Number(credit.bankAccountId) }
@@ -167,13 +169,7 @@ export async function loadFundedContainer(
         )
       )
       .limit(2);
-    if (clearingRows.length !== 1 || fundingAccount.kind !== "ledger" || fundingAccount.id !== clearingRows[0].id) {
-      throw new GoldenCoastPhase8RouteError(
-        "Fresh Start invoice funding must credit exactly this company's Goods OTW Clearing",
-        "GC_PHASE8_FUNDING_CORRUPT",
-        409
-      );
-    }
+    validateFundingRows(clearingRows, fundingAccount);
     if (container.supplierId != null || container.supplierName !== FRESH_START_OTW_SOURCE_NAME) {
       throw new GoldenCoastPhase8RouteError(
         "Fresh Start invoice has an unexpected supplier link",
@@ -224,13 +220,7 @@ export async function loadFundedContainer(
     lines.map((line) => line.stockItemId)
   );
   const lineValue = sumMoney(lines.map((line) => toMoney(line.qty).times(toMoney(line.unitRateUsd))));
-  if (origin !== "fresh_start_excel" && lineValue.minus(goodsCostUsd).abs().greaterThan("0.01")) {
-    throw new GoldenCoastPhase8RouteError(
-      "Container lines no longer reconcile to the funded Stock OTW amount",
-      "GC_PHASE8_FUNDING_CORRUPT",
-      409
-    );
-  }
+  verifyFundingBalance(origin, lineValue, goodsCostUsd);
 
   return {
     containerId,
@@ -269,4 +259,31 @@ export async function handleReadiness(req: Request, res: Response): Promise<void
     logger.error("Golden Coast Phase 8 readiness failed", { error });
     res.status(500).json({ message: getErrorMessage(error) });
   }
+}
+
+function verifyFundingBalance(origin: GoldenCoastPhase8ContainerOrigin, lineValue: Decimal, goodsCostUsd: string) {
+  if (origin !== "fresh_start_excel" && lineValue.minus(goodsCostUsd).abs().greaterThan("0.01")) {
+    throw new GoldenCoastPhase8RouteError(
+      "Container lines no longer reconcile to the funded Stock OTW amount",
+      "GC_PHASE8_FUNDING_CORRUPT",
+      409
+    );
+  }
+}
+
+function validateFundingRows(clearingRows: { id: number }[], fundingAccount: GoldenCoastPhase8PostingAccount) {
+  if (clearingRows.length !== 1 || fundingAccount.kind !== "ledger" || fundingAccount.id !== clearingRows[0].id) {
+    throw new GoldenCoastPhase8RouteError(
+      "Fresh Start invoice funding must credit exactly this company's Goods OTW Clearing",
+      "GC_PHASE8_FUNDING_CORRUPT",
+      409
+    );
+  }
+}
+
+function matchesFundingMarker(markers: Record<string, unknown>[]) {
+  return (
+    markers.length === 1 &&
+    String(markers[0].source_id ?? "").endsWith(`:${GOLDEN_COAST_FRESH_START_EXCEL_FUNDING_MARKER}`)
+  );
 }

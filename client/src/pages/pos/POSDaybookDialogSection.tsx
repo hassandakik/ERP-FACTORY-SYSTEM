@@ -1,3 +1,7 @@
+import type { PosDaybookEditDecision } from "../../../../shared/posDaybookEditPolicy";
+import type { ExistingRecordChangeAccess } from "../../hooks/useExistingRecordChangeAccess";
+import type { Voucher } from "./posdaybook/types";
+import type { AuthMe } from "../../../../shared/apiTypes";
 // Extracted from ./POSDaybook.tsx to keep that module under the source-size cap.
 import { Lock, MessageCircle, Pencil, Undo2, X } from "lucide-react";
 import { useLocation } from "wouter";
@@ -75,17 +79,9 @@ export function POSDaybookDialogSection({
     refetchInterval: 30_000,
     retry: false,
   });
-  const posUser = (liveAccess?.role ?? currentUser?.role) === "POS";
-  const permission = posDaybookEditEligibility({
-    originalDate: selectedVoucher?.voucherDate || "",
-    businessDate: liveAccess?.businessDate ?? "",
-    editDays: Number(liveAccess?.daybookEditDays ?? 0),
-    viewOnly: Boolean(liveAccess?.posViewOnly ?? currentUser?.posViewOnly),
-  });
+  const { posUser, permission } = resolveDaybookPermissions(liveAccess, currentUser, selectedVoucher);
   const canEditSelected = Boolean(
-    selectedVoucher?.voucherType === "Sales" &&
-    !selectedVoucher.optional &&
-    recordChanges.allowed &&
+    isPostedSale(selectedVoucher, recordChanges) &&
     (posUser ? Boolean(liveAccess && permission.allowed) : canEditDaybook)
   );
   return (
@@ -133,7 +129,7 @@ export function POSDaybookDialogSection({
               onClick={() => voucherDetails && printReceipt(voucherDetails.id)}
             />
           )}
-          {!isTransfer && recordChanges.allowed && (!posUser || isOwnVoucher(selectedVoucher, currentUser)) && (
+          {canEditEntry(isTransfer, recordChanges, posUser, selectedVoucher, currentUser) && (
             <Button
               variant="outline"
               disabled={!voucherDetails || whatsappMutation.isPending}
@@ -143,20 +139,17 @@ export function POSDaybookDialogSection({
               {t("pos.pOSDaybookDialogSection.resendWhatsapp")}
             </Button>
           )}
-          {recordChanges.allowed &&
-            isAdminOrOwner &&
-            selectedVoucher?.voucherType === "Sales" &&
-            !selectedVoucher.optional && (
-              <Button
-                variant="outline"
-                disabled={optionalMutation.isPending}
-                onClick={() => setOptionalVoucher(selectedVoucher)}
-                data-testid="pos-daybook-make-optional"
-              >
-                <Undo2 className="me-2 h-4 w-4" />
-                {t("pos.pOSDaybookDialogSection.makeOptional")}
-              </Button>
-            )}
+          {canManageSale(recordChanges, isAdminOrOwner, selectedVoucher) && (
+            <Button
+              variant="outline"
+              disabled={optionalMutation.isPending}
+              onClick={() => setOptionalVoucher(selectedVoucher)}
+              data-testid="pos-daybook-make-optional"
+            >
+              <Undo2 className="me-2 h-4 w-4" />
+              {t("pos.pOSDaybookDialogSection.makeOptional")}
+            </Button>
+          )}
           {!isTransfer && recordChanges.allowed && (
             <TooltipProvider>
               <Tooltip>
@@ -177,13 +170,7 @@ export function POSDaybookDialogSection({
                     </Button>
                   </span>
                 </TooltipTrigger>
-                {!canEditSelected && (
-                  <TooltipContent>
-                    {posUser && permission.reason === "outside-window"
-                      ? "This sale is outside your configured Daybook editing window."
-                      : "You do not have permission to edit this sale."}
-                  </TooltipContent>
-                )}
+                {!canEditSelected && <TooltipContent>{permissionMessage(posUser, permission)}</TooltipContent>}
               </Tooltip>
             </TooltipProvider>
           )}
@@ -251,4 +238,49 @@ function PosDaybookReceiptHeader({ voucherDetails }: { voucherDetails: PosDayboo
       )}
     </div>
   );
+}
+
+function permissionMessage(posUser: boolean, permission: PosDaybookEditDecision) {
+  return posUser && permission.reason === "outside-window"
+    ? "This sale is outside your configured Daybook editing window."
+    : "You do not have permission to edit this sale.";
+}
+
+function canManageSale(
+  recordChanges: ExistingRecordChangeAccess,
+  isAdminOrOwner: boolean,
+  selectedVoucher: Voucher | null
+) {
+  return (
+    recordChanges.allowed && isAdminOrOwner && selectedVoucher?.voucherType === "Sales" && !selectedVoucher.optional
+  );
+}
+
+function canEditEntry(
+  isTransfer: boolean,
+  recordChanges: ExistingRecordChangeAccess,
+  posUser: boolean,
+  selectedVoucher: Voucher | null,
+  currentUser: AuthMe | undefined
+) {
+  return !isTransfer && recordChanges.allowed && (!posUser || isOwnVoucher(selectedVoucher, currentUser));
+}
+
+function isPostedSale(selectedVoucher: Voucher | null, recordChanges: ExistingRecordChangeAccess) {
+  return selectedVoucher?.voucherType === "Sales" && !selectedVoucher.optional && recordChanges.allowed;
+}
+
+function resolveDaybookPermissions(
+  liveAccess: { role: string; daybookEditDays: number; posViewOnly: boolean; businessDate: string } | undefined,
+  currentUser: AuthMe | undefined,
+  selectedVoucher: Voucher | null
+) {
+  const posUser = (liveAccess?.role ?? currentUser?.role) === "POS";
+  const permission = posDaybookEditEligibility({
+    originalDate: selectedVoucher?.voucherDate || "",
+    businessDate: liveAccess?.businessDate ?? "",
+    editDays: Number(liveAccess?.daybookEditDays ?? 0),
+    viewOnly: Boolean(liveAccess?.posViewOnly ?? currentUser?.posViewOnly),
+  });
+  return { posUser, permission };
 }

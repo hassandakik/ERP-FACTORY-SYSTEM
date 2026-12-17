@@ -1,3 +1,5 @@
+import type { UseQueryResult } from "@tanstack/react-query";
+import type { Mode, Readiness, Kind } from "./UnifiedAccountingRolloutTypes";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -103,14 +105,7 @@ export default function UnifiedAccountingRollout() {
       <Card>
         <CardContent className="pt-5 space-y-3">
           <div className="flex flex-wrap gap-3 items-center justify-between">
-            <p className="font-semibold">
-              Release mode:{" "}
-              {selectedMode === "READ_ONLY"
-                ? "Read-only (new financial writers locked)"
-                : d?.pilotOperational
-                  ? "Metadata-only pilot active"
-                  : "Metadata pilot configured — writers locked"}
-            </p>
+            <p className="font-semibold">Release mode: {selectedModeLabel(selectedMode, d)}</p>
             <Button variant="outline" disabled={readiness.isFetching} onClick={() => void refresh()}>
               Refresh release readiness
             </Button>
@@ -157,11 +152,7 @@ export default function UnifiedAccountingRollout() {
           onAction={() => void readiness.refetch()}
         />
       )}
-      {tab === "readiness" && !readiness.isError && d && (
-        <TabsContent value="readiness">
-          <UnifiedAccountingReadinessCard d={d} />
-        </TabsContent>
-      )}
+      {renderReadiness(tab, readiness, d)}
       {tab === "reviews" && !readiness.isError && d && (
         <TabsContent value="reviews">
           <Card>
@@ -184,10 +175,7 @@ export default function UnifiedAccountingRollout() {
               />
               <Button
                 disabled={
-                  !d.deployedSha ||
-                  hasReview(reviewKind) ||
-                  evidenceReference.trim().length < 12 ||
-                  reviewNotes.trim().length < 10 ||
+                  missingRolloutEvidence(d, hasReview, reviewKind, evidenceReference, reviewNotes) ||
                   addReview.isPending
                 }
                 onClick={() => addReview.mutate()}
@@ -268,4 +256,40 @@ export default function UnifiedAccountingRollout() {
       )}
     </Tabs>
   );
+}
+
+function missingRolloutEvidence(
+  d: Readiness,
+  hasReview: (kind: Kind) => boolean | undefined,
+  reviewKind: Kind,
+  evidenceReference: string,
+  reviewNotes: string
+) {
+  return (
+    !d.deployedSha || hasReview(reviewKind) || evidenceReference.trim().length < 12 || reviewNotes.trim().length < 10
+  );
+}
+
+function renderReadiness(
+  tab: "readiness" | "reviews" | "release" | "phases",
+  readiness: UseQueryResult<Readiness, Error>,
+  d: Readiness | undefined
+) {
+  return (
+    tab === "readiness" &&
+    !readiness.isError &&
+    d && (
+      <TabsContent value="readiness">
+        <UnifiedAccountingReadinessCard d={d} />
+      </TabsContent>
+    )
+  );
+}
+
+function selectedModeLabel(selectedMode: Mode, d: Readiness | undefined) {
+  return selectedMode === "READ_ONLY"
+    ? "Read-only (new financial writers locked)"
+    : d?.pilotOperational
+      ? "Metadata-only pilot active"
+      : "Metadata pilot configured — writers locked";
 }

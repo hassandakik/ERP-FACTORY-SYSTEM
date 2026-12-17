@@ -1,3 +1,5 @@
+import type { Worksheet } from "exceljs";
+import type { SheetConfig } from "@fortune-sheet/core";
 import type { Sheet as FortuneSheet } from "@fortune-sheet/core";
 import { asRecord } from "@shared/typeGuards";
 import { applyFortuneStyleToCell, type SyncedFortuneCell } from "./excelSyncHelpers";
@@ -144,28 +146,7 @@ export async function syncFortuneToXlsx(rawXlsx: string, sheets: FortuneSheet[])
       }
     }
     const cfg = fsSheet.config || {};
-    if (cfg.merge) {
-      for (const m of Object.values(cfg.merge)) {
-        try {
-          ws.mergeCells(m.r + 1, m.c + 1, m.r + m.rs, m.c + m.cs);
-        } catch {
-          // ignore merge errors
-        }
-      }
-    }
-
-    // ── Row heights / hidden ──────────────────────────────────────────────
-    if (cfg.rowlen) {
-      for (const [ri, hpx] of Object.entries(cfg.rowlen)) {
-        const row = ws.getRow(Number(ri) + 1);
-        row.height = Math.round(Number(hpx) / 1.333);
-      }
-    }
-    if (cfg.rowhidden) {
-      for (const ri of Object.keys(cfg.rowhidden)) {
-        ws.getRow(Number(ri) + 1).hidden = true;
-      }
-    }
+    applyWorksheetLayout(cfg, ws);
 
     // ── Column widths / hidden ────────────────────────────────────────────
     if (cfg.columnlen) {
@@ -186,4 +167,29 @@ export async function syncFortuneToXlsx(rawXlsx: string, sheets: FortuneSheet[])
   }
 
   return (await wb.xlsx.writeBuffer()) as ArrayBuffer;
+}
+
+function applyWorksheetLayout(cfg: SheetConfig, ws: Worksheet) {
+  if (cfg.merge) {
+    for (const m of Object.values(cfg.merge)) {
+      try {
+        ws.mergeCells(m.r + 1, m.c + 1, m.r + m.rs, m.c + m.cs);
+      } catch {
+        // ignore merge errors
+      }
+    }
+  }
+
+  // ── Row heights / hidden ──────────────────────────────────────────────
+  if (cfg.rowlen) {
+    for (const [ri, hpx] of Object.entries(cfg.rowlen)) {
+      const row = ws.getRow(Number(ri) + 1);
+      row.height = Math.round(Number(hpx) / 1.333);
+    }
+  }
+  if (cfg.rowhidden) {
+    for (const ri of Object.keys(cfg.rowhidden)) {
+      ws.getRow(Number(ri) + 1).hidden = true;
+    }
+  }
 }

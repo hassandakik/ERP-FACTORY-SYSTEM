@@ -34,10 +34,15 @@ function typeBadge(type: string) {
 
 export function FactorySupplierStatementBranch({ model }: { model: SuppliersModel }) {
   if (!model.statementSupplierId) return null;
-  const rows = model.statementData?.statement || [];
-  const payments = model.statementData?.payments || [];
-  const voucherPayments = (model.statementData?.voucherPayments || []).filter(isVoucherPayment);
-  const fxTransfers = model.statementData?.fxTransfers || [];
+  function buildStatementRows() {
+    const rows = model.statementData?.statement || [];
+    const payments = model.statementData?.payments || [];
+    const voucherPayments = (model.statementData?.voucherPayments || []).filter(isVoucherPayment);
+    const fxTransfers = model.statementData?.fxTransfers || [];
+    return { rows, payments, voucherPayments, fxTransfers };
+  }
+
+  const { rows, payments, voucherPayments, fxTransfers } = buildStatementRows();
   const openingCommissions = model.statementData?.obCommissions || [];
   const allRows: StatementDisplayRow[] = [];
 
@@ -78,10 +83,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
   }
 
   for (const payment of voucherPayments) {
-    const currency = payment.currency || "USD";
-    const debitAmount = parseFloat(String(payment.debitAmount || "0"));
-    const exchangeRate = parseFloat(String(payment.exchangeRate || "1")) || 1;
-    const usdAmount = currency === "USD" ? debitAmount : debitAmount / exchangeRate;
+    const { currency, debitAmount, exchangeRate, usdAmount } = paymentValues(payment);
     allRows.push({
       key: `vp-${payment.id}`,
       date: payment.voucherDate,
@@ -141,16 +143,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
     });
   }
 
-  const sortedForBalance = [...allRows].sort(
-    (left, right) => new Date(left.date).getTime() - new Date(right.date).getTime()
-  );
-  let runningBalance = 0;
-  const balanceByKey: Record<string, { bal: number; cc: string }> = {};
-  for (const row of sortedForBalance) {
-    if (row.type === "purchase" || row.type === "commission") runningBalance += row.amountVal;
-    else if (row.type === "payment" || row.type === "fx") runningBalance -= row.amountVal;
-    balanceByKey[row.key] = { bal: runningBalance, cc: "USD" };
-  }
+  const { runningBalance, balanceByKey } = calculateRunningBalances(allRows);
 
   const totalPurchases = allRows.filter((row) => row.type === "purchase").reduce((sum, row) => sum + row.amountVal, 0);
   const totalPayments = allRows.filter((row) => row.type === "payment").reduce((sum, row) => sum + row.amountVal, 0);
@@ -253,4 +246,26 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
       <FactorySuppliersMoveContainerDialog model={model} />
     </>
   );
+}
+
+function calculateRunningBalances(allRows: StatementDisplayRow[]) {
+  const sortedForBalance = [...allRows].sort(
+    (left, right) => new Date(left.date).getTime() - new Date(right.date).getTime()
+  );
+  let runningBalance = 0;
+  const balanceByKey: Record<string, { bal: number; cc: string }> = {};
+  for (const row of sortedForBalance) {
+    if (row.type === "purchase" || row.type === "commission") runningBalance += row.amountVal;
+    else if (row.type === "payment" || row.type === "fx") runningBalance -= row.amountVal;
+    balanceByKey[row.key] = { bal: runningBalance, cc: "USD" };
+  }
+  return { runningBalance, balanceByKey };
+}
+
+function paymentValues(payment: VoucherPayment) {
+  const currency = payment.currency || "USD";
+  const debitAmount = parseFloat(String(payment.debitAmount || "0"));
+  const exchangeRate = parseFloat(String(payment.exchangeRate || "1")) || 1;
+  const usdAmount = currency === "USD" ? debitAmount : debitAmount / exchangeRate;
+  return { currency, debitAmount, exchangeRate, usdAmount };
 }
