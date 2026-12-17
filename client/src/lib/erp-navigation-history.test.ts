@@ -27,6 +27,52 @@ afterEach(() => {
 });
 
 describe("ERP navigation history", () => {
+  it("releases all listeners when the first shell unmounts before the second", () => {
+    cleanup?.();
+    const push = history.pushState;
+    const replace = history.replaceState;
+    const first = installErpNavigationHistory("user:company");
+    cleanup = installErpNavigationHistory("user:company");
+    first();
+    first();
+    expect(history.pushState).not.toBe(push);
+    cleanup();
+    expect(history.pushState).toBe(push);
+    expect(history.replaceState).toBe(replace);
+    const systemBack = new Event("workspace:system-back", { cancelable: true });
+    expect(window.dispatchEvent(systemBack)).toBe(true);
+  });
+
+  it("fences overlapping company shells even when the previous shell cleans up late", () => {
+    cleanup?.();
+    const previous = installErpNavigationHistory("user:first");
+    history.pushState(null, "", "/stock-query/17");
+    cleanup = installErpNavigationHistory("user:second");
+    expect(canGoBackToPreviousErpLocation()).toBe(false);
+    previous();
+    history.pushState(null, "", "/stock-query/18");
+    expect(canGoBackToPreviousErpLocation()).toBe(true);
+  });
+
+  it("rejects a scroll snapshot for another query on the same page", () => {
+    main.scrollTop = 421;
+    history.replaceState({}, "", "/stock?page=2");
+    const otherPage = history.state;
+    history.replaceState({}, "", "/stock?page=3");
+    window.dispatchEvent(new PopStateEvent("popstate", { state: otherPage }));
+    expect(consumeErpScrollRestore()).toBeNull();
+    expect(consumeWorkspaceScrollRegions()).toBeNull();
+  });
+
+  it("drops a pending restoration when a redirect replaces its destination", () => {
+    main.scrollTop = 231;
+    history.replaceState({}, "", "/stock?page=2");
+    window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+    history.replaceState({}, "", "/stock?page=3");
+    expect(consumeErpScrollRestore()).toBeNull();
+    expect(consumeWorkspaceScrollRegions()).toBeNull();
+  });
+
   it("reads the exact Factory visit before popstate without crossing URLs or workspaces", () => {
     cleanup?.();
     const replace = window.history.replaceState.bind(window.history);

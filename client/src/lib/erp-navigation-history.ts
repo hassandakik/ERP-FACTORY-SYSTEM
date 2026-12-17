@@ -18,7 +18,7 @@ import { setPendingRegions } from "./consumeWorkspaceScrollRegions";
 export { consumeWorkspaceScrollRegions } from "./consumeWorkspaceScrollRegions";
 
 const traversal = createBackTraversal();
-let installCount = 0;
+let tracker: { scope?: string; owners: number; stop: () => void } | undefined;
 let workspaceScope: string | undefined;
 let nextEntryId = 0;
 let documentId: string | undefined;
@@ -27,9 +27,6 @@ let departingEntry: string | null = null;
 let originalPushState: History["pushState"] | null = null;
 let originalReplaceState: History["replaceState"] | null = null;
 let pendingScrollRestore: number | null = null;
-let popstateHandler: ((event: PopStateEvent) => void) | null = null;
-let legacyBackClickHandler: ((event: MouseEvent) => void) | null = null;
-
 const WORKSPACE_MODES: readonly unknown[] = ["erp", "factory", "properties", "retail", "pos"];
 
 function hasValidHeader(candidate: Record<string, unknown>): boolean {
@@ -88,7 +85,7 @@ function markCurrentEntry(capture = false): void {
     regions: capture ? captureRegions() : existing?.regions,
   };
 
-  originalReplaceState(withMeta(window.history.state, meta), "", entryUrl);
+  originalReplaceState.call(window.history, withMeta(window.history.state, meta), "", entryUrl);
   traversal.remember(meta);
 }
 
@@ -102,10 +99,14 @@ function repeatsCurrentVisit(data: unknown, url?: string | URL | null): boolean 
   );
 }
 
-function trackedPushState(data: unknown, unused: string, url?: string | URL | null): void {
-  if (repeatsCurrentVisit(data, url)) return;
+function clearPendingScroll() {
   setPendingRegions(null);
   pendingScrollRestore = null;
+}
+
+function trackedPushState(data: unknown, unused: string, url?: string | URL | null): void {
+  if (repeatsCurrentVisit(data, url)) return;
+  clearPendingScroll();
   const origin = currentRelativeUrl();
   const originMeta = readMeta();
   markCurrentEntry(true);
@@ -125,7 +126,7 @@ function trackedPushState(data: unknown, unused: string, url?: string | URL | nu
     scrollTop: 0,
   };
 
-  originalPushState?.(withMeta(data, meta), unused, url);
+  originalPushState?.call(window.history, withMeta(data, meta), unused, url);
   traversal.remember(meta);
   pruneForward(workspaceScope, originMeta?.entryId, meta.entryId);
 }
@@ -134,6 +135,7 @@ function trackedReplaceState(data: unknown, unused: string, url?: string | URL |
   const existing = readMeta();
   const entryUrl = resolveRelativeUrl(url);
   const mode = modeForUrl(entryUrl);
+  if (entryUrl !== currentRelativeUrl()) clearPendingScroll();
   const previous = existing?.entryUrl === currentRelativeUrl() && isTrackedMode(mode) ? existing : null;
   const meta: ErpHistoryMeta = {
     version: 1,
@@ -148,8 +150,13 @@ function trackedReplaceState(data: unknown, unused: string, url?: string | URL |
     regions: captureRegions(),
   };
 
-  originalReplaceState?.(withMeta(data, meta), unused, url);
+  originalReplaceState?.call(window.history, withMeta(data, meta), unused, url);
   traversal.remember(meta);
+}
+
+function restoreTop(meta: ErpHistoryMeta | null) {
+  if (meta?.entryUrl !== currentRelativeUrl() || meta.mode !== currentMode()) return null;
+  return isTrackedMode(meta.mode) ? Math.max(0, meta.scrollTop) : null;
 }
 
 function handleTrackedPopState(event: PopStateEvent): void {
@@ -157,8 +164,7 @@ function handleTrackedPopState(event: PopStateEvent): void {
   if (traversal.intercept(event, meta, departingEntry !== null, documentDepth(event.state))) return;
   traversal.remember(meta);
   departingEntry = null;
-  pendingScrollRestore =
-    meta && meta.mode === currentMode() && isTrackedMode(meta.mode) ? Math.max(0, meta.scrollTop) : null;
+  pendingScrollRestore = restoreTop(meta);
   setPendingRegions(pendingScrollRestore !== null && Array.isArray(meta?.regions) ? meta.regions : null);
 }
 
@@ -201,18 +207,30 @@ export function installErpNavigationHistory(scope?: string): () => void {
       // Server render: no history listeners were installed, so there is nothing to remove.
     };
 
-  installCount += 1;
-  if (installCount > 1) {
-    markCurrentEntry();
-    return () => {
-      installCount = Math.max(0, installCount - 1);
-    };
+  if (tracker && tracker.scope !== scope) {
+    tracker.stop();
+    tracker = undefined;
   }
+  tracker ??= { scope, owners: 0, stop: startTracker(scope) };
+  const active = tracker;
+  active.owners++;
+  let released = false;
+  return () => {
+    if (released || active !== tracker) return;
+    released = true;
+    active.owners--;
+    if (!active.owners) {
+      tracker = undefined;
+      active.stop();
+    }
+  };
+}
 
+function startTracker(scope?: string) {
   if (scope !== undefined) documentId ??= crypto.getRandomValues(new Uint32Array(4)).join("-");
   workspaceScope = scope === undefined ? undefined : `${scope}:${crypto.getRandomValues(new Uint32Array(4)).join("-")}`;
-  originalPushState = window.history.pushState.bind(window.history);
-  originalReplaceState = window.history.replaceState.bind(window.history);
+  originalPushState = window.history.pushState;
+  originalReplaceState = window.history.replaceState;
   markCurrentEntry();
   const stopBack = listenForSystemBack(requestWorkspaceBack);
   const stopGuard = listenForGuardedBack(
@@ -221,31 +239,19 @@ export function installErpNavigationHistory(scope?: string): () => void {
 
   window.history.pushState = trackedPushState;
   window.history.replaceState = trackedReplaceState;
-  popstateHandler = handleTrackedPopState;
-  window.addEventListener("popstate", popstateHandler, true);
+  window.addEventListener("popstate", handleTrackedPopState, true);
   window.addEventListener("hashchange", traversal.guardHash, true);
-  legacyBackClickHandler = handleLegacyBackClick;
-  window.addEventListener("click", legacyBackClickHandler, true);
+  window.addEventListener("click", handleLegacyBackClick, true);
 
   return () => {
-    installCount = Math.max(0, installCount - 1);
-    if (installCount > 0) return;
-
-    if (popstateHandler) {
-      window.removeEventListener("popstate", popstateHandler, true);
-      popstateHandler = null;
-    }
-    if (legacyBackClickHandler) {
-      window.removeEventListener("click", legacyBackClickHandler, true);
-      legacyBackClickHandler = null;
-    }
+    window.removeEventListener("popstate", handleTrackedPopState, true);
+    window.removeEventListener("click", handleLegacyBackClick, true);
     if (originalPushState) window.history.pushState = originalPushState;
     if (originalReplaceState) window.history.replaceState = originalReplaceState;
 
     originalPushState = null;
     originalReplaceState = null;
-    pendingScrollRestore = null;
-    setPendingRegions(null);
+    clearPendingScroll();
     departingEntry = null;
     stopBack();
     stopGuard();
