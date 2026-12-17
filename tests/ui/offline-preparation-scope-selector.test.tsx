@@ -22,7 +22,11 @@ describe("offline preparation scope selector", () => {
     vi.spyOn(daybookPages, "readPreparedDaybookSelection").mockResolvedValue(null);
     vi.spyOn(stockItemPages, "readPreparedStockItemSelection").mockResolvedValue(null);
     vi.spyOn(salesDetailPages, "readPreparedSalesDetailSelection").mockResolvedValue(null);
-    vi.spyOn(singleCaptures, "readPreparedSingleCaptures").mockResolvedValue(["salesSummary", "openingStock", "transferHistory"]);
+    vi.spyOn(singleCaptures, "readPreparedSingleCaptures").mockResolvedValue([
+      "salesSummary",
+      "openingStock",
+      "transferHistory",
+    ]);
   });
   afterEach(() => vi.restoreAllMocks());
 

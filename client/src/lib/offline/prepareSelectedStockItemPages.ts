@@ -1,14 +1,29 @@
 import { captureCompanyReadSnapshot } from "../companyCacheScope";
 import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
-import { pageReadContext, readPageResponse, savePageResponsesAtomically, type AtomicPageResponse } from "./offlinePageSnapshots";
+import {
+  pageReadContext,
+  readPageResponse,
+  savePageResponsesAtomically,
+  type AtomicPageResponse,
+} from "./offlinePageSnapshots";
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 import { offlineError } from "./offlineError";
 
-type StockItemPage = { page: number; pageSize: number; total: number; totalPages: number; revision: string; data: unknown[] };
+type StockItemPage = {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  revision: string;
+  data: unknown[];
+};
 
-function normalUrl(selection: NonNullable<ReturnType<typeof loadOfflinePreparationSelections>>["stockItems"], page: number) {
+function normalUrl(
+  selection: NonNullable<ReturnType<typeof loadOfflinePreparationSelections>>["stockItems"],
+  page: number
+) {
   const query = new URLSearchParams({ page: String(page), pageSize: String(selection.pageSize) });
   if (selection.search) query.set("search", selection.search);
   if (selection.active !== "all") query.set("active", selection.active);
@@ -28,34 +43,52 @@ export async function prepareSelectedStockItemPages(actor: OfflineReadActor, sig
   if (selection.active !== "all") query.set("active", selection.active);
   query.sort();
   const response = await transport(OFFLINE_API.stockItemsPage(query), {
-    credentials: "include", cache: "no-store", redirect: "error", signal,
+    credentials: "include",
+    cache: "no-store",
+    redirect: "error",
+    signal,
     headers: { "X-ERP-Offline-Read": "1" },
   });
   if (!response.ok) throw offlineError(`OFFLINE_STOCK_ITEMS_PREP_HTTP_${response.status}`);
   const value = (await response.json()) as Record<string, unknown>;
   const pages = value.pages as StockItemPage[];
   if (
-    value.basisVersion !== "offline-stock-items-pages-v1" || value.companyId !== actor.companyId ||
-    value.complete !== true || typeof value.revision !== "string" || !/^[a-f0-9]{64}$/.test(value.revision) ||
-    !Array.isArray(pages) || pages.length < 1 ||
-    pages.some((item, index) => item.page !== index + 1 || item.pageSize !== selection.pageSize ||
-      item.revision !== value.revision || item.totalPages !== Math.max(1, Math.ceil(item.total / item.pageSize)) ||
-      item.totalPages !== pages.length || !Array.isArray(item.data))
-  ) throw offlineError("OFFLINE_STOCK_ITEMS_CAPTURE_INVALID");
+    value.basisVersion !== "offline-stock-items-pages-v1" ||
+    value.companyId !== actor.companyId ||
+    value.complete !== true ||
+    typeof value.revision !== "string" ||
+    !/^[a-f0-9]{64}$/.test(value.revision) ||
+    !Array.isArray(pages) ||
+    pages.length < 1 ||
+    pages.some(
+      (item, index) =>
+        item.page !== index + 1 ||
+        item.pageSize !== selection.pageSize ||
+        item.revision !== value.revision ||
+        item.totalPages !== Math.max(1, Math.ceil(item.total / item.pageSize)) ||
+        item.totalPages !== pages.length ||
+        !Array.isArray(item.data)
+    )
+  )
+    throw offlineError("OFFLINE_STOCK_ITEMS_CAPTURE_INVALID");
   const publication: AtomicPageResponse[] = [];
   for (const page of pages) {
     const context = pageReadContext(normalUrl(selection, page.page), { signal }, company, "/stock");
     if (!context) throw offlineError("OFFLINE_STOCK_ITEMS_SCOPE_INVALID");
-    publication.push({ context, response: new Response(JSON.stringify(page), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json",
-        "X-ERP-Offline-Read-Scope": `${actor.companyId}:${encodeURIComponent(actor.userId)}`,
-        "X-ERP-Offline-Dataset-Revision": page.revision,
-      },
-    }) });
+    publication.push({
+      context,
+      response: new Response(JSON.stringify(page), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          "X-ERP-Offline-Read-Scope": `${actor.companyId}:${encodeURIComponent(actor.userId)}`,
+          "X-ERP-Offline-Dataset-Revision": page.revision,
+        },
+      }),
+    });
   }
-  if (!(await savePageResponsesAtomically(publication))) throw offlineError("OFFLINE_STOCK_ITEMS_GENERATION_NOT_PUBLISHED");
+  if (!(await savePageResponsesAtomically(publication)))
+    throw offlineError("OFFLINE_STOCK_ITEMS_GENERATION_NOT_PUBLISHED");
   return { state: "complete" as const, pages: pages.length, revision: String(value.revision) };
 }
 

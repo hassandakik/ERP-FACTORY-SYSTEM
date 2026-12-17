@@ -12,10 +12,19 @@ import { monthlyStatementAccountIds } from "../../routes/reports/reportsLedgerRo
  * company-scoped location lookup.
  */
 const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
-
 
 export async function repeatableRead<T>(work: () => Promise<T>): Promise<T> {
   const client = await pool.connect();
@@ -42,7 +51,9 @@ async function ledgerAccount(companyId: number, accountId: number) {
       openingBalanceSide: ledgerAccounts.openingBalanceSide,
     })
     .from(ledgerAccounts)
-    .where(and(eq(ledgerAccounts.id, accountId), eq(ledgerAccounts.companyId, companyId), isNull(ledgerAccounts.deletedAt)))
+    .where(
+      and(eq(ledgerAccounts.id, accountId), eq(ledgerAccounts.companyId, companyId), isNull(ledgerAccounts.deletedAt))
+    )
     .limit(1)
     .then((rows) => rows[0] ?? null);
 }
@@ -64,13 +75,15 @@ async function openingBalance(
     .select({ debit, credit })
     .from(voucherEntries)
     .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
-    .where(and(
-      inArray(voucherEntries.ledgerAccountId, accountIds),
-      eq(vouchers.companyId, companyId),
-      isNull(vouchers.deletedAt),
-      eq(vouchers.optional, false),
-      lt(vouchers.voucherDate, startDate)
-    ));
+    .where(
+      and(
+        inArray(voucherEntries.ledgerAccountId, accountIds),
+        eq(vouchers.companyId, companyId),
+        isNull(vouchers.deletedAt),
+        eq(vouchers.optional, false),
+        lt(vouchers.voucherDate, startDate)
+      )
+    );
   return toMoney(0)
     .minus(signedOpeningBalance(account.openingBalance, account.openingBalanceSide || "Dr"))
     .minus(debitMinusCredit(rows.map((row) => ({ debitAmount: row.debit, creditAmount: row.credit }))));
@@ -90,14 +103,16 @@ export async function monthlyProjection(companyId: number, accountId: number, st
     })
     .from(voucherEntries)
     .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
-    .where(and(
-      inArray(voucherEntries.ledgerAccountId, accountIds),
-      eq(vouchers.companyId, companyId),
-      isNull(vouchers.deletedAt),
-      eq(vouchers.optional, false),
-      gte(vouchers.voucherDate, startDate),
-      lte(vouchers.voucherDate, endDate)
-    ))
+    .where(
+      and(
+        inArray(voucherEntries.ledgerAccountId, accountIds),
+        eq(vouchers.companyId, companyId),
+        isNull(vouchers.deletedAt),
+        eq(vouchers.optional, false),
+        gte(vouchers.voucherDate, startDate),
+        lte(vouchers.voucherDate, endDate)
+      )
+    )
     .groupBy(monthExpression);
   const byMonth = new Map(rows.map((row) => [Number(row.month), row]));
   let running = opening;
@@ -106,7 +121,13 @@ export async function monthlyProjection(companyId: number, accountId: number, st
     const debit = toMoney(row?.debit ?? 0);
     const credit = toMoney(row?.credit ?? 0);
     running = running.plus(credit).minus(debit);
-    return { month: index + 1, monthName, debit: debit.toNumber(), credit: credit.toNumber(), closingBalance: running.toNumber() };
+    return {
+      month: index + 1,
+      monthName,
+      debit: debit.toNumber(),
+      credit: credit.toNumber(),
+      closingBalance: running.toNumber(),
+    };
   });
   return {
     account: { id: account.id, code: account.code, name: account.name },
@@ -121,7 +142,14 @@ export async function monthlyProjection(companyId: number, accountId: number, st
   };
 }
 
-export async function periodProjection(companyId: number, accountId: number, year: number, month: number, startDate: string, endDate: string) {
+export async function periodProjection(
+  companyId: number,
+  accountId: number,
+  year: number,
+  month: number,
+  startDate: string,
+  endDate: string
+) {
   const account = await ledgerAccount(companyId, accountId);
   if (!account) return null;
   const accountIds = await monthlyStatementAccountIds(companyId, accountId);
@@ -133,14 +161,16 @@ export async function periodProjection(companyId: number, accountId: number, yea
     })
     .from(voucherEntries)
     .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
-    .where(and(
-      inArray(voucherEntries.ledgerAccountId, accountIds),
-      eq(vouchers.companyId, companyId),
-      isNull(vouchers.deletedAt),
-      eq(vouchers.optional, false),
-      gte(vouchers.voucherDate, startDate),
-      lte(vouchers.voucherDate, endDate)
-    ));
+    .where(
+      and(
+        inArray(voucherEntries.ledgerAccountId, accountIds),
+        eq(vouchers.companyId, companyId),
+        isNull(vouchers.deletedAt),
+        eq(vouchers.optional, false),
+        gte(vouchers.voucherDate, startDate),
+        lte(vouchers.voucherDate, endDate)
+      )
+    );
   const debit = toMoney(rows[0]?.debit ?? 0);
   const credit = toMoney(rows[0]?.credit ?? 0);
   return {

@@ -1,12 +1,24 @@
 import { captureCompanyReadSnapshot } from "../companyCacheScope";
 import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
-import { pageReadContext, readPageResponse, savePageResponsesAtomically, type AtomicPageResponse } from "./offlinePageSnapshots";
+import {
+  pageReadContext,
+  readPageResponse,
+  savePageResponsesAtomically,
+  type AtomicPageResponse,
+} from "./offlinePageSnapshots";
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 import { offlineError } from "./offlineError";
 
-type InventoryPage = { page: number; pageSize: number; total: number; totalPages: number; revision: string; data: unknown[] };
+type InventoryPage = {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  revision: string;
+  data: unknown[];
+};
 
 export async function prepareSelectedInventoryPages(actor: OfflineReadActor, signal?: AbortSignal) {
   const selection = loadOfflinePreparationSelections(actor)?.inventory;
@@ -44,16 +56,20 @@ export async function prepareSelectedInventoryPages(actor: OfflineReadActor, sig
     const url = OFFLINE_API.inventoryPage(normal);
     const context = pageReadContext(url, { signal }, company, "/inventory");
     if (!context) throw offlineError("OFFLINE_INVENTORY_SCOPE_INVALID");
-    publication.push({ context, response: new Response(JSON.stringify(page), {
+    publication.push({
+      context,
+      response: new Response(JSON.stringify(page), {
         status: 200,
         headers: {
           "Content-Type": "application/json",
           "X-ERP-Offline-Read-Scope": `${actor.companyId}:${encodeURIComponent(actor.userId)}`,
           "X-ERP-Offline-Dataset-Revision": page.revision,
         },
-      }) });
+      }),
+    });
   }
-  if (!(await savePageResponsesAtomically(publication))) throw offlineError("OFFLINE_INVENTORY_GENERATION_NOT_PUBLISHED");
+  if (!(await savePageResponsesAtomically(publication)))
+    throw offlineError("OFFLINE_INVENTORY_GENERATION_NOT_PUBLISHED");
   return { state: "complete" as const, pages: pages.length, revision: String(value.revision) };
 }
 

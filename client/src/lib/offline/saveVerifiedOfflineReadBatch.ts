@@ -45,8 +45,12 @@ let lastVerifiedIdentity: (OfflineReadActor & { identity: ColdStartIdentity }) |
 
 /** A saved ticket or cached query result never provides write authority. */
 export function verifiedTransactionIdentity(actor: OfflineReadActor): ColdStartIdentity | null {
-  if (!lastVerifiedIdentity || !isSameOfflineReadActor(lastVerifiedIdentity, actor) ||
-      !isSameOfflineReadActor(getVerifiedOfflineReadScope(), actor) || verifiedScope?.coldStart !== false) {
+  if (
+    !lastVerifiedIdentity ||
+    !isSameOfflineReadActor(lastVerifiedIdentity, actor) ||
+    !isSameOfflineReadActor(getVerifiedOfflineReadScope(), actor) ||
+    verifiedScope?.coldStart !== false
+  ) {
     return null;
   }
   return lastVerifiedIdentity.identity;
@@ -145,8 +149,12 @@ async function fetchIdentityResponses(): Promise<{ user: unknown; selected: unkn
     fetch(OFFLINE_API.identity.sessionCompany, { credentials: "include", cache: "no-store" }),
     fetch(OFFLINE_API.identity.userCompanies, { credentials: "include", cache: "no-store" }),
   ]);
-  if ([userRes, companyRes, assignmentsRes].some((res) =>
-    !res.ok || res.redirected || res.headers.has("X-ERP-Offline-Snapshot"))) return null;
+  if (
+    [userRes, companyRes, assignmentsRes].some(
+      (res) => !res.ok || res.redirected || res.headers.has("X-ERP-Offline-Snapshot")
+    )
+  )
+    return null;
   const user: unknown = await userRes.json();
   const selected: unknown = await companyRes.json();
   const assignments: unknown = await assignmentsRes.json();
@@ -179,14 +187,24 @@ export async function verifyOfflineReadScope(companyId: number): Promise<Offline
     const facts = parseVerifiedIdentityResponses(user, selected, assignments, companyId);
     if (requestVersion !== verificationVersion) return null;
     if (await wipeRevokedColdStartAccess(facts, companyId)) return null;
-    if (requestVersion !== verificationVersion || !facts.userId || !facts.userActive ||
-        !facts.assigned || facts.selectedId !== companyId) return null;
+    if (
+      requestVersion !== verificationVersion ||
+      !facts.userId ||
+      !facts.userActive ||
+      !facts.assigned ||
+      facts.selectedId !== companyId
+    )
+      return null;
 
     const actor = { companyId, userId: facts.userId };
     activateVerifiedOfflineReadScope(actor);
     lastVerifiedIdentity = {
       ...actor,
-      identity: { [OFFLINE_API.identity.me]: user, [OFFLINE_API.identity.sessionCompany]: selected, [OFFLINE_API.identity.userCompanies]: assignments },
+      identity: {
+        [OFFLINE_API.identity.me]: user,
+        [OFFLINE_API.identity.sessionCompany]: selected,
+        [OFFLINE_API.identity.userCompanies]: assignments,
+      },
     };
     if (typeof window !== "undefined") window.dispatchEvent(new Event("erp:offline-read-scope-verified"));
     return actor;
@@ -311,6 +329,12 @@ export async function wipeColdStartAccess(userId: string, companyId?: number): P
   if (verifiedScope?.userId === userId) revokeOfflineReadScope();
 }
 
+function unusableIdentityResponse(responses: readonly Response[]) {
+  return responses.some(
+    (response) => !response.ok || response.redirected || response.headers.has("X-ERP-Offline-Snapshot")
+  );
+}
+
 /** A Phase 3 refresh must obtain live authorization without losing the already
  * unlocked key on a transient network failure. It never restores a logged-out
  * session or renews a cold-start ticket from a cached identity response. */
@@ -354,12 +378,7 @@ export async function reverifyUnlockedOfflineScope(
       await invalidate();
       return false;
     }
-    if (
-      responses.some(
-        (response) => !response.ok || response.redirected || response.headers.has("X-ERP-Offline-Snapshot")
-      )
-    )
-      return false;
+    if (unusableIdentityResponse(responses)) return false;
     const [user, selected, assignments]: unknown[] = await Promise.all(responses.map((response) => response.json()));
     if (!same()) return false;
     const facts = parseVerifiedIdentityResponses(user, selected, assignments, actor.companyId);
@@ -378,8 +397,11 @@ export async function reverifyUnlockedOfflineScope(
     };
     if (
       !previous ||
-      identityFingerprint(previous[OFFLINE_API.identity.me], previous[OFFLINE_API.identity.userCompanies], actor.companyId) !==
-        identityFingerprint(user, assignments, actor.companyId)
+      identityFingerprint(
+        previous[OFFLINE_API.identity.me],
+        previous[OFFLINE_API.identity.userCompanies],
+        actor.companyId
+      ) !== identityFingerprint(user, assignments, actor.companyId)
     ) {
       await invalidate();
       return false;
@@ -395,7 +417,11 @@ export async function reverifyUnlockedOfflineScope(
   }
 }
 
-const COLD_IDENTITY_PATHS = [API.auth.me.path, OFFLINE_API.identity.sessionCompany, OFFLINE_API.identity.userCompanies] as const;
+const COLD_IDENTITY_PATHS = [
+  API.auth.me.path,
+  OFFLINE_API.identity.sessionCompany,
+  OFFLINE_API.identity.userCompanies,
+] as const;
 function identityFingerprint(user: unknown, assignments: unknown, companyId: number): string {
   const u = user && typeof user === "object" ? (user as Record<string, unknown>) : {};
   const fields = [

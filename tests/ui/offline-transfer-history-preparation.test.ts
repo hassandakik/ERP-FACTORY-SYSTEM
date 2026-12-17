@@ -29,26 +29,38 @@ describe("Stock Transfer History preparation", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("publishes only the exact selected range under the normal route key", async () => {
-    harness.transport.mockResolvedValue(new Response(JSON.stringify([row]), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
-    }));
+    harness.transport.mockResolvedValue(
+      new Response(JSON.stringify([row]), {
+        status: 200,
+        headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
+      })
+    );
 
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).resolves.toEqual({
       state: "complete",
       ready: ["transferHistory"],
     });
     const url = "/api/stock-transfers/list?startDate=2026-12-02&endDate=2026-12-09";
-    expect(harness.transport).toHaveBeenCalledWith(url, expect.objectContaining({ credentials: "include", cache: "no-store" }));
-    expect(harness.pageReadContext).toHaveBeenCalledWith(url, expect.anything(), expect.anything(), "/sales-tools?tab=transfers");
+    expect(harness.transport).toHaveBeenCalledWith(
+      url,
+      expect.objectContaining({ credentials: "include", cache: "no-store" })
+    );
+    expect(harness.pageReadContext).toHaveBeenCalledWith(
+      url,
+      expect.anything(),
+      expect.anything(),
+      "/sales-tools?tab=transfers"
+    );
     expect(harness.publish).toHaveBeenCalledTimes(1);
   });
 
   it("rejects an oversized response without publishing partial history", async () => {
-    harness.transport.mockResolvedValue(new Response(JSON.stringify(Array.from({ length: 5_001 }, () => row)), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
-    }));
+    harness.transport.mockResolvedValue(
+      new Response(JSON.stringify(Array.from({ length: 5_001 }, () => row)), {
+        status: 200,
+        headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
+      })
+    );
 
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).rejects.toThrow(
       "OFFLINE_TRANSFERHISTORY_CAPTURE_INVALID"

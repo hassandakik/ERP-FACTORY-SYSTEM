@@ -93,7 +93,8 @@ export const OFFLINE_API = {
     locationStockMovements: (path: string) => `/api/offline-reports/location-stock-movements/${path}` as const,
     ledgerMonthly: (accountId: string | number, query: Query) =>
       withQuery(`/api/offline-reports/ledger-monthly-summary/${accountId}`, query),
-    ledgerPeriod: (path: string, query: Query) => withQuery(`/api/offline-reports/ledger-period-summary/${path}`, query),
+    ledgerPeriod: (path: string, query: Query) =>
+      withQuery(`/api/offline-reports/ledger-period-summary/${path}`, query),
     posDaybook: (query: Query) => withQuery("/api/offline-reports/pos-daybook", query),
     /** The query is optional: an empty selection captures every location. */
     openingStock: (query: URLSearchParams) =>

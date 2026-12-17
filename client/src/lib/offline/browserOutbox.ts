@@ -75,8 +75,11 @@ export async function saveBrowserOperation(
   if (!validActor(actor)) throw offlineError("OFFLINE_ACTOR_REQUIRED");
   guard?.();
   const owner = { companyId: actor.companyId, userId: actor.userId };
-  if (OFFLINE_POS_CASH_ENABLED && !OFFLINE_MODE_ENABLED &&
-      (kind !== OFFLINE_POS_SALE_KIND || !isOfflinePosCashInput(rawInput))) {
+  if (
+    OFFLINE_POS_CASH_ENABLED &&
+    !OFFLINE_MODE_ENABLED &&
+    (kind !== OFFLINE_POS_SALE_KIND || !isOfflinePosCashInput(rawInput))
+  ) {
     throw offlineError("OFFLINE_UNSAFE_PAYLOAD");
   }
   const { json, saleId } = browserOperationJson(kind, rawInput, owner.companyId);
@@ -165,18 +168,23 @@ export async function editBrowserOperation(
   if (record.kind === "pos.sale.v1" && original.clientSaleId !== saleId) {
     throw offlineError("OFFLINE_BROWSER_DIVERGENT_REPLAY");
   }
-  const updated = await sealBrowserOperation(device.key, {
-    ...record,
-    label: defined(supportedOfflineKind(record.kind), "supported offline kind (validated by browserOperationJson)").title,
-    inputHash: await browserInputHash(device.fingerprintKey, record.kind, json),
-    state: record.state === "saved" ? "saved" : "pending",
-    nextAttemptAt: 0,
-    lastError: null,
-    conflictCode: null,
-    conflictOverridable: false,
-    overrideCode: null,
-    updatedAt: nextTimestamp(record),
-  }, json);
+  const updated = await sealBrowserOperation(
+    device.key,
+    {
+      ...record,
+      label: defined(supportedOfflineKind(record.kind), "supported offline kind (validated by browserOperationJson)")
+        .title,
+      inputHash: await browserInputHash(device.fingerprintKey, record.kind, json),
+      state: record.state === "saved" ? "saved" : "pending",
+      nextAttemptAt: 0,
+      lastError: null,
+      conflictCode: null,
+      conflictOverridable: false,
+      overrideCode: null,
+      updatedAt: nextTimestamp(record),
+    },
+    json
+  );
   await replaceBrowserOperation(record, updated, guard);
   return updated;
 }

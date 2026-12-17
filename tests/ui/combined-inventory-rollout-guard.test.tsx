@@ -6,7 +6,14 @@ import type { Company } from "@/contexts/CompanyContext";
 import { usdContext } from "./testCurrencyProvider";
 
 const OFFLINE_SNAPSHOT = "/api/offline-reports/combined-inventory";
-let selectedCompany: Company = { id: 7, code: "C7", name: "Company 7", active: true, role: "Admin", companyType: "erp" };
+let selectedCompany: Company = {
+  id: 7,
+  code: "C7",
+  name: "Company 7",
+  active: true,
+  role: "Admin",
+  companyType: "erp",
+};
 
 beforeEach(() => {
   // Queries that are enabled start a request; none of them needs an answer here.
@@ -61,7 +68,11 @@ it("keeps ordinary inventory enabled without requesting an offline snapshot when
   vi.stubEnv("VITE_OFFLINE_PAGE_READS_ENABLED", "0");
   const { queries } = await mountCombinedInventoryData();
 
-  expect(queries().find((query) => query.queryKey[0] === OFFLINE_SNAPSHOT)?.isActive()).toBe(false);
+  expect(
+    queries()
+      .find((query) => query.queryKey[0] === OFFLINE_SNAPSHOT)
+      ?.isActive()
+  ).toBe(false);
   expect(
     queries()
       .find((query) => query.queryKey[0] === "/api/inventory" && query.queryKey[3] === "combined-preview")

@@ -45,23 +45,38 @@ export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
         <ClipboardList className="h-4 w-4" />
         Online orders
       </Button>
-      <Dialog open={open} onOpenChange={(next) => {
-        setOpen(next);
-        if (!next && initialOrder) {
-          setInitialOrder("");
-          const url = new URL(window.location.href);
-          url.searchParams.delete("onlineOrder");
-          url.searchParams.delete("orderCompany");
-          window.history.replaceState(window.history.state, "", url);
-        }
-      }}>
-        {open && <RetailOnlineOrdersInbox key={`${companyId}:${initialOrder}`} companyId={companyId} initialOrder={initialOrder} />}
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next && initialOrder) {
+            setInitialOrder("");
+            const url = new URL(window.location.href);
+            url.searchParams.delete("onlineOrder");
+            url.searchParams.delete("orderCompany");
+            window.history.replaceState(window.history.state, "", url);
+          }
+        }}
+      >
+        {open && (
+          <RetailOnlineOrdersInbox
+            key={`${companyId}:${initialOrder}`}
+            companyId={companyId}
+            initialOrder={initialOrder}
+          />
+        )}
       </Dialog>
     </>
   );
 }
 
-export function RetailOnlineOrdersInbox({ companyId, initialOrder = "" }: { companyId: number; initialOrder?: string }) {
+export function RetailOnlineOrdersInbox({
+  companyId,
+  initialOrder = "",
+}: {
+  companyId: number;
+  initialOrder?: string;
+}) {
   const [status, setStatus] = useState<StaffOrderQuery["status"]>(initialOrder ? "all" : "pending");
   const [search, setSearch] = useState(initialOrder);
   const [query, setQuery] = useState(initialOrder);

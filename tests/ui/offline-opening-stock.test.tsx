@@ -85,7 +85,9 @@ describe("offline Opening Stock", () => {
     const { rerender } = render(<OfflineOpeningStockSummary companyId={7} reads={[preparedSummary]} now={20} />);
     expect(screen.getByText(/Locations 61, 62/)).toBeTruthy();
 
-    rerender(<OfflineOpeningStockDetail companyId={7} reads={[preparedSummary, preparedDetail]} now={20} route={route} />);
+    rerender(
+      <OfflineOpeningStockDetail companyId={7} reads={[preparedSummary, preparedDetail]} now={20} route={route} />
+    );
     expect(screen.getByText(/Synthetic cloth \(S-41\)/)).toBeTruthy();
 
     const mismatched = { ...preparedDetail, body: preparedDetail.body.replace("901:901:", "902:902:") };

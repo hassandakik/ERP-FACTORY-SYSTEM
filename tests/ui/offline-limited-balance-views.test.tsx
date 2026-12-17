@@ -19,7 +19,9 @@ it("renders minimized saved account balances and keeps statements unavailable", 
       now={200}
       reads={[
         read("/accounts", "/api/offline-reports/account-balances", {
-          basisVersion: "offline-account-balances-book-v1", companyId: 7, complete: true,
+          basisVersion: "offline-account-balances-book-v1",
+          companyId: 7,
+          complete: true,
           rows: [{ accountId: 1, code: "CASH", name: "Cash", balance: "25", balanceSide: "Dr" }],
           asOfDate: "2026-12-14",
           allPosted: true,
@@ -37,8 +39,18 @@ it("renders separate supplier and customer balance captures", () => {
       companyId={7}
       now={200}
       reads={[
-        read("/parties", "/api/offline-reports/supplier-balances", { basisVersion: "offline-supplier-balances-v1", companyId: 7, complete: true, rows: [{ id: 2, code: "S2", legalName: "Supplier", balance: -40, balanceSide: "Cr" }] }),
-        read("/parties", "/api/offline-reports/customer-balances", { basisVersion: "offline-customer-balances-v1", companyId: 7, complete: true, rows: [{ id: 3, code: "C3", legalName: "Customer", balance: 15, balanceSide: "Dr" }] }),
+        read("/parties", "/api/offline-reports/supplier-balances", {
+          basisVersion: "offline-supplier-balances-v1",
+          companyId: 7,
+          complete: true,
+          rows: [{ id: 2, code: "S2", legalName: "Supplier", balance: -40, balanceSide: "Cr" }],
+        }),
+        read("/parties", "/api/offline-reports/customer-balances", {
+          basisVersion: "offline-customer-balances-v1",
+          companyId: 7,
+          complete: true,
+          rows: [{ id: 3, code: "C3", legalName: "Customer", balance: 15, balanceSide: "Dr" }],
+        }),
       ]}
     />
   );

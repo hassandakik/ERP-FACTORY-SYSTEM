@@ -6,7 +6,12 @@ type SendCode = Parameters<typeof requestOrderPhoneCode>[4];
 type ReserveInput = Parameters<typeof reserveVerifiedOnlineOrder>[2];
 
 /** Public shared-catalog phone challenge and order reservation on the shared pool (routes/sharedRetailCatalog.ts). */
-export function requestCatalogOrderPhoneCode(companyId: number, input: ChallengeInput, secret: string, sendCode: SendCode) {
+export function requestCatalogOrderPhoneCode(
+  companyId: number,
+  input: ChallengeInput,
+  secret: string,
+  sendCode: SendCode
+) {
   return requestOrderPhoneCode(pool, companyId, input, secret, sendCode);
 }
 

@@ -194,43 +194,110 @@ export interface AtomicPageResponse {
   response: Response;
 }
 
+function mixedGeneration(entries: readonly AtomicPageResponse[], first: PageReadContext) {
+  return entries.some(
+    ({ context }) =>
+      context.actor.companyId !== first.actor.companyId ||
+      context.actor.userId !== first.actor.userId ||
+      context.version !== first.version ||
+      context.company.companyId !== first.company.companyId
+  );
+}
+
+function acceptablePageResponse(context: PageReadContext, response: Response) {
+  return !(
+    !mayCapturePage(context) ||
+    response.status !== 200 ||
+    response.redirected ||
+    response.headers.get("X-ERP-Offline-Read-Scope") !==
+      `${context.actor.companyId}:${encodeURIComponent(context.actor.userId)}` ||
+    response.headers.has("X-ERP-Offline-Snapshot") ||
+    !response.headers.get("content-type")?.toLowerCase().includes("application/json") ||
+    response.headers.has("content-disposition")
+  );
+}
+
+function publishableBody(parsed: unknown) {
+  return !(
+    !parsed ||
+    typeof parsed !== "object" ||
+    containsSecret(parsed) ||
+    ("offline" in parsed && parsed.offline === true)
+  );
+}
+
+function replayHeaders(response: Response) {
+  const headers: Record<string, string> = {};
+  for (const name of REPLAY_HEADERS) {
+    const value = response.headers.get(name);
+    if (value !== null) headers[name] = value;
+  }
+  return headers;
+}
+
+/** Oldest or expired pages to drop so the actor's page cache stays in budget. */
+function pagesToEvict(
+  existingRows: readonly OfflineReadSnapshot[],
+  keys: ReadonlySet<string>,
+  rowsToPublish: readonly OfflineReadSnapshot[],
+  requestedAt: number
+): string[] {
+  const candidates = existingRows.filter((r) => !keys.has(r.key)).sort((a, b) => a.cachedAt - b.cachedAt);
+  let bytes =
+    rowsToPublish.reduce((sum, row) => sum + row.body.length * 2, 0) +
+    candidates.reduce((sum, r) => sum + r.body.length * 2, 0);
+  const remove: string[] = [];
+  let count = candidates.length + rowsToPublish.length;
+  for (const candidate of candidates) {
+    if (candidate.expiresAt > requestedAt && count <= MAX_ENTRIES && bytes <= MAX_ENCRYPTED_BYTES) continue;
+    remove.push(candidate.key);
+    count--;
+    bytes -= candidate.body.length * 2;
+  }
+  if (count > MAX_ENTRIES || bytes > MAX_ENCRYPTED_BYTES) throw offlineError("OFFLINE_PAGE_GENERATION_EXCEEDS_BUDGET");
+  return remove;
+}
+
 /** Seal and publish a coherent generation in one IndexedDB transaction. No
  * page from the candidate becomes visible unless every page is accepted. */
 export async function savePageResponsesAtomically(entries: readonly AtomicPageResponse[]): Promise<boolean> {
   if (entries.length < 1 || entries.length > MAX_ENTRIES) return false;
   const first = entries[0].context;
   try {
-    if (entries.some(({ context }) =>
-      context.actor.companyId !== first.actor.companyId || context.actor.userId !== first.actor.userId ||
-      context.version !== first.version || context.company.companyId !== first.company.companyId
-    )) return false;
+    if (mixedGeneration(entries, first)) return false;
     const state = await matchingGrant(first);
     if (!state) return false;
     const rowsToPublish: OfflineReadSnapshot[] = [];
     const candidateRevisions = new Map<string, string | null>();
     for (const { context, response } of entries) {
-      if (
-        !mayCapturePage(context) || response.status !== 200 || response.redirected ||
-        response.headers.get("X-ERP-Offline-Read-Scope") !== `${context.actor.companyId}:${encodeURIComponent(context.actor.userId)}` ||
-        response.headers.has("X-ERP-Offline-Snapshot") ||
-        !response.headers.get("content-type")?.toLowerCase().includes("application/json") ||
-        response.headers.has("content-disposition")
-      ) return false;
+      if (!acceptablePageResponse(context, response)) return false;
       const rawBody = await readBoundedBody(response);
       if (!rawBody) return false;
       const body = sanitizeOfflineSnapshotBody(context.url, rawBody, context.company.companyId ?? undefined);
       const parsed: unknown = JSON.parse(body);
-      if (!parsed || typeof parsed !== "object" || containsSecret(parsed) || ("offline" in parsed && parsed.offline === true)) return false;
+      if (!publishableBody(parsed)) return false;
       const key = await pageKey(context);
-      if (rowsToPublish.some((row) => row.key === key) || context.requestedAt < state.grant.preparedAt || state.grant.expiresAt <= Date.now()) return false;
-      const row: OfflineReadSnapshot = { ...context.actor, key, url: key, body: "", cachedAt: context.requestedAt, expiresAt: state.grant.expiresAt };
-      const headers: Record<string, string> = {};
-      for (const name of REPLAY_HEADERS) {
-        const value = response.headers.get(name);
-        if (value !== null) headers[name] = value;
-      }
+      if (
+        rowsToPublish.some((row) => row.key === key) ||
+        context.requestedAt < state.grant.preparedAt ||
+        state.grant.expiresAt <= Date.now()
+      )
+        return false;
+      const row: OfflineReadSnapshot = {
+        ...context.actor,
+        key,
+        url: key,
+        body: "",
+        cachedAt: context.requestedAt,
+        expiresAt: state.grant.expiresAt,
+      };
+      const headers = replayHeaders(response);
       candidateRevisions.set(key, headers["x-erp-offline-dataset-revision"] ?? null);
-      row.body = await sealOfflineVaultBody(JSON.stringify({ body, headers, representation: context.representation }), state.vault.vault, row);
+      row.body = await sealOfflineVaultBody(
+        JSON.stringify({ body, headers, representation: context.representation }),
+        state.vault.vault,
+        row
+      );
       rowsToPublish.push(row);
     }
     if (entries.some(({ context }) => !current(context)) || unlockedVault !== state.vault) return false;
@@ -282,18 +349,15 @@ export async function savePageResponsesAtomically(entries: readonly AtomicPageRe
         const currentRow = existingRows.find((row) => row.key === key);
         if ((currentRow?.body ?? null) !== expectedBodies.get(key)) return;
       }
-      if (existingRows.some((existing) => keys.has(existing.key) && existing.cachedAt > (rowsToPublish.find((row) => row.key === existing.key)?.cachedAt ?? 0))) return;
-      const candidates = existingRows.filter((r) => !keys.has(r.key)).sort((a, b) => a.cachedAt - b.cachedAt);
-      let bytes = rowsToPublish.reduce((sum, row) => sum + row.body.length * 2, 0) + candidates.reduce((sum, r) => sum + r.body.length * 2, 0);
-      const remove: string[] = [];
-      let count = candidates.length + rowsToPublish.length;
-      for (const candidate of candidates) {
-        if (candidate.expiresAt > first.requestedAt && count <= MAX_ENTRIES && bytes <= MAX_ENCRYPTED_BYTES) continue;
-        remove.push(candidate.key);
-        count--;
-        bytes -= candidate.body.length * 2;
-      }
-      if (count > MAX_ENTRIES || bytes > MAX_ENCRYPTED_BYTES) throw offlineError("OFFLINE_PAGE_GENERATION_EXCEEDS_BUDGET");
+      if (
+        existingRows.some(
+          (existing) =>
+            keys.has(existing.key) &&
+            existing.cachedAt > (rowsToPublish.find((row) => row.key === existing.key)?.cachedAt ?? 0)
+        )
+      )
+        return;
+      const remove = pagesToEvict(existingRows, keys, rowsToPublish, first.requestedAt);
       await db.offlineReadSnapshots.bulkDelete(remove);
       await db.offlineReadSnapshots.bulkPut(rowsToPublish);
       saved = true;

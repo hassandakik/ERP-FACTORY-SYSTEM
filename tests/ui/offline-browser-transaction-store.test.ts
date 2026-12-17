@@ -54,13 +54,17 @@ afterEach(() => {
 describe("Offline transaction storage", () => {
   it("coalesces concurrent saves with reordered keys and consumes only one local reference", async () => {
     const first = {
-      voucherType: "Payment", voucherDate: "2026-11-09", paymentAccountType: "supplier", paymentAccountId: 4,
-      entries: [{ accountType: "bank", accountId: 2, amount: "324.75" }], notes: "confidential note",
+      voucherType: "Payment",
+      voucherDate: "2026-11-09",
+      paymentAccountType: "supplier",
+      paymentAccountId: 4,
+      entries: [{ accountType: "bank", accountId: 2, amount: "324.75" }],
+      notes: "confidential note",
     };
     const second = { ...first, entries: [{ amount: "324.75", accountId: 2, accountType: "bank" }] };
-    const pair = await Promise.all([first, second].map((input) =>
-      saveBrowserOperation(actor, "voucher.payment-receipt.v1", input)
-    ));
+    const pair = await Promise.all(
+      [first, second].map((input) => saveBrowserOperation(actor, "voucher.payment-receipt.v1", input))
+    );
     expect(pair.filter(({ duplicate }) => !duplicate)).toHaveLength(1);
     expect(pair[0].record.id).toBe(pair[1].record.id);
     expect(store.rows.size).toBe(1);
@@ -84,7 +88,9 @@ describe("Offline transaction storage", () => {
 
   it("uses the authenticated scope at commit time, after the caller's data has been copied", async () => {
     await browserDeviceKey(actor);
-    const guard = () => { if (storage.state.writing) throw new Error("company changed"); };
+    const guard = () => {
+      if (storage.state.writing) throw new Error("company changed");
+    };
     await expect(saveBrowserOperation(actor, kind, adjustment, Date.now(), guard)).rejects.toThrow("company changed");
     expect(await listBrowserOperations(actor)).toEqual([]);
     const input = { ...adjustment };
@@ -101,9 +107,15 @@ describe("Offline transaction storage", () => {
     const { record } = await saveBrowserOperation(actor, kind, adjustment);
     const other = (await saveBrowserOperation(actor, kind, { ...adjustment, quantity: "5" })).record;
     const changes = [
-      { id: crypto.randomUUID() }, { deviceId: crypto.randomUUID() }, { localRef: other.localRef },
-      { createdAt: 0 }, { capturedAt: new Date(0).toISOString() }, { stream: "payments" },
-      { kind: "stock.transfer.v1" }, { inputHash: other.inputHash }, { sealed: record.sealed.slice(3) },
+      { id: crypto.randomUUID() },
+      { deviceId: crypto.randomUUID() },
+      { localRef: other.localRef },
+      { createdAt: 0 },
+      { capturedAt: new Date(0).toISOString() },
+      { stream: "payments" },
+      { kind: "stock.transfer.v1" },
+      { inputHash: other.inputHash },
+      { sealed: record.sealed.slice(3) },
       { iv: other.iv, sealed: other.sealed, inputHash: other.inputHash },
     ];
     for (const change of changes) {
@@ -117,8 +129,9 @@ describe("Offline transaction storage", () => {
     const { record } = await saveBrowserOperation(actor, kind, adjustment);
     const edited = await editBrowserOperation(actor, record.id, { ...adjustment, quantity: 5 }, undefined, record);
     expect(edited.updatedAt).toBeGreaterThan(record.updatedAt);
-    await expect(editBrowserOperation(actor, record.id, adjustment, undefined, record))
-      .rejects.toThrow("OFFLINE_RECORD_CHANGED");
+    await expect(editBrowserOperation(actor, record.id, adjustment, undefined, record)).rejects.toThrow(
+      "OFFLINE_RECORD_CHANGED"
+    );
     expect(await updateBrowserOperation(actor, record.id, { state: "sending" }, record)).toBeNull();
     const lease = await updateBrowserOperation(actor, record.id, { state: "sending" }, edited);
     const leased = defined(lease, "lease");
@@ -126,7 +139,9 @@ describe("Offline transaction storage", () => {
     await expect(editBrowserOperation(actor, record.id, adjustment)).rejects.toThrow("OFFLINE_RECORD_ALREADY_SENT");
     expect(await updateBrowserOperation(actor, record.id, { state: "synced" }, leased)).toBeNull();
     const finished = await updateBrowserOperation(actor, record.id, { state: "synced" }, defined(pending, "pending"));
-    expect(await updateBrowserOperation(actor, record.id, { state: "pending" }, defined(finished, "finished"))).toBeNull();
+    expect(
+      await updateBrowserOperation(actor, record.id, { state: "pending" }, defined(finished, "finished"))
+    ).toBeNull();
     expect((await getBrowserOperation(actor, record.id))?.state).toBe("synced");
   });
 
@@ -136,12 +151,16 @@ describe("Offline transaction storage", () => {
     expect(record.id).toBe(input.clientSaleId);
     await expect(editBrowserOperation(actor, record.id, sale())).rejects.toThrow("OFFLINE_BROWSER_DIVERGENT_REPLAY");
     await updateBrowserOperation(actor, record.id, { state: "synced" }, record);
-    expect(await saveBrowserOperation(actor, "pos.sale.v1", input, 300_000))
-      .toMatchObject({ duplicate: true, record: { id: record.id, state: "synced" } });
-    await expect(saveBrowserOperation(actor, "pos.sale.v1", { ...input, locationId: 9 }))
-      .rejects.toThrow("OFFLINE_BROWSER_DIVERGENT_REPLAY");
-    await expect(saveBrowserOperation({ ...actor, companyId: 8 }, "pos.sale.v1", input))
-      .rejects.toThrow("OFFLINE_BROWSER_DIVERGENT_REPLAY");
+    expect(await saveBrowserOperation(actor, "pos.sale.v1", input, 300_000)).toMatchObject({
+      duplicate: true,
+      record: { id: record.id, state: "synced" },
+    });
+    await expect(saveBrowserOperation(actor, "pos.sale.v1", { ...input, locationId: 9 })).rejects.toThrow(
+      "OFFLINE_BROWSER_DIVERGENT_REPLAY"
+    );
+    await expect(saveBrowserOperation({ ...actor, companyId: 8 }, "pos.sale.v1", input)).rejects.toThrow(
+      "OFFLINE_BROWSER_DIVERGENT_REPLAY"
+    );
     expect(store.rows.size).toBe(1);
   });
 
@@ -154,7 +173,9 @@ describe("Offline transaction storage", () => {
     const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, device.key, encoder.encode(json));
     const hash = await crypto.subtle.digest("SHA-256", encoder.encode(kind + "\n" + json));
     const legacy = {
-      ...record, iv: Buffer.from(iv).toString("base64"), sealed: Buffer.from(cipher).toString("base64"),
+      ...record,
+      iv: Buffer.from(iv).toString("base64"),
+      sealed: Buffer.from(cipher).toString("base64"),
       inputHash: Buffer.from(hash).toString("base64"),
     };
     store.rows.set(record.id, legacy);

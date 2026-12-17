@@ -28,19 +28,67 @@ import { AccountSearchSelect } from "./AccountSearchSelect";
 import { useRentalPaymentAccounts } from "@/hooks/rental/useRentalUnits";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+type PaymentFormProps = {
+  contract: Contract;
+  cashAccounts: CashAccount[];
+  testIdPrefix: string;
+  unitId: number;
+  ledger?: LedgerRow[];
+};
+type PaymentFormValues = { cashAccountId: string; currency: string };
+
+function queueableLease(
+  apiBase: string,
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
+  contract: Contract
+) {
+  return (
+    apiBase === API.properties.rental.path &&
+    selectedCompany?.companyType === "properties" &&
+    selectedCompany.id === contract.companyId &&
+    contract.offlineReceiptFingerprint &&
+    contract.currency === "USD" &&
+    contract.status === "ACTIVE" &&
+    !contract.isInternal &&
+    !contract.linkedCompanyId
+  );
+}
+
+/** Only an ordinary USD Properties warehouse lease paid into its rent cashbox may be queued offline. */
+function canQueueRentReceipt(input: {
+  apiBase: string;
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"];
+  contract: Contract;
+  form: PaymentFormValues;
+  scheduleFuturePayment: boolean;
+  cashAccounts: readonly CashAccount[];
+}) {
+  const { apiBase, selectedCompany, contract, form, scheduleFuturePayment, cashAccounts } = input;
+  return Boolean(
+    queueableLease(apiBase, selectedCompany, contract) &&
+    form.currency === "USD" &&
+    !scheduleFuturePayment &&
+    form.cashAccountId &&
+    cashAccounts.some((a) => String(a.id) === form.cashAccountId && a.code === "PROP-RENT-CASH")
+  );
+}
+
+function paymentSavedToast(scheduled: boolean | undefined, form: { amount: string; paymentDate: string }) {
+  return scheduled
+    ? {
+        title: "Payment scheduled",
+        description: `${parseFloat(form.amount).toFixed(2)} scheduled for ${form.paymentDate}. It will be posted automatically on that date.`,
+      }
+    : { title: "Payment recorded" };
+}
+
 export function PaymentForm({
   contract,
   cashAccounts: fallbackAccounts,
   testIdPrefix,
   unitId,
   ledger,
-}: {
-  contract: Contract;
-  cashAccounts: CashAccount[];
-  testIdPrefix: string;
-  unitId: number;
-  ledger?: LedgerRow[];
-}) {
+}: PaymentFormProps) {
   const apiBase = useApiBase();
   const { selectedCompany } = useCompany();
   const { isOnline } = useConnectivity();
@@ -67,10 +115,14 @@ export function PaymentForm({
   // Keep the same request ID for a retry of unchanged form data (for example
   // after a lost HTTP response). A changed form produces a new request ID.
   const paymentRequest = useRef<{ fingerprint: string; id: string; onlineAttempted: boolean } | null>(null);
-  const canQueue = Boolean(apiBase === API.properties.rental.path && selectedCompany?.companyType === "properties" &&
-    selectedCompany.id === contract.companyId && contract.offlineReceiptFingerprint && contract.currency === "USD" &&
-    contract.status === "ACTIVE" && !contract.isInternal && !contract.linkedCompanyId && form.currency === "USD" &&
-    !scheduleFuturePayment && form.cashAccountId && cashAccounts.some(a => String(a.id) === form.cashAccountId && a.code === "PROP-RENT-CASH"));
+  const canQueue = canQueueRentReceipt({
+    apiBase,
+    selectedCompany,
+    contract,
+    form,
+    scheduleFuturePayment,
+    cashAccounts,
+  });
 
   const pay = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
@@ -88,16 +140,31 @@ export function PaymentForm({
       const fingerprint = JSON.stringify(payload);
       const id = paymentRequest.current?.fingerprint === fingerprint ? paymentRequest.current.id : crypto.randomUUID();
       if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
-        if (paymentRequest.current?.onlineAttempted) throw new Error("A live payment was already attempted. Reconnect and confirm the original request before saving another receipt.");
+        if (paymentRequest.current?.onlineAttempted)
+          throw new Error(
+            "A live payment was already attempted. Reconnect and confirm the original request before saving another receipt."
+          );
         if (!canQueue || !contract.companyId || !contract.offlineReceiptFingerprint) {
           throw new Error("Prepare this ordinary Properties warehouse lease and its rent cashbox online first.");
         }
         paymentRequest.current = { fingerprint, id, onlineAttempted: false };
-        return captureOfflineWriteForSignedInUser(queryClient.getQueryData([API.auth.me.path]), "POST", API.offlineQueue.propertiesRentReceipt.path, {
-          companyId: contract.companyId, contractId: contract.id, unitId,
-          cashAccountId: Number(form.cashAccountId), amount: form.amount, paymentDate: form.paymentDate,
-          currency: "USD", notes: form.notes, contractFingerprint: contract.offlineReceiptFingerprint, clientRequestId: id,
-        });
+        return captureOfflineWriteForSignedInUser(
+          queryClient.getQueryData([API.auth.me.path]),
+          "POST",
+          API.offlineQueue.propertiesRentReceipt.path,
+          {
+            companyId: contract.companyId,
+            contractId: contract.id,
+            unitId,
+            cashAccountId: Number(form.cashAccountId),
+            amount: form.amount,
+            paymentDate: form.paymentDate,
+            currency: "USD",
+            notes: form.notes,
+            contractFingerprint: contract.offlineReceiptFingerprint,
+            clientRequestId: id,
+          }
+        );
       }
       paymentRequest.current = { fingerprint, id, onlineAttempted: true };
       return apiRequest("POST", apiBase + "/payments", { ...payload, clientRequestId: id });
@@ -105,14 +172,7 @@ export function PaymentForm({
     onSuccess: async (res) => {
       paymentRequest.current = null;
       const data = (await res.json()) as { scheduled?: boolean };
-      if (data?.scheduled) {
-        toast({
-          title: "Payment scheduled",
-          description: `${parseFloat(form.amount).toFixed(2)} scheduled for ${form.paymentDate}. It will be posted automatically on that date.`,
-        });
-      } else {
-        toast({ title: "Payment recorded" });
-      }
+      toast(paymentSavedToast(data?.scheduled, form));
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
@@ -122,7 +182,7 @@ export function PaymentForm({
     onError: (e: ClientErrorLike) => {
       if ((e as { name?: string }).name === "OfflineQueued") {
         paymentRequest.current = null;
-        setForm(f => ({ ...f, amount: "", notes: "" }));
+        setForm((f) => ({ ...f, amount: "", notes: "" }));
         return;
       }
       if (e._handledGlobally) return;
@@ -229,23 +289,7 @@ export function PaymentForm({
         )}
       </div>
 
-      {isMultiMonth && (
-        <div className="rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-3 space-y-1.5">
-          <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">
-            Payment will be split across {allocations.length} months
-          </p>
-          <div className="space-y-1">
-            {allocations.map((a, i) => (
-              <div key={i} className="flex items-center justify-between text-xs text-blue-800 dark:text-blue-200">
-                <span>
-                  {MONTH_NAMES[a.month]} {a.year}
-                </span>
-                <span className="font-medium">{fmtMoneyCurrency(a.chunk, form.currency)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {isMultiMonth && <AllocationSplit allocations={allocations} currency={form.currency} />}
 
       {!form.cashAccountId && (
         <p className="text-xs text-warning-soft-foreground">
@@ -254,9 +298,13 @@ export function PaymentForm({
             : "Select a cash/bank account so this payment is posted to the Daybook."}
         </p>
       )}
-      {offline && <p role="status" className="text-sm text-muted-foreground">
-        {canQueue ? "Save a pending rent receipt. The ledger and cashbox will update only after live verification." : "This rental payment needs a live connection."}
-      </p>}
+      {offline && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {canQueue
+            ? "Save a pending rent receipt. The ledger and cashbox will update only after live verification."
+            : "This rental payment needs a live connection."}
+        </p>
+      )}
       <DialogFooter>
         <Button
           onClick={() => pay.mutate()}
@@ -281,6 +329,32 @@ function renderCurrency(testIdPrefix: string) {
     </SelectTrigger>
   );
 }
+function AllocationSplit({
+  allocations,
+  currency,
+}: {
+  allocations: ReturnType<typeof buildPaymentAllocations>;
+  currency: string;
+}) {
+  return (
+    <div className="rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-3 space-y-1.5">
+      <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">
+        Payment will be split across {allocations.length} months
+      </p>
+      <div className="space-y-1">
+        {allocations.map((a, i) => (
+          <div key={i} className="flex items-center justify-between text-xs text-blue-800 dark:text-blue-200">
+            <span>
+              {MONTH_NAMES[a.month]} {a.year}
+            </span>
+            <span className="font-medium">{fmtMoneyCurrency(a.chunk, currency)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ──────────────────────────────────────────────────────────
 // TAB 2: MODIFY RENT
 // ──────────────────────────────────────────────────────────

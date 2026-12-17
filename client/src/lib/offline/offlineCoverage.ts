@@ -180,7 +180,8 @@ const UNAVAILABLE_RULES: readonly UnavailableRule[] = Object.freeze([
   },
   {
     category: "files",
-    test: (_method, path) => path.startsWith(OFFLINE_API.files) || path.includes("/attachments") || path.includes("/upload"),
+    test: (_method, path) =>
+      path.startsWith(OFFLINE_API.files) || path.includes("/attachments") || path.includes("/upload"),
     reason: "Files are not kept on the laptop; upload them once the connection is back.",
   },
   {

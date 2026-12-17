@@ -83,7 +83,11 @@ const ITEM_MARKET_ROW_FIELDS = [
 /** The market analysis must be requested for, and only contain, the active company. */
 function itemMarketRecord({ parsedUrl, parsed, activeCompanyId }: SnapshotSanitizeInput): Row {
   const companyValues = parsedUrl.searchParams.getAll("companyIds");
-  if (!Number.isSafeInteger(activeCompanyId) || companyValues.length !== 1 || companyValues[0] !== String(activeCompanyId))
+  if (
+    !Number.isSafeInteger(activeCompanyId) ||
+    companyValues.length !== 1 ||
+    companyValues[0] !== String(activeCompanyId)
+  )
     throw offlineError("OFFLINE_ITEM_MARKET_COMPANY_SCOPE");
   if (hasUnexpectedParams(parsedUrl, ITEM_MARKET_PARAMS) || !isPlainObject(parsed))
     throw offlineError("OFFLINE_ITEM_MARKET_SHAPE");
@@ -174,12 +178,29 @@ export const stockSnapshotSanitizers: ReadonlyArray<readonly [string, SnapshotSa
   [OFFLINE_API.itemMarket, sanitizeItemMarket],
   [
     OFFLINE_API.offloadSearch,
-    listSanitizer("OFFLINE_OFFLOAD_SEARCH_SHAPE", ["itemName", "quantity", "rate", "lineTotal", "containerNumber", "offloadDate"]),
+    listSanitizer("OFFLINE_OFFLOAD_SEARCH_SHAPE", [
+      "itemName",
+      "quantity",
+      "rate",
+      "lineTotal",
+      "containerNumber",
+      "offloadDate",
+    ]),
   ],
-  [OFFLINE_API.pos.customers, listSanitizer("OFFLINE_POS_CUSTOMERS_SHAPE", ["id", "legalName", "balance", "balanceSide"])],
+  [
+    OFFLINE_API.pos.customers,
+    listSanitizer("OFFLINE_POS_CUSTOMERS_SHAPE", ["id", "legalName", "balance", "balanceSide"]),
+  ],
   [
     OFFLINE_API.pos.priceList,
-    listSanitizer("OFFLINE_POS_PRICE_LIST_SHAPE", ["stockItemId", "code", "name", "stockGroupName", "sellingPrice", "quantity"]),
+    listSanitizer("OFFLINE_POS_PRICE_LIST_SHAPE", [
+      "stockItemId",
+      "code",
+      "name",
+      "stockGroupName",
+      "sellingPrice",
+      "quantity",
+    ]),
   ],
   [
     OFFLINE_API.vouchers,

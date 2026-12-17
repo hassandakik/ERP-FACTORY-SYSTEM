@@ -55,17 +55,7 @@ function formatBytes(bytes: number): string {
 export type Translate = (key: ApplicationTranslationKey) => string;
 export type Act = (work: () => Promise<unknown>) => Promise<void>;
 
-/** Retry, approve (reviewers, overridable conflicts) and discard for one record. */
-function OfflineRecordActions({
-  record,
-  status,
-  actor,
-  t,
-  busy,
-  act,
-  reviewer,
-  setNotice,
-}: {
+type OfflineRecordActionsProps = {
   record: BrowserOperationRecord;
   status: BrowserOperationStatus;
   actor: BrowserActor;
@@ -74,7 +64,10 @@ function OfflineRecordActions({
   act: Act;
   reviewer: boolean;
   setNotice: Dispatch<SetStateAction<string | null>>;
-}) {
+};
+
+/** Retry, approve (reviewers, overridable conflicts) and discard for one record. */
+function OfflineRecordActions({ record, status, actor, t, busy, act, reviewer, setNotice }: OfflineRecordActionsProps) {
   if (status === "synced" || status === "discarded" || record.state === "sending") return null;
   const review = record.state === "needs_review";
   const code = record.lastError;
@@ -90,37 +83,55 @@ function OfflineRecordActions({
       title: browserText(action) + " · " + record.id.slice(0, 8),
       tone: action === "discard" ? "destructive" : "default",
     });
-  const run = (task: () => Promise<unknown>) => void act(async () => {
-    if (!isVerifiedOfflineReadVaultUnlocked(actor)) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
-    await task();
-  });
+  const run = (task: () => Promise<unknown>) =>
+    void act(async () => {
+      if (!isVerifiedOfflineReadVaultUnlocked(actor)) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
+      await task();
+    });
   const runConfirmed = (action: "approve" | "discard", task: () => Promise<unknown>) =>
     voidAsync(async () => {
       if (await confirmed(action)) run(task);
     });
   return (
     <div className="flex flex-wrap gap-2 pt-1">
-      {retry && <Button size="sm" variant="ghost" disabled={busy}
-        onClick={() => run(() => retryBrowserOperation(actor, record.id, record))}>
-        {t("offlineMode.retry")}
-      </Button>}
+      {retry && (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => run(() => retryBrowserOperation(actor, record.id, record))}
+        >
+          {t("offlineMode.retry")}
+        </Button>
+      )}
       {record.state === "conflict" && record.conflictOverridable && reviewer && (
-        <Button size="sm" variant="ghost" disabled={busy}
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
           onClick={runConfirmed("approve", () => approveBrowserOperation(actor, record.id, record))}
-          data-testid="offline-mode-approve">
+          data-testid="offline-mode-approve"
+        >
           {t("offlineMode.approve")}
         </Button>
       )}
-      {discard && <Button size="sm" variant="ghost" disabled={busy} data-testid="offline-mode-discard"
-        onClick={runConfirmed("discard", async () => {
-          const result = await discardBrowserOperation(actor, record.id, undefined, record);
-          if (result === "needs-connection") setNotice(t("offlineMode.discardNeedsConnection"));
-          if (result === "already-applied") setNotice(browserText("posted"));
-          if (result === "needs-review") setNotice(browserText("review"));
-          if (result === "busy") setNotice(browserText("changed"));
-        })}>
-        {t("offlineMode.discard")}
-      </Button>}
+      {discard && (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          data-testid="offline-mode-discard"
+          onClick={runConfirmed("discard", async () => {
+            const result = await discardBrowserOperation(actor, record.id, undefined, record);
+            if (result === "needs-connection") setNotice(t("offlineMode.discardNeedsConnection"));
+            if (result === "already-applied") setNotice(browserText("posted"));
+            if (result === "needs-review") setNotice(browserText("review"));
+            if (result === "busy") setNotice(browserText("changed"));
+          })}
+        >
+          {t("offlineMode.discard")}
+        </Button>
+      )}
     </div>
   );
 }

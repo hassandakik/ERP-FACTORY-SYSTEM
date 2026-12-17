@@ -27,6 +27,51 @@ import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useOfflineReviewDraft } from "@/components/useOfflineReviewDraft";
 import { parsePOReviewDraft } from "./poReviewDraftSchema";
+/** Revalidate the exact current payload online before importing; saved validation is never authoritative. */
+async function revalidateImportPayload(
+  data: POImportPayload,
+  selectedCompanyId: number | undefined,
+  previewCompanyId: number | null
+) {
+  const scope = captureCompanyReadSnapshot();
+  if (!scope.companyId || scope.companyId !== selectedCompanyId || previewCompanyId !== scope.companyId)
+    throw new Error("PO preview company changed.");
+  assertCompanyReadSnapshot(scope);
+  const validation = await apiRequest("POST", API.poImport.validate.path, data);
+  if (!validation.ok || validation.headers.has("X-ERP-Offline-Snapshot"))
+    throw new Error("Live PO validation required.");
+  const result: POValidationResult = await validation.json();
+  assertCompanyReadSnapshot(scope);
+  if (!Array.isArray(result.errors) || result.errors.length > 0)
+    throw new Error("PO validation changed. Review the current stock and supplier mapping before importing.");
+}
+
+function validationToast(errorCount: number) {
+  return {
+    title: errorCount === 0 ? "Validation passed" : "Validation failed",
+    description:
+      errorCount === 0
+        ? "All items validated successfully. You can now import the data."
+        : `Found ${errorCount} error(s). Please fix them before importing.`,
+    variant: errorCount === 0 ? ("default" as const) : ("destructive" as const),
+  };
+}
+
+type ImportResult = {
+  containerNumber?: string;
+  itemsCount?: number;
+  factoryDispatchReceipt?: { origin: { factoryDispatchId: number | string } } | null;
+};
+
+function importSuccessToast(data: ImportResult) {
+  return {
+    title: data.factoryDispatchReceipt ? "Factory truck PO imported" : "Import successful",
+    description: data.factoryDispatchReceipt
+      ? `Factory dispatch ${data.factoryDispatchReceipt.origin.factoryDispatchId} linked to ERP container ${data.containerNumber}. Supplier purchase recorded through the existing ERP workflow.`
+      : `Container ${data.containerNumber} imported with ${data.itemsCount} items`,
+  };
+}
+
 export function useErpPOImportData() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -61,26 +106,27 @@ export function useErpPOImportData() {
     setFile(null);
     setValidationResult(null);
     // Never restore old, unscoped plaintext previews when secure offline mode is on.
-    if (!OFFLINE_MODE_ENABLED) try {
-      const saved = window.sessionStorage.getItem(draftStorageKey(companyId));
-      if (saved) {
-        const draft = JSON.parse(saved) as POImportDraft;
-        if (draft.preview && Array.isArray(draft.preview.preview)) {
-          setPreview(draft.preview);
-          setPreviewCompanyId(companyId);
-          setSelectedSupplier(draft.selectedSupplier || "");
-          setContainerNumber(draft.containerNumber || "");
-          setImportDate(draft.importDate || toIsoLocalDate(new Date()));
-          setFreightPaidBy(draft.freightPaidBy === "parent" ? "parent" : "supplier");
-          setFreightParentAccountId(draft.freightParentAccountId || "");
-          setImportCurrency(draft.importCurrency || "");
-          return;
+    if (!OFFLINE_MODE_ENABLED)
+      try {
+        const saved = window.sessionStorage.getItem(draftStorageKey(companyId));
+        if (saved) {
+          const draft = JSON.parse(saved) as POImportDraft;
+          if (draft.preview && Array.isArray(draft.preview.preview)) {
+            setPreview(draft.preview);
+            setPreviewCompanyId(companyId);
+            setSelectedSupplier(draft.selectedSupplier || "");
+            setContainerNumber(draft.containerNumber || "");
+            setImportDate(draft.importDate || toIsoLocalDate(new Date()));
+            setFreightPaidBy(draft.freightPaidBy === "parent" ? "parent" : "supplier");
+            setFreightParentAccountId(draft.freightParentAccountId || "");
+            setImportCurrency(draft.importCurrency || "");
+            return;
+          }
         }
+      } catch {
+        // Storage can be unavailable (private browsing or quota); regular
+        // in-memory imports still work.
       }
-    } catch {
-      // Storage can be unavailable (private browsing or quota); regular
-      // in-memory imports still work.
-    }
     setPreview(null);
     setPreviewCompanyId(companyId);
     setSelectedSupplier("");
@@ -152,23 +198,42 @@ export function useErpPOImportData() {
   const [validatedAgainstStockItemsAt, setValidatedAgainstStockItemsAt] = useState(0);
   const refreshInFlight = useRef(false);
   const reviewDraft = useOfflineReviewDraft<POImportDraft>({
-    kind: "po-import", target: "preview", enabled: selectedCompany?.companyType === "erp",
+    kind: "po-import",
+    target: "preview",
+    enabled: selectedCompany?.companyType === "erp",
     canSave: Boolean(preview && previewCompanyId === selectedCompany?.id && selectedCompany?.id),
     snapshot: () => {
-      if (!preview || !selectedCompany?.id || previewCompanyId !== selectedCompany.id) throw new Error("No preview for the active company.");
-      return { preview, selectedSupplier, containerNumber, importDate, freightPaidBy, freightParentAccountId, importCurrency: selectedImportCurrency };
+      if (!preview || !selectedCompany?.id || previewCompanyId !== selectedCompany.id)
+        throw new Error("No preview for the active company.");
+      return {
+        preview,
+        selectedSupplier,
+        containerNumber,
+        importDate,
+        freightPaidBy,
+        freightParentAccountId,
+        importCurrency: selectedImportCurrency,
+      };
     },
     parse: parsePOReviewDraft,
     restore: (draft) => {
-      setFile(null); setPreview(draft.preview); setPreviewCompanyId(selectedCompany?.id ?? null);
-      setSelectedSupplier(draft.selectedSupplier); setContainerNumber(draft.containerNumber);
-      setImportDate(draft.importDate); setFreightPaidBy(draft.freightPaidBy);
-      setFreightParentAccountId(draft.freightParentAccountId); setImportCurrency(draft.importCurrency);
-      setValidationResult(null); setValidatedAgainstStockItemsAt(0);
-    }, toast,
+      setFile(null);
+      setPreview(draft.preview);
+      setPreviewCompanyId(selectedCompany?.id ?? null);
+      setSelectedSupplier(draft.selectedSupplier);
+      setContainerNumber(draft.containerNumber);
+      setImportDate(draft.importDate);
+      setFreightPaidBy(draft.freightPaidBy);
+      setFreightParentAccountId(draft.freightParentAccountId);
+      setImportCurrency(draft.importCurrency);
+      setValidationResult(null);
+      setValidatedAgainstStockItemsAt(0);
+    },
+    toast,
   });
   const requireLive = () => {
-    if (OFFLINE_MODE_ENABLED && isKnownOffline()) throw new Error("Reconnect to parse, validate or import. You can save an existing preview as an offline draft.");
+    if (OFFLINE_MODE_ENABLED && isKnownOffline())
+      throw new Error("Reconnect to parse, validate or import. You can save an existing preview as an offline draft.");
     if (OFFLINE_MODE_ENABLED && reviewDraft.busy) throw new Error("Wait for the draft operation to finish.");
   };
 
@@ -215,14 +280,7 @@ export function useErpPOImportData() {
       setPreview((current) => withResolvedStockItems(current, payload, data));
       setValidationResult(data);
       const errorCount = data.errors?.length || 0;
-      toast({
-        title: errorCount === 0 ? "Validation passed" : "Validation failed",
-        description:
-          errorCount === 0
-            ? "All items validated successfully. You can now import the data."
-            : `Found ${errorCount} error(s). Please fix them before importing.`,
-        variant: errorCount === 0 ? "default" : "destructive",
-      });
+      toast(validationToast(errorCount));
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;
@@ -254,15 +312,7 @@ export function useErpPOImportData() {
     mutationFn: async (data: POImportPayload) => {
       requireLive();
       if (OFFLINE_MODE_ENABLED) {
-        const scope = captureCompanyReadSnapshot();
-        if (!scope.companyId || scope.companyId !== selectedCompany?.id || previewCompanyId !== scope.companyId) throw new Error("PO preview company changed.");
-        assertCompanyReadSnapshot(scope);
-        // Revalidate the exact current payload online before importing; saved validation is never authoritative.
-        const validation = await apiRequest("POST", API.poImport.validate.path, data);
-        if (!validation.ok || validation.headers.has("X-ERP-Offline-Snapshot")) throw new Error("Live PO validation required.");
-        const result: POValidationResult = await validation.json();
-        assertCompanyReadSnapshot(scope);
-        if (!Array.isArray(result.errors) || result.errors.length > 0) throw new Error("PO validation changed. Review the current stock and supplier mapping before importing.");
+        await revalidateImportPayload(data, selectedCompany?.id, previewCompanyId);
         requireLive();
       }
       const res = await apiRequest("POST", API.poImport.import.path, data);
@@ -277,12 +327,7 @@ export function useErpPOImportData() {
           // The successful server import is authoritative.
         }
       }
-      toast({
-        title: data.factoryDispatchReceipt ? "Factory truck PO imported" : "Import successful",
-        description: data.factoryDispatchReceipt
-          ? `Factory dispatch ${data.factoryDispatchReceipt.origin.factoryDispatchId} linked to ERP container ${data.containerNumber}. Supplier purchase recorded through the existing ERP workflow.`
-          : `Container ${data.containerNumber} imported with ${data.itemsCount} items`,
-      });
+      toast(importSuccessToast(data));
       void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
       navigate("/containers");
     },

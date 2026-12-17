@@ -56,16 +56,49 @@ describe("offline stock transfer history contract", () => {
     let statusCode = 200;
     let body: unknown = null;
     const response: ResponseDouble = {};
-    response.status = (code) => { statusCode = code; return response as Response; };
-    response.json = (value) => { body = value; return response as Response; };
+    response.status = (code) => {
+      statusCode = code;
+      return response as Response;
+    };
+    response.json = (value) => {
+      body = value;
+      return response as Response;
+    };
     const request: RequestDouble = {};
     let passed = false;
-    await middleware(request as Request, response as Response, () => { passed = true; });
-    expect(passed).toBe(false); expect(statusCode).toBe(403); expect(body).toMatchObject({ code: "STOCK_TRANSFER_VIEW_DENIED" });
+    await middleware(request as Request, response as Response, () => {
+      passed = true;
+    });
+    expect(passed).toBe(false);
+    expect(statusCode).toBe(403);
+    expect(body).toMatchObject({ code: "STOCK_TRANSFER_VIEW_DENIED" });
   });
   it("minimizes dated rows and rejects unsupported query scope", () => {
-    const [row] = JSON.parse(sanitizeOfflineSnapshotBody("/api/stock-transfers/list?startDate=2026-12-01&endDate=2026-12-11", JSON.stringify([{ transferId:9, voucherNumber:"ST-1", voucherDate:"2026-12-10", notes:"private", totalAmount:900, sourceLocationName:"A", destinationLocationName:"B", itemCount:1, stockItemNames:["Item"], inventoryApplied:true, createdAt:"2026-12-10T10:00:00Z" }])));
-    expect(row).not.toHaveProperty("notes"); expect(row).not.toHaveProperty("totalAmount"); expect(row).not.toHaveProperty("transferId");
-    expect(() => sanitizeOfflineSnapshotBody("/api/stock-transfers/list?page=2", "[]")).toThrow("OFFLINE_STOCK_TRANSFER_HISTORY_SCOPE");
+    const [row] = JSON.parse(
+      sanitizeOfflineSnapshotBody(
+        "/api/stock-transfers/list?startDate=2026-12-01&endDate=2026-12-11",
+        JSON.stringify([
+          {
+            transferId: 9,
+            voucherNumber: "ST-1",
+            voucherDate: "2026-12-10",
+            notes: "private",
+            totalAmount: 900,
+            sourceLocationName: "A",
+            destinationLocationName: "B",
+            itemCount: 1,
+            stockItemNames: ["Item"],
+            inventoryApplied: true,
+            createdAt: "2026-12-10T10:00:00Z",
+          },
+        ])
+      )
+    );
+    expect(row).not.toHaveProperty("notes");
+    expect(row).not.toHaveProperty("totalAmount");
+    expect(row).not.toHaveProperty("transferId");
+    expect(() => sanitizeOfflineSnapshotBody("/api/stock-transfers/list?page=2", "[]")).toThrow(
+      "OFFLINE_STOCK_TRANSFER_HISTORY_SCOPE"
+    );
   });
 });

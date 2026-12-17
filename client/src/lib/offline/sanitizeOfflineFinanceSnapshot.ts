@@ -84,7 +84,17 @@ function sanitizeVoucherHistory({ parsedUrl, parsed, activeCompanyId }: Snapshot
     scope: pick(scope, DATE_PARAMS),
     rows: pickEachObject(
       record.rows,
-      ["id", "voucherNumber", "voucherType", "voucherDate", "optional", "totalAmount", "currency", "locationName", "createdAt"],
+      [
+        "id",
+        "voucherNumber",
+        "voucherType",
+        "voucherDate",
+        "optional",
+        "totalAmount",
+        "currency",
+        "locationName",
+        "createdAt",
+      ],
       "OFFLINE_VOUCHER_HISTORY_ROW"
     ),
   });
@@ -190,7 +200,8 @@ function netProfitSection(value: unknown) {
 }
 
 function sanitizeNetProfit({ parsedUrl, parsed, activeCompanyId }: SnapshotSanitizeInput): string {
-  if (hasUnexpectedParams(parsedUrl, DATE_PARAMS) || !isPlainObject(parsed)) throw offlineError("OFFLINE_NET_PROFIT_SCOPE");
+  if (hasUnexpectedParams(parsedUrl, DATE_PARAMS) || !isPlainObject(parsed))
+    throw offlineError("OFFLINE_NET_PROFIT_SCOPE");
   const record = parsed;
   if (
     record.basisVersion !== "net-profit-statement-canonical-v1" ||
