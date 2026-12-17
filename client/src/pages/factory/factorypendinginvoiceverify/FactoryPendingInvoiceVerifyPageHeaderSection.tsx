@@ -142,7 +142,7 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
           >
             <Truck className="h-4 w-4" />
             Trips
-            <Badge variant="secondary" className="ms-1 px-1.5 py-0 text-[10px]">
+            <Badge variant="secondary" className="ms-1 px-1.5 py-0 text-[11px]">
               {tripCount}
             </Badge>
           </Button>
