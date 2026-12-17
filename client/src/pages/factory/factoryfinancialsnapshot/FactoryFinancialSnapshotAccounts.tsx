@@ -35,16 +35,12 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
                   onClick={() => m.setAgentExpanded((v) => !v)}
                   data-testid="button-expand-agents"
                 >
-                  <div
-                    className={`mt-0.5 p-2 rounded-md bg-muted shrink-0 ${computed.agentNet >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground"}`}
-                  >
+                  <div className={`mt-0.5 p-2 rounded-md bg-muted shrink-0 ${balanceTone(computed.agentNet)}`}>
                     <UserRound className="h-4 w-4" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-muted-foreground font-medium">Agent Accounts</p>
-                    <p
-                      className={`text-lg font-semibold font-mono mt-0.5 ${computed.agentNet >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground"}`}
-                    >
+                    <p className={`text-lg font-semibold font-mono mt-0.5 ${balanceTone(computed.agentNet)}`}>
                       {computed.agentCount === 0 ? (
                         <span className="text-sm font-normal text-muted-foreground">No accounts selected</span>
                       ) : (
@@ -78,57 +74,7 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
                   </Button>
                 )}
               </div>
-              {m.agentExpanded && computed.agentList.length > 0 && (
-                <div className="mt-3 pt-3 border-t space-y-1">
-                  {computed.agentList.map((acct, i) => (
-                    <div
-                      key={acct.id ?? i}
-                      className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-md group"
-                    >
-                      <button
-                        className="flex items-center gap-1.5 min-w-0 text-start hover-elevate rounded-sm flex-1 py-0.5 px-1"
-                        onClick={() =>
-                          m.navigate(
-                            `/factory/accounts?accountId=${acct.id}&accountType=ledger${m.netPosition?.asOf ? `&endDate=${m.netPosition.asOf}` : ""}`
-                          )
-                        }
-                        data-testid={`button-agent-account-${acct.id}`}
-                      >
-                        <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity" />
-                        <span className="text-sm text-foreground truncate">{acct.name}</span>
-                        {acct.code && <span className="text-xs text-muted-foreground shrink-0">{acct.code}</span>}
-                      </button>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <span
-                          className={`text-sm font-mono font-medium ${acct.signedBalance >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground"}`}
-                        >
-                          {usd(acct.signedBalance)}
-                        </span>
-                        {m.canChangeExistingRecords && (
-                          <Button
-                            aria-label="Remove"
-                            size="icon"
-                            variant="ghost"
-                            className="h-6 w-6 opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 transition-opacity"
-                            onClick={() =>
-                              m.removeAccountMutation.mutate({ type: "agent", accountId: acct.compositeId })
-                            }
-                            disabled={m.removeAccountMutation.isPending}
-                            data-testid={`button-remove-agent-${acct.id}`}
-                          >
-                            <X className="h-3 w-3" />
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {m.agentExpanded && computed.agentList.length === 0 && (
-                <p className="mt-3 pt-3 border-t text-xs text-muted-foreground text-center">
-                  Click + to add agent accounts
-                </p>
-              )}
+              <AgentAccounts m={m} computed={computed} />
             </CardContent>
           </Card>
         )}
@@ -145,16 +91,12 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
                   onClick={() => m.setFreightExpanded((v) => !v)}
                   data-testid="button-expand-freight"
                 >
-                  <div
-                    className={`mt-0.5 p-2 rounded-md bg-muted shrink-0 ${computed.freightNet >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground"}`}
-                  >
+                  <div className={`mt-0.5 p-2 rounded-md bg-muted shrink-0 ${balanceTone(computed.freightNet)}`}>
                     <Truck className="h-4 w-4" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-muted-foreground font-medium">Freight / Embassy / Shipping</p>
-                    <p
-                      className={`text-lg font-semibold font-mono mt-0.5 ${computed.freightNet >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground"}`}
-                    >
+                    <p className={`text-lg font-semibold font-mono mt-0.5 ${balanceTone(computed.freightNet)}`}>
                       {computed.freightCount === 0 ? (
                         <span className="text-sm font-normal text-muted-foreground">No accounts selected</span>
                       ) : (
@@ -188,61 +130,124 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
                   </Button>
                 )}
               </div>
-              {m.freightExpanded && computed.freightList.length > 0 && (
-                <div className="mt-3 pt-3 border-t space-y-1">
-                  {computed.freightList.map((acct, i) => (
-                    <div
-                      key={acct.id ?? i}
-                      className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-md group"
-                    >
-                      <button
-                        className="flex items-center gap-1.5 min-w-0 text-start hover-elevate rounded-sm flex-1 py-0.5 px-1"
-                        onClick={() =>
-                          m.navigate(
-                            `/factory/accounts?accountId=${acct.id}&accountType=ledger${m.netPosition?.asOf ? `&endDate=${m.netPosition.asOf}` : ""}`
-                          )
-                        }
-                        data-testid={`button-freight-account-${acct.id}`}
-                      >
-                        <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity" />
-                        <span className="text-sm text-foreground truncate">{acct.name}</span>
-                        {acct.code && <span className="text-xs text-muted-foreground shrink-0">{acct.code}</span>}
-                      </button>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <span
-                          className={`text-sm font-mono font-medium ${acct.signedBalance >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground"}`}
-                        >
-                          {usd(acct.signedBalance)}
-                        </span>
-                        {m.canChangeExistingRecords && (
-                          <Button
-                            aria-label="Remove"
-                            size="icon"
-                            variant="ghost"
-                            className="h-6 w-6 opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 transition-opacity"
-                            onClick={() =>
-                              m.removeAccountMutation.mutate({ type: "freight", accountId: acct.compositeId })
-                            }
-                            disabled={m.removeAccountMutation.isPending}
-                            data-testid={`button-remove-freight-${acct.id}`}
-                          >
-                            <X className="h-3 w-3" />
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {m.freightExpanded && computed.freightList.length === 0 && (
-                <p className="mt-3 pt-3 border-t text-xs text-muted-foreground text-center">
-                  Click + to add freight/embassy accounts
-                </p>
-              )}
+              <FreightAccounts m={m} computed={computed} />
             </CardContent>
           </Card>
         )}
       </div>
     </div>
   );
+}
+
+type AccountDetailsProps = {
+  m: FactoryFinancialSnapshotPageModel;
+  computed: NonNullable<FactoryFinancialSnapshotPageModel["computed"]>;
+};
+function AgentAccounts({ m, computed }: AccountDetailsProps) {
+  return (
+    <>
+      {" "}
+      {m.agentExpanded && computed.agentList.length > 0 && (
+        <div className="mt-3 pt-3 border-t space-y-1">
+          {computed.agentList.map((acct, i) => (
+            <div key={acct.id ?? i} className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-md group">
+              <button
+                className="flex items-center gap-1.5 min-w-0 text-start hover-elevate rounded-sm flex-1 py-0.5 px-1"
+                onClick={() =>
+                  m.navigate(
+                    `/factory/accounts?accountId=${acct.id}&accountType=ledger${m.netPosition?.asOf ? `&endDate=${m.netPosition.asOf}` : ""}`
+                  )
+                }
+                data-testid={`button-agent-account-${acct.id}`}
+              >
+                <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity" />
+                <span className="text-sm text-foreground truncate">{acct.name}</span>
+                {acct.code && <span className="text-xs text-muted-foreground shrink-0">{acct.code}</span>}
+              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <span
+                  className={`text-sm font-mono font-medium ${acct.signedBalance >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground"}`}
+                >
+                  {usd(acct.signedBalance)}
+                </span>
+                {m.canChangeExistingRecords && (
+                  <Button
+                    aria-label="Remove"
+                    size="icon"
+                    variant="ghost"
+                    className="h-6 w-6 opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 transition-opacity"
+                    onClick={() => m.removeAccountMutation.mutate({ type: "agent", accountId: acct.compositeId })}
+                    disabled={m.removeAccountMutation.isPending}
+                    data-testid={`button-remove-agent-${acct.id}`}
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {m.agentExpanded && computed.agentList.length === 0 && (
+        <p className="mt-3 pt-3 border-t text-xs text-muted-foreground text-center">Click + to add agent accounts</p>
+      )}
+    </>
+  );
+}
+function FreightAccounts({ m, computed }: AccountDetailsProps) {
+  return (
+    <>
+      {" "}
+      {m.freightExpanded && computed.freightList.length > 0 && (
+        <div className="mt-3 pt-3 border-t space-y-1">
+          {computed.freightList.map((acct, i) => (
+            <div key={acct.id ?? i} className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-md group">
+              <button
+                className="flex items-center gap-1.5 min-w-0 text-start hover-elevate rounded-sm flex-1 py-0.5 px-1"
+                onClick={() =>
+                  m.navigate(
+                    `/factory/accounts?accountId=${acct.id}&accountType=ledger${m.netPosition?.asOf ? `&endDate=${m.netPosition.asOf}` : ""}`
+                  )
+                }
+                data-testid={`button-freight-account-${acct.id}`}
+              >
+                <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity" />
+                <span className="text-sm text-foreground truncate">{acct.name}</span>
+                {acct.code && <span className="text-xs text-muted-foreground shrink-0">{acct.code}</span>}
+              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <span
+                  className={`text-sm font-mono font-medium ${acct.signedBalance >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground"}`}
+                >
+                  {usd(acct.signedBalance)}
+                </span>
+                {m.canChangeExistingRecords && (
+                  <Button
+                    aria-label="Remove"
+                    size="icon"
+                    variant="ghost"
+                    className="h-6 w-6 opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100 transition-opacity"
+                    onClick={() => m.removeAccountMutation.mutate({ type: "freight", accountId: acct.compositeId })}
+                    disabled={m.removeAccountMutation.isPending}
+                    data-testid={`button-remove-freight-${acct.id}`}
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {m.freightExpanded && computed.freightList.length === 0 && (
+        <p className="mt-3 pt-3 border-t text-xs text-muted-foreground text-center">
+          Click + to add freight/embassy accounts
+        </p>
+      )}
+    </>
+  );
+}
+
+function balanceTone(balance: number) {
+  return balance >= 0 ? "text-success-soft-foreground" : "text-warning-soft-foreground";
 }

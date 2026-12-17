@@ -139,27 +139,7 @@ export function FactoryLoadingDispatchOverviewTabs({
               )}
               {finance.data && activeTab === "invoice" && (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-4">
-                    <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground">Consolidated invoice</p>
-                      <h3 className="text-lg font-semibold">
-                        {finance.data.summary.finalized
-                          ? finance.data.invoice?.invoiceNumber || finance.data.order.invoiceNumber || "Final invoice"
-                          : "Not finalized"}
-                      </h3>
-                      <p className="text-xs text-muted-foreground">
-                        {finance.data.order.customerName || "Customer"} · {finance.data.summary.closedTrips} of{" "}
-                        {finance.data.summary.tripCount} trips closed
-                      </p>
-                    </div>
-                    <Badge variant={finance.data.summary.finalized ? "secondary" : "outline"}>
-                      {finance.data.summary.finalized
-                        ? "Finalized"
-                        : finance.data.summary.signed
-                          ? "Reconciled"
-                          : "Awaiting final comparison"}
-                    </Badge>
-                  </div>
+                  <InvoiceProgress data={finance.data} />
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="rounded-xl border border-border p-4">
                       <p className="text-xs text-muted-foreground">Posted trip receivables</p>
@@ -252,6 +232,27 @@ function ChargesTable({ rows, noMatches }: { rows: Overview["charges"]; noMatche
           {noMatches && <NoMatches colSpan={4} />}
         </tbody>
       </MobileCardsTable>
+    </div>
+  );
+}
+
+function InvoiceProgress({ data }: { data: Overview }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-4">
+      <div className="space-y-1">
+        <p className="text-xs text-muted-foreground">Consolidated invoice</p>
+        <h3 className="text-lg font-semibold">
+          {data.summary.finalized
+            ? data.invoice?.invoiceNumber || data.order.invoiceNumber || "Final invoice"
+            : "Not finalized"}
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          {data.order.customerName || "Customer"} · {data.summary.closedTrips} of {data.summary.tripCount} trips closed
+        </p>
+      </div>
+      <Badge variant={data.summary.finalized ? "secondary" : "outline"}>
+        {data.summary.finalized ? "Finalized" : data.summary.signed ? "Reconciled" : "Awaiting final comparison"}
+      </Badge>
     </div>
   );
 }
