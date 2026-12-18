@@ -117,7 +117,7 @@ function PaymentsLogHeader({
   return (
     <PageHeader
       title={section.title}
-      subtitle="All payment receipts recorded across all units, sorted by date."
+      subtitle="Rental payments across all units, sorted by date."
       icon={<SectionIcon className="h-6 w-6 text-primary" aria-hidden="true" />}
     >
       {isPropertiesPayments ? (

@@ -42,7 +42,7 @@ function PaymentsLogSummary({
       </Card>
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL AMOUNT RECEIVED</CardTitle>
+          <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL PAYMENT AMOUNT</CardTitle>
         </CardHeader>
         <CardContent>
           <div

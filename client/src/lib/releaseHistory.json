@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.18.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Allocate the reviewed Mali rental vouchers at original USD cost and prorate mid-month rentals by actual days at each calendar month-end without another cash entry.",
+      "Show ERP shop rent as outgoing payments, warn about existing vouchers and explain how the ERP selects a dated exchange rate."
+    ]
+  },
+  {
     "version": "3.17.1",
     "date": "2026-12-17",
     "changes": [
