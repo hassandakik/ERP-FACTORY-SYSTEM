@@ -163,6 +163,26 @@ it("locks pending labels, rejects duplicate batches and prevents overdraw and st
         .rowCount
     ).toBe(1);
   }));
+it("blocks retirement of a zero-balance supplier referenced by a container", () =>
+  fixture("erp", async (db, c, _user, call) => {
+    const partyId = await insert(
+      db,
+      "insert into suppliers(company_id,code,legal_name,email,opening_balance) values($1,'REF','Linked supplier','ref@example.invalid',0)",
+      [c]
+    );
+    const preview = async () =>
+      call("supplier_retire.preview", {
+        partyId,
+        expectedRevision: (await call("supplier", { partyId })).revision,
+        reason,
+      });
+    expect((await preview()).status).toBe("ready");
+    await db.query(
+      "insert into containers(company_id,container_number,import_date,supplier_id) values($1,$2,current_date,$3)",
+      [c, "HMDREF12345", partyId]
+    );
+    expect((await preview()).status).toBe("blocked");
+  }));
 it("narrows employee output, rejects wrong modules and retires only empty parties", () =>
   fixture("erp", async (db, c, user, call, post) => {
     const employeeId = await insert(

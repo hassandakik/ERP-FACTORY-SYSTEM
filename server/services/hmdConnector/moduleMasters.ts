@@ -84,7 +84,7 @@ function retire(kind: Kind) {
       [c, r.partyId]
     );
     if (!eligible.rowCount) return null;
-    const checks = await retirementChecks(db, kind, r);
+    const checks = await retirementChecks(db, c, kind, r);
     if (!checks) return null;
     return {
       table,
@@ -237,10 +237,13 @@ export const masterModules: RemainingBinding<unknown>[] = [
   retire("supplier"),
 ];
 
-async function retirementChecks(db: PoolClient, kind: Kind, r: Party) {
+async function retirementChecks(db: PoolClient, companyId: number, kind: Kind, r: Party) {
   const query =
     kind === "customer"
-      ? `select 1 from bales where customer_id=$1 union all
+      ? `select 1 from customers as party
+where party.id=$1 and party.company_id=$2 and party.deleted_at is null
+and not exists (
+select 1 from bales where customer_id=$1 union all
 select 1 from container_sales where customer_id=$1 union all
 select 1 from customer_balances where customer_id=$1 union all
 select 1 from customer_destination_price_lists where customer_id=$1 union all
@@ -256,8 +259,12 @@ select 1 from retail_pos_sales where customer_id=$1 union all
 select 1 from voucher_entries where customer_id=$1 union all
 select 1 from factory_ledger_customer_movements where customer_id=$1 union all
 select 1 from factory_finalized_sale_returns where customer_id=$1 union all
-select 1 from factory_pos_sale_ledger_lines where customer_id=$1`
-      : `select 1 from containers where supplier_id=$1 union all
+select 1 from factory_pos_sale_ledger_lines where customer_id=$1
+)`
+      : `select 1 from suppliers as party
+where party.id=$1 and party.company_id=$2 and party.deleted_at is null
+and not exists (
+select 1 from containers where supplier_id=$1 union all
 select 1 from erp_supplier_return_lines where supplier_id=$1 union all
 select 1 from purchase_orders where supplier_id=$1 union all
 select 1 from sp_containers where supplier_id=$1 union all
@@ -267,7 +274,8 @@ select 1 from supplier_proformas where supplier_id=$1 union all
 select 1 from supplier_tracking_defaults where supplier_id=$1 union all
 select 1 from voucher_entries where supplier_id=$1 union all
 select 1 from vouchers where supplier_id=$1 union all
-select 1 from container_freight where vendor_supplier_id=$1`;
-  if ((await db.query(query + " limit 1", [r.partyId])).rowCount) return null;
+select 1 from container_freight where vendor_supplier_id=$1
+)`;
+  if ((await db.query(query + " limit 1", [r.partyId, companyId])).rowCount !== 1) return null;
   return query.split(" union all\n");
 }

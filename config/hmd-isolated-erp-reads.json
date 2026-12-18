@@ -1283,7 +1283,7 @@
     },
     {
       "path": "server/services/hmdConnector/moduleMasters.ts",
-      "blobSha": "48372a54d1401f3e4d4051869b88c05154b9cadb"
+      "blobSha": "754e577b8e768716fa9e8047c96b70657c3ef311"
     },
     {
       "path": "server/services/hmdConnector/modulePhysical.ts",
@@ -1319,7 +1319,7 @@
     },
     {
       "path": "tests/hmd-connector-modules.database.test.ts",
-      "blobSha": "6138e54398c13e95645c6c719ec79079c572e5af"
+      "blobSha": "dd551d865896743099d6a6bb6624555693a35199"
     },
     {
       "path": "server/routes/factory/bales/finalizePressingBalesTx.ts",

@@ -7,6 +7,13 @@
     ]
   },
   {
+    "version": "3.18.9",
+    "date": "2026-12-18",
+    "changes": [
+      "Match GC–LSHI Movement in HADI L’SHI Net Position to the full Accounts balance, including opening balances and earlier postings."
+    ]
+  },
+  {
     "version": "3.18.8",
     "date": "2026-12-18",
     "changes": [
