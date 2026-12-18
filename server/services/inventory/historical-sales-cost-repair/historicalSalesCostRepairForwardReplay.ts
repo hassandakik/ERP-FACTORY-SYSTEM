@@ -6,7 +6,11 @@ import {
   type HistoricalSalesRepairMovement,
   type HistoricalSalesRepairProposal,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
-import { RepairCheck, StockItemRow, ValuationCheckpoint } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
+import {
+  RepairCheck,
+  StockItemRow,
+  ValuationCheckpoint,
+} from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { historicalSalesCostRepairForwardReplayStep } from "./historicalSalesCostRepairForwardReplayStep";
 import { inferForwardReplayOpeningStates } from "./inferForwardReplayOpeningStates";
 import { acceptForwardReplayCandidate } from "./acceptForwardReplayCandidate";
@@ -122,11 +126,10 @@ export function proveOpeningForwardReplay({
           "Raw POS edit/delete valuation history missed the checkpoint, but the final-active-sale normalization reproduced the immutable Phase 3 checkpoint exactly.",
       });
     }
-
     for (const key of itemTargetKeys) {
       forwardReplayResolvedKeys.add(key);
       const locationId = Number(key.split(":")[1]);
-      checks.push({
+      const buildOpeningReplayProof = (): (typeof checks)[number] => ({
         companyId,
         locationId,
         stockItemId,
@@ -148,6 +151,7 @@ export function proveOpeningForwardReplay({
                 ? "Pinned stock opening balance and normalized final POS lifecycle replay exactly to the immutable Phase 3 checkpoint"
                 : "Pinned stock opening balance and all durable movements replay exactly to the immutable Phase 3 checkpoint",
       });
+      checks.push(buildOpeningReplayProof());
     }
     for (const proposal of acceptedReplay.replayProposals.values()) {
       proposalsBySaleId.set(proposal.salesItemId, proposal);

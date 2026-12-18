@@ -166,25 +166,26 @@ export async function factorySupplierMemoLines(executor: Executor, query: MemoQu
       },
     });
   };
-
   for (const row of await heldCommissionRows(executor, query)) {
     const ccy = (row.currency_code || "USD").toUpperCase();
     const cccy = (row.commission_currency || ccy).toUpperCase();
     const containerRate = confirmedRate(ccy, row.fx_rate_to_usd, row.fx_rate_confirmed);
-    let rate: Decimal | null;
-    if (row.source === "factoryRawStockCommission") {
-      // No confirmed flag on factory_raw_stock: the stored rate when it looks set.
-      const own = resolveStoredFxRate(cccy, row.commission_rate);
-      rate = own.looksSet
-        ? cccy === "USD"
-          ? new MoneyDecimal(1)
-          : toMoney(row.commission_rate)
-        : cccy === ccy
-          ? containerRate
-          : null;
-    } else {
-      rate = confirmedRate(cccy, row.commission_rate, row.commission_rate_confirmed);
-    }
+    const resolveCommissionRate = (): Decimal | null => {
+      if (row.source === "factoryRawStockCommission") {
+        // No confirmed flag on factory_raw_stock: the stored rate when it looks set.
+        const own = resolveStoredFxRate(cccy, row.commission_rate);
+        return own.looksSet
+          ? cccy === "USD"
+            ? new MoneyDecimal(1)
+            : toMoney(row.commission_rate)
+          : cccy === ccy
+            ? containerRate
+            : null;
+      } else {
+        return confirmedRate(cccy, row.commission_rate, row.commission_rate_confirmed);
+      }
+    };
+    const rate = resolveCommissionRate();
     const native = toMoney(row.commission_amount);
     if (!wanted.has(row.party_id) || !native.greaterThan(0)) continue;
     const owed = native.negated();

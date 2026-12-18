@@ -37,25 +37,27 @@ export function OffloadDialog({
   linkedTrade,
 }: OffloadDialogProps) {
   const m = useOffloadDialogModel({ open, onOpenChange, containerId, containerNumber, totalBales, linkedTrade });
-
   // ── Render ────────────────────────────────────────────────────────────────
+  const renderOffloadHeader = () => (
+    <DialogHeader className="pb-2">
+      <DialogTitle className="text-lg">
+        {m.correcting ? "Correct linked offload" : "Offload Container"} {containerNumber}
+      </DialogTitle>
+      <DialogDescription className="text-sm leading-relaxed">
+        {m.correcting
+          ? "Correct the original receipt with exact compensating entries. A replacement records the revised receipt without deleting the original history."
+          : m.linkedTrade
+            ? "Receive the confirmed purchase into the selected ERP warehouse. Offloading confirms receipt and automatically records any stock shortage settlement. The original purchase and intercompany balances stay intact."
+            : m.isSpCompany
+              ? "Set the offload date, enter any landed charges, and choose a destination location."
+              : "Enter charges, select accounts, and choose a destination. The total cost per bale will be recalculated automatically."}
+      </DialogDescription>
+    </DialogHeader>
+  );
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="pb-2">
-          <DialogTitle className="text-lg">
-            {m.correcting ? "Correct linked offload" : "Offload Container"} {containerNumber}
-          </DialogTitle>
-          <DialogDescription className="text-sm leading-relaxed">
-            {m.correcting
-              ? "Correct the original receipt with exact compensating entries. A replacement records the revised receipt without deleting the original history."
-              : m.linkedTrade
-                ? "Receive the confirmed purchase into the selected ERP warehouse. Offloading confirms receipt and automatically records any stock shortage settlement. The original purchase and intercompany balances stay intact."
-                : m.isSpCompany
-                  ? "Set the offload date, enter any landed charges, and choose a destination location."
-                  : "Enter charges, select accounts, and choose a destination. The total cost per bale will be recalculated automatically."}
-          </DialogDescription>
-        </DialogHeader>
+        {renderOffloadHeader()}
 
         <form onSubmit={m.handleSubmit} className="space-y-5" noValidate>
           {m.correcting && <OffloadCorrectionFields m={m} />}
@@ -205,26 +207,7 @@ export function OffloadDialog({
                 </>
               )}
             </fieldset>
-
-            {m.linkedTrade &&
-              ((m.linkedTrade.received && !m.correcting) ||
-                m.receivingOptions.isLoading ||
-                m.receivingOptions.isError ||
-                (m.receivingOptions.data && m.receivingOptions.data.inventoryAccountStatus !== "ready")) && (
-                <div className="space-y-2 rounded border p-3 text-sm">
-                  {m.receivingOptions.isLoading && <p>Checking destination inventory account…</p>}
-                  {m.receivingOptions.isError && (
-                    <p className="text-destructive">Could not verify receiving options.</p>
-                  )}
-                  {m.receivingOptions.data && m.receivingOptions.data.inventoryAccountStatus !== "ready" && (
-                    <p className="text-destructive">Destination INVENTORY account must be uniquely configured.</p>
-                  )}
-                  {m.linkedTrade.received && !m.correcting && (
-                    <p>This linked container is already received. A second receipt is not allowed.</p>
-                  )}
-                </div>
-              )}
-
+            <ReceivingWarnings model={m} />
             {/* Destination Location */}
             <div className="space-y-1.5">
               <Label htmlFor="location" className="text-sm font-medium">
@@ -292,5 +275,21 @@ function offloadSubmitDisabled(m: OffloadDialogModel) {
     (m.offlineDelivery.offline && !m.offlineDelivery.canQueueOffload) ||
     (!m.locationId && !(m.correcting && m.correctionAction === "reverse")) ||
     (!!m.linkedTrade && !m.canSubmitLinkedReceipt)
+  );
+}
+
+function ReceivingWarnings({ model }: { model: ReturnType<typeof useOffloadDialogModel> }) {
+  const { linkedTrade, receivingOptions, correcting } = model;
+  if (!linkedTrade) return null;
+  const alreadyReceived = linkedTrade.received && !correcting;
+  const missingAccount = receivingOptions.data && receivingOptions.data.inventoryAccountStatus !== "ready";
+  if (![alreadyReceived, receivingOptions.isLoading, receivingOptions.isError, missingAccount].some(Boolean)) return null;
+  return (
+    <div className="space-y-2 rounded border p-3 text-sm">
+      {receivingOptions.isLoading && <p>Checking destination inventory account…</p>}
+      {receivingOptions.isError && <p className="text-destructive">Could not verify receiving options.</p>}
+      {missingAccount && <p className="text-destructive">Destination INVENTORY account must be uniquely configured.</p>}
+      {alreadyReceived && <p>This linked container is already received. A second receipt is not allowed.</p>}
+    </div>
   );
 }

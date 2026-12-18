@@ -77,6 +77,60 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
     plBasis,
     setPlBasis,
   } = props;
+  const renderFilterBasisToggle = () =>
+    plFilter !== "all" && (
+      <div className="flex items-center gap-1 rounded-md border p-1" data-testid="filter-basis-toggle">
+        <span className="text-xs text-muted-foreground px-1">by:</span>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={plBasis === "config" ? "toggle-elevate toggle-elevated" : "toggle-elevate"}
+          onClick={() => setPlBasis("config")}
+          data-testid="button-basis-config"
+        >
+          Hassan's P/L
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={plBasis === "cost" ? "toggle-elevate toggle-elevated" : "toggle-elevate"}
+          onClick={() => setPlBasis("cost")}
+          data-testid="button-basis-cost"
+        >
+          Cost P/L
+        </Button>
+      </div>
+    );
+  const renderColumnPicker = () => (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm" data-testid="button-toggle-columns">
+          <SlidersHorizontal className="h-3.5 w-3.5 me-1" />
+          Columns
+          {hiddenColumns.size > 0 && (
+            <span className="ms-1 text-xs text-muted-foreground">({hiddenColumns.size} hidden)</span>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-56 p-2" align="end" aria-labelledby="sales-detail-columns-title">
+        <p id="sales-detail-columns-title" className="text-xs font-medium text-muted-foreground px-2 pb-1">
+          Show / hide columns
+        </p>
+        <ColumnToggleList ITEM_COLUMNS={ITEM_COLUMNS} hiddenColumns={hiddenColumns} toggleColumn={toggleColumn} />
+        {hiddenColumns.size > 0 && (
+          <div className="border-t mt-1 pt-1 px-2">
+            <button
+              className="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+              onClick={() => setHiddenColumns(new Set())}
+              data-testid="button-show-all-columns"
+            >
+              Show all
+            </button>
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
   return (
     <div className="space-y-3">
       <PageHeader
@@ -197,64 +251,9 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
                 )}
               </Button>
             )}
-            {viewMode === "bySale" && (
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" size="sm" data-testid="button-toggle-columns">
-                    <SlidersHorizontal className="h-3.5 w-3.5 me-1" />
-                    Columns
-                    {hiddenColumns.size > 0 && (
-                      <span className="ms-1 text-xs text-muted-foreground">({hiddenColumns.size} hidden)</span>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-56 p-2" align="end" aria-labelledby="sales-detail-columns-title">
-                  <p id="sales-detail-columns-title" className="text-xs font-medium text-muted-foreground px-2 pb-1">
-                    Show / hide columns
-                  </p>
-                  <ColumnToggleList
-                    ITEM_COLUMNS={ITEM_COLUMNS}
-                    hiddenColumns={hiddenColumns}
-                    toggleColumn={toggleColumn}
-                  />
-                  {hiddenColumns.size > 0 && (
-                    <div className="border-t mt-1 pt-1 px-2">
-                      <button
-                        className="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-                        onClick={() => setHiddenColumns(new Set())}
-                        data-testid="button-show-all-columns"
-                      >
-                        Show all
-                      </button>
-                    </div>
-                  )}
-                </PopoverContent>
-              </Popover>
-            )}
+            {viewMode === "bySale" && renderColumnPicker()}
           </div>
-          {plFilter !== "all" && (
-            <div className="flex items-center gap-1 rounded-md border p-1" data-testid="filter-basis-toggle">
-              <span className="text-xs text-muted-foreground px-1">by:</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className={plBasis === "config" ? "toggle-elevate toggle-elevated" : "toggle-elevate"}
-                onClick={() => setPlBasis("config")}
-                data-testid="button-basis-config"
-              >
-                Hassan's P/L
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className={plBasis === "cost" ? "toggle-elevate toggle-elevated" : "toggle-elevate"}
-                onClick={() => setPlBasis("cost")}
-                data-testid="button-basis-cost"
-              >
-                Cost P/L
-              </Button>
-            </div>
-          )}
+          {renderFilterBasisToggle()}
         </div>
       </div>
     </div>

@@ -200,38 +200,41 @@ export async function lookupBaleByReference({
           isNull(customerOrders.deletedAt)
         )
       );
-
-    if (orders.length > 0) {
-      // Pick the order with the best (lowest priority number) status
-      const bestOrder = orders.sort((a, b) => {
-        const pa = statusPriority[a.customer_orders.status] ?? 99;
-        const pb = statusPriority[b.customer_orders.status] ?? 99;
-        return pa - pb;
-      })[0];
-      const matchingBaleRow = orderBaleRows.find((r) => r.orderId === bestOrder.customer_orders.id);
-      if (matchingBaleRow) {
-        loadedOnOrder = {
-          orderId: bestOrder.customer_orders.id,
-          invoiceNumber: bestOrder.customer_orders.invoiceNumber,
-          orderDate: bestOrder.customer_orders.orderDate,
-          status: bestOrder.customer_orders.status,
-          containerNumber: bestOrder.customer_orders.containerNumber,
-          shippingCompany: bestOrder.customer_orders.shippingCompany,
-          containerNotes: bestOrder.customer_orders.containerNotes,
-          destination: bestOrder.customer_orders.destination,
-          bookingInfo: bookingInfoVisible ? bestOrder.customer_orders.bookingInfo : null,
-          canViewBookingInfo: bookingInfoVisible,
-          loadingStartedAt: bestOrder.customer_orders.loadingStartedAt,
-          loadingFinalizedAt: bestOrder.customer_orders.loadingFinalizedAt,
-          grandTotal: bestOrder.customer_orders.grandTotal,
-          totalQtyBales: bestOrder.customer_orders.totalQtyBales,
-          customerName: bestOrder.customers?.legalName || null,
-          priceUsed: matchingBaleRow.priceUsed,
-          baleWeight: matchingBaleRow.weight,
-          scannedBy: matchingBaleRow.scannedBy || null,
-        };
+    const selectHighestPriorityOrder = () => {
+      if (orders.length > 0) {
+        // Pick the order with the best (lowest priority number) status
+        const bestOrder = orders.sort((a, b) => {
+          const pa = statusPriority[a.customer_orders.status] ?? 99;
+          const pb = statusPriority[b.customer_orders.status] ?? 99;
+          return pa - pb;
+        })[0];
+        const matchingBaleRow = orderBaleRows.find((r) => r.orderId === bestOrder.customer_orders.id);
+        if (matchingBaleRow) {
+          return {
+            orderId: bestOrder.customer_orders.id,
+            invoiceNumber: bestOrder.customer_orders.invoiceNumber,
+            orderDate: bestOrder.customer_orders.orderDate,
+            status: bestOrder.customer_orders.status,
+            containerNumber: bestOrder.customer_orders.containerNumber,
+            shippingCompany: bestOrder.customer_orders.shippingCompany,
+            containerNotes: bestOrder.customer_orders.containerNotes,
+            destination: bestOrder.customer_orders.destination,
+            bookingInfo: bookingInfoVisible ? bestOrder.customer_orders.bookingInfo : null,
+            canViewBookingInfo: bookingInfoVisible,
+            loadingStartedAt: bestOrder.customer_orders.loadingStartedAt,
+            loadingFinalizedAt: bestOrder.customer_orders.loadingFinalizedAt,
+            grandTotal: bestOrder.customer_orders.grandTotal,
+            totalQtyBales: bestOrder.customer_orders.totalQtyBales,
+            customerName: bestOrder.customers?.legalName || null,
+            priceUsed: matchingBaleRow.priceUsed,
+            baleWeight: matchingBaleRow.weight,
+            scannedBy: matchingBaleRow.scannedBy || null,
+          };
+        }
       }
-    }
+      return null;
+    };
+    loadedOnOrder = selectHighestPriorityOrder();
   }
 
   if (baleInfo) {

@@ -91,6 +91,32 @@ export function AllItemsView({
     setSelectedRowIndex(0);
   };
 
+  const renderInventoryResults = () => isLoading ? (
+      <p role="status" className="py-8 text-center text-sm text-muted-foreground">
+        {t("location-inventory.loadingInventory")}
+      </p>
+    ) : quantities.length > 0 && candidates.length === 0 ? (
+      <p role="status" className="py-8 text-center text-sm text-muted-foreground">
+        {t("location-inventory.noItemsMatchTheSelectedQuantities")}
+      </p>
+    ) : (
+      <InventoryTable
+        stockQueryEnabled={stockQueryEnabled}
+        filteredStockItems={visibleItems}
+        renderColumnHeader={useHeaders ? headers.render : undefined}
+        filteredLabel={useHeaders && (headers.narrowed || quantities.length > 0)}
+        showMovement={showMovement}
+        openingInventoryMap={openingInventoryMap}
+        selectedRowIndex={selectedRowIndex}
+        setSelectedRowIndex={setSelectedRowIndex}
+        navigate={navigate}
+        formatAmount={formatAmount}
+        canViewCost={canViewCost}
+        itemSearchTerm={itemSearchTerm}
+        inventory={inventory}
+        selectedGroup={null}
+      />
+    );
   return (
     <>
       {/* Stats for the displayed rows */}
@@ -165,33 +191,7 @@ export function AllItemsView({
           />
         )}
       </div>
-
-      {isLoading ? (
-        <p role="status" className="py-8 text-center text-sm text-muted-foreground">
-          {t("location-inventory.loadingInventory")}
-        </p>
-      ) : quantities.length > 0 && candidates.length === 0 ? (
-        <p role="status" className="py-8 text-center text-sm text-muted-foreground">
-          {t("location-inventory.noItemsMatchTheSelectedQuantities")}
-        </p>
-      ) : (
-        <InventoryTable
-          stockQueryEnabled={stockQueryEnabled}
-          filteredStockItems={visibleItems}
-          renderColumnHeader={useHeaders ? headers.render : undefined}
-          filteredLabel={useHeaders && (headers.narrowed || quantities.length > 0)}
-          showMovement={showMovement}
-          openingInventoryMap={openingInventoryMap}
-          selectedRowIndex={selectedRowIndex}
-          setSelectedRowIndex={setSelectedRowIndex}
-          navigate={navigate}
-          formatAmount={formatAmount}
-          canViewCost={canViewCost}
-          itemSearchTerm={itemSearchTerm}
-          inventory={inventory}
-          selectedGroup={null}
-        />
-      )}
+      {renderInventoryResults()}
     </>
   );
 }

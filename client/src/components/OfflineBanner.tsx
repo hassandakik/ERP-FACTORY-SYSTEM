@@ -92,7 +92,6 @@ function OfflineBannerInner() {
       window.removeEventListener("storage", onRefresh);
     };
   }, [refresh, invalidatePendingReads]);
-
   const pending = snapshot.operations.filter((item) => UNRESOLVED.has(item.state)).length;
   const review = snapshot.operations.filter((item) => REVIEW.has(item.state)).length;
   const acknowledged = snapshot.operations.filter((item) => item.state === "acknowledged").length;
@@ -120,8 +119,25 @@ function OfflineBannerInner() {
       setBusy(false);
     }
   };
-
   if (!visible && !OFFLINE_PAGE_READS_ENABLED) return null;
+  const getOfflineReadinessLabel = () => syntheticPreviewReadyCompany !== null && isOnline
+            ? `Automatic offline data ready · Company ${syntheticPreviewReadyCompany}`
+            : cachedPageAt !== null
+              ? `Saved data · as old as ${formatDateTime(cachedPageAt)}`
+              : !isOnline
+                ? "Connection unavailable · saved data where available"
+                : visible
+                  ? "Offline work requires review"
+                  : "Offline data";
+  const renderSafeRetryButton = () => <Button
+    variant="outline"
+    onClick={() => void retry()}
+    disabled={!isOnline || busy || isSyncing || !snapshot.scoped || pending === 0}
+    data-testid="offline-safe-retry"
+  >
+    <RefreshCw className="h-4 w-4 me-2" />
+    {busy || isSyncing ? "Checking verified outbox…" : "Retry vetted saved vouchers"}
+  </Button>;
   return (
     <>
       <button
@@ -132,15 +148,7 @@ function OfflineBannerInner() {
       >
         {isOnline ? <ShieldAlert className="h-4 w-4 shrink-0" /> : <WifiOff className="h-4 w-4 shrink-0" />}
         <span className="flex-1">
-          {syntheticPreviewReadyCompany !== null && isOnline
-            ? `Automatic offline data ready · Company ${syntheticPreviewReadyCompany}`
-            : cachedPageAt !== null
-              ? `Saved data · as old as ${formatDateTime(cachedPageAt)}`
-              : !isOnline
-                ? "Connection unavailable · saved data where available"
-                : visible
-                  ? "Offline work requires review"
-                  : "Offline data"}
+          {getOfflineReadinessLabel()}
           {pending > 0 ? ` · ${pending} device-pending` : ""}
           {laptopPending > 0 ? ` · ${laptopPending} ${t("offlineMode.pendingSync").toLowerCase()}` : ""}
           {laptopReview > 0 ? ` · ${laptopReview} ${t("offlineMode.failed").toLowerCase()}` : ""}
@@ -157,15 +165,7 @@ function OfflineBannerInner() {
           <OfflineDeliveryRecords drawerOpen={drawerOpen} snapshot={snapshot} t={t} />
           <div className="border-t pt-3 space-y-2">
             <p className="text-xs text-muted-foreground">{t("offlineDelivery.panelLabel")}</p>
-            <Button
-              variant="outline"
-              onClick={() => void retry()}
-              disabled={!isOnline || busy || isSyncing || !snapshot.scoped || pending === 0}
-              data-testid="offline-safe-retry"
-            >
-              <RefreshCw className="h-4 w-4 me-2" />
-              {busy || isSyncing ? "Checking verified outbox…" : "Retry vetted saved vouchers"}
-            </Button>
+            {renderSafeRetryButton()}
           </div>
         </SheetContent>
       </Sheet>

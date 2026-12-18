@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { apiRequestPrivileged } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
@@ -106,19 +106,9 @@ export function useNormalIntercompanyVoucher(options: {
     return amount ? [{ tradeId: po.tradeId, expectedVersion: po.version, amount }] : [];
   });
 
-  function assertPreviewReady() {
-    if (shouldCheck && previewQuery.isError) {
-      // Preserve the server's actual reason (for example missing finance access).
-      throw new Error(previewQuery.error.message || copy.linkedCheckFailed);
-    }
-    if (shouldCheck && (!previewQuery.data || previewQuery.isFetching)) {
-      throw new Error(copy.linkedChecking);
-    }
-  }
-
   const buildMirror = (): IntercompanyVoucherMirror | undefined => {
     if (!enabled || localSupplierVoucher) return undefined;
-    assertPreviewReady();
+    assertPreviewReady(shouldCheck, previewQuery, copy);
     if (!match) {
       if (localSupplierEligible && pairSupplierTransfer)
         throw new Error("No paired relationship was found. Use local supplier voucher instead.");
@@ -263,4 +253,18 @@ export function useNormalIntercompanyVoucher(options: {
 function resolvePreview(data: Preview | undefined, localPreview: boolean, shouldCheck: boolean) {
   const localReceiptId = localPreview && shouldCheck && data?.matched === false ? data.localReceiptId : undefined;
   return { localReceiptId, match: data?.matched ? data : null };
+}
+
+function assertPreviewReady(
+  shouldCheck: boolean,
+  previewQuery: UseQueryResult<Preview>,
+  copy: ReturnType<typeof intercompanyVoucherText>
+) {
+  if (shouldCheck && previewQuery.isError) {
+    // Preserve the server's actual reason (for example missing finance access).
+    throw new Error(previewQuery.error.message || copy.linkedCheckFailed);
+  }
+  if (shouldCheck && (!previewQuery.data || previewQuery.isFetching)) {
+    throw new Error(copy.linkedChecking);
+  }
 }

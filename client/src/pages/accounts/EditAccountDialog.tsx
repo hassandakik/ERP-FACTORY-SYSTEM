@@ -38,6 +38,14 @@ export function EditAccountDialog({
   handleDeleteAccount: AccountDialogsProps["handleDeleteAccount"];
   updateLedgerMutation: AccountDialogsProps["updateLedgerMutation"];
 }) {
+  const getAccountDialogTitle = () =>
+    supplierToEdit
+      ? "Edit Supplier"
+      : customerToEdit
+        ? "Edit Customer"
+        : employeeToEdit
+          ? "Edit Employee"
+          : "Edit Ledger Account";
   return (
     <Dialog
       open={!!(accountToEdit || supplierToEdit || customerToEdit || employeeToEdit)}
@@ -53,15 +61,7 @@ export function EditAccountDialog({
     >
       <DialogContent className="max-w-md w-[95vw] sm:w-auto max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>
-            {supplierToEdit
-              ? "Edit Supplier"
-              : customerToEdit
-                ? "Edit Customer"
-                : employeeToEdit
-                  ? "Edit Employee"
-                  : "Edit Ledger Account"}
-          </DialogTitle>
+          <DialogTitle>{getAccountDialogTitle()}</DialogTitle>
           <DialogDescription>Update account details</DialogDescription>
         </DialogHeader>
         <Form {...editForm}>
