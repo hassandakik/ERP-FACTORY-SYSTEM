@@ -1,4 +1,3 @@
-// Extracted from ./historicalSalesCostRepairRecovery.ts: a stage of historicalSalesCostRepairRecovery.
 import Decimal from "decimal.js";
 import {
   createHistoricalInventoryStateFromSnapshot,
@@ -7,6 +6,7 @@ import {
   repairRate,
   type HistoricalInventoryState,
   type HistoricalSalesRepairProposal,
+  type HistoricalSalesRepairMovement,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import {
   historicalSaleProposalFromState,
@@ -17,20 +17,20 @@ import { reverseHistoricalSalesRepairMovement } from "./historicalSalesCostRepai
 import {
   MONEY_TOLERANCE,
   QTY_TOLERANCE,
+  type HistoricalMergeRow,
+  type RepairCheck,
   legacyInverseNotUniqueBlock,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
-import { compareMovementMutationDescending } from "./historicalSalesCostRepairEvidence";
 import {
+  compareMovementMutationDescending,
+  type buildPriorCanonicalCostMemoryRateHints,
+} from "./historicalSalesCostRepairEvidence";
+import {
+  remainingMergeOpening,
   stateForZeroOpening,
   historicalInventoryStatesEqual,
   replayMergedSourceLocationForward,
 } from "./historicalSalesCostRepairRecoveryHelpers";
-import type { HistoricalSalesRepairMovement } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
-import type {
-  HistoricalMergeRow,
-  RepairCheck,
-} from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
-import type { buildPriorCanonicalCostMemoryRateHints } from "./historicalSalesCostRepairEvidence";
 import type { historicalSalesCostRepairRecoveryStep } from "./historicalSalesCostRepairRecoveryStep";
 import { defined } from "@shared/defined";
 
@@ -73,49 +73,53 @@ export function splitRecoveredMergeOpenings({
     const keptCandidates = new Map<number, HistoricalInventoryState[]>(
       [...combinedAtMergeByLocation.entries()].map(([locationId, state]) => [locationId, [state]])
     );
-    for (const movement of keptPostMovements) {
-      if (!relevantLocations.has(movement.locationId)) continue;
-      const current = keptCandidates.get(movement.locationId);
-      if (!current) continue;
-      const next: HistoricalInventoryState[] = [];
-      let lastReason = "";
-      const collectCandidates = (stateAfter: HistoricalInventoryState) => {
-        const befores: HistoricalInventoryState[] = [];
-        const reversed = reverseHistoricalSalesRepairMovement(stateAfter, movement, {
-          priorCostMemoryRate: priorCostMemoryRateHints.get(movement.movementId) ?? null,
-        });
-        if (reversed.reversible) befores.push(reversed.stateBefore);
-        else lastReason = reversed.reason;
-        if (movement.evidence === "canonical") befores.push(...historicalIssueInverseCandidates(stateAfter, movement));
-        for (const before of befores) {
-          if (
-            isRecordedLiveRateObservation(movement) &&
-            !repairRate(defined(movement.unitCost, "recorded unit cost")).eq(repairRate(before.averageRate))
-          ) {
-            continue;
+    const rewindKeptLocations = () => {
+      for (const movement of keptPostMovements) {
+        if (!relevantLocations.has(movement.locationId)) continue;
+        const current = keptCandidates.get(movement.locationId);
+        if (!current) continue;
+        const next: HistoricalInventoryState[] = [];
+        let lastReason = "";
+        const collectCandidates = (stateAfter: HistoricalInventoryState) => {
+          const befores: HistoricalInventoryState[] = [];
+          const reversed = reverseHistoricalSalesRepairMovement(stateAfter, movement, {
+            priorCostMemoryRate: priorCostMemoryRateHints.get(movement.movementId) ?? null,
+          });
+          if (reversed.reversible) befores.push(reversed.stateBefore);
+          else lastReason = reversed.reason;
+          if (movement.evidence === "canonical")
+            befores.push(...historicalIssueInverseCandidates(stateAfter, movement));
+          for (const before of befores) {
+            if (
+              isRecordedLiveRateObservation(movement) &&
+              !repairRate(defined(movement.unitCost, "recorded unit cost")).eq(repairRate(before.averageRate))
+            ) {
+              continue;
+            }
+            if (!next.some((existing) => historicalInventoryStatesEqual(existing, before))) next.push(before);
           }
-          if (!next.some((existing) => historicalInventoryStatesEqual(existing, before))) next.push(before);
+        };
+        for (const stateAfter of current) collectCandidates(stateAfter);
+        if (next.length === 0) {
+          hrr1.keptRewindFailure = {
+            locationId: movement.locationId,
+            detail: lastReason
+              ? `Cannot rewind kept item movement ${movement.movementId}: ${lastReason}`
+              : `Canonical kept-item sale ${movement.movementId} disagrees with every exact checkpoint rewind branch`,
+          };
+          break;
         }
-      };
-      for (const stateAfter of current) collectCandidates(stateAfter);
-      if (next.length === 0) {
-        hrr1.keptRewindFailure = {
-          locationId: movement.locationId,
-          detail: lastReason
-            ? `Cannot rewind kept item movement ${movement.movementId}: ${lastReason}`
-            : `Canonical kept-item sale ${movement.movementId} disagrees with every exact checkpoint rewind branch`,
-        };
-        break;
+        if (next.length > 64) {
+          hrr1.keptRewindFailure = {
+            locationId: movement.locationId,
+            detail: `Kept item rewind exceeded the branch limit at ${movement.movementId}`,
+          };
+          break;
+        }
+        keptCandidates.set(movement.locationId, next);
       }
-      if (next.length > 64) {
-        hrr1.keptRewindFailure = {
-          locationId: movement.locationId,
-          detail: `Kept item rewind exceeded the branch limit at ${movement.movementId}`,
-        };
-        break;
-      }
-      keptCandidates.set(movement.locationId, next);
-    }
+    };
+    rewindKeptLocations();
     const resolveMergeState = (locationId: number, states: HistoricalInventoryState[]) => {
       if (states.length > 1 && sourceOpeningQty.isZero() && sourceOpeningValue.isZero()) {
         // Exact zero openings determine the source contribution at merge time.
@@ -159,40 +163,44 @@ export function splitRecoveredMergeOpenings({
     return { done: true as const, value: undefined };
   }
 
-  const sourceAtMergeByLocation = new Map<number, HistoricalInventoryState>();
-  let subtractionFailure: { locationId: number; detail: string } | null = null;
-  for (const locationId of relevantLocations) {
-    const combined = defined(combinedAtMergeByLocation.get(locationId), "combined state at merge");
-    const keptBefore = keptBeforeByLocation.get(locationId) ?? stateForZeroOpening(merge.kept_opening_rate);
-    const sourceQty = repairQuantity(combined.quantity.minus(keptBefore.quantity));
-    const sourceValue = repairMoney(combined.totalValue.minus(keptBefore.totalValue));
-    if (sourceValue.lt(MONEY_TOLERANCE.negated())) {
-      subtractionFailure = {
-        locationId,
-        detail: `Merge subtraction produced negative source value ${sourceValue.toFixed(2)}`,
-      };
-      break;
-    }
-    const normalizedValue = sourceValue.abs().lte(MONEY_TOLERANCE) ? new Decimal(0) : sourceValue;
-    const sourceRate = sourceQty.gt(0) ? repairRate(normalizedValue.dividedBy(sourceQty)) : sourceOpeningRate;
-    const sourceState = createHistoricalInventoryStateFromSnapshot(sourceQty, sourceRate, normalizedValue);
+  const subtractKeptBalances = () => {
+    const sourceAtMergeByLocation = new Map<number, HistoricalInventoryState>();
+    let subtractionFailure: { locationId: number; detail: string } | null = null;
+    for (const locationId of relevantLocations) {
+      const combined = defined(combinedAtMergeByLocation.get(locationId), "combined state at merge");
+      const keptBefore = keptBeforeByLocation.get(locationId) ?? stateForZeroOpening(merge.kept_opening_rate);
+      const sourceQty = repairQuantity(combined.quantity.minus(keptBefore.quantity));
+      const sourceValue = repairMoney(combined.totalValue.minus(keptBefore.totalValue));
+      if (sourceValue.lt(MONEY_TOLERANCE.negated())) {
+        subtractionFailure = {
+          locationId,
+          detail: `Merge subtraction produced negative source value ${sourceValue.toFixed(2)}`,
+        };
+        break;
+      }
+      const normalizedValue = sourceValue.abs().lte(MONEY_TOLERANCE) ? new Decimal(0) : sourceValue;
+      const sourceRate = sourceQty.gt(0) ? repairRate(normalizedValue.dividedBy(sourceQty)) : sourceOpeningRate;
+      const sourceState = createHistoricalInventoryStateFromSnapshot(sourceQty, sourceRate, normalizedValue);
 
-    const combinedQty = repairQuantity(keptBefore.quantity.plus(sourceState.quantity));
-    const combinedValue = repairMoney(keptBefore.totalValue.plus(sourceState.totalValue));
-    const combinedRate = combinedQty.gt(0) ? repairRate(combinedValue.dividedBy(combinedQty)) : new Decimal(0);
-    if (
-      !combinedQty.eq(repairQuantity(combined.quantity)) ||
-      !combinedValue.eq(repairMoney(combined.totalValue)) ||
-      !combinedRate.eq(repairRate(combined.averageRate))
-    ) {
-      subtractionFailure = {
-        locationId,
-        detail: "Source/kept split does not replay the exact post-merge checkpoint-rewound state",
-      };
-      break;
+      const combinedQty = repairQuantity(keptBefore.quantity.plus(sourceState.quantity));
+      const combinedValue = repairMoney(keptBefore.totalValue.plus(sourceState.totalValue));
+      const combinedRate = combinedQty.gt(0) ? repairRate(combinedValue.dividedBy(combinedQty)) : new Decimal(0);
+      if (
+        !combinedQty.eq(repairQuantity(combined.quantity)) ||
+        !combinedValue.eq(repairMoney(combined.totalValue)) ||
+        !combinedRate.eq(repairRate(combined.averageRate))
+      ) {
+        subtractionFailure = {
+          locationId,
+          detail: "Source/kept split does not replay the exact post-merge checkpoint-rewound state",
+        };
+        break;
+      }
+      sourceAtMergeByLocation.set(locationId, sourceState);
     }
-    sourceAtMergeByLocation.set(locationId, sourceState);
-  }
+    return { sourceAtMergeByLocation, subtractionFailure };
+  };
+  const { sourceAtMergeByLocation, subtractionFailure } = subtractKeptBalances();
 
   if (subtractionFailure) {
     blockSourceKeys(sourceItemId, "MERGED_ITEM_VALUE_SPLIT_FAILED", subtractionFailure.detail);
@@ -202,65 +210,68 @@ export function splitRecoveredMergeOpenings({
   const tempProposals: HistoricalSalesRepairProposal[] = [];
   const openingByLocation = new Map<number, HistoricalInventoryState>();
   const unresolvedLocations: number[] = [];
-  let sourceRewindFailure: { locationId: number; detail: string } | null = null;
+  const rewindSourceLocations = () => {
+    let sourceRewindFailure: { locationId: number; detail: string } | null = null;
 
-  for (const locationId of relevantLocations) {
-    const sourceAtMerge = defined(sourceAtMergeByLocation.get(locationId), "source state at merge");
-    const movements = sourcePreMovements
-      .filter((movement) => movement.locationId === locationId)
-      .sort(compareMovementMutationDescending);
+    for (const locationId of relevantLocations) {
+      const sourceAtMerge = defined(sourceAtMergeByLocation.get(locationId), "source state at merge");
+      const movements = sourcePreMovements
+        .filter((movement) => movement.locationId === locationId)
+        .sort(compareMovementMutationDescending);
 
-    if (sourceAtMerge.quantity.lte(0)) {
-      unresolvedLocations.push(locationId);
-      continue;
-    }
-
-    let stateAfter = sourceAtMerge;
-    const locationProposals: HistoricalSalesRepairProposal[] = [];
-    for (const movement of movements) {
-      const reversed = reverseHistoricalSalesRepairMovement(stateAfter, movement, {
-        priorCostMemoryRate: priorCostMemoryRateHints.get(movement.movementId) ?? null,
-      });
-      if (!reversed.reversible) {
-        sourceRewindFailure = {
-          locationId,
-          detail: `Cannot rewind source movement ${movement.movementId}: ${reversed.reason}`,
-        };
-        break;
+      if (sourceAtMerge.quantity.lte(0)) {
+        unresolvedLocations.push(locationId);
+        continue;
       }
-      if (movement.sale) {
-        locationProposals.push(historicalSaleProposalFromState(movement, reversed.stateBefore));
-        const primaryBefore = reversed.stateBefore;
-        const alternatives = historicalIssueInverseCandidates(stateAfter, movement).filter(
-          (candidate) => !historicalInventoryStatesEqual(candidate, primaryBefore)
-        );
-        if (alternatives.length > 0) {
-          checks.push(
-            legacyInverseNotUniqueBlock(input.companyId, movement, primaryBefore, alternatives, "merged source rewind")
-          );
+
+      let stateAfter = sourceAtMerge;
+      const locationProposals: HistoricalSalesRepairProposal[] = [];
+      for (const movement of movements) {
+        const reversed = reverseHistoricalSalesRepairMovement(stateAfter, movement, {
+          priorCostMemoryRate: priorCostMemoryRateHints.get(movement.movementId) ?? null,
+        });
+        if (!reversed.reversible) {
+          sourceRewindFailure = {
+            locationId,
+            detail: `Cannot rewind source movement ${movement.movementId}: ${reversed.reason}`,
+          };
+          break;
         }
+        if (movement.sale) {
+          locationProposals.push(historicalSaleProposalFromState(movement, reversed.stateBefore));
+          const primaryBefore = reversed.stateBefore;
+          const alternatives = historicalIssueInverseCandidates(stateAfter, movement).filter(
+            (candidate) => !historicalInventoryStatesEqual(candidate, primaryBefore)
+          );
+          if (alternatives.length > 0) {
+            checks.push(
+              legacyInverseNotUniqueBlock(
+                input.companyId,
+                movement,
+                primaryBefore,
+                alternatives,
+                "merged source rewind"
+              )
+            );
+          }
+        }
+        stateAfter = reversed.stateBefore;
       }
-      stateAfter = reversed.stateBefore;
+      if (sourceRewindFailure) break;
+      openingByLocation.set(locationId, stateAfter);
+      tempProposals.push(...locationProposals);
     }
-    if (sourceRewindFailure) break;
-    openingByLocation.set(locationId, stateAfter);
-    tempProposals.push(...locationProposals);
-  }
+    return sourceRewindFailure;
+  };
+  const sourceRewindFailure = rewindSourceLocations();
 
   if (sourceRewindFailure) {
     blockSourceKeys(sourceItemId, "MERGED_ITEM_SOURCE_REWIND_FAILED", sourceRewindFailure.detail);
     return { done: true as const, value: undefined };
   }
 
-  let recoveredOpeningQty = new Decimal(0);
-  let recoveredOpeningValue = new Decimal(0);
-  for (const opening of openingByLocation.values()) {
-    recoveredOpeningQty = repairQuantity(recoveredOpeningQty.plus(opening.quantity));
-    recoveredOpeningValue = repairMoney(recoveredOpeningValue.plus(opening.totalValue));
-  }
-  const remainingOpeningQty = repairQuantity(sourceOpeningQty.minus(recoveredOpeningQty));
-  const remainingOpeningValue = repairMoney(sourceOpeningValue.minus(recoveredOpeningValue));
-
+  const remaining = remainingMergeOpening(openingByLocation.values(), sourceOpeningQty, sourceOpeningValue);
+  const { remainingOpeningQty, remainingOpeningValue } = remaining;
   if (remainingOpeningQty.lt(QTY_TOLERANCE.negated()) || remainingOpeningValue.lt(MONEY_TOLERANCE.negated())) {
     blockSourceKeys(
       sourceItemId,

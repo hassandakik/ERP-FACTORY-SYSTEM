@@ -95,27 +95,30 @@ export function acceptForwardReplayCandidate({
       }
       return true;
     }
-    let allocatedValue = new Decimal(0);
-    for (const [locationId, quantity] of inferredOpeningQtyByLocation) {
-      const value = repairMoney(quantity.times(openingRate));
-      openingStates.set(locationId, createHistoricalInventoryStateFromSnapshot(quantity, openingRate, value));
-      allocatedValue = repairMoney(allocatedValue.plus(value));
-    }
-    if (!allocatedValue.eq(openingValue)) {
-      checks.push({
-        companyId,
-        locationId: null,
-        stockItemId,
-        code: "OPENING_FORWARD_VALUE_ALLOCATION_MISMATCH",
-        status: "warning",
-        expected: openingValue.toFixed(2),
-        actual: allocatedValue.toFixed(2),
-        detail:
-          "Multiple inferred opening locations cannot reproduce the pinned opening value at the pinned opening rate.",
-      });
-      return false;
-    }
-    return true;
+    const allocateOpeningValue = () => {
+      let allocatedValue = new Decimal(0);
+      for (const [locationId, quantity] of inferredOpeningQtyByLocation) {
+        const value = repairMoney(quantity.times(openingRate));
+        openingStates.set(locationId, createHistoricalInventoryStateFromSnapshot(quantity, openingRate, value));
+        allocatedValue = repairMoney(allocatedValue.plus(value));
+      }
+      if (!allocatedValue.eq(openingValue)) {
+        checks.push({
+          companyId,
+          locationId: null,
+          stockItemId,
+          code: "OPENING_FORWARD_VALUE_ALLOCATION_MISMATCH",
+          status: "warning",
+          expected: openingValue.toFixed(2),
+          actual: allocatedValue.toFixed(2),
+          detail:
+            "Multiple inferred opening locations cannot reproduce the pinned opening value at the pinned opening rate.",
+        });
+        return false;
+      }
+      return true;
+    };
+    return allocateOpeningValue();
   };
   if (!seedOpeningStates()) return { done: true as const, value: undefined };
 
@@ -143,27 +146,46 @@ export function acceptForwardReplayCandidate({
       replayStates.set(movement.locationId, next);
     }
 
-    let exact = true;
-    let detail: string | null = null;
-    for (const locationId of locationIds) {
-      const key = historicalInventoryKey(companyId, locationId, stockItemId);
-      const actualReplay =
-        replayStates.get(locationId) ?? createHistoricalForwardReplayState(stateForZeroOpening(openingRate));
-      const actual = actualReplay.inventory;
-      const expected = checkpointStates.get(key);
-      if (expected) {
-        if (!historicalInventoryStatesEqual(actual, expected)) {
+    const compareCheckpointBalances = () => {
+      let exact = true;
+      let detail: string | null = null;
+      for (const locationId of locationIds) {
+        const key = historicalInventoryKey(companyId, locationId, stockItemId);
+        const actualReplay =
+          replayStates.get(locationId) ?? createHistoricalForwardReplayState(stateForZeroOpening(openingRate));
+        const actual = actualReplay.inventory;
+        const expected = checkpointStates.get(key);
+        if (expected) {
+          if (!historicalInventoryStatesEqual(actual, expected)) {
+            exact = false;
+            detail =
+              "location " +
+              locationId +
+              " expected " +
+              repairQuantity(expected.quantity).toFixed(3) +
+              "|" +
+              repairRate(expected.averageRate).toFixed(2) +
+              "|" +
+              repairMoney(expected.totalValue).toFixed(2) +
+              " actual " +
+              repairQuantity(actual.quantity).toFixed(3) +
+              "|" +
+              repairRate(actual.averageRate).toFixed(2) +
+              "|" +
+              repairMoney(actual.totalValue).toFixed(2) +
+              " peakLayerQty " +
+              peakNegativeLayerQuantity.toFixed(3);
+            break;
+          }
+        } else if (
+          !repairQuantity(actual.quantity).isZero() ||
+          repairMoney(actual.totalValue).abs().gt(MONEY_TOLERANCE)
+        ) {
           exact = false;
           detail =
             "location " +
             locationId +
-            " expected " +
-            repairQuantity(expected.quantity).toFixed(3) +
-            "|" +
-            repairRate(expected.averageRate).toFixed(2) +
-            "|" +
-            repairMoney(expected.totalValue).toFixed(2) +
-            " actual " +
+            " has no checkpoint row but replay ends " +
             repairQuantity(actual.quantity).toFixed(3) +
             "|" +
             repairRate(actual.averageRate).toFixed(2) +
@@ -173,25 +195,10 @@ export function acceptForwardReplayCandidate({
             peakNegativeLayerQuantity.toFixed(3);
           break;
         }
-      } else if (
-        !repairQuantity(actual.quantity).isZero() ||
-        repairMoney(actual.totalValue).abs().gt(MONEY_TOLERANCE)
-      ) {
-        exact = false;
-        detail =
-          "location " +
-          locationId +
-          " has no checkpoint row but replay ends " +
-          repairQuantity(actual.quantity).toFixed(3) +
-          "|" +
-          repairRate(actual.averageRate).toFixed(2) +
-          "|" +
-          repairMoney(actual.totalValue).toFixed(2) +
-          " peakLayerQty " +
-          peakNegativeLayerQuantity.toFixed(3);
-        break;
       }
-    }
+      return { exact, detail };
+    };
+    const { exact, detail } = compareCheckpointBalances();
 
     return { exact, detail, replayProposals, peakNegativeLayerQuantity };
   };
@@ -258,12 +265,7 @@ export function acceptForwardReplayCandidate({
 }
 
 function assessReplay(
-  rawReplay: {
-    exact: boolean;
-    detail: string | null;
-    replayProposals: Map<number, HistoricalSalesRepairProposal>;
-    peakNegativeLayerQuantity: Decimal;
-  },
+  rawReplay: { exact: boolean },
   normalizedQuantityCompatible: boolean,
   normalizedLifecycleChanged: boolean
 ) {

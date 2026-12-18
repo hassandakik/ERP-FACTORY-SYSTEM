@@ -88,71 +88,77 @@ export function proveOpeningForwardReplay({
     // Step 4 can update these on hfr3, so read them after it.
     const { openingProofBasis, inferredOpeningTotal } = hfr3;
 
-    if (openingProofBasis === "location-import-inferred") {
-      checks.push({
-        companyId,
-        locationId: null,
-        stockItemId,
-        code: "OPENING_FORWARD_LOCATION_IMPORT_RECONCILED",
-        status: "pass",
-        expected: openingQty.toFixed(3) + "@" + openingRate.toFixed(2),
-        actual: inferredOpeningTotal.toFixed(3) + "@" + openingRate.toFixed(2),
-        detail:
-          "Checkpoint-implied per-location opening quantities seeded at the separately pinned item opening rate replay exactly to the immutable Phase 3 checkpoint, consistent with the historical direct location-inventory import path.",
-      });
-    }
+    const recordOpeningDiagnostics = () => {
+      if (openingProofBasis === "location-import-inferred") {
+        checks.push({
+          companyId,
+          locationId: null,
+          stockItemId,
+          code: "OPENING_FORWARD_LOCATION_IMPORT_RECONCILED",
+          status: "pass",
+          expected: openingQty.toFixed(3) + "@" + openingRate.toFixed(2),
+          actual: inferredOpeningTotal.toFixed(3) + "@" + openingRate.toFixed(2),
+          detail:
+            "Checkpoint-implied per-location opening quantities seeded at the separately pinned item opening rate replay exactly to the immutable Phase 3 checkpoint, consistent with the historical direct location-inventory import path.",
+        });
+      }
 
-    if (acceptedReplay.peakNegativeLayerQuantity.gt(0)) {
-      checks.push({
-        companyId,
-        locationId: null,
-        stockItemId,
-        code: "OPENING_FORWARD_EPOCH_LAYER_REPLAY",
-        status: "pass",
-        actual: acceptedReplay.peakNegativeLayerQuantity.toFixed(3),
-        detail:
-          "Forward proof reproduced the checkpoint while simulating the historical negative-layer engine and its production epoch boundaries.",
-      });
-    }
+      if (acceptedReplay.peakNegativeLayerQuantity.gt(0)) {
+        checks.push({
+          companyId,
+          locationId: null,
+          stockItemId,
+          code: "OPENING_FORWARD_EPOCH_LAYER_REPLAY",
+          status: "pass",
+          actual: acceptedReplay.peakNegativeLayerQuantity.toFixed(3),
+          detail:
+            "Forward proof reproduced the checkpoint while simulating the historical negative-layer engine and its production epoch boundaries.",
+        });
+      }
 
-    if (proofMode === "normalized-pos-lifecycle") {
-      checks.push({
-        companyId,
-        locationId: null,
-        stockItemId,
-        code: "OPENING_FORWARD_POS_LIFECYCLE_NORMALIZED",
-        status: "pass",
-        detail:
-          "Raw POS edit/delete valuation history missed the checkpoint, but the final-active-sale normalization reproduced the immutable Phase 3 checkpoint exactly.",
-      });
-    }
-    for (const key of itemTargetKeys) {
-      forwardReplayResolvedKeys.add(key);
-      const locationId = Number(key.split(":")[1]);
-      const buildOpeningReplayProof = (): (typeof checks)[number] => ({
-        companyId,
-        locationId,
-        stockItemId,
-        code: "OPENING_FORWARD_REPLAY_PROVEN",
-        status: "pass",
-        expected: openingQty.toFixed(3) + "|" + openingValue.toFixed(2),
-        actual:
-          inferredOpeningTotal.toFixed(3) +
-          "|" +
-          (openingProofBasis === "location-import-inferred" || openingProofBasis === "signed-location-import-inferred"
-            ? repairMoney(inferredOpeningTotal.times(openingRate)).toFixed(2)
-            : openingValue.toFixed(2)),
-        detail:
-          openingProofBasis === "signed-location-import-inferred"
-            ? "Checkpoint-implied signed location openings at the pinned item rate and all durable movements replay exactly to the immutable Phase 3 checkpoint"
-            : openingProofBasis === "location-import-inferred"
-              ? "Checkpoint-implied location openings at the pinned item rate and all durable movements replay exactly to the immutable Phase 3 checkpoint"
-              : proofMode === "normalized-pos-lifecycle"
-                ? "Pinned stock opening balance and normalized final POS lifecycle replay exactly to the immutable Phase 3 checkpoint"
-                : "Pinned stock opening balance and all durable movements replay exactly to the immutable Phase 3 checkpoint",
-      });
-      checks.push(buildOpeningReplayProof());
-    }
+      if (proofMode === "normalized-pos-lifecycle") {
+        checks.push({
+          companyId,
+          locationId: null,
+          stockItemId,
+          code: "OPENING_FORWARD_POS_LIFECYCLE_NORMALIZED",
+          status: "pass",
+          detail:
+            "Raw POS edit/delete valuation history missed the checkpoint, but the final-active-sale normalization reproduced the immutable Phase 3 checkpoint exactly.",
+        });
+      }
+    };
+    recordOpeningDiagnostics();
+    const recordResolvedTargets = () => {
+      for (const key of itemTargetKeys) {
+        forwardReplayResolvedKeys.add(key);
+        const locationId = Number(key.split(":")[1]);
+        const buildOpeningReplayProof = (): (typeof checks)[number] => ({
+          companyId,
+          locationId,
+          stockItemId,
+          code: "OPENING_FORWARD_REPLAY_PROVEN",
+          status: "pass",
+          expected: openingQty.toFixed(3) + "|" + openingValue.toFixed(2),
+          actual:
+            inferredOpeningTotal.toFixed(3) +
+            "|" +
+            (openingProofBasis === "location-import-inferred" || openingProofBasis === "signed-location-import-inferred"
+              ? repairMoney(inferredOpeningTotal.times(openingRate)).toFixed(2)
+              : openingValue.toFixed(2)),
+          detail:
+            openingProofBasis === "signed-location-import-inferred"
+              ? "Checkpoint-implied signed location openings at the pinned item rate and all durable movements replay exactly to the immutable Phase 3 checkpoint"
+              : openingProofBasis === "location-import-inferred"
+                ? "Checkpoint-implied location openings at the pinned item rate and all durable movements replay exactly to the immutable Phase 3 checkpoint"
+                : proofMode === "normalized-pos-lifecycle"
+                  ? "Pinned stock opening balance and normalized final POS lifecycle replay exactly to the immutable Phase 3 checkpoint"
+                  : "Pinned stock opening balance and all durable movements replay exactly to the immutable Phase 3 checkpoint",
+        });
+        checks.push(buildOpeningReplayProof());
+      }
+    };
+    recordResolvedTargets();
     for (const proposal of acceptedReplay.replayProposals.values()) {
       proposalsBySaleId.set(proposal.salesItemId, proposal);
     }

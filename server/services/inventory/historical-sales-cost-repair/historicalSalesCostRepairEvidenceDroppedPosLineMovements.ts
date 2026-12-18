@@ -90,32 +90,37 @@ export function droppedPosLineMovements(
         )
         .sort(compareMovementMutationAscending);
 
-      let lineQuantities: Decimal[] | null = null;
-      let basis = "";
-      if (!voucherEdited && !deletedVouchers.has(voucherId) && itemRows.length === 0) {
-        const lines = (linesByVoucherItem.get(`${voucherId}:${original.locationId}:${original.stockItemId}`) ?? [])
-          .slice()
-          .sort((a, b) => Number(a.sales_item_id) - Number(b.sales_item_id));
-        if (lines.length > 1) {
-          lineQuantities = lines.map((line) => repairQuantity(d(line.quantity).abs()));
-          basis = "unedited sale lines " + lines.map((line) => line.sales_item_id).join(",");
+      const resolveLineEvidence = () => {
+        let lineQuantities: Decimal[] | null = null;
+        let basis = "";
+        if (!voucherEdited && !deletedVouchers.has(voucherId) && itemRows.length === 0) {
+          const lines = (linesByVoucherItem.get(`${voucherId}:${original.locationId}:${original.stockItemId}`) ?? [])
+            .slice()
+            .sort((a, b) => Number(a.sales_item_id) - Number(b.sales_item_id));
+          if (lines.length > 1) {
+            lineQuantities = lines.map((line) => repairQuantity(d(line.quantity).abs()));
+            basis = "unedited sale lines " + lines.map((line) => line.sales_item_id).join(",");
+          }
         }
-      }
-      if (itemRows.length > 0) {
-        const firstRevision = EDIT_LEG_REVISION_KEY.exec(itemRows[0].idempotencyKey ?? "")?.[1];
-        const firstEdit = firstRevision
-          ? itemRows.filter((row) => EDIT_LEG_REVISION_KEY.exec(row.idempotencyKey ?? "")?.[1] === firstRevision) : [];
-        const reversals = firstEdit.filter((row) => d(row.quantityDelta).gt(0));
-        const lineLegs = reversals.flatMap((row) => {
-          const line = EDIT_REVERSAL_LINE_KEY.exec(row.idempotencyKey ?? "");
-          return line ? [{ row, line }] : [];
-        });
-        if (reversals.length > 1 && lineLegs.length === reversals.length) {
-          lineLegs.sort((a, b) => Number(a.line[2]) - Number(b.line[2]));
-          lineQuantities = lineLegs.map((entry) => repairQuantity(d(entry.row.quantityDelta).abs()));
-          basis = `rev${firstRevision} line reversals ` + lineLegs.map((entry) => entry.line[2]).join(",");
+        if (itemRows.length > 0) {
+          const firstRevision = EDIT_LEG_REVISION_KEY.exec(itemRows[0].idempotencyKey ?? "")?.[1];
+          const firstEdit = firstRevision
+            ? itemRows.filter((row) => EDIT_LEG_REVISION_KEY.exec(row.idempotencyKey ?? "")?.[1] === firstRevision)
+            : [];
+          const reversals = firstEdit.filter((row) => d(row.quantityDelta).gt(0));
+          const lineLegs = reversals.flatMap((row) => {
+            const line = EDIT_REVERSAL_LINE_KEY.exec(row.idempotencyKey ?? "");
+            return line ? [{ row, line }] : [];
+          });
+          if (reversals.length > 1 && lineLegs.length === reversals.length) {
+            lineLegs.sort((a, b) => Number(a.line[2]) - Number(b.line[2]));
+            lineQuantities = lineLegs.map((entry) => repairQuantity(d(entry.row.quantityDelta).abs()));
+            basis = `rev${firstRevision} line reversals ` + lineLegs.map((entry) => entry.line[2]).join(",");
+          }
         }
-      }
+        return { lineQuantities, basis };
+      };
+      const { lineQuantities, basis } = resolveLineEvidence();
       if (!lineQuantities) continue;
 
       const locationId = original.locationId;
@@ -186,43 +191,63 @@ export function activeCanonicalSaleEvidence(
     const latestPositiveMovements = rows
       .filter((movement) => movementMutationTime(movement) === latestMutationAt && d(movement.quantityDelta).gt(0))
       .sort(compareMovementMutationAscending);
-    const latestNegativeRates = new Set<string>();
-    let latestNegativeQuantity = new Decimal(0);
-    let latestNegativePricedQuantity = new Decimal(0);
-    let latestNegativeValue = new Decimal(0);
-    let hasMissingCost = false;
-    for (const movement of latestNegativeMovements) {
-      const quantity = d(movement.quantityDelta).abs();
-      latestNegativeQuantity = repairQuantity(latestNegativeQuantity.plus(quantity));
-      // A reconstructed dropped line has no journaled cost of its own; the
-      // sale's recorded rate comes from the journaled line(s) only, so it
-      // counts toward the issued quantity but not toward the rate.
-      if (movement.canonicalPosRole === "dropped-line") continue;
-      if (movement.unitCost === null || movement.unitCost === undefined) {
-        hasMissingCost = true;
-        continue;
+    const summarizeOutboundEvidence = () => {
+      const latestNegativeRates = new Set<string>();
+      let latestNegativeQuantity = new Decimal(0);
+      let latestNegativePricedQuantity = new Decimal(0);
+      let latestNegativeValue = new Decimal(0);
+      let hasMissingCost = false;
+      for (const movement of latestNegativeMovements) {
+        const quantity = d(movement.quantityDelta).abs();
+        latestNegativeQuantity = repairQuantity(latestNegativeQuantity.plus(quantity));
+        // A reconstructed dropped line has no journaled cost of its own; the
+        // sale's recorded rate comes from the journaled line(s) only, so it
+        // counts toward the issued quantity but not toward the rate.
+        if (movement.canonicalPosRole === "dropped-line") continue;
+        if (movement.unitCost === null || movement.unitCost === undefined) {
+          hasMissingCost = true;
+          continue;
+        }
+        latestNegativePricedQuantity = repairQuantity(latestNegativePricedQuantity.plus(quantity));
+        latestNegativeRates.add(repairRate(movement.unitCost).toFixed(2));
+        latestNegativeValue = latestNegativeValue.plus(quantity.times(d(movement.unitCost)));
       }
-      latestNegativePricedQuantity = repairQuantity(latestNegativePricedQuantity.plus(quantity));
-      latestNegativeRates.add(repairRate(movement.unitCost).toFixed(2));
-      latestNegativeValue = latestNegativeValue.plus(quantity.times(d(movement.unitCost)));
-    }
+      return {
+        latestNegativeQuantity,
+        latestNegativePricedQuantity,
+        latestNegativeValue,
+        hasMissingCost,
+        latestNegativeRates,
+      };
+    };
+    const {
+      latestNegativeQuantity,
+      latestNegativePricedQuantity,
+      latestNegativeValue,
+      hasMissingCost,
+      latestNegativeRates,
+    } = summarizeOutboundEvidence();
     const latestNegativeRate =
       !hasMissingCost && latestNegativePricedQuantity.gt(0)
         ? repairRate(latestNegativeValue.dividedBy(latestNegativePricedQuantity))
         : null;
 
-    let latestPositiveQuantity = new Decimal(0);
-    let latestPositiveValue = new Decimal(0);
-    let hasMissingPositiveCost = false;
-    for (const movement of latestPositiveMovements) {
-      const quantity = d(movement.quantityDelta).abs();
-      latestPositiveQuantity = repairQuantity(latestPositiveQuantity.plus(quantity));
-      if (movement.unitCost === null || movement.unitCost === undefined) {
-        hasMissingPositiveCost = true;
-        continue;
+    const summarizeInboundEvidence = () => {
+      let latestPositiveQuantity = new Decimal(0);
+      let latestPositiveValue = new Decimal(0);
+      let hasMissingPositiveCost = false;
+      for (const movement of latestPositiveMovements) {
+        const quantity = d(movement.quantityDelta).abs();
+        latestPositiveQuantity = repairQuantity(latestPositiveQuantity.plus(quantity));
+        if (movement.unitCost === null || movement.unitCost === undefined) {
+          hasMissingPositiveCost = true;
+          continue;
+        }
+        latestPositiveValue = latestPositiveValue.plus(quantity.times(d(movement.unitCost)));
       }
-      latestPositiveValue = latestPositiveValue.plus(quantity.times(d(movement.unitCost)));
-    }
+      return { latestPositiveQuantity, latestPositiveValue, hasMissingPositiveCost };
+    };
+    const { latestPositiveQuantity, latestPositiveValue, hasMissingPositiveCost } = summarizeInboundEvidence();
     const latestPositiveRate =
       !hasMissingPositiveCost && latestPositiveQuantity.gt(0)
         ? repairRate(latestPositiveValue.dividedBy(latestPositiveQuantity))

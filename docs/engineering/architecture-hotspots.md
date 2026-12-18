@@ -4,19 +4,23 @@
 
 ## Phase 4 after synchronizing with main
 
-**Phase 4 is still open.** The [current worklist](architecture-phase-four-remaining.csv) covers all 490 remaining files at score 13. It includes changes from main through `f06a38ec`. The December 18 scan at `88ddd2f2` covered 9,803 application files and found no files above 300 lines or above score 13. The previous synchronized inventory had 561 files needing review, including 38 above 300 lines.
+**Phase 4 is still open.** The [current worklist](architecture-phase-four-remaining.csv) covers all 476 remaining files at score 13. It includes changes from main through `f06a38ec`. The December 18 scan at `88ddd2f2` covered 9,803 application files and found no files above 300 lines or above score 13. The previous synchronized inventory had 561 files needing review, including 38 above 300 lines.
 
 | Remaining work | Files |
 | --- | ---: |
 | Client | 83 |
-| Server | 407 |
-| Total | 490 |
+| Server | 393 |
+| Total | 476 |
 
-228 files need financial or inventory review. The other 262 need general review. The earlier cohort below is a historical comparison. Use the current worklist for planning, since main changed the set of files.
+214 files need financial or inventory review. The other 262 need general review. The earlier cohort below is a historical comparison. Use the current worklist for planning, since main changed the set of files.
 
 The repository census covered 14,024 source files with no skips or parse errors. The comparison against main found zero new architecture regressions. The offline downloader now imports the pack builder directly, and the preparation views use type-only imports for state. This removes the new runtime dependency cycles from the module split.
 
 Three Properties suites passed 21 tests after the route groups were separated. Four intercompany voucher and offline suites passed 21 tests. On the isolated PostgreSQL instance, browser sync and rental reads passed 20 tests, weekly bonus decisions passed four, and dispatch, FX and historical cost checks passed 63. The SQL register and all three version checks passed. Both full TypeScript projects hit memory limits. Targeted TypeScript batches passed, and full-project verification remains open.
+
+### Inventory replay verification
+
+The historical sales cost pass separated checkpoint comparisons, merged inventory recovery, and replay diagnostics. Eleven isolated suites passed 186 tests and skipped 12. Scoped TypeScript diagnostics on the 16 replay modules were clean.
 
 ### Earlier verification before the route split
 

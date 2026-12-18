@@ -260,3 +260,20 @@ export function rateHullBlocks(input: {
     };
   }
 }
+
+export function remainingMergeOpening(
+  openings: Iterable<HistoricalInventoryState>,
+  sourceOpeningQty: Decimal,
+  sourceOpeningValue: Decimal
+) {
+  let recoveredOpeningQty = new Decimal(0);
+  let recoveredOpeningValue = new Decimal(0);
+  for (const opening of openings) {
+    recoveredOpeningQty = repairQuantity(recoveredOpeningQty.plus(opening.quantity));
+    recoveredOpeningValue = repairMoney(recoveredOpeningValue.plus(opening.totalValue));
+  }
+  const remainingOpeningQty = repairQuantity(sourceOpeningQty.minus(recoveredOpeningQty));
+  const remainingOpeningValue = repairMoney(sourceOpeningValue.minus(recoveredOpeningValue));
+
+  return { remainingOpeningQty, remainingOpeningValue };
+}

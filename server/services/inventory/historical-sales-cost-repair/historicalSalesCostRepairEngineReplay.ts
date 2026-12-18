@@ -100,88 +100,95 @@ export function reanchorHistoricalRewindAtRecordedRate(input: {
     ).toFixed(2)}|` +
     [...branch.outcome.proposals.entries()].map(([id, proposal]) => `${id}=${proposal.proposedCostPrice}`).join(",");
   for (const start of candidates) {
-    let branches: Branch[] = [
-      {
-        state: start,
-        sensitivity: quantity.gt(0) ? new Decimal(1).dividedBy(quantity) : new Decimal(1),
-        outcome: { proposals: new Map(), sensitivity: new Map(), stoppedAt: null },
-      },
-    ];
-    for (const movement of input.earlierMovementsDescending) {
-      const next: Branch[] = [];
-      const expandBranch = (branch: Branch) => {
-        const befores: HistoricalInventoryState[] = [];
-        const reversed = reverseHistoricalSalesRepairMovement(branch.state, movement, {
-          priorCostMemoryRate: input.priorCostMemoryRateHints?.get(movement.movementId) ?? null,
-        });
-        if (reversed.reversible) befores.push(reversed.stateBefore);
-        else if (reversed.reason === "COST_MEMORY_IRREVERSIBLE") {
-          outcomes.push({ ...branch.outcome, stoppedAt: movement.movementId });
-        }
-        if (movement.evidence === "canonical") {
-          for (const candidate of historicalIssueInverseCandidates(branch.state, movement)) {
-            if (!befores.some((before) => statesEqual(before, candidate))) befores.push(candidate);
+    const replayFromCandidate = () => {
+      let branches: Branch[] = [
+        {
+          state: start,
+          sensitivity: quantity.gt(0) ? new Decimal(1).dividedBy(quantity) : new Decimal(1),
+          outcome: { proposals: new Map(), sensitivity: new Map(), stoppedAt: null },
+        },
+      ];
+      for (const movement of input.earlierMovementsDescending) {
+        const next: Branch[] = [];
+        const expandBranch = (branch: Branch) => {
+          const befores: HistoricalInventoryState[] = [];
+          const reversed = reverseHistoricalSalesRepairMovement(branch.state, movement, {
+            priorCostMemoryRate: input.priorCostMemoryRateHints?.get(movement.movementId) ?? null,
+          });
+          if (reversed.reversible) befores.push(reversed.stateBefore);
+          else if (reversed.reason === "COST_MEMORY_IRREVERSIBLE") {
+            outcomes.push({ ...branch.outcome, stoppedAt: movement.movementId });
           }
-        }
-        const recordCandidate = (before: HistoricalInventoryState) => {
-          if (!matchesRecordedRate(movement, before)) return;
-          let sensitivity = branch.sensitivity;
-          const afterQty = repairQuantity(branch.state.quantity);
-          const beforeQty = repairQuantity(before.quantity);
-          if (decimal(movement.quantityDelta, "quantity delta").gt(0) && afterQty.gt(0) && beforeQty.gt(0)) {
-            sensitivity = Decimal.min(sensitivity.times(afterQty).dividedBy(beforeQty), new Decimal("1e15"));
-          }
-          const outcome: Outcome = {
-            proposals: new Map(branch.outcome.proposals),
-            sensitivity: new Map(branch.outcome.sensitivity),
-            stoppedAt: null,
-          };
-          if (movement.sale && input.targetSaleIds.has(movement.sale.salesItemId)) {
-            outcome.proposals.set(movement.sale.salesItemId, historicalSaleProposalFromState(movement, before));
-            outcome.sensitivity.set(movement.sale.salesItemId, sensitivity);
-            if (hasAlternativeInverse(movement, branch.state, before)) {
-              notUniqueSaleIds.add(movement.sale.salesItemId);
+          if (movement.evidence === "canonical") {
+            for (const candidate of historicalIssueInverseCandidates(branch.state, movement)) {
+              if (!befores.some((before) => statesEqual(before, candidate))) befores.push(candidate);
             }
           }
-          next.push({ state: before, sensitivity, outcome });
+          const recordCandidate = (before: HistoricalInventoryState) => {
+            if (!matchesRecordedRate(movement, before)) return;
+            let sensitivity = branch.sensitivity;
+            const afterQty = repairQuantity(branch.state.quantity);
+            const beforeQty = repairQuantity(before.quantity);
+            if (decimal(movement.quantityDelta, "quantity delta").gt(0) && afterQty.gt(0) && beforeQty.gt(0)) {
+              sensitivity = Decimal.min(sensitivity.times(afterQty).dividedBy(beforeQty), new Decimal("1e15"));
+            }
+            const outcome: Outcome = {
+              proposals: new Map(branch.outcome.proposals),
+              sensitivity: new Map(branch.outcome.sensitivity),
+              stoppedAt: null,
+            };
+            if (movement.sale && input.targetSaleIds.has(movement.sale.salesItemId)) {
+              outcome.proposals.set(movement.sale.salesItemId, historicalSaleProposalFromState(movement, before));
+              outcome.sensitivity.set(movement.sale.salesItemId, sensitivity);
+              if (hasAlternativeInverse(movement, branch.state, before)) {
+                notUniqueSaleIds.add(movement.sale.salesItemId);
+              }
+            }
+            next.push({ state: before, sensitivity, outcome });
+          };
+          for (const before of befores) recordCandidate(before);
         };
-        for (const before of befores) recordCandidate(before);
-      };
-      for (const branch of branches) expandBranch(branch);
-      const seen = new Set<string>();
-      branches = next.filter((branch) => {
-        const key = outcomeKey(branch);
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-      if (branches.length > BRANCH_CAP) {
-        inconclusive = true;
-        branches = [];
+        for (const branch of branches) expandBranch(branch);
+        const seen = new Set<string>();
+        branches = next.filter((branch) => {
+          const key = outcomeKey(branch);
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        if (branches.length > BRANCH_CAP) {
+          inconclusive = true;
+          branches = [];
+        }
+        if (branches.length === 0) break;
       }
-      if (branches.length === 0) break;
-    }
-    for (const branch of branches) outcomes.push(branch.outcome);
+      for (const branch of branches) outcomes.push(branch.outcome);
+    };
+    replayFromCandidate();
     if (inconclusive) break;
   }
 
-  const signature = (outcome: Outcome) =>
-    `${outcome.stoppedAt ?? ""}|` +
-    [...outcome.proposals.entries()]
-      .sort((a, b) => a[0] - b[0])
-      .map(([salesItemId, proposal]) => `${salesItemId}=${proposal.proposedCostPrice}`)
-      .join(",");
-  const distinct = new Set(outcomes.map(signature));
-  const proven = !inconclusive && outcomes.length > 0 && distinct.size === 1 && outcomes[0].proposals.size > 0;
-  const sensitivity = new Map<number, Decimal>();
-  if (proven) {
-    for (const salesItemId of outcomes[0].proposals.keys()) {
-      sensitivity.set(
-        salesItemId,
-        Decimal.max(...outcomes.map((outcome) => outcome.sensitivity.get(salesItemId) ?? new Decimal(0)))
-      );
+  const assessRewindAgreement = () => {
+    const signature = (outcome: Outcome) =>
+      `${outcome.stoppedAt ?? ""}|` +
+      [...outcome.proposals.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([salesItemId, proposal]) => `${salesItemId}=${proposal.proposedCostPrice}`)
+        .join(",");
+    const distinct = new Set(outcomes.map(signature));
+    const proven = !inconclusive && outcomes.length > 0 && distinct.size === 1 && outcomes[0].proposals.size > 0;
+    const sensitivity = new Map<number, Decimal>();
+    if (proven) {
+      for (const salesItemId of outcomes[0].proposals.keys()) {
+        sensitivity.set(
+          salesItemId,
+          Decimal.max(...outcomes.map((outcome) => outcome.sensitivity.get(salesItemId) ?? new Decimal(0)))
+        );
+      }
     }
-  }
+    return { proven, sensitivity, distinct };
+  };
+  const { proven, sensitivity, distinct } = assessRewindAgreement();
   return {
     status: proven ? "proven" : "ambiguous",
     candidateCount: candidates.length,

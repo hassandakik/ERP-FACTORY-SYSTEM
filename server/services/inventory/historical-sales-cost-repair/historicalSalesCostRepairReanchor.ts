@@ -65,42 +65,45 @@ export function resolveRewindBranchesAndReanchor({
 
   // V45: a legacy sale rewound on the primary path is priced only when every
   // surviving branch reached the same cost for it.
-  for (const [key, primaryHistory] of primaryHistoryByKey) {
-    const alternates = getAlternates(rewindAlternates, key, finishedAlternates);
-    const overflow = branchOverflowKeys.has(key);
-    if (alternates.length === 0 && !overflow) continue;
-    const [, locationIdText, stockItemIdText] = key.split(":");
-    let blocked = 0;
-    for (const [salesItemId, proposal] of primaryHistory) {
-      if (forwardResetProvenSaleIds.has(salesItemId)) continue;
-      const disagreeing = alternates.find(
-        (alternate) => alternate.history.get(salesItemId)?.proposedCostPrice !== proposal.proposedCostPrice
-      );
-      if (!overflow && !disagreeing) continue;
-      blocked += 1;
+  const resolveAlternateHistories = () => {
+    for (const [key, primaryHistory] of primaryHistoryByKey) {
+      const alternates = getAlternates(rewindAlternates, key, finishedAlternates);
+      const overflow = branchOverflowKeys.has(key);
+      if (alternates.length === 0 && !overflow) continue;
+      const [, locationIdText, stockItemIdText] = key.split(":");
+      let blocked = 0;
+      for (const [salesItemId, proposal] of primaryHistory) {
+        if (forwardResetProvenSaleIds.has(salesItemId)) continue;
+        const disagreeing = alternates.find(
+          (alternate) => alternate.history.get(salesItemId)?.proposedCostPrice !== proposal.proposedCostPrice
+        );
+        if (!overflow && !disagreeing) continue;
+        blocked += 1;
+        checks.push({
+          companyId,
+          locationId: Number(locationIdText),
+          stockItemId: Number(stockItemIdText),
+          salesItemId,
+          code: "CHECKPOINT_REWIND_COST_NOT_UNIQUE",
+          status: "block",
+          expected: proposal.proposedCostPrice,
+          actual: getActual(overflow, disagreeing, salesItemId),
+          detail: `Sales item ${salesItemId} has a different cost on another exact rewind branch`,
+        });
+      }
       checks.push({
         companyId,
         locationId: Number(locationIdText),
         stockItemId: Number(stockItemIdText),
-        salesItemId,
-        code: "CHECKPOINT_REWIND_COST_NOT_UNIQUE",
-        status: "block",
-        expected: proposal.proposedCostPrice,
-        actual: getActual(overflow, disagreeing, salesItemId),
-        detail: `Sales item ${salesItemId} has a different cost on another exact rewind branch`,
+        code: "REWIND_BRANCH_CONSENSUS",
+        status: "warning",
+        expected: String(primaryHistory.size),
+        actual: String(primaryHistory.size - blocked),
+        detail: `${alternates.length} surviving alternate branch(es)${overflow ? " (branch limit exceeded)" : ""}; ${blocked} of ${primaryHistory.size} rewound legacy sale(s) not unique`,
       });
     }
-    checks.push({
-      companyId,
-      locationId: Number(locationIdText),
-      stockItemId: Number(stockItemIdText),
-      code: "REWIND_BRANCH_CONSENSUS",
-      status: "warning",
-      expected: String(primaryHistory.size),
-      actual: String(primaryHistory.size - blocked),
-      detail: `${alternates.length} surviving alternate branch(es)${overflow ? " (branch limit exceeded)" : ""}; ${blocked} of ${primaryHistory.size} rewound legacy sale(s) not unique`,
-    });
-  }
+  };
+  resolveAlternateHistories();
 
   // V39: re-anchor below an unrecorded revaluation. At the pre-revaluation
   // original sale the locked live rate (journaled) and the quantity (the
@@ -162,60 +165,64 @@ export function resolveRewindBranchesAndReanchor({
       continue;
     }
 
-    let proven = 0;
-    for (const saleMovement of request.unresolvedSales) {
-      const salesItemId = defined(saleMovement.sale, "legacy sale").salesItemId;
-      const proposal = result.proposals.get(salesItemId);
-      if (!proposal) {
-        if (result.stoppedAt) {
-          // Every survivor stopped at the same irreversible cost-memory
-          // boundary above this sale: that, not the anchor, blocks it.
+    const applyReanchoredSales = () => {
+      let proven = 0;
+      for (const saleMovement of request.unresolvedSales) {
+        const salesItemId = defined(saleMovement.sale, "legacy sale").salesItemId;
+        const proposal = result.proposals.get(salesItemId);
+        if (!proposal) {
+          if (result.stoppedAt) {
+            // Every survivor stopped at the same irreversible cost-memory
+            // boundary above this sale: that, not the anchor, blocks it.
+            checks.push({
+              companyId,
+              locationId: saleMovement.locationId,
+              stockItemId: saleMovement.stockItemId,
+              salesItemId,
+              code: "LEGACY_REWIND_COST_MEMORY_IRREVERSIBLE",
+              status: "block",
+              detail: `Sales item ${salesItemId} predates irreversible valuation boundary ${result.stoppedAt} below re-anchor ${request.anchor.movementId}`,
+            });
+          } else {
+            blockUnresolved([saleMovement]);
+          }
+          continue;
+        }
+        if (result.notUniqueSaleIds.has(salesItemId)) {
           checks.push({
             companyId,
             locationId: saleMovement.locationId,
             stockItemId: saleMovement.stockItemId,
             salesItemId,
-            code: "LEGACY_REWIND_COST_MEMORY_IRREVERSIBLE",
+            code: "LEGACY_SALE_INVERSE_NOT_UNIQUE",
             status: "block",
-            detail: `Sales item ${salesItemId} predates irreversible valuation boundary ${result.stoppedAt} below re-anchor ${request.anchor.movementId}`,
+            detail: `Sales item ${salesItemId}: the re-anchored rewind at ${request.anchor.movementId} admits more than one exact pre-sale rate, so its cost is not uniquely proven`,
           });
-        } else {
-          blockUnresolved([saleMovement]);
+          continue;
         }
-        continue;
+        const saleSensitivity = result.sensitivity.get(salesItemId) ?? new Decimal(0);
+        if (saleSensitivity.gt(REWIND_AMPLIFICATION_LIMIT)) {
+          checks.push({
+            companyId,
+            locationId,
+            stockItemId,
+            salesItemId,
+            code: "LEGACY_REWIND_ERROR_AMPLIFICATION_EXCEEDED",
+            status: "block",
+            expected: `<=${REWIND_AMPLIFICATION_LIMIT.toFixed(0)}`,
+            actual: saleSensitivity.toFixed(2),
+            detail: `Sales item ${salesItemId} re-anchored cost moves ${saleSensitivity.toFixed(
+              2
+            )} cents per cent of model error`,
+          });
+          continue;
+        }
+        proposalsBySaleId.set(salesItemId, proposal);
+        proven += 1;
       }
-      if (result.notUniqueSaleIds.has(salesItemId)) {
-        checks.push({
-          companyId,
-          locationId: saleMovement.locationId,
-          stockItemId: saleMovement.stockItemId,
-          salesItemId,
-          code: "LEGACY_SALE_INVERSE_NOT_UNIQUE",
-          status: "block",
-          detail: `Sales item ${salesItemId}: the re-anchored rewind at ${request.anchor.movementId} admits more than one exact pre-sale rate, so its cost is not uniquely proven`,
-        });
-        continue;
-      }
-      const saleSensitivity = result.sensitivity.get(salesItemId) ?? new Decimal(0);
-      if (saleSensitivity.gt(REWIND_AMPLIFICATION_LIMIT)) {
-        checks.push({
-          companyId,
-          locationId,
-          stockItemId,
-          salesItemId,
-          code: "LEGACY_REWIND_ERROR_AMPLIFICATION_EXCEEDED",
-          status: "block",
-          expected: `<=${REWIND_AMPLIFICATION_LIMIT.toFixed(0)}`,
-          actual: saleSensitivity.toFixed(2),
-          detail: `Sales item ${salesItemId} re-anchored cost moves ${saleSensitivity.toFixed(
-            2
-          )} cents per cent of model error`,
-        });
-        continue;
-      }
-      proposalsBySaleId.set(salesItemId, proposal);
-      proven += 1;
-    }
+      return proven;
+    };
+    const proven = applyReanchoredSales();
     checks.push({
       companyId,
       locationId,

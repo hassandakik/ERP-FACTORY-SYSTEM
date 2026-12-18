@@ -160,61 +160,64 @@ export function rewindCheckpointToLegacySales({
           });
           unrecordedRevaluation = true;
         }
-        const unresolvedSales = (targetLegacySaleMovementsByKey.get(key) ?? []).filter(
-          (saleMovement) =>
-            compareMovementMutationAscending(saleMovement, movement) < 0 &&
-            !forwardResetProvenSaleIds.has(defined(saleMovement.sale, "legacy sale").salesItemId)
-        );
-        rewindBoundaryReached.add(key);
-        const costMemoryReset = costMemoryResetByKey.get(key);
-        if ((unrecordedRevaluation || costMemoryReset) && unresolvedSales.length > 0) {
-          // V39: try to re-anchor below the revaluation instead of blocking
-          // outright; the blocks are emitted after the attempt if it fails.
-          // V41: the same proof applies below a cost-memory reset, where the
-          // disagreement is the rewind's guess of an erased rate, not a
-          // contradiction between independent evidence.
-          reanchorRequests.push({
-            key: key,
-            anchor: movement,
-            beforeQuantity: repairQuantity(reversed.stateBefore.quantity),
-            recorded,
-            inferred,
-            unresolvedSales,
-            transition: unrecordedRevaluation ? "UNRECORDED_REVALUATION" : "COST_MEMORY_RESET",
-            transitionMovementId: revaluationMessage(unrecordedRevaluation, nextMovement, movement, costMemoryReset),
-          });
-          checks.push({
-            companyId,
-            locationId: movement.locationId,
-            stockItemId: movement.stockItemId,
-            code: "VALUATION_ERA_BOUNDARY",
-            status: "warning",
-            expected: recorded.toFixed(2),
-            actual: inferred.toFixed(2),
-            detail: `transition=${unrecordedRevaluation ? "UNRECORDED_REVALUATION" : "COST_MEMORY_RESET"} at ${
-              unrecordedRevaluation
-                ? (nextMovement?.movementId ?? movement.movementId)
-                : defined(costMemoryReset, "cost memory reset").movementId
-            }; anchor=${movement.movementId} recorded live rate ${recorded.toFixed(2)}, checkpoint rewind inferred ${inferred.toFixed(2)}`,
-          });
-        } else if (unresolvedSales.length === 0) {
-          checks.push({
-            companyId,
-            locationId: movement.locationId,
-            stockItemId: movement.stockItemId,
-            code: "CANONICAL_SALE_COST_EVIDENCE_MISMATCH",
-            status: "warning",
-            expected: recorded.toFixed(2),
-            actual: inferred.toFixed(2),
-            detail: `Canonical movement ${movement.movementId} disagrees with checkpoint rewind after all target legacy sales were already reconstructed`,
-          });
-        } else {
-          unresolvedSales.forEach((saleMovement) =>
-            checks.push(
-              legacySaleBeforeBoundaryCheck(companyId, saleMovement, { recorded, inferred }, movement.movementId)
-            )
+        const recordRewindBoundary = () => {
+          const unresolvedSales = (targetLegacySaleMovementsByKey.get(key) ?? []).filter(
+            (saleMovement) =>
+              compareMovementMutationAscending(saleMovement, movement) < 0 &&
+              !forwardResetProvenSaleIds.has(defined(saleMovement.sale, "legacy sale").salesItemId)
           );
-        }
+          rewindBoundaryReached.add(key);
+          const costMemoryReset = costMemoryResetByKey.get(key);
+          if ((unrecordedRevaluation || costMemoryReset) && unresolvedSales.length > 0) {
+            // V39: try to re-anchor below the revaluation instead of blocking
+            // outright; the blocks are emitted after the attempt if it fails.
+            // V41: the same proof applies below a cost-memory reset, where the
+            // disagreement is the rewind's guess of an erased rate, not a
+            // contradiction between independent evidence.
+            reanchorRequests.push({
+              key: key,
+              anchor: movement,
+              beforeQuantity: repairQuantity(reversed.stateBefore.quantity),
+              recorded,
+              inferred,
+              unresolvedSales,
+              transition: unrecordedRevaluation ? "UNRECORDED_REVALUATION" : "COST_MEMORY_RESET",
+              transitionMovementId: revaluationMessage(unrecordedRevaluation, nextMovement, movement, costMemoryReset),
+            });
+            checks.push({
+              companyId,
+              locationId: movement.locationId,
+              stockItemId: movement.stockItemId,
+              code: "VALUATION_ERA_BOUNDARY",
+              status: "warning",
+              expected: recorded.toFixed(2),
+              actual: inferred.toFixed(2),
+              detail: `transition=${unrecordedRevaluation ? "UNRECORDED_REVALUATION" : "COST_MEMORY_RESET"} at ${
+                unrecordedRevaluation
+                  ? (nextMovement?.movementId ?? movement.movementId)
+                  : defined(costMemoryReset, "cost memory reset").movementId
+              }; anchor=${movement.movementId} recorded live rate ${recorded.toFixed(2)}, checkpoint rewind inferred ${inferred.toFixed(2)}`,
+            });
+          } else if (unresolvedSales.length === 0) {
+            checks.push({
+              companyId,
+              locationId: movement.locationId,
+              stockItemId: movement.stockItemId,
+              code: "CANONICAL_SALE_COST_EVIDENCE_MISMATCH",
+              status: "warning",
+              expected: recorded.toFixed(2),
+              actual: inferred.toFixed(2),
+              detail: `Canonical movement ${movement.movementId} disagrees with checkpoint rewind after all target legacy sales were already reconstructed`,
+            });
+          } else {
+            unresolvedSales.forEach((saleMovement) =>
+              checks.push(
+                legacySaleBeforeBoundaryCheck(companyId, saleMovement, { recorded, inferred }, movement.movementId)
+              )
+            );
+          }
+        };
+        recordRewindBoundary();
         return;
       }
     }
