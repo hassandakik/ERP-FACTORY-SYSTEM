@@ -47,6 +47,31 @@ export function AdjustmentItemCell({
   adjustmentFields: { model: StockAdjustmentFormModel }["model"]["adjustmentFields"];
 }) {
   const later = useUnmountSafeTimeout(); // blur/Enter focus work is dropped if the row unmounts first
+  function moveDown() {
+    if (showAdjustmentSidebar && filteredAdjustmentItems.length > 0)
+      setAdjustmentHighlightedIndex(Math.min(filteredAdjustmentItems.length - 1, adjustmentHighlightedIndex + 1));
+    else if (index < adjustmentFields.length - 1) {
+      const next = document.querySelector(`[data-testid="input-adjustment-item-${index + 1}"]`) as HTMLInputElement;
+      next?.focus();
+    }
+  }
+  function selectHighlightedItem() {
+    if (showAdjustmentSidebar && filteredAdjustmentItems.length > 0) {
+      const item = filteredAdjustmentItems[adjustmentHighlightedIndex];
+      if (!item) return;
+      stockAdjustmentForm.setValue(`entries.${index}.stockItemId`, item.stockItemId);
+      stockAdjustmentForm.setValue(`entries.${index}.stockItemCode`, item.stockItemCode || "");
+      stockAdjustmentForm.setValue(`entries.${index}.stockItemName`, item.stockItemName);
+      stockAdjustmentForm.setValue(`entries.${index}.rate`, item.averageRate || "0");
+      setAdjustmentSearchTerm("");
+      setShowAdjustmentSidebar(false);
+      later(() => {
+        const qty = document.querySelector<HTMLInputElement>(`[data-testid="input-adjustment-qty-${index}"]`);
+        qty?.focus();
+        qty?.select();
+      }, 50);
+    }
+  }
   return (
     <div className="flex-1 min-w-[120px] border-e h-9 sm:h-10">
       <input
@@ -90,35 +115,12 @@ export function AdjustmentItemCell({
             );
           } else if (e.key === "ArrowDown" && !e.shiftKey) {
             e.preventDefault();
-            if (showAdjustmentSidebar && filteredAdjustmentItems.length > 0)
-              setAdjustmentHighlightedIndex(
-                Math.min(filteredAdjustmentItems.length - 1, adjustmentHighlightedIndex + 1)
-              );
-            else if (index < adjustmentFields.length - 1) {
-              const next = document.querySelector(
-                `[data-testid="input-adjustment-item-${index + 1}"]`
-              ) as HTMLInputElement;
-              next?.focus();
-            }
+            moveDown();
             return;
           }
           if (e.key === "Enter") {
             e.preventDefault();
-            if (showAdjustmentSidebar && filteredAdjustmentItems.length > 0) {
-              const item = filteredAdjustmentItems[adjustmentHighlightedIndex];
-              if (!item) return;
-              stockAdjustmentForm.setValue(`entries.${index}.stockItemId`, item.stockItemId);
-              stockAdjustmentForm.setValue(`entries.${index}.stockItemCode`, item.stockItemCode || "");
-              stockAdjustmentForm.setValue(`entries.${index}.stockItemName`, item.stockItemName);
-              stockAdjustmentForm.setValue(`entries.${index}.rate`, item.averageRate || "0");
-              setAdjustmentSearchTerm("");
-              setShowAdjustmentSidebar(false);
-              later(() => {
-                const qty = document.querySelector<HTMLInputElement>(`[data-testid="input-adjustment-qty-${index}"]`);
-                qty?.focus();
-                qty?.select();
-              }, 50);
-            }
+            selectHighlightedItem();
           } else if (e.key === "Tab" && !e.shiftKey) {
             e.preventDefault();
             setShowAdjustmentSidebar(false);

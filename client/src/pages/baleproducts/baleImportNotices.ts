@@ -20,3 +20,16 @@ export function sourceImportNotice(result: {
     variant: result.skippedUnknownSourceCodes ? "destructive" : "default",
   } as const;
 }
+
+export function productImportNotice(result:{created?:number;updated?:number;pricesUpdated?:number;categoriesCreated?:number}, detectedInfo:string){
+        const parts = [];
+        if (result.created) parts.push(`${result.created} created`);
+        if (result.updated) parts.push(`${result.updated} updated`);
+        if (result.pricesUpdated) parts.push(`${result.pricesUpdated} with prices`);
+        if (result.categoriesCreated) parts.push(`${result.categoriesCreated} categories auto-created`);
+        return {
+          title: "Import Complete",
+          description:
+            (parts.join(", ") || "0 products processed") + (detectedInfo ? ` | Columns: ${detectedInfo}` : ""),
+        };
+}

@@ -79,28 +79,74 @@ export function ContainerDetailDialog({
   if (!container) return null;
 
   const vc = container;
-  const ccy = vc.currencyCode || "USD";
-  const totalKg = parseFloat(vc.totalKg || "0");
-  const ratePerKg = parseFloat(vc.ratePerKg || "0");
-  const baseValue = totalKg * ratePerKg;
-  const freightAmt = parseFloat(vc.freight || "0");
-  const freightCcy = vc.freightCurrencyCode || ccy;
-  const commAmt = parseFloat(vc.commissionAmount || "0");
-  const commCcy = vc.commissionCurrencyCode || "USD";
+  const { ccy, totalKg, ratePerKg, baseValue, freightAmt, freightCcy, commAmt, commCcy } = chargeAmounts();
+  function chargeAmounts() {
+    const ccy = vc.currencyCode || "USD";
+    const totalKg = parseFloat(vc.totalKg || "0");
+    const ratePerKg = parseFloat(vc.ratePerKg || "0");
+    const baseValue = totalKg * ratePerKg;
+    const freightAmt = parseFloat(vc.freight || "0");
+    const freightCcy = vc.freightCurrencyCode || ccy;
+    const commAmt = parseFloat(vc.commissionAmount || "0");
+    const commCcy = vc.commissionCurrencyCode || "USD";
+    return { ccy, totalKg, ratePerKg, baseValue, freightAmt, freightCcy, commAmt, commCcy };
+  }
   const brokerSupId = vc.commissionSupplierId;
   const brokerName = brokerSupId ? (suppliers?.find((s) => s.id === brokerSupId)?.name ?? null) : null;
-  const freightAccName = vc.freightAccountId
-    ? (ledgerAccounts.find((a) => a.id === vc.freightAccountId)?.name ?? `Account #${vc.freightAccountId}`)
-    : null;
-  const commAccName = vc.commissionAccountId
-    ? (ledgerAccounts.find((a) => a.id === vc.commissionAccountId)?.name ?? `Account #${vc.commissionAccountId}`)
-    : null;
+  function accountName(id: number | null | undefined) {
+    return id ? (ledgerAccounts.find((account) => account.id === id)?.name ?? `Account #${id}`) : null;
+  }
+  const freightAccName = accountName(vc.freightAccountId);
+  const commAccName = accountName(vc.commissionAccountId);
   const legacyOtherAmt = parseFloat(vc.otherCharges || "0");
-  const legacyOtherAccName = vc.otherChargesAccountId
-    ? (ledgerAccounts.find((a) => a.id === vc.otherChargesAccountId)?.name ?? `Account #${vc.otherChargesAccountId}`)
-    : null;
+  const legacyOtherAccName = accountName(vc.otherChargesAccountId);
   const fxRate = parseFloat(vc.fxRateToUsd || "1");
 
+  function renderOtherCharges() {
+    return (
+      (legacyOtherAmt > 0 || viewContainerCharges.length > 0) && (
+        <>
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Other Charges</p>
+            <div className="space-y-2">
+              {legacyOtherAmt > 0 && (
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                  <span className="text-muted-foreground">Other Charges (legacy)</span>
+                  <span className="font-mono text-end">
+                    {ccy} {formatNumber(legacyOtherAmt)}
+                  </span>
+                  {legacyOtherAccName && (
+                    <>
+                      <span className="text-muted-foreground">{uiLabel("account")}</span>
+                      <span className="text-end truncate">{legacyOtherAccName}</span>
+                    </>
+                  )}
+                </div>
+              )}
+              {viewContainerCharges.map((ch) => {
+                const accName = accountName(ch.ledgerAccountId);
+                return (
+                  <div key={ch.id} className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                    <span className="text-muted-foreground">{ch.description || "Charge"}</span>
+                    <span className="font-mono text-end">
+                      {ch.currencyCode || ccy} {formatNumber(parseFloat(ch.amount || "0"))}
+                    </span>
+                    {accName && (
+                      <>
+                        <span className="text-muted-foreground ps-3">↳ Account</span>
+                        <span className="text-end truncate text-xs text-muted-foreground">{accName}</span>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <Separator />
+        </>
+      )
+    );
+  }
   return (
     <Dialog
       open={!!container}
@@ -168,50 +214,7 @@ export function ContainerDetailDialog({
               <Separator />
             </>
           )}
-          {(legacyOtherAmt > 0 || viewContainerCharges.length > 0) && (
-            <>
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Other Charges</p>
-                <div className="space-y-2">
-                  {legacyOtherAmt > 0 && (
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                      <span className="text-muted-foreground">Other Charges (legacy)</span>
-                      <span className="font-mono text-end">
-                        {ccy} {formatNumber(legacyOtherAmt)}
-                      </span>
-                      {legacyOtherAccName && (
-                        <>
-                          <span className="text-muted-foreground">{uiLabel("account")}</span>
-                          <span className="text-end truncate">{legacyOtherAccName}</span>
-                        </>
-                      )}
-                    </div>
-                  )}
-                  {viewContainerCharges.map((ch) => {
-                    const accName = ch.ledgerAccountId
-                      ? (ledgerAccounts.find((a) => a.id === ch.ledgerAccountId)?.name ??
-                        `Account #${ch.ledgerAccountId}`)
-                      : null;
-                    return (
-                      <div key={ch.id} className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                        <span className="text-muted-foreground">{ch.description || "Charge"}</span>
-                        <span className="font-mono text-end">
-                          {ch.currencyCode || ccy} {formatNumber(parseFloat(ch.amount || "0"))}
-                        </span>
-                        {accName && (
-                          <>
-                            <span className="text-muted-foreground ps-3">↳ Account</span>
-                            <span className="text-end truncate text-xs text-muted-foreground">{accName}</span>
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-              <Separator />
-            </>
-          )}
+          {renderOtherCharges()}
           {commAmt > 0 && (
             <ContainerCommissionDetails
               commAmt={commAmt}

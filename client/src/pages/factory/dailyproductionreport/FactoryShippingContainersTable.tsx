@@ -129,42 +129,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
                 </TableCell>
               )}
 
-              {m.colVis.whatsapp && (
-                <TableCell>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="border-success-soft-border text-success-soft-foreground whitespace-nowrap"
-                    onClick={() => m.setWaRowId(r.id)}
-                    data-testid={`button-prepare-wa-${r.id}`}
-                  >
-                    <MessageCircle className="h-3.5 w-3.5 me-1" /> Prepare
-                  </Button>
-                </TableCell>
-              )}
-
-              {m.colVis.done && (
-                <TableCell>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => m.setPendingDoneId(r.id)}
-                      data-testid={`button-mark-done-${r.id}`}
-                    >
-                      <Check className="h-3.5 w-3.5 me-1" /> Done
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => m.setPendingDeleteId(r.id)}
-                      {...deleteRowButton(r.id)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                    </Button>
-                  </div>
-                </TableCell>
-              )}
+              {renderShippingActions(m, r)}
             </TableRow>
           ))
         )}
@@ -282,6 +247,47 @@ function renderTransitDates(
           ) : (
             <span className="shipping-date shipping-date-pending">Not finalized</span>
           )}
+        </TableCell>
+      )}
+    </>
+  );
+}
+
+function renderShippingActions(
+  m: FactoryShippingContainersModel,
+  r: FactoryShippingContainersModel["visibleRows"][number]
+) {
+  return (
+    <>
+      {" "}
+      {m.colVis.whatsapp && (
+        <TableCell>
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-success-soft-border text-success-soft-foreground whitespace-nowrap"
+            onClick={() => m.setWaRowId(r.id)}
+            data-testid={`button-prepare-wa-${r.id}`}
+          >
+            <MessageCircle className="h-3.5 w-3.5 me-1" /> Prepare
+          </Button>
+        </TableCell>
+      )}
+      {m.colVis.done && (
+        <TableCell>
+          <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => m.setPendingDoneId(r.id)}
+              data-testid={`button-mark-done-${r.id}`}
+            >
+              <Check className="h-3.5 w-3.5 me-1" /> Done
+            </Button>
+            <Button size="icon" variant="ghost" onClick={() => m.setPendingDeleteId(r.id)} {...deleteRowButton(r.id)}>
+              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+            </Button>
+          </div>
         </TableCell>
       )}
     </>

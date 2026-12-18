@@ -53,14 +53,17 @@ export function PushNotificationControl() {
     setBusy(false);
     const check = async () => {
       if (!account || account.userId !== userId) return;
+      const active = () => !cancelled && isBrowserPushAccountCurrent(account);
       try {
         const response = await fetchBrowserPush(account, "/api/notifications/push/config", {
           cache: "no-store",
         });
-        if (cancelled || !isBrowserPushAccountCurrent(account)) return;
+        if (!active()) return;
+
         if (!response.ok) return;
         const data = (await response.json()) as PushConfig;
-        if (cancelled || !isBrowserPushAccountCurrent(account)) return;
+        if (!active()) return;
+
         setConfig(data);
         setConfigAccount(account);
         setSubscribed(false);
@@ -68,15 +71,15 @@ export function PushNotificationControl() {
         setError(null);
         if (data.enabled) {
           const status = await reconcileBrowserPushAccount(account);
-          if (!cancelled && isBrowserPushAccountCurrent(account)) {
+          if (active()) {
             setDeviceCount(status.deviceCount);
             setSubscribed(status.subscribed);
           }
         }
       } catch {
-        if (!cancelled && isBrowserPushAccountCurrent(account)) setError("Could not check push settings");
+        if (active()) setError("Could not check push settings");
       } finally {
-        if (!cancelled && isBrowserPushAccountCurrent(account)) setCheckedAccount(account);
+        if (active()) setCheckedAccount(account);
       }
     };
     void check();
@@ -113,10 +116,7 @@ export function PushNotificationControl() {
         createdSubscription = subscription;
         assertBrowserPushAccount(account);
       }
-      const raw = subscription.toJSON();
-      if (!raw.endpoint || !raw.keys?.p256dh || !raw.keys?.auth) {
-        throw new Error("The browser did not return a valid subscription");
-      }
+      const raw = subscriptionDetails(subscription);
       const response = await fetchBrowserPush(account, "/api/notifications/push/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -128,18 +128,7 @@ export function PushNotificationControl() {
       setSubscribed(true);
       setDeviceCount(previousStatus.deviceCount + (previousStatus.subscribed ? 0 : 1));
     } catch (cause) {
-      // Do not leave an unregistered browser endpoint looking enabled after a failed save.
-      if (
-        createdSubscription &&
-        isBrowserPushAccountCurrent(account) &&
-        !(cause instanceof BrowserPushAccountChangedError)
-      ) {
-        await createdSubscription.unsubscribe().catch(() => undefined);
-        if (isBrowserPushAccountCurrent(account)) clearBrowserPushBinding(account);
-      }
-      if (isBrowserPushAccountCurrent(account)) {
-        setError(cause instanceof Error ? cause.message : "Could not enable notifications");
-      }
+      await handleSubscriptionFailure(account, createdSubscription, cause);
     } finally {
       if (isBrowserPushAccountCurrent(account)) setBusy(false);
     }
@@ -207,8 +196,8 @@ export function PushNotificationControl() {
   if (!account || account.userId !== userId || configAccount !== account || !config?.enabled) return null;
   const supported = canUseWebPush();
   const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  return (
-    <div className="border-b px-4 py-2 space-y-1" data-testid="push-device-controls">
+  function renderDeviceToggle() {
+    return (
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">Phone and desktop push</span>
         <Button
@@ -228,6 +217,29 @@ export function PushNotificationControl() {
           {subscribed ? "Disable" : "Enable"}
         </Button>
       </div>
+    );
+  }
+  async function handleSubscriptionFailure(
+    account: BrowserPushAccount,
+    createdSubscription: PushSubscription | null,
+    cause: unknown
+  ) {
+    // Do not leave an unregistered browser endpoint looking enabled after a failed save.
+    if (
+      createdSubscription &&
+      isBrowserPushAccountCurrent(account) &&
+      !(cause instanceof BrowserPushAccountChangedError)
+    ) {
+      await createdSubscription.unsubscribe().catch(() => undefined);
+      if (isBrowserPushAccountCurrent(account)) clearBrowserPushBinding(account);
+    }
+    if (isBrowserPushAccountCurrent(account)) {
+      setError(cause instanceof Error ? cause.message : "Could not enable notifications");
+    }
+  }
+  return (
+    <div className="border-b px-4 py-2 space-y-1" data-testid="push-device-controls">
+      {renderDeviceToggle()}
       {deviceCount !== null && deviceCount > 0 && (
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">{deviceCount} registered device(s)</span>
@@ -252,4 +264,12 @@ export function PushNotificationControl() {
       )}
     </div>
   );
+}
+
+function subscriptionDetails(subscription: PushSubscription) {
+  const raw = subscription.toJSON();
+  if (!raw.endpoint || !raw.keys?.p256dh || !raw.keys?.auth) {
+    throw new Error("The browser did not return a valid subscription");
+  }
+  return raw;
 }

@@ -127,6 +127,38 @@ export function useVoucherEntriesTableState({
     focusScopedTestId(`input-${field}-${index}`, { select, anchor, delay });
   };
 
+  async function commitAccount(index: number) {
+    const currentName = form.getValues(`entries.${index}.accountName`)?.trim() || "";
+    if (isFactoryCompany && onAutoCreateAccount && currentName) {
+      const exactMatch = filteredSidebarAccounts.find(
+        (account) => account.name.toLowerCase() === currentName.toLowerCase()
+      );
+      const account = exactMatch ?? (await onAutoCreateAccount(currentName));
+      if (account) handleSidebarAccountSelect(account);
+    } else if (filteredSidebarAccounts.length > 0 && sidebarHighlightedIndex >= 0) {
+      const highlightedAccount = filteredSidebarAccounts[sidebarHighlightedIndex];
+      if (highlightedAccount) handleSidebarAccountSelect(highlightedAccount);
+    }
+  }
+  function advanceAmount(index: number, anchor: Element) {
+    const amount = Number(entries[index]?.amount);
+    commitPositiveAmount(amount, onAmountCommit, index);
+    const isLastRow = index === fields.length - 1;
+    const rowHasContent = (entries[index]?.accountId ?? 0) > 0 || (!isNaN(amount) && amount > 0);
+    if (isLastRow) {
+      if (!rowHasContent) return;
+      handleAddRow();
+    }
+    focusField("account", index + 1, false, anchor);
+  }
+  function appendAmount(index: number, anchor: Element) {
+    const amount = Number(entries[index]?.amount);
+    if (!isNaN(amount) && amount > 0) {
+      if (onAmountCommit) onAmountCommit(index);
+      handleAddRow();
+      focusField("account", entries.length, true, anchor);
+    }
+  }
   const handleAccountKeyDown = async (e: React.KeyboardEvent, index: number) => {
     const anchor = e.currentTarget as Element;
     if (e.key === "Tab" && !e.shiftKey) {
@@ -143,7 +175,9 @@ export function useVoucherEntriesTableState({
       setSidebarHighlightedIndex(
         Math.min(sidebarHighlightedIndex < 0 ? 0 : sidebarHighlightedIndex + 1, filteredSidebarAccounts.length - 1)
       );
-    } else if (e.key === "ArrowUp") {
+      return;
+    }
+    if (e.key === "ArrowUp") {
       e.preventDefault();
       if (filteredSidebarAccounts.length === 0) return;
       setSidebarHighlightedIndex(Math.max(sidebarHighlightedIndex - 1, 0));
@@ -151,17 +185,7 @@ export function useVoucherEntriesTableState({
     }
     if (e.key === "Enter") {
       e.preventDefault();
-      const currentName = form.getValues(`entries.${index}.accountName`)?.trim() || "";
-      if (isFactoryCompany && onAutoCreateAccount && currentName) {
-        const exactMatch = filteredSidebarAccounts.find(
-          (account) => account.name.toLowerCase() === currentName.toLowerCase()
-        );
-        const account = exactMatch ?? (await onAutoCreateAccount(currentName));
-        if (account) handleSidebarAccountSelect(account);
-      } else if (filteredSidebarAccounts.length > 0 && sidebarHighlightedIndex >= 0) {
-        const highlightedAccount = filteredSidebarAccounts[sidebarHighlightedIndex];
-        if (highlightedAccount) handleSidebarAccountSelect(highlightedAccount);
-      }
+      await commitAccount(index);
     }
   };
 
@@ -169,15 +193,7 @@ export function useVoucherEntriesTableState({
     const anchor = e.currentTarget as Element;
     if (e.key === "Tab" && !e.shiftKey) {
       e.preventDefault();
-      const amount = Number(entries[index]?.amount);
-      commitPositiveAmount(amount, onAmountCommit, index);
-      const isLastRow = index === fields.length - 1;
-      const rowHasContent = (entries[index]?.accountId ?? 0) > 0 || (!isNaN(amount) && amount > 0);
-      if (isLastRow) {
-        if (!rowHasContent) return;
-        handleAddRow();
-      }
-      focusField("account", index + 1, false, anchor);
+      advanceAmount(index, anchor);
       return;
     }
     if (e.key === "ArrowLeft") {
@@ -192,16 +208,15 @@ export function useVoucherEntriesTableState({
     }
     if (e.key === "Enter") {
       e.preventDefault();
-      const amount = Number(entries[index]?.amount);
-      if (!isNaN(amount) && amount > 0) {
-        if (onAmountCommit) onAmountCommit(index);
-        handleAddRow();
-        focusField("account", entries.length, true, anchor);
-      }
-    } else if (e.key === "ArrowUp") {
+      appendAmount(index, anchor);
+      return;
+    }
+    if (e.key === "ArrowUp") {
       e.preventDefault();
       if (index > 0) focusField("amount", index - 1, true, anchor);
-    } else if (e.key === "ArrowDown") {
+      return;
+    }
+    if (e.key === "ArrowDown") {
       e.preventDefault();
       if (index < entries.length - 1) focusField("amount", index + 1, true, anchor);
     }
