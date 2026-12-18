@@ -89,6 +89,42 @@ export function resolvePcSyncPolicy(policy, schema) {
     }
   }
 
+  validateParentLinks(rules, schema, problems);
+
+  return { rules, problems: [...new Set(problems)].sort() };
+}
+
+/** The live schema of the public tables, as resolvePcSyncPolicy expects it. */
+export async function readPublicSchema(client) {
+  const { rows } = await client.query(
+    `SELECT c.table_name, c.column_name
+       FROM information_schema.columns c
+       JOIN pg_tables t ON t.schemaname = c.table_schema AND t.tablename = c.table_name
+      WHERE c.table_schema = 'public'
+      ORDER BY c.table_name, c.ordinal_position`
+  );
+  const schema = new Map();
+  for (const row of rows) {
+    if (!schema.has(row.table_name)) schema.set(row.table_name, new Set());
+    schema.get(row.table_name).add(row.column_name);
+  }
+  return schema;
+}
+
+function derivedTableRule(policy, table, columns, redact, problems) {
+  const companyColumns = policy.companyColumns?.[table] ?? [];
+  const parents = policy.parents?.[table] ?? [];
+  for (const column of companyColumns) {
+    if (!columns.has(column)) problems.push(`${table}.${column} (company column) does not exist.`);
+  }
+  for (const parent of parents) {
+    if (!columns.has(parent.column)) problems.push(`${table}.${parent.column} (parent link) does not exist.`);
+  }
+  if (!companyColumns.length && !parents.length) problems.push(`${table} has an empty rule.`);
+  return { mode: "derived", companyColumns, parents, redact };
+}
+
+function validateParentLinks(rules, schema, problems) {
   // Every parent link must reach a company, without cycles.
   const reaches = new Map();
   const resolves = (table, trail) => {
@@ -125,43 +161,15 @@ export function resolvePcSyncPolicy(policy, schema) {
           problems.push(`${table} -> ${parent.table}: the parent table is excluded.`);
       }
     }
-    if (rule.mode === "members") {
-      const membership = schema.get(rule.table);
-      if (!membership?.has(rule.column) || !membership.has("company_id")) {
-        problems.push(`${table}: membership table ${rule.table}.${rule.column} with company_id does not exist.`);
-      }
+    validateMembershipTable(table, rule, schema, problems);
+  }
+}
+
+function validateMembershipTable(table, rule, schema, problems) {
+  if (rule.mode === "members") {
+    const membership = schema.get(rule.table);
+    if (!membership?.has(rule.column) || !membership.has("company_id")) {
+      problems.push(`${table}: membership table ${rule.table}.${rule.column} with company_id does not exist.`);
     }
   }
-
-  return { rules, problems: [...new Set(problems)].sort() };
-}
-
-/** The live schema of the public tables, as resolvePcSyncPolicy expects it. */
-export async function readPublicSchema(client) {
-  const { rows } = await client.query(
-    `SELECT c.table_name, c.column_name
-       FROM information_schema.columns c
-       JOIN pg_tables t ON t.schemaname = c.table_schema AND t.tablename = c.table_name
-      WHERE c.table_schema = 'public'
-      ORDER BY c.table_name, c.ordinal_position`
-  );
-  const schema = new Map();
-  for (const row of rows) {
-    if (!schema.has(row.table_name)) schema.set(row.table_name, new Set());
-    schema.get(row.table_name).add(row.column_name);
-  }
-  return schema;
-}
-
-function derivedTableRule(policy, table, columns, redact, problems) {
-  const companyColumns = policy.companyColumns?.[table] ?? [];
-  const parents = policy.parents?.[table] ?? [];
-  for (const column of companyColumns) {
-    if (!columns.has(column)) problems.push(`${table}.${column} (company column) does not exist.`);
-  }
-  for (const parent of parents) {
-    if (!columns.has(parent.column)) problems.push(`${table}.${parent.column} (parent link) does not exist.`);
-  }
-  if (!companyColumns.length && !parents.length) problems.push(`${table} has an empty rule.`);
-  return { mode: "derived", companyColumns, parents, redact };
 }

@@ -148,35 +148,7 @@ function registerProductionBonusRates(app: Express) {
           return res
             .status(409)
             .json({ message: "Category list exceeds the safe display limit. Settings have not been loaded." });
-        const catalog = new Map<string, string>();
-        for (const row of knownRows) {
-          const parsed = normalizeBonusCategory(row.category);
-          if (parsed && !catalog.has(parsed.key)) catalog.set(parsed.key, parsed.label);
-        }
-        // Resolve current rates independently of the bounded history; old effective dates can have newer version IDs.
-        const keys = [...catalog.keys()];
-        const latest = keys.length
-          ? await db.execute(
-              sql`SELECT DISTINCT ON (category_key) id, category_key AS "categoryKey", category_label AS "categoryLabel", effective_from::text AS "effectiveFrom", enabled, rate_per_extra_bale::text AS "ratePerExtraBale", note, request_key AS "requestKey", created_by AS "createdBy", created_at::text AS "createdAt" FROM factory_production_target_bonus_category_rates WHERE company_id = ${companyId} AND category_key IN (${sql.join(
-                keys.map((key) => sql`${key}`),
-                sql`, `
-              )}) ORDER BY category_key, id DESC`
-            )
-          : null;
-        const currentRates = new Map(
-          (latest ? (resultRows(latest) as DbRate[]) : []).map(
-            (row) => [row.categoryKey, { ...row, id: Number(row.id) }] as const
-          )
-        );
-        const categories = [...catalog]
-          .map(([key, label]) => ({
-            categoryKey: key,
-            categoryLabel: label,
-            // Display the same latest configured rate used by unpaid checkout,
-            // including previously worked weeks. Paid claims retain their snapshot.
-            effective: currentRates.get(key) ?? null,
-          }))
-          .sort((a, b) => a.categoryLabel.localeCompare(b.categoryLabel));
+        const categories = await loadCurrentCategoryRates(knownRows, companyId);
         res.setHeader("Cache-Control", "private, no-store");
         return res.json({
           currency: "USD",
@@ -292,4 +264,37 @@ async function saveCompanyCategoryRate(req: Request, res: Response, companyId: n
     logger.error("Cannot save Production Targets category rate", { error });
     return res.status(500).json({ message: "Cannot save category bonus rate" });
   }
+}
+
+async function loadCurrentCategoryRates(knownRows: { category: string }[], companyId: number) {
+  const catalog = new Map<string, string>();
+  for (const row of knownRows) {
+    const parsed = normalizeBonusCategory(row.category);
+    if (parsed && !catalog.has(parsed.key)) catalog.set(parsed.key, parsed.label);
+  }
+  // Resolve current rates independently of the bounded history; old effective dates can have newer version IDs.
+  const keys = [...catalog.keys()];
+  const latest = keys.length
+    ? await db.execute(
+        sql`SELECT DISTINCT ON (category_key) id, category_key AS "categoryKey", category_label AS "categoryLabel", effective_from::text AS "effectiveFrom", enabled, rate_per_extra_bale::text AS "ratePerExtraBale", note, request_key AS "requestKey", created_by AS "createdBy", created_at::text AS "createdAt" FROM factory_production_target_bonus_category_rates WHERE company_id = ${companyId} AND category_key IN (${sql.join(
+          keys.map((key) => sql`${key}`),
+          sql`, `
+        )}) ORDER BY category_key, id DESC`
+      )
+    : null;
+  const currentRates = new Map(
+    (latest ? (resultRows(latest) as DbRate[]) : []).map(
+      (row) => [row.categoryKey, { ...row, id: Number(row.id) }] as const
+    )
+  );
+  const categories = [...catalog]
+    .map(([key, label]) => ({
+      categoryKey: key,
+      categoryLabel: label,
+      // Display the same latest configured rate used by unpaid checkout,
+      // including previously worked weeks. Paid claims retain their snapshot.
+      effective: currentRates.get(key) ?? null,
+    }))
+    .sort((a, b) => a.categoryLabel.localeCompare(b.categoryLabel));
+  return categories;
 }
