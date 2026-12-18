@@ -94,11 +94,11 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
                   className="mb-3 rounded-lg border border-violet-500/30 bg-violet-500/[0.07] p-3"
                   data-testid={`linked-mobile-period-total-${worker.workerId}`}
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-violet-700 dark:text-violet-300">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-violet-700 dark:text-violet-300">
                     <span>Linked team period total</span>
                     <span>{members.length} workers</span>
                   </div>
-                  <div className="mt-1 flex items-baseline justify-between gap-2 tabular-nums">
+                  <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
                     <strong className="text-xl">{teamPeriod.produced}</strong>
                     <span className="text-xs text-muted-foreground">
                       Target: {teamPeriod.target} · +{teamPeriod.extra} extra
@@ -163,7 +163,7 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
                   </p>
                 </div>
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-muted/30 p-2 text-center text-xs tabular-nums">
+              <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-lg bg-muted/30 p-2 text-center text-xs tabular-nums [&>div]:min-w-0 [&_strong]:break-words">
                 <div>
                   <span className="block text-muted-foreground">{dt("produced")}</span>
                   <strong className="text-base">{made}</strong>
@@ -179,8 +179,7 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
               </div>
               <p
                 className={
-                  "mt-2 text-sm font-semibold tabular-nums " +
-                  (achieved ? "text-success-soft-foreground" : "")
+                  "mt-2 text-sm font-semibold tabular-nums " + (achieved ? "text-success-soft-foreground" : "")
                 }
               >
                 {t("bonus")}: {dollars(worker.amount + worker.weeklyAmount)}
@@ -215,8 +214,8 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
                     const day = linkedDailyProgress(worker, visibleWorkers, date);
                     const met = Boolean(day && day.target > 0 && day.produced >= day.target);
                     return (
-                      <div key={date} className="rounded-lg border bg-background p-2 text-xs">
-                        <div className="flex items-start justify-between gap-2">
+                      <div key={date} className="min-w-0 rounded-lg border bg-background p-3 text-sm">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
                           <span className="font-medium">{dayLabel(date)}</span>
                           <strong className={met ? "text-success-soft-foreground" : ""}>
                             {day ? `${day.produced} / ${day.target}` : "—"}
@@ -227,12 +226,14 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
                           <p className="mt-1 break-words text-muted-foreground">{day.category}</p>
                         ) : null}
                         {day && day.linkedMemberIds.length > 1 && (
-                          <p className="mt-1 text-[11px] font-semibold text-violet-600 dark:text-violet-300">
+                          <p className="mt-1 text-xs font-semibold text-violet-600 dark:text-violet-300">
                             Shared daily target · {day.linkedMemberIds.length} workers
                           </p>
                         )}
                         {day?.issue && !legacyWeeklyHint(day.issue) && day.status !== "weekly" ? (
-                          <p className="mt-1 break-words text-warning-soft-foreground">{day.issue}</p>
+                          <p className="mt-2 break-words rounded-md border border-warning-soft-border bg-warning-soft px-2 py-1.5 text-xs text-warning-soft-foreground">
+                            {day.issue}
+                          </p>
                         ) : null}
                         {day ? renderDayActions?.(worker.workerId, date) : null}
                       </div>
@@ -245,17 +246,17 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
         })}
       {!loading && visibleWorkers.length > 0 && (
         <div className="rounded-xl border bg-muted/40 p-3 text-sm" data-testid="bonus-mobile-summary">
-          <div className="flex justify-between">
+          <div className="flex flex-wrap justify-between gap-2">
             <span>{t("sheetTotal")}</span>
             <strong>
               {totalProduced} / {totalTarget}
             </strong>
           </div>
-          <div className="mt-2 flex justify-between">
+          <div className="mt-2 flex flex-wrap justify-between gap-2">
             <span>{t("extra")}</span>
             <strong>{totalExtra}</strong>
           </div>
-          <div className="mt-2 flex justify-between font-semibold">
+          <div className="mt-2 flex flex-wrap justify-between gap-2 font-semibold">
             <span>{t("bonus")}</span>
             <strong>{dollars(displayedTotal)}</strong>
           </div>
