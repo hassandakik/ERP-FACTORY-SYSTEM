@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.18.3",
+    "date": "2026-12-18",
+    "changes": [
+      "Paid rental guarantees now follow the selected display currency in the shop table and mobile cards."
+    ]
+  },
+  {
     "version": "3.18.2",
     "date": "2026-12-18",
     "changes": [

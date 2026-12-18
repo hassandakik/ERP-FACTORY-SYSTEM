@@ -1,5 +1,4 @@
 import { guaranteePaid, rentPaid } from "../paidStatus";
-import { fmtMoneyCurrency as nativeMoney } from "../utils";
 import { format } from "date-fns";
 import { Trash2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -191,7 +190,7 @@ function RentalUnitCard({
                 label: landlordView ? "Guarantee held" : "Guarantee",
                 value:
                   !landlordView && guaranteePaid(contract) && Number(guarantee) === Number(contract.guaranteeAmount)
-                    ? `Paid · ${nativeMoney(guarantee, currency)}`
+                    ? `Paid · ${fmtMoneyCurrency(guarantee, currency)}`
                     : guarantee != null
                       ? fmtMoneyCurrency(guarantee, currency)
                       : "—",
