@@ -16,21 +16,8 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
   const { t } = useModuleTranslation(factoryAccessRecoveryCatalog);
   const { selectedCompany, companies, selectCompany } = useCompany();
   const [, navigate] = useLocation();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { busy, error, setError, run } = useRecoveryAction();
   const otherCompanies = companies.filter((company) => company.active && company.id !== selectedCompany?.id);
-
-  async function run(action: () => Promise<void>) {
-    setBusy(true);
-    setError("");
-    try {
-      await action();
-    } catch {
-      setError("The action could not be completed. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <ErrorState
@@ -89,4 +76,22 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
       }
     />
   );
+}
+
+function useRecoveryAction() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+    } catch {
+      setError("The action could not be completed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return { busy, error, setError, run };
 }
