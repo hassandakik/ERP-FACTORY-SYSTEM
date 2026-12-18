@@ -1,0 +1,371 @@
+kind,group,file,line,function,main_match,review
+exact,1,server/edge/accountingVoucherApply.ts,58,authorize,True,see exact group notes
+exact,1,server/edge/attachmentUpdateApply.ts,50,authorize,True,see exact group notes
+exact,1,server/edge/customerCreateApply.ts,74,authorize,True,see exact group notes
+exact,1,server/edge/journalApply.ts,59,authorize,True,see exact group notes
+exact,1,server/edge/journalEditApply.ts,55,authorize,True,see exact group notes
+exact,1,server/edge/ledgerAccountApply.ts,59,authorize,True,see exact group notes
+exact,1,server/edge/paymentApply.ts,52,authorize,True,see exact group notes
+exact,1,server/edge/stockItemEditApply.ts,60,authorize,True,see exact group notes
+exact,1,server/edge/stockItemLifecycleApply.ts,54,authorize,True,see exact group notes
+exact,2,server/edge/attachmentApply.ts,49,authorize,True,see exact group notes
+exact,2,server/edge/posSaleApply.ts,76,authorize,True,see exact group notes
+exact,2,server/edge/posSaleEditApply.ts,47,authorize,True,see exact group notes
+exact,2,server/edge/pressingApply.ts,50,authorize,True,see exact group notes
+exact,2,server/edge/stockTransferApply.ts,44,authorize,True,see exact group notes
+exact,3,server/routes/containers/containerListPaginationRoutes.ts,26,parsePagination,True,see exact group notes
+exact,3,server/routes/ledger/ledgerAccountPaginationRoutes.ts,24,parsePagination,True,see exact group notes
+exact,3,server/routes/voucher/daybookPaginationRoutesHelpers.ts,19,parsePagination,True,see exact group notes
+exact,3,server/routes/vouchers/supplierPurchaseOrderPaginationRoutes.ts,30,parsePagination,True,see exact group notes
+exact,3,server/routes/vouchers/voucherPaginationRoutes.ts,38,parsePagination,True,see exact group notes
+exact,4,client/src/lib/bandwidthHotspotGuardHelpers.ts,69,buildCacheKey,True,see exact group notes
+exact,4,client/src/lib/requestStormGuardAcquireGetSlot.ts,175,buildRequestKey,True,see exact group notes
+exact,5,client/src/lib/bandwidthHotspotGuardHelpers.ts,83,waitUntilVisible,True,see exact group notes
+exact,5,client/src/lib/requestStormGuardHelpers.ts,3,waitUntilVisible,True,see exact group notes
+exact,6,client/src/lib/bandwidthHotspotGuardHelpers.ts,87,<arrow>,True,see exact group notes
+exact,6,client/src/lib/requestStormGuardHelpers.ts,7,<arrow>,True,see exact group notes
+exact,7,client/src/lib/labelHtml.ts,54,buildDetailBlock,True,see exact group notes
+exact,7,client/src/lib/labelHtml.ts,74,buildDetailBlockNoBanner,True,see exact group notes
+exact,8,client/src/lib/operationalBandwidthFetch.ts,22,isTargetPath,True,see exact group notes
+exact,8,server/middleware/operationalBandwidthCompactResponse.ts,27,shouldCompactPath,True,see exact group notes
+exact,9,client/src/pages/analyticslegacy/useAnalyticsLegacyWithExpenseParents.ts,5,isInventoryOnlyExpenseAccount,True,see exact group notes
+exact,9,server/lib/inventoryPnlAccounts.ts,10,isInventoryValuationOnlyAccount,True,see exact group notes
+exact,10,client/src/pages/containerdetail/containerDetailExports.ts,83,<arrow>,True,see exact group notes
+exact,10,client/src/pages/pos/POSContainerDetail.tsx,105,<arrow>,True,see exact group notes
+exact,11,client/src/pages/containerdetail/containerDetailExports.ts,109,<arrow>,True,see exact group notes
+exact,11,client/src/pages/pos/POSContainerDetail.tsx,130,<arrow>,True,see exact group notes
+exact,12,client/src/pages/factory-production/FactoryProductionSourceReviewCard.tsx,85,cell,True,see exact group notes
+exact,12,client/src/pages/factory-production/FactoryProductionSourceReviewCard.tsx,143,cell,True,see exact group notes
+exact,13,client/src/pages/factory/createproformav5drawer/useCreateProformaV5DataModel.ts,75,<arrow>,True,see exact group notes
+exact,13,client/src/pages/factory/stock-allocation-v5-proforma/useEditProformaV5DrawerState.ts,91,<arrow>,True,see exact group notes
+exact,14,client/src/pages/factory/factory-suppliers/FactorySuppliersBrokerBranch.tsx,35,<arrow>,True,see exact group notes
+exact,14,client/src/pages/factory/factory-suppliers/FactorySuppliersDirectoryView.tsx,168,openFx,True,see exact group notes
+exact,15,client/src/pages/location-inventory/LocationWhatsappDeliveryHistoryDialogHelpers.ts,51,formatDateTime,True,see exact group notes
+exact,15,client/src/pages/location-inventory/scheduleStatus.ts,60,formatDateTime,True,see exact group notes
+exact,16,client/src/pages/sales-report-comparison/SalesReportComparisonHeader.tsx,117,<arrow>,True,see exact group notes
+exact,16,client/src/pages/sales-report-comparison/SalesReportComparisonHeader.tsx,181,<arrow>,True,see exact group notes
+exact,17,client/src/pages/stock-transfer-order/dialogs/RevisionDialog.tsx,76,<arrow>,True,see exact group notes
+exact,17,client/src/pages/vouchers/stock-transfer-form/dialogs/SaveAsRevisionDialog.tsx,75,<arrow>,True,see exact group notes
+exact,18,server/edge/creditNoteApply.ts,38,authorize,True,see exact group notes
+exact,18,server/edge/creditNoteEditApply.ts,51,authorize,True,see exact group notes
+exact,19,server/edge/customerUpdateApply.ts,60,actorRole,True,see exact group notes
+exact,19,server/edge/supplierApply.ts,80,actorRole,True,see exact group notes
+exact,20,server/offline/browserSync/browserSyncApplyDb.ts,39,<arrow>,True,see exact group notes
+exact,20,server/routes/cost-center/costCenterRoutesSourceInCompany.ts,141,transaction,True,see exact group notes
+exact,21,server/routes/factory-payroll/_helpers.ts,41,computeMonthlyPay,True,see exact group notes
+exact,21,server/routes/factory-workers/_helpers.ts,92,computeMonthlyPay,True,see exact group notes
+exact,22,server/routes/factory/bales/balesPressingRoutes.ts,49,<arrow>,True,see exact group notes
+exact,22,server/routes/factory/bales/registerBaleBatchCreationRoutes.ts,173,<arrow>,True,see exact group notes
+exact,23,server/routes/factory/customer-proformas/stock-allocation.ts,171,<arrow>,True,see exact group notes
+exact,23,server/routes/factory/stock-allocation-v2/factoryStockAllocationV2Routes.ts,178,<arrow>,True,see exact group notes
+exact,24,server/routes/factory/factoryProductionWorkerLinkRoutes.ts,63,parseWorkerIds,True,see exact group notes
+exact,24,server/routes/factory/staff-tracking/factoryStaffTrackingValueHelpers.ts,47,parseWorkerIds,True,see exact group notes
+exact,25,server/routes/factory/suppliers/_supplierStatementHelpers.ts,8,isSupplierPaidFreight,True,see exact group notes
+exact,25,server/routes/factory/suppliers/balance/_helpers.ts,34,isSupplierPaidFreight,True,see exact group notes
+exact,26,server/routes/sp/golden-coast-hadi-transfer/findReplayedTransfer.ts,8,listCashAccounts,True,see exact group notes
+exact,26,server/routes/sp/golden-coast-hassan-savings-withdrawal/spGoldenCoastHassanSavingsWithdrawalRoutes.ts,52,listPaymentAccounts,True,see exact group notes
+exact,27,server/services/accounting/accounting-audit/accountingAuditHelpers.ts,137,addIssue,True,see exact group notes
+exact,27,server/services/accounting/historicalReconciliationCorruptionAudit.ts,79,addIssue,True,see exact group notes
+exact,28,server/services/accounting/accounting-audit/accountingAuditHelpers.ts,165,compareMoney,True,see exact group notes
+exact,28,server/services/accounting/historicalReconciliationCorruptionAudit.ts,96,compareMoney,True,see exact group notes
+exact,29,server/services/factory-json-cargo-tracking/factoryJsonCargoTrackingServiceHelpers.ts,41,friendlyMessage,True,see exact group notes
+exact,29,server/services/json-cargo-tracking/jsonCargoTrackingServiceHelpers.ts,35,friendlyMessage,True,see exact group notes
+exact,30,server/services/remote-control-command/remoteControlCommandService.ts,243,subscribeRemoteMouseResults,True,see exact group notes
+exact,30,server/services/remote-keyboard-command/remoteKeyboardCommandService.ts,213,subscribeRemoteKeyboardResults,True,see exact group notes
+exact,31,server/services/remote-control-command/sanitizeRemoteMouseFrameViewport.ts,188,notify,True,see exact group notes
+exact,31,server/services/remote-keyboard-command/activeSessionForController.ts,203,notify,True,see exact group notes
+exact,32,server/services/smart-target-mix/smartTransferBusinessRulesAllocateWithSharedCaps.ts,80,totalByBucket,True,see exact group notes
+exact,32,server/services/smart-target-mix/smartTransferTargetMixHelpers.ts,22,totalByBucket,True,see exact group notes
+identifierNormalized,1,server/edge/accountingVoucherApply.ts,58,authorize,True,compare role and company guards
+identifierNormalized,1,server/edge/attachmentApply.ts,49,authorize,True,compare role and company guards
+identifierNormalized,1,server/edge/attachmentUpdateApply.ts,50,authorize,True,compare role and company guards
+identifierNormalized,1,server/edge/customerCreateApply.ts,74,authorize,True,compare role and company guards
+identifierNormalized,1,server/edge/journalApply.ts,59,authorize,True,compare role and company guards
+identifierNormalized,1,server/edge/journalEditApply.ts,55,authorize,True,compare role and company guards
+identifierNormalized,1,server/edge/ledgerAccountApply.ts,59,authorize,True,compare role and company guards
+identifierNormalized,1,server/edge/paymentApply.ts,52,authorize,True,compare role and company guards
+identifierNormalized,1,server/edge/posSaleApply.ts,76,authorize,True,compare role and company guards
+identifierNormalized,1,server/edge/posSaleEditApply.ts,47,authorize,True,compare role and company guards
+identifierNormalized,1,server/edge/pressingApply.ts,50,authorize,True,compare role and company guards
+identifierNormalized,1,server/edge/stockItemEditApply.ts,60,authorize,True,compare role and company guards
+identifierNormalized,1,server/edge/stockItemLifecycleApply.ts,54,authorize,True,compare role and company guards
+identifierNormalized,1,server/edge/stockTransferApply.ts,44,authorize,True,compare role and company guards
+identifierNormalized,2,server/routes/containers/containerListPaginationRoutes.ts,26,parsePagination,True,compare query scope and side effects
+identifierNormalized,2,server/routes/ledger/ledgerAccountPaginationRoutes.ts,24,parsePagination,True,compare query scope and side effects
+identifierNormalized,2,server/routes/voucher/daybookPaginationRoutesHelpers.ts,19,parsePagination,True,compare query scope and side effects
+identifierNormalized,2,server/routes/vouchers/supplierPurchaseOrderPaginationRoutes.ts,30,parsePagination,True,compare query scope and side effects
+identifierNormalized,2,server/routes/vouchers/voucherPaginationRoutes.ts,38,parsePagination,True,compare query scope and side effects
+identifierNormalized,3,client/src/components/ConfirmationDialog.tsx,24,ConfirmationDialog,True,compare UI state and callback contracts
+identifierNormalized,3,client/src/pages/daybook/salesVoucherDetails.tsx,10,renderSalesVoucherEntries,True,compare UI state and callback contracts
+identifierNormalized,3,client/src/pages/salesreportdetail/SalesReportDetail.tsx,142,renderSalesReportItemMobileView,True,compare UI state and callback contracts
+identifierNormalized,3,client/src/pages/salesreportdetail/SalesReportDetail.tsx,175,renderSalesReportBySaleView,True,compare UI state and callback contracts
+identifierNormalized,4,server/lib/renderAccountStatementPdf.ts,61,shapeArabic,True,compare query scope and side effects
+identifierNormalized,4,server/routes/factory/customers-core/prepareCustomerStatementPdf.ts,31,custShape,True,compare query scope and side effects
+identifierNormalized,4,server/routes/payroll/core/payment-summary-pdf.ts,80,shapeText,True,compare query scope and side effects
+identifierNormalized,4,server/routes/payroll/worker-statement/renderWorkerStatementPdf.ts,70,wShapeText,True,compare query scope and side effects
+identifierNormalized,5,server/offline/browserSync/browserSyncApplyDb.ts,39,<arrow>,True,compare query scope and side effects
+identifierNormalized,5,server/routes/cost-center-historical/costCenterHistoricalRoutesInsertApplied.ts,59,inTransaction,True,compare query scope and side effects
+identifierNormalized,5,server/routes/cost-center-reporting/costCenterReportingRoutesReversalPairSql.ts,151,transactional,True,compare query scope and side effects
+identifierNormalized,5,server/routes/cost-center/costCenterRoutesSourceInCompany.ts,141,transaction,True,compare query scope and side effects
+identifierNormalized,6,server/routes/factory/containers/index.ts,20,registerFactoryContainersRoutes,True,compare query scope and side effects
+identifierNormalized,6,server/routes/factory/stock/index.ts,20,registerFactoryStockRoutes,True,compare query scope and side effects
+identifierNormalized,6,server/routes/retailSackIntakeRoutes.ts,267,registerRetailSackIntakeRoutes,True,compare query scope and side effects
+identifierNormalized,6,server/routes/stock/stockRoutes.ts,13,registerStockRoutes,True,compare query scope and side effects
+identifierNormalized,7,server/services/accounting/golden-coast-equity-sales-cash-settlement/goldenCoastEquitySalesCashSettlementHelpers.ts,46,decimal,True,compare query scope and side effects
+identifierNormalized,7,server/services/accounting/golden-coast-hadi-transfer/parseGoldenCoastTransferInput.ts,110,decimal,True,compare query scope and side effects
+identifierNormalized,7,server/services/accounting/golden-coast-sales-cash-settlement/goldenCoastSalesCashSettlementHelpers.ts,60,decimal,True,compare query scope and side effects
+identifierNormalized,7,server/services/accounting/golden-coast/goldenCoastHassanSavingsWithdrawal.ts,61,decimal,True,compare query scope and side effects
+identifierNormalized,8,server/storage/accounting/ledger-accounts.ts,27,getLedgerAccountByCode,True,compare query scope and side effects
+identifierNormalized,8,server/storage/accounting/ledger-accounts.ts,41,getLedgerAccountByName,True,compare query scope and side effects
+identifierNormalized,8,server/storage/inventory/locationInventoryStorageHelpers.ts,36,getLocationByCode,True,compare query scope and side effects
+identifierNormalized,8,server/storage/inventory/stockItemStorage.ts,28,getStockItemByCode,True,compare query scope and side effects
+identifierNormalized,9,client/src/pages/factory/payroll-hub/FactoryPayrollHub.tsx,30,FactoryPayrollHub,True,compare UI state and callback contracts
+identifierNormalized,9,client/src/pages/factory/production-intel-hub/FactoryProductionIntelHub.tsx,26,FactoryProductionIntelHub,True,compare UI state and callback contracts
+identifierNormalized,9,client/src/pages/factory/supplier-hub/FactorySupplierHub.tsx,24,FactorySupplierHub,True,compare UI state and callback contracts
+identifierNormalized,10,server/edge/stockOutbox.ts,225,capturePhase9StockTransferEditTx,True,compare role and company guards
+identifierNormalized,10,server/edge/stockOutbox.ts,239,capturePhase9StockTransferFinalizeTx,True,compare role and company guards
+identifierNormalized,10,server/edge/stockOutbox.ts,265,capturePhase9StockTransferRevisionReviewTx,True,compare role and company guards
+identifierNormalized,11,server/routes/sp/golden-coast-cash-settlement/findReplayedSettlement.ts,17,listPaymentAccounts,True,compare query scope and side effects
+identifierNormalized,11,server/routes/sp/golden-coast-hadi-transfer/findReplayedTransfer.ts,8,listCashAccounts,True,compare query scope and side effects
+identifierNormalized,11,server/routes/sp/golden-coast-hassan-savings-withdrawal/spGoldenCoastHassanSavingsWithdrawalRoutes.ts,52,listPaymentAccounts,True,compare query scope and side effects
+identifierNormalized,12,server/routes/sp/golden-coast-cutover/canonicalPreCutoverBalances.ts,167,existingPositionCarryForwardVoucherTx,True,compare query scope and side effects
+identifierNormalized,12,server/routes/sp/golden-coast-existing-position-carry-forward/spGoldenCoastExistingPositionCarryForwardRoutesHelpers.ts,73,loadExistingVoucher,True,compare query scope and side effects
+identifierNormalized,12,server/routes/sp/golden-coast-existing-position-carry-forward/spGoldenCoastExistingPositionCarryForwardRoutesHelpers.ts,88,loadExistingPhase3Voucher,True,compare query scope and side effects
+identifierNormalized,13,server/services/screenFeedLiveHub.ts,71,publishFrame,True,compare query scope and side effects
+identifierNormalized,13,server/services/screenFeedLiveHub.ts,87,publishCursor,True,compare query scope and side effects
+identifierNormalized,13,server/services/screenFeedLiveHub.ts,103,publishFailure,True,compare query scope and side effects
+identifierNormalized,14,server/storage/accounting/spreadsheets.ts,43,updateSpreadsheet,True,compare query scope and side effects
+identifierNormalized,14,server/storage/accounting/spreadsheets.ts,81,updateLiveSpreadsheet,True,compare query scope and side effects
+identifierNormalized,14,server/storage/factory/products.ts,43,updateBaleProductCategory,True,compare query scope and side effects
+identifierNormalized,15,client/src/components/OffloadDialogComboboxes.tsx,79,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,15,client/src/pages/poimport/poImportShared.tsx,151,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,16,client/src/components/ViewUsd.tsx,30,ViewUsdText,True,compare captured bindings
+identifierNormalized,16,client/src/components/ViewUsd.tsx,53,ViewUsdCell,True,compare captured bindings
+identifierNormalized,17,client/src/components/erprunpayroll/ERPRunPayrollViewSection.tsx,15,useERPRunPayrollViewState,True,compare UI state and callback contracts
+identifierNormalized,17,client/src/pages/factory/factorysettings/useFactorySettingsAdminToolsState.ts,8,useFactorySettingsAdminToolsState,True,compare UI state and callback contracts
+identifierNormalized,18,client/src/components/useCreateMixBatchDialogStateSourceHandlers.ts,52,handleSourceIdChange,True,compare UI state and callback contracts
+identifierNormalized,18,client/src/components/useEditMixBatchMutations.ts,152,handleSourceIdChange,True,compare UI state and callback contracts
+identifierNormalized,19,client/src/hooks/remote-control-surface-coverage.ts,22,fieldDescriptor,True,compare UI state and callback contracts
+identifierNormalized,19,client/src/hooks/remote-keyboard-control-policy-helpers.ts,138,elementDescriptor,True,compare UI state and callback contracts
+identifierNormalized,20,client/src/hooks/use-hub-query-state.ts,133,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,20,client/src/pages/factory/bale-stock-entry/useStockEntryTabSubmission.ts,50,handleConfirmClick,True,compare UI state and callback contracts
+identifierNormalized,21,client/src/lib/bandwidthHotspotGuardHelpers.ts,69,buildCacheKey,True,compare UI state and callback contracts
+identifierNormalized,21,client/src/lib/requestStormGuardAcquireGetSlot.ts,175,buildRequestKey,True,compare UI state and callback contracts
+identifierNormalized,22,client/src/lib/bandwidthHotspotGuardHelpers.ts,83,waitUntilVisible,True,compare UI state and callback contracts
+identifierNormalized,22,client/src/lib/requestStormGuardHelpers.ts,3,waitUntilVisible,True,compare UI state and callback contracts
+identifierNormalized,23,client/src/lib/bandwidthHotspotGuardHelpers.ts,87,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,23,client/src/lib/requestStormGuardHelpers.ts,7,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,24,client/src/lib/bandwidthHotspotGuardHelpers.ts,107,cloneSharedResponse,True,compare UI state and callback contracts
+identifierNormalized,24,client/src/lib/requestStormGuardHelpers.ts,67,waitForSharedResponse,True,compare UI state and callback contracts
+identifierNormalized,25,client/src/lib/bandwidthHotspotGuardHelpers.ts,119,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,25,client/src/lib/requestStormGuardHelpers.ts,79,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,26,client/src/lib/labelHtml.ts,54,buildDetailBlock,True,compare captured bindings
+identifierNormalized,26,client/src/lib/labelHtml.ts,74,buildDetailBlockNoBanner,True,compare captured bindings
+identifierNormalized,27,client/src/lib/operationalBandwidthFetch.ts,22,isTargetPath,True,isolate pure rules before sharing
+identifierNormalized,27,server/middleware/operationalBandwidthCompactResponse.ts,27,shouldCompactPath,True,isolate pure rules before sharing
+identifierNormalized,28,client/src/pages/account-migration/AccountMigration.tsx,156,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,28,client/src/pages/account-migration/AccountMigrationCard.tsx,95,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,29,client/src/pages/analyticslegacy/useAnalyticsLegacyWithExpenseParents.ts,5,isInventoryOnlyExpenseAccount,True,isolate pure rules before sharing
+identifierNormalized,29,server/lib/inventoryPnlAccounts.ts,10,isInventoryValuationOnlyAccount,True,isolate pure rules before sharing
+identifierNormalized,30,client/src/pages/cash-bank-reconciliation/CashBankReconciliationImportCard.tsx,8,CashBankReconciliationImportCard,True,compare UI state and callback contracts
+identifierNormalized,30,client/src/pages/factory/productiontargets/useProductionTargetWeeklyBonusPaymentsPanelState.tsx,205,ProductionTargetWeeklyBonusPaymentsPanelSection,True,compare UI state and callback contracts
+identifierNormalized,31,client/src/pages/containerdetail/containerDetailExports.ts,83,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,31,client/src/pages/pos/POSContainerDetail.tsx,105,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,32,client/src/pages/containerdetail/containerDetailExports.ts,109,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,32,client/src/pages/pos/POSContainerDetail.tsx,130,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,33,client/src/pages/dashboard/components/DashboardFinancePanelSection.tsx,145,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,33,client/src/pages/dashboard/components/DashboardFinancePanelSectionContent.tsx,126,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,34,client/src/pages/daybook/useDaybookVoucherDetails.ts,16,fetchEntryBalances,True,compare UI state and callback contracts
+identifierNormalized,34,client/src/pages/optional-vouchers/OptionalVoucherDetailsDialog.tsx,47,fetchEntryBalances,True,compare UI state and callback contracts
+identifierNormalized,35,client/src/pages/daybook/useDaybookVoucherDetails.ts,21,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,35,client/src/pages/optional-vouchers/OptionalVoucherDetailsDialog.tsx,50,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,36,client/src/pages/factory-production/FactoryProductionSourceReviewCard.tsx,85,cell,True,compare captured bindings
+identifierNormalized,36,client/src/pages/factory-production/FactoryProductionSourceReviewCard.tsx,143,cell,True,compare captured bindings
+identifierNormalized,37,client/src/pages/factory/bale-stock-entry/StockEntryPrinting.ts,158,printWhenImagesLoad,False,compare UI state and callback contracts
+identifierNormalized,37,client/src/pages/factory/reprint-labels/factoryReprintLabelsPrinting.ts,83,printAfterImagesLoad,False,compare UI state and callback contracts
+identifierNormalized,38,client/src/pages/factory/baleshistory/useBalesHistoryRowActions.ts,217,openBrowserReprint,False,compare UI state and callback contracts
+identifierNormalized,38,client/src/pages/factory/factorylocationinventory/useFactoryLocationReprint.ts,54,openBrowserReprintLabels,False,compare UI state and callback contracts
+identifierNormalized,39,client/src/pages/factory/createproformav5drawer/useCreateProformaV5DataModel.ts,75,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,39,client/src/pages/factory/stock-allocation-v5-proforma/useEditProformaV5DrawerState.ts,91,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,40,client/src/pages/factory/dailyproductionreport/components/CategoryPieChart.tsx,47,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,40,client/src/pages/factory/dailyproductionreport/components/MiniPieChart.tsx,54,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,41,client/src/pages/factory/employee-detail/useFactoryEmployeeDetailData.ts,155,exportStatement,True,compare UI state and callback contracts
+identifierNormalized,41,client/src/pages/factory/factoryworkerdetail/useFactoryWorkerDetailViewTabs.ts,53,exportStatement,True,compare UI state and callback contracts
+identifierNormalized,42,client/src/pages/factory/employees/FactoryEmployees.tsx,123,runExport,True,compare UI state and callback contracts
+identifierNormalized,42,client/src/pages/factory/people/PersonAttendancePanel.tsx,99,run,True,compare UI state and callback contracts
+identifierNormalized,43,client/src/pages/factory/factory-suppliers/FactorySuppliersBrokerBranch.tsx,35,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,43,client/src/pages/factory/factory-suppliers/FactorySuppliersDirectoryView.tsx,168,openFx,True,compare UI state and callback contracts
+identifierNormalized,44,client/src/pages/factory/factorydispatchbatchdetail/useFactoryDispatchBatchDetailState.tsx,84,FactoryDispatchBatchDetailDialogSection,True,compare UI state and callback contracts
+identifierNormalized,44,client/src/pages/suppliers/useSuppliersState.tsx,254,SuppliersSection,True,compare UI state and callback contracts
+identifierNormalized,45,client/src/pages/factory/payroll-hub/FactoryInsuranceDialogSection.tsx,115,<arrow>,True,compare captured bindings
+identifierNormalized,45,client/src/pages/factory/payroll-hub/FactoryInsuranceDialogSection.tsx,156,<arrow>,True,compare captured bindings
+identifierNormalized,46,client/src/pages/factory/production-raw-stock/useOffloadFormState.ts,77,<arrow>,True,compare captured bindings
+identifierNormalized,46,client/src/pages/factory/production-raw-stock/useOffloadFormState.ts,96,<arrow>,True,compare captured bindings
+identifierNormalized,47,client/src/pages/factory/productioncomparison/useProductionComparisonFilters.ts,132,queryFn,True,compare captured bindings
+identifierNormalized,47,client/src/pages/factory/productioncomparison/useProductionComparisonFilters.ts,151,queryFn,True,compare captured bindings
+identifierNormalized,48,client/src/pages/factory/workers-hub/useFactoryAttendanceState.ts,183,handlePrintWithLang,True,isolate pure rules before sharing
+identifierNormalized,48,server/services/intercompany/containerTradingImport.ts,208,<arrow>,True,isolate pure rules before sharing
+identifierNormalized,49,client/src/pages/git-mockup/buildAgentCardWaRows.ts,68,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,49,client/src/pages/git-mockup/useAgentCardState.ts,144,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,50,client/src/pages/location-inventory/LocationWhatsappDeliveryHistoryDialogHelpers.ts,51,formatDateTime,True,compare UI state and callback contracts
+identifierNormalized,50,client/src/pages/location-inventory/scheduleStatus.ts,60,formatDateTime,True,compare UI state and callback contracts
+identifierNormalized,51,client/src/pages/location-monthly-summary/useLocationMonthlySummaryState.ts,237,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,51,client/src/pages/location-vouchers/useLocationVouchersState.ts,217,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,52,client/src/pages/payroll/BalePercentRatesEditor.tsx,85,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,52,client/src/pages/payroll/EditEmployeeBaleRatesSection.tsx,78,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,53,client/src/pages/pos/pos-components/PosCheckoutStrip.tsx,199,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,53,client/src/pages/pos/pos-components/PosMobileCustomerSection.tsx,74,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,54,client/src/pages/purchaseorderedit/useOrderTotals.ts,35,<arrow>,True,isolate pure rules before sharing
+identifierNormalized,54,server/routes/factory/customers-core/factoryCustomerOrderRoutes.ts,12,registerFactoryCustomerOrderRoutes,True,isolate pure rules before sharing
+identifierNormalized,55,client/src/pages/sales-report-comparison/SalesReportComparisonHeader.tsx,117,<arrow>,True,compare captured bindings
+identifierNormalized,55,client/src/pages/sales-report-comparison/SalesReportComparisonHeader.tsx,181,<arrow>,True,compare captured bindings
+identifierNormalized,56,client/src/pages/settings/usePosWhatsAppSectionState.tsx,90,mutationFn,True,compare UI state and callback contracts
+identifierNormalized,56,client/src/pages/settings/useTransferWhatsAppState.ts,89,mutationFn,True,compare UI state and callback contracts
+identifierNormalized,57,client/src/pages/stock-transfer-order/dialogs/RevisionDialog.tsx,76,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,57,client/src/pages/vouchers/stock-transfer-form/dialogs/SaveAsRevisionDialog.tsx,75,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,58,client/src/pages/stockentryhistory/createStockEntryHistoryExcelExport.ts,23,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,58,client/src/pages/stockentryhistory/reports.ts,26,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,59,client/src/pages/stockentryhistory/createStockEntryHistoryExcelExport.ts,41,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,59,client/src/pages/stockentryhistory/reports.ts,40,<arrow>,True,compare UI state and callback contracts
+identifierNormalized,60,client/src/pages/stockotw/StockOTWContentSection.tsx,89,<arrow>,True,compare captured bindings
+identifierNormalized,60,client/src/pages/stockotw/StockOTWContentSection.tsx,143,<arrow>,True,compare captured bindings
+identifierNormalized,61,client/src/pages/supplierprofitcheck/useSupplierProfitCheckSafeModel.tsx,33,<arrow>,True,compare captured bindings
+identifierNormalized,61,client/src/pages/supplierprofitcheck/useSupplierProfitCheckSafeModel.tsx,51,<arrow>,True,compare captured bindings
+identifierNormalized,62,server/chat/reports/implementations/agingInventoryReportCases.ts,63,<arrow>,True,compare query scope and side effects
+identifierNormalized,62,server/chat/reports/implementations/agingInventoryReportCasesHelpers.ts,62,<arrow>,True,compare query scope and side effects
+identifierNormalized,63,server/edge/creditNoteApply.ts,38,authorize,True,compare role and company guards
+identifierNormalized,63,server/edge/creditNoteEditApply.ts,51,authorize,True,compare role and company guards
+identifierNormalized,64,server/edge/customerUpdateApply.ts,60,actorRole,True,compare role and company guards
+identifierNormalized,64,server/edge/supplierApply.ts,80,actorRole,True,compare role and company guards
+identifierNormalized,65,server/edge/customerUpdateApply.ts,156,verify,True,compare role and company guards
+identifierNormalized,65,server/edge/supplierApply.ts,274,verifyUpdate,True,compare role and company guards
+identifierNormalized,66,server/lib/getChromiumPath.ts,12,getChromiumPath,True,compare query scope and side effects
+identifierNormalized,66,server/lib/maerskDirectBrowser.ts,12,getChromiumPath,True,compare query scope and side effects
+identifierNormalized,67,server/offline/browserSync/browserOperationKindsHelpers.ts,127,<arrow>,True,compare query scope and side effects
+identifierNormalized,67,server/routes/factory/customer-orders/loadingDispatchComparisonRoutes.ts,173,<arrow>,True,compare query scope and side effects
+identifierNormalized,68,server/routes/admin/import-export/accounts.ts,166,<arrow>,True,compare query scope and side effects
+identifierNormalized,68,server/routes/factory/employee-pos/pos-financial/worker-categories.ts,119,<arrow>,True,compare query scope and side effects
+identifierNormalized,69,server/routes/auth/authRoutes.ts,16,registerAuthRoutes,True,compare role and company guards
+identifierNormalized,69,server/routes/unified/unifiedAccountingRoutes.ts,23,registerUnifiedAccountingRoutes,True,compare role and company guards
+identifierNormalized,70,server/routes/containers/accounting/costingVoucherResync.ts,119,loadChildAccounts,False,compare query scope and side effects
+identifierNormalized,70,server/routes/containers/containerFreightWriteRoutesVoucherResync.ts,128,syncChildFreight,False,compare query scope and side effects
+identifierNormalized,71,server/routes/employee/registerEmployeeUpdateRoutes.ts,128,<arrow>,True,compare query scope and side effects
+identifierNormalized,71,server/routes/employee/registerEmployeeUpdateRoutes.ts,165,<arrow>,True,compare query scope and side effects
+identifierNormalized,72,server/routes/erp-payroll/index.ts,18,registerPayrollRoutes,True,compare query scope and side effects
+identifierNormalized,72,server/routes/location/index.ts,11,registerLocationRoutes,True,compare query scope and side effects
+identifierNormalized,73,server/routes/factory-payroll/_helpers.ts,41,computeMonthlyPay,True,compare query scope and side effects
+identifierNormalized,73,server/routes/factory-workers/_helpers.ts,92,computeMonthlyPay,True,compare query scope and side effects
+identifierNormalized,74,server/routes/factory/bales/balesPressingRoutes.ts,49,<arrow>,True,compare query scope and side effects
+identifierNormalized,74,server/routes/factory/bales/registerBaleBatchCreationRoutes.ts,173,<arrow>,True,compare query scope and side effects
+identifierNormalized,75,server/routes/factory/customer-proformas/stock-allocation.ts,171,<arrow>,True,compare query scope and side effects
+identifierNormalized,75,server/routes/factory/stock-allocation-v2/factoryStockAllocationV2Routes.ts,178,<arrow>,True,compare query scope and side effects
+identifierNormalized,76,server/routes/factory/customers-core/loadCustomerStatementExcelRows.ts,86,<arrow>,True,compare query scope and side effects
+identifierNormalized,76,server/routes/factory/customers-core/statementPdfStep.ts,98,<arrow>,True,compare query scope and side effects
+identifierNormalized,77,server/routes/factory/employee-pos/netPositionLedgerBalancesQueries.ts,13,loadFactoryLedgerAccounts,True,compare query scope and side effects
+identifierNormalized,77,server/routes/factory/employee-pos/netPositionLedgerBalancesQueries.ts,79,loadNetPositionCustomers,True,compare query scope and side effects
+identifierNormalized,78,server/routes/factory/factoryProductionWorkerLinkRoutes.ts,63,parseWorkerIds,True,compare query scope and side effects
+identifierNormalized,78,server/routes/factory/staff-tracking/factoryStaffTrackingValueHelpers.ts,47,parseWorkerIds,True,compare query scope and side effects
+identifierNormalized,79,server/routes/factory/production-position-planner/productionPositionPlannerRoutesHelpers.ts,58,parseMembers,True,compare query scope and side effects
+identifierNormalized,79,server/services/payroll/productionBonusPayrollServiceHelpers.ts,9,parseMembers,True,compare query scope and side effects
+identifierNormalized,80,server/routes/factory/registerFactoryDispatchEndpoints.ts,17,registerFactoryDispatchEndpoints,False,compare query scope and side effects
+identifierNormalized,80,server/routes/factory/stock-allocation-v5/index.ts,23,registerFactoryStockAllocationV5Routes,False,compare query scope and side effects
+identifierNormalized,81,server/routes/factory/sheets/registerFactorySheetsRoutes.ts,44,<arrow>,True,compare query scope and side effects
+identifierNormalized,81,server/routes/factory/status-builder-sheets/registerStatusBuilderSheetRoutes.ts,97,<arrow>,True,compare query scope and side effects
+identifierNormalized,82,server/routes/factory/sheets/registerFactorySheetsRoutes.ts,59,<arrow>,True,compare query scope and side effects
+identifierNormalized,82,server/routes/factory/status-builder-sheets/registerStatusBuilderSheetRoutes.ts,112,<arrow>,True,compare query scope and side effects
+identifierNormalized,83,server/routes/factory/shipping-containers/availability.ts,23,<arrow>,True,compare query scope and side effects
+identifierNormalized,83,server/routes/factory/shipping-containers/scheduled.ts,22,<arrow>,True,compare query scope and side effects
+identifierNormalized,84,server/routes/factory/shipping-containers/availability.ts,41,<arrow>,True,compare query scope and side effects
+identifierNormalized,84,server/routes/factory/shipping-containers/scheduled.ts,41,<arrow>,True,compare query scope and side effects
+identifierNormalized,85,server/routes/factory/shipping-containers/availability.ts,112,<arrow>,True,compare query scope and side effects
+identifierNormalized,85,server/routes/factory/shipping-containers/scheduled.ts,130,<arrow>,True,compare query scope and side effects
+identifierNormalized,86,server/routes/factory/stock-allocation-v5/container-planner-data.ts,158,insertPlanLines,True,compare query scope and side effects
+identifierNormalized,86,server/routes/factory/stock-allocation-v5/container-planner-reconciliation.ts,24,insertPlanLines,True,compare query scope and side effects
+identifierNormalized,87,server/routes/factory/suppliers/_supplierStatementHelpers.ts,8,isSupplierPaidFreight,True,compare query scope and side effects
+identifierNormalized,87,server/routes/factory/suppliers/balance/_helpers.ts,34,isSupplierPaidFreight,True,compare query scope and side effects
+identifierNormalized,88,server/routes/helpers/auditHelpersHelpers.ts,71,buildVoucherChangesForCreate,True,compare query scope and side effects
+identifierNormalized,88,server/routes/helpers/auditHelpersHelpers.ts,85,buildVoucherChangesForDelete,True,compare query scope and side effects
+identifierNormalized,89,server/routes/location/locationReportRoutes.ts,27,requireCostReportAccess,True,compare query scope and side effects
+identifierNormalized,89,server/routes/location/locationWhatsappScheduleRoutes.ts,31,requireCostScheduleAccess,True,compare query scope and side effects
+identifierNormalized,90,server/routes/payroll/worker-stats-advances/deductionsRoutes.ts,94,<arrow>,True,compare query scope and side effects
+identifierNormalized,90,server/routes/payroll/worker-stats-advances/deductionsRoutes.ts,231,<arrow>,True,compare query scope and side effects
+identifierNormalized,91,server/routes/pos/registerRetailStockCountSessionRoutes.ts,181,<arrow>,True,compare query scope and side effects
+identifierNormalized,91,server/routes/pos/registerRetailStockCountSessionRoutes.ts,194,<arrow>,True,compare query scope and side effects
+identifierNormalized,92,server/routes/pos/retailStockCountRoutes.ts,119,<arrow>,True,compare query scope and side effects
+identifierNormalized,92,server/routes/pos/retailStockCountRoutes.ts,192,<arrow>,True,compare query scope and side effects
+identifierNormalized,93,server/routes/remote-control-session/registerRemoteControlCommandRoutes.ts,85,<arrow>,True,compare query scope and side effects
+identifierNormalized,93,server/routes/remote-keyboard-control/remoteKeyboardControlRoutes.ts,108,<arrow>,True,compare query scope and side effects
+identifierNormalized,94,server/routes/remote-control-session/remoteControlSessionRoutes.ts,38,<arrow>,True,compare query scope and side effects
+identifierNormalized,94,server/routes/remote-keyboard-control/remoteKeyboardControlRoutes.ts,217,<arrow>,True,compare query scope and side effects
+identifierNormalized,95,server/routes/rental/units-contracts/contract-notes.ts,25,<arrow>,True,compare query scope and side effects
+identifierNormalized,95,server/routes/rental/units-contracts/contract-notes.ts,60,<arrow>,True,compare query scope and side effects
+identifierNormalized,96,server/routes/reports/offlineReportProjection.ts,122,<arrow>,True,compare query scope and side effects
+identifierNormalized,96,server/routes/vouchers/registerVoucherListRoutes.ts,63,<arrow>,True,compare query scope and side effects
+identifierNormalized,97,server/routes/reports/registerDashboardPayableAccountRoutes.ts,70,<arrow>,True,compare query scope and side effects
+identifierNormalized,97,server/routes/reports/reportsDashboardAccountRoutes.ts,40,<arrow>,True,compare query scope and side effects
+identifierNormalized,98,server/routes/sp/migration-final-cutover/writeGuard.ts,162,installPhase4WriteGuard,True,compare query scope and side effects
+identifierNormalized,98,server/routes/sp/spMigrationCutoverHardening.ts,60,installExplicitCompanyWriteGuard,True,compare query scope and side effects
+identifierNormalized,99,server/routes/stock/groups-items/categories.ts,44,<arrow>,True,compare query scope and side effects
+identifierNormalized,99,server/routes/stock/groups-items/grades.ts,44,<arrow>,True,compare query scope and side effects
+identifierNormalized,100,server/routes/stock/groups-items/categories.ts,63,<arrow>,True,compare query scope and side effects
+identifierNormalized,100,server/routes/stock/groups-items/grades.ts,63,<arrow>,True,compare query scope and side effects
+identifierNormalized,101,server/routes/stock/groups-items/categories.ts,82,<arrow>,True,compare query scope and side effects
+identifierNormalized,101,server/routes/stock/groups-items/grades.ts,82,<arrow>,True,compare query scope and side effects
+identifierNormalized,102,server/routes/stock/groups-items/categories.ts,103,<arrow>,True,compare query scope and side effects
+identifierNormalized,102,server/routes/stock/groups-items/grades.ts,103,<arrow>,True,compare query scope and side effects
+identifierNormalized,103,server/routes/stock/transfer-adj/registerStockItemCategoryImportRoutes.ts,159,resolveGrade,False,compare query scope and side effects
+identifierNormalized,103,server/routes/stock/transfer-adj/registerStockItemCategoryImportRoutes.ts,186,resolveCategory,False,compare query scope and side effects
+identifierNormalized,104,server/routes/unified/monetaryFxRoutes.ts,220,<arrow>,True,compare query scope and side effects
+identifierNormalized,104,server/routes/unified/monetaryFxRoutes.ts,238,<arrow>,True,compare query scope and side effects
+identifierNormalized,105,server/routes/whatsapp/registerWhatsAppRecipientRoutes.ts,244,<arrow>,True,compare query scope and side effects
+identifierNormalized,105,server/routes/whatsapp/registerWhatsAppSettingsRoutes.ts,164,<arrow>,True,compare query scope and side effects
+identifierNormalized,106,server/services/accounting/accounting-audit/accountingAuditHelpers.ts,137,addIssue,True,compare query scope and side effects
+identifierNormalized,106,server/services/accounting/historicalReconciliationCorruptionAudit.ts,79,addIssue,True,compare query scope and side effects
+identifierNormalized,107,server/services/accounting/accounting-audit/accountingAuditHelpers.ts,165,compareMoney,True,compare query scope and side effects
+identifierNormalized,107,server/services/accounting/historicalReconciliationCorruptionAudit.ts,96,compareMoney,True,compare query scope and side effects
+identifierNormalized,108,server/services/accounting/golden-coast-container-offload/parseGoldenCoastContainerInput.ts,90,decimal,True,compare query scope and side effects
+identifierNormalized,108,server/services/accounting/golden-coast/goldenCoastSpecialLocationDeduction.ts,38,decimal,True,compare query scope and side effects
+identifierNormalized,109,server/services/accounting/payment-receipt/paymentReceiptVoucherEdit.ts,185,mkDR,True,compare query scope and side effects
+identifierNormalized,109,server/services/accounting/payment-receipt/paymentReceiptVoucherEdit.ts,199,mkCR,True,compare query scope and side effects
+identifierNormalized,110,server/services/factory-json-cargo-tracking/factoryJsonCargoTrackingService.ts,183,refreshMultipleFactoryContainerEtas,True,compare query scope and side effects
+identifierNormalized,110,server/services/json-cargo-tracking/jsonCargoTrackingService.ts,186,refreshMultipleContainerEtas,True,compare query scope and side effects
+identifierNormalized,111,server/services/factory-json-cargo-tracking/factoryJsonCargoTrackingService.ts,219,worker,True,compare query scope and side effects
+identifierNormalized,111,server/services/json-cargo-tracking/jsonCargoTrackingService.ts,218,worker,True,compare query scope and side effects
+identifierNormalized,112,server/services/factory-json-cargo-tracking/factoryJsonCargoTrackingServiceHelpers.ts,41,friendlyMessage,True,compare query scope and side effects
+identifierNormalized,112,server/services/json-cargo-tracking/jsonCargoTrackingServiceHelpers.ts,35,friendlyMessage,True,compare query scope and side effects
+identifierNormalized,113,server/services/factory-json-cargo-tracking/factoryJsonCargoTrackingServiceHelpers.ts,93,getFactoryEtaTrackingSummary,True,compare query scope and side effects
+identifierNormalized,113,server/services/json-cargo-tracking/jsonCargoTrackingService.ts,256,getEtaTrackingSummary,True,compare query scope and side effects
+identifierNormalized,114,server/services/inventory/historical-sales-cost-repair/canonicalRateOnlyRecovery.ts,234,isValuedOffload,False,compare query scope and side effects
+identifierNormalized,114,server/services/inventory/historical-sales-cost-repair/canonicalRateOnlyRecovery.ts,248,isValuedOffloadRemoval,False,compare query scope and side effects
+identifierNormalized,115,server/services/inventory/historical-sales-cost-repair/deriveForwardReplayFallbackOpening.ts,216,accumulateNormalizedFallbacks,False,compare query scope and side effects
+identifierNormalized,115,server/services/inventory/historical-sales-cost-repair/deriveForwardReplayFallbackOpening.ts,230,accumulateRawFallbacks,False,compare query scope and side effects
+identifierNormalized,116,server/services/remote-control-command/remoteControlCommandService.ts,94,getRemoteMouseAuthorization,True,compare query scope and side effects
+identifierNormalized,116,server/services/remote-keyboard-command/remoteKeyboardCommandService.ts,79,getRemoteKeyboardAuthorization,True,compare query scope and side effects
+identifierNormalized,117,server/services/remote-control-command/remoteControlCommandService.ts,243,subscribeRemoteMouseResults,True,compare query scope and side effects
+identifierNormalized,117,server/services/remote-keyboard-command/remoteKeyboardCommandService.ts,213,subscribeRemoteKeyboardResults,True,compare query scope and side effects
+identifierNormalized,118,server/services/remote-control-command/sanitizeRemoteMouseFrameViewport.ts,188,notify,True,compare query scope and side effects
+identifierNormalized,118,server/services/remote-keyboard-command/activeSessionForController.ts,203,notify,True,compare query scope and side effects
+identifierNormalized,119,server/services/reportBuilder/account-group/accountGroupRepository.ts,54,list,True,compare query scope and side effects
+identifierNormalized,119,server/services/reportBuilder/automation-grant/templateRepository.ts,89,list,True,compare query scope and side effects
+identifierNormalized,120,server/services/reports/stockInSalesReportService.ts,89,getTransferOutRows,True,compare query scope and side effects
+identifierNormalized,120,server/services/reports/stockInSalesReportServiceGetAdjustmentRows.ts,190,getTransferInRows,True,compare query scope and side effects
+identifierNormalized,121,server/services/screenWatchAuditService.ts,187,endAllScreenWatchesForController,True,compare query scope and side effects
+identifierNormalized,121,server/services/screenWatchAuditService.ts,212,endAllScreenWatchesForTarget,True,compare query scope and side effects
+identifierNormalized,122,server/services/smart-target-mix/smartTransferBusinessRulesAllocateWithSharedCaps.ts,80,totalByBucket,True,compare query scope and side effects
+identifierNormalized,122,server/services/smart-target-mix/smartTransferTargetMixHelpers.ts,22,totalByBucket,True,compare query scope and side effects
+identifierNormalized,123,server/services/sp-sales-form-v2/styleHelpers.ts,11,applyCell,True,compare query scope and side effects
+identifierNormalized,123,server/services/sp-sales-form-v2/styleHelpers.ts,28,setCellVal,True,compare query scope and side effects
+identifierNormalized,124,server/services/whatsappService.ts,117,sendWhatsAppTextToChatId,True,compare query scope and side effects
+identifierNormalized,124,server/services/whatsappService.ts,164,sendWhatsAppTextToChatIdPos,True,compare query scope and side effects
+identifierNormalized,125,server/services/whatsappService.ts,235,sendWhatsAppFileToChatIdPos,True,compare query scope and side effects
+identifierNormalized,125,server/services/whatsappService.ts,256,sendWhatsAppFileToChatId,True,compare query scope and side effects
+identifierNormalized,126,server/storage/auth.ts,111,updateUserCompanyRole,True,compare query scope and side effects
+identifierNormalized,126,server/storage/inventory/stockItemStorage.ts,83,updateStockItem,True,compare query scope and side effects
+identifierNormalized,127,server/storage/employees.ts,230,setEmployeeBaleRates,True,compare query scope and side effects
+identifierNormalized,127,server/storage/employees.ts,263,setEmployeeBalePctRates,True,compare query scope and side effects
+identifierNormalized,128,server/storage/factory/barcodes.ts,30,updatePendingBarcode,True,compare query scope and side effects
+identifierNormalized,128,server/storage/getAllEmployees.ts,98,updateEmployee,True,compare query scope and side effects
+identifierNormalized,129,server/storage/factory/products.ts,77,getBaleProductByArticleCode,True,compare query scope and side effects
+identifierNormalized,129,server/storage/factory/products.ts,118,getBaleLabelPrintByReference,True,compare query scope and side effects
+identifierNormalized,130,server/storage/stock-ops/lookups-by-voucher.ts,5,getStockTransferByVoucherId,True,compare query scope and side effects
+identifierNormalized,130,server/storage/stock-ops/lookups-by-voucher.ts,18,getStockAdjustmentByVoucherId,True,compare query scope and side effects
