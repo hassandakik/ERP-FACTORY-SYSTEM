@@ -29,6 +29,26 @@ function decimal(value: string | number | null | undefined): Decimal {
   return parsed.isFinite() ? parsed : ZERO;
 }
 
+/** Remove only the negative layer created by the specific temporary hold. */
+async function releaseHoldShortage(
+  tx: DbTransaction,
+  companyId: number,
+  locationId: number,
+  stockItemId: number,
+  source: string,
+  quantityToRelease: Decimal
+): Promise<void> {
+  if (quantityToRelease.lte(QTY_EPSILON)) return;
+  const result = await tx.execute(sql`
+    DELETE FROM inventory_negative_layers
+    WHERE company_id = ${companyId} AND location_id = ${locationId}
+      AND stock_item_id = ${stockItemId} AND source_voucher_type = ${source}
+      AND source_voucher_id IS NULL AND qty = ${quantityToRelease.toFixed(QTY_DP)}
+    RETURNING id
+  `);
+  if (resultRows(result).length !== 1) throw new Error("The original receipt hold shortage could not be verified");
+}
+
 export interface ExactInventoryRestoreResult {
   previousQuantity: number;
   newQuantity: number;
@@ -111,11 +131,15 @@ export async function restoreInventoryByExactValue(
   locationId: number,
   stockItemId: number,
   quantityToRestore: number,
-  valueToRestore: number | string
+  valueToRestore: number | string,
+  /** Temporary stock hold undo: restore its signed net value and release its own shortage, not FIFO. */
+  heldShortageSource?: string
 ): Promise<ExactInventoryRestoreResult> {
   const restoreQty = Decimal.max(decimal(quantityToRestore), ZERO);
   // Kept clamp: a restore puts back what an issue relieved, which is never negative.
-  const restoreValue = Decimal.max(decimal(valueToRestore), ZERO).toDecimalPlaces(VALUE_DP);
+  const restoreValue = (
+    heldShortageSource ? decimal(valueToRestore) : Decimal.max(decimal(valueToRestore), ZERO)
+  ).toDecimalPlaces(VALUE_DP);
   const restoreRate = restoreQty.gt(ZERO) ? restoreValue.dividedBy(restoreQty) : ZERO;
 
   const lockResult = await tx.execute(sql`
@@ -129,6 +153,7 @@ export async function restoreInventoryByExactValue(
   const existing = firstRow<InventoryRow>(lockResult);
 
   if (!existing) {
+    if (heldShortageSource) throw new Error("The held inventory row is missing");
     if (restoreQty.isZero()) {
       return {
         previousQuantity: 0,
@@ -167,7 +192,11 @@ export async function restoreInventoryByExactValue(
   const newQty = currentQty.plus(restoreQty);
   const shortageResolved = currentQty.isNegative() ? Decimal.min(currentQty.abs(), restoreQty) : ZERO;
 
-  await releaseResolvedNegativeLayers(tx, companyId, locationId, stockItemId, shortageResolved);
+  if (heldShortageSource) {
+    await releaseHoldShortage(tx, companyId, locationId, stockItemId, heldShortageSource, shortageResolved);
+  } else {
+    await releaseResolvedNegativeLayers(tx, companyId, locationId, stockItemId, shortageResolved);
+  }
 
   const newValue = currentValue.plus(restoreValue);
   let newRate = restoreRate.gt(ZERO) ? restoreRate : currentRate;
@@ -182,7 +211,8 @@ export async function restoreInventoryByExactValue(
         last_updated = NOW()
     WHERE id = ${existing.id}
   `);
-  await clearResolvedNegativeLayers(tx, companyId, locationId, stockItemId, newQty.toFixed(QTY_DP));
+  if (!heldShortageSource)
+    await clearResolvedNegativeLayers(tx, companyId, locationId, stockItemId, newQty.toFixed(QTY_DP));
 
   return {
     previousQuantity: currentQty.toNumber(),
