@@ -192,10 +192,6 @@ export function registerFactoryDailyScanRoutes(app: Express) {
     }
   );
 
-  registerDailyScanMutationRoutes(app);
-}
-
-function registerDailyScanMutationRoutes(app: Express) {
   app.post(
     "/api/factory/daily-bale-scans",
     requireAuth,
