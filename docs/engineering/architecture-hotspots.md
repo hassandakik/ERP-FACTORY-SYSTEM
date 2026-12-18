@@ -4,15 +4,15 @@
 
 ## Phase 4 after synchronizing with main
 
-**Phase 4 is still open.** The [current worklist](architecture-phase-four-remaining.csv) covers all 357 remaining files at score 13. It includes changes from main through `f06a38ec`. The December 18 scan at `88ddd2f2` covered 9,803 application files and found no files above 300 lines or above score 13. The previous synchronized inventory had 561 files needing review, including 38 above 300 lines.
+**Phase 4 is still open.** The [current worklist](architecture-phase-four-remaining.csv) covers all 356 remaining files at score 13. It includes changes from main through `f06a38ec`. The December 18 scan at `88ddd2f2` covered 9,803 application files and found no files above 300 lines or above score 13. The previous synchronized inventory had 561 files needing review, including 38 above 300 lines.
 
 | Remaining work | Files |
 | --- | ---: |
-| Client | 39 |
+| Client | 38 |
 | Server | 318 |
-| Total | 357 |
+| Total | 356 |
 
-156 files need financial or inventory review. The other 201 need general review. The earlier cohort below is a historical comparison. Use the current worklist for planning, since main changed the set of files.
+156 files need financial or inventory review. The other 200 need general review. The earlier cohort below is a historical comparison. Use the current worklist for planning, since main changed the set of files.
 
 The repository census covered 14,024 source files with no skips or parse errors. The comparison against main found zero new architecture regressions. The offline downloader now imports the pack builder directly, and the preparation views use type-only imports for state. This removes the new runtime dependency cycles from the module split.
 

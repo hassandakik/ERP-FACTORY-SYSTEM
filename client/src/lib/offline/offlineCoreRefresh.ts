@@ -61,16 +61,7 @@ async function boundedJsonResponse(response: Response, limit: number): Promise<{
   }
 }
 
-/** Renew the existing complete prepared generation using the unlocked key.
- * The original generation remains available if any download fails. No cached
- * body can extend its own expiry. All pages require a live company/user stamp. */
-export async function refreshPreparedCore(
-  actor: OfflineReadActor,
-  company: CompanyReadSnapshot,
-  transport: typeof fetch,
-  signal: AbortSignal,
-  force = false
-): Promise<CoreRefreshResult> {
+function captureRefreshScope(actor: OfflineReadActor, company: CompanyReadSnapshot, signal: AbortSignal) {
   const vault = unlockedVault;
   const version = verificationVersion;
   const current = () => {
@@ -89,6 +80,20 @@ export async function refreshPreparedCore(
       return false;
     }
   };
+  return { vault, current };
+}
+
+/** Renew the existing complete prepared generation using the unlocked key.
+ * The original generation remains available if any download fails. No cached
+ * body can extend its own expiry. All pages require a live company/user stamp. */
+export async function refreshPreparedCore(
+  actor: OfflineReadActor,
+  company: CompanyReadSnapshot,
+  transport: typeof fetch,
+  signal: AbortSignal,
+  force = false
+): Promise<CoreRefreshResult> {
+  const { vault, current } = captureRefreshScope(actor, company, signal);
   const revoke = async () => {
     if (!current()) return;
     revokeOfflineReadScope();
