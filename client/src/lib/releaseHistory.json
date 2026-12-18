@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.18.10",
+    "date": "2026-12-18",
+    "changes": [
+      "Reduce duplicate Render configuration using non-secret production-scoped defaults while preserving the existing POS messaging and training media integrations."
+    ]
+  },
+  {
     "version": "3.18.9",
     "date": "2026-12-18",
     "changes": [
