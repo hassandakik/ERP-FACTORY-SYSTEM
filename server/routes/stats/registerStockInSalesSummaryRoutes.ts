@@ -152,20 +152,9 @@ function registerStockInSalesDetailRoute(app: Express, reportPageAccess: ReturnT
     const companyId = req.session.currentCompanyId;
     if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-    const offlinePages = firstQueryValue(req.query.profile) === "offline-pages";
-    if (offlinePages && unsupportedOfflineScope(req.query)) {
-      return res.status(400).json({ message: "Unsupported offline sales detail scope" });
-    }
-    const parsed = buildParsed(req, offlinePages);
-    if (!parsed.success) {
-      return res
-        .status(400)
-        .json({ message: "Invalid stock in and sales detail filters", errors: parsed.error.flatten() });
-    }
-    if (invalidRange(parsed.data.startDate, parsed.data.endDate)) {
-      return res.status(400).json({ message: "Start date cannot be after end date" });
-    }
-
+    const filters = parseDetailFilters(req, res);
+    if (!filters) return;
+    const { parsed, offlinePages } = filters;
     try {
       const complete = completeHistoryRequested(req);
       const requiresCompleteContext = complete || offlinePages;
@@ -224,4 +213,23 @@ function registerStockInSalesDetailRoute(app: Express, reportPageAccess: ReturnT
       return res.status(500).json({ message: "Failed to load stock in and sales details" });
     }
   });
+}
+
+function parseDetailFilters(req: import("express").Request, res: import("express").Response) {
+  const offlinePages = firstQueryValue(req.query.profile) === "offline-pages";
+  if (offlinePages && unsupportedOfflineScope(req.query)) {
+    res.status(400).json({ message: "Unsupported offline sales detail scope" });
+    return null;
+  }
+  const parsed = buildParsed(req, offlinePages);
+  if (!parsed.success) {
+    res.status(400).json({ message: "Invalid stock in and sales detail filters", errors: parsed.error.flatten() });
+    return null;
+  }
+  if (invalidRange(parsed.data.startDate, parsed.data.endDate)) {
+    res.status(400).json({ message: "Start date cannot be after end date" });
+    return null;
+  }
+
+  return { parsed, offlinePages };
 }

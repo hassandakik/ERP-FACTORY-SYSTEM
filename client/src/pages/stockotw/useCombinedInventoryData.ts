@@ -108,13 +108,11 @@ export function useCombinedInventoryData() {
   });
 
   // Only block on containers list + inventory — OTW details load progressively
-  const isLoading = !scopeReady || loadingContainers || loadingInventory || (includeZero && loadingStockItems);
+  const isLoading = inventoryIsLoading(scopeReady, loadingContainers, loadingInventory, includeZero, loadingStockItems);
   const isLoadingOtw = containerDetailsQueries.some((q) => q.isLoading);
   const loadedOtwCount = containerDetailsQueries.filter((q) => !q.isLoading && q.data).length;
   const otwComplete =
-    containersReady &&
-    !containersError &&
-    !containersFetching &&
+    containersSettled(containersReady, containersError, containersFetching) &&
     containerDetailsQueries.every(isContainerDetailComplete);
   const canLoadInventory = () =>
     scopeReady && otwComplete && (!includeZero || (stockItemsReady && !stockItemsError && !stockItemsFetching));
@@ -242,4 +240,18 @@ export function useCombinedInventoryData() {
     loadedOtwCount,
     calculateCombinedData,
   };
+}
+
+function inventoryIsLoading(
+  scopeReady: boolean,
+  loadingContainers: boolean,
+  loadingInventory: boolean,
+  includeZero: boolean,
+  loadingStockItems: boolean
+) {
+  return !scopeReady || loadingContainers || loadingInventory || (includeZero && loadingStockItems);
+}
+
+function containersSettled(ready: boolean, failed: boolean, fetching: boolean) {
+  return ready && !failed && !fetching;
 }

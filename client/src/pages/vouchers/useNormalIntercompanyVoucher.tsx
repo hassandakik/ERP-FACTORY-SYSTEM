@@ -85,9 +85,7 @@ export function useNormalIntercompanyVoucher(options: {
     // A verified match is rechecked on posting by the server; avoid needless UI refetch churn.
     staleTime: 15_000,
   });
-  const localReceiptId =
-    localPreview && shouldCheck && previewQuery.data?.matched === false ? previewQuery.data.localReceiptId : undefined;
-  const match = previewQuery.data?.matched ? previewQuery.data : null;
+  const { localReceiptId, match } = resolvePreview(previewQuery.data, localPreview, shouldCheck);
   const pairKey = match?.match.relationshipId ?? null;
   useEffect(() => {
     setCounterpart("");
@@ -108,8 +106,7 @@ export function useNormalIntercompanyVoucher(options: {
     return amount ? [{ tradeId: po.tradeId, expectedVersion: po.version, amount }] : [];
   });
 
-  const buildMirror = (): IntercompanyVoucherMirror | undefined => {
-    if (!enabled || localSupplierVoucher) return undefined;
+  function assertPreviewReady() {
     if (shouldCheck && previewQuery.isError) {
       // Preserve the server's actual reason (for example missing finance access).
       throw new Error(previewQuery.error.message || copy.linkedCheckFailed);
@@ -117,6 +114,11 @@ export function useNormalIntercompanyVoucher(options: {
     if (shouldCheck && (!previewQuery.data || previewQuery.isFetching)) {
       throw new Error(copy.linkedChecking);
     }
+  }
+
+  const buildMirror = (): IntercompanyVoucherMirror | undefined => {
+    if (!enabled || localSupplierVoucher) return undefined;
+    assertPreviewReady();
     if (!match) {
       if (localSupplierEligible && pairSupplierTransfer)
         throw new Error("No paired relationship was found. Use local supplier voucher instead.");
@@ -256,4 +258,9 @@ export function useNormalIntercompanyVoucher(options: {
       </>
     ),
   };
+}
+
+function resolvePreview(data: Preview | undefined, localPreview: boolean, shouldCheck: boolean) {
+  const localReceiptId = localPreview && shouldCheck && data?.matched === false ? data.localReceiptId : undefined;
+  return { localReceiptId, match: data?.matched ? data : null };
 }

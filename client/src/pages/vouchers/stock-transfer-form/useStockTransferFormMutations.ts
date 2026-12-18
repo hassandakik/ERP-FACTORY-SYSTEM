@@ -145,6 +145,63 @@ export function useStockTransferFormMutations({
 
   const resetNewTransfer = () => resetTransferForm(stockTransferForm);
 
+  async function submitOfflineTransfer(
+    data: StockTransferFormData,
+    validEntries: StockTransferFormData["entries"],
+    isEditMode: boolean
+  ) {
+    if (isEditMode || savingTransferRevisionRef.current || !selectedCompany?.id) {
+      throw new Error("Reconnect to revise a transfer.");
+    }
+    // Submit a single offline transfer including its lines. Never create
+    // a separate voucher header, nor queue the tail of a live transfer.
+    const result = await modeApiRequest("POST", API.stockTransfers.root.path, {
+      destinationLocationId: data.destinationLocationId,
+      effectiveDate: toIsoLocalDate(data.voucherDate),
+      notes: data.notes || "",
+      optional: data.optional,
+      allowNegativeInventory: false,
+      items: validEntries.map(transferItem),
+    });
+    return result.json();
+  }
+
+  async function updateTransfer(
+    data: StockTransferFormData,
+    validEntries: StockTransferFormData["entries"],
+    totalAmount: string
+  ) {
+    const destLoc = locations.find((l) => l.id === data.destinationLocationId);
+    const wasOptional = voucherToEdit?.optional === true;
+    const wantOptional = data.optional;
+    const isFinalizingTransfer = wasOptional && !wantOptional;
+
+    await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}`, {
+      voucherDate: toIsoLocalDate(data.voucherDate),
+      description: data.notes?.trim() || `Stock transfer to ${destLoc?.name || ""}`,
+      totalAmount,
+      ...(wantOptional ? { optional: true } : {}),
+    });
+    if (stockTransferToEdit?.id) {
+      await modeApiRequest("PUT", `/api/stock-transfers/${stockTransferToEdit.id}`, {
+        destinationLocationId: data.destinationLocationId,
+        notes: data.notes || "",
+        items: validEntries.map(transferItem),
+      });
+    } else {
+      await modeApiRequest("POST", API.stockTransfers.root.path, {
+        voucherId: voucherIdToEdit,
+        destinationLocationId: data.destinationLocationId,
+        notes: data.notes || "",
+        items: validEntries.map(transferItem),
+      });
+    }
+    if (isFinalizingTransfer) {
+      await modeApiRequest("POST", `/api/vouchers/${voucherIdToEdit}/finalize`, {});
+    }
+    return { id: voucherIdToEdit };
+  }
+
   const stockTransferMutation = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: StockTransferFormData) => {
@@ -152,66 +209,13 @@ export function useStockTransferFormMutations({
       const validEntries = data.entries.filter(
         (e) => e.stockItemId > 0 && e.sourceLocationId > 0 && parseFloat(e.quantity || "0") > 0
       );
-      if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
-        if (isEditMode || savingTransferRevisionRef.current || !selectedCompany?.id) {
-          throw new Error("Reconnect to revise a transfer.");
-        }
-        // Submit a single offline transfer including its lines. Never create
-        // a separate voucher header, nor queue the tail of a live transfer.
-        const result = await modeApiRequest("POST", API.stockTransfers.root.path, {
-          destinationLocationId: data.destinationLocationId,
-          effectiveDate: toIsoLocalDate(data.voucherDate),
-          notes: data.notes || "",
-          optional: data.optional,
-          allowNegativeInventory: false,
-          items: validEntries.map(transferItem),
-        });
-        return result.json();
-      }
+      if (OFFLINE_MODE_ENABLED && isKnownOffline()) return submitOfflineTransfer(data, validEntries, isEditMode);
       const totalAmount = validEntries
         .reduce((sum, e) => sum + parseFloat(e.quantity || "0") * parseFloat(e.rate || "0"), 0)
         .toString();
 
       if (isEditMode) {
-        const destLoc = locations.find((l) => l.id === data.destinationLocationId);
-        const wasOptional = voucherToEdit?.optional === true;
-        const wantOptional = data.optional;
-        const isFinalizingTransfer = wasOptional && !wantOptional;
-
-        await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}`, {
-          voucherDate: toIsoLocalDate(data.voucherDate),
-          description: data.notes?.trim() || `Stock transfer to ${destLoc?.name || ""}`,
-          totalAmount,
-          ...(wantOptional ? { optional: true } : {}),
-        });
-        if (stockTransferToEdit?.id) {
-          await modeApiRequest("PUT", `/api/stock-transfers/${stockTransferToEdit.id}`, {
-            destinationLocationId: data.destinationLocationId,
-            notes: data.notes || "",
-            items: validEntries.map((e) => ({
-              stockItemId: e.stockItemId,
-              sourceLocationId: e.sourceLocationId,
-              quantity: e.quantity,
-              rate: e.rate,
-            })),
-          });
-        } else {
-          await modeApiRequest("POST", API.stockTransfers.root.path, {
-            voucherId: voucherIdToEdit,
-            destinationLocationId: data.destinationLocationId,
-            notes: data.notes || "",
-            items: validEntries.map((e) => ({
-              stockItemId: e.stockItemId,
-              sourceLocationId: e.sourceLocationId,
-              quantity: e.quantity,
-              rate: e.rate,
-            })),
-          });
-        }
-        if (isFinalizingTransfer) {
-          await modeApiRequest("POST", `/api/vouchers/${voucherIdToEdit}/finalize`, {});
-        }
-        return { id: voucherIdToEdit };
+        return updateTransfer(data, validEntries, totalAmount);
       }
 
       const destLoc = locations.find((l) => l.id === data.destinationLocationId);
@@ -229,12 +233,7 @@ export function useStockTransferFormMutations({
         voucherId: voucher.id,
         destinationLocationId: data.destinationLocationId,
         notes: data.notes || "",
-        items: validEntries.map((e) => ({
-          stockItemId: e.stockItemId,
-          sourceLocationId: e.sourceLocationId,
-          quantity: e.quantity,
-          rate: e.rate,
-        })),
+        items: validEntries.map(transferItem),
       });
       return voucher;
     },

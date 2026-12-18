@@ -51,6 +51,11 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
   // account, never from an editable client relationship selector.
   registerTradePaymentPreview(app);
 
+  registerPaymentCreation(app);
+  registerPaymentEdit(app);
+}
+
+function registerPaymentCreation(app: Express) {
   // This middleware must be registered before both ordinary create handlers.
   app.post("/api/vouchers/payment-receipt", requireAuth, requireNonPOS, async (req, res, next: NextFunction) => {
     try {
@@ -87,50 +92,14 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
         if (req.body?.localSupplierVoucher === true) delete req.body.localSupplierVoucher;
         return next();
       }
-      const { body, details, reqId } = validateMirrorPosting(req);
-      const currentCash = {
-        type: body.paymentAccountType === "bank" ? ("bank" as const) : ("cash" as const),
-        id: body.paymentAccountId,
-      };
-      const sourceReceiptAccount = match.role === "source-receipt" ? currentCash : details.counterpartCashAccount;
-      const destinationPaymentAccount =
-        match.role === "destination-payment" ? currentCash : details.counterpartCashAccount;
-      const result = await confirmMirroredPayment(
-        {
-          relationshipId: match.relationshipId,
-          requestKey: "ic-voucher:" + reqId,
-          paymentDate: String(req.body.voucherDate),
-          currency: String(req.body.currency || "USD") as "USD" | "CFA" | "ZMW",
-          transactionAmount: String(body.entries[0].amount),
-          historicalRate: String(
-            req.body.currency === "USD" || !req.body.currency ? "1" : (req.body.exchangeRate ?? "")
-          ),
-          sourceReceiptAccount,
-          destinationPaymentAccount,
-          transferReference: details.transferReference,
-          confirmationEvidence: details.confirmationEvidence,
-          reason: details.reason,
-          confirmedSourceReceipt: true,
-          confirmedDestinationPayment: true,
-          allocations: details.allocations,
-        },
-        identity
-      );
-      return res.status(result.replayed ? 200 : 201).json({
-        intercompanyMirrored: true,
-        relationshipId: match.relationshipId,
-        paymentId: result.paymentId,
-        sourceVoucherId: result.sourceVoucherId,
-        destinationVoucherId: result.destinationVoucherId,
-        unallocatedCredit: result.unallocatedCredit,
-        replayed: result.replayed,
-        whatsapp: { prompt: false },
-      });
+      return await postMatchedVoucher(req, res, match, identity);
     } catch (error) {
       return fail(res, error);
     }
   });
+}
 
+function registerPaymentEdit(app: Express) {
   // Editing an original mirrored voucher still requires paired reversal.
   // Ordinary local supplier/expense vouchers may be edited without a mirror.
   app.patch("/api/vouchers/:id/payment-receipt", requireAuth, requireNonPOS, async (req, res, next) => {
@@ -221,4 +190,48 @@ function registerTradePaymentPreview(app: Express) {
       }
     }
   );
+}
+
+async function postMatchedVoucher(
+  req: import("express").Request,
+  res: Response,
+  match: NonNullable<Awaited<ReturnType<typeof inspect>>["match"]>,
+  identity: Awaited<ReturnType<typeof inspect>>["identity"]
+) {
+  const { body, details, reqId } = validateMirrorPosting(req);
+  const currentCash = {
+    type: body.paymentAccountType === "bank" ? ("bank" as const) : ("cash" as const),
+    id: body.paymentAccountId,
+  };
+  const sourceReceiptAccount = match.role === "source-receipt" ? currentCash : details.counterpartCashAccount;
+  const destinationPaymentAccount = match.role === "destination-payment" ? currentCash : details.counterpartCashAccount;
+  const result = await confirmMirroredPayment(
+    {
+      relationshipId: match.relationshipId,
+      requestKey: "ic-voucher:" + reqId,
+      paymentDate: String(req.body.voucherDate),
+      currency: String(req.body.currency || "USD") as "USD" | "CFA" | "ZMW",
+      transactionAmount: String(body.entries[0].amount),
+      historicalRate: String(req.body.currency === "USD" || !req.body.currency ? "1" : (req.body.exchangeRate ?? "")),
+      sourceReceiptAccount,
+      destinationPaymentAccount,
+      transferReference: details.transferReference,
+      confirmationEvidence: details.confirmationEvidence,
+      reason: details.reason,
+      confirmedSourceReceipt: true,
+      confirmedDestinationPayment: true,
+      allocations: details.allocations,
+    },
+    identity
+  );
+  return res.status(result.replayed ? 200 : 201).json({
+    intercompanyMirrored: true,
+    relationshipId: match.relationshipId,
+    paymentId: result.paymentId,
+    sourceVoucherId: result.sourceVoucherId,
+    destinationVoucherId: result.destinationVoucherId,
+    unallocatedCredit: result.unallocatedCredit,
+    replayed: result.replayed,
+    whatsapp: { prompt: false },
+  });
 }

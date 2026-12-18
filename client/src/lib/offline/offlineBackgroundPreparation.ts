@@ -180,11 +180,12 @@ async function runBackgroundPreparation(
   force: boolean
 ) {
   if (scheduler.stopped || scheduler.running) return;
+  const canRefresh = () => foreground() && hasScope();
   if (!isOfflineAutoPreparationEnabled(actor)) {
     notify("paused", "Automatic preparation paused.");
     return;
   }
-  if (!foreground() || !hasScope()) {
+  if (!canRefresh()) {
     notify("waiting", "Connect and unlock this company's offline vault to refresh data.");
     schedule(FAILURE_DELAY);
     return;
@@ -212,8 +213,7 @@ async function runBackgroundPreparation(
       return (
         !scheduler.stopped &&
         !abort.signal.aborted &&
-        foreground() &&
-        hasScope() &&
+        canRefresh() &&
         company.companyId === actor.companyId &&
         version === verificationVersion
       );

@@ -179,38 +179,37 @@ export function OffloadDetailItemsAndCharges({
                   {uiLabel("landingCharges")}
                 </td>
               </tr>
-              {(displayDuties > 0 || storedDuties > 0) && (
-                <ChargeRow
-                  label="Duties"
-                  original={storedDuties}
-                  live={live?.hasVouchers ? live.duties : undefined}
-                  indent
-                />
-              )}
-              {(displayOfficeCharges > 0 || storedOfficeCharges > 0) && (
-                <ChargeRow
-                  label="Office Charges"
-                  original={storedOfficeCharges}
-                  live={live?.hasVouchers ? live.officeCharges : undefined}
-                  indent
-                />
-              )}
-              {(displayTransferCharges > 0 || storedTransferCharges > 0) && (
-                <ChargeRow
-                  label="Transfer Charges"
-                  original={storedTransferCharges}
-                  live={live?.hasVouchers ? live.transferCharges : undefined}
-                  indent
-                />
-              )}
-              {(displayTransportFees > 0 || storedTransportFees > 0) && (
-                <ChargeRow
-                  label="Transport Fees"
-                  original={storedTransportFees}
-                  live={live?.hasVouchers ? live.transportFees : undefined}
-                  indent
-                />
-              )}
+              {[
+                { label: "Duties", display: displayDuties, original: storedDuties, live: live?.duties },
+                {
+                  label: "Office Charges",
+                  display: displayOfficeCharges,
+                  original: storedOfficeCharges,
+                  live: live?.officeCharges,
+                },
+                {
+                  label: "Transfer Charges",
+                  display: displayTransferCharges,
+                  original: storedTransferCharges,
+                  live: live?.transferCharges,
+                },
+                {
+                  label: "Transport Fees",
+                  display: displayTransportFees,
+                  original: storedTransportFees,
+                  live: live?.transportFees,
+                },
+              ]
+                .filter((charge) => charge.display > 0 || charge.original > 0)
+                .map((charge) => (
+                  <ChargeRow
+                    key={charge.label}
+                    label={charge.label}
+                    original={charge.original}
+                    live={live?.hasVouchers ? charge.live : undefined}
+                    indent
+                  />
+                ))}
               {offload.additionalCharges
                 .filter((c) => Number(c.amount) !== 0)
                 .map((c) => (

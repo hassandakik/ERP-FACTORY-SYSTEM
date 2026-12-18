@@ -234,17 +234,16 @@ export function PaymentForm({
           disabled={!form.amount || !form.cashAccountId || pay.isPending || (offline && !canQueue)}
           data-testid={`button-${testIdPrefix}-confirm-payment`}
         >
-          {pay.isPending
-            ? "Recording…"
-            : offline
-              ? "Save pending receipt"
-              : outgoing
-                ? scheduleFuturePayment
-                  ? "Schedule rent payment"
-                  : "Record rent paid"
-                : "Confirm Payment"}
+          {paymentButtonLabel(pay.isPending, offline, outgoing, scheduleFuturePayment)}
         </Button>
       </DialogFooter>
     </div>
   );
+}
+
+function paymentButtonLabel(pending: boolean, offline: boolean, outgoing: boolean, scheduled: boolean) {
+  if (pending) return "Recording…";
+  if (offline) return "Save pending receipt";
+  if (!outgoing) return "Confirm Payment";
+  return scheduled ? "Schedule rent payment" : "Record rent paid";
 }

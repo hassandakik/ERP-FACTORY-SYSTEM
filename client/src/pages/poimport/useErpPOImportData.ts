@@ -63,28 +63,18 @@ export function useErpPOImportData() {
     if (!companyId) return;
     setFile(null);
     setValidationResult(null);
-    // Never restore old, unscoped plaintext previews when secure offline mode is on.
-    if (!OFFLINE_MODE_ENABLED)
-      try {
-        const saved = window.sessionStorage.getItem(draftStorageKey(companyId));
-        if (saved) {
-          const draft = JSON.parse(saved) as POImportDraft;
-          if (draft.preview && Array.isArray(draft.preview.preview)) {
-            setPreview(draft.preview);
-            setPreviewCompanyId(companyId);
-            setSelectedSupplier(draft.selectedSupplier || "");
-            setContainerNumber(draft.containerNumber || "");
-            setImportDate(draft.importDate || toIsoLocalDate(new Date()));
-            setFreightPaidBy(draft.freightPaidBy === "parent" ? "parent" : "supplier");
-            setFreightParentAccountId(draft.freightParentAccountId || "");
-            setImportCurrency(draft.importCurrency || "");
-            return;
-          }
-        }
-      } catch {
-        // Storage can be unavailable (private browsing or quota); regular
-        // in-memory imports still work.
-      }
+    const draft = readCompanyDraft(companyId);
+    if (draft) {
+      setPreview(draft.preview);
+      setPreviewCompanyId(companyId);
+      setSelectedSupplier(draft.selectedSupplier || "");
+      setContainerNumber(draft.containerNumber || "");
+      setImportDate(draft.importDate || toIsoLocalDate(new Date()));
+      setFreightPaidBy(draft.freightPaidBy === "parent" ? "parent" : "supplier");
+      setFreightParentAccountId(draft.freightParentAccountId || "");
+      setImportCurrency(draft.importCurrency || "");
+      return;
+    }
     setPreview(null);
     setPreviewCompanyId(companyId);
     setSelectedSupplier("");
@@ -261,4 +251,17 @@ export function useErpPOImportData() {
     validatedAgainstStockItemsAt,
     validationResult,
   };
+}
+
+function readCompanyDraft(companyId: number) {
+  // Secure offline mode must never load a plaintext preview.
+  if (OFFLINE_MODE_ENABLED) return null;
+  try {
+    const saved = window.sessionStorage.getItem(draftStorageKey(companyId));
+    if (!saved) return null;
+    const draft = JSON.parse(saved) as POImportDraft;
+    return draft.preview && Array.isArray(draft.preview.preview) ? draft : null;
+  } catch {
+    return null;
+  }
 }

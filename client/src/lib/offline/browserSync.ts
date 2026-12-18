@@ -70,17 +70,7 @@ export async function syncBrowserOperations(
   running = true;
   try {
     if (isBrowserSyncPaused(actor)) return { ...summary, stopped: "paused" };
-    const records = (
-      await listBrowserOperations(actor, [
-        "saved",
-        "pending",
-        "waiting",
-        "sending",
-        "conflict",
-        "rejected",
-        "needs_review",
-      ])
-    ).filter((record) => !posOnly || record.kind === OFFLINE_POS_SALE_KIND);
+    const records = await pendingSyncRecords(actor, posOnly);
     // Do not poll the session and CSRF endpoint for records blocked behind a hold.
     const seen = new Set<string>();
     if (
@@ -251,4 +241,18 @@ async function holdUnreadableOperation(
   if (await updateBrowserOperation(actor, candidate.id, { state: "needs_review", lastError }, candidate, current)) {
     summary.rejected++;
   }
+}
+
+async function pendingSyncRecords(actor: BrowserActor, posOnly: boolean) {
+  return (
+    await listBrowserOperations(actor, [
+      "saved",
+      "pending",
+      "waiting",
+      "sending",
+      "conflict",
+      "rejected",
+      "needs_review",
+    ])
+  ).filter((record) => !posOnly || record.kind === OFFLINE_POS_SALE_KIND);
 }

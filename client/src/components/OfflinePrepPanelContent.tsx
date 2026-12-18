@@ -84,15 +84,7 @@ export function OfflinePrepPanelContent() {
         {statusBadge()}
       </div>
 
-      {/* Last prepared info */}
-      {readiness && readiness.preparedAt && (
-        <LastPreparedInfo readiness={readiness} preparedAt={readiness.preparedAt} />
-      )}
-
-      {/* Pack status grid (show after first prep) */}
-      {readiness && readiness.preparedAt && Object.keys(readiness.packSummary).length > 0 && (
-        <OfflinePrepPackSummaryGrid packs={packs} readiness={readiness} />
-      )}
+      <PreparedPackStatus readiness={readiness} packs={packs} />
 
       {/* Encrypted snapshot vault: never store the passphrase or bypass live auth. */}
       <div className="rounded-md border p-3 space-y-2">
@@ -249,5 +241,24 @@ export function OfflinePrepPanelContent() {
         </CollapsibleContent>
       </Collapsible>
     </div>
+  );
+}
+
+function PreparedPackStatus({
+  readiness,
+  packs,
+}: Pick<ReturnType<typeof useOfflinePrepPanelState>, "readiness" | "packs">) {
+  return (
+    <>
+      {" "}
+      {/* Last prepared info */}
+      {readiness && readiness.preparedAt && (
+        <LastPreparedInfo readiness={readiness} preparedAt={readiness.preparedAt} />
+      )}
+      {/* Pack status grid (show after first prep) */}
+      {readiness && readiness.preparedAt && Object.keys(readiness.packSummary).length > 0 && (
+        <OfflinePrepPackSummaryGrid packs={packs} readiness={readiness} />
+      )}
+    </>
   );
 }
