@@ -143,37 +143,34 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
         }
       } else if (e.key === "Tab") {
         closePendingSelection(cancelPendingBlur, setOpen, onTabPressed, e);
-      } else if (e.key === "Escape") {
+        return;
+      }
+      if (e.key === "Escape") {
         e.preventDefault();
         cancelPendingBlur();
         setOpen(false);
         setSearchTerm(null);
-      } else if (e.key === "ArrowUp") {
-        if (open && filteredAccounts.length > 0) {
-          e.preventDefault();
-          setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : filteredAccounts.length - 1));
-        } else {
-          e.preventDefault();
-          onArrowUp?.();
+        return;
+      }
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const up = e.key === "ArrowUp";
+        if (!open || !filteredAccounts.length) {
+          const navigate = up ? onArrowUp : onArrowDown;
+          navigate?.();
+          return;
         }
-      } else if (e.key === "ArrowDown") {
-        if (open && filteredAccounts.length > 0) {
-          e.preventDefault();
-          setHighlightedIndex((prev) => (prev < filteredAccounts.length - 1 ? prev + 1 : 0));
-        } else {
-          e.preventDefault();
-          onArrowDown?.();
-        }
-      } else if (e.key === "ArrowLeft") {
-        if (!open) {
-          e.preventDefault();
-          onArrowLeft?.();
-        }
-      } else if (e.key === "ArrowRight") {
-        if (!open) {
-          e.preventDefault();
-          onArrowRight?.();
-        }
+        const last = filteredAccounts.length - 1;
+        setHighlightedIndex((prev) => {
+          if (up) return prev > 0 ? prev - 1 : last;
+          return prev < last ? prev + 1 : 0;
+        });
+        return;
+      }
+      if (!open && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        const navigate = e.key === "ArrowLeft" ? onArrowLeft : onArrowRight;
+        navigate?.();
       }
     };
 

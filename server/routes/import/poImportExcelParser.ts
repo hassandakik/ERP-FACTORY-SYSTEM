@@ -137,20 +137,9 @@ export async function parsePoImportSheetRows(
         containerNumber: columnText(row, "Container_Number", "Container Number"),
       });
     } else if (getColumnValue(row, "Item_Barcode", "Item Barcode") || getColumnValue(row, "Item_Name", "Item Name")) {
-      let stockItem: StockItem | undefined;
       const itemBarcode = columnText(row, "Item_Barcode", "Item Barcode");
       const itemNameValue = columnText(row, "Item_Name", "Item Name");
-      let itemName = itemNameValue;
-
-      // Try to find stock item by code/alias or name (for preview purposes only - validation happens in validate step)
-      if (itemBarcode) {
-        stockItem = await lookups.getStockItemByCodeOrAlias(itemBarcode);
-        if (stockItem) {
-          itemName = stockItem.name;
-        }
-      } else if (itemNameValue) {
-        stockItem = lookups.allStockItems.find((item) => item.name === itemNameValue);
-      }
+      const { stockItem, itemName } = await previewStockItem(lookups, itemBarcode, itemNameValue);
 
       const quantity = columnNumber(row, "Quantity");
       const rate = columnNumber(row, "Rate");
@@ -235,11 +224,22 @@ export async function parsePoImportSheetRows(
     if (containerCharges.length > 0) {
       containerCharges.forEach((charge) => {
         const chargeType = (charge.chargeType || "").toLowerCase().replace(/[_\s]/g, "");
-        if (chargeType === "freight") charges.freight = charge.amount;
-        else if (chargeType === "surcharge") charges.surcharge = charge.amount;
-        else if (chargeType === "fumigation") charges.fumigation = charge.amount;
-        else if (chargeType === "discount") charges.discount = charge.amount;
-        else if (chargeType.includes("document")) charges.documentCharges = charge.amount;
+        switch (chargeType) {
+          case "freight":
+            charges.freight = charge.amount;
+            break;
+          case "surcharge":
+            charges.surcharge = charge.amount;
+            break;
+          case "fumigation":
+            charges.fumigation = charge.amount;
+            break;
+          case "discount":
+            charges.discount = charge.amount;
+            break;
+          default:
+            if (chargeType.includes("document")) charges.documentCharges = charge.amount;
+        }
       });
     } else {
       // Aggregate from item row columns
@@ -271,4 +271,13 @@ export async function parsePoImportSheetRows(
   });
 
   return { ok: true, preview };
+}
+
+async function previewStockItem(lookups: PoImportSheetLookups, barcode: string, name: string) {
+  if (barcode) {
+    const stockItem = await lookups.getStockItemByCodeOrAlias(barcode);
+    return { stockItem, itemName: stockItem ? stockItem.name : name };
+  }
+  const stockItem = name ? lookups.allStockItems.find((item) => item.name === name) : undefined;
+  return { stockItem, itemName: name };
 }

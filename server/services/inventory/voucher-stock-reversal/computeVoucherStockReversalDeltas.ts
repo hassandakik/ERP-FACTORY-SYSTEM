@@ -189,42 +189,43 @@ export async function computeVoucherStockReversalDeltas(tx: DbTransaction, input
   }
 
   if (voucher.voucherType === "Receipt" || voucher.voucherType === "Sales") {
-    if (!voucher.optional) {
+    const reverseSaleLines = async () => {
+      if (voucher.optional) return;
       const lines = await tx.select().from(salesItems).where(eq(salesItems.voucherId, voucher.id));
-      if (lines.length > 0) {
-        if (voucher.locationId) {
-          const values = await saleLineValuesTx(tx, companyId, voucher.id, lines);
-          for (const line of lines) {
-            const quantity = toMoney(line.quantity).abs();
-            const entry = values.get(line.id);
-            const value = entry?.value ?? new MoneyDecimal(0);
-            deltas.push(
-              await restoreIssuedValueTx(tx, {
-                companyId,
-                locationId: voucher.locationId,
-                stockItemId: line.stockItemId,
-                quantity,
-                value,
-                exact: entry?.exact,
-              })
-            );
-            await movement({
+      if (!lines.length) return;
+      if (voucher.locationId) {
+        const values = await saleLineValuesTx(tx, companyId, voucher.id, lines);
+        for (const line of lines) {
+          const quantity = toMoney(line.quantity).abs();
+          const entry = values.get(line.id);
+          const value = entry?.value ?? new MoneyDecimal(0);
+          deltas.push(
+            await restoreIssuedValueTx(tx, {
+              companyId,
+              locationId: voucher.locationId,
               stockItemId: line.stockItemId,
               quantity,
-              unitCost: rateOf(value, quantity),
-              toLocationId: voucher.locationId,
-              kind: "adjustment",
-              sourceSuffix: "pos_sale",
-              keySuffix: "pos",
-              lineId: line.id,
-            });
-          }
-        } else {
-          logger.warn(`[Voucher delete] Voucher ${voucher.id}: cannot reverse inventory - no locationId on voucher`);
+              value,
+              exact: entry?.exact,
+            })
+          );
+          await movement({
+            stockItemId: line.stockItemId,
+            quantity,
+            unitCost: rateOf(value, quantity),
+            toLocationId: voucher.locationId,
+            kind: "adjustment",
+            sourceSuffix: "pos_sale",
+            keySuffix: "pos",
+            lineId: line.id,
+          });
         }
-        await tx.delete(salesItems).where(eq(salesItems.voucherId, voucher.id));
+      } else {
+        logger.warn(`[Voucher delete] Voucher ${voucher.id}: cannot reverse inventory - no locationId on voucher`);
       }
-    }
+      await tx.delete(salesItems).where(eq(salesItems.voucherId, voucher.id));
+    };
+    await reverseSaleLines();
     // Perpetual inventory (wave 8.1): a deleted sale takes its COGS journal with it.
     ledgerDelta = ledgerDelta.plus(await saleCogsInventoryCreditTx(tx, companyId, voucher.id));
     await removeSaleCogsTx(tx, companyId, voucher.id);

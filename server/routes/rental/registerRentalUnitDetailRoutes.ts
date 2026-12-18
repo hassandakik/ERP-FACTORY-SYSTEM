@@ -228,22 +228,16 @@ export function registerRentalUnitDetailRoutes(
 
           // Use allPostedPaid (not effectivePaidAmount) for status so that a POSTED future-dated
           // payment is correctly labelled PAID/PREPAID rather than NOT_DUE.
-          let status: string;
-          if (scheduledAmt > 0.005 && allPostedPaid < 0.005) {
-            status = "SCHEDULED";
-          } else if (!isDue && allPostedPaid < 0.005 && scheduledAmt < 0.005) {
-            status = "NOT_DUE";
-          } else if (!isDue && allPostedPaid > 0.005) {
-            status = "PREPAID";
-          } else if (isDue && allPostedPaid < 0.005) {
-            status = "DUE";
-          } else if (isDue && allPostedPaid > 0.005 && outstanding > 0.005 && allPostedPaid < expectedAmount - 0.005) {
-            status = "PARTIALLY_PAID";
-          } else if (isDue && allPostedPaid > expectedAmount + 0.005) {
-            status = "OVERPAID";
-          } else {
-            status = "PAID";
-          }
+          const paymentStatus = () => {
+            if (scheduledAmt > 0.005 && allPostedPaid < 0.005) return "SCHEDULED";
+            if (!isDue && allPostedPaid < 0.005 && scheduledAmt < 0.005) return "NOT_DUE";
+            if (!isDue && allPostedPaid > 0.005) return "PREPAID";
+            if (isDue && allPostedPaid < 0.005) return "DUE";
+            if (isDue && allPostedPaid > 0.005 && outstanding > 0.005 && allPostedPaid < expectedAmount - 0.005) return "PARTIALLY_PAID";
+            if (isDue && allPostedPaid > expectedAmount + 0.005) return "OVERPAID";
+            return "PAID";
+          };
+          const status = paymentStatus();
 
           return {
             ...r,

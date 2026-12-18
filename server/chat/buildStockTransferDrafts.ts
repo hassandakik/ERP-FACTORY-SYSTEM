@@ -108,20 +108,23 @@ If intent is unclear or this is not a stock transfer request, respond with exact
           .trim()
           .replace(/```json\n?|```/g, "")
           .trim();
-        if (rawTf !== "null" && rawTf.startsWith("{")) {
-          const parsedTf: StockTransferChatDraft = JSON.parse(rawTf);
-          if (isParsedTransfer(parsedTf)) {
-            // Preserve each item's zero-stock default while removing one read
-            // per draft line. All rows are scoped to this company and location.
-            const stockByItem = await loadChatDraftStockQuantities(
-              companyId,
-              parsedTf.sourceLocationId,
-              parsedTf.items.map((item) => item.stockItemId)
-            );
-            appendTransferItems(parsedTf, stockByItem);
-            stockTransferDraft = parsedTf;
+        const populateTransferStock = async () => {
+          if (rawTf !== "null" && rawTf.startsWith("{")) {
+            const parsedTf: StockTransferChatDraft = JSON.parse(rawTf);
+            if (isParsedTransfer(parsedTf)) {
+              // Preserve each item's zero-stock default while removing one read
+              // per draft line. All rows are scoped to this company and location.
+              const stockByItem = await loadChatDraftStockQuantities(
+                companyId,
+                parsedTf.sourceLocationId,
+                parsedTf.items.map((item) => item.stockItemId)
+              );
+              appendTransferItems(parsedTf, stockByItem);
+              stockTransferDraft = parsedTf;
+            }
           }
-        }
+        };
+        await populateTransferStock();
       }
 
       // ── Anti-hallucination guard: never let the assistant claim a draft

@@ -59,7 +59,9 @@ export async function computeNetProfitIncomeStatement(
           category: `${incomeCategory} (Refund)`,
         });
       }
-    } else if (normalizedExpenseType && !snp1.excludedFromExpenses.has(acc.id)) {
+      continue;
+    }
+    if (normalizedExpenseType && !snp1.excludedFromExpenses.has(acc.id)) {
       const category = normalizedExpenseType;
       if (netBalance > 0) {
         snp1.expensesTotal = plusMoney(snp1.expensesTotal, netBalance);

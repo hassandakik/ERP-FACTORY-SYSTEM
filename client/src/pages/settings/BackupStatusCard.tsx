@@ -48,29 +48,23 @@ export function BackupStatusCard({
     }
   };
 
-  const headerIcon =
-    stuckRuns.length > 0 ? (
-      <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />
-    ) : hasRunning ? (
-      <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
-    ) : !hasAnyRun ? (
-      <ShieldAlert className="h-4 w-4 text-muted-foreground" />
-    ) : status.recentRuns[0]?.status === "success" ? (
-      <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
-    ) : status.recentRuns[0]?.status === "partial_failed" ? (
-      <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />
-    ) : status.recentRuns[0]?.status === "failed" ? (
-      <ShieldAlert className="h-4 w-4 text-destructive" />
-    ) : (
-      <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-    );
+  const latestStatus = status.recentRuns[0]?.status;
+  const headerIcon = () => {
+    if (stuckRuns.length) return <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />;
+    if (hasRunning) return <Loader2 className="h-4 w-4 animate-spin text-blue-500" />;
+    if (!hasAnyRun) return <ShieldAlert className="h-4 w-4 text-muted-foreground" />;
+    if (latestStatus === "success") return <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />;
+    if (latestStatus === "partial_failed") return <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />;
+    if (latestStatus === "failed") return <ShieldAlert className="h-4 w-4 text-destructive" />;
+    return <ShieldCheck className="h-4 w-4 text-muted-foreground" />;
+  };
 
   return (
     <Card data-testid="card-backup-status">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <CardTitle className="text-base flex items-center gap-2">
-            {headerIcon}
+            {headerIcon()}
             Backup status
           </CardTitle>
           <div className="flex items-center gap-1">

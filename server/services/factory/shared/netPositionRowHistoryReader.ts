@@ -36,7 +36,9 @@ export function replayFactoryRowChanges(changes: readonly HistoricalChange[]): M
       }
       if (state.has(id)) throw new Error("HISTORICAL_ROW_HISTORY_DUPLICATE_CREATION");
       state.set(id, { ...change.new_values });
-    } else if (change.op === "U") {
+      continue;
+    }
+    if (change.op === "U") {
       const current = state.get(id);
       if (
         !current ||

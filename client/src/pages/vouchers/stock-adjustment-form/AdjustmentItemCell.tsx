@@ -98,34 +98,33 @@ export function AdjustmentItemCell({
               const next = document.querySelector(
                 `[data-testid="input-adjustment-item-${index + 1}"]`
               ) as HTMLInputElement;
-              if (next) next.focus();
+              next?.focus();
             }
-          } else if (e.key === "Enter") {
+            return;
+          }
+          if (e.key === "Enter") {
             e.preventDefault();
             if (showAdjustmentSidebar && filteredAdjustmentItems.length > 0) {
               const item = filteredAdjustmentItems[adjustmentHighlightedIndex];
-              if (item) {
-                stockAdjustmentForm.setValue(`entries.${index}.stockItemId`, item.stockItemId);
-                stockAdjustmentForm.setValue(`entries.${index}.stockItemCode`, item.stockItemCode || "");
-                stockAdjustmentForm.setValue(`entries.${index}.stockItemName`, item.stockItemName);
-                stockAdjustmentForm.setValue(`entries.${index}.rate`, item.averageRate || "0");
-                setAdjustmentSearchTerm("");
-                setShowAdjustmentSidebar(false);
-                later(() => {
-                  const qty = document.querySelector<HTMLInputElement>(`[data-testid="input-adjustment-qty-${index}"]`);
-                  qty?.focus();
-                  qty?.select();
-                }, 50);
-              }
+              if (!item) return;
+              stockAdjustmentForm.setValue(`entries.${index}.stockItemId`, item.stockItemId);
+              stockAdjustmentForm.setValue(`entries.${index}.stockItemCode`, item.stockItemCode || "");
+              stockAdjustmentForm.setValue(`entries.${index}.stockItemName`, item.stockItemName);
+              stockAdjustmentForm.setValue(`entries.${index}.rate`, item.averageRate || "0");
+              setAdjustmentSearchTerm("");
+              setShowAdjustmentSidebar(false);
+              later(() => {
+                const qty = document.querySelector<HTMLInputElement>(`[data-testid="input-adjustment-qty-${index}"]`);
+                qty?.focus();
+                qty?.select();
+              }, 50);
             }
           } else if (e.key === "Tab" && !e.shiftKey) {
             e.preventDefault();
             setShowAdjustmentSidebar(false);
             const qty = document.querySelector(`[data-testid="input-adjustment-qty-${index}"]`) as HTMLInputElement;
-            if (qty) {
-              qty.focus();
-              qty.select();
-            }
+            qty?.focus();
+            qty?.select();
           }
         }}
         placeholder="Type to search..."

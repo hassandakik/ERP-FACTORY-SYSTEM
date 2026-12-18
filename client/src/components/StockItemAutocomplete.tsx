@@ -119,31 +119,26 @@ export function StockItemAutocomplete({
       handleItemNavigation(isOpen, filteredItems, e, setSelectedIndex, onArrowDown);
     } else if (e.key === "ArrowUp") {
       handleItemSelection(isOpen, filteredItems, e, setSelectedIndex, onArrowUp);
-    } else if (e.key === "ArrowLeft") {
-      if (!isOpen && onArrowLeft) {
-        e.preventDefault();
-        onArrowLeft();
-      }
-    } else if (e.key === "ArrowRight") {
-      if (!isOpen && onArrowRight) {
-        e.preventDefault();
-        onArrowRight();
-      }
-    } else if (e.key === "Enter") {
-      if (isOpen && filteredItems.length > 0) {
-        e.preventDefault();
-        handleSelect(filteredItems[selectedIndex]);
-      } else if (onEnter) {
-        e.preventDefault();
-        onEnter();
-      }
-    } else if (e.key === "Tab") {
-      if (isOpen && filteredItems.length > 0 && searchTerm !== null && searchTerm.length > 0) {
+      return;
+    }
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      const navigate = e.key === "ArrowLeft" ? onArrowLeft : onArrowRight;
+      if (isOpen || !navigate) return;
+      e.preventDefault();
+      navigate();
+      return;
+    }
+    if (e.key === "Enter" || e.key === "Tab") {
+      const fallback = e.key === "Enter" ? onEnter : onTab;
+      const canSelect = e.key === "Enter" || !!searchTerm;
+      if (isOpen && filteredItems.length > 0 && canSelect) {
         e.preventDefault();
         handleSelect(filteredItems[selectedIndex]);
-      } else if (onTab) {
+        return;
+      }
+      if (fallback) {
         e.preventDefault();
-        onTab();
+        fallback();
       }
     } else if (e.key === "Escape") {
       cancelPendingBlur();

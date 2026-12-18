@@ -66,8 +66,7 @@ export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const multiple = props.mode === "multiple";
-  const values = props.mode === "multiple" ? props.selectedValues : [props.value];
-  const selected = props.mode === "multiple" ? null : props.options.find((option) => option.value === props.value);
+  const { values, selected } = pickerSelection(props);
   const filtered = useMemo(
     () => filterAccountPickerChoices(props.options, query, props.maxResults ?? 250),
     [props.options, query, props.maxResults]
@@ -182,4 +181,9 @@ function getLabel(
       ? `${values.length} account${values.length === 1 ? "" : "s"} selected`
       : placeholder
     : selected?.name || props.selectedFallbackName || placeholder;
+}
+
+function pickerSelection(props: UnifiedAccountPickerProps) {
+  if (props.mode === "multiple") return { values: props.selectedValues, selected: null };
+  return { values: [props.value], selected: props.options.find((option) => option.value === props.value) };
 }

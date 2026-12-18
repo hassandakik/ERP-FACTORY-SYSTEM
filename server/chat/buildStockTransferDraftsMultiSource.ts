@@ -107,7 +107,9 @@ If this is not this kind of quantity-target multi-source transfer request, respo
     if (!destinationName) {
       stockTransferResponseOverride =
         "I need a destination location to build this transfer — which location should receive the stock?";
-    } else if (!destMatch.matched && destMatch.candidates.length > 0) {
+      return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
+    }
+    if (!destMatch.matched && destMatch.candidates.length > 0) {
       stockTransferDraft = {
         date: dateStr,
         sourceLocationId: 0,
@@ -119,63 +121,73 @@ If this is not this kind of quantity-target multi-source transfer request, respo
         optional,
       };
       stockTransferResponseOverride = `"${destinationName}" matches more than one location. Please tell me exactly which one you mean before I build the transfer.`;
-    } else if (!destMatch.matched) {
-      stockTransferResponseOverride = `I couldn't find a location matching "${destinationName}". Please give the exact destination location name.`;
-    } else if (sourceNames.length === 0) {
-      stockTransferResponseOverride = `Which source location(s) should I pull stock from for the transfer to ${destMatch.matched.name}?`;
-    } else if (!targetQty) {
-      stockTransferResponseOverride = `How many bales/items in total would you like transferred to ${destMatch.matched.name}?`;
-    } else {
-      const destination = destMatch.matched;
-      const { matchedSources, unresolvedSources, usableSources, sameAsDestination } = await resolveMultiSourceLocations(
-        companyId,
-        sourceNames,
-        destination.id
-      );
-
-      if (matchedSources.length === 0) {
-        stockTransferResponseOverride = `I couldn't find any of the source locations you mentioned (${sourceNames.join(", ")}). Please give the exact source location name(s).`;
-      } else if (usableSources.length === 0) {
-        stockTransferResponseOverride = `The source location(s) you gave (${sameAsDestination.map((s) => s.name).join(", ")}) are the same as the destination (${destMatch.matched.name}) — please give different source location(s) to transfer from.`;
-      } else {
-        const ctx = await buildStockTransferByTargetQuantityContext(
-          companyId,
-          usableSources.map((s) => s.id),
-          destMatch.matched.id,
-          targetQty,
-          { onlyDestinationStockGroups }
-        );
-
-        const missingNote = missingSourcesNote(unresolvedSources);
-
-        if (ctx.noEligibleStock) {
-          stockTransferResponseOverride = onlyDestinationStockGroups
-            ? `I didn't find any eligible stock at ${usableSources.map((s) => s.name).join(", ")}${missingNote} in stock groups already carried at ${destMatch.matched.name}, so I did not create a transfer draft.`
-            : `I didn't find any stock available at ${usableSources.map((s) => s.name).join(", ")}${missingNote}, so I did not create a transfer draft.`;
-        } else {
-          const draftsPayload = multiSourceDraftsPayload(ctx, {
-            dateStr,
-            destinationName: destination.name,
-            onlyDestinationStockGroups,
-            optional,
-            targetQty,
-            missingNote,
-          });
-
-          if (draftsPayload.length === 1) {
-            stockTransferDraft = draftsPayload[0];
-          } else {
-            stockTransferDrafts = draftsPayload;
-          }
-
-          const sourcesLabel = usableSources.map((s) => s.name).join("/");
-          const draftWord = draftLabel(draftsPayload.length);
-          stockTransferResponseOverride = ctx.shortfall
-            ? `Only ${ctx.achievedQty} eligible bale(s)/item(s) found out of requested ${targetQty}${missingNote}. I prepared ${optional ? "optional " : ""}stock transfer ${draftWord} for ${destMatch.matched.name} using the available eligible stock from ${sourcesLabel}. Review below.`
-            : `I prepared ${optional ? "an optional " : ""}stock transfer ${draftWord} for ${ctx.achievedQty} bale(s)/item(s) from ${sourcesLabel} to ${destMatch.matched.name}${missingNote}. Review below.`;
-        }
-      }
+      return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
     }
+    if (!destMatch.matched) {
+      stockTransferResponseOverride = `I couldn't find a location matching "${destinationName}". Please give the exact destination location name.`;
+      return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
+    }
+    if (sourceNames.length === 0) {
+      stockTransferResponseOverride = `Which source location(s) should I pull stock from for the transfer to ${destMatch.matched.name}?`;
+      return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
+    }
+    if (!targetQty) {
+      stockTransferResponseOverride = `How many bales/items in total would you like transferred to ${destMatch.matched.name}?`;
+      return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
+    }
+
+    const { matchedSources, unresolvedSources, usableSources, sameAsDestination } = await resolveMultiSourceLocations(
+      companyId,
+      sourceNames,
+      destMatch.matched.id
+    );
+
+    if (matchedSources.length === 0) {
+      stockTransferResponseOverride = `I couldn't find any of the source locations you mentioned (${sourceNames.join(", ")}). Please give the exact source location name(s).`;
+      return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
+    }
+    if (usableSources.length === 0) {
+      stockTransferResponseOverride = `The source location(s) you gave (${sameAsDestination.map((s) => s.name).join(", ")}) are the same as the destination (${destMatch.matched.name}) — please give different source location(s) to transfer from.`;
+      return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
+    }
+
+    const ctx = await buildStockTransferByTargetQuantityContext(
+      companyId,
+      usableSources.map((s) => s.id),
+      destMatch.matched.id,
+      targetQty,
+      { onlyDestinationStockGroups }
+    );
+
+    const missingNote = missingSourcesNote(unresolvedSources);
+
+    if (ctx.noEligibleStock) {
+      stockTransferResponseOverride = onlyDestinationStockGroups
+        ? `I didn't find any eligible stock at ${usableSources.map((s) => s.name).join(", ")}${missingNote} in stock groups already carried at ${destMatch.matched.name}, so I did not create a transfer draft.`
+        : `I didn't find any stock available at ${usableSources.map((s) => s.name).join(", ")}${missingNote}, so I did not create a transfer draft.`;
+      return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
+    }
+
+    const draftsPayload = multiSourceDraftsPayload(ctx, {
+      dateStr,
+      destinationName: destMatch.matched.name,
+      onlyDestinationStockGroups,
+      optional,
+      targetQty,
+      missingNote,
+    });
+
+    if (draftsPayload.length === 1) {
+      stockTransferDraft = draftsPayload[0];
+    } else {
+      stockTransferDrafts = draftsPayload;
+    }
+
+    const sourcesLabel = usableSources.map((s) => s.name).join("/");
+    const draftWord = draftLabel(draftsPayload.length);
+    stockTransferResponseOverride = ctx.shortfall
+      ? `Only ${ctx.achievedQty} eligible bale(s)/item(s) found out of requested ${targetQty}${missingNote}. I prepared ${optional ? "optional " : ""}stock transfer ${draftWord} for ${destMatch.matched.name} using the available eligible stock from ${sourcesLabel}. Review below.`
+      : `I prepared ${optional ? "an optional " : ""}stock transfer ${draftWord} for ${ctx.achievedQty} bale(s)/item(s) from ${sourcesLabel} to ${destMatch.matched.name}${missingNote}. Review below.`;
   } else {
     stockTransferResponseOverride =
       'I couldn\'t tell which destination, source location(s), and total quantity you want for this transfer. Could you restate it, e.g. "transfer 410 bales to Kolwezi from Hadi 1,2,3,4"?';

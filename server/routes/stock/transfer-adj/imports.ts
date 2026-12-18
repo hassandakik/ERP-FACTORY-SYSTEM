@@ -143,22 +143,20 @@ export function registerStockItemImportRoutes(app: Express) {
               const stockItemId = itemCodeKey ? itemByCode.get(itemCodeKey) : undefined;
               if (!itemCodeKey || !barcodeKey) {
                 skipped++;
-              } else if (!stockItemId) {
+                continue;
+              }
+              if (!stockItemId) {
                 notFoundCodes.push(row.itemCode);
-              } else if (itemCodeKey === barcodeKey || aliasByCode.has(barcodeKey)) {
-                skipped++;
-              } else if (
-                await addStockItemAliasTx(tx, recorder, {
-                  companyId,
-                  stockItemId,
-                  aliasCode: (row.barcode || "").trim(),
-                })
-              ) {
+                continue;
+              }
+              const duplicate = itemCodeKey === barcodeKey || aliasByCode.has(barcodeKey);
+              const added = !duplicate && await addStockItemAliasTx(tx, recorder, {
+                companyId, stockItemId, aliasCode: (row.barcode || "").trim(),
+              });
+              if (added) {
                 aliasByCode.set(barcodeKey, stockItemId);
                 imported++;
-              } else {
-                skipped++;
-              }
+              } else skipped++;
             }
             await finishStockItemEditCaptureTx(tx, req, recorder);
           });

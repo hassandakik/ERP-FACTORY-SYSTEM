@@ -100,23 +100,7 @@ export function canonicalizeHubLocation<T extends string>(options: HubQueryState
     changed = true;
   }
 
-  if (options.allowedValues.length === 0) {
-    if (url.searchParams.has(options.key)) {
-      url.searchParams.delete(options.key);
-      changed = true;
-    }
-  } else {
-    const omit = options.omitDefault && nextValue === options.defaultValue;
-    if (omit) {
-      if (url.searchParams.has(options.key)) {
-        url.searchParams.delete(options.key);
-        changed = true;
-      }
-    } else if (url.searchParams.get(options.key) !== nextValue) {
-      url.searchParams.set(options.key, nextValue);
-      changed = true;
-    }
-  }
+  if (updateHubParam(url.searchParams, options, nextValue)) changed = true;
 
   // Hash-based tab navigation is legacy. Once recognized, remove it so it
   // cannot compete with the permission-filtered query state.
@@ -268,4 +252,16 @@ export function useHubQueryState<T extends string>(options: HubQueryStateOptions
   );
 
   return [value, updateValue] as const;
+}
+
+function updateHubParam<T extends string>(params: URLSearchParams, options: HubQueryStateOptions<T>, next: T) {
+  const omit = options.omitDefault && next === options.defaultValue;
+  if (!options.allowedValues.length || omit) {
+    if (!params.has(options.key)) return false;
+    params.delete(options.key);
+  } else {
+    if (params.get(options.key) === next) return false;
+    params.set(options.key, next);
+  }
+  return true;
 }

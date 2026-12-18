@@ -195,27 +195,9 @@ export function useStockTransferOrderRevisionAndImport({
             .reduce((sum, item) => sum + item.quantity, 0);
           const newQty = currentQty + change;
 
-          let sourceLocationId: number | null = null;
-          let sourceLocationName = "";
           const existingOrderItem = orderItems.find((item) => item.stockItemId === matched.id);
-          if (existingOrderItem) {
-            sourceLocationId = existingOrderItem.sourceLocationId;
-            sourceLocationName = existingOrderItem.sourceLocationName;
-          } else if (summaryData) {
-            let bestQty = 0;
-            for (const group of summaryData.stockGroups) {
-              const summaryItem = group.items.find((item) => item.id === matched.id);
-              if (!summaryItem) continue;
-
-              for (const [locationIdValue, locationData] of Object.entries(summaryItem.locationData)) {
-                if (locationData.quantity > bestQty) {
-                  bestQty = locationData.quantity;
-                  sourceLocationId = parseInt(locationIdValue);
-                  sourceLocationName = locations.find((location) => location.id === sourceLocationId)?.name || "";
-                }
-              }
-            }
-          }
+          const { sourceLocationId, sourceLocationName } =
+            existingOrderItem ?? bestSource(summaryData, matched.id, locations);
 
           const status: ImportPreviewRow["status"] = newQty <= 0 ? "remove" : currentQty === 0 ? "new_item" : "ok";
           return {
@@ -279,4 +261,22 @@ function parseTransferItem(
     stockItemId: item.stockItemId,
     sourceLocationId: item.sourceLocationId ?? null,
   };
+}
+
+function bestSource(summaryData: LocationSummaryResponse | undefined, stockItemId: number, locations: Location[]) {
+  let sourceLocationId: number | null = null;
+  let sourceLocationName = "";
+  let bestQty = 0;
+  for (const group of summaryData?.stockGroups ?? []) {
+    const item = group.items.find((candidate) => candidate.id === stockItemId);
+    if (!item) continue;
+    for (const [id, data] of Object.entries(item.locationData)) {
+      if (data.quantity > bestQty) {
+        bestQty = data.quantity;
+        sourceLocationId = parseInt(id);
+        sourceLocationName = locations.find((location) => location.id === sourceLocationId)?.name || "";
+      }
+    }
+  }
+  return { sourceLocationId, sourceLocationName };
 }

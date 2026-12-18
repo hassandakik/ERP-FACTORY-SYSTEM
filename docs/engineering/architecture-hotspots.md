@@ -2,7 +2,31 @@
 
 18 December 2026 · [PR #4021](https://github.com/hassandakik/ERP-FACTORY-SYSTEM/pull/4021) · `refactor/phase1-architecture-hotspots`
 
-**Phase 1 complete · 37 of 37 application files and the browser verification script.** The next group is Phase 2, with 124 files scoring 15. The inventory below preserves the starting assignments for comparison.
+**Phase 2 complete · 124 of 124 assigned modules now score below 15.** Phase 3 starts with 66 files scoring 14. The original inventory and earlier measurements below preserve the history of this branch.
+
+## Phase 2 results
+
+[Compare all 124 modules before and after Phase 2](architecture-phase-two.csv). The starting point is the Phase 1 commit `396ca6bb`. The original plan listed 123 files at score 15. Remeasuring after Phase 1 brought the starting count to 124. The new stock group helper scores zero. Of the 124 existing modules, 92 now score 13 and 32 score below 13.
+
+| Remaining work | Application files after Phase 2 |
+| --- | ---: |
+| Phases 1 and 2 · score 15 or higher or over 300 lines | 0 |
+| Phase 3 · score 14 | 66 |
+| Phase 4 · score 13 | 1,387 |
+| Phase 5 · scores 1–12 | 3,495 |
+| No scoring signals | 4,838 |
+
+The census covered 13,975 source files, including 9,786 application files. No files were skipped and none had parse errors. The two runtime cycles and 36 groups of exact duplicate candidates remain for Phase 5. The score-13 and lower groups include the modules that moved out of Phase 2. A module can still have a long function or complex business rules after its nesting decreases.
+
+Changes covered 42 client, 78 server and four shared modules. Voucher forms separate keyboard movement from selection. The request wrapper separates company scoping from Factory request settings and preserves the single CSRF retry. Accounting and inventory changes isolate posting decisions, stock allocation and historical replay cases. Three Factory paths now use the same company-scoped stock group lookup.
+
+### Verification
+
+- Separate clean censuses of the branch and main at `7a416dbe` fed the repository architecture comparison. It reported zero regressions and applied zero exceptions. Targeted TypeScript diagnostics passed for all 125 changed TypeScript files, including the new test. The JavaScript table policy passed its syntax check.
+- The boundary and history-aware file-size checks reported zero warnings or violations. The three release checks passed. Lint passed on the changed code and tests.
+- The backend run passed 446 tests in 45 suites, including voucher posting, payroll, transfer quantities, inventory replay, reporting and permissions. Two additional PostgreSQL tests cover stock group reuse and recovery from a code collision within the correct company. The isolated database had all 92 migrations applied.
+- The frontend run covered 323 tests in 43 suites. Three request suites initially failed because the interceptor reassigned a constant. After fixing the header handoff, all 59 tests in the six rerun suites passed, including all three affected suites. These counts overlap.
+- The raw SQL register still has four unreviewed sites and one stale approval. The full TypeScript run exceeded the workspace memory limit. Full repository verification and hosted CI remain part of Phase 5.
 
 ## Phase 1 results
 

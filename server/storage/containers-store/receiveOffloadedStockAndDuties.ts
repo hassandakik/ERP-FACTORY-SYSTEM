@@ -86,16 +86,15 @@ export async function receiveOffloadedStockAndDuties({
       const existingQuantity = toInventoryDecimal(existing.quantity);
       const existingValue = toInventoryDecimal(existing.total_value);
       const newQuantity = addInventoryValues(existingQuantity, data.totalQuantity);
-      let weightedAverageRate: Decimal;
-      let newTotalValue: Decimal;
-
-      if (newQuantity.isZero()) {
-        weightedAverageRate = adjustedRate;
-        newTotalValue = toInventoryDecimal(0);
-      } else if (newQuantity.isNegative()) {
-        weightedAverageRate = adjustedRate;
-        newTotalValue = multiplyInventoryValues(newQuantity, adjustedRate);
-      } else {
+      const valueAfterReceipt = () => {
+        if (newQuantity.isZero()) return { weightedAverageRate: adjustedRate, newTotalValue: toInventoryDecimal(0) };
+        if (newQuantity.isNegative()) {
+          return {
+            weightedAverageRate: adjustedRate,
+            newTotalValue: multiplyInventoryValues(newQuantity, adjustedRate),
+          };
+        }
+        let newTotalValue: Decimal;
         if (existingQuantity.isNegative()) {
           newTotalValue = multiplyInventoryValues(newQuantity, DecimalMax(adjustedRate, 0));
         } else {
@@ -104,8 +103,9 @@ export async function receiveOffloadedStockAndDuties({
             newTotalValue = multiplyInventoryValues(newQuantity, DecimalMax(adjustedRate, 0));
           }
         }
-        weightedAverageRate = divideInventoryValues(newTotalValue, newQuantity);
-      }
+        return { newTotalValue, weightedAverageRate: divideInventoryValues(newTotalValue, newQuantity) };
+      };
+      const { weightedAverageRate, newTotalValue } = valueAfterReceipt();
 
       validateAverageRate(weightedAverageRate, stockItemId);
 

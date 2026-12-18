@@ -1,3 +1,4 @@
+import { resolveFactoryStockGroup } from "./resolveFactoryStockGroup";
 /**
  * factoryBalesRoutes: BalesFinalize endpoints.
  *
@@ -14,7 +15,7 @@ import { requireAuth } from "../../../auth";
 
 import { adjustInventory } from "../../../inventoryHelper";
 import { writeDaybookEntry } from "../helpers/_helpers";
-import { factoryCategories, factoryBaleProducts, stockItems, stockGroups, locations } from "@shared/schema";
+import { factoryCategories, factoryBaleProducts, stockItems, locations } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { sendFactoryCostBasisRefusal } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import { FACTORY_BALE_RECOST_MOVED_MESSAGE } from "../../../services/factory/bale-recost/baleRecost";
@@ -98,32 +99,10 @@ export function registerBalesFinalizeRoutes(app: Express) {
                 if (cached) {
                   stockGroupId = cached;
                 } else {
-                  const [existingGroup] = await tx
-                    .select({ id: stockGroups.id })
-                    .from(stockGroups)
-                    .where(and(eq(stockGroups.companyId, companyId), eq(stockGroups.name, catName)));
-
-                  if (existingGroup) {
-                    stockGroupId = existingGroup.id;
-                  } else {
-                    // Use the category's own ID for a collision-free code
-                    const groupCode = factoryStockGroupCode(catId, catName);
-                    const [created] = await tx
-                      .insert(stockGroups)
-                      .values({ companyId, name: catName, code: groupCode })
-                      .onConflictDoNothing()
-                      .returning({ id: stockGroups.id });
-                    if (created) {
-                      stockGroupId = created.id;
-                    } else {
-                      const [byCode] = await tx
-                        .select({ id: stockGroups.id })
-                        .from(stockGroups)
-                        .where(and(eq(stockGroups.companyId, companyId), eq(stockGroups.code, groupCode)));
-                      stockGroupId = byCode?.id;
-                    }
-                  }
-                  if (stockGroupId !== undefined) stockGroupCache.set(cacheKey, stockGroupId);
+                  stockGroupId = await resolveFactoryStockGroup(tx, companyId, catName, () =>
+                    factoryStockGroupCode(catId, catName)
+                  );
+                  cacheResolvedGroup(stockGroupCache, cacheKey, stockGroupId);
                 }
               }
             }
@@ -257,4 +236,8 @@ function getCacheKey(catId: number, catName: string) {
 
 function getStockGroupId(stockGroupId: number | null) {
   return stockGroupId ? { stockGroupId } : {};
+}
+
+function cacheResolvedGroup(cache: Map<string, number>, key: string, id: number | undefined) {
+  if (id !== undefined) cache.set(key, id);
 }

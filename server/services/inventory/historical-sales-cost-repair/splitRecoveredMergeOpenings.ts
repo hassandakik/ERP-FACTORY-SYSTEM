@@ -69,9 +69,7 @@ export function splitRecoveredMergeOpenings({
   } = hrr1;
 
   if (!hrr1.keptRewindFailure) {
-    // V47: rewind the kept item as a set of exact branches (as the
-    // checkpoint rewind does); recorded live rates prune, and the merge
-    // split needs exactly one surviving state per location.
+    // Retain exact rewind branches until a unique state survives per location.
     const keptCandidates = new Map<number, HistoricalInventoryState[]>(
       [...combinedAtMergeByLocation.entries()].map(([locationId, state]) => [locationId, [state]])
     );
@@ -81,7 +79,7 @@ export function splitRecoveredMergeOpenings({
       if (!current) continue;
       const next: HistoricalInventoryState[] = [];
       let lastReason = "";
-      for (const stateAfter of current) {
+      const collectCandidates = (stateAfter: HistoricalInventoryState) => {
         const befores: HistoricalInventoryState[] = [];
         const reversed = reverseHistoricalSalesRepairMovement(stateAfter, movement, {
           priorCostMemoryRate: priorCostMemoryRateHints.get(movement.movementId) ?? null,
@@ -98,7 +96,8 @@ export function splitRecoveredMergeOpenings({
           }
           if (!next.some((existing) => historicalInventoryStatesEqual(existing, before))) next.push(before);
         }
-      }
+      };
+      for (const stateAfter of current) collectCandidates(stateAfter);
       if (next.length === 0) {
         hrr1.keptRewindFailure = {
           locationId: movement.locationId,
@@ -117,41 +116,41 @@ export function splitRecoveredMergeOpenings({
       }
       keptCandidates.set(movement.locationId, next);
     }
-    if (!hrr1.keptRewindFailure) {
-      for (const [locationId, states] of keptCandidates) {
-        if (states.length > 1 && sourceOpeningQty.isZero() && sourceOpeningValue.isZero()) {
-          // A source with an exact zero opening has a forward-determined
-          // contribution at the merge, so the combined state must equal the
-          // kept item's pre-merge state plus that contribution.
-          const keptBefore = keptBeforeByLocation.get(locationId) ?? stateForZeroOpening(merge.kept_opening_rate);
-          const contribution = replayMergedSourceLocationForward({
-            companyId: input.companyId,
-            sourceItemId,
-            locationId,
-            opening: stateForZeroOpening(sourceOpeningRate),
-            movements: allMovements,
-            mergeAtMs: mergeAtMs,
-          }).stateAtMerge;
-          const expectedQty = repairQuantity(keptBefore.quantity.plus(contribution.quantity));
-          const expectedValue = repairMoney(keptBefore.totalValue.plus(contribution.totalValue));
-          const matching = states.filter(
-            (state) => repairQuantity(state.quantity).eq(expectedQty) && repairMoney(state.totalValue).eq(expectedValue)
-          );
-          if (matching.length === 1) {
-            keptCandidates.set(locationId, matching);
-            combinedAtMergeByLocation.set(locationId, matching[0]);
-            continue;
-          }
+    const resolveMergeState = (locationId: number, states: HistoricalInventoryState[]) => {
+      if (states.length > 1 && sourceOpeningQty.isZero() && sourceOpeningValue.isZero()) {
+        // Exact zero openings determine the source contribution at merge time.
+        const keptBefore = keptBeforeByLocation.get(locationId) ?? stateForZeroOpening(merge.kept_opening_rate);
+        const contribution = replayMergedSourceLocationForward({
+          companyId: input.companyId,
+          sourceItemId,
+          locationId,
+          opening: stateForZeroOpening(sourceOpeningRate),
+          movements: allMovements,
+          mergeAtMs,
+        }).stateAtMerge;
+        const expectedQty = repairQuantity(keptBefore.quantity.plus(contribution.quantity));
+        const expectedValue = repairMoney(keptBefore.totalValue.plus(contribution.totalValue));
+        const matching = states.filter(
+          (state) => repairQuantity(state.quantity).eq(expectedQty) && repairMoney(state.totalValue).eq(expectedValue)
+        );
+        if (matching.length === 1) {
+          keptCandidates.set(locationId, matching);
+          combinedAtMergeByLocation.set(locationId, matching[0]);
+          return;
         }
-        if (states.length !== 1) {
-          hrr1.keptRewindFailure = {
-            locationId,
-            detail: `Kept item rewind has ${states.length} exact states at the merge`,
-          };
-          break;
-        }
-        combinedAtMergeByLocation.set(locationId, states[0]);
       }
+      if (states.length !== 1) {
+        hrr1.keptRewindFailure = {
+          locationId,
+          detail: `Kept item rewind has ${states.length} exact states at the merge`,
+        };
+        return;
+      }
+      combinedAtMergeByLocation.set(locationId, states[0]);
+    };
+    for (const [locationId, states] of keptCandidates) {
+      if (hrr1.keptRewindFailure) break;
+      resolveMergeState(locationId, states);
     }
   }
 

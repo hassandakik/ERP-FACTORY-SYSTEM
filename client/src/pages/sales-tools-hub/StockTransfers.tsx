@@ -30,6 +30,12 @@ export default function StockTransfers(props: StockTransfersProps) {
     ...(state.hideVoucherNotes ? [] : [{ header: "Notes", value: (t: StockTransferRow) => t.notes }]),
   ];
 
+  const emptyDescription = () =>
+    state.headerFilters
+      ? "Clear or adjust the column filters."
+      : state.search
+        ? "Try adjusting your search or date range"
+        : "No stock transfers in the selected period";
   return (
     <div className="p-4 md:p-6 space-y-5 w-full">
       <PageHeader
@@ -132,13 +138,7 @@ export default function StockTransfers(props: StockTransfersProps) {
         <EmptyState
           icon={ArrowLeftRight}
           title="No transfers found"
-          description={
-            state.headerFilters
-              ? "Clear or adjust the column filters."
-              : state.search
-                ? "Try adjusting your search or date range"
-                : "No stock transfers in the selected period"
-          }
+          description={emptyDescription()}
           className="py-16"
         />
       ) : (

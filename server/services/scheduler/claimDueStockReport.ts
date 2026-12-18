@@ -141,11 +141,12 @@ export async function claimDueStockReport() {
           }
         } else {
           const attempt = await beginScheduledWhatsAppAttachmentAttempt(claim, "pdf");
-          if (attempt) {
+          const sendStockPdf = async (attachment: NonNullable<typeof pdfBuf>) => {
+            if (!attempt) return;
             const pdfName = `Stock_${company.name.replace(/[^a-z0-9]/gi, "_")}_${reportDate}.pdf`;
             let pdfRes: Awaited<ReturnType<typeof sendWhatsAppFileToChatId>> | null = null;
             try {
-              pdfRes = await sendWhatsAppFileToChatId(chatId, pdfBuf, pdfName, "", "application/pdf");
+              pdfRes = await sendWhatsAppFileToChatId(chatId, attachment, pdfName, "", "application/pdf");
             } catch (error) {
               // Exceptions here occur before the upload helper can classify a
               // provider response, so this is a known local/pre-dispatch failure.
@@ -165,42 +166,42 @@ export async function claimDueStockReport() {
               });
             }
 
-            if (pdfRes) {
-              if (pdfRes.deliveryOutcome === "uncertain") {
-                await recordScheduledWhatsAppAttachmentUncertain({
-                  claim,
-                  attachmentKey: "pdf",
-                  error: pdfRes.error,
-                });
-                await logScheduledWhatsAppAttachmentResult({
-                  claim,
-                  recipient: recipientKey,
-                  attachment: "pdf",
-                  attempt,
-                  success: false,
-                  error: pdfRes.error,
-                });
-              } else {
-                // Do not wrap persistence after a provider success in the
-                // send-failure catch. If this write fails, leaving "sending"
-                // is safer than converting an accepted file into a retryable failure.
-                await finishScheduledWhatsAppAttachmentAttempt({
-                  claim,
-                  attachmentKey: "pdf",
-                  success: pdfRes.success,
-                  error: pdfRes.error,
-                });
-                await logScheduledWhatsAppAttachmentResult({
-                  claim,
-                  recipient: recipientKey,
-                  attachment: "pdf",
-                  attempt,
-                  success: pdfRes.success,
-                  error: pdfRes.error,
-                });
-              }
+            if (!pdfRes) return;
+            if (pdfRes.deliveryOutcome === "uncertain") {
+              await recordScheduledWhatsAppAttachmentUncertain({
+                claim,
+                attachmentKey: "pdf",
+                error: pdfRes.error,
+              });
+              await logScheduledWhatsAppAttachmentResult({
+                claim,
+                recipient: recipientKey,
+                attachment: "pdf",
+                attempt,
+                success: false,
+                error: pdfRes.error,
+              });
+            } else {
+              // Do not wrap persistence after a provider success in the
+              // send-failure catch. If this write fails, leaving "sending"
+              // is safer than converting an accepted file into a retryable failure.
+              await finishScheduledWhatsAppAttachmentAttempt({
+                claim,
+                attachmentKey: "pdf",
+                success: pdfRes.success,
+                error: pdfRes.error,
+              });
+              await logScheduledWhatsAppAttachmentResult({
+                claim,
+                recipient: recipientKey,
+                attachment: "pdf",
+                attempt,
+                success: pdfRes.success,
+                error: pdfRes.error,
+              });
             }
-          }
+          };
+          await sendStockPdf(pdfBuf);
         }
       }
     } finally {

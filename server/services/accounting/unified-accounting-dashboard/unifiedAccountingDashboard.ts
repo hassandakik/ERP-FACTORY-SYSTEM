@@ -156,20 +156,22 @@ export async function unifiedAccountingDashboardTx(
       }
 
       const { unitemizedHistoricalErpMovements, comparable } = assessHistoricalMovements();
+      const valuationReason = () => {
+        if (operationalCostUsd === null)
+          return "No reliable matching operational Goods in Transit cost value in this report";
+        if (!ledgerActive)
+          return "Periodic inventory: operational cost is not required to equal a perpetual GL account";
+        if (factoryCode && asOfDate < businessDate)
+          return "Factory cost is current only; cannot compare against historical posted GL";
+        return describeValuation(factoryCode, stock, valuation, unitemizedHistoricalErpMovements);
+      };
       glToOperationalAtCost.push({
         accountCode,
         bookedGlUsd: fmt(book),
         operationalCostUsd,
         differenceUsd: comparable ? fmt(book.minus(D(operationalCostUsd))) : null,
         comparable,
-        reason:
-          operationalCostUsd === null
-            ? "No reliable matching operational Goods in Transit cost value in this report"
-            : !ledgerActive
-              ? "Periodic inventory: operational cost is not required to equal a perpetual GL account"
-              : factoryCode && asOfDate < businessDate
-                ? "Factory cost is current only; cannot compare against historical posted GL"
-                : describeValuation(factoryCode, stock, valuation, unitemizedHistoricalErpMovements),
+        reason: valuationReason(),
       });
     }
     appendUnvaluedWarning(stock, opWarnings, valuation);

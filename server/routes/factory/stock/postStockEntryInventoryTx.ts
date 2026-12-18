@@ -1,3 +1,4 @@
+import { resolveFactoryStockGroup } from "../bales/resolveFactoryStockGroup";
 import {
   currentUser,
   shouldAllocate,
@@ -17,7 +18,7 @@ import { recordAutomaticDailyScansTx } from "../daily-scan/factoryDailyScanPolic
 import { adjustInventory } from "../../../inventoryHelper";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import { writeDaybookEntry } from "../helpers/_helpers";
-import { factoryMixBatches, stockGroups, stockItems } from "@shared/schema";
+import { factoryMixBatches, stockItems } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../../lib/money";
 import { canonicalStockMovementAdapter } from "./canonicalStockMovementAdapter";
@@ -129,30 +130,7 @@ export async function postStockEntryInventoryTx(
         if (cached) {
           stockGroupId = cached;
         } else {
-          const [existingGroup] = await tx
-            .select({ id: stockGroups.id })
-            .from(stockGroups)
-            .where(and(eq(stockGroups.companyId, companyId), eq(stockGroups.name, catName)));
-
-          if (existingGroup) {
-            stockGroupId = existingGroup.id;
-          } else {
-            const groupCode = resolveGroupCode(catId, catName);
-            const [created] = await tx
-              .insert(stockGroups)
-              .values({ companyId, name: catName, code: groupCode })
-              .onConflictDoNothing()
-              .returning({ id: stockGroups.id });
-            if (created) {
-              stockGroupId = created.id;
-            } else {
-              const [byCode] = await tx
-                .select({ id: stockGroups.id })
-                .from(stockGroups)
-                .where(and(eq(stockGroups.companyId, companyId), eq(stockGroups.code, groupCode)));
-              stockGroupId = byCode?.id;
-            }
-          }
+          stockGroupId = await resolveFactoryStockGroup(tx, companyId, catName, () => resolveGroupCode(catId, catName));
           rememberGroup(stockGroupId, stockGroupCache, cacheKey);
         }
       }

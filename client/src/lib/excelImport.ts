@@ -120,7 +120,7 @@ export async function excelToFortune(buf: ArrayBuffer): Promise<FortuneSheet[]> 
             v.ct = { fa: cell.numFmt || "General", t: "d" };
           } else {
             v.v = val;
-            v.m = cell.text ?? (val !== undefined && val !== null ? String(val) : "");
+            v.m = cell.text ?? String(val);
           }
         }
 

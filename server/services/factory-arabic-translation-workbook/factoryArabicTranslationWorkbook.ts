@@ -167,14 +167,16 @@ export function previewArabicTranslationImport(
       descriptionAr: Boolean(product) && targetDescriptionAr !== currentDescriptionAr,
     };
 
-    let status: TranslationPreviewStatus;
-    if (duplicateInFile) status = "duplicate";
-    else if (matches.length > 1) status = "ambiguous";
-    else if (row.articleCode && matches.length === 0) status = "unknown";
-    else if (product?.categoryId && conflictingCategoryIds.has(product.categoryId)) status = "category-conflict";
-    else if (reasons.length > 0) status = "invalid";
-    else if (changes.productNameAr || changes.categoryNameAr || changes.descriptionAr) status = "update";
-    else status = "unchanged";
+    const previewStatus = (): TranslationPreviewStatus => {
+      if (duplicateInFile) return "duplicate";
+      if (matches.length > 1) return "ambiguous";
+      if (row.articleCode && matches.length === 0) return "unknown";
+      if (product?.categoryId && conflictingCategoryIds.has(product.categoryId)) return "category-conflict";
+      if (reasons.length > 0) return "invalid";
+      if (changes.productNameAr || changes.categoryNameAr || changes.descriptionAr) return "update";
+      return "unchanged";
+    };
+    const status = previewStatus();
 
     return {
       ...row,

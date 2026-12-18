@@ -185,7 +185,7 @@ export function calculateWeeklyFlatBonus(input: WeeklyFlatBonusInput): WeeklyFla
       } else {
         entry.workedDays++;
         if (!validTarget(person.targetBales)) {
-          entry.reasons.add(person.targetBales === null ? "NO_DAILY_TARGET" : "INVALID_DAILY_TARGET");
+          entry.reasons.add(targetProblem(person.targetBales));
         } else {
           entry.target = entry.target.plus(person.targetBales);
         }
@@ -250,4 +250,8 @@ export function calculateWeeklyFlatBonus(input: WeeklyFlatBonusInput): WeeklyFla
       sum.plus(worker.proposedBonusUsd), new Decimal(0)).toFixed(2),
     workers: entries,
   };
+}
+
+function targetProblem(target: unknown) {
+  return target === null ? "NO_DAILY_TARGET" : "INVALID_DAILY_TARGET";
 }

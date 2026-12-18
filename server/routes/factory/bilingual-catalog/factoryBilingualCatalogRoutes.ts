@@ -215,7 +215,7 @@ function prepareMutation(
       categoryNameAr = normalizeArabicName(req);
       delete req.body.nameAr;
     } else if (language === "ar" && Object.prototype.hasOwnProperty.call(req.body, "name")) {
-      categoryNameAr = typeof req.body.name === "string" ? req.body.name.trim() || null : null;
+      categoryNameAr = trimCategoryName(req.body.name);
       delete req.body.name;
     }
   }
@@ -288,4 +288,8 @@ async function factoryBilingualCatalogMiddleware(
 export function registerFactoryBilingualCatalogRoutes(app: Express) {
   registerFactoryArabicTranslationRoutes(app);
   app.use("/api/factory", requireAuth, factoryBilingualCatalogMiddleware);
+}
+
+function trimCategoryName(value: unknown) {
+  return typeof value === "string" ? value.trim() || null : null;
 }

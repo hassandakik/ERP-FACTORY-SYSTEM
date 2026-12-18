@@ -77,40 +77,46 @@ export function computeBatchCorrections(
         break;
       }
 
-      let correctedCost: number;
-      if (source.pricingBasis === "BATCH" && source.sourceBatchId != null) {
-        const upstreamCost = correctedBatchCost.get(source.sourceBatchId);
-        if (upstreamCost == null) {
-          blockedIds.add(batchId);
-          blocked = true;
-          break;
-        }
-        correctedCost = upstreamCost;
-      } else if (source.pricingBasis === "SUPPLIER_LOCKED_RATE" && source.supplierId != null) {
-        const expected = expectedRateAtBatch.get(`${source.supplierId}:${source.batchId}`);
-        if (expected == null) {
-          blockedIds.add(batchId);
-          reasonByBatch.set(batchId, "MISSING_SUPPLIER_RATE");
-          blocked = true;
-          break;
-        }
-        correctedCost = expected;
-      } else if (source.pricingBasis === "CONTAINER_DIRECT" && source.containerId != null) {
-        const canonical = canonicalRateByContainer.get(source.containerId);
-        if (canonical == null) {
-          blockedIds.add(batchId);
-          reasonByBatch.set(batchId, "UNRESOLVED_FX");
-          blocked = true;
-          break;
-        }
-        correctedCost = canonical;
-      } else if (source.pricingBasis === "MANUAL_REVIEW") {
+      const getBatchCost = () => {
+        if (source.sourceBatchId == null) return source.storedCostPerKg;
+        const cost = correctedBatchCost.get(source.sourceBatchId);
+        if (cost != null) return cost;
         blockedIds.add(batchId);
-        reasonByBatch.set(batchId, "MANUAL_REVIEW_SOURCE");
+        return null;
+      };
+      const resolveSourceCost = () => {
+        if (source.pricingBasis === "BATCH") {
+          return getBatchCost();
+        }
+        if (source.pricingBasis === "SUPPLIER_LOCKED_RATE" && source.supplierId != null) {
+          const expected = expectedRateAtBatch.get(`${source.supplierId}:${source.batchId}`);
+          if (expected == null) {
+            blockedIds.add(batchId);
+            reasonByBatch.set(batchId, "MISSING_SUPPLIER_RATE");
+            return null;
+          }
+          return expected;
+        }
+        if (source.pricingBasis === "CONTAINER_DIRECT" && source.containerId != null) {
+          const canonical = canonicalRateByContainer.get(source.containerId);
+          if (canonical == null) {
+            blockedIds.add(batchId);
+            reasonByBatch.set(batchId, "UNRESOLVED_FX");
+            return null;
+          }
+          return canonical;
+        }
+        if (source.pricingBasis === "MANUAL_REVIEW") {
+          blockedIds.add(batchId);
+          reasonByBatch.set(batchId, "MANUAL_REVIEW_SOURCE");
+          return null;
+        }
+        return source.storedCostPerKg;
+      };
+      const correctedCost = resolveSourceCost();
+      if (correctedCost === null) {
         blocked = true;
         break;
-      } else {
-        correctedCost = source.storedCostPerKg;
       }
 
       correctedSourceCosts.set(source.sourceId, correctedCost);

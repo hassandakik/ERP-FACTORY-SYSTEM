@@ -43,6 +43,12 @@ export default function FactoryPriceList() {
     updatedCount,
   } = useFactoryPriceListState();
 
+  const emptyDescription = () =>
+    showZeroOnly
+      ? "All products have a selling price set."
+      : search || categoryFilter !== "all"
+        ? "Try adjusting your filters."
+        : "Add bale products to see them here.";
   return (
     <div className="flex flex-col h-full p-3 sm:p-6 space-y-4 sm:space-y-6">
       <PriceUploadInput fileInputRef={fileInputRef} handleUpload={handleUpload} />
@@ -157,13 +163,7 @@ export default function FactoryPriceList() {
             <EmptyState
               icon={Tag}
               title="No products found"
-              description={
-                showZeroOnly
-                  ? "All products have a selling price set."
-                  : search || categoryFilter !== "all"
-                    ? "Try adjusting your filters."
-                    : "Add bale products to see them here."
-              }
+              description={emptyDescription()}
               className="rounded-none border-0"
             />
           )}

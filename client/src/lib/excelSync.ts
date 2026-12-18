@@ -56,14 +56,15 @@ function iterateFortuneCells(sheet: FortuneSheet, cb: (r: number, c: number, v: 
     for (const { r, c, v } of s.celldata) {
       if (v !== null && v !== undefined) cb(r, c, v);
     }
-  } else if (Array.isArray(s.data)) {
-    for (let r = 0; r < s.data.length; r++) {
-      const row = s.data[r];
-      if (!Array.isArray(row)) continue;
-      for (let c = 0; c < row.length; c++) {
-        const v = row[c];
-        if (v !== null && v !== undefined) cb(r, c, v);
-      }
+    return;
+  }
+  if (!Array.isArray(s.data)) return;
+  for (let r = 0; r < s.data.length; r++) {
+    const row = s.data[r];
+    if (!Array.isArray(row)) continue;
+    for (let c = 0; c < row.length; c++) {
+      const v = row[c];
+      if (v !== null && v !== undefined) cb(r, c, v);
     }
   }
 }

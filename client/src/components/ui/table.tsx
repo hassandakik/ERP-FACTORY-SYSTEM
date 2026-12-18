@@ -118,10 +118,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     return (
       <div
         ref={setWrapperRef}
-        role={cards ? undefined : "region"}
-        aria-label={cards ? undefined : scrollLabel}
-        aria-describedby={cards ? undefined : descriptionId}
-        tabIndex={cards ? undefined : 0}
+        {...scrollRegionProps(cards, scrollLabel, descriptionId)}
         data-horizontal-scroll="true"
         data-table-scroll-region="true"
         data-history-scroll-region={historyScrollKey}
@@ -261,3 +258,8 @@ const TableCaption = React.forwardRef<HTMLTableCaptionElement, React.HTMLAttribu
 TableCaption.displayName = "TableCaption";
 
 export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableRowHeader, TableCaption };
+
+function scrollRegionProps(cards: boolean, label: string | undefined, descriptionId: string) {
+  if (cards) return {};
+  return { role: "region", "aria-label": label, "aria-describedby": descriptionId, tabIndex: 0 };
+}

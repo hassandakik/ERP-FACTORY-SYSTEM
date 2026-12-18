@@ -109,7 +109,7 @@ export function reanchorHistoricalRewindAtRecordedRate(input: {
     ];
     for (const movement of input.earlierMovementsDescending) {
       const next: Branch[] = [];
-      for (const branch of branches) {
+      const expandBranch = (branch: Branch) => {
         const befores: HistoricalInventoryState[] = [];
         const reversed = reverseHistoricalSalesRepairMovement(branch.state, movement, {
           priorCostMemoryRate: input.priorCostMemoryRateHints?.get(movement.movementId) ?? null,
@@ -123,13 +123,8 @@ export function reanchorHistoricalRewindAtRecordedRate(input: {
             if (!befores.some((before) => statesEqual(before, candidate))) befores.push(candidate);
           }
         }
-        for (const before of befores) {
-          if (
-            isRecordedLiveRateObservation(movement) &&
-            !repairRate(defined(movement.unitCost, "recorded unit cost")).eq(repairRate(before.averageRate))
-          ) {
-            continue;
-          }
+        const recordCandidate = (before: HistoricalInventoryState) => {
+          if (!matchesRecordedRate(movement, before)) return;
           let sensitivity = branch.sensitivity;
           const afterQty = repairQuantity(branch.state.quantity);
           const beforeQty = repairQuantity(before.quantity);
@@ -144,18 +139,15 @@ export function reanchorHistoricalRewindAtRecordedRate(input: {
           if (movement.sale && input.targetSaleIds.has(movement.sale.salesItemId)) {
             outcome.proposals.set(movement.sale.salesItemId, historicalSaleProposalFromState(movement, before));
             outcome.sensitivity.set(movement.sale.salesItemId, sensitivity);
-            if (
-              movement.evidence !== "canonical" &&
-              historicalIssueInverseCandidates(branch.state, movement).some(
-                (candidate) => !statesEqual(candidate, before)
-              )
-            ) {
+            if (hasAlternativeInverse(movement, branch.state, before)) {
               notUniqueSaleIds.add(movement.sale.salesItemId);
             }
           }
           next.push({ state: before, sensitivity, outcome });
-        }
-      }
+        };
+        for (const before of befores) recordCandidate(before);
+      };
+      for (const branch of branches) expandBranch(branch);
       const seen = new Set<string>();
       branches = next.filter((branch) => {
         const key = outcomeKey(branch);
@@ -276,4 +268,22 @@ export function historicalIssueInverseCandidates(
     candidates.push(before);
   }
   return candidates;
+}
+
+function matchesRecordedRate(movement: HistoricalSalesRepairMovement, before: HistoricalInventoryState) {
+  return (
+    !isRecordedLiveRateObservation(movement) ||
+    repairRate(defined(movement.unitCost, "recorded unit cost")).eq(repairRate(before.averageRate))
+  );
+}
+
+function hasAlternativeInverse(
+  movement: HistoricalSalesRepairMovement,
+  after: HistoricalInventoryState,
+  before: HistoricalInventoryState
+) {
+  return (
+    movement.evidence !== "canonical" &&
+    historicalIssueInverseCandidates(after, movement).some((candidate) => !statesEqual(candidate, before))
+  );
 }

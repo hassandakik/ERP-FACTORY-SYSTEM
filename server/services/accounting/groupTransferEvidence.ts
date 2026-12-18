@@ -143,34 +143,34 @@ export async function intercompanyTransferEvidence(input: {
       destinationSideUsd: to?.ledger_signed === null || !to ? null : fmt(usd(to.ledger_signed)),
     });
     const base = baseEvidence();
-    let status: TransferEvidence["status"] = "matched",
-      explanation = "Both live same-day linked transfer legs have opposite equal historical USD balances";
-    if (!from) {
-      status = "missing_from_voucher";
-      explanation = "Source company's voucher leg is missing, out of date scope or inaccessible";
-    } else if (!to) {
-      status = "missing_to_voucher";
-      explanation = "Destination company's linked voucher leg is missing, out of date scope or inaccessible";
-    } else if (from.deleted_at || to.deleted_at || from.optional || to.optional) {
-      status = "retired_leg";
-      explanation = "One or both source vouchers are deleted/optional; not a live paired transfer";
-    } else if (from.ledger_signed === null || to.ledger_signed === null) {
-      status = "missing_ledger_leg";
-      explanation = "At least one voucher lacks the specifically linked intercompany ledger account";
-    } else if (from.booked_on !== r.transfer_date || to.booked_on !== r.transfer_date) {
-      status = "date_mismatch";
-      explanation = "A voucher's effective posting date differs from the intercompany transfer's date";
-    } else if (usd(from.ledger_signed).times(usd(to.ledger_signed)).gte(0)) {
-      status = "direction_mismatch";
-      explanation = "Intercompany account legs must have opposite debit/credit signs";
-    } else if (
-      usd(from.ledger_signed).plus(to.ledger_signed).abs().gt("0.01") ||
-      usd(from.ledger_signed).abs().minus(r.amount).abs().gt("0.01")
-    ) {
-      status = "amount_mismatch";
-      explanation = "One or both ledger-side USD amounts differ from the transfer source record";
-    }
-    results.push({ ...base, status, explanation });
+    const checkLegs = (): Pick<TransferEvidence, "status" | "explanation"> => {
+      if (!from) {
+        return { status: "missing_from_voucher", explanation: "Source company's voucher leg is missing, out of date scope or inaccessible" };
+      }
+      if (!to) {
+        return { status: "missing_to_voucher", explanation: "Destination company's linked voucher leg is missing, out of date scope or inaccessible" };
+      }
+      if (from.deleted_at || to.deleted_at || from.optional || to.optional) {
+        return { status: "retired_leg", explanation: "One or both source vouchers are deleted/optional; not a live paired transfer" };
+      }
+      if (from.ledger_signed === null || to.ledger_signed === null) {
+        return { status: "missing_ledger_leg", explanation: "At least one voucher lacks the specifically linked intercompany ledger account" };
+      }
+      if (from.booked_on !== r.transfer_date || to.booked_on !== r.transfer_date) {
+        return { status: "date_mismatch", explanation: "A voucher's effective posting date differs from the intercompany transfer's date" };
+      }
+      if (usd(from.ledger_signed).times(usd(to.ledger_signed)).gte(0)) {
+        return { status: "direction_mismatch", explanation: "Intercompany account legs must have opposite debit/credit signs" };
+      }
+      if (
+        usd(from.ledger_signed).plus(to.ledger_signed).abs().gt("0.01") ||
+        usd(from.ledger_signed).abs().minus(r.amount).abs().gt("0.01")
+      ) {
+        return { status: "amount_mismatch", explanation: "One or both ledger-side USD amounts differ from the transfer source record" };
+      }
+      return { status: "matched", explanation: "Both live same-day linked transfer legs have opposite equal historical USD balances" };
+    };
+    results.push({ ...base, ...checkLegs() });
   }
   return {
     asOfDate: input.asOfDate,

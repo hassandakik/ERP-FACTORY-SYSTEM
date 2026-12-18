@@ -89,16 +89,14 @@ export function useAccountSidebarState({
   };
 
   const handleKeyDown = async (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "ArrowDown") {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      if (filteredAccounts.length > 0) {
-        onHighlightedIndexChange(Math.min(highlightedIndex + 1, filteredAccounts.length - 1));
-      }
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      if (filteredAccounts.length > 0) {
-        onHighlightedIndexChange(Math.max(highlightedIndex - 1, 0));
-      }
+      if (!filteredAccounts.length) return;
+      const next =
+        e.key === "ArrowDown"
+          ? Math.min(highlightedIndex + 1, filteredAccounts.length - 1)
+          : Math.max(highlightedIndex - 1, 0);
+      onHighlightedIndexChange(next);
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (filteredAccounts.length > 0) {

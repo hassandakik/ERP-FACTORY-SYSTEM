@@ -56,11 +56,13 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
           [req.query.gradeId, stockItems.gradeId, "grade"],
           [req.query.categoryId, stockItems.categoryId, "category"],
         ] as const) {
-          if (value === "none") conditions.push(isNull(column));
-          else if (value && value !== "all") {
-            if (!exactId(value)) return res.status(400).json({ message: `Invalid ${label}` });
-            conditions.push(eq(column, Number(value)));
+          if (value === "none") {
+            conditions.push(isNull(column));
+            continue;
           }
+          if (!value || value === "all") continue;
+          if (!exactId(value)) return res.status(400).json({ message: `Invalid ${label}` });
+          conditions.push(eq(column, Number(value)));
         }
         if (req.query.active === "true") conditions.push(eq(stockItems.active, true));
         else if (req.query.active === "false") conditions.push(eq(stockItems.active, false));

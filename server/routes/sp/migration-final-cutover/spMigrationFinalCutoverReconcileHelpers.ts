@@ -206,34 +206,32 @@ export async function reconcileMigrationOwnedContainers(params: {
         `);
         otwVouchersReactivated++;
       }
-    } else if (status === "offloaded") {
-      const linkedVoucherResult = await db.execute(sql`
-        SELECT goods_otw_voucher_id FROM sp_containers
+      continue;
+    }
+    if (status !== "offloaded") continue;
+    const linkedVoucherResult = await db.execute(sql`
+      SELECT goods_otw_voucher_id FROM sp_containers
+      WHERE id = ${spContainerId} AND company_id = ${targetId}
+    `);
+    const voucherId = pn(firstRow(linkedVoucherResult)?.goods_otw_voucher_id);
+    if (!voucherId) continue;
+    const retired = await db.execute(sql`
+      UPDATE vouchers
+      SET deleted_at = COALESCE(deleted_at, now())
+      WHERE id = ${voucherId}
+        AND company_id = ${targetId}
+        AND source_module = 'SP_MIGRATION'
+        AND voucher_number = ${`GC-OTW-${targetId}-${sourceContainerId}`}
+      RETURNING id
+    `);
+    if (firstRow(retired)) {
+      await db.execute(sql`
+        UPDATE sp_containers SET goods_otw_voucher_id = NULL
         WHERE id = ${spContainerId} AND company_id = ${targetId}
       `);
-      const voucherId = pn(firstRow(linkedVoucherResult)?.goods_otw_voucher_id);
-      if (voucherId) {
-        const retired = await db.execute(sql`
-          UPDATE vouchers
-          SET deleted_at = COALESCE(deleted_at, now())
-          WHERE id = ${voucherId}
-            AND company_id = ${targetId}
-            AND source_module = 'SP_MIGRATION'
-            AND voucher_number = ${`GC-OTW-${targetId}-${sourceContainerId}`}
-          RETURNING id
-        `);
-        if (firstRow(retired)) {
-          await db.execute(sql`
-            UPDATE sp_containers SET goods_otw_voucher_id = NULL
-            WHERE id = ${spContainerId} AND company_id = ${targetId}
-          `);
-          otwVouchersRetired++;
-        } else {
-          blockers.push(
-            `Container ${sourceContainer.container_number}: linked OTW voucher is not safely migration-owned.`
-          );
-        }
-      }
+      otwVouchersRetired++;
+    } else {
+      blockers.push(`Container ${sourceContainer.container_number}: linked OTW voucher is not safely migration-owned.`);
     }
   }
 

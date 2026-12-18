@@ -163,8 +163,13 @@ export async function resyncPoVoucherCosting(args: ResyncPoVoucherCostingArgs) {
                 await repairOwnFreight(tx, args, entries, poVoucherId);
               } else {
                 // Standard supplier-paid freight: all entries → expectedLocalTotal
+                const isSupplierDebit = (entry: (typeof entries)[number]) => {
+                  if (isDebitOnly(entry)) return true;
+                  if (isCreditOnly(entry)) return false;
+                  return !entry.supplierId;
+                };
                 for (const entry of entries) {
-                  const isDebit = isDebitOnly(entry) ? true : isCreditOnly(entry) ? false : !entry.supplierId;
+                  const isDebit = isSupplierDebit(entry);
                   if (isDebit) {
                     await tx
                       .update(voucherEntries)

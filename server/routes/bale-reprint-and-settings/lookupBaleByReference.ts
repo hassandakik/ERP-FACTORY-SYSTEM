@@ -102,63 +102,66 @@ export async function lookupBaleByReference({
           notes: pb.notes,
         };
 
-        // Get mix batch
-        if (pb.mixBatchId) {
-          const [mb] = await db
-            .select()
-            .from(factoryMixBatches)
-            .where(eq(factoryMixBatches.id, pb.mixBatchId))
-            .limit(1);
-          if (mb) {
-            mixBatch = {
-              id: mb.id,
-              batchCode: mb.batchCode,
-              batchNumber: mb.batchNumber,
-              name: mb.name,
-              batchDate: mb.batchDate,
-              totalWeightKg: mb.totalWeightKg,
-              costPerKg: mb.costPerKg,
-              status: mb.status,
-              operatorUser: mb.operatorUser,
-            };
-
-            // Get container sources for this mix batch
-            const sources = await db
+        const loadMixBatchSources = async () => {
+          // Get mix batch
+          if (pb.mixBatchId) {
+            const [mb] = await db
               .select()
-              .from(factoryMixBatchSources)
-              .where(eq(factoryMixBatchSources.mixBatchId, mb.id));
+              .from(factoryMixBatches)
+              .where(eq(factoryMixBatches.id, pb.mixBatchId))
+              .limit(1);
+            if (mb) {
+              mixBatch = {
+                id: mb.id,
+                batchCode: mb.batchCode,
+                batchNumber: mb.batchNumber,
+                name: mb.name,
+                batchDate: mb.batchDate,
+                totalWeightKg: mb.totalWeightKg,
+                costPerKg: mb.costPerKg,
+                status: mb.status,
+                operatorUser: mb.operatorUser,
+              };
 
-            const containerIds = [...new Set(sources.flatMap((s) => (s.containerId ? [s.containerId] : [])))];
-            if (containerIds.length > 0) {
-              const containerRows = await db
+              // Get container sources for this mix batch
+              const sources = await db
                 .select()
-                .from(factoryContainers)
-                .where(inArray(factoryContainers.id, containerIds));
+                .from(factoryMixBatchSources)
+                .where(eq(factoryMixBatchSources.mixBatchId, mb.id));
 
-              const supplierIds = [...new Set(containerRows.flatMap((c) => (c.supplierId ? [c.supplierId] : [])))];
-              const supplierRows =
-                supplierIds.length > 0
-                  ? await db.select().from(factorySuppliers).where(inArray(factorySuppliers.id, supplierIds))
-                  : [];
-              const supplierMap = new Map(supplierRows.map((s) => [s.id, s.name]));
+              const containerIds = [...new Set(sources.flatMap((s) => (s.containerId ? [s.containerId] : [])))];
+              if (containerIds.length > 0) {
+                const containerRows = await db
+                  .select()
+                  .from(factoryContainers)
+                  .where(inArray(factoryContainers.id, containerIds));
 
-              containers_used = containerRows.map((c) => {
-                const src = sources.find((s) => s.containerId === c.id);
-                return {
-                  id: c.id,
-                  containerNumber: c.containerNumber,
-                  origin: c.origin,
-                  arrivalDate: c.arrivalDate,
-                  status: c.status,
-                  supplierName: c.supplierId ? supplierMap.get(c.supplierId) || null : null,
-                  weightKgUsed: src?.weightKg || null,
-                  currencyCode: c.currencyCode,
-                  ratePerKg: c.ratePerKg,
-                };
-              });
+                const supplierIds = [...new Set(containerRows.flatMap((c) => (c.supplierId ? [c.supplierId] : [])))];
+                const supplierRows =
+                  supplierIds.length > 0
+                    ? await db.select().from(factorySuppliers).where(inArray(factorySuppliers.id, supplierIds))
+                    : [];
+                const supplierMap = new Map(supplierRows.map((s) => [s.id, s.name]));
+
+                containers_used = containerRows.map((c) => {
+                  const src = sources.find((s) => s.containerId === c.id);
+                  return {
+                    id: c.id,
+                    containerNumber: c.containerNumber,
+                    origin: c.origin,
+                    arrivalDate: c.arrivalDate,
+                    status: c.status,
+                    supplierName: c.supplierId ? supplierMap.get(c.supplierId) || null : null,
+                    weightKgUsed: src?.weightKg || null,
+                    currencyCode: c.currencyCode,
+                    ratePerKg: c.ratePerKg,
+                  };
+                });
+              }
             }
           }
-        }
+        };
+        await loadMixBatchSources();
       }
     }
   }

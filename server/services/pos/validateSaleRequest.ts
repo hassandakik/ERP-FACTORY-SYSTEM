@@ -100,10 +100,12 @@ export async function resolvePaymentAccount(params: {
     }
 
     return { accountType: "credit", accountId: paymentAccountId, customerAccount: fetchedCustomerAccount };
-  } else if (posEnforcedCashAccountId !== null) {
+  }
+  if (posEnforcedCashAccountId !== null) {
     // POS users: use the server-enforced cash account from user_location_cash_accounts
     return { accountType: "cash", accountId: posEnforcedCashAccountId, customerAccount: null };
-  } else if (cashAccountId) {
+  }
+  if (cashAccountId) {
     // Legacy: cashAccountId parameter - validate it's a cash ledger account in current company
     const [cashLedger] = await db
       .select()
@@ -132,7 +134,8 @@ export async function resolvePaymentAccount(params: {
     }
 
     return { accountType: "cash", accountId: cashAccountId, customerAccount: null };
-  } else if (paymentAccountId) {
+  }
+  if (paymentAccountId) {
     // Infer account type by checking if ID exists in ledger accounts or bank accounts
     // IMPORTANT: Scope by company to prevent cross-tenant access
     const [ledgerAccount] = await db
@@ -175,20 +178,16 @@ export async function resolvePaymentAccount(params: {
         .where(and(eq(bankAccounts.id, paymentAccountId), eq(bankAccounts.companyId, companyId)))
         .limit(1);
 
-      if (bankAccount) {
-        return { accountType: "bank", accountId: paymentAccountId, customerAccount: null };
-      } else {
-        return {
-          error: {
-            status: 400,
-            body: { message: "Invalid payment account ID - account not found or does not belong to this company" },
-          },
-        };
-      }
+      if (bankAccount) return { accountType: "bank", accountId: paymentAccountId, customerAccount: null };
+      return {
+        error: {
+          status: 400,
+          body: { message: "Invalid payment account ID - account not found or does not belong to this company" },
+        },
+      };
     }
-  } else {
-    return { error: { status: 400, body: { message: "Payment account is required" } } };
   }
+  return { error: { status: 400, body: { message: "Payment account is required" } } };
 }
 
 /** Get location, validate it exists, belongs to the company, and (for POS users) is assigned to the user. */

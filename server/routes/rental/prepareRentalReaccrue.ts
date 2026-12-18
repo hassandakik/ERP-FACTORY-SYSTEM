@@ -155,8 +155,7 @@ export async function prepareRentalReaccrue(req: Request, res: Response, module:
         // Also check for AP-CLEAR auto-clearing journals linked to these payment vouchers.
         // New payment flow posts a separate journal (voucherNumber = "AP-CLEAR-{payVoucherId}")
         // with the AP debit instead of embedding it in the payment voucher itself.
-        let apClearJournalDebit = false;
-        if (!apDebitEntry) {
+        const hasClearingDebit = async () => {
           for (const pvId of payVoucherIds) {
             const [clj] = await db
               .select({ id: vouchers.id })
@@ -182,12 +181,13 @@ export async function prepareRentalReaccrue(req: Request, res: Response, module:
                 )
                 .limit(1);
               if (apDr) {
-                apClearJournalDebit = true;
-                break;
+                return true;
               }
             }
           }
-        }
+          return false;
+        };
+        const apClearJournalDebit = !apDebitEntry && (await hasClearingDebit());
 
         if (!apDebitEntry && !apClearJournalDebit) {
           // No AP debit in any payment → pre-accrual payment → phantom

@@ -118,16 +118,14 @@ export function PurchaseOrderEditSection({
                       }, 200);
                     }}
                     onKeyDown={(event) => {
-                      if (event.key === "ArrowDown") {
-                        if (showItemSidebar && filteredStockItems.length > 0) {
-                          event.preventDefault();
-                          setHighlightedIndex(Math.min(filteredStockItems.length - 1, highlightedIndex + 1));
-                        }
-                      } else if (event.key === "ArrowUp") {
-                        if (showItemSidebar && filteredStockItems.length > 0) {
-                          event.preventDefault();
-                          setHighlightedIndex(Math.max(0, highlightedIndex - 1));
-                        }
+                      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                        if (!showItemSidebar || !filteredStockItems.length) return;
+                        event.preventDefault();
+                        setHighlightedIndex(
+                          event.key === "ArrowDown"
+                            ? Math.min(filteredStockItems.length - 1, highlightedIndex + 1)
+                            : Math.max(0, highlightedIndex - 1)
+                        );
                       } else if (event.key === "Enter") {
                         event.preventDefault();
                         event.stopPropagation();

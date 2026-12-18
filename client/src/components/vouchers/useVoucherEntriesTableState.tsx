@@ -147,18 +147,17 @@ export function useVoucherEntriesTableState({
       e.preventDefault();
       if (filteredSidebarAccounts.length === 0) return;
       setSidebarHighlightedIndex(Math.max(sidebarHighlightedIndex - 1, 0));
-    } else if (e.key === "Enter") {
+      return;
+    }
+    if (e.key === "Enter") {
       e.preventDefault();
       const currentName = form.getValues(`entries.${index}.accountName`)?.trim() || "";
       if (isFactoryCompany && onAutoCreateAccount && currentName) {
         const exactMatch = filteredSidebarAccounts.find(
           (account) => account.name.toLowerCase() === currentName.toLowerCase()
         );
-        if (exactMatch) handleSidebarAccountSelect(exactMatch);
-        else {
-          const newAccount = await onAutoCreateAccount(currentName);
-          if (newAccount) handleSidebarAccountSelect(newAccount);
-        }
+        const account = exactMatch ?? (await onAutoCreateAccount(currentName));
+        if (account) handleSidebarAccountSelect(account);
       } else if (filteredSidebarAccounts.length > 0 && sidebarHighlightedIndex >= 0) {
         const highlightedAccount = filteredSidebarAccounts[sidebarHighlightedIndex];
         if (highlightedAccount) handleSidebarAccountSelect(highlightedAccount);

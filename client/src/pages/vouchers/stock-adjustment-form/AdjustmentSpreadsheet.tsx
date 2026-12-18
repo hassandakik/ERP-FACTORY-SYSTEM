@@ -95,11 +95,11 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
                         const item = document.querySelector(
                           `[data-testid="input-adjustment-item-${index}"]`
                         ) as HTMLInputElement;
-                        if (item) {
-                          item.focus();
-                          item.select();
-                        }
-                      } else if (e.key === "ArrowDown") {
+                        item?.focus();
+                        item?.select();
+                        return;
+                      }
+                      if (e.key === "ArrowDown") {
                         e.preventDefault();
                         const next = document.querySelector(
                           `[data-testid="input-adjustment-type-${index + 1}"]`

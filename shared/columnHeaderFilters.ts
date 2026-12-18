@@ -78,7 +78,7 @@ export function createColumnHeaderContract<const Field extends string>(
 
   function parse(value: unknown): ColumnHeaderFilters<Field> | null {
     if (value === undefined) return empty;
-    if (typeof value !== "string" || value.length > MAX_COLUMN_HEADER_QUERY) return null;
+    if (!isHeaderQuery(value)) return null;
     try {
       const parsed = JSON.parse(value);
       if (!isFilterObject(parsed) || !isFilterObject(parsed.filters)) return null;
@@ -90,10 +90,9 @@ export function createColumnHeaderContract<const Field extends string>(
         if (Object.keys(conditions).length) result.conditions = conditions;
       }
       if (parsed.sort !== undefined) {
-        if (!isFilterObject(parsed.sort)) return null;
-        const { field, direction } = parsed.sort;
-        if (!isField(field) || (direction !== "asc" && direction !== "desc")) return null;
-        result.sort = { field, direction };
+        const sort = parseSort(parsed.sort, isField);
+        if (!sort) return null;
+        result.sort = sort;
       }
       return fits(result) ? result : null;
     } catch {
@@ -130,4 +129,15 @@ function parseSelections<Field extends string>(filters: object, isField: (value:
     if (parsed.mode !== "exclude" || parsed.values.length) result.filters[field] = parsed;
   }
   return result;
+}
+
+function parseSort<Field extends string>(value: unknown, isField: (key: unknown) => key is Field) {
+  if (!isFilterObject(value)) return null;
+  const { field, direction } = value;
+  if (!isField(field) || (direction !== "asc" && direction !== "desc")) return null;
+  return { field, direction } as const;
+}
+
+function isHeaderQuery(value: unknown): value is string {
+  return typeof value === "string" && value.length <= MAX_COLUMN_HEADER_QUERY;
 }

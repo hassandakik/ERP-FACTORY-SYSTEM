@@ -48,21 +48,16 @@ export function ProductionBonusWeeklySheetTeamCell({
         {members.map((member, memberIndex) => {
           const alreadyPaidManually = manualMode && manuallyPaidIds.includes(member.workerId);
           const eligible = !alreadyPaidManually && (manualMode || member.readyDays > 0);
-          const memberState = eligible
-            ? t("ready")
-            : member.paidDays
-              ? t("paidStatus")
-              : member.weeklyProjected
-                ? "Bonus projected"
-                : member.weeklyApproved
-                  ? "Bonus approved"
-                  : member.weeklyDays
-                    ? "Weekly bonus"
-                    : member.needsSetup
-                      ? t("needsSetup")
-                      : member.blockedDays
-                        ? t("needsReview")
-                        : t("sheetNoExtra");
+          const memberState = () => {
+            if (eligible) return t("ready");
+            if (member.paidDays) return t("paidStatus");
+            if (member.weeklyProjected) return "Bonus projected";
+            if (member.weeklyApproved) return "Bonus approved";
+            if (member.weeklyDays) return "Weekly bonus";
+            if (member.needsSetup) return t("needsSetup");
+            if (member.blockedDays) return t("needsReview");
+            return t("sheetNoExtra");
+          };
           return (
             <div
               key={member.workerId}
@@ -105,10 +100,11 @@ export function ProductionBonusWeeklySheetTeamCell({
                 )}
                 <span
                   className={
-                    "mt-1 inline-flex max-w-full break-words rounded-md border px-2 py-0.5 text-xs font-medium " + weeklyActivityClass(member)
+                    "mt-1 inline-flex max-w-full break-words rounded-md border px-2 py-0.5 text-xs font-medium " +
+                    weeklyActivityClass(member)
                   }
                 >
-                  {alreadyPaidManually ? "Manual paid" : manualMode ? "Enter manual payment" : memberState}
+                  {alreadyPaidManually ? "Manual paid" : manualMode ? "Enter manual payment" : memberState()}
                 </span>
                 {manualMode && selected.includes(member.workerId) && !alreadyPaidManually && (
                   <label className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-foreground">

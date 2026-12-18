@@ -140,31 +140,14 @@ function renderDataSheet(
     for (const group of sheet.groups) {
       if (next > MAX_EXCEL_ROWS) throw new Error("Excel worksheet row limit exceeded: " + sheet.name);
       const rowNo = next++;
-      if (cols.length > 1) ws.mergeCells(rowNo, 1, rowNo, cols.length);
-      const groupCell = ws.getRow(rowNo).getCell(1);
-      groupCell.value = safeText(group.label);
-      if (design) {
-        styleUniversalExcelGroup(ws, rowNo, cols.length, design);
-      } else {
-        groupCell.font = { bold: true, color: { argb: NAVY } };
-        groupCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: PALE } };
-      }
+      writeGroupHeading(ws, rowNo, cols.length, group.label, design);
       detailRowIndex = 0;
       for (const record of group.rows) put(record);
       if (group.footer) footer(group.footer, "subtotal");
     }
   }
   if (sheet.footer) footer(sheet.footer, "grand-total");
-  const enableFilter = shouldEnableFilter(sheet, spec);
-  if (enableFilter) {
-    ws.autoFilter = {
-      from: { row: headerRow, column: 1 },
-      to: { row: Math.max(headerRow, lastDataRow - (sheet.footer ? 1 : 0)), column: cols.length },
-    };
-  }
-  if (sheet.freezeHeader ?? spec.mode === "report") {
-    ws.views = [{ state: "frozen", xSplit: 0, ySplit: headerRow }];
-  }
+  configureTableView(ws, sheet, spec, { headerRow, lastDataRow, width: cols.length });
   if (design) {
     applyUniversalExcelPrintLayout(ws, {
       title: spec.title,
@@ -278,4 +261,39 @@ function shouldEnableFilter(
   spec: UniversalExcelWorkbookSpec
 ) {
   return sheet.autoFilter ?? (spec.mode === "report" && sheet.kind === "table");
+}
+
+function writeGroupHeading(
+  ws: ExcelJS.Worksheet,
+  rowNo: number,
+  width: number,
+  label: string,
+  design: ReturnType<typeof resolveUniversalExcelAppearance> | undefined
+) {
+  if (width > 1) ws.mergeCells(rowNo, 1, rowNo, width);
+  const groupCell = ws.getRow(rowNo).getCell(1);
+  groupCell.value = safeText(label);
+  if (design) {
+    styleUniversalExcelGroup(ws, rowNo, width, design);
+  } else {
+    groupCell.font = { bold: true, color: { argb: NAVY } };
+    groupCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: PALE } };
+  }
+}
+
+function configureTableView(
+  ws: ExcelJS.Worksheet,
+  sheet: UniversalExcelTableSheet | UniversalExcelGroupedSheet,
+  spec: UniversalExcelWorkbookSpec,
+  { headerRow, lastDataRow, width }: { headerRow: number; lastDataRow: number; width: number }
+) {
+  if (shouldEnableFilter(sheet, spec)) {
+    ws.autoFilter = {
+      from: { row: headerRow, column: 1 },
+      to: { row: Math.max(headerRow, lastDataRow - (sheet.footer ? 1 : 0)), column: width },
+    };
+  }
+  if (sheet.freezeHeader ?? spec.mode === "report") {
+    ws.views = [{ state: "frozen", xSplit: 0, ySplit: headerRow }];
+  }
 }

@@ -67,6 +67,9 @@ export function SupplierDetailDialogTabsSection({
     hidePayments,
   });
   const shownLedgerRows = ledgerRules.filteredRows;
+  const emptyLedgerMessage = hidePayments && filteredLedgerRows.length > 0
+    ? "All transactions are payments — toggle off to show them."
+    : "No transactions in this period";
   return (
     <Tabs
       value={dialogTab}
@@ -97,7 +100,6 @@ export function SupplierDetailDialogTabsSection({
           </Button>
         )}
       </div>
-
       {/* Transactions tab */}
       <TabsContent value="transactions" className="mt-0 px-6 pb-5 pt-3 flex-1 overflow-hidden">
         {ledgerLoading ? (
@@ -135,9 +137,7 @@ export function SupplierDetailDialogTabsSection({
                 ) : displayedRows.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-10 text-sm text-muted-foreground">
-                      {hidePayments && filteredLedgerRows.length > 0
-                        ? "All transactions are payments — toggle off to show them."
-                        : "No transactions in this period"}
+                      {emptyLedgerMessage}
                     </TableCell>
                   </TableRow>
                 ) : (

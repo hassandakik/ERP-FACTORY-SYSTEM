@@ -106,13 +106,11 @@ export async function importContainers(req: Request, res: Response): Promise<Res
       }
 
       if (status === "open") {
-        if (!otwAssetAccount || !otwClearingAccount) {
+        const missingAccounts = !otwAssetAccount || !otwClearingAccount;
+        if (missingAccounts || invoiceTotal <= 0) {
+          const warningReason = () => (missingAccounts ? "Goods-OTW accounts are missing" : "invoice total is zero");
           warnings.push(
-            `Container ${sourceContainer.container_number}: Goods-OTW accounts are missing; no OTW voucher was created.`
-          );
-        } else if (invoiceTotal <= 0) {
-          warnings.push(
-            `Container ${sourceContainer.container_number}: invoice total is zero; no OTW voucher was created.`
+            `Container ${sourceContainer.container_number}: ${warningReason()}; no OTW voucher was created.`
           );
         } else {
           const deterministicNumber = `GC-OTW-${pair.targetId}-${sourceContainerId}`;

@@ -68,14 +68,17 @@ export async function mergeRawStockAdjustments({
         // a locked rate, so they keep their own blended-average tracking.
         existing._totalReceived = existing._totalReceived.plus(kg);
         if (!supplierId) {
-          const prevCost = existing._totalReceived.minus(kg).times(existing._avgCostPerKg);
-          const newCost = kg.times(costPerKgAdj);
-          existing._avgCostPerKg = existing._totalReceived.gt(0)
-            ? prevCost.plus(newCost).div(existing._totalReceived)
-            : ZERO;
-          existing._avgCostPerKgUsd = existing._avgCostPerKg;
-          existing._remainingValueLocal = existing._remainingValueLocal.plus(newCost);
-          existing._remainingValueUsd = existing._remainingValueUsd.plus(newCost);
+          const applyUnassignedCost = () => {
+            const prevCost = existing._totalReceived.minus(kg).times(existing._avgCostPerKg);
+            const newCost = kg.times(costPerKgAdj);
+            existing._avgCostPerKg = existing._totalReceived.gt(0)
+              ? prevCost.plus(newCost).div(existing._totalReceived)
+              : ZERO;
+            existing._avgCostPerKgUsd = existing._avgCostPerKg;
+            existing._remainingValueLocal = existing._remainingValueLocal.plus(newCost);
+            existing._remainingValueUsd = existing._remainingValueUsd.plus(newCost);
+          };
+          applyUnassignedCost();
         }
       } else {
         // Manual usage isn't tied to a specific container/source, so it draws down

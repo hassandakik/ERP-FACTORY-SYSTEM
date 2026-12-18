@@ -114,12 +114,12 @@ export function PageHeader({
   }, [location]);
 
   const hasBack = showBackButton && !hasNearbyManualBack && available;
-  const hasNav = hasBack || (showCursorNavButtons && !!config);
+  const hasCursorNav = showCursorNavButtons && !!config;
+  const hasNav = hasBack || hasCursorNav;
   // Permission-gated actions render `false`/`null`; only reserve the action row
   // when at least one action is actually visible.
   const hasActions = Children.toArray(children).length > 0;
 
-  const hasCursorNav = showCursorNavButtons && !!config;
   const navContent = hasNav ? (
     <>
       {hasBack && (
@@ -198,8 +198,7 @@ export function PageHeader({
   //    actions align to the end, matching the established desktop header. The
   //    actions column shrinks to what the title leaves (12rem, or half a narrow header) and its
   //    buttons wrap, so a tablet content area beside the sidebar never clips them.
-  const inlineNav = hasNav && !hasCursorNav;
-  const titleRow = hasNav ? "sm:row-start-2" : "sm:row-start-1";
+  const { inlineNav, titleRow, placement } = headerLayout(hasNav, hasCursorNav);
   return (
     <header
       ref={headerRef}
@@ -222,7 +221,7 @@ export function PageHeader({
         className={cn(
           "min-w-0 self-center border-s-[3px] border-primary ps-3 sm:col-span-1 sm:col-start-1 sm:self-end",
           titleRow,
-          inlineNav ? "col-start-2 row-start-1" : hasNav ? "col-span-2 row-start-2" : "col-span-2 row-start-1"
+          placement
         )}
       >
         {titleContent}
@@ -245,4 +244,15 @@ export function PageHeader({
       )}
     </header>
   );
+}
+
+function headerLayout(hasNav: boolean, hasCursorNav: boolean) {
+  const inlineNav = hasNav && !hasCursorNav;
+  const titleRow = hasNav ? "sm:row-start-2" : "sm:row-start-1";
+  const placement = inlineNav
+    ? "col-start-2 row-start-1"
+    : hasNav
+      ? "col-span-2 row-start-2"
+      : "col-span-2 row-start-1";
+  return { inlineNav, titleRow, placement };
 }

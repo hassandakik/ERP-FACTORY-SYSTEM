@@ -106,16 +106,16 @@ async function statementTx(
     const item = financialLine(row, role);
     if (role === "income" || role === "expense" || role === "cost_of_sales") {
       earnings = earnings.minus(closing);
-    } else if (role === "unknown") {
-      append(unknown, item, closing.negated());
-    } else if (role === "equity") {
-      append(equity, item, closing.negated());
-    } else if (role === "asset" || role === "liability") {
-      // Customer/supplier advances and negative cash/asset balances retain
-      // their *actual* Dr/Cr sign, never get netted into the wrong side.
-      if (closing.gt(0)) append(assets, item, closing);
-      else append(liabilities, item, closing.negated());
+      continue;
     }
+    if (role === "unknown" || role === "equity") {
+      append(role === "unknown" ? unknown : equity, item, closing.negated());
+      continue;
+    }
+    // Classify advances by their actual debit or credit sign.
+    if (role !== "asset" && role !== "liability") continue;
+    if (closing.gt(0)) append(assets, item, closing);
+    else append(liabilities, item, closing.negated());
   }
   for (const row of pnlRows) {
     if (row.kind !== "ledger") continue;

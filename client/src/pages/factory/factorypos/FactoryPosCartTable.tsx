@@ -184,7 +184,7 @@ function CartRows({ model }: { model: FactoryPosModel }) {
                   }}
                   type="number"
                   inputMode="decimal"
-                  value={!row.productId ? "" : col.key === "quantity" ? row.quantity : row.unitPrice}
+                  value={cartInputValue(row, col.key)}
                   onChange={(e) =>
                     row.productId && model.updateRow(idx, col.key as "quantity" | "unitPrice", e.target.value)
                   }
@@ -278,4 +278,9 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
       </div>
     </>
   );
+}
+
+function cartInputValue(row: FactoryPosModel["rows"][number], column: string) {
+  if (!row.productId) return "";
+  return column === "quantity" ? row.quantity : row.unitPrice;
 }

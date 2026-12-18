@@ -90,17 +90,14 @@ export function registerAdminRebuildInventoryRoutes(app: Express) {
               const qty = toInventoryDecimal(item.quantity);
               if (!qty.isZero()) addToExpected(offload.locationId, item.stockItemId, qty, item.totalValue);
             }
-          } else {
-            const pos = await db
-              .select()
-              .from(purchaseOrders)
-              .where(eq(purchaseOrders.containerId, offload.containerId));
-            for (const po of pos) {
-              const lineItems = await db.select().from(poLineItems).where(eq(poLineItems.poId, po.id));
-              for (const li of lineItems) {
-                const qty = toInventoryDecimal(li.quantity);
-                if (!qty.isZero()) addToExpected(offload.locationId, li.stockItemId, qty, li.lineTotal);
-              }
+            continue;
+          }
+          const pos = await db.select().from(purchaseOrders).where(eq(purchaseOrders.containerId, offload.containerId));
+          for (const po of pos) {
+            const lineItems = await db.select().from(poLineItems).where(eq(poLineItems.poId, po.id));
+            for (const li of lineItems) {
+              const qty = toInventoryDecimal(li.quantity);
+              if (!qty.isZero()) addToExpected(offload.locationId, li.stockItemId, qty, li.lineTotal);
             }
           }
         }

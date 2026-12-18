@@ -125,22 +125,20 @@ export function applyVerifiedMonetaryFxOverlay(
       const translatedCents = translated.toDecimalPlaces(2);
       const postedCents = postedBook.toDecimalPlaces(2);
       let displayedBook = signedOld;
-      if (
-        translatedCents.eq(postedCents) &&
-        !signedOld.eq(postedCents) &&
-        postedCents.abs().gt(0) &&
-        postedCents.isPositive() === signedOld.isPositive()
-      ) {
+      const recordLedgerDelta = (displayDelta: Decimal) => {
+        if (val.accountKind !== "customer") {
+          if (oldSide === "forUs") ledgerForUsDelta = ledgerForUsDelta.plus(displayDelta);
+          else ledgerOnUsDelta = ledgerOnUsDelta.plus(displayDelta);
+        }
+      };
+      if (matchesPostedCents(translatedCents, postedCents, signedOld)) {
         const newValue = money(postedCents.abs());
         const oldValue = oldRow.value;
         const displayDelta = new Decimal(newValue).minus(oldValue);
         oldRow.value = newValue;
         totals[oldSide] = totals[oldSide].plus(displayDelta);
         moveBreakdown(oldSide, oldRow.category, displayDelta);
-        if (val.accountKind !== "customer") {
-          if (oldSide === "forUs") ledgerForUsDelta = ledgerForUsDelta.plus(displayDelta);
-          else ledgerOnUsDelta = ledgerOnUsDelta.plus(displayDelta);
-        }
+        recordLedgerDelta(displayDelta);
         displayedBook = postedCents;
       }
       // Remaining FX is only the translation difference after posted-book
@@ -155,7 +153,7 @@ export function applyVerifiedMonetaryFxOverlay(
           .map(([currency, amount]) => `${amount} ${currency}`)
           .join(", ");
         bucket.breakdown.push({
-          label: `${val.accountKind === "customer" ? "Customer" : val.category === "loan" ? "Loan" : "Account"}: ${oldRow.name}`,
+          label: `${fxLabel(val.accountKind, val.category)}: ${oldRow.name}`,
           native,
           usd: Math.abs(visibleDifference),
           bookUsd: money(displayedBook),
@@ -286,3 +284,17 @@ export {
   type MonetaryBalanceSheetPayload,
   type MonetaryBalanceSheetOverlayResult,
 } from "./monetaryFxBalanceSheetOverlay";
+
+function fxLabel(kind: string, category: unknown) {
+  if (kind === "customer") return "Customer";
+  return category === "loan" ? "Loan" : "Account";
+}
+
+function matchesPostedCents(translatedCents: Decimal, postedCents: Decimal, signedOld: Decimal) {
+  return (
+    translatedCents.eq(postedCents) &&
+    !signedOld.eq(postedCents) &&
+    postedCents.abs().gt(0) &&
+    postedCents.isPositive() === signedOld.isPositive()
+  );
+}

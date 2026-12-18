@@ -104,18 +104,16 @@ export function StockTransferDesktopItemCell({ model, index }: { model: StockTra
                 delay: 50,
                 anchor: event.currentTarget,
               });
-          } else if (event.key === "ArrowLeft" && !m.isPOS) {
+            return;
+          }
+          if (event.key === "ArrowLeft" && !m.isPOS) {
             event.preventDefault();
             m.setShowItemSidebar(false);
             m.setTransferSearchTerm("");
             focusScopedTestId(`input-source-${index}`, { select: true, delay: 50, anchor: event.currentTarget });
           } else if (event.key === "ArrowRight" || (event.key === "Tab" && !event.shiftKey)) {
             event.preventDefault();
-            focusScopedTestId(`input-transfer-quantity-${index}`, {
-              select: true,
-              delay: 50,
-              anchor: event.currentTarget,
-            });
+            focusScopedTestId(`input-transfer-quantity-${index}`, { select: true, delay: 50, anchor: event.currentTarget });
           } else if (event.key === "Enter") {
             event.preventDefault();
             chooseHighlightedItem();

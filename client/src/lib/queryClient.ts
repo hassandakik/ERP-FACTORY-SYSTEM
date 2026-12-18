@@ -89,21 +89,9 @@ function requestPathname(input: RequestInfo | URL) {
   return pathname;
 }
 
-/* ── Global fetch interceptor ────────────────────────────────────────────── */
-// Wraps window.fetch so that ALL state-changing requests to /api/* (including
-// raw fetch() calls in legacy pages, hooks, sync engines, dialogs, etc.) get
-// the X-CSRF-Token header automatically. This is the bridge between the new
-// CSRF middleware and the ~350 raw fetch sites scattered across the codebase
-// — without this, those sites would all need to be migrated to apiRequest()
-// before CSRF_ENFORCE=1 could be flipped on. With this, the migration becomes
-// invisible. The interceptor:
-//   • Only acts on /api/* URLs (relative or same-origin absolute)
-//   • Skips /api/csrf-token to avoid recursion
-//   • Skips GET/HEAD/OPTIONS
-//   • Never overrides an existing X-CSRF-Token header
-//   • Falls through cleanly if the token cannot be fetched
-//   • Auto-retries once on CSRF_TOKEN_MISMATCH (stale cached token after
-//     server restart / session regeneration on Render)
+// Install the CSRF interceptor once for direct fetch callers as well as apiRequest.
+// Existing tokens are preserved. If token acquisition fails, fall back before sending.
+// Only a verified token mismatch permits a single retry after the request was sent.
 if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
   window.__csrfFetchPatched = true;
   const originalFetch = window.fetch.bind(window);
@@ -115,11 +103,7 @@ if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
     isRetry = false,
     originalWriteScope?: CompanyMutationSnapshot | null
   ): Promise<Response> {
-    // Capacitor: prefix relative /api/* paths with the remote server base URL.
-    // No-op when VITE_API_BASE_URL is unset (all web builds — zero behavior change).
-    if (_CAPACITOR_API_BASE && typeof input === "string" && input.startsWith("/")) {
-      input = `${_CAPACITOR_API_BASE}${input}`;
-    }
+    input = apiUrl(input);
 
     const pathname = requestPathname(input);
     const method = requestMethod(init, input);
@@ -144,18 +128,10 @@ if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
     const coldStart = fetchWithCsrfColdStartStep(method, pathname);
     if (coldStart.done) return coldStart.value;
 
-    let effectiveInit = init;
-    if (writeScope) {
-      const headers = requestHeaders(init, input);
-      addCompanyMutationHeaders(headers, writeScope);
-      effectiveInit = { ...init, headers, credentials: init?.credentials ?? "include" };
-    }
-    // The browser HTTP cache is also URL-keyed and must not reuse an API
-    // representation from an earlier authenticated company session.
-    if (readScope) effectiveInit = { ...effectiveInit, cache: "no-store" };
-    const factoryStep = fetchWithCsrfFactoryStep(input, pathname, method, effectiveInit);
+    const scoped = scopedInit(input, init, writeScope, !!readScope);
+    const factoryStep = fetchWithCsrfFactoryStep(input, pathname, method, scoped);
     if (factoryStep.done) return factoryStep.value;
-    effectiveInit = factoryStep.effectiveInit;
+    const effectiveInit = factoryStep.effectiveInit;
 
     const applyReferenceMutation = async (response: Response) => {
       if (!referenceMutationQueryClient || !pathname) return;
@@ -186,10 +162,7 @@ if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
 
     let attemptedMutationWrite = false;
     try {
-      const isStateChanging = isStateChangingMethod(method);
-      const isApi = isApiPathname(pathname);
-
-      if (isStateChanging && isApi) {
+      if (requiresCsrf(method, pathname)) {
         const newInit = await prepareCsrfWrite(input, effectiveInit);
         if (newInit) {
           assertCompanyMutationSnapshot(writeScope);
@@ -275,12 +248,9 @@ function captureReadScope(method: string, pathname: string | null) {
   return method === "GET" && pathname && isCompanyOwnedApiRead(pathname) ? captureCompanyReadSnapshot() : null;
 }
 
-function isApiPathname(pathname: string | null) {
+function requiresCsrf(method: string, pathname: string | null) {
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return false;
   return !!pathname && pathname.startsWith("/api/") && pathname !== "/api/csrf-token";
-}
-
-function isStateChangingMethod(method: string) {
-  return method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
 }
 
 function requestHeaders(init: RequestInit | undefined, input: RequestInfo | URL) {
@@ -297,4 +267,29 @@ function resolveWriteScope(
   pathname: string | null
 ) {
   return originalWriteScope === undefined ? captureCompanyMutationSnapshot(method, pathname ?? "") : originalWriteScope;
+}
+
+function scopedInit(
+  input: RequestInfo | URL,
+  init: RequestInit | undefined,
+  writeScope: CompanyMutationSnapshot | null,
+  readScope: boolean
+) {
+  let effectiveInit = init;
+  if (writeScope) {
+    const headers = requestHeaders(init, input);
+    addCompanyMutationHeaders(headers, writeScope);
+    effectiveInit = { ...init, headers, credentials: init?.credentials ?? "include" };
+  }
+  // The browser HTTP cache is also URL-keyed and must not reuse an API
+  // representation from an earlier authenticated company session.
+  if (readScope) effectiveInit = { ...effectiveInit, cache: "no-store" };
+  return effectiveInit;
+}
+
+function apiUrl(input: RequestInfo | URL) {
+  // Only Capacitor builds prefix relative requests with a remote base URL.
+  return _CAPACITOR_API_BASE && typeof input === "string" && input.startsWith("/")
+    ? `${_CAPACITOR_API_BASE}${input}`
+    : input;
 }

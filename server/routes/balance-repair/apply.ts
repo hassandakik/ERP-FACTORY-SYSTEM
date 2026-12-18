@@ -113,12 +113,7 @@ export function registerBalanceRepairApplyRoutes(app: Express) {
                 );
               } else {
                 // Pick income account name matching the module
-                const incomeAccName =
-                  module === "ERP"
-                    ? "Rent Income - ERP"
-                    : module === "FACTORY"
-                      ? "Rent Income - Factory"
-                      : "Rental Income";
+                const incomeAccName = rentalIncomeAccount(module);
                 incomeOrExpenseId = await findOrCreateLedgerAccount(
                   tx,
                   companyId,
@@ -193,4 +188,10 @@ export function registerBalanceRepairApplyRoutes(app: Express) {
       }
     }
   );
+}
+
+function rentalIncomeAccount(module: string) {
+  if (module === "ERP") return "Rent Income - ERP";
+  if (module === "FACTORY") return "Rent Income - Factory";
+  return "Rental Income";
 }

@@ -165,20 +165,22 @@ export function classifyNetPositionAccounts(
     const netBalance = getAccountNetBalance(acc, balanceMap);
     if (Math.abs(netBalance) < 0.01) continue;
 
-    const isLiabilityType = accountClass === "liability";
-    const category = acc.accountType || "Other";
+    const classifyBalance = () => {
+      const isLiabilityType = accountClass === "liability";
+      const category = acc.accountType || "Other";
 
-    if (isLiabilityType) {
-      // Positive balance on a liability account = deposit we paid = asset
-      // Negative balance on a liability account = we owe them = liability
-      if (netBalance > 0) {
-        forUsTotal += netBalance;
-        addAssetDeposits(categoryTotals, category, netBalance, forUsAccounts, acc);
-      } else {
-        onUsTotal += Math.abs(netBalance);
-        addLiabilityBalance(categoryTotals, category, netBalance, onUsAccounts, acc);
+      if (isLiabilityType) {
+        // Positive balance on a liability account = deposit we paid = asset
+        // Negative balance on a liability account = we owe them = liability
+        if (netBalance > 0) {
+          forUsTotal += netBalance;
+          addAssetDeposits(categoryTotals, category, netBalance, forUsAccounts, acc);
+        } else {
+          onUsTotal += Math.abs(netBalance);
+          addLiabilityBalance(categoryTotals, category, netBalance, onUsAccounts, acc);
+        }
+        return;
       }
-    } else {
       // Asset-type (and other) accounts: positive = asset, negative = liability (overdraft).
       // Exception: accounts whose names contain "prepaid" are always balance-sheet assets.
       // When they carry a credit balance they REDUCE the asset total rather than creating
@@ -188,14 +190,9 @@ export function classifyNetPositionAccounts(
       // An inventory credit balance is a contra-asset, not money owed.
       const isInventoryContraAsset = category.trim().toLowerCase() === "inventory";
 
-      if (netBalance > 0) {
+      // Prepaid and inventory credits reduce assets instead of creating a liability.
+      if (netBalance > 0 || isPrepaid || isInventoryContraAsset) {
         forUsTotal += netBalance;
-        categoryTotals[`asset_${category}`] = (categoryTotals[`asset_${category}`] || 0) + netBalance;
-        forUsAccounts.push({ id: acc.id, name: acc.name, code: acc.code || "", value: round2(netBalance), category });
-      } else if (isPrepaid || isInventoryContraAsset) {
-        // Credit-balance prepaid: add as a negative entry on the asset side so it
-        // reduces the prepaid total without appearing on the liability side.
-        forUsTotal += netBalance; // netBalance is negative, so this reduces forUsTotal
         categoryTotals[`asset_${category}`] = (categoryTotals[`asset_${category}`] || 0) + netBalance;
         forUsAccounts.push({ id: acc.id, name: acc.name, code: acc.code || "", value: round2(netBalance), category });
       } else {
@@ -209,7 +206,8 @@ export function classifyNetPositionAccounts(
           category,
         });
       }
-    }
+    };
+    classifyBalance();
   }
 
   return {

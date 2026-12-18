@@ -197,21 +197,16 @@ function commissionCosts(
     const currency = commissionRecord.currencyCode || containerCcy;
     const rawFx = positiveFx(commissionRecord.fxRateToUsd);
     const confirmed = commissionRecord.fxRateConfirmed === true;
-    if (currency === "USD") {
-      applyCommissionFx(amount, "USD", new Decimal(1));
-    } else if (currency === containerCcy) {
-      applyCommissionFx(amount, currency, dFxRate);
-    } else if (rawFx && confirmed) {
-      applyCommissionFx(amount, currency, rawFx);
-    } else {
+    const applyRecordedCommission = () => {
+      if (currency === "USD") return applyCommissionFx(amount, "USD", new Decimal(1));
+      if (currency === containerCcy) return applyCommissionFx(amount, currency, dFxRate);
+      if (rawFx && confirmed) return applyCommissionFx(amount, currency, rawFx);
       const snapshotFx = positiveFx(container.commissionFxRateToUsd);
       const snapshotConfirmed = container.commissionFxRateConfirmed === true;
-      if (snapshotFx && snapshotConfirmed) {
-        applyCommissionFx(amount, currency, snapshotFx);
-      } else {
-        commissionFxUnresolved = true;
-      }
-    }
+      if (snapshotFx && snapshotConfirmed) applyCommissionFx(amount, currency, snapshotFx);
+      else commissionFxUnresolved = true;
+    };
+    applyRecordedCommission();
   } else {
     applySnapshot();
   }

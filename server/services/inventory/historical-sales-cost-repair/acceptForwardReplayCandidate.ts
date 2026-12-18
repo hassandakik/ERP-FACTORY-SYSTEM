@@ -52,50 +52,49 @@ export function acceptForwardReplayCandidate({
   const { openingRate, openingQty, openingValue, itemMovements, normalizedItemMovements, fallbackProofCandidate } =
     hfr1;
 
-  if (hfr3.openingProofBasis === "signed-location-import-inferred") {
-    // The historical location-import route accepted signed quantities and
-    // defaulted value to quantity × rate before writing the inventory row
-    // directly. Preserve that exact signed shape as a candidate. The
-    // candidate remains untrusted unless the complete historical replay
-    // reproduces the immutable checkpoint quantity, rate and value.
-    for (const [locationId, quantity] of inferredOpeningQtyByLocation) {
-      openingStates.set(locationId, createHistoricalSignedLocationImportState(quantity, openingRate));
+  const seedOpeningStates = () => {
+    if (hfr3.openingProofBasis === "signed-location-import-inferred") {
+      // Replay must still prove the signed location-import candidate.
+      for (const [locationId, quantity] of inferredOpeningQtyByLocation) {
+        openingStates.set(locationId, createHistoricalSignedLocationImportState(quantity, openingRate));
+      }
+      return true;
     }
-  } else if (hfr3.openingProofBasis === "location-import-inferred") {
-    // Historical /api/locations/:locationId/import-inventory writes location
-    // quantity/value directly and does not update the item-level frozen
-    // opening quantity. Reconstruct those per-location quantities from the
-    // immutable checkpoint and durable net movement, but keep the separately
-    // pinned item opening rate as the independent cost anchor. This remains a
-    // candidate until the full quantity/rate/value replay matches exactly.
-    seedOpeningQuantities(inferredOpeningQtyByLocation, openingRate, openingStates);
-  } else if (openingQty.isZero()) {
-    if (openingValue.abs().gt(MONEY_TOLERANCE)) {
-      checks.push({
-        companyId,
-        locationId: null,
-        stockItemId,
-        code: "OPENING_FORWARD_ZERO_QTY_VALUE_MISMATCH",
-        status: "warning",
-        expected: "0.00",
-        actual: openingValue.toFixed(2),
-        detail: "Pinned opening quantity is zero but pinned opening value is nonzero.",
-      });
-      return { done: true as const, value: undefined };
+    if (hfr3.openingProofBasis === "location-import-inferred") {
+      // The item rate remains independent of inferred location quantities.
+      seedOpeningQuantities(inferredOpeningQtyByLocation, openingRate, openingStates);
+      return true;
     }
-    initializeMissingLocations(locationIds, openingStates, openingRate);
-  } else if (positiveOpeningLocations.length === 1) {
-    const [openingLocationId, locationQty] = positiveOpeningLocations[0];
-    if (!locationQty.eq(openingQty)) return { done: true as const, value: undefined };
-    for (const locationId of locationIds) {
-      openingStates.set(
-        locationId,
-        locationId === openingLocationId
-          ? createHistoricalInventoryStateFromSnapshot(locationQty, openingRate, openingValue)
-          : stateForZeroOpening(openingRate)
-      );
+    if (openingQty.isZero()) {
+      if (openingValue.abs().gt(MONEY_TOLERANCE)) {
+        checks.push({
+          companyId,
+          locationId: null,
+          stockItemId,
+          code: "OPENING_FORWARD_ZERO_QTY_VALUE_MISMATCH",
+          status: "warning",
+          expected: "0.00",
+          actual: openingValue.toFixed(2),
+          detail: "Pinned opening quantity is zero but pinned opening value is nonzero.",
+        });
+        return false;
+      }
+      initializeMissingLocations(locationIds, openingStates, openingRate);
+      return true;
     }
-  } else {
+    if (positiveOpeningLocations.length === 1) {
+      const [openingLocationId, locationQty] = positiveOpeningLocations[0];
+      if (!locationQty.eq(openingQty)) return false;
+      for (const locationId of locationIds) {
+        openingStates.set(
+          locationId,
+          locationId === openingLocationId
+            ? createHistoricalInventoryStateFromSnapshot(locationQty, openingRate, openingValue)
+            : stateForZeroOpening(openingRate)
+        );
+      }
+      return true;
+    }
     let allocatedValue = new Decimal(0);
     for (const [locationId, quantity] of inferredOpeningQtyByLocation) {
       const value = repairMoney(quantity.times(openingRate));
@@ -114,9 +113,11 @@ export function acceptForwardReplayCandidate({
         detail:
           "Multiple inferred opening locations cannot reproduce the pinned opening value at the pinned opening rate.",
       });
-      return { done: true as const, value: undefined };
+      return false;
     }
-  }
+    return true;
+  };
+  if (!seedOpeningStates()) return { done: true as const, value: undefined };
 
   const replayToCheckpoint = (candidateMovements: HistoricalSalesRepairMovement[]) => {
     const replayStates = new Map<number, HistoricalForwardReplayState>();

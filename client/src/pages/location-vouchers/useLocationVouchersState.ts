@@ -205,10 +205,9 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
         else if (selectedRowIndex < navigableRows.length - 1) setSelectedRowIndex((prev) => prev + 1);
       } else if (e.key === "Enter") {
         e.preventDefault();
-        if (selectedRowIndex >= 0 && selectedRowIndex < navigableRows.length) {
-          const url = getTransactionEditUrl(navigableRows[selectedRowIndex]);
-          if (url) navigate(url);
-        }
+        if (selectedRowIndex < 0 || selectedRowIndex >= navigableRows.length) return;
+        const url = getTransactionEditUrl(navigableRows[selectedRowIndex]);
+        if (url) navigate(url);
       }
     },
     [navigableRows, navigate, selectedRowIndex, setSelectedRowIndex]

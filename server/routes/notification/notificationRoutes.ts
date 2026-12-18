@@ -58,28 +58,20 @@ export function registerNotificationRoutes(app: Express) {
         conditions.push(eq(notifications.companyId, companyId));
         if (unreadOnly) conditions.push(eq(notifications.isRead, false));
         if (beforeId !== undefined) conditions.push(lt(notifications.id, beforeId));
-        if (typeFilter && typeFilter !== "all") {
-          if (typeFilter === "loading") {
-            conditions.push(sql`${notifications.eventType} IN ('LOADING_STARTED','LOADING_FINALIZED')`);
-          } else if (typeFilter === "invoice") {
-            conditions.push(sql`${notifications.eventType} IN ('INVOICE_PENDING','INVOICE_FINALIZED')`);
-          } else if (typeFilter === "factory") {
-            conditions.push(
-              inArray(
-                notifications.eventType,
-                Object.values(NOTIFICATION_EVENT_TYPES).filter((event) => event.startsWith("FACTORY_"))
-              )
-            );
-          } else if (typeFilter === "erp") {
-            conditions.push(
-              inArray(
-                notifications.eventType,
-                Object.values(NOTIFICATION_EVENT_TYPES).filter((event) => event.startsWith("ERP_"))
-              )
-            );
-          } else if (typeFilter === "intercompany") {
-            conditions.push(eq(notifications.eventType, "INTERCOMPANY_REQUEST"));
-          }
+        if (typeFilter === "loading") {
+          conditions.push(sql`${notifications.eventType} IN ('LOADING_STARTED','LOADING_FINALIZED')`);
+        } else if (typeFilter === "invoice") {
+          conditions.push(sql`${notifications.eventType} IN ('INVOICE_PENDING','INVOICE_FINALIZED')`);
+        } else if (typeFilter === "factory" || typeFilter === "erp") {
+          const prefix = typeFilter === "factory" ? "FACTORY_" : "ERP_";
+          conditions.push(
+            inArray(
+              notifications.eventType,
+              Object.values(NOTIFICATION_EVENT_TYPES).filter((event) => event.startsWith(prefix))
+            )
+          );
+        } else if (typeFilter === "intercompany") {
+          conditions.push(eq(notifications.eventType, "INTERCOMPANY_REQUEST"));
         }
 
         const rows = await db

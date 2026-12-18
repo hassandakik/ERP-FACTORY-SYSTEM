@@ -172,41 +172,46 @@ export async function resyncPurchaseOrderVoucher({
           //   CR Supplier (supplierTotal)  + CR FreightOwn (newFreight)
           let purchasesAcctId: number | null = null;
           let freightCrFound = false;
-          for (const entry of existingEntries) {
-            const isDebit = isDebitOnly(entry);
-            const isCredit = isCreditOnly(entry);
-            if (isDebit) {
-              if (!purchasesAcctId) purchasesAcctId = entry.ledgerAccountId ?? null;
-              if (entry.ledgerAccountId !== newFreightOwnAccountId) {
-                await tx
-                  .update(voucherEntries)
-                  .set(usdLineAmounts(moneyString(supplierTotal), 0))
-                  .where(eq(voucherEntries.id, entry.id));
-              } else {
-                // Existing freight DR entry — keep/update
-                await tx
-                  .update(voucherEntries)
-                  .set(usdLineAmounts(moneyString(newFreight), 0))
-                  .where(eq(voucherEntries.id, entry.id));
+          const resyncOwnFreightEntries = async () => {
+            for (const entry of existingEntries) {
+              const isDebit = isDebitOnly(entry);
+              const isCredit = isCreditOnly(entry);
+              if (isDebit) {
+                if (!purchasesAcctId) purchasesAcctId = entry.ledgerAccountId ?? null;
+                if (entry.ledgerAccountId !== newFreightOwnAccountId) {
+                  await tx
+                    .update(voucherEntries)
+                    .set(usdLineAmounts(moneyString(supplierTotal), 0))
+                    .where(eq(voucherEntries.id, entry.id));
+                } else {
+                  // Existing freight DR entry — keep/update
+                  await tx
+                    .update(voucherEntries)
+                    .set(usdLineAmounts(moneyString(newFreight), 0))
+                    .where(eq(voucherEntries.id, entry.id));
+                }
+                continue;
               }
-            } else if (isCredit) {
-              if (entry.ledgerAccountId === newFreightOwnAccountId) {
-                freightCrFound = true;
-                await tx
-                  .update(voucherEntries)
-                  .set({
-                    ...usdLineAmounts(0, moneyString(newFreight)),
-                    ledgerAccountId: newFreightOwnAccountId,
-                  })
-                  .where(eq(voucherEntries.id, entry.id));
-              } else {
-                await tx
-                  .update(voucherEntries)
-                  .set(usdLineAmounts(0, moneyString(supplierTotal)))
-                  .where(eq(voucherEntries.id, entry.id));
+              if (isCredit) {
+                if (entry.ledgerAccountId === newFreightOwnAccountId) {
+                  freightCrFound = true;
+                  await tx
+                    .update(voucherEntries)
+                    .set({
+                      ...usdLineAmounts(0, moneyString(newFreight)),
+                      ledgerAccountId: newFreightOwnAccountId,
+                    })
+                    .where(eq(voucherEntries.id, entry.id));
+                } else {
+                  await tx
+                    .update(voucherEntries)
+                    .set(usdLineAmounts(0, moneyString(supplierTotal)))
+                    .where(eq(voucherEntries.id, entry.id));
+                }
               }
             }
-          }
+          };
+          await resyncOwnFreightEntries();
           if (!freightCrFound && purchasesAcctId) {
             await tx.insert(voucherEntries).values([
               {

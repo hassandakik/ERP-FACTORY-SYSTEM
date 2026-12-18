@@ -109,12 +109,15 @@ export async function containerHelpersStep({
           )
           .limit(20);
         const verified = [] as typeof candidates;
-        for (const candidate of candidates) {
-          const lines = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, candidate.id));
-          if (matchesJournal(lines, candidate.receivableAccountId, legacyPoMatch.supplierId, original)) {
-            verified.push(candidate);
+        const verifyJournalCandidates = async () => {
+          for (const candidate of candidates) {
+            const lines = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, candidate.id));
+            if (matchesJournal(lines, candidate.receivableAccountId, legacyPoMatch.supplierId, original)) {
+              verified.push(candidate);
+            }
           }
-        }
+        };
+        await verifyJournalCandidates();
         if (candidates.length >= 20 || verified.length > 1) {
           throw new Error(`Ambiguous unnamed parent journals for PO ${nums[0]}; manual reconciliation required.`);
         }

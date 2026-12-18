@@ -183,14 +183,10 @@ export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
                   }
 
                   const distinctEntryVouchers = new Set(entryRows.rows.map((entry) => entry.voucher_id));
-                  if (!canonicalVoucherId || distinctEntryVouchers.size > 1) {
+                  // Never invent historical credits from a PO total alone.
+                  if (!canonicalVoucherId || distinctEntryVouchers.size !== 1 || entryRows.rows.length === 0) {
                     repairStatus = "manual_review";
-                  } else if (entryRows.rows.length === 0) {
-                    // Missing historical supplier credits are never safe to invent from
-                    // the PO total alone. They may already be represented by opening
-                    // balances or migrated journals outside this voucher.
-                    repairStatus = "manual_review";
-                  } else if (distinctEntryVouchers.size === 1) {
+                  } else {
                     const totals = await client.query<{ debits: string; other_credits: string }>(
                       `SELECT COALESCE(SUM(debit_amount::numeric), 0)::text AS debits,
                       COALESCE(SUM(CASE WHEN supplier_id = $2 THEN 0 ELSE credit_amount::numeric END), 0)::text
@@ -202,9 +198,8 @@ export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
                     const remainsBalanced = expected
                       .plus(totals.rows[0]?.other_credits ?? "0")
                       .eq(totals.rows[0]?.debits ?? "0");
-                    if (!remainsBalanced) {
-                      repairStatus = "manual_review";
-                    } else {
+                    const correctSupplierCredit = async () => {
+                      if (!remainsBalanced) return false;
                       const [kept, ...duplicates] = entryRows.rows;
                       // Phase 22 (C), G4: an audited open-period edit of the posted
                       // voucher (header and lines before/after in this transaction);
@@ -242,12 +237,15 @@ export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
                         );
                       } catch (editError) {
                         if (!(editError instanceof VoucherCorrectionError)) throw editError;
-                        repairStatus = "manual_review";
+                        return false;
                       }
-                      if (repairStatus !== "manual_review") {
-                        repairStatus = "repaired";
-                        repaired += 1;
-                      }
+                      return true;
+                    };
+                    if ((await correctSupplierCredit()) && repairStatus !== "manual_review") {
+                      repairStatus = "repaired";
+                      repaired += 1;
+                    } else {
+                      repairStatus = "manual_review";
                     }
                   }
 

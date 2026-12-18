@@ -99,46 +99,37 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
       }
       employeesDr = employeesDr.plus(value);
       if (party.id !== null) currentBalanceCr = currentBalanceCr.plus(toMoney(types.get(party.id)?.currentBalance));
+      const addReceivable = (amount: number) => {
+        forUs.push({
+          name: party.name,
+          code: "EMPLOYEE_RECEIVABLE",
+          value: amount,
+          category: "Employee Receivable",
+          partyKind: "employee",
+          partyId: party.id,
+        });
+      };
       if (options.employees === "factory") {
-        // Factory: each employee who owes us is listed; the rest is Payroll Payable.
-        const v = round2(value.toNumber());
-        if (v > 0) {
-          forUs.push({
-            name: party.name,
-            code: "EMPLOYEE_RECEIVABLE",
-            value: v,
-            category: "Employee Receivable",
-            partyKind: "employee",
-            partyId: party.id,
-          });
-        } else if (v < 0) {
-          payrollDr = payrollDr.plus(value);
-        }
-      } else {
-        // A dated report must never use today's mutable payroll cache.
-        // The balance engine has already applied the voucher cutoff and opening side.
-        const payrollBalance = erpPayrollBalance(options.canonicalErpPayroll, value, types, party.id);
-        if (payrollBalance > 0) {
-          onUs.push({
-            name: party.name,
-            code: "PAYROLL_EMPLOYEE",
-            value: payrollBalance,
-            category: "Payroll",
-            partyKind: "employee",
-            partyId: party.id,
-          });
-        } else if (payrollBalance < 0) {
-          forUs.push({
-            name: party.name,
-            code: "EMPLOYEE_RECEIVABLE",
-            value: -payrollBalance,
-            category: "Employee Receivable",
-            partyKind: "employee",
-            partyId: party.id,
-          });
-        }
-        payrollDr = payrollDr.minus(payrollBalance);
+        const balance = round2(value.toNumber());
+        if (balance > 0) addReceivable(balance);
+        if (balance < 0) payrollDr = payrollDr.plus(value);
+        continue;
       }
+      // A dated report must never use today's mutable payroll cache.
+      // The balance engine has already applied the voucher cutoff and opening side.
+      const payrollBalance = erpPayrollBalance(options.canonicalErpPayroll, value, types, party.id);
+      if (payrollBalance > 0) {
+        onUs.push({
+          name: party.name,
+          code: "PAYROLL_EMPLOYEE",
+          value: payrollBalance,
+          category: "Payroll",
+          partyKind: "employee",
+          partyId: party.id,
+        });
+      }
+      if (payrollBalance < 0) addReceivable(-payrollBalance);
+      payrollDr = payrollDr.minus(payrollBalance);
     }
     payrollSigned = round2(payrollDr.negated().toNumber());
     applyPayrollBalance(codes, options, payrollSigned, onUs, forUs);

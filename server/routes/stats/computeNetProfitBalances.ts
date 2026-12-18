@@ -126,15 +126,14 @@ export async function computeNetProfitBalances({
     if (value === 0) continue;
     const roundedValue = round2(value);
 
-    if (key.startsWith("asset_")) {
-      forUsBreakdown.push({ name: key.replace("asset_", ""), value: roundedValue });
-    } else if (key.startsWith("liability_")) {
-      onUsBreakdown.push({ name: key.replace("liability_", ""), value: roundedValue });
-    } else if (key.startsWith("exp_")) {
-      expensesBreakdown.push({ name: key.replace("exp_", ""), value: roundedValue });
-    } else if (key.startsWith("income_")) {
-      incomeBreakdown.push({ name: key.replace("income_", ""), value: roundedValue });
-    }
+    const categories = [
+      ["asset_", forUsBreakdown],
+      ["liability_", onUsBreakdown],
+      ["exp_", expensesBreakdown],
+      ["income_", incomeBreakdown],
+    ] as const;
+    const match = categories.find(([prefix]) => key.startsWith(prefix));
+    if (match) match[1].push({ name: key.slice(match[0].length), value: roundedValue });
   }
 
   // Round individual account values

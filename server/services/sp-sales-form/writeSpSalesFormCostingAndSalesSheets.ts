@@ -158,11 +158,8 @@ export function writeSpSalesFormCostingAndSalesSheets({
 
         for (let d = 0; d < effectiveDayCount; d++) {
           const cell = row.getCell(S_DATE_START + d);
-          // Always overwrite — template formulas in item rows are stale data
-          // that must be replaced with the actual sale qty (or null).
-          // The old `if (isFormula(cell)) continue` guard was wrong here.
-          const ds = daySalesMap?.get(dates[d]);
-          cell.value = ds && ds.qty > 0 ? r3(ds.qty) : null;
+          // Overwrite stale template formulas even on days without sales.
+          cell.value = dailySalesQuantity(daySalesMap?.get(dates[d]));
         }
       }
 
@@ -243,4 +240,8 @@ function populateCostingRows(
     if (nk(rawName) !== rawName) nameToSystemCode.set(nk(rawName), systemCode);
     itemRows.set(rawName, r);
   }
+}
+
+function dailySalesQuantity(sales: { qty: number } | undefined) {
+  return sales && sales.qty > 0 ? r3(sales.qty) : null;
 }

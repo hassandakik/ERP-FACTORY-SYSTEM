@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 9250,
+    "scannedFiles": 9258,
     "perRoot": {
-      "server": 4948,
+      "server": 4949,
       "shared": 331,
       "scripts": 381,
       "migrations": 190,
-      "tests": 3397
+      "tests": 3404
     },
     "totalSites": 1526,
     "byCategory": {
@@ -16590,7 +16590,7 @@
       "findingId": "RSQL-0753",
       "id": "f771f9baf51bda1c97f9",
       "path": "server/services/factory/historical-replay/read-model/corrections.ts",
-      "line": 167,
+      "line": 173,
       "category": "query-text",
       "sink": "executor.query",
       "context": "loadBaleCountsByBatch",

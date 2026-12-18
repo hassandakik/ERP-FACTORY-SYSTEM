@@ -70,17 +70,7 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
         .from(intercompanyTradeRevisions)
         .where(eq(intercompanyTradeRevisions.requestKey, input.requestKey));
       if (duplicate) {
-        if (
-          duplicate.tradeId !== input.tradeId ||
-          duplicate.kind !== "line_edit" ||
-          duplicate.state !== "completed" ||
-          (duplicate.evidence as { historicalAdjustment?: boolean }).historicalAdjustment
-        ) {
-          rejectEdit("Request key was used for another edit", "IC_EDIT_REPLAY");
-        }
-        const saved = (duplicate.evidence as { replacementFingerprint?: string | null }).replacementFingerprint ?? null;
-        if (saved !== replacementFingerprint)
-          rejectEdit("Request key was used for another product change", "IC_EDIT_REPLAY");
+        validateReplayedEdit(duplicate, input, replacementFingerprint);
         return {
           tradeId: input.tradeId,
           revisionId: duplicate.id,
@@ -268,4 +258,21 @@ function lineChanged(a: TradeData["source"][number]["lines"][number], row: Linke
     a.itemName !== row.itemName ||
     cents(a.lineTotal).toFixed(2) !== row.lineTotal
   );
+}
+
+function validateReplayedEdit(
+  duplicate: typeof intercompanyTradeRevisions.$inferSelect,
+  input: LinkedTradeEditInput,
+  replacementFingerprint: string | null
+) {
+  if (
+    duplicate.tradeId !== input.tradeId ||
+    duplicate.kind !== "line_edit" ||
+    duplicate.state !== "completed" ||
+    (duplicate.evidence as { historicalAdjustment?: boolean }).historicalAdjustment
+  ) {
+    rejectEdit("Request key was used for another edit", "IC_EDIT_REPLAY");
+  }
+  const saved = (duplicate.evidence as { replacementFingerprint?: string | null }).replacementFingerprint ?? null;
+  if (saved !== replacementFingerprint) rejectEdit("Request key was used for another product change", "IC_EDIT_REPLAY");
 }

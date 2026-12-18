@@ -59,24 +59,23 @@ export function resolvePcSyncPolicy(policy, schema) {
 
     if (has(policy.self, table)) {
       rules.set(table, { mode: "self", column: policy.self[table], redact });
-    } else if (has(policy.members, table)) {
+      continue;
+    }
+    if (has(policy.members, table)) {
       rules.set(table, { mode: "members", ...policy.members[table], redact });
-    } else if (columns.has("company_id")) {
+      continue;
+    }
+    if (columns.has("company_id")) {
       if (explicit.length) problems.push(`${table} has company_id; remove its ${explicit.join(", ")} rule.`);
       rules.set(table, { mode: "company", redact });
-    } else if (has(policy.shared, table)) {
+      continue;
+    }
+    if (has(policy.shared, table)) {
       rules.set(table, { mode: "shared", reason: policy.shared[table], redact });
-    } else if (has(policy.companyColumns, table) || has(policy.parents, table)) {
-      const companyColumns = policy.companyColumns?.[table] ?? [];
-      const parents = policy.parents?.[table] ?? [];
-      for (const column of companyColumns) {
-        if (!columns.has(column)) problems.push(`${table}.${column} (company column) does not exist.`);
-      }
-      for (const parent of parents) {
-        if (!columns.has(parent.column)) problems.push(`${table}.${parent.column} (parent link) does not exist.`);
-      }
-      if (!companyColumns.length && !parents.length) problems.push(`${table} has an empty rule.`);
-      rules.set(table, { mode: "derived", companyColumns, parents, redact });
+      continue;
+    }
+    if (has(policy.companyColumns, table) || has(policy.parents, table)) {
+      rules.set(table, derivedTableRule(policy, table, columns, redact, problems));
     } else {
       problems.push(`${table} has no company_id and no rule: add it to config/pc-sync-table-policy.json.`);
     }
@@ -152,4 +151,17 @@ export async function readPublicSchema(client) {
     schema.get(row.table_name).add(row.column_name);
   }
   return schema;
+}
+
+function derivedTableRule(policy, table, columns, redact, problems) {
+  const companyColumns = policy.companyColumns?.[table] ?? [];
+  const parents = policy.parents?.[table] ?? [];
+  for (const column of companyColumns) {
+    if (!columns.has(column)) problems.push(`${table}.${column} (company column) does not exist.`);
+  }
+  for (const parent of parents) {
+    if (!columns.has(parent.column)) problems.push(`${table}.${parent.column} (parent link) does not exist.`);
+  }
+  if (!companyColumns.length && !parents.length) problems.push(`${table} has an empty rule.`);
+  return { mode: "derived", companyColumns, parents, redact };
 }

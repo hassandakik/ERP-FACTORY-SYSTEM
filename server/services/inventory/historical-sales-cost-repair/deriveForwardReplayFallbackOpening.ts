@@ -124,22 +124,26 @@ export function deriveForwardReplayFallbackOpening({
     "stock-opening";
   let fallbackOpeningStates: Map<number, HistoricalInventoryState> | null = new Map<number, HistoricalInventoryState>();
 
-  if (fallbackHasNegativeOpening) {
-    if (!openingRate.gt(0)) {
-      fallbackOpeningStates = null;
-    } else {
+  const populateFallback = (states: Map<number, HistoricalInventoryState>) => {
+    if (fallbackHasNegativeOpening) {
+      if (!openingRate.gt(0)) {
+        fallbackOpeningStates = null;
+        return;
+      }
       fallbackOpeningProofBasis = "signed-location-import-inferred";
       for (const [locationId, quantity] of fallbackOpeningQtyByLocation) {
-        fallbackOpeningStates.set(locationId, createHistoricalSignedLocationImportState(quantity, openingRate));
+        states.set(locationId, createHistoricalSignedLocationImportState(quantity, openingRate));
       }
+      return;
     }
-  } else if (!fallbackOpeningTotal.eq(openingQty)) {
-    if (!openingRate.gt(0)) {
-      fallbackOpeningStates = null;
-    } else {
+    if (!fallbackOpeningTotal.eq(openingQty)) {
+      if (!openingRate.gt(0)) {
+        fallbackOpeningStates = null;
+        return;
+      }
       fallbackOpeningProofBasis = "location-import-inferred";
       for (const [locationId, quantity] of fallbackOpeningQtyByLocation) {
-        fallbackOpeningStates.set(
+        states.set(
           locationId,
           quantity.gt(0)
             ? createHistoricalInventoryStateFromSnapshot(
@@ -150,21 +154,23 @@ export function deriveForwardReplayFallbackOpening({
             : stateForZeroOpening(openingRate)
         );
       }
+      return;
     }
-  } else if (openingQty.isZero()) {
-    if (openingValue.abs().gt(MONEY_TOLERANCE)) {
-      fallbackOpeningStates = null;
-    } else {
-      for (const locationId of fallbackLocationIds) {
-        fallbackOpeningStates.set(locationId, stateForZeroOpening(openingRate));
+    if (openingQty.isZero()) {
+      if (openingValue.abs().gt(MONEY_TOLERANCE)) {
+        fallbackOpeningStates = null;
+      } else {
+        for (const locationId of fallbackLocationIds) {
+          states.set(locationId, stateForZeroOpening(openingRate));
+        }
       }
+      return;
     }
-  } else {
     const positiveLocations = [...fallbackOpeningQtyByLocation.entries()].filter(([, quantity]) => quantity.gt(0));
     if (positiveLocations.length === 1 && positiveLocations[0][1].eq(openingQty)) {
       const openingLocationId = positiveLocations[0][0];
       for (const locationId of fallbackLocationIds) {
-        fallbackOpeningStates.set(
+        states.set(
           locationId,
           locationId === openingLocationId
             ? createHistoricalInventoryStateFromSnapshot(openingQty, openingRate, openingValue)
@@ -175,12 +181,13 @@ export function deriveForwardReplayFallbackOpening({
       let allocatedValue = new Decimal(0);
       for (const [locationId, quantity] of fallbackOpeningQtyByLocation) {
         const value = repairMoney(quantity.times(openingRate));
-        fallbackOpeningStates.set(locationId, createHistoricalInventoryStateFromSnapshot(quantity, openingRate, value));
+        states.set(locationId, createHistoricalInventoryStateFromSnapshot(quantity, openingRate, value));
         allocatedValue = repairMoney(allocatedValue.plus(value));
       }
       if (!allocatedValue.eq(openingValue)) fallbackOpeningStates = null;
     }
-  }
+  };
+  populateFallback(fallbackOpeningStates);
 
   return {
     fallbackRawMovements,

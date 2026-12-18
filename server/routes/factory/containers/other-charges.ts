@@ -141,9 +141,8 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
 
           let fxRate: string | null = null;
           if (chargeAmt.gt(0) && ledgerAccountId) {
-            if (chargeCcy === "USD") {
-              fxRate = "1";
-            } else if (chargeCcy === (container.currencyCode || "USD")) {
+            const useStoredRate = chargeCcy !== "USD" && chargeCcy === (container.currencyCode || "USD");
+            if (useStoredRate) {
               const { fxRate: storedRate, looksSet } = resolveStoredFxRate(
                 chargeCcy,
                 container.fxRateToUsd,
@@ -153,6 +152,8 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
                 return res.status(400).json({ message: new UnresolvedExchangeRateError(chargeCcy).message });
               }
               fxRate = String(storedRate);
+            } else if (chargeCcy === "USD") {
+              fxRate = "1";
             } else {
               // Phase 19 C (M2): the recorded factory rate on or before the voucher date, or 409.
               fxRate = (await factoryDocumentRate(db, companyId, chargeCcy, voucherDate)).rate;

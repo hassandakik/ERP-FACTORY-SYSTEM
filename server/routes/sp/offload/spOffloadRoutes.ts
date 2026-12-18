@@ -124,7 +124,9 @@ export function registerSpOffloadRoutes(app: Express) {
               await tx.execute(
                 sql`UPDATE sp_prepaid_charges SET amount_used_usd = amount_used_usd + ${chargeAmt.toFixed(2)} WHERE id = ${parseInt(charge.prepaidChargeId)} AND company_id = ${companyId}`
               );
-            } else if (charge.chargeType === "paid_now" && charge.creditBankAccountId) {
+              continue;
+            }
+            if (charge.chargeType === "paid_now" && charge.creditBankAccountId) {
               const [bankRow] = await tx
                 .select()
                 .from(bankAccounts)
@@ -137,7 +139,9 @@ export function registerSpOffloadRoutes(app: Express) {
                 credit: chargeAmt,
                 narration: `Cash paid at offload — ${chargeLabel}`,
               });
-            } else if (charge.chargeType === "unpaid_payable" && charge.creditLedgerAccountId) {
+              continue;
+            }
+            if (charge.chargeType === "unpaid_payable" && charge.creditLedgerAccountId) {
               const [ledgerRow] = await tx
                 .select()
                 .from(ledgerAccounts)
@@ -155,7 +159,9 @@ export function registerSpOffloadRoutes(app: Express) {
                 credit: chargeAmt,
                 narration: `Payable — ${chargeLabel}`,
               });
-            } else if (charge.chargeType === "other" && charge.creditLedgerAccountId) {
+              continue;
+            }
+            if (charge.chargeType === "other" && charge.creditLedgerAccountId) {
               const [otherRow] = await tx
                 .select()
                 .from(ledgerAccounts)

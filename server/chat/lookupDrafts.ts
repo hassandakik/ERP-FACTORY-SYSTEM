@@ -72,133 +72,135 @@ If intent is not about an account query, respond with exactly: null`;
         .replace(/```json\n?|```/g, "")
         .trim();
 
-      if (rawAcct !== "null" && rawAcct.startsWith("{")) {
-        const parsed = JSON.parse(rawAcct);
-        if (parsed && parsed.accountId && parsed.queryType) {
-          const acct = accounts.find((a) => a.id === parsed.accountId);
-          if (!acct) throw new Error("Account not found");
+      const parsed = rawAcct !== "null" && rawAcct.startsWith("{") ? JSON.parse(rawAcct) : null;
+      if (parsed && parsed.accountId && parsed.queryType) {
+        const acct = accounts.find((a) => a.id === parsed.accountId);
+        if (!acct) throw new Error("Account not found");
 
-          if (parsed.queryType === "balance") {
-            // Compute current balance from voucher entries
-            const rows = await db
-              .select({
-                totalDebit: sql<string>`COALESCE(SUM(CAST(${schema.voucherEntries.debitAmount} AS numeric)), 0)`,
-                totalCredit: sql<string>`COALESCE(SUM(CAST(${schema.voucherEntries.creditAmount} AS numeric)), 0)`,
-              })
-              .from(schema.voucherEntries)
-              .innerJoin(
-                schema.vouchers,
-                and(
-                  eq(schema.voucherEntries.voucherId, schema.vouchers.id),
-                  eq(schema.vouchers.optional, false),
-                  isNull(schema.vouchers.deletedAt)
-                )
+        if (parsed.queryType === "balance") {
+          // Compute current balance from voucher entries
+          const rows = await db
+            .select({
+              totalDebit: sql<string>`COALESCE(SUM(CAST(${schema.voucherEntries.debitAmount} AS numeric)), 0)`,
+              totalCredit: sql<string>`COALESCE(SUM(CAST(${schema.voucherEntries.creditAmount} AS numeric)), 0)`,
+            })
+            .from(schema.voucherEntries)
+            .innerJoin(
+              schema.vouchers,
+              and(
+                eq(schema.voucherEntries.voucherId, schema.vouchers.id),
+                eq(schema.vouchers.optional, false),
+                isNull(schema.vouchers.deletedAt)
               )
-              .where(eq(schema.voucherEntries.ledgerAccountId, parsed.accountId));
+            )
+            .where(eq(schema.voucherEntries.ledgerAccountId, parsed.accountId));
 
-            const dr = toMoney(rows[0]?.totalDebit).toNumber();
-            const cr = toMoney(rows[0]?.totalCredit).toNumber();
+          const dr = toMoney(rows[0]?.totalDebit).toNumber();
+          const cr = toMoney(rows[0]?.totalCredit).toNumber();
+          const ob = toMoney(acct.openingBalance).toNumber();
+          const obSide = acct.openingBalanceSide || "Dr";
+          const balance = (obSide === "Cr" ? -ob : ob) + dr - cr;
+          accountQueryResult = {
+            queryType: "balance",
+            accountId: parsed.accountId,
+            accountName: acct.name,
+            balance: toMoney(balance.toFixed(2)).toNumber(),
+          };
+          return { voucherSearchResults, stockItemDraft, priceUpdateDraft, accountQueryResult };
+        }
+        if (parsed.queryType === "transactions") {
+          // Search transactions by description and/or amount
+          const conditions: (SQL | undefined)[] = [
+            eq(schema.voucherEntries.ledgerAccountId, parsed.accountId),
+            eq(schema.vouchers.optional, false),
+            isNull(schema.vouchers.deletedAt),
+          ];
+          if (parsed.searchTerm) {
+            conditions.push(
+              or(
+                ilike(schema.vouchers.description, `%${parsed.searchTerm}%`),
+                ilike(schema.voucherEntries.narration, `%${parsed.searchTerm}%`),
+                ilike(schema.vouchers.voucherNumber, `%${parsed.searchTerm}%`)
+              )
+            );
+          }
+          if (parsed.searchAmount) {
+            const amt = String(toMoney(parsed.searchAmount).toFixed(2));
+            conditions.push(
+              or(
+                sql`CAST(${schema.voucherEntries.debitAmount} AS numeric) = ${toMoney(amt).toNumber()}`,
+                sql`CAST(${schema.voucherEntries.creditAmount} AS numeric) = ${toMoney(amt).toNumber()}`,
+                sql`CAST(${schema.vouchers.totalAmount} AS numeric) = ${toMoney(amt).toNumber()}`
+              )
+            );
+          }
+          const txRows = await voucherIdentity()
+            .innerJoin(schema.vouchers, and(eq(schema.voucherEntries.voucherId, schema.vouchers.id)))
+            .where(and(...conditions))
+            .orderBy(desc(schema.vouchers.voucherDate))
+            .limit(10);
+
+          accountQueryResult = {
+            queryType: "transactions",
+            accountId: parsed.accountId,
+            accountName: acct.name,
+            searchTerm: parsed.searchTerm,
+            searchAmount: parsed.searchAmount,
+            transactions: txRows,
+          };
+          return { voucherSearchResults, stockItemDraft, priceUpdateDraft, accountQueryResult };
+        }
+        if (parsed.queryType === "balance_history") {
+          // Get all transactions sorted by date, compute running balance, find when it crossed target
+          const allRows = await db
+            .select({
+              voucherId: schema.voucherEntries.voucherId,
+              voucherNumber: schema.vouchers.voucherNumber,
+              voucherType: schema.vouchers.voucherType,
+              voucherDate: schema.vouchers.voucherDate,
+              description: schema.vouchers.description,
+              debitAmount: schema.voucherEntries.debitAmount,
+              creditAmount: schema.voucherEntries.creditAmount,
+            })
+            .from(schema.voucherEntries)
+            .innerJoin(
+              schema.vouchers,
+              and(
+                eq(schema.voucherEntries.voucherId, schema.vouchers.id),
+                eq(schema.vouchers.optional, false),
+                isNull(schema.vouchers.deletedAt)
+              )
+            )
+            .where(eq(schema.voucherEntries.ledgerAccountId, parsed.accountId))
+            .orderBy(asc(schema.vouchers.voucherDate));
+
+          const findMatchingTargets = () => {
             const ob = toMoney(acct.openingBalance).toNumber();
             const obSide = acct.openingBalanceSide || "Dr";
-            const balance = (obSide === "Cr" ? -ob : ob) + dr - cr;
-            accountQueryResult = {
-              queryType: "balance",
-              accountId: parsed.accountId,
-              accountName: acct.name,
-              balance: toMoney(balance.toFixed(2)).toNumber(),
-            };
-          } else if (parsed.queryType === "transactions") {
-            // Search transactions by description and/or amount
-            const conditions: (SQL | undefined)[] = [
-              eq(schema.voucherEntries.ledgerAccountId, parsed.accountId),
-              eq(schema.vouchers.optional, false),
-              isNull(schema.vouchers.deletedAt),
-            ];
-            if (parsed.searchTerm) {
-              conditions.push(
-                or(
-                  ilike(schema.vouchers.description, `%${parsed.searchTerm}%`),
-                  ilike(schema.voucherEntries.narration, `%${parsed.searchTerm}%`),
-                  ilike(schema.vouchers.voucherNumber, `%${parsed.searchTerm}%`)
-                )
-              );
-            }
-            if (parsed.searchAmount) {
-              const amt = String(toMoney(parsed.searchAmount).toFixed(2));
-              conditions.push(
-                or(
-                  sql`CAST(${schema.voucherEntries.debitAmount} AS numeric) = ${toMoney(amt).toNumber()}`,
-                  sql`CAST(${schema.voucherEntries.creditAmount} AS numeric) = ${toMoney(amt).toNumber()}`,
-                  sql`CAST(${schema.vouchers.totalAmount} AS numeric) = ${toMoney(amt).toNumber()}`
-                )
-              );
-            }
-            const txRows = await voucherIdentity()
-              .innerJoin(schema.vouchers, and(eq(schema.voucherEntries.voucherId, schema.vouchers.id)))
-              .where(and(...conditions))
-              .orderBy(desc(schema.vouchers.voucherDate))
-              .limit(10);
+            let running = obSide === "Cr" ? -ob : ob;
+            // A missing or invalid extracted target stays NaN, so it matches nothing
+            // instead of searching for a zero balance.
+            const target = parseMoneyInput(parsed.targetBalance)?.toNumber() ?? NaN;
+            const tolerance = Math.max(Math.abs(target) * 0.01, 1); // 1% or ±1
 
-            accountQueryResult = {
-              queryType: "transactions",
-              accountId: parsed.accountId,
-              accountName: acct.name,
-              searchTerm: parsed.searchTerm,
-              searchAmount: parsed.searchAmount,
-              transactions: txRows,
-            };
-          } else if (parsed.queryType === "balance_history") {
-            // Get all transactions sorted by date, compute running balance, find when it crossed target
-            const allRows = await db
-              .select({
-                voucherId: schema.voucherEntries.voucherId,
-                voucherNumber: schema.vouchers.voucherNumber,
-                voucherType: schema.vouchers.voucherType,
-                voucherDate: schema.vouchers.voucherDate,
-                description: schema.vouchers.description,
-                debitAmount: schema.voucherEntries.debitAmount,
-                creditAmount: schema.voucherEntries.creditAmount,
-              })
-              .from(schema.voucherEntries)
-              .innerJoin(
-                schema.vouchers,
-                and(
-                  eq(schema.voucherEntries.voucherId, schema.vouchers.id),
-                  eq(schema.vouchers.optional, false),
-                  isNull(schema.vouchers.deletedAt)
-                )
-              )
-              .where(eq(schema.voucherEntries.ledgerAccountId, parsed.accountId))
-              .orderBy(asc(schema.vouchers.voucherDate));
-
-            const findMatchingTargets = () => {
-              const ob = toMoney(acct.openingBalance).toNumber();
-              const obSide = acct.openingBalanceSide || "Dr";
-              let running = obSide === "Cr" ? -ob : ob;
-              // A missing or invalid extracted target stays NaN, so it matches nothing
-              // instead of searching for a zero balance.
-              const target = parseMoneyInput(parsed.targetBalance)?.toNumber() ?? NaN;
-              const tolerance = Math.max(Math.abs(target) * 0.01, 1); // 1% or ±1
-
-              const matches = [];
-              for (const row of allRows) {
-                running = plusMoney(running, toMoney(row.debitAmount).minus(toMoney(row.creditAmount)));
-                if (Math.abs(running - target) <= tolerance) {
-                  matches.push({ ...row, balanceAfter: toMoney(running.toFixed(2)).toNumber() });
-                  if (matches.length >= 5) break;
-                }
+            const matches = [];
+            for (const row of allRows) {
+              running = plusMoney(running, toMoney(row.debitAmount).minus(toMoney(row.creditAmount)));
+              if (Math.abs(running - target) <= tolerance) {
+                matches.push({ ...row, balanceAfter: toMoney(running.toFixed(2)).toNumber() });
+                if (matches.length >= 5) break;
               }
-              return { target, matches };
-            };
-            const { target, matches } = findMatchingTargets();
-            accountQueryResult = {
-              queryType: "balance_history",
-              accountId: parsed.accountId,
-              accountName: acct.name,
-              targetBalance: target,
-              matches,
-            };
-          }
+            }
+            return { target, matches };
+          };
+          const { target, matches } = findMatchingTargets();
+          accountQueryResult = {
+            queryType: "balance_history",
+            accountId: parsed.accountId,
+            accountName: acct.name,
+            targetBalance: target,
+            matches,
+          };
         }
       }
     } catch (_) {

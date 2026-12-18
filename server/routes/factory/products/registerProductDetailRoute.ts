@@ -94,7 +94,9 @@ export function registerProductDetailRoute(app: Express) {
 
             if (order.status === "FINALIZED") {
               sales.push(entry);
-            } else if (["LOADING", "PENDING_VERIFICATION", "VERIFIED"].includes(order.status)) {
+              continue;
+            }
+            if (["LOADING", "PENDING_VERIFICATION", "VERIFIED"].includes(order.status)) {
               loaded.push(entry);
             }
           }

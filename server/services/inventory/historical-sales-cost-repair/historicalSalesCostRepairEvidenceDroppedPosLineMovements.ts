@@ -100,11 +100,11 @@ export function droppedPosLineMovements(
           lineQuantities = lines.map((line) => repairQuantity(d(line.quantity).abs()));
           basis = "unedited sale lines " + lines.map((line) => line.sales_item_id).join(",");
         }
-      } else if (itemRows.length > 0) {
+      }
+      if (itemRows.length > 0) {
         const firstRevision = EDIT_LEG_REVISION_KEY.exec(itemRows[0].idempotencyKey ?? "")?.[1];
         const firstEdit = firstRevision
-          ? itemRows.filter((row) => EDIT_LEG_REVISION_KEY.exec(row.idempotencyKey ?? "")?.[1] === firstRevision)
-          : [];
+          ? itemRows.filter((row) => EDIT_LEG_REVISION_KEY.exec(row.idempotencyKey ?? "")?.[1] === firstRevision) : [];
         const reversals = firstEdit.filter((row) => d(row.quantityDelta).gt(0));
         const lineLegs = reversals.flatMap((row) => {
           const line = EDIT_REVERSAL_LINE_KEY.exec(row.idempotencyKey ?? "");

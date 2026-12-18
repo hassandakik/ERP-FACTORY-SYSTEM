@@ -79,7 +79,34 @@ export default function ClosingStockDetail() {
   const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;
   const noMatches = <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>;
   const emptyItems = filteredOut ? noMatches : <EmptyState title="No items found in this stock group." />;
-
+  const renderStockRows = () =>
+    isLoading ? (
+      <div className="p-4 space-y-3">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+    ) : isError && !data ? (
+      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
+    ) : filteredOut ? (
+      noMatches
+    ) : allItems.length > 0 ? (
+      <>
+        {items.filteredRows.map((item) => (
+          <div key={item.id} className="grid grid-cols-5 p-3" data-testid={`row-stock-item-${item.id}`}>
+            <div className="col-span-2 font-medium">
+              <span className="text-muted-foreground text-sm me-2">[{item.code}]</span>
+              {item.name}
+            </div>
+            <div className="text-end font-mono text-sm">{formatQty(item.closing.quantity)}</div>
+            <div className="text-end font-mono text-sm">{formatAmount(item.closing.rate)}</div>
+            <div className="text-end font-mono text-sm">{formatAmount(item.closing.value)}</div>
+          </div>
+        ))}
+      </>
+    ) : (
+      <EmptyState title="No items found in this stock group." className="m-4" />
+    );
   return (
     <div className="space-y-6 sm:p-6">
       {renderPageHeader(groupName, handleBack, selectedCompany, data)}
@@ -141,35 +168,7 @@ export default function ClosingStockDetail() {
           <div className="overflow-x-auto">
             {renderClosingStockDetailDiv()}
 
-            <div className="divide-y min-w-[420px]">
-              {isLoading ? (
-                <div className="p-4 space-y-3">
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                    <Skeleton key={i} className="h-10 w-full" />
-                  ))}
-                </div>
-              ) : isError && !data ? (
-                <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-              ) : filteredOut ? (
-                noMatches
-              ) : allItems.length > 0 ? (
-                <>
-                  {items.filteredRows.map((item) => (
-                    <div key={item.id} className="grid grid-cols-5 p-3" data-testid={`row-stock-item-${item.id}`}>
-                      <div className="col-span-2 font-medium">
-                        <span className="text-muted-foreground text-sm me-2">[{item.code}]</span>
-                        {item.name}
-                      </div>
-                      <div className="text-end font-mono text-sm">{formatQty(item.closing.quantity)}</div>
-                      <div className="text-end font-mono text-sm">{formatAmount(item.closing.rate)}</div>
-                      <div className="text-end font-mono text-sm">{formatAmount(item.closing.value)}</div>
-                    </div>
-                  ))}
-                </>
-              ) : (
-                <EmptyState title="No items found in this stock group." className="m-4" />
-              )}
-            </div>
+            <div className="divide-y min-w-[420px]">{renderStockRows()}</div>
 
             {data?.totals && (
               <div className="bg-muted/50 border-t-2 border-primary min-w-[420px]">

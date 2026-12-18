@@ -103,7 +103,8 @@ export async function checkAndRunContainersWhatsApp(): Promise<void> {
 
       if (generated) {
         const attempt = await beginScheduledWhatsAppAttachmentAttempt(claim, "pdf");
-        if (attempt) {
+        const sendContainersPdf = async () => {
+          if (!attempt) return;
           const fileName = `Containers_${claim.scheduledLocalDate}.pdf`;
           let result: Awaited<ReturnType<typeof sendWhatsAppFileToChatId>> | null = null;
           try {
@@ -131,49 +132,49 @@ export async function checkAndRunContainersWhatsApp(): Promise<void> {
             });
           }
 
-          if (result) {
-            if (result.deliveryOutcome === "uncertain") {
-              await recordScheduledWhatsAppAttachmentUncertain({
-                claim,
-                attachmentKey: "pdf",
-                error: result.error,
-              });
-              await logScheduledWhatsAppAttachmentResult({
-                claim,
+          if (!result) return;
+          if (result.deliveryOutcome === "uncertain") {
+            await recordScheduledWhatsAppAttachmentUncertain({
+              claim,
+              attachmentKey: "pdf",
+              error: result.error,
+            });
+            await logScheduledWhatsAppAttachmentResult({
+              claim,
+              recipient: recipientKey,
+              attachment: "pdf",
+              attempt,
+              success: false,
+              error: result.error,
+            });
+          } else {
+            await finishScheduledWhatsAppAttachmentAttempt({
+              claim,
+              attachmentKey: "pdf",
+              success: result.success,
+              error: result.error,
+            });
+            await logScheduledWhatsAppAttachmentResult({
+              claim,
+              recipient: recipientKey,
+              attachment: "pdf",
+              attempt,
+              success: result.success,
+              error: result.error,
+            });
+            if (result.success) {
+              logger.info("[ContainersWA] PDF sent.", {
+                occurrenceKey: claim.occurrenceKey,
                 recipient: recipientKey,
                 attachment: "pdf",
                 attempt,
-                success: false,
-                error: result.error,
+                result: "sent",
+                rowCount: generated.rowCount,
               });
-            } else {
-              await finishScheduledWhatsAppAttachmentAttempt({
-                claim,
-                attachmentKey: "pdf",
-                success: result.success,
-                error: result.error,
-              });
-              await logScheduledWhatsAppAttachmentResult({
-                claim,
-                recipient: recipientKey,
-                attachment: "pdf",
-                attempt,
-                success: result.success,
-                error: result.error,
-              });
-              if (result.success) {
-                logger.info("[ContainersWA] PDF sent.", {
-                  occurrenceKey: claim.occurrenceKey,
-                  recipient: recipientKey,
-                  attachment: "pdf",
-                  attempt,
-                  result: "sent",
-                  rowCount: generated.rowCount,
-                });
-              }
             }
           }
-        }
+        };
+        await sendContainersPdf();
       }
     }
 

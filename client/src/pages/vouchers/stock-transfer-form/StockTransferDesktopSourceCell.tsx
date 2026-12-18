@@ -77,7 +77,9 @@ export function StockTransferDesktopSourceCell({ model, index }: { model: StockT
             setTransferSourceSearchTerm("");
             setShowSourceSidebar(false);
             focusAndSelect(`input-item-name-${index}`, event.currentTarget);
-          } else if (event.key === "ArrowUp") {
+            return;
+          }
+          if (event.key === "ArrowUp") {
             event.preventDefault();
             if (showSourceSidebar && filteredLocations.length > 0) {
               setTransferSourceHighlightedIndex(Math.max(0, transferSourceHighlightedIndex - 1));
@@ -87,9 +89,7 @@ export function StockTransferDesktopSourceCell({ model, index }: { model: StockT
           } else if (event.key === "ArrowDown") {
             event.preventDefault();
             if (showSourceSidebar && filteredLocations.length > 0) {
-              setTransferSourceHighlightedIndex(
-                Math.min(filteredLocations.length - 1, transferSourceHighlightedIndex + 1)
-              );
+              setTransferSourceHighlightedIndex(Math.min(filteredLocations.length - 1, transferSourceHighlightedIndex + 1));
             } else if (index < transferFields.length - 1) {
               focusAndSelect(`input-source-${index + 1}`, event.currentTarget);
             }

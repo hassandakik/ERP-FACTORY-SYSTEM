@@ -89,18 +89,22 @@ export function registerOrderVerificationSummaryRoutes(app: Express) {
         const loadedQty = loaded?.qty || 0;
         const expectedQty = proforma?.expectedQty || 0;
 
-        let status: string;
-        if (!proforma && loadedQty > 0) {
-          status = "LOADED_NOT_IN_PROFORMA";
-        } else if (proforma && loadedQty === 0) {
-          status = "MISSING_FROM_LOADED";
-        } else if (expectedQty > 0 && loadedQty < expectedQty) {
-          status = "UNDER_LOADED";
-        } else if (expectedQty > 0 && loadedQty > expectedQty) {
-          status = "OVER_LOADED";
-        } else {
-          status = "MATCH";
-        }
+        const loadingStatus = () => {
+          if (!proforma && loadedQty > 0) {
+            return "LOADED_NOT_IN_PROFORMA";
+          }
+          if (proforma && loadedQty === 0) {
+            return "MISSING_FROM_LOADED";
+          }
+          if (expectedQty > 0 && loadedQty < expectedQty) {
+            return "UNDER_LOADED";
+          }
+          if (expectedQty > 0 && loadedQty > expectedQty) {
+            return "OVER_LOADED";
+          }
+          return "MATCH";
+        };
+        const status = loadingStatus();
 
         const compareArticle = () => {
           comparison.push({

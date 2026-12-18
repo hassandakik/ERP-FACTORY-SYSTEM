@@ -192,16 +192,8 @@ async function analyzeLastTwoMultiSourceTransfersStep3(
 
       // Classify based on sales rate alone (no transfer baseline):
       // Use daily rate tiers to assign a reasonable classification.
-      let classification: TransferPerformanceClassification;
-      if (rateForCoverage >= 1.0) {
-        classification = "good_seller";
-      } else if (rateForCoverage >= 0.3) {
-        classification = "normal_seller";
-      } else if (rateForCoverage >= 0.05) {
-        classification = "slow_seller";
-      } else {
-        continue; // essentially no sales — skip
-      }
+      const classification = salesRateTier(rateForCoverage);
+      if (!classification) continue;
 
       // If destination already has lots of stock, call it overstocked and skip
       if (estimatedDaysOfStockRemaining !== null && estimatedDaysOfStockRemaining > 60) {
@@ -253,4 +245,11 @@ async function analyzeLastTwoMultiSourceTransfersStep3(
       a.stockItemName.localeCompare(b.stockItemName)
   );
   return {};
+}
+
+function salesRateTier(rate: number): TransferPerformanceClassification | null {
+  if (rate >= 1) return "good_seller";
+  if (rate >= 0.3) return "normal_seller";
+  if (rate >= 0.05) return "slow_seller";
+  return null;
 }

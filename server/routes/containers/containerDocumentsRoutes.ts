@@ -239,19 +239,18 @@ export function registerContainerDocumentsRoutes(app: Express) {
           sheetData.push([]);
 
           const lineItems = details.lineItemsByPo.get(po.id) ?? [];
-          if (lineItems.length > 0) {
-            sheetData.push(["Stock Code", "Item Name", "Quantity", ...(includeCosts ? ["Rate", "Line Total"] : [])]);
-            for (const item of lineItems) {
-              const stockItem = item.stockItemId ? details.stockItems.get(item.stockItemId) : null;
-              sheetData.push([
-                stockItem?.code || "",
-                stockItem?.name || item.itemName,
-                item.quantity,
-                ...(includeCosts ? [item.rate, item.lineTotal] : []),
-              ]);
-            }
-            sheetData.push([]);
+          if (!lineItems.length) continue;
+          sheetData.push(["Stock Code", "Item Name", "Quantity", ...(includeCosts ? ["Rate", "Line Total"] : [])]);
+          for (const item of lineItems) {
+            const stockItem = item.stockItemId ? details.stockItems.get(item.stockItemId) : null;
+            sheetData.push([
+              stockItem?.code || "",
+              stockItem?.name || item.itemName,
+              item.quantity,
+              ...(includeCosts ? [item.rate, item.lineTotal] : []),
+            ]);
           }
+          sheetData.push([]);
         }
 
         appendOffloadWorksheetRows(details, container.id, sheetData, includeCosts);

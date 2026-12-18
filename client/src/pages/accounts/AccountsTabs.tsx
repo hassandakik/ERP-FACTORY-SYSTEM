@@ -46,6 +46,7 @@ export function AccountsTabs({
   | "showViewAccounts"
   | "visibleFilteredAccounts"
 >) {
+  const onEdit = canChangeExistingRecords ? model.openEditAccountDialog : undefined;
   return (
     <Tabs
       value={activeAccountTab}
@@ -84,7 +85,7 @@ export function AccountsTabs({
                   handleAccountChange={model.handleAccountChange}
                   hideBalances={model.hideBalances}
                   formatAmount={(amt) => model.formatAmountForAccount(amt, undefined)}
-                  onEdit={canChangeExistingRecords ? model.openEditAccountDialog : undefined}
+                  onEdit={onEdit}
                   displayLayout={displayLayout}
                   searchActive={!!model.searchTerm}
                   canArrange={canChangeExistingRecords && accountOrder.canArrange}

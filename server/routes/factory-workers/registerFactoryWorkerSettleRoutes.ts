@@ -55,38 +55,34 @@ export function registerFactoryWorkerSettleRoutes(app: Express, requireAuth: Req
         const baseSalExact = toMoney(worker.baseSalary);
         const { payFreq, salType, baseSal } = resolveWorkerCompensation(baseSalExact, worker);
 
-        let earned: Decimal = new MoneyDecimal(0);
         const validRange = effectiveStart <= endDate;
 
         // Time-based frequencies use payFrequency field; production-based fall back to salaryType
-        if (!validRange) {
-          earned = new MoneyDecimal(0);
-        } else if (payFreq === "Hourly") {
-          earned = (parseMoneyInput(hoursWorked) ?? new MoneyDecimal(0)).times(toMoney(worker.hourlyRate));
-        } else if (payFreq === "Weekly") {
-          earned = new MoneyDecimal(days).dividedBy(7).times(toMoney(worker.weeklySalary));
-        } else if (payFreq === "Bi-Weekly") {
-          earned = new MoneyDecimal(days).dividedBy(14).times(toMoney(worker.biWeeklySalary));
-        } else if (salType === "Daily") {
-          earned = baseSalExact.times(weekdays);
-        } else if (isPieceRate(salType)) {
-          const bales = await db
-            .select()
-            .from(factoryBales)
-            .where(
-              and(
-                eq(factoryBales.companyId, companyId),
-                eq(factoryBales.finalizedBy, id),
-                gte(factoryBales.finalizedAt, new Date(effectiveStart)),
-                lte(factoryBales.finalizedAt, new Date(endDate + "T23:59:59.999Z"))
-              )
-            );
-          if (salType === "Per Bale") {
-            earned = toMoney(worker.perBaleRate).times(bales.length);
-          } else {
-            earned = sumMoney(bales.map((b) => b.weightKg)).times(toMoney(worker.perKgRate));
+        const calculateSettlementPay = async (): Promise<Decimal> => {
+          if (!validRange) return new MoneyDecimal(0);
+          if (payFreq === "Hourly")
+            return (parseMoneyInput(hoursWorked) ?? new MoneyDecimal(0)).times(toMoney(worker.hourlyRate));
+          if (payFreq === "Weekly") return new MoneyDecimal(days).dividedBy(7).times(toMoney(worker.weeklySalary));
+          if (payFreq === "Bi-Weekly")
+            return new MoneyDecimal(days).dividedBy(14).times(toMoney(worker.biWeeklySalary));
+          if (salType === "Daily") return baseSalExact.times(weekdays);
+          if (isPieceRate(salType)) {
+            const bales = await db
+              .select()
+              .from(factoryBales)
+              .where(
+                and(
+                  eq(factoryBales.companyId, companyId),
+                  eq(factoryBales.finalizedBy, id),
+                  gte(factoryBales.finalizedAt, new Date(effectiveStart)),
+                  lte(factoryBales.finalizedAt, new Date(endDate + "T23:59:59.999Z"))
+                )
+              );
+            if (salType === "Per Bale") {
+              return toMoney(worker.perBaleRate).times(bales.length);
+            }
+            return sumMoney(bales.map((b) => b.weightKg)).times(toMoney(worker.perKgRate));
           }
-        } else {
           // Monthly: base pay on actual attendance records in the effective period
           const attendanceRows = await db
             .select()
@@ -101,11 +97,11 @@ export function registerFactoryWorkerSettleRoutes(app: Express, requireAuth: Req
             );
           if (attendanceRows.length === 0) {
             // No attendance records — fall back to calendar-day proration
-            earned = toMoney(computeMonthlyPay(baseSal, effectiveStart, endDate));
-          } else {
-            earned = toMoney(computeMonthlyPayFromAttendance(baseSal, effectiveStart, attendanceRows));
+            return toMoney(computeMonthlyPay(baseSal, effectiveStart, endDate));
           }
-        }
+          return toMoney(computeMonthlyPayFromAttendance(baseSal, effectiveStart, attendanceRows));
+        };
+        const earned = await calculateSettlementPay();
 
         // Compute already paid: any APPROVED/PAID payroll whose period overlaps the settlement window.
         // Use overlap condition (periodStart <= endDate AND periodEnd >= effectiveStart) instead of
@@ -257,10 +253,7 @@ export function registerFactoryWorkerSettleRoutes(app: Express, requireAuth: Req
   );
 }
 
-function resolveWorkerCompensation(
-  baseSalExact: Decimal,
-  worker: { payFrequency: string | null; salaryType: string }
-) {
+function resolveWorkerCompensation(baseSalExact: Decimal, worker: { payFrequency: string | null; salaryType: string }) {
   const baseSal = baseSalExact.toNumber();
   const payFreq = worker.payFrequency || "Monthly";
   const salType = worker.salaryType || "Monthly";

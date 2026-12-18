@@ -16,19 +16,7 @@ import type { loadDaybookCostEditContainer } from "./loadDaybookCostEditContaine
 import type { parseDaybookCostEditRequest } from "./parseDaybookCostEditRequest";
 
 export async function applyDaybookCostEditTx(
-  {
-    sourceType,
-    container,
-    entry,
-    parsedAmount,
-    newCurrencyCode,
-    requestFx,
-    amountText,
-    entryId,
-    companyId,
-    reason,
-    userId,
-  }: Pick<
+  input: Pick<
     Extract<Awaited<ReturnType<typeof loadDaybookCostEditContainer>>, { done: false }>,
     "sourceType" | "container"
   > &
@@ -48,6 +36,8 @@ export async function applyDaybookCostEditTx(
   containerId: number,
   meta: Record<string, unknown>
 ) {
+  const { sourceType, container, entry, parsedAmount, newCurrencyCode, requestFx, amountText, entryId, companyId } =
+    input;
   // ── 1. Update the specific source record ────────────────────────────────
   if (sourceType === "BASE_MATERIAL" || entry.txType === "OFFLOAD_RAW_STOCK") {
     // Editing base material cost: derive new ratePerKg from amount / actualKg
@@ -59,7 +49,9 @@ export async function applyDaybookCostEditTx(
       .update(factoryContainers)
       .set({ ratePerKg: newRate.toFixed(6), currencyCode: ccy, updatedAt: new Date() })
       .where(eq(factoryContainers.id, containerId));
-  } else if (sourceType === "FREIGHT" || entry.txType === "FREIGHT") {
+    return;
+  }
+  if (sourceType === "FREIGHT" || entry.txType === "FREIGHT") {
     const getCurrency = () =>
       newCurrencyCode ||
       (container as { freightCurrencyCode: unknown }).freightCurrencyCode ||
@@ -86,7 +78,9 @@ export async function applyDaybookCostEditTx(
         .set({ currencyCode: ccy, fxRateToUsd: fx })
         .where(eq(factoryDaybookEntries.id, entryId));
     }
-  } else if (sourceType === "COMMISSION" || entry.txType === "COMMISSION") {
+    return;
+  }
+  if (sourceType === "COMMISSION" || entry.txType === "COMMISSION") {
     const commId = toPositiveInteger(meta.commissionId) ?? entry.referenceId;
     if (commId) {
       await tx
@@ -101,34 +95,20 @@ export async function applyDaybookCostEditTx(
       .where(eq(factoryContainers.id, containerId));
     // Wave 8.4 continuation: and its commission journal FACTORY-COMM-{container}.
     await syncContainerCommissionJournalTx(tx, companyId, containerId);
-  } else if (sourceType === "DUTY" || entry.txType === "DUTY") {
-    if (container.dutyStatus !== "CONFIRMED") {
-      throw new Error(
-        "Duty can only be edited when its status is CONFIRMED. Use the confirm-duty flow for PENDING duty."
-      );
-    }
-    const oldDuty = container.dutyAmount;
-    await tx
-      .update(factoryContainers)
-      .set({ dutyAmount: amountText, updatedAt: new Date() })
-      .where(eq(factoryContainers.id, containerId));
-    // Write duty audit log
-    await tx.insert(factoryDutyAuditLog).values({
-      companyId,
-      containerId,
-      oldDutyAmount: previousDutyAmount(oldDuty),
-      newDutyAmount: amountText,
-      oldDutyStatus: "CONFIRMED",
-      newDutyStatus: "CONFIRMED",
-      notes: `Edited via daybook cost-edit. Reason: ${reason.trim()}`,
-      updatedByUserId: getEditorId(userId),
-    });
-  } else if (sourceType === "CONTAINER_OC") {
+    return;
+  }
+  if (sourceType === "DUTY" || entry.txType === "DUTY") {
+    await updateDutyTx(tx, input, containerId);
+    return;
+  }
+  if (sourceType === "CONTAINER_OC") {
     await tx
       .update(factoryContainers)
       .set({ otherCharges: amountText, updatedAt: new Date() })
       .where(eq(factoryContainers.id, containerId));
-  } else if (sourceType === "OFFLOAD_ADDITIONAL" || sourceType === "POST_OFFLOAD_ADDITIONAL") {
+    return;
+  }
+  if (sourceType === "OFFLOAD_ADDITIONAL" || sourceType === "POST_OFFLOAD_ADDITIONAL") {
     const chargeId = getChargeId(meta);
     await tx
       .update(factoryOffloadAdditionalCharges)
@@ -165,4 +145,33 @@ function getEditorId(userId: string | null) {
 
 function previousDutyAmount(oldDuty: string | null) {
   return oldDuty || "0";
+}
+
+async function updateDutyTx(
+  tx: DbTransaction,
+  input: Parameters<typeof applyDaybookCostEditTx>[0],
+  containerId: number
+) {
+  const { container, companyId, amountText, reason, userId } = input;
+  if (container.dutyStatus !== "CONFIRMED") {
+    throw new Error(
+      "Duty can only be edited when its status is CONFIRMED. Use the confirm-duty flow for PENDING duty."
+    );
+  }
+  const oldDuty = container.dutyAmount;
+  await tx
+    .update(factoryContainers)
+    .set({ dutyAmount: amountText, updatedAt: new Date() })
+    .where(eq(factoryContainers.id, containerId));
+  // Write duty audit log
+  await tx.insert(factoryDutyAuditLog).values({
+    companyId,
+    containerId,
+    oldDutyAmount: previousDutyAmount(oldDuty),
+    newDutyAmount: amountText,
+    oldDutyStatus: "CONFIRMED",
+    newDutyStatus: "CONFIRMED",
+    notes: `Edited via daybook cost-edit. Reason: ${reason.trim()}`,
+    updatedByUserId: getEditorId(userId),
+  });
 }

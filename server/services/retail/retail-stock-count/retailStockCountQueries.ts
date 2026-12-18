@@ -72,12 +72,14 @@ function historyPredicate(
           ? sql`LOWER(${expression}) = ${value}`
           : sql`POSITION(${value} IN LOWER(${expression})) > 0`
       );
-    } else if (condition.operator === "equals") parts.push(sql`${expression} = ${low}`);
-    else if (condition.operator === "gte") parts.push(sql`${expression} >= ${low}`);
-    else if (condition.operator === "lte") parts.push(sql`${expression} <= ${low}`);
-    else if (condition.operator === "gt") parts.push(sql`${expression} > ${low}`);
-    else if (condition.operator === "lt") parts.push(sql`${expression} < ${low}`);
-    else if (condition.operator === "between")
+      continue;
+    }
+    if (condition.operator === "equals") parts.push(sql`${expression} = ${low}`);
+    if (condition.operator === "gte") parts.push(sql`${expression} >= ${low}`);
+    if (condition.operator === "lte") parts.push(sql`${expression} <= ${low}`);
+    if (condition.operator === "gt") parts.push(sql`${expression} > ${low}`);
+    if (condition.operator === "lt") parts.push(sql`${expression} < ${low}`);
+    if (condition.operator === "between")
       parts.push(
         sql`${expression} BETWEEN ${low} AND ${parseHeaderOperand(kind, defined(condition.end, "between filter end"))}`
       );

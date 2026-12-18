@@ -39,7 +39,6 @@ export default function FactoryKpis() {
     mixesQuery,
     exportSheet,
   } = useFactoryKpisState();
-
   const renderMixesTab = () =>
     showMixes && (
       <TabsContent value="mixes">
@@ -134,6 +133,37 @@ export default function FactoryKpis() {
         </Card>
       </TabsContent>
     );
+  const renderDailyProduction = () =>
+    dailyQuery.isLoading ? (
+      <LoadingState title="Loading daily production..." data-testid="loading-spinner" />
+    ) : dailyQuery.isError && !dailyQuery.data ? (
+      <ErrorState onAction={() => void dailyQuery.refetch()} actionLabel="Try again" />
+    ) : !Array.isArray(dailyQuery.data) || dailyQuery.data.length === 0 ? (
+      <EmptyState title="No daily production data for selected range" data-testid="text-no-data" />
+    ) : (
+      <div className="table-responsive">
+        <Table mobileLayout="cards" data-mobile-card-density="compact" data-testid="kpi-daily-table">
+          <TableHeader className="sticky top-0 z-30 bg-background">
+            <TableRow>
+              <TableHead>Date</TableHead>
+              <TableHead>Bales Produced</TableHead>
+              <TableHead>KG Pressed</TableHead>
+              <TableHead>Waste KG</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {dailyQuery.data.map((row, idx) => (
+              <TableRow key={row.date ?? idx} data-testid={`row-daily-${idx}`}>
+                <TableCell className="font-mono text-sm">{row.date ? formatDisplayDate(row.date) : "—"}</TableCell>
+                <TableCell className="font-mono">{row.balesProduced}</TableCell>
+                <TableCell className="font-mono">{row.kgPressed}</TableCell>
+                <TableCell className="font-mono">{row.wasteKg}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    );
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -201,40 +231,7 @@ export default function FactoryKpis() {
                 <CardHeader>
                   <CardTitle>Daily Production</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  {dailyQuery.isLoading ? (
-                    <LoadingState title="Loading daily production..." data-testid="loading-spinner" />
-                  ) : dailyQuery.isError && !dailyQuery.data ? (
-                    <ErrorState onAction={() => void dailyQuery.refetch()} actionLabel="Try again" />
-                  ) : !Array.isArray(dailyQuery.data) || dailyQuery.data.length === 0 ? (
-                    <EmptyState title="No daily production data for selected range" data-testid="text-no-data" />
-                  ) : (
-                    <div className="table-responsive">
-                      <Table mobileLayout="cards" data-mobile-card-density="compact" data-testid="kpi-daily-table">
-                        <TableHeader className="sticky top-0 z-30 bg-background">
-                          <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Bales Produced</TableHead>
-                            <TableHead>KG Pressed</TableHead>
-                            <TableHead>Waste KG</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {dailyQuery.data.map((row, idx) => (
-                            <TableRow key={row.date ?? idx} data-testid={`row-daily-${idx}`}>
-                              <TableCell className="font-mono text-sm">
-                                {row.date ? formatDisplayDate(row.date) : "—"}
-                              </TableCell>
-                              <TableCell className="font-mono">{row.balesProduced}</TableCell>
-                              <TableCell className="font-mono">{row.kgPressed}</TableCell>
-                              <TableCell className="font-mono">{row.wasteKg}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  )}
-                </CardContent>
+                <CardContent>{renderDailyProduction()}</CardContent>
               </Card>
             </TabsContent>
           )}

@@ -209,10 +209,11 @@ export function rewindCheckpointToLegacySales({
             detail: `Canonical movement ${movement.movementId} disagrees with checkpoint rewind after all target legacy sales were already reconstructed`,
           });
         } else {
-          for (const saleMovement of unresolvedSales)
+          unresolvedSales.forEach((saleMovement) =>
             checks.push(
               legacySaleBeforeBoundaryCheck(companyId, saleMovement, { recorded, inferred }, movement.movementId)
-            );
+            )
+          );
         }
         return;
       }

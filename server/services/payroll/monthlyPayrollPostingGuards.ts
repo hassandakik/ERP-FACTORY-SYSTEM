@@ -68,20 +68,19 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
       if (employee.monthlySalaryZmw == null || !toMoney(employee.monthlySalaryZmw).eq(row.nativeSalaryZmw ?? "0")) {
         throw new Error(`Native salary changed for ${row.employeeName}; no payroll was posted.`);
       }
-    } else if (row) {
+      continue;
+    }
+    if (row) {
       if (employee.monthlySalaryZmw != null || !toMoney(employee.monthlySalary).eq(row.baseSalary)) {
         throw new Error(`Monthly salary changed for ${row.employeeName}; no payroll was posted.`);
       }
-    } else if (skippedEmployee) {
-      const native = employee.monthlySalaryZmw == null ? null : parseMoneyInput(employee.monthlySalaryZmw);
-      const monthlyRaw = employee.monthlySalary;
-      const monthly = monthlyRaw == null || monthlyRaw.trim() === "" ? null : parseMoneyInput(monthlyRaw);
-      const monthlyIsBlank = monthlyRaw == null || monthlyRaw.trim() === "";
-      const stillUnpaid = employee.monthlySalaryZmw != null
-        ? native != null && native.eq(0)
-        : monthlyIsBlank || (monthly != null && monthly.eq(0));
-      if (!stillUnpaid) {
-        throw new Error(`Salary was added or changed for skipped employee ${skippedEmployee.employeeName}; no payroll was posted.`);
+      continue;
+    }
+    if (skippedEmployee) {
+      if (!isStillUnpaid(employee)) {
+        throw new Error(
+          `Salary was added or changed for skipped employee ${skippedEmployee.employeeName}; no payroll was posted.`
+        );
       }
     }
   }
@@ -137,4 +136,14 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
       throw new Error("The approved USD/ZMW rate changed after payroll calculation; no payroll was posted.");
     }
   }
+}
+
+function isStillUnpaid(employee: { monthlySalaryZmw: string | null; monthlySalary: string | null }) {
+  const native = employee.monthlySalaryZmw == null ? null : parseMoneyInput(employee.monthlySalaryZmw);
+  const monthlyRaw = employee.monthlySalary;
+  const monthlyIsBlank = monthlyRaw == null || monthlyRaw.trim() === "";
+  const monthly = monthlyIsBlank ? null : parseMoneyInput(monthlyRaw);
+  return employee.monthlySalaryZmw != null
+    ? native != null && native.eq(0)
+    : monthlyIsBlank || (monthly != null && monthly.eq(0));
 }

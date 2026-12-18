@@ -118,16 +118,14 @@ export function computePaymentReceiptVoucherTotals(input: PaymentReceiptInput, t
       }
       field.customerId = accountId;
       if (cust.ledgerAccountId) field.ledgerAccountId = cust.ledgerAccountId;
-    } else if (accountType === "bank") {
-      field.bankAccountId = accountId;
-    } else if (accountType === "supplier") {
-      field.supplierId = accountId;
-    } else if (accountType === "factorySupplier") {
-      field.factorySupplierId = accountId;
-    } else if (accountType === "employee") {
-      field.employeeId = accountId;
-    } else if (accountType === "fixedAsset") {
-      field.fixedAssetId = accountId;
+    } else {
+      switch (accountType) {
+        case "bank": field.bankAccountId = accountId; break;
+        case "supplier": field.supplierId = accountId; break;
+        case "factorySupplier": field.factorySupplierId = accountId; break;
+        case "employee": field.employeeId = accountId; break;
+        case "fixedAsset": field.fixedAssetId = accountId; break;
+      }
     }
     return field;
   };

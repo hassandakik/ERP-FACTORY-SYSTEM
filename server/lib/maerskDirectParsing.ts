@@ -139,20 +139,23 @@ export function extractFromJson(
         if (arrivalEv && eventTime(arrivalEv)) {
           etaRaw = eventTime(arrivalEv);
         } else {
-          // Priority 2: latest (by event_time) expected event at the last location
-          const expectedAtDest = lastLocEvents
-            .filter((ev) => isExpected(ev) && eventTime(ev))
-            .sort((a, b) => new Date(eventTime(b) ?? "").getTime() - new Date(eventTime(a) ?? "").getTime());
-          if (expectedAtDest.length > 0) {
-            // Pick the earliest future expected event as the true ETA
-            const futureExpected = expectedAtDest
-              .slice()
-              .reverse()
-              .find((ev) => new Date(eventTime(ev) ?? "").getTime() > Date.now());
-            etaRaw =
-              (futureExpected ? eventTime(futureExpected) : null) ??
-              eventTime(expectedAtDest[expectedAtDest.length - 1]);
-          }
+          const applyExpectedArrival = () => {
+            // Priority 2: latest (by event_time) expected event at the last location
+            const expectedAtDest = lastLocEvents
+              .filter((ev) => isExpected(ev) && eventTime(ev))
+              .sort((a, b) => new Date(eventTime(b) ?? "").getTime() - new Date(eventTime(a) ?? "").getTime());
+            if (expectedAtDest.length > 0) {
+              // Pick the earliest future expected event as the true ETA
+              const futureExpected = expectedAtDest
+                .slice()
+                .reverse()
+                .find((ev) => new Date(eventTime(ev) ?? "").getTime() > Date.now());
+              etaRaw =
+                (futureExpected ? eventTime(futureExpected) : null) ??
+                eventTime(expectedAtDest[expectedAtDest.length - 1]);
+            }
+          };
+          applyExpectedArrival();
         }
       }
 
