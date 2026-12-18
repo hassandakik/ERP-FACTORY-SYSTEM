@@ -180,15 +180,21 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
               Close
             </Button>
           </div>
-          <div className="flex items-start gap-2 rounded-md border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/30 px-3 py-2 text-xs text-violet-700 dark:text-violet-300 mb-3">
-            <Users className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-            <span>
-              These restrictions apply to <strong>all {role.role} users</strong> at {companyName} — not just this user.
-            </span>
-          </div>
+          <RestrictionScopeNotice roleName={role.role} companyName={companyName} />
           <AdvancedRestrictionsPanel role={role.role} companyId={role.companyId} companyName={companyName} />
         </div>
       )}
+    </div>
+  );
+}
+
+function RestrictionScopeNotice({ roleName, companyName }: { roleName: string; companyName: string }) {
+  return (
+    <div className="flex items-start gap-2 rounded-md border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/30 px-3 py-2 text-xs text-violet-700 dark:text-violet-300 mb-3">
+      <Users className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+      <span>
+        These restrictions apply to <strong>all {roleName} users</strong> at {companyName} — not just this user.
+      </span>
     </div>
   );
 }

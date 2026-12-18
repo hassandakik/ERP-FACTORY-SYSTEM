@@ -42,12 +42,7 @@ export function PermissionChangeAudit() {
   const records = useMemo(() => {
     const data = audit.data;
     if (!data || !companyId || data.companyId !== companyId) return [];
-    const term = search.trim().toLowerCase();
-    return (data.records ?? []).filter((record) =>
-      [record.actorId, record.subjectKey, record.subjectType, record.reason, String(record.revision)].some((value) =>
-        value.toLowerCase().includes(term)
-      )
-    );
+    return filterAuditRecords(data.records ?? [], search);
   }, [audit.data, companyId, search]);
   return (
     <Card className="min-w-0">
@@ -150,5 +145,14 @@ export function PermissionChangeAudit() {
         </p>
       </CardContent>
     </Card>
+  );
+}
+
+function filterAuditRecords(records: AuditRecord[], search: string) {
+  const term = search.trim().toLowerCase();
+  return records.filter((record) =>
+    [record.actorId, record.subjectKey, record.subjectType, record.reason, String(record.revision)].some((value) =>
+      value.toLowerCase().includes(term)
+    )
   );
 }

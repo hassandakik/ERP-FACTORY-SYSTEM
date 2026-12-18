@@ -5,7 +5,8 @@
     "changes": [
       "Refresh Retail sales history, sack profitability and sack location inventory layouts, filters and report states.",
       "Improve the Factory production bonus sheet and pressing hourly targets with readable progress, warnings and touch-friendly controls.",
-      "Refresh Settings role and permission editors, including mobile resource cards, readable visibility controls and audit history."
+      "Refresh Settings role and permission editors, including mobile resource cards, readable visibility controls and audit history.",
+      "Refresh transporter statements, POS transfer orders, historical OTW previews and centralized supplier history with responsive controls and more readable mobile records."
     ]
   },
   {

@@ -245,24 +245,41 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
           );
         })}
       {!loading && visibleWorkers.length > 0 && (
-        <div className="rounded-xl border bg-muted/40 p-3 text-sm" data-testid="bonus-mobile-summary">
-          <div className="flex flex-wrap justify-between gap-2">
-            <span>{t("sheetTotal")}</span>
-            <strong>
-              {totalProduced} / {totalTarget}
-            </strong>
-          </div>
-          <div className="mt-2 flex flex-wrap justify-between gap-2">
-            <span>{t("extra")}</span>
-            <strong>{totalExtra}</strong>
-          </div>
-          <div className="mt-2 flex flex-wrap justify-between gap-2 font-semibold">
-            <span>{t("bonus")}</span>
-            <strong>{dollars(displayedTotal)}</strong>
-          </div>
-          {includesWeekly && <p className="mt-2 text-xs text-muted-foreground">{dt("weeklyEstimateHint")}</p>}
-        </div>
+        <MobileBonusSummary {...{ totalProduced, totalTarget, totalExtra, displayedTotal, includesWeekly, t, dt }} />
       )}
+    </div>
+  );
+}
+
+function MobileBonusSummary({
+  totalProduced,
+  totalTarget,
+  totalExtra,
+  displayedTotal,
+  includesWeekly,
+  t,
+  dt,
+}: Pick<
+  ReturnType<typeof useProductionBonusWeeklySheetState>,
+  "totalProduced" | "totalTarget" | "totalExtra" | "displayedTotal" | "includesWeekly" | "t" | "dt"
+>) {
+  return (
+    <div className="rounded-xl border bg-muted/40 p-3 text-sm" data-testid="bonus-mobile-summary">
+      <div className="flex flex-wrap justify-between gap-2">
+        <span>{t("sheetTotal")}</span>
+        <strong>
+          {totalProduced} / {totalTarget}
+        </strong>
+      </div>
+      <div className="mt-2 flex flex-wrap justify-between gap-2">
+        <span>{t("extra")}</span>
+        <strong>{totalExtra}</strong>
+      </div>
+      <div className="mt-2 flex flex-wrap justify-between gap-2 font-semibold">
+        <span>{t("bonus")}</span>
+        <strong>{dollars(displayedTotal)}</strong>
+      </div>
+      {includesWeekly && <p className="mt-2 text-xs text-muted-foreground">{dt("weeklyEstimateHint")}</p>}
     </div>
   );
 }

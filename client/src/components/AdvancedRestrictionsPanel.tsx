@@ -114,20 +114,11 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                   className="flex min-h-11 min-w-0 flex-1 basis-40 items-center gap-2 rounded-md px-2 text-start hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                   data-testid={`section-${type}`}
                 >
-                  {isOpen ? (
-                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
-                  )}
+                  <RestrictionSectionChevron open={isOpen} />
                   <span className="min-w-0 break-words text-sm font-semibold">{typeLabel}</span>
-                  {someChecked && !isNormal && (
+                  {someChecked && (
                     <Badge variant="secondary" className="text-xs">
-                      restricted
-                    </Badge>
-                  )}
-                  {someChecked && isNormal && (
-                    <Badge variant="secondary" className="text-xs">
-                      granted
+                      {isNormal ? "granted" : "restricted"}
                     </Badge>
                   )}
                 </button>
@@ -264,5 +255,13 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
         </div>
       )}
     </div>
+  );
+}
+
+function RestrictionSectionChevron({ open }: { open: boolean }) {
+  return open ? (
+    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+  ) : (
+    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
   );
 }

@@ -4,14 +4,23 @@ import { Button } from "@/components/ui/button";
 import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { Badge } from "@/components/ui/badge";
 import {
-DropdownMenu,
-DropdownMenuContent,
-DropdownMenuItem,
-DropdownMenuLabel,
-DropdownMenuSeparator,
-DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDown,DollarSign,FileSpreadsheet,FileText,GitCompare,RefreshCw,RotateCcw,Truck } from "lucide-react";
+import {
+  ChevronDown,
+  DollarSign,
+  FileSpreadsheet,
+  FileText,
+  GitCompare,
+  RefreshCw,
+  RotateCcw,
+  Truck,
+} from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useFactoryPendingInvoiceVerifyState } from "./useFactoryPendingInvoiceVerifyState";
 export { useFactoryPendingInvoiceVerifyState } from "./useFactoryPendingInvoiceVerifyState";
@@ -59,23 +68,7 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
   | "setShowReturnDialog"
   | "setShowViewProformaDialog"
 >) {
-  const dispatchListPath = `/api/factory/customer-orders/${orderId}/loading-dispatches`;
-  const dispatches = useQuery<OrderDispatchList>({
-    queryKey: ["factory-order-dispatch-list", orderId],
-    queryFn: async () => {
-      const response = await fetch(dispatchListPath, {
-        credentials: "include",
-        cache: "no-store",
-        headers: { Accept: "application/json", "Cache-Control": "no-cache" },
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Could not load order dispatch trips");
-      return payload as OrderDispatchList;
-    },
-    enabled: Number.isSafeInteger(Number(orderId)) && Number(orderId) > 0,
-    staleTime: 20_000,
-  });
-  const tripCount = dispatches.data?.dispatches?.length ?? 0;
+  const tripCount = useDispatchTripCount(orderId);
   const pricingBusy = applySellingPricesMutation.isPending || applyProformaMutation.isPending;
   const pricingActions = (
     <>
@@ -123,20 +116,7 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
     >
       <div className="flex flex-wrap items-center gap-2">
         <FactoryDocumentCompareButton kind="invoice" id={Number(orderId)} />
-        {tripCount > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            onClick={() => navigate(`/factory/sales/loading/dispatch/${orderId}`)}
-            data-testid="button-view-order-trips"
-            aria-label={`View ${tripCount} dispatch trips for order ${orderId}`}
-          >
-            <Truck className="h-4 w-4" />
-            Trips
-            <Badge variant="secondary" className="ms-1 px-1.5 py-0 text-[10px]">{tripCount}</Badge>
-          </Button>
-        )}
+        <OrderTripsButton tripCount={tripCount} orderId={orderId} navigate={navigate} />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="gap-1.5" data-testid="button-verification-actions">
@@ -233,5 +213,53 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
         )}
       </div>
     </PageHeader>
+  );
+}
+
+function useDispatchTripCount(orderId: ReturnType<typeof useFactoryPendingInvoiceVerifyState>["orderId"]) {
+  const dispatchListPath = `/api/factory/customer-orders/${orderId}/loading-dispatches`;
+  const dispatches = useQuery<OrderDispatchList>({
+    queryKey: ["factory-order-dispatch-list", orderId],
+    queryFn: async () => {
+      const response = await fetch(dispatchListPath, {
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || "Could not load order dispatch trips");
+      return payload as OrderDispatchList;
+    },
+    enabled: Number.isSafeInteger(Number(orderId)) && Number(orderId) > 0,
+    staleTime: 20_000,
+  });
+  return dispatches.data?.dispatches?.length ?? 0;
+}
+
+function OrderTripsButton({
+  tripCount,
+  orderId,
+  navigate,
+}: Pick<ReturnType<typeof useFactoryPendingInvoiceVerifyState>, "orderId" | "navigate"> & { tripCount: number }) {
+  return (
+    <>
+      {" "}
+      {tripCount > 0 && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          onClick={() => navigate(`/factory/sales/loading/dispatch/${orderId}`)}
+          data-testid="button-view-order-trips"
+          aria-label={`View ${tripCount} dispatch trips for order ${orderId}`}
+        >
+          <Truck className="h-4 w-4" />
+          Trips
+          <Badge variant="secondary" className="ms-1 px-1.5 py-0 text-xs">
+            {tripCount}
+          </Badge>
+        </Button>
+      )}
+    </>
   );
 }

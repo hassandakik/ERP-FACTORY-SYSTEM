@@ -103,38 +103,7 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
         </div>
       </div>
 
-      {hasRolePermission(role, "restricted.view_only") && (
-        <p className="text-sm text-muted-foreground" data-testid="view-only-erp-factory-description">
-          Read-only access for this company in both ERP and Factory (when app access is enabled). All ERP business-data
-          pages are browseable except Dashboard, Settings, and Create Voucher. Factory access remains subject to its
-          page permissions. Creating, editing, importing, deleting, and posting are blocked.
-        </p>
-      )}
-
-      {isCreateOnly && (
-        <p className="text-sm text-muted-foreground" data-testid="create-only-role-description">
-          Can browse company data and add approved new records. Cannot edit, delete, approve, void, reverse or import
-          any existing record, including records this user created.
-        </p>
-      )}
-
-      {outsideActiveCompany && (
-        <p
-          className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
-          role="alert"
-          data-testid="role-company-scope-warning"
-        >
-          Switch to this company before assigning its role. Only Developer accounts can manage another company from the
-          current workspace.
-        </p>
-      )}
-
-      {isTester && (
-        <p className="text-sm text-muted-foreground">
-          ERP Tester can be assigned to any company. This user can enter operational data in assigned companies but has
-          no access to Settings or user administration.
-        </p>
-      )}
+      <RoleEditorNotices {...{ role, isCreateOnly, outsideActiveCompany, isTester }} />
 
       {isPOS && (
         <InlineRoleEditorContent
@@ -271,5 +240,47 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
         }
       />
     </div>
+  );
+}
+
+function RoleEditorNotices({
+  role,
+  isCreateOnly,
+  outsideActiveCompany,
+  isTester,
+}: Pick<ReturnType<typeof useInlineRoleEditorState>, "role" | "isCreateOnly" | "outsideActiveCompany" | "isTester">) {
+  return (
+    <>
+      {" "}
+      {hasRolePermission(role, "restricted.view_only") && (
+        <p className="text-sm text-muted-foreground" data-testid="view-only-erp-factory-description">
+          Read-only access for this company in both ERP and Factory (when app access is enabled). All ERP business-data
+          pages are browseable except Dashboard, Settings, and Create Voucher. Factory access remains subject to its
+          page permissions. Creating, editing, importing, deleting, and posting are blocked.
+        </p>
+      )}
+      {isCreateOnly && (
+        <p className="text-sm text-muted-foreground" data-testid="create-only-role-description">
+          Can browse company data and add approved new records. Cannot edit, delete, approve, void, reverse or import
+          any existing record, including records this user created.
+        </p>
+      )}
+      {outsideActiveCompany && (
+        <p
+          className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+          role="alert"
+          data-testid="role-company-scope-warning"
+        >
+          Switch to this company before assigning its role. Only Developer accounts can manage another company from the
+          current workspace.
+        </p>
+      )}
+      {isTester && (
+        <p className="text-sm text-muted-foreground">
+          ERP Tester can be assigned to any company. This user can enter operational data in assigned companies but has
+          no access to Settings or user administration.
+        </p>
+      )}
+    </>
   );
 }

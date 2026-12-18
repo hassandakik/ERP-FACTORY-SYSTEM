@@ -114,7 +114,7 @@ export function RolePermissionMatrixTable({ visibleResources, ...props }: Matrix
       aria-label="Role permissions matrix"
       tabIndex={0}
     >
-      <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
+      <table data-mobile-matrix className="w-full min-w-max border-separate border-spacing-0 text-sm">
         <thead className="sticky top-0 z-20 bg-muted">
           <tr>
             <th scope="col" className="sticky start-0 z-30 min-w-[12rem] border-b border-e bg-muted p-3 text-start">

@@ -128,19 +128,11 @@ export function RolePermissionMatrix() {
         {roles.data && companyMatches && (
           <>
             <div className="min-w-0 space-y-3 rounded-xl border bg-muted/20 p-3 text-sm">
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {[
-                  ["Policy revision", roles.data.revision],
-                  ["Assigned users", roles.data.impactCounts?.[role] ?? 0],
-                  ["Unsaved changes", changes.length],
-                  ["Maximum per save", MAX_BATCH],
-                ].map(([label, value]) => (
-                  <div key={label} className="min-w-0 rounded-lg border bg-card p-2.5">
-                    <span className="block text-xs text-muted-foreground">{label}</span>
-                    <strong className="block break-words text-lg tabular-nums">{value}</strong>
-                  </div>
-                ))}
-              </div>
+              <RoleMatrixStats
+                revision={roles.data.revision}
+                assignedUsers={roles.data.impactCounts?.[role] ?? 0}
+                changes={changes.length}
+              />
               <div className="flex min-w-0 flex-wrap items-center gap-2 border-t pt-3 [&_button]:min-h-11">
                 <Select
                   value={bulkAction}
@@ -275,12 +267,44 @@ export function RolePermissionMatrix() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-        <p className="flex items-start gap-2 text-xs text-muted-foreground">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          Existing permissions remain authoritative. Admin and Developer templates are system locked. Inherited means no
-          V2 override, not unconditional access.
-        </p>
+        <ShadowPermissionDisclaimer />
       </CardContent>
     </Card>
+  );
+}
+
+function RoleMatrixStats({
+  revision,
+  assignedUsers,
+  changes,
+}: {
+  revision: string | number;
+  assignedUsers: number;
+  changes: number;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {[
+        ["Policy revision", revision],
+        ["Assigned users", assignedUsers],
+        ["Unsaved changes", changes],
+        ["Maximum per save", MAX_BATCH],
+      ].map(([label, value]) => (
+        <div key={label} className="min-w-0 rounded-lg border bg-card p-2.5">
+          <span className="block text-xs text-muted-foreground">{label}</span>
+          <strong className="block break-words text-lg tabular-nums">{value}</strong>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ShadowPermissionDisclaimer() {
+  return (
+    <p className="flex items-start gap-2 text-xs text-muted-foreground">
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      Existing permissions remain authoritative. Admin and Developer templates are system locked. Inherited means no V2
+      override, not unconditional access.
+    </p>
   );
 }

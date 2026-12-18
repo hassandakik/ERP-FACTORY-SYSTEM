@@ -76,23 +76,10 @@ export function ProductionBonusWeeklySheet(props: Props) {
         tabIndex={0}
         data-testid="production-daily-sheet-scroll-area"
       >
-        <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
+        <table data-mobile-matrix className="w-full min-w-max border-separate border-spacing-0 text-sm">
           <ProductionBonusWeeklySheetDateHeader dates={dates} t={t} />
           <tbody>
-            {loading && (
-              <tr>
-                <td colSpan={dates.length + 3} className="px-4 py-12 text-center text-muted-foreground">
-                  {t("loading")}
-                </td>
-              </tr>
-            )}
-            {!loading && !visibleWorkers.length && (
-              <tr>
-                <td colSpan={dates.length + 3} className="px-4 py-12 text-center text-muted-foreground">
-                  {t("noRows")}
-                </td>
-              </tr>
-            )}
+            <DailySheetStatus loading={loading} empty={!visibleWorkers.length} columns={dates.length + 3} t={t} />
             {!loading &&
               arrangedWorkers.map(({ worker, members, first }, index) => {
                 const ready = worker.readyDays > 0;
@@ -265,5 +252,36 @@ export function ProductionBonusWeeklySheet(props: Props) {
         </table>
       </div>
     </section>
+  );
+}
+
+function DailySheetStatus({
+  loading,
+  empty,
+  columns,
+  t,
+}: {
+  loading: boolean;
+  empty: boolean;
+  columns: number;
+  t: ReturnType<typeof useProductionBonusWeeklySheetState>["t"];
+}) {
+  return (
+    <>
+      {loading && (
+        <tr>
+          <td colSpan={columns} className="px-4 py-12 text-center text-muted-foreground">
+            {t("loading")}
+          </td>
+        </tr>
+      )}
+      {!loading && empty && (
+        <tr>
+          <td colSpan={columns} className="px-4 py-12 text-center text-muted-foreground">
+            {t("noRows")}
+          </td>
+        </tr>
+      )}
+    </>
   );
 }

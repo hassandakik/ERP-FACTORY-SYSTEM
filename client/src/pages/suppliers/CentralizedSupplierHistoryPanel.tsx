@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { OriginalSupplierArchive } from "./OriginalSupplierArchive";
 import { useQuery } from "@tanstack/react-query";
+import { ErrorState, LoadingState, EmptyState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -8,7 +10,7 @@ import { apiGet } from "@/lib/api/request";
 import { downloadJson } from "@/lib/downloadBlob";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 
-type History = {
+export type History = {
   historyDigest: string;
   history: {
     sourceSupplierId: number;
@@ -114,8 +116,17 @@ export function CentralizedSupplierHistoryPanel({
   });
   if (!enabled || hideBalances) return null;
   return (
-    <section className="space-y-2 rounded-md border p-3 print:hidden" data-testid="centralized-supplier-history">
-      <Button type="button" variant="outline" size="sm" onClick={() => setOpen((current) => !current)}>
+    <section
+      className="min-w-0 space-y-3 rounded-xl border bg-card p-3 print:hidden"
+      data-testid="centralized-supplier-history"
+    >
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-11 whitespace-normal"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+      >
         {open ? "Hide original supplier history" : "Original supplier history"}
       </Button>
       {open && (
@@ -123,30 +134,36 @@ export function CentralizedSupplierHistoryPanel({
           <p className="text-xs text-muted-foreground">
             Historical evidence only. These archived transactions are not added again to the current Properties ledger.
           </p>
-          {history.isLoading && <p className="text-sm">Loading archive…</p>}
+          {history.isLoading && <LoadingState title="Loading archive…" />}
           {history.isError && (
-            <p role="alert" className="text-sm text-destructive">
-              {history.error.message}
-            </p>
+            <ErrorState
+              title="Historical archive unavailable"
+              description={history.error.message}
+              actionLabel="Try again"
+              onAction={() => void history.refetch()}
+            />
           )}
-          {history.data?.histories.length === 0 && (
-            <p className="text-sm">No committed supplier centralization history.</p>
-          )}
+          {history.data?.histories.length === 0 && <EmptyState title="No committed supplier centralization history." />}
           {history.data?.continuityHold && (
-            <p className="text-sm text-destructive">
+            <p className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive [overflow-wrap:anywhere]">
               Combined statement held: {history.data.continuityHold}. The original archive and ordinary ledger remain
               available.
             </p>
           )}
           {history.data?.continuity && (
-            <div className="space-y-2 rounded border p-2">
+            <div className="min-w-0 space-y-3 rounded-lg border p-3">
               <h4 className="text-sm font-semibold">Combined supplier statement (historical USD)</h4>
               <p className="text-xs">
                 Opening {history.data.continuity.opening} · Closing {history.data.continuity.combinedClosing} · Ledger
                 difference {history.data.continuity.difference}. {history.data.continuity.bridgeRows.length} migration
                 entries replaced by the corresponding original history, for display only.
               </p>
-              <div className="max-h-80 overflow-auto">
+              <div
+                className="max-h-80 min-w-0 overflow-auto"
+                role="region"
+                aria-label="Combined supplier statement"
+                tabIndex={0}
+              >
                 <Table mobileLayout="cards">
                   <TableHeader>
                     <TableRow>
@@ -165,16 +182,18 @@ export function CentralizedSupplierHistoryPanel({
                           {r.origin === "original-history" ? "Original" : "Properties"} #{r.companyId}
                         </TableCell>
                         <TableCell>{r.voucherNumber}</TableCell>
-                        <TableCell>{r.narration ?? r.description}</TableCell>
-                        <TableCell>{r.debitUsd}</TableCell>
-                        <TableCell>{r.creditUsd}</TableCell>
-                        <TableCell>{r.runningBalance}</TableCell>
+                        <TableCell data-mobile-cell="wide" className="whitespace-normal [overflow-wrap:anywhere]">
+                          {r.narration ?? r.description}
+                        </TableCell>
+                        <TableCell className="text-end tabular-nums">{r.debitUsd}</TableCell>
+                        <TableCell className="text-end tabular-nums">{r.creditUsd}</TableCell>
+                        <TableCell className="text-end font-semibold tabular-nums">{r.runningBalance}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </div>
-              <div className="flex gap-2 flex-wrap">
+              <div className="flex min-w-0 flex-wrap gap-2">
                 <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
                   Previous
                 </Button>
@@ -198,89 +217,8 @@ export function CentralizedSupplierHistoryPanel({
               </div>
             </div>
           )}
-          {history.data?.histories.map(({ historyDigest, history: h }) => (
-            <details key={h.sourceSupplierId} className="rounded border p-2">
-              <summary className="cursor-pointer text-sm font-medium">
-                {h.originalSupplier.code} — {h.originalSupplier.name} · Original company #{h.sourceCompanyId} ·{" "}
-                {h.cutoverDate}
-              </summary>
-              <p className="text-xs">
-                Original opening: {h.opening} · Original closing: {h.originalClosing} (debit positive) ·{" "}
-                {h.purchaseOrders.length} original POs
-              </p>
-              <p className="break-all text-xs text-muted-foreground">Evidence SHA-256: {historyDigest}</p>
-              <div className="max-h-72 overflow-auto">
-                <Table mobileLayout="cards">
-                  <TableHeader>
-                    <TableRow>
-                      {[
-                        "Date",
-                        "Company",
-                        "Reference",
-                        "Type",
-                        "Description",
-                        "Dr (USD)",
-                        "Cr (USD)",
-                        "Native amount",
-                        "Status",
-                      ].map((x) => (
-                        <TableHead key={x}>{x}</TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {h.rows.map((row) => (
-                      <TableRow key={row.entryId}>
-                        <TableCell>{row.bookedDate}</TableCell>
-                        <TableCell>{row.companyName ?? row.companyId}</TableCell>
-                        <TableCell>{row.voucherNumber}</TableCell>
-                        <TableCell>{row.voucherType}</TableCell>
-                        <TableCell>{row.narration ?? row.description}</TableCell>
-                        <TableCell>{row.debit}</TableCell>
-                        <TableCell>{row.credit}</TableCell>
-                        <TableCell>
-                          {row.transactionCurrency} {row.transactionDebit ?? "—"} / {row.transactionCredit ?? "—"}
-                        </TableCell>
-                        <TableCell>
-                          {row.deleted
-                            ? "Deleted"
-                            : row.optional
-                              ? "Optional"
-                              : row.countsInHistoricalBalance
-                                ? "Original posted line"
-                                : "Reference only"}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              <details className="mt-2">
-                <summary className="text-sm cursor-pointer">Original purchase orders</summary>
-                <div className="max-h-60 overflow-auto">
-                  <Table mobileLayout="cards">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>PO</TableHead>
-                        <TableHead>Original company</TableHead>
-                        <TableHead>Container</TableHead>
-                        <TableHead>Original status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {h.purchaseOrders.map((po) => (
-                        <TableRow key={po.poId}>
-                          <TableCell>{po.poNumber}</TableCell>
-                          <TableCell>{po.companyId}</TableCell>
-                          <TableCell>{po.containerNumber ?? "—"}</TableCell>
-                          <TableCell>{po.containerStatus ?? "—"}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </details>
-            </details>
+          {history.data?.histories.map((entry) => (
+            <OriginalSupplierArchive key={entry.history.sourceSupplierId} {...entry} />
           ))}
         </>
       )}

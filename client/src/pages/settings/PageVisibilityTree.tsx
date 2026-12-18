@@ -116,7 +116,6 @@ function PageRow({
 export function PageVisibilityTree({ appMode }: { appMode?: string }) {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
-  const { t } = useApplicationLanguage();
 
   const {
     data: rolePermissions = [],
@@ -163,19 +162,7 @@ export function PageVisibilityTree({ appMode }: { appMode?: string }) {
     );
   }
 
-  if (appMode === "factory") {
-    return (
-      <div className="rounded-md border bg-muted/20 p-5" data-testid="factory-visibility-managed-per-user">
-        <div className="flex items-start gap-3">
-          <ShieldCheck className="h-5 w-5 mt-0.5 text-muted-foreground shrink-0" />
-          <div className="space-y-1">
-            <p className="font-medium">{t("settings.userManagement")}</p>
-            <p className="text-sm text-muted-foreground">{t("settings.selectUser")}</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (appMode === "factory") return <FactoryVisibilityNotice />;
 
   if (isLoading) {
     return <LoadingState title="Loading page visibility…" />;
@@ -241,6 +228,21 @@ export function PageVisibilityTree({ appMode }: { appMode?: string }) {
           ))}
         </tbody>
       </MobileCardsTable>
+    </div>
+  );
+}
+
+function FactoryVisibilityNotice() {
+  const { t } = useApplicationLanguage();
+  return (
+    <div className="rounded-md border bg-muted/20 p-5" data-testid="factory-visibility-managed-per-user">
+      <div className="flex items-start gap-3">
+        <ShieldCheck className="h-5 w-5 mt-0.5 text-muted-foreground shrink-0" />
+        <div className="space-y-1">
+          <p className="font-medium">{t("settings.userManagement")}</p>
+          <p className="text-sm text-muted-foreground">{t("settings.selectUser")}</p>
+        </div>
+      </div>
     </div>
   );
 }
