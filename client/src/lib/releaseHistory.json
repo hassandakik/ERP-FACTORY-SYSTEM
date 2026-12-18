@@ -1,9 +1,51 @@
 [
   {
-    "version": "3.19.0",
+    "version": "3.21.0",
     "date": "2026-12-18",
     "changes": [
       "Prepare the HMD connector for ERP lookups, approval-based report downloads, scheduled read and alert support, multi-order purchase imports, Factory operations, Retail and POS sales, and Properties rent payments. Sensitive actions require separate approval. Live access remains disabled."
+    ]
+  },
+  {
+    "version": "3.20.2",
+    "date": "2026-12-18",
+    "changes": [
+      "Reduce duplicate Render configuration using non-secret production-scoped defaults while preserving the existing POS messaging and training media integrations."
+    ]
+  },
+  {
+    "version": "3.20.1",
+    "date": "2026-12-18",
+    "changes": [
+      "Keep the sidebar release label compact and show the Git commit only inside release information."
+    ]
+  },
+  {
+    "version": "3.20.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Automatically recover missing release entries on main and display the deployed commit beside the sidebar version."
+    ]
+  },
+  {
+    "version": "3.19.1",
+    "date": "2026-12-18",
+    "changes": [
+      "Choose visible Fixed Production Planner columns without changing saved allocations or calculations."
+    ]
+  },
+  {
+    "version": "3.19.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Choose HMD or H&M for new bale article codes in Factory Settings. German Goods defaults to H&M with the same grades and categories."
+    ]
+  },
+  {
+    "version": "3.18.10",
+    "date": "2026-12-18",
+    "changes": [
+      "Edit any tonnage in the Fixed Production Planner, add custom columns and calculate coverage and container orders for the selected tonnage."
     ]
   },
   {

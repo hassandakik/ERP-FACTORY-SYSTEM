@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { withCurrentGrant } from "./accountPeriodReportBinding";
 import { allowErpFeatures, allowErpPage } from "./isolatedErpReads";
 import { and, eq } from "drizzle-orm";
@@ -69,7 +70,10 @@ function permitsAction(access: Access, rule: Rule) {
   const { grant, can, role } = access;
   if (!grant.operations.includes(rule.id) || !can(rule.permission, rule.action) || !can(rule.permission, rule.requires))
     return false;
-  if (access.hidden.length > 0 || ((access.viewOnly || role === "Create Only") && rule.requires !== "view"))
+  if (
+    access.hidden.length > 0 ||
+    ((access.viewOnly || hasRolePermission(role, "restricted.create_only")) && rule.requires !== "view")
+  )
     return false;
   return true;
 }

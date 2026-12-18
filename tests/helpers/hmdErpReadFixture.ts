@@ -26,7 +26,7 @@ import {
   supplierProformas,
   exchangeRates,
 } from "@shared/schema";
-import manifest from "../../config/hmd-isolated-erp-reads.json";
+import manifest from "../../server/services/hmdConnector/hmd-isolated-erp-reads.json";
 
 export async function erpReadFixture(employee: string, admin: string, foreign: number) {
   const suffix = randomUUID();

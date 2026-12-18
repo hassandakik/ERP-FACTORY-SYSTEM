@@ -4,7 +4,7 @@ import { canonical, type Intent, type Json } from "hmd-system-connector/security
 import { closedObject, type ClosedSchema } from "hmd-system-connector/mcp/schema";
 import { createPhase5ReadLayer, type ReviewedReadBinding, type ReadPage } from "hmd-system-connector/reads";
 import type { PoolClient } from "pg";
-import manifest from "../../../config/hmd-isolated-erp-reads.json";
+import manifest from "./hmd-isolated-erp-reads.json";
 import { connectorTransaction } from "./connectorTransaction";
 import { erpRows, type QueryInput } from "./isolatedErpQueries";
 import { canAccess } from "../../lib/permissionHelpers";

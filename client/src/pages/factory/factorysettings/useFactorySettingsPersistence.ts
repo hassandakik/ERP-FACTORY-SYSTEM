@@ -81,8 +81,9 @@ export function useFactorySettingsPersistence({
   // The bulk settings as last saved, so the page can show unsaved changes and discard them.
   const savedSettings = useMemo<FactorySettingsData>(() => {
     if (!data) return defaultSettings;
-    const { automaticPriorityPrintingEnabled: _automaticMode, ...bulkSettings } = data as FactorySettingsData & {
+    const { automaticPriorityPrintingEnabled: _automaticMode, monthlyProductionRowOrder: _rowOrder, ...bulkSettings } = data as FactorySettingsData & {
       automaticPriorityPrintingEnabled?: boolean;
+      monthlyProductionRowOrder?: unknown;
     };
     return { ...defaultSettings, ...bulkSettings };
   }, [data]);
@@ -97,8 +98,9 @@ export function useFactorySettingsPersistence({
       setRenamePreview(null);
       // The automatic allocation flag has its own protected editor and must
       // never leak into the generic bulk settings Save payload.
-      const { automaticPriorityPrintingEnabled: _automaticMode, ...bulkSettings } = data as FactorySettingsData & {
+      const { automaticPriorityPrintingEnabled: _automaticMode, monthlyProductionRowOrder: _rowOrder, ...bulkSettings } = data as FactorySettingsData & {
         automaticPriorityPrintingEnabled?: boolean;
+      monthlyProductionRowOrder?: unknown;
       };
       setSettings({ ...defaultSettings, ...bulkSettings });
       const waGroupId = (data as FactorySettingsData & { productionWorkerMatrixWhatsappGroupId?: string | null })

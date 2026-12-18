@@ -19,7 +19,7 @@ import {
 } from "@shared/schema";
 import { factoryAttendanceToday } from "../server/routes/factory/attendanceEditPolicy";
 import { createIsolatedHmdHost, isolatedDatabase } from "../server/services/hmdConnector/isolatedHost";
-import rules from "../config/hmd-isolated-operation-policy.json";
+import rules from "../server/services/hmdConnector/hmd-isolated-operation-policy.json";
 
 const issuer = "https://erp.invalid",
   redirect = "https://client.invalid/callback";

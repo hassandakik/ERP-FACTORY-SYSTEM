@@ -108,6 +108,8 @@ export function useFactorySettingsModel() {
   return {
     isDeveloper,
     settings,
+    selectedCompany,
+    setSettings,
     isLoading,
     mutation,
     handleToggle,

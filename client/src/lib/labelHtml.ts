@@ -1,3 +1,4 @@
+import { inferBaleGrade } from "@shared/baleArticleCodes";
 import { getPriorityScanLetter } from "@shared/priorityScanColors";
 import {
   formatLabelNum,
@@ -31,11 +32,11 @@ const HMD_LOGO_BASE64 =
 // Session-level logo cache: logoId → base64 data URL.
 
 function getHeaderImage(code: string): string {
-  if (!code) return "";
-  if (code.startsWith("HMD11")) return getDesignBannerUrl("purple");
-  if (code.startsWith("HMD12")) return getDesignBannerUrl("green");
-  if (code.startsWith("HMD13")) return getDesignBannerUrl("gold");
-  if (code.startsWith("HMD14")) return getDesignBannerUrl("white");
+  const grade = inferBaleGrade(code);
+  if (grade === "#1") return getDesignBannerUrl("purple");
+  if (grade === "#2") return getDesignBannerUrl("green");
+  if (grade === "#3") return getDesignBannerUrl("gold");
+  if (grade === "#4") return getDesignBannerUrl("white");
   return "";
 }
 

@@ -7,8 +7,10 @@ import {
 
 describe("Phase 5 Properties and Rentals translations", () => {
   it("covers every reviewed user-facing phrase exactly once", () => {
-    expect(propertiesRentalsPhase5Translations).toHaveLength(226);
-    expect(new Set(propertiesRentalsPhase5Translations.map((entry) => entry.en)).size).toBe(226);
+    // Eleven payment and scheduling phrases plus the remaining guarantee amount.
+    expect(propertiesRentalsPhase5Translations).toHaveLength(238);
+    expect(translatePhase5PropertiesRentalsText("Remaining to post", "fr")).toBe("Reste à comptabiliser");
+    expect(new Set(propertiesRentalsPhase5Translations.map((entry) => entry.en)).size).toBe(238);
 
     for (const entry of propertiesRentalsPhase5Translations) {
       expect(entry.en.trim()).not.toBe("");

@@ -1,3 +1,4 @@
+import { BalePrefixCard } from "./BalePrefixCard";
 import { Card,CardContent,CardDescription,CardHeader,CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { LoadingState } from "@/components/ui/page-state";
@@ -90,6 +91,8 @@ export function FactorySettingsView(props: Props) {
       <FactorySettingsEnableAllButton handleEnableAll={handleEnableAll} mutation={mutation} />
 
       <DeveloperChristmasModePanel />
+
+      <BalePrefixCard model={model} />
 
       <AutomaticPriorityPrintingCard />
 

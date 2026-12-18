@@ -1227,7 +1227,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedErpReads.ts",
-      "blobSha": "ffb26bd35e51cda5522821d3b6d009adaa2a66a5"
+      "blobSha": "19fba16c3707d2e20fef182d73ff60409fd6a5d6"
     },
     {
       "path": "server/services/hmdConnector/isolatedHost.ts",
@@ -1235,11 +1235,11 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedRegistry.ts",
-      "blobSha": "c8a45600a9d29d0fd145e1314a7b59c898d3e82e"
+      "blobSha": "838abae41fdf49288cd149cde0fed8997d88eff5"
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
-      "blobSha": "8ccfa6611b07b8b3062d12d6eb016d085bb81301"
+      "blobSha": "cfa7395fd35d398141964c58fd80c96e4f7efc36"
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
@@ -1259,11 +1259,11 @@
     },
     {
       "path": "tests/helpers/hmdErpReadFixture.ts",
-      "blobSha": "f0ce529dfab79395bef655855bad425e4c7729f5"
+      "blobSha": "6d7fe1814fa123164a329693ed7f20773f5ac66d"
     },
     {
       "path": "tests/hmd-connector-isolated-host.database.test.ts",
-      "blobSha": "893d44e038f470c27ac1d728c7757838193a863e"
+      "blobSha": "bf25f0b43640c98a5073a1efcef2ead314a62b23"
     },
     {
       "path": "tests/hmd-connector-purchase-import.database.test.ts",

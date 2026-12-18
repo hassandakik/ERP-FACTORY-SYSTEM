@@ -1,3 +1,4 @@
+import { generatedPrefixes } from "@shared/baleArticleCodes";
 // Extracted from ./productWriteRoutes.ts (authorization, duplicate-name check and insert for new products).
 import type { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
@@ -103,8 +104,7 @@ export async function insertProductWithCodeRetry(
   articleCode: string,
   code: string
 ) {
-  const knownPrefixesRetry = ["HMD10", "HMD11", "HMD12", "HMD13", "HMD14", "HMD16", "HMD00"];
-  const retryPrefix = knownPrefixesRetry.find(
+  const retryPrefix = generatedPrefixes.find(
     (p) => articleCode.startsWith(p) && /^\d+$/.test(articleCode.slice(p.length))
   );
   let retryAttempts = 0;

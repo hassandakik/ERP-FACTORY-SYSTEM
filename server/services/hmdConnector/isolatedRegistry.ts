@@ -19,7 +19,7 @@ import type { IsolatedFileVault } from "hmd-system-connector/mcp/isolated-files"
 import type { McpToolDefinition } from "hmd-system-connector/mcp";
 import type { Actor, Intent, Json, SecurityCrypto } from "hmd-system-connector/security";
 import { canonical } from "hmd-system-connector/security";
-import catalog from "../../../config/hmd-isolated-operation-policy.json";
+import catalog from "./hmd-isolated-operation-policy.json";
 import { createHmdPurchaseImportServices } from "./purchaseImportBindings";
 import { createHmdLinkedPurchaseServices } from "./linkedPurchaseBindings";
 import { createHmdInventoryMutationBindings } from "./inventoryMutationBindings";
