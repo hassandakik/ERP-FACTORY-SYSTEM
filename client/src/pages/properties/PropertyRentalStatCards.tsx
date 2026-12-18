@@ -136,7 +136,7 @@ export function PropertyRentalStatCards({
             {summaryMoney(totals.totalOwed)}
           </div>
           <p className="text-[11px] text-muted-foreground mt-0.5">
-            {isPropertiesRental ? "tenants owe you" : "owed by tenants"}
+            {isPropertiesRental ? "tenants owe you" : testIdPrefix === "erp-rental-shops" ? "rent payable" : "owed by tenants"}
           </p>
         </CardContent>
       </Card>

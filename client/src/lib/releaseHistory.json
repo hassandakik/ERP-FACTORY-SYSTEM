@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.17.2",
+    "date": "2026-12-18",
+    "changes": [
+      "Show ERP shop rent as outgoing payments, warn about existing vouchers and require a valid foreign exchange rate."
+    ]
+  },
+  {
     "version": "3.17.1",
     "date": "2026-12-17",
     "changes": [
