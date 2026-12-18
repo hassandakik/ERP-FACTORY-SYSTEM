@@ -1,6 +1,7 @@
 // Extracted from ./whatsappService.ts
 import { request as httpsRequest } from "node:https";
 import { logger } from "../lib/logger";
+import { fixedRenderIntegrationValue } from "../config/fixedRenderIntegrationDefaults";
 import { cleanGreenApiCredential } from "./whatsapp-green-api-transport/whatsappGroupSettings";
 import { getWaSettingsById } from "./whatsappSettingsStore";
 import type { WaSettings } from "./whatsappSettingsStore";
@@ -26,14 +27,14 @@ export function greenApiRequestInit(init: RequestInit): RequestInit {
  * the universal host until explicitly configured.
  */
 export function getGreenApiHost(instanceId: string, media = false): string {
-  const matchedPos =
-    !!process.env.GREEN_API_POS_INSTANCE_ID &&
-    cleanGreenApiCredential(instanceId) === cleanGreenApiCredential(process.env.GREEN_API_POS_INSTANCE_ID);
+  const posInstanceId = fixedRenderIntegrationValue("GREEN_API_POS_INSTANCE_ID");
+  const matchedPos = !!posInstanceId &&
+    cleanGreenApiCredential(instanceId) === cleanGreenApiCredential(posInstanceId);
   const configured = !matchedPos
     ? undefined
     : media
-      ? process.env.GREEN_API_POS_MEDIA_URL
-      : process.env.GREEN_API_POS_API_URL;
+      ? fixedRenderIntegrationValue("GREEN_API_POS_MEDIA_URL")
+      : fixedRenderIntegrationValue("GREEN_API_POS_API_URL");
   const defaultHost = media ? UNIVERSAL_MEDIA_HOST : "https://api.greenapi.com";
   if (!configured?.trim()) return defaultHost;
   try {
