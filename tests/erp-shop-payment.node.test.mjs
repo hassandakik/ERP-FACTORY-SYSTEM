@@ -2,18 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { shopPaymentState } from "../client/src/pages/properties/property-rental/components/shopPayment.ts";
 
-test("ERP shops pay rent and cannot use a default CFA rate", () => {
-  for (const rate of ["", "0", "-1", "1", "1.00", "NaN", "Infinity"]) {
-    assert.deepEqual(shopPaymentState("erp-rental-shops", "CFA", rate), { outgoing: true, invalidRate: true });
-  }
-  for (const rate of ["570", "612", "623.25"]) {
-    assert.equal(shopPaymentState("erp-rental-shops", "CFA", rate).invalidRate, false);
-  }
-  assert.equal(shopPaymentState("erp-rental-shops", "USD", "1").invalidRate, false);
+test("ERP shop payments explain recorded rates for foreign rent only", () => {
+  assert.deepEqual(shopPaymentState("erp-rental-shops", "CFA"), { outgoing: true, usesRecordedRate: true });
+  assert.deepEqual(shopPaymentState("erp-rental-shops", "USD"), { outgoing: true, usesRecordedRate: false });
 });
 
-test("warehouse and Properties receipts retain their existing validation", () => {
+test("warehouse and Properties receipts retain their existing controls", () => {
   for (const prefix of ["erp-rental-warehouses", "properties-rental-shops"]) {
-    assert.deepEqual(shopPaymentState(prefix, "CFA", "1"), { outgoing: false, invalidRate: false });
+    assert.deepEqual(shopPaymentState(prefix, "CFA"), { outgoing: false, usesRecordedRate: false });
   }
 });

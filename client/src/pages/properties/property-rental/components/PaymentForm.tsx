@@ -54,9 +54,9 @@ export function PaymentForm({
     paymentDate: new Date().toISOString().slice(0, 10),
     notes: "",
     currency: contract.currency || "USD",
-    exchangeRate: testIdPrefix === "erp-rental-shops" && contract.currency && contract.currency !== "USD" ? "" : "1",
+    exchangeRate: "1",
   });
-  const { outgoing, invalidRate } = shopPaymentState(testIdPrefix, form.currency, form.exchangeRate);
+  const { outgoing, usesRecordedRate } = shopPaymentState(testIdPrefix, form.currency);
   const [scheduleFuturePayment, setScheduleFuturePayment] = useState(false);
   // Use the new zero-opening Properties cashbox by default; manual selections win.
   const defaultCashboxId =
@@ -77,7 +77,6 @@ export function PaymentForm({
   const pay = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: () => {
-      if (invalidRate) throw new Error("Enter the exchange rate for this rent payment.");
       const payload = {
         contractId: contract.id,
         cashAccountId: form.cashAccountId ? parseInt(form.cashAccountId) : null,
@@ -172,7 +171,7 @@ export function PaymentForm({
               setForm((f) => ({
                 ...f,
                 currency: v,
-                exchangeRate: v === "USD" ? "1" : outgoing ? "" : f.exchangeRate,
+                exchangeRate: v === "USD" ? "1" : f.exchangeRate,
               }))
             }
           >
@@ -195,7 +194,7 @@ export function PaymentForm({
             data-testid={`input-${testIdPrefix}-payment-amount`}
           />
         </div>
-        {form.currency !== "USD" && (
+        {form.currency !== "USD" && !outgoing && (
           <div>
             <Label>Exchange Rate (1 USD = ? {form.currency})</Label>
             <NumericInput
@@ -253,7 +252,7 @@ export function PaymentForm({
       {outgoing && (
         <p className="text-sm text-muted-foreground">
           Posting this payment credits the selected cash or bank account. Do not enter rent already paid by voucher.
-          {invalidRate && " Enter the payment date exchange rate in local currency per USD."}
+          {usesRecordedRate && " The ERP uses the latest company rate on or before the payment date. A missing rate blocks posting."}
         </p>
       )}
       {!form.cashAccountId && (
@@ -269,7 +268,7 @@ export function PaymentForm({
       <DialogFooter>
         <Button
           onClick={() => pay.mutate()}
-          disabled={invalidRate || !form.amount || !form.cashAccountId || pay.isPending || (offline && !canQueue)}
+          disabled={!form.amount || !form.cashAccountId || pay.isPending || (offline && !canQueue)}
           data-testid={`button-${testIdPrefix}-confirm-payment`}
         >
           {pay.isPending ? "Recording…" : offline ? "Save pending receipt" : outgoing ? (scheduleFuturePayment ? "Schedule rent payment" : "Record rent paid") : "Confirm Payment"}
