@@ -1,3 +1,4 @@
+import { requirePresent } from "../../lib/requirePresent";
 import { and, eq, sql } from "drizzle-orm";
 import { containerSales, intercompanyAuditEvents, intercompanyDestinationReceipts } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
@@ -341,7 +342,7 @@ export async function planLinkedReceiptReversalTx(
     localChargeTotal: "0.00" as const,
     inventoryValue: money(proof.receipt.landedCost).toFixed(2),
     rows: proof.items.map((row) => {
-      const image = proof.images.get(row.stockItemId)!;
+      const image = requirePresent(proof.images.get(row.stockItemId));
       return {
         stockItemId: row.stockItemId,
         quantity: money(row.quantity).toFixed(3),

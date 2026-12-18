@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/node-postgres";
+import { connectorTransaction } from "./connectorTransaction";
 import type { PoolClient } from "pg";
 
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -14,7 +14,6 @@ import {
   users,
 } from "@shared/schema";
 import { applyUserFeatureOverrides, isUserOverrideEligibleRole } from "@shared/userAccessOverrides";
-import type { DbTransaction } from "../../db";
 import { buildPermissionMap, canAccessModule, canAccessPage } from "../../lib/permissionHelpers";
 import { loadV2PolicySnapshot } from "../security/effectivePermissionStore";
 import { isV2EnforcementEnabled } from "../security/permissionsV2Activation";
@@ -39,7 +38,7 @@ export async function authorizePosDraft(
     return false;
   }
   const write = action !== "view";
-  const tx = drizzle(client(context)) as unknown as DbTransaction;
+  const tx = connectorTransaction(client(context));
   const [membership] = await tx
     .select({
       active: users.active,

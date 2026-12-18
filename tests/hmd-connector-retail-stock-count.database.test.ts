@@ -1,3 +1,4 @@
+import { requirePresent } from "../server/lib/requirePresent";
 import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { Pool } from "pg";
@@ -310,8 +311,8 @@ describe("HMD connector canonical Retail stock-count read", () => {
   it("returns one complete location-scoped session through the public registry with canonical parity", async () => {
     const call = mount();
     const before = await businessState();
-    const first = (await call(companyId, sessionId, locationId)).data as any;
-    const second = (await call(companyId, sessionId, locationId)).data as any;
+    const first = (await call(companyId, sessionId, locationId)).data;
+    const second = (await call(companyId, sessionId, locationId)).data;
     const canonical = await loadRetailStockCountSession(companyId, sessionId);
 
     expect(first).toEqual(second);
@@ -321,7 +322,7 @@ describe("HMD connector canonical Retail stock-count read", () => {
       sessionId,
       locationId,
       status: "review",
-      lines: canonical!.lines.map((line) => ({
+      lines: requirePresent(canonical).lines.map((line) => ({
         lineId: line.id,
         variantId: line.variantId,
         expectedQuantity: Number(line.expectedQuantity).toFixed(3),

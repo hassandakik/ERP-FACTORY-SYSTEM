@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import Decimal from "decimal.js";
 
 import type { AccountingBinding, AccountingPlan } from "hmd-system-connector/accounting";
@@ -351,16 +351,13 @@ function lifecycleBinding(
             context,
             actor as ConnectorActor,
             companyId,
-            plan as unknown as { request: ReverseRequest; effect: Record<string, unknown> },
+            { request: plan.request as ReverseRequest, effect: plan.effect as Record<string, unknown> },
             idempotencyKey
           )
-        : applyReconciliation(
-            context,
-            actor as ConnectorActor,
-            companyId,
-            key,
-            plan as unknown as { request: ReconciliationRequest; effect: Record<string, unknown> }
-          );
+        : applyReconciliation(context, actor as ConnectorActor, companyId, key, {
+            request: plan.request as ReconciliationRequest,
+            effect: plan.effect as Record<string, unknown>,
+          });
     },
   });
 }

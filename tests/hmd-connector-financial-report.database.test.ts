@@ -197,7 +197,10 @@ describe("HMD canonical account-period report on migrated PostgreSQL", () => {
         filters: { scope: "ledger_account_period", accountId, from, asOf, currency: "USD" },
       },
     } satisfies Intent;
-    const result = (await operation.execute({}, actor, request)) as any;
+    const result = (await operation.execute({}, actor, request)) as {
+      rows: unknown[];
+      artifact: { file: { fileId: string }; sha256: string };
+    };
     expect(result.rows).toEqual([
       {
         recordId: `ledger:${accountId}`,
@@ -224,7 +227,7 @@ describe("HMD canonical account-period report on migrated PostgreSQL", () => {
     const exported = await vault.get(actor, world.companyId, result.artifact.file.fileId);
     expect(createHash("sha256").update(exported.bytes).digest("hex")).toBe(result.artifact.sha256);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(exported.bytes as unknown as ExcelJS.Buffer);
+    await workbook.xlsx.load(new Uint8Array(exported.bytes).buffer);
     const values = workbook.worksheets[0]
       .getSheetValues()
       .flat()

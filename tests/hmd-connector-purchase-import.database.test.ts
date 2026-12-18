@@ -187,7 +187,7 @@ describe("HMD public canonical XLSX purchase import on PostgreSQL", () => {
     const formulaSheet = formulaBook.addWorksheet("Purchase");
     formulaSheet.getCell("A1").value = { formula: "1+1", result: 2 };
     await expect(
-      services.decodeXlsx({} as never, new Uint8Array(await formulaBook.xlsx.writeBuffer()), {
+      services.decodeXlsx({}, new Uint8Array(await formulaBook.xlsx.writeBuffer()), {
         maxRows: 201,
         maxColumns: 16,
         maxCellChars: 4096,
@@ -200,7 +200,7 @@ describe("HMD public canonical XLSX purchase import on PostgreSQL", () => {
     multiBook.addWorksheet("Purchase").addRow(["PO_Number"]);
     multiBook.addWorksheet("Hidden", { state: "hidden" }).addRow(["unexpected"]);
     await expect(
-      services.decodeXlsx({} as never, new Uint8Array(await multiBook.xlsx.writeBuffer()), {
+      services.decodeXlsx({}, new Uint8Array(await multiBook.xlsx.writeBuffer()), {
         maxRows: 201,
         maxColumns: 16,
         maxCellChars: 4096,
@@ -269,27 +269,27 @@ describe("HMD public canonical XLSX purchase import on PostgreSQL", () => {
         mediaType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         bytes: await workbook(containerNumber, poNumber, marker),
       });
-    const preview = async (ref: { fileId: string }, containerNumber: string, poNumber: string) =>
+    const preview = async (ref: { fileId: string }, containerNumber: string, _poNumber: string) =>
       (
         await registry.call(service, "hmd-purchase-token", "hmd_purchase_import_preview", {
           companyId,
           input: { fileId: ref.fileId, containerNumber, supplierId, importDate: day, currency: "USD" },
         })
       ).data;
-    const prepare = (view: any, key: string) =>
+    const prepare = (view: { previewId: string; plan: unknown }, key: string) =>
       registry.call(service, "hmd-purchase-token", "hmd_purchase_import_post_prepare", {
         companyId,
         input: { previewId: view.previewId, plan: view.plan },
         idempotencyKey: key,
       });
-    const approve = async (pending: any) => {
+    const approve = async (pending: { approvalId: string }) => {
       const review = await service.reviewApproval(pending.approvalId, "verified-browser-proof");
       await service.decideApproval(
         { approvalId: pending.approvalId, fingerprint: review.fingerprint, decision: "approve" },
         "verified-browser-proof"
       );
     };
-    const execute = (view: any, pending: any, key: string) =>
+    const execute = (view: { previewId: string; plan: unknown }, pending: { approvalId: string }, key: string) =>
       registry.call(service, "hmd-purchase-token", "hmd_purchase_import_post_execute", {
         companyId,
         input: { previewId: view.previewId, plan: view.plan },

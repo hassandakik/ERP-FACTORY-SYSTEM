@@ -1,3 +1,4 @@
+import { useVoucherActionPadding } from "./useVoucherActionPadding";
 import type { ReactNode } from "react";
 import { AlertTriangle, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ export function VoucherPhoneActionBar({
   extra,
   "data-testid": testId = "voucher-phone-action-bar",
 }: VoucherPhoneActionBarProps) {
+  const actionPadding = useVoucherActionPadding();
   const isPhone = useErpPhoneLayout();
   if (!isPhone) return null;
 
@@ -52,6 +54,7 @@ export function VoucherPhoneActionBar({
     <div
       className="sticky bottom-0 z-20 -mx-3 mt-4 space-y-2 border-t bg-background px-3 pb-[max(0.75rem,var(--safe-area-bottom))] pt-2 shadow-[0_-4px_12px_-8px_hsl(var(--foreground)/0.25)]"
       data-testid={testId}
+      ref={actionPadding}
       data-voucher-sticky-actions=""
     >
       {extra && <div className="flex flex-wrap gap-2 *:flex-1">{extra}</div>}

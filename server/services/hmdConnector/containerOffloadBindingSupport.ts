@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/node-postgres";
+import { connectorTransaction } from "./connectorTransaction";
 import type { PoolClient } from "pg";
 
 import type { DbTransaction } from "../../db";
@@ -48,7 +48,7 @@ export function asClient(context: unknown): PoolClient {
 }
 
 export function asTransaction(context: unknown): DbTransaction {
-  return drizzle(asClient(context)) as unknown as DbTransaction;
+  return connectorTransaction(asClient(context));
 }
 
 export function revision(value: unknown): string {

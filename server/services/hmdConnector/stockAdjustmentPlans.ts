@@ -2,11 +2,11 @@ import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
-import { applyQuickAdjustmentCoreTx, planQuickAdjustmentCoreTx } from "../../routes/inventory/inventoryQuickAdjustCore";
+import { planQuickAdjustmentCoreTx } from "../../routes/inventory/inventoryQuickAdjustCore";
 import { classifyAccountType } from "../accounting/account/accountClassification";
 import { inventoryMovementVoucherNumber } from "../accounting/perpetualInventory/inventoryMovementJournal";
 import { inventoryLedgerNetTx, lineValueMoved } from "../inventory/value-exact-reversal/valueExactReversal";
-import { money, toDecimal } from "../../inventoryHelperCreateNegativeLayer";
+import { toDecimal } from "../../inventoryHelperCreateNegativeLayer";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import {
   companies,

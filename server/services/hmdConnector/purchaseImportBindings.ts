@@ -1,8 +1,9 @@
+import { requirePresent } from "../../lib/requirePresent";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import ExcelJS from "exceljs";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/node-postgres";
+import { connectorTransaction } from "./connectorTransaction";
 import type { PoolClient } from "pg";
 
 import {
@@ -48,7 +49,7 @@ const CHARGES = ["freight", "surcharge", "fumigation", "documentCharges", "disco
 
 function tx(context: unknown): DbTransaction {
   if (!context || typeof (context as PoolClient).query !== "function") throw new Error("HMD transaction required");
-  return drizzle(context as PoolClient) as unknown as DbTransaction;
+  return connectorTransaction(context as PoolClient);
 }
 
 function blocked(row: number, code: IssueCode): BlockedPurchasePlan {
@@ -149,14 +150,11 @@ async function decodeXlsx(_context: unknown, bytes: Uint8Array, limits: Workbook
   if (buffer.length > limits.maxFileBytes) throw new Error("XLSX is too large");
   assertZipLimits(buffer, limits);
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(
-    buffer as unknown as ExcelJS.Buffer,
-    {
-      ignoreNodes: ["dataValidations", "conditionalFormatting", "extLst"],
-      maxRows: limits.maxRows,
-      maxCols: limits.maxColumns,
-    } as Partial<ExcelJS.XlsxReadOptions>
-  );
+  await workbook.xlsx.load(new Uint8Array(buffer).buffer, {
+    ignoreNodes: ["dataValidations", "conditionalFormatting", "extLst"],
+    maxRows: limits.maxRows,
+    maxCols: limits.maxColumns,
+  } as Partial<ExcelJS.XlsxReadOptions>);
   const visible = workbook.worksheets.filter((sheet) => sheet.state === "visible");
   if (visible.length !== 1 || workbook.worksheets.length !== 1)
     throw new Error("Exactly one visible worksheet is required");
@@ -235,7 +233,7 @@ async function planPurchase(
     SELECT COALESCE(MAX(period_end_date) >= ${request.importDate}::date, false) AS closed
       FROM fiscal_period_closures WHERE company_id=${companyId} AND status='CLOSED'
   `);
-  if (Boolean(period.rows[0]?.closed)) return blocked(0, "invalid_period");
+  if (period.rows[0]?.closed) return blocked(0, "invalid_period");
   const accounts = await database
     .select()
     .from(ledgerAccounts)
@@ -340,7 +338,7 @@ async function postAtomically(
     .for("share");
   if (lockedStock.length !== mappedIds.length) throw new Error("HMD purchase stock mapping changed");
   const order = fresh.orders[0];
-  const purchasesAccountId = fresh.journal.find((line) => line.side === "debit")!.accountId;
+  const purchasesAccountId = requirePresent(fresh.journal.find((line) => line.side === "debit")).accountId;
   const [container] = await database
     .insert(containers)
     .values({
@@ -392,7 +390,7 @@ async function postAtomically(
   await database.insert(poLineItems).values(
     plan.document.items.map((line) => ({
       poId: purchaseOrder.id,
-      stockItemId: byRow.get(line.row)!,
+      stockItemId: requirePresent(byRow.get(line.row)),
       itemName: line.itemName || line.barcode,
       quantity: line.quantity,
       rate: new Decimal(line.rate).toFixed(2),

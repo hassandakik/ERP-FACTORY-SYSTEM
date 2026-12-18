@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/node-postgres";
+import { connectorTransaction } from "./connectorTransaction";
 import type { PoolClient } from "pg";
 
 import type { DbTransaction } from "../../db";
@@ -39,7 +39,7 @@ function asClient(context: unknown): PoolClient {
 }
 
 function asTransaction(context: unknown): DbTransaction {
-  return drizzle(asClient(context)) as unknown as DbTransaction;
+  return connectorTransaction(asClient(context));
 }
 
 function withRevision<T extends object>(value: T): T & { revision: string } {

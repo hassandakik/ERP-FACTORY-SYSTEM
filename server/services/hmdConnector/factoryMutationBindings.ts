@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/node-postgres";
+import { connectorTransaction } from "./connectorTransaction";
 import type { PoolClient } from "pg";
 
 import type { DbTransaction } from "../../db";
@@ -37,7 +37,7 @@ function asClient(context: unknown): PoolClient {
 }
 
 function asTransaction(context: unknown): DbTransaction {
-  return drizzle(asClient(context)) as unknown as DbTransaction;
+  return connectorTransaction(asClient(context));
 }
 
 function revision(value: unknown): string {
@@ -219,5 +219,5 @@ export function createHmdFactoryMutationBindings(input: { erpCommit: string }): 
         return { receiptId: `factory-attendance-${persisted.id}`, effect };
       },
     }),
-  ] as unknown as readonly FactoryBinding<unknown>[];
+  ] as readonly FactoryBinding<unknown>[];
 }

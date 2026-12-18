@@ -64,7 +64,7 @@ export async function getAllDraftPosSales(userId: string, locationId?: number): 
 }
 
 export async function getDraftPosSaleByIdTx(
-  executor: DbTransaction,
+  executor: Pick<DbTransaction, "select">,
   id: number,
   lock = false
 ): Promise<DraftPosSaleDetail | undefined> {
@@ -90,7 +90,7 @@ export async function getDraftPosSaleByIdTx(
 }
 
 export async function getDraftPosSaleById(id: number): Promise<DraftPosSaleDetail | undefined> {
-  return getDraftPosSaleByIdTx(db as unknown as DbTransaction, id);
+  return getDraftPosSaleByIdTx(db, id);
 }
 
 export async function createDraftPosSaleTx(

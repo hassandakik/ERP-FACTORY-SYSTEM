@@ -1,3 +1,4 @@
+import { requirePresent } from "../server/lib/requirePresent";
 import { randomBytes } from "node:crypto";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { Pool } from "pg";
@@ -327,7 +328,7 @@ describe("HMD canonical accounting mutations on PostgreSQL", () => {
       "reconciliation_match",
       {
         statementLineId: statementLine.id,
-        voucherEntryId: receiptCash!.entryId,
+        voucherEntryId: requirePresent(receiptCash).entryId,
         expectedRevision: unmatched.data.revision,
         reason: "Synthetic exact reconciliation",
       },
@@ -336,7 +337,7 @@ describe("HMD canonical accounting mutations on PostgreSQL", () => {
     const matched = await read("reconciliation_read", { statementLineId: statementLine.id });
     expect(matched.data).toMatchObject({
       status: "matched",
-      voucherEntryId: receiptCash!.entryId,
+      voucherEntryId: requirePresent(receiptCash).entryId,
       statementAmount: "20.00",
       entryAmount: "20.00",
     });
@@ -389,7 +390,7 @@ describe("HMD canonical accounting mutations on PostgreSQL", () => {
     expect(journalRows.find((row) => row.id === journal.id)?.deletedAt).toBeNull();
     const reversal = journalRows.find((row) => row.voucherNumber === `REV-${journal.id}`);
     expect(reversal).toBeTruthy();
-    const reversalRead = await read("voucher_read", { voucherId: reversal!.id });
+    const reversalRead = await read("voucher_read", { voucherId: requirePresent(reversal).id });
     expect(reversalRead.data.lines).toEqual([
       { ...journalRequest.lines[0], side: "credit" },
       { ...journalRequest.lines[1], side: "debit" },

@@ -34,7 +34,7 @@ function postingBinding(input: { erpCommit: string }, key: PostingKey): Accounti
         actor as ConnectorActor,
         companyId,
         key,
-        plan as unknown as { request: PostingRequest; effect: PostingEffect },
+        { request: plan.request as PostingRequest, effect: plan.effect as PostingEffect },
         idempotencyKey
       );
     },

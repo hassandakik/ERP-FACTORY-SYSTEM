@@ -1,7 +1,8 @@
+import { requirePresent } from "../../lib/requirePresent";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/node-postgres";
+import { connectorTransaction } from "./connectorTransaction";
 import type { PoolClient } from "pg";
 
 import {
@@ -55,7 +56,7 @@ type RuntimePlan = {
 
 function tx(context: unknown): DbTransaction {
   if (!context || typeof (context as PoolClient).query !== "function") throw new Error("HMD transaction required");
-  return drizzle(context as PoolClient) as unknown as DbTransaction;
+  return connectorTransaction(context as PoolClient);
 }
 
 function permittedRole(role: string): boolean {
@@ -265,7 +266,7 @@ async function runtimePlan(
     .from(companyScopedSuppliers)
     .where(
       and(
-        eq(companyScopedSuppliers.id, policy.destinationSupplierId!),
+        eq(companyScopedSuppliers.id, requirePresent(policy.destinationSupplierId)),
         eq(companyScopedSuppliers.companyId, request.destinationCompanyId),
         eq(companyScopedSuppliers.active, true),
         isNull(companyScopedSuppliers.deletedAt)
@@ -379,7 +380,7 @@ async function planLinkedPurchaseTx(
   const mappings = runtime.mappings.map((row) => ({
     row: row.rowNum,
     sourceStockItemId: row.sourceItemId,
-    destinationStockItemId: row.destinationItemId!,
+    destinationStockItemId: requirePresent(row.destinationItemId),
     match: "supplier_mapping" as const,
   }));
   const journal: ReadyLinkedPurchasePlan["journal"] = [

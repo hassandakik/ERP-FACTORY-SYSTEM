@@ -1,3 +1,4 @@
+import { requirePresent } from "../server/lib/requirePresent";
 import { randomBytes } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { Pool } from "pg";
@@ -106,8 +107,8 @@ beforeAll(async () => {
       },
     ])
     .returning();
-  const inventoryAccountId = accounts.find((account) => account.code === "INVENTORY")!.id;
-  const adjustmentAccountId = accounts.find((account) => account.code === "INVENTORY_ADJUSTMENT")!.id;
+  const inventoryAccountId = requirePresent(accounts.find((account) => account.code === "INVENTORY")).id;
+  const adjustmentAccountId = requirePresent(accounts.find((account) => account.code === "INVENTORY_ADJUSTMENT")).id;
   await db.insert(glInventoryCutovers).values({
     companyId,
     effectiveFrom: "2000-01-01",

@@ -62,7 +62,12 @@ function validatePatch(patch: ContainerTrackingPatch) {
   const entries = Object.entries(patch);
   if (!entries.length || entries.some(([key]) => !TRACKING_FIELDS.has(key))) throw new Error("Invalid tracking patch");
   for (const [key, value] of entries) {
-    if (typeof value !== "string" || !value || value.trim() !== value || /[\u0000-\u001f\u007f]/.test(value)) {
+    if (
+      typeof value !== "string" ||
+      !value ||
+      value.trim() !== value ||
+      Array.from(value).some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)
+    ) {
       throw new Error("Invalid tracking value");
     }
     if (["eta", "borderDate", "docsSentDate"].includes(key) && !validDay(value))

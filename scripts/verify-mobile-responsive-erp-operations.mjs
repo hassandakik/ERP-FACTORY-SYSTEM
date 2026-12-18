@@ -76,7 +76,10 @@ const mobileDataPages = [
   "client/src/pages/deleted-items/DeletedItems.tsx",
 ];
 for (const file of mobileDataPages) {
-  const source = read(file);
+  const page = read(file);
+  const source = file === "client/src/pages/StockQuery.tsx" && page.includes("<StockQueryResults")
+    ? read("client/src/pages/stock-query/StockQueryResults.tsx")
+    : page;
   if (!source.includes("md:hidden")) failures.push(`${file}: missing existing mobile data view`);
   // Landscape phones are wider than md but keep the phone card list (#2173 phone-land variant).
   if (!source.includes("phone-land:block")) failures.push(`${file}: phone card list not kept on landscape phones`);

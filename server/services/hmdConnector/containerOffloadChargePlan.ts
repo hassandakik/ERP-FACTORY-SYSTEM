@@ -1,3 +1,4 @@
+import { requirePresent } from "../../lib/requirePresent";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import type { DbTransaction } from "../../db";
@@ -130,7 +131,7 @@ export async function planContainerOffloadChargeJournals(
   const journals: OffloadJournalEffect[] = [];
   if (positive(request.duties)) {
     const expense = byCode.get("DUTIES");
-    const funding = byId.get(request.dutiesAccountId!);
+    const funding = byId.get(requirePresent(request.dutiesAccountId));
     if (
       !expense ||
       expense.accountType !== "Direct Expense" ||
@@ -143,7 +144,7 @@ export async function planContainerOffloadChargeJournals(
   }
   if (positive(request.transportFees)) {
     const expense = byCode.get("TRANSPORT");
-    const funding = byId.get(request.transportAccountId!);
+    const funding = byId.get(requirePresent(request.transportAccountId));
     if (
       !expense ||
       expense.accountType !== "Direct Expense" ||
@@ -155,8 +156,8 @@ export async function planContainerOffloadChargeJournals(
     journals.push(...pair(`TRANS-${containerKey}`, expense.id, funding.id, toMoney(request.transportFees).toFixed(2)));
   }
   if (positive(request.officeCharges)) {
-    const asset = byId.get(request.officeChargesAccountId!);
-    const cash = byId.get(request.officeCashAccountId!);
+    const asset = byId.get(requirePresent(request.officeChargesAccountId));
+    const cash = byId.get(requirePresent(request.officeCashAccountId));
     if (
       !asset ||
       !cash ||

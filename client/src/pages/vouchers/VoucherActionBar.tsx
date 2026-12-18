@@ -1,3 +1,4 @@
+import { useVoucherActionPadding } from "./useVoucherActionPadding";
 import { useVoucherEditGuard } from "./useVoucherEditGuard";
 import { useId, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle } from "lucide-react";
@@ -84,6 +85,7 @@ export function VoucherActionBar({
   "data-testid": testId = "voucher-action-bar",
   className,
 }: VoucherActionBarProps) {
+  const actionPadding = useVoucherActionPadding();
   const isPhone = useErpPhoneLayout();
   const containerRef = useVoucherEditGuard(saving);
   const backToParent = useVoucherEditCancel(isEditing);
@@ -137,6 +139,7 @@ export function VoucherActionBar({
           className
         )}
         data-testid={testId}
+        ref={actionPadding}
         data-voucher-sticky-actions=""
       >
         <div className="flex flex-wrap items-center justify-between gap-4">

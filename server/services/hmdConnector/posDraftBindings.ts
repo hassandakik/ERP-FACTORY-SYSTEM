@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/node-postgres";
+import { connectorTransaction } from "./connectorTransaction";
 import type { PoolClient } from "pg";
 
 import { auditLog, inventory, stockItems, voucherEntries, vouchers } from "@shared/schema";
@@ -31,7 +31,7 @@ function client(context: unknown): PoolClient {
 }
 
 function transaction(context: unknown): DbTransaction {
-  return drizzle(client(context)) as unknown as DbTransaction;
+  return connectorTransaction(client(context));
 }
 
 async function assertItems(tx: DbTransaction, companyId: number, items: readonly DraftLine[]): Promise<void> {

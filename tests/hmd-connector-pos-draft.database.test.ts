@@ -147,7 +147,7 @@ function mount() {
         layer.checkProjection(intent, value, value as Json),
       allowApproval: async (context: unknown, approverUserId: string, _requester: typeof actor, intent: Intent) => {
         if (approverUserId !== approverId || intent.companyId !== companyId) return false;
-        const result = await (context as { query: Function }).query(
+        const result = await (context as Pick<import("pg").PoolClient, "query">).query(
           `SELECT u.active,r.role FROM users u JOIN user_company_roles r ON r.user_id=u.id
             WHERE u.id=$1 AND r.company_id=$2 LIMIT 1`,
           [approverUserId, companyId]
@@ -178,20 +178,20 @@ function mount() {
   const read = (draftId: number, targetCompanyId = companyId, targetLocationId = locationId) =>
     call("pos_draft", { companyId: targetCompanyId, input: { draftId, locationId: targetLocationId } });
   const previewDelete = (input: Record<string, unknown>) => call("draft_delete_preview", { companyId, input });
-  const prepareDelete = (view: any, key: string) =>
+  const prepareDelete = (view: { previewId: string; plan: unknown }, key: string) =>
     call("draft_delete_prepare", {
       companyId,
       input: { previewId: view.previewId, plan: view.plan },
       idempotencyKey: key,
     });
-  const approve = async (pending: any) => {
+  const approve = async (pending: { approvalId: string }) => {
     const review = await service.reviewApproval(pending.approvalId, "verified-browser-proof");
     await service.decideApproval(
       { approvalId: pending.approvalId, fingerprint: review.fingerprint, decision: "approve" },
       "verified-browser-proof"
     );
   };
-  const executeDelete = (view: any, pending: any, key: string) =>
+  const executeDelete = (view: { previewId: string; plan: unknown }, pending: { approvalId: string }, key: string) =>
     call("draft_delete_execute", {
       companyId,
       input: { previewId: view.previewId, plan: view.plan },
@@ -248,7 +248,7 @@ describe("HMD public canonical POS draft lifecycle on PostgreSQL", () => {
       )
     ).rejects.toThrow();
 
-    const first = (await api.read(draftId)).data as any;
+    const first = (await api.read(draftId)).data as { revision: string; notes: string; total: string };
     expect(first).toMatchObject({
       companyId,
       draftId,
@@ -300,7 +300,7 @@ describe("HMD public canonical POS draft lifecycle on PostgreSQL", () => {
       api.write("draft_update", { ...update, notes: "Concurrent losing update" }, `draft-update-b-${suffix}`),
     ]);
     expect([left.status, right.status].sort()).toEqual(["fulfilled", "rejected"]);
-    const updated = (await api.read(draftId)).data as any;
+    const updated = (await api.read(draftId)).data as { revision: string; notes: string; total: string };
     expect(["Updated synthetic draft", "Concurrent losing update"]).toContain(updated.notes);
     expect(updated.total).toBe("22.50");
 
@@ -310,7 +310,10 @@ describe("HMD public canonical POS draft lifecycle on PostgreSQL", () => {
       expectedRevision: updated.revision,
       reason: "Synthetic approved cleanup",
     };
-    const preview = (await api.previewDelete(deleteInput)).data as any;
+    const preview = (await api.previewDelete(deleteInput)).data as {
+      previewId: string;
+      plan: { request: { reason: string } };
+    };
     const pending = await api.prepareDelete(preview, `draft-delete-${suffix}`);
     await api.approve(pending);
     const altered = structuredClone(preview);

@@ -1,5 +1,6 @@
+import { requirePresent } from "../server/lib/requirePresent";
 import { randomBytes } from "node:crypto";
-import { drizzle } from "drizzle-orm/node-postgres";
+import { connectorTransaction } from "../server/services/hmdConnector/connectorTransaction";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -40,7 +41,7 @@ async function seedFixture(marker: string) {
       [w.destinationCompanyId, "Owner"],
     ]);
     const seed = await seedHistoricalOtw(w, "direct-git");
-    const database = drizzle(client) as any;
+    const database = connectorTransaction(client);
     const converted = await convertHistoricalOtw(database, seed);
     const ctx = { ...seed, ...converted, tx: database };
     const state = await initialRehearsalState(ctx);
@@ -181,7 +182,7 @@ function runtime(fixture: Fixture) {
         layer.checkProjection(intent, value, value as Json),
       allowApproval: async (context: unknown, employeeId: string, _requester: typeof actor, intent: Intent) => {
         if (employeeId !== fixture.approverId || intent.companyId !== fixture.sourceCompanyId) return false;
-        const result = await (context as { query: Function }).query(
+        const result = await (context as Pick<import("pg").PoolClient, "query">).query(
           `SELECT u.active,r.company_id,r.role FROM users u JOIN user_company_roles r ON r.user_id=u.id
            WHERE u.id=$1 AND r.company_id=ANY($2::int[])`,
           [employeeId, [fixture.sourceCompanyId, fixture.destinationCompanyId]]
@@ -224,21 +225,24 @@ function runtime(fixture: Fixture) {
   const preview = (input: ReturnType<typeof request>, companyId = fixture.sourceCompanyId) =>
     registry
       .call(service, `token-${fixture.marker}`, "hmd_linked_receipt_reversal_preview", { companyId, input })
-      .then((result: any) => result.data);
-  const prepare = (view: any) =>
+      .then((result) => result.data);
+  const prepare = (view: { previewId: string; plan: { request: { requestKey: string } } }) =>
     registry.call(service, `token-${fixture.marker}`, "hmd_linked_receipt_reversal_post_prepare", {
       companyId: fixture.sourceCompanyId,
       input: { previewId: view.previewId, plan: view.plan },
       idempotencyKey: view.plan.request.requestKey,
     });
-  const approve = async (pending: any) => {
+  const approve = async (pending: { approvalId: string }) => {
     const review = await service.reviewApproval(pending.approvalId, "verified-browser-proof");
     await service.decideApproval(
       { approvalId: pending.approvalId, fingerprint: review.fingerprint, decision: "approve" },
       "verified-browser-proof"
     );
   };
-  const execute = (view: any, pending: any) =>
+  const execute = (
+    view: { previewId: string; plan: { request: { requestKey: string } } },
+    pending: { approvalId: string }
+  ) =>
     registry.call(service, `token-${fixture.marker}`, "hmd_linked_receipt_reversal_post_execute", {
       companyId: fixture.sourceCompanyId,
       input: { previewId: view.previewId, plan: view.plan },
@@ -355,7 +359,7 @@ describe("HMD canonical permanent linked receipt reversal", () => {
         : { view: competing, pending: competingPending, result: race[1].status === "fulfilled" ? race[1].value : null };
     expect(winner.result).toMatchObject({ status: "committed", replayed: false });
     expect(await app.execute(winner.view, winner.pending)).toMatchObject({
-      receiptId: (winner.result as any).receiptId,
+      receiptId: requirePresent(winner.result).receiptId,
       replayed: true,
     });
     const evidence = await pool.query(

@@ -1,7 +1,8 @@
+import { requirePresent } from "../../lib/requirePresent";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/node-postgres";
+import { connectorTransaction } from "./connectorTransaction";
 import type { PoolClient } from "pg";
 
 import {
@@ -42,7 +43,7 @@ type ConnectorActor = { employeeId: string };
 
 function tx(context: unknown): DbTransaction {
   if (!context || typeof (context as PoolClient).query !== "function") throw new Error("HMD transaction required");
-  return drizzle(context as PoolClient) as unknown as DbTransaction;
+  return connectorTransaction(context as PoolClient);
 }
 
 function privileged(role: string): boolean {
@@ -231,7 +232,7 @@ async function planLinkedReceiptTx(
     { voucherKey: `linked-receipt-${data.trade.id}`, accountId: planned.account.id, side: "debit", amount: landedCost },
     {
       voucherKey: `linked-receipt-${data.trade.id}`,
-      accountId: data.policy.destinationGitAccountId!,
+      accountId: requirePresent(data.policy.destinationGitAccountId),
       side: "credit",
       amount: landedCost,
     },

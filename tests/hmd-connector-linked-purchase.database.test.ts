@@ -179,7 +179,7 @@ describe("HMD canonical linked Properties purchase", () => {
           receiptLayer.checkProjection(intent, value, layer.checkProjection(intent, value, value as Json)),
         allowApproval: async (context: unknown, employeeId: string, _requester: typeof actor, intent: Intent) => {
           if (employeeId !== approverId || intent.companyId !== world.sourceCompanyId) return false;
-          const result = await (context as { query: Function }).query(
+          const result = await (context as Pick<import("pg").PoolClient, "query">).query(
             `SELECT u.active,r.company_id,r.role FROM users u
              JOIN user_company_roles r ON r.user_id=u.id
              WHERE u.id=$1 AND r.company_id=ANY($2::int[])`,
@@ -234,20 +234,24 @@ describe("HMD canonical linked Properties purchase", () => {
           },
         })
       ).data;
-    const prepare = (view: any, key: string) =>
+    const prepare = (view: { previewId: string; plan: { request: { requestKey: string } } }, key: string) =>
       registry.call(service, "hmd-linked-token", "hmd_linked_purchase_import_post_prepare", {
         companyId: world.sourceCompanyId,
         input: { previewId: view.previewId, plan: view.plan },
         idempotencyKey: key,
       });
-    const approve = async (pending: any) => {
+    const approve = async (pending: { approvalId: string }) => {
       const review = await service.reviewApproval(pending.approvalId, "verified-browser-proof");
       await service.decideApproval(
         { approvalId: pending.approvalId, fingerprint: review.fingerprint, decision: "approve" },
         "verified-browser-proof"
       );
     };
-    const execute = (view: any, pending: any, key: string) =>
+    const execute = (
+      view: { previewId: string; plan: { request: { requestKey: string } } },
+      pending: { approvalId: string },
+      key: string
+    ) =>
       registry.call(service, "hmd-linked-token", "hmd_linked_purchase_import_post_execute", {
         companyId: world.sourceCompanyId,
         input: { previewId: view.previewId, plan: view.plan },
@@ -524,14 +528,17 @@ describe("HMD canonical linked Properties purchase", () => {
           companyId: world.sourceCompanyId,
           input: request,
         })
-        .then((result: any) => result.data);
-    const receiptPrepare = (view: any) =>
+        .then((result) => result.data);
+    const receiptPrepare = (view: { previewId: string; plan: { request: { requestKey: string } } }) =>
       registry.call(service, "hmd-linked-token", "hmd_linked_receipt_post_prepare", {
         companyId: world.sourceCompanyId,
         input: { previewId: view.previewId, plan: view.plan },
         idempotencyKey: view.plan.request.requestKey,
       });
-    const receiptExecute = (view: any, pending: any) =>
+    const receiptExecute = (
+      view: { previewId: string; plan: { request: { requestKey: string } } },
+      pending: { approvalId: string }
+    ) =>
       registry.call(service, "hmd-linked-token", "hmd_linked_receipt_post_execute", {
         companyId: world.sourceCompanyId,
         input: { previewId: view.previewId, plan: view.plan },

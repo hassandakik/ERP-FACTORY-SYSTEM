@@ -1,3 +1,4 @@
+import { requirePresent } from "../server/lib/requirePresent";
 import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { Pool } from "pg";
@@ -394,7 +395,7 @@ describe("HMD connector canonical Retail sale read", () => {
       revision: expect.stringMatching(/^[a-f0-9]{64}$/),
       saleId,
       locationId,
-      shiftId: canonical!.shiftId,
+      shiftId: requirePresent(canonical).shiftId,
       currency: "USD",
       status: "completed",
       total: "30.00",
@@ -422,9 +423,14 @@ describe("HMD connector canonical Retail sale read", () => {
         },
       ],
     });
-    expect(canonical).toMatchObject({ saleId, locationId, shiftId: receipt!.shiftId, status: receipt!.status });
+    expect(canonical).toMatchObject({
+      saleId,
+      locationId,
+      shiftId: requirePresent(receipt).shiftId,
+      status: requirePresent(receipt).status,
+    });
     expect(
-      receipt!.items.map((line) => ({
+      requirePresent(receipt).items.map((line) => ({
         id: line.id,
         variantId: line.variantId,
         quantity: line.quantity,

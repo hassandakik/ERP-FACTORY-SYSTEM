@@ -1,3 +1,4 @@
+import { requirePresent } from "../server/lib/requirePresent";
 import { randomBytes } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Pool } from "pg";
@@ -211,11 +212,13 @@ beforeAll(async () => {
       },
     ])
     .returning({ id: ledgerAccounts.id, code: ledgerAccounts.code });
-  dutiesFundingAccountId = accounts.find((account) => account.code === `DUTY-FUND-${suffix}`)!.id;
-  transportFundingAccountId = accounts.find((account) => account.code === `TRANS-FUND-${suffix}`)!.id;
-  officeAssetAccountId = accounts.find((account) => account.code === `OFFICE-ASSET-${suffix}`)!.id;
-  officeCashAccountId = accounts.find((account) => account.code === `OFFICE-CASH-${suffix}`)!.id;
-  additionalFundingAccountId = accounts.find((account) => account.code === `ADDITIONAL-FUND-${suffix}`)!.id;
+  dutiesFundingAccountId = requirePresent(accounts.find((account) => account.code === `DUTY-FUND-${suffix}`)).id;
+  transportFundingAccountId = requirePresent(accounts.find((account) => account.code === `TRANS-FUND-${suffix}`)).id;
+  officeAssetAccountId = requirePresent(accounts.find((account) => account.code === `OFFICE-ASSET-${suffix}`)).id;
+  officeCashAccountId = requirePresent(accounts.find((account) => account.code === `OFFICE-CASH-${suffix}`)).id;
+  additionalFundingAccountId = requirePresent(
+    accounts.find((account) => account.code === `ADDITIONAL-FUND-${suffix}`)
+  ).id;
   await db.insert(glInventoryCutovers).values({
     companyId,
     effectiveFrom: "2000-01-01",

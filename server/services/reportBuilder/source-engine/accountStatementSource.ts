@@ -25,7 +25,8 @@ const fields = {
 } as const;
 
 function accountLinePredicate(kind: ReportSourceRequest["accountKind"], id: number, companyId: number): SQL {
-  const column = kind === "customer" ? null : (fields[kind!] as PartyTargetColumn);
+  if (!kind) throw new Error("An account kind is required");
+  const column = kind === "customer" ? null : (fields[kind] as PartyTargetColumn);
   let predicate =
     column === null
       ? sql.raw(customerOwnedLinePredicate("ve", intLiteral(companyId), intLiteral(id)))

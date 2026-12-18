@@ -23,7 +23,7 @@ audit fails instead of allowing the reference to drift.
 | Backend coverage floor (lines) | 88% | `config/coverage-thresholds.json` |
 | Write routes with no test at all | 0 of 331 | `npm run audit:write-routes` |
 | Write routes covered only by the guard sweep | 0 of 331 | `npm run audit:write-routes` |
-| Registered routes | 2,636 | `config/route-manifest.json` |
+| Registered routes | 2,637 | `config/route-manifest.json` |
 | Routes with a declared access rule | 2,650 of 2,650 | `npm run verify:route-access-coverage` |
 | God-file backlog | 0 files, 0 excess lines | `npm run audit:god-files` |
 

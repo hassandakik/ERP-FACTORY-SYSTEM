@@ -10,5 +10,5 @@ export function createHmdInventoryMutationBindings(input: { erpCommit: string })
     ...createHmdInventoryReadBindings(input),
     ...createHmdContainerOffloadBindings(input),
     ...createHmdInventoryCoreBindings(input),
-  ] as unknown as readonly InventoryBinding<unknown>[];
+  ] as readonly InventoryBinding<unknown>[];
 }

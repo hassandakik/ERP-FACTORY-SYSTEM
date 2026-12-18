@@ -1,4 +1,4 @@
-import { drizzle } from "drizzle-orm/node-postgres";
+import { connectorTransaction } from "./connectorTransaction";
 import type { PoolClient } from "pg";
 
 import type { DbTransaction } from "../../db";
@@ -23,7 +23,7 @@ function asClient(context: unknown): PoolClient {
 }
 
 function asTransaction(context: unknown): DbTransaction {
-  return drizzle(asClient(context)) as unknown as DbTransaction;
+  return connectorTransaction(asClient(context));
 }
 
 async function authorizeTracking(context: unknown, actor: ConnectorActor, companyId: number): Promise<boolean> {

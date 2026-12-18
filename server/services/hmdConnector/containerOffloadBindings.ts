@@ -1,3 +1,4 @@
+import { requirePresent } from "../../lib/requirePresent";
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
 
@@ -135,8 +136,18 @@ async function planOffloadDetailed(context: unknown, companyId: number, request:
   stock.sort((left, right) => left.stockItemId - right.stockItemId);
   const voucherKey = `STOCK-IN-PENDING-${request.containerId}`;
   const journals = [
-    { voucherKey, accountId: accounts.get("INVENTORY")!, side: "debit" as const, amount: receivedValue.toFixed(2) },
-    { voucherKey, accountId: accounts.get("PURCHASES")!, side: "credit" as const, amount: purchaseValue.toFixed(2) },
+    {
+      voucherKey,
+      accountId: requirePresent(accounts.get("INVENTORY")),
+      side: "debit" as const,
+      amount: receivedValue.toFixed(2),
+    },
+    {
+      voucherKey,
+      accountId: requirePresent(accounts.get("PURCHASES")),
+      side: "credit" as const,
+      amount: purchaseValue.toFixed(2),
+    },
     ...chargeJournals
       .filter((entry) => entry.side === "debit")
       .map((entry) => ({ ...entry, voucherKey, side: "credit" as const })),
