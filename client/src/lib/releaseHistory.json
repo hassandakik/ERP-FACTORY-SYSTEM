@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.18.2",
+    "date": "2026-12-18",
+    "changes": [
+      "Use the original USD journals for Mali prepaid rent in Net Position and look up missing CFA rates for other rental balances."
+    ]
+  },
+  {
     "version": "3.18.1",
     "date": "2026-12-18",
     "changes": [
