@@ -87,7 +87,7 @@ async function deleteLockedPaymentGroupTx(
 ): Promise<DeleteRentalPaymentResult> {
   const groupRows = await lockPaymentGroupRowsTx(tx, input, seed);
 
-  if (groupRows.some((row) => row.postingStatus === "HISTORICAL")) {
+  if (groupRows.some((row) => row.postingStatus === "HISTORICAL" || row.paymentGroupId?.startsWith("MALI-USD-2026-"))) {
     throw Object.assign(new Error("Inherited rental history is read-only."), { status: 409 });
   }
   const paymentIds = groupRows.map((row) => row.id);

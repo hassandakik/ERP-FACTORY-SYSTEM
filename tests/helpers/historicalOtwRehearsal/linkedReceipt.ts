@@ -373,17 +373,24 @@ export async function rehearseLinkedReceipt(
     await tx.execute(sql`SET CONSTRAINTS ALL IMMEDIATE`);
     await assertTransactionCompanyScope(tx, erp);
     const updated = await tx.select().from(inventory).where(eq(inventory.id, receivedStock.id));
+    // The replacement restores only the receipt. The remaining shortage keeps
+    // its issue cost, while the new landed amount is verified independently above.
+    const remaining = Number(receivedStock.quantity) - consumedQty;
     expect(updated[0]).toMatchObject({
-      quantity: receivedStock.quantity,
-      totalValue: (Number(expectedCost) + 25).toFixed(2),
+      quantity: remaining.toFixed(3),
+      totalValue: (remaining * Number(stockBeforeConsumption.averageRate)).toFixed(2),
     });
+    // The inventory report follows the value relieved from the negative layer.
+    // The additional handling charge belongs to the settlement variance.
+    const layerValue = Number(updated[0].totalValue) - Number(afterReverse[0].totalValue);
+    expect(Number(replacement.inventoryValue) - layerValue).toBe(5);
     for (const loc of [locationId, null]) {
       expect(await readReport(loc)).toEqual([
         expect.objectContaining({
           particulars: w.tag + "HIST",
           vchType: "Container Offload",
           inwardQty: expectedQty,
-          inwardValue: Number(expectedCost) + 25,
+          inwardValue: layerValue,
           outwardQty: 0,
         }),
       ]);

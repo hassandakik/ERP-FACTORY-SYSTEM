@@ -45,3 +45,15 @@ describe("ERP rental position projection", () => {
     ).toEqual({ prepaidRent: 100, rentPayable: 0 });
   });
 });
+
+import { withBookedRent } from "../server/services/rental/maliBookedPosition";
+it("keeps booked USD and converts only ordinary CFA balances when the company rate is absent", () => {
+  const other = calculateErpRentalPositions(contracts, new Map([[2, 62300]]), [], 0, {
+    nativeRatesByContract: new Map([[2, "623"]]),
+  });
+  expect(withBookedRent(other, { months: [1], payments: [2], prepaid: "9480.76", payable: "0" })).toEqual({
+    prepaidRent: 9480.76,
+    rentPayable: 100,
+  });
+  expect(withBookedRent(other)).toEqual(other);
+});

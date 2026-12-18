@@ -1,3 +1,4 @@
+import { shopPaymentState } from "./shopPayment";
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * PaymentForm — extracted sub-component.
@@ -103,6 +104,7 @@ export function PaymentForm({
     currency: contract.currency || "USD",
     exchangeRate: "1",
   });
+  const { outgoing, usesRecordedRate } = shopPaymentState(testIdPrefix, form.currency);
   const [scheduleFuturePayment, setScheduleFuturePayment] = useState(false);
   // Use the new zero-opening Properties cashbox by default; manual selections win.
   const defaultCashboxId =
@@ -203,7 +205,13 @@ export function PaymentForm({
     <div className="space-y-3 pt-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <Label>{apiBase === API.properties.rental.path ? "Received into (Properties account)" : "Account"}</Label>
+          <Label>
+            {apiBase === API.properties.rental.path
+              ? "Received into (Properties account)"
+              : outgoing
+                ? "Pay from"
+                : "Account"}
+          </Label>
           <AccountSearchSelect
             accounts={cashAccounts}
             value={form.cashAccountId}
@@ -244,7 +252,9 @@ export function PaymentForm({
           </Select>
         </div>
         <div>
-          <Label>Amount Received ({form.currency})</Label>
+          <Label>
+            {outgoing ? "Amount Paid" : "Amount Received"} ({form.currency})
+          </Label>
           <NumericInput
             step={form.currency === "CFA" ? "1" : "0.01"}
             value={form.amount}
@@ -252,7 +262,7 @@ export function PaymentForm({
             data-testid={`input-${testIdPrefix}-payment-amount`}
           />
         </div>
-        {form.currency !== "USD" && (
+        {form.currency !== "USD" && !outgoing && (
           <div>
             <Label>Exchange Rate (1 USD = ? {form.currency})</Label>
             <NumericInput
@@ -291,6 +301,13 @@ export function PaymentForm({
 
       {isMultiMonth && <AllocationSplit allocations={allocations} currency={form.currency} />}
 
+      {outgoing && (
+        <p className="text-sm text-muted-foreground">
+          Posting this payment credits the selected cash or bank account. Do not enter rent already paid by voucher.
+          {usesRecordedRate &&
+            " The ERP uses the latest company rate on or before the payment date. A missing rate blocks posting."}
+        </p>
+      )}
       {!form.cashAccountId && (
         <p className="text-xs text-warning-soft-foreground">
           {apiBase === API.properties.rental.path
@@ -311,7 +328,15 @@ export function PaymentForm({
           disabled={!form.amount || !form.cashAccountId || pay.isPending || (offline && !canQueue)}
           data-testid={`button-${testIdPrefix}-confirm-payment`}
         >
-          {pay.isPending ? "Recording…" : offline ? "Save pending receipt" : "Confirm Payment"}
+          {pay.isPending
+            ? "Recording…"
+            : offline
+              ? "Save pending receipt"
+              : outgoing
+                ? scheduleFuturePayment
+                  ? "Schedule rent payment"
+                  : "Record rent paid"
+                : "Confirm Payment"}
         </Button>
       </DialogFooter>
     </div>

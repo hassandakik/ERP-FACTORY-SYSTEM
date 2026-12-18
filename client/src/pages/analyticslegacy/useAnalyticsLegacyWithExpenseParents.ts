@@ -123,9 +123,18 @@ export function selectExpensePeriodReport(period: ExpensePeriodResponse, section
       : []),
   ];
   const managementTotal = managementAdjustments.reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
+  // Combine the verified cost-basis loss with mixing for presentation only.
+  // Keep the original evidence for the company-specific operating bridges.
+  const basisExpense = direct ? null : period.indirect.inventoryCostBasisExpense;
+  const stockAdjustmentExpense = adjustment || (basisExpense != null && basisExpense !== 0)
+    ? new Decimal(adjustment?.netExpense ?? 0).plus(basisExpense ?? 0).toDecimalPlaces(2).toNumber()
+    : undefined;
+  const otherManagementAdjustments = managementAdjustments.filter((row) => row.name !== "Inventory Cost-Basis Adjustment");
   return {
     accounts,
     managementAdjustments,
+    otherManagementAdjustments,
+    stockAdjustmentExpense,
     inventoryCostBasisUnavailable: !direct && period.indirect.inventoryCostBasisExpense === null,
     operatingTotal: operatingTotal.toNumber(),
     stockMixing: adjustment,

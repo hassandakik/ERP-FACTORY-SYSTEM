@@ -1,12 +1,48 @@
 [
   {
-    "version": "3.17.2",
-    "date": "2026-12-17",
+    "version": "3.18.5",
+    "date": "2026-12-18",
     "changes": [
       "Bring the codebase back to zero type errors, lint findings and type escapes after the browser offline mode merge, with no new allowances.",
       "Fix offline issues found on the way: the Stock in Sales location check, cold-start refusals that now report their status, and listener and identity guards covered by tests.",
       "Use the app confirm dialog and standard tables in offline mode screens, and register their API paths centrally.",
       "Translate new offline, online-order and wallet text, use the app's date, number and money formats in offline screens, and restore right-to-left layout, role, schema and documentation checks."
+    ]
+  },
+  {
+    "version": "3.18.4",
+    "date": "2026-12-18",
+    "changes": [
+      "You can now save company edits while keeping an existing Properties parent."
+    ]
+  },
+  {
+    "version": "3.18.3",
+    "date": "2026-12-18",
+    "changes": [
+      "Paid rental guarantees now follow the selected display currency in the shop table and mobile cards."
+    ]
+  },
+  {
+    "version": "3.18.2",
+    "date": "2026-12-18",
+    "changes": [
+      "Use the original USD journals for Mali prepaid rent in Net Position and look up missing CFA rates for other rental balances."
+    ]
+  },
+  {
+    "version": "3.18.1",
+    "date": "2026-12-18",
+    "changes": [
+      "Show settled rent and paid guarantees in Rentals and preserve foreign-currency deposits during balance repair."
+    ]
+  },
+  {
+    "version": "3.18.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Allocate the reviewed Mali rental vouchers at original USD cost and prorate mid-month rentals by actual days at each calendar month-end without another cash entry.",
+      "Show ERP shop rent as outgoing payments, warn about existing vouchers and explain how the ERP selects a dated exchange rate."
     ]
   },
   {
