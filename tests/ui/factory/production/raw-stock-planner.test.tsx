@@ -70,8 +70,7 @@ describe("Fixed Production Planner", () => {
       "9,500",
       "18,000",
       "27,500",
-      "6,000",
-      "7,000",
+      "2000", "2800", "3000", "4000", "6000", "7000",
       "8000",
       "3.93",
       "1.36",
@@ -82,8 +81,7 @@ describe("Fixed Production Planner", () => {
       "249.5",
       "0",
       "249.5",
-      "1,800",
-      "2,100",
+      "600", "840", "900", "1200", "1800", "2100",
       "2400",
       "0.12",
       "0.12",
@@ -94,6 +92,7 @@ describe("Fixed Production Planner", () => {
       "9,749.5",
       "18,000",
       "27,749.5",
+      "2,600", "3,640", "3,900", "5,200",
       "7,800",
       "9,100",
       "10,400",
@@ -108,9 +107,29 @@ describe("Fixed Production Planner", () => {
     const { dialog, page } = await openPlanner();
     await page.user.selectOptions(within(dialog).getByLabelText("Coverage calculated for:"), "20");
     expect(within(dialog).getByRole("columnheader", { name: "With OTW Stock (20 Ton)" })).toBeInTheDocument();
-    expect(plannerRow(dialog, "Cyprus").slice(7, 9)).toEqual(["3.44", "1.19"]);
+    expect(plannerRow(dialog, "Cyprus").slice(11, 13)).toEqual(["3.44", "1.19"]);
     await page.user.selectOptions(within(dialog).getByLabelText("Coverage calculated for:"), "15");
-    expect(plannerRow(dialog, "Cyprus").slice(7, 9)).toEqual(["4.58", "1.58"]);
+    expect(plannerRow(dialog, "Cyprus").slice(11, 13)).toEqual(["4.58", "1.58"]);
+  });
+
+  it("links custom allocations to presets and uses the selection for containers", async () => {
+    const { dialog, page } = await openPlanner();
+    const ui = within(dialog);
+    for (const tons of ["8", "12.5"]) {
+      await page.user.type(ui.getByLabelText("Custom tons"), tons);
+      await page.user.click(ui.getByRole("button", { name: "Add tonnage" }));
+    }
+    const input = ui.getByLabelText("12.5-ton allocation for Cyprus");
+    await page.user.clear(input);
+    await page.user.type(input, "6250");
+    expect(ui.getByLabelText("8-ton allocation for Cyprus")).toHaveValue("4000");
+    expect(ui.getByLabelText("15-ton allocation for Cyprus")).toHaveValue("7500");
+    expect(ui.getByLabelText("20-ton allocation for Cyprus")).toHaveValue("10000");
+    expect(plannerRow(dialog, "Cyprus").slice(-3)).toEqual(["4.40", "1.52", "8.13"]);
+    for (const tons of ["8", "12.5"]) {
+      await page.user.selectOptions(ui.getByLabelText("Coverage calculated for:"), tons);
+      await page.user.click(ui.getByRole("button", { name: "Remove tonnage" }));
+    }
   });
 
   it("saves and locks the edited allocations against the loaded revision", async () => {
@@ -121,7 +140,7 @@ describe("Fixed Production Planner", () => {
     const cyprus = within(dialog).getByLabelText("20-ton allocation for Cyprus");
     await page.user.clear(cyprus);
     await page.user.type(cyprus, "10000.5");
-    expect(plannerRow(dialog, "Cyprus")[5]).toBe("8,750.438");
+    expect(plannerRow(dialog, "Cyprus")[9]).toBe("8750.438");
     await page.user.click(within(dialog).getByRole("button", { name: "Save & Lock" }));
     await waitFor(() =>
       expect(page.sent("POST", PLAN_URL + "/save")).toEqual([
@@ -207,7 +226,7 @@ describe("Fixed Production Planner", () => {
   it("lets View Only users read the plan but not change or send it", async () => {
     const { dialog, page } = await openPlanner({ role: "View Only" });
     expect(within(dialog).queryByLabelText("20-ton allocation for Cyprus")).toBeNull();
-    expect(plannerRow(dialog, "Cyprus")[6]).toBe("8,000");
+    expect(plannerRow(dialog, "Cyprus")[10]).toBe("8,000");
     expect(within(dialog).queryByRole("button", { name: "Save & Lock" })).toBeNull();
     expect(within(dialog).queryByTestId("button-fixed-production-send-whatsapp")).toBeNull();
     await page.user.click(within(dialog).getByRole("button", { name: "Refresh" }));

@@ -100,7 +100,7 @@ If this is not this kind of quantity-target multi-source transfer request, respo
     }
     return haveParsedParams;
   };
-  let haveParsedParams = await parseTransferParameters();
+  const haveParsedParams = await parseTransferParameters();
 
   if (haveParsedParams) {
     destinationName = destinationName || "";

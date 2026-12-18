@@ -74,7 +74,7 @@ export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
                   isSubsidiary,
                 });
 
-                let voucherIds = await collectVoucherIds(client, po, expectedCompanyId, isSubsidiary);
+                const voucherIds = await collectVoucherIds(client, po, expectedCompanyId, isSubsidiary);
 
                 const entryRows = voucherIds.length
                   ? await client.query<{ id: number; voucher_id: number; credit_amount: string }>(
@@ -152,7 +152,7 @@ export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
                     }
                     return canonicalVoucherId;
                   };
-                  let canonicalVoucherId = await resolveCanonicalVoucher();
+                  const canonicalVoucherId = await resolveCanonicalVoucher();
 
                   const distinctEntryVouchers = new Set(entryRows.rows.map((entry) => entry.voucher_id));
                   // Never invent historical credits from a PO total alone.

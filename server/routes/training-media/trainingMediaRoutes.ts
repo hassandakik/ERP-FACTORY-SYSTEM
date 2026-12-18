@@ -1,3 +1,4 @@
+import { fixedRenderIntegrationValue } from "../../config/fixedRenderIntegrationDefaults";
 import type { ByteRange, MediaResponsePlan } from "./trainingMediaRange";
 /**
  * Authenticated private training-media playback. Only an exact, code-reviewed
@@ -55,7 +56,7 @@ async function fetchRuntimeManifest(): Promise<PublishedTrainingManifest> {
  * keeps the last good manifest and retries shortly after.
  */
 export async function loadPublishedTrainingRegistry(): Promise<PublishedTrainingManifest> {
-  if (process.env.TRAINING_MEDIA_PROVIDER !== "vercel") return staticRegistry;
+  if (fixedRenderIntegrationValue("TRAINING_MEDIA_PROVIDER") !== "vercel") return staticRegistry;
   if (cachedRegistry && Date.now() < cachedRegistry.expiresAt) return cachedRegistry.registry;
   if (!registryInFlight) {
     registryInFlight = fetchRuntimeManifest()
@@ -114,7 +115,7 @@ async function streamMedia(req: Request, res: Response, kind: "video" | "caption
     return;
   }
   const request =
-    process.env.TRAINING_MEDIA_PROVIDER === "vercel"
+    fixedRenderIntegrationValue("TRAINING_MEDIA_PROVIDER") === "vercel"
       ? await authenticatedVercelTrainingObjectRequest(key, range?.header)
       : signedTrainingObjectRequest(key, range?.header);
   if (!request) {
@@ -179,7 +180,7 @@ async function listPublished(req: Request, res: Response) {
   res.setHeader("Cache-Control", "private, max-age=60");
   res.setHeader("Vary", "Cookie");
   res.json({
-    provider: process.env.TRAINING_MEDIA_PROVIDER === "vercel" ? "vercel" : "static",
+    provider: fixedRenderIntegrationValue("TRAINING_MEDIA_PROVIDER") === "vercel" ? "vercel" : "static",
     topics,
   });
 }

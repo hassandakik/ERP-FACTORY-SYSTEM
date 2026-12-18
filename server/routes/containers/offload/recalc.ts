@@ -115,7 +115,7 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
             .from(containerOffloadItems)
             .where(eq(containerOffloadItems.offloadId, offloadRecord.id));
           const occurredAt = new Date().toISOString();
-          const resolveActor = async () => {
+          const reverseContainerPostings = async () => {
             const actor = reverseOffloadActor(req, container.containerNumber);
 
             // The stock comes back out at exactly the value the offload moved
@@ -200,9 +200,8 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
                 );
               }
             }
-            return actor;
           };
-          const actor = await resolveActor();
+          await reverseContainerPostings();
 
           // Include already-soft-deleted voucher shells. Older reverse-offload
           // runs removed their entries and hid the voucher but left the durable

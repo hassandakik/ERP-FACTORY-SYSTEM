@@ -244,7 +244,7 @@ function registerLocationInventoryReadRoutes(app: Express) {
         const readCategoryName = () =>
           product?.categoryId ? categoryMap.get(product.categoryId) || b.category || null : b.category || null;
         const categoryName = readCategoryName();
-        const resolveCategoryId = () => {
+        const accumulateLocationStock = () => {
           const categoryId = product?.categoryId || null;
           if (existing) {
             existing.quantity = plus(existing.quantity, qty);
@@ -267,9 +267,8 @@ function registerLocationInventoryReadRoutes(app: Express) {
               productionPrice,
             });
           }
-          return categoryId;
         };
-        const categoryId = resolveCategoryId();
+        accumulateLocationStock();
       }
 
       // Return stock as-is — no reservation subtraction

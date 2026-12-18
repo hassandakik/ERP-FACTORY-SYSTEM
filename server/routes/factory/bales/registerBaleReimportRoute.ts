@@ -89,7 +89,7 @@ export function registerBaleReimportRoute(app: Express) {
               }
               return stockGroupId;
             };
-            let stockGroupId = await resolveStockGroup();
+            const stockGroupId = await resolveStockGroup();
 
             const resolveStockItem = async () => {
               let erpStockItemId = stockItemCache.get(itemCode);
@@ -122,7 +122,7 @@ export function registerBaleReimportRoute(app: Express) {
               }
               return erpStockItemId;
             };
-            let erpStockItemId = await resolveStockItem();
+            const erpStockItemId = await resolveStockItem();
 
             const baleCost = lineAmount(bale.weightKg, bale.costPerKg);
             await adjustInventory(tx, locId, erpStockItemId, 1, companyId, baleCost.toNumber());

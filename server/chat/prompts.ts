@@ -39,7 +39,7 @@ async function loadToolData(intent: ChatIntent, companyId: number, userMessage: 
         }
         return locationBreakdown;
       };
-      let locationBreakdown = await loadLocationBreakdown();
+      const locationBreakdown = await loadLocationBreakdown();
       return { items, lowStock: lowStockSnap.items.slice(0, 10), locationBreakdown };
     }
 

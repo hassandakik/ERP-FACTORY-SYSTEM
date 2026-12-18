@@ -209,6 +209,6 @@ export async function prepareLoadingFinalizationTx(
     }
     return nextLoadingRemainingBales;
   };
-  let nextLoadingRemainingBales = await calculateRemainingBales();
+  const nextLoadingRemainingBales = await calculateRemainingBales();
   return { order, bales, nextLoadingLines, nextLoadingRemainingBales };
 }

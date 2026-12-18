@@ -76,6 +76,24 @@ describe("factory bale product create", () => {
       expect(ok.body.articleCode).toBe("HMD11001");
     }));
 
+  it("uses German Goods defaults and respects a factory override without renumbering products", () =>
+    withFactoryWorld(async (w) => {
+      await w.q("UPDATE companies SET name = 'German Goods' WHERE id = $1", [w.companyId]);
+      await product(w, "HM11001", "OTHER", "Reserved lookup code");
+      const preview = await w.agent.get(BASE + "/generate-code").query({ grade: "#1" });
+      expect(preview.body.articleCode).toBe("H&M11002");
+      const first = await w.agent.post(BASE).send({ name: "German one", grade: "#1" });
+      expect(first.body).toMatchObject({ articleCode: "H&M11002", code: "HM11002" });
+      await w.q(
+        `INSERT INTO factory_settings (company_id, extra_settings) VALUES ($1, '{"baleArticlePrefix":"HMD"}')
+         ON CONFLICT (company_id) DO UPDATE SET extra_settings = EXCLUDED.extra_settings`, [w.companyId]
+      );
+      const second = await w.agent.post(BASE).send({ name: "Other one", grade: "#1" });
+      expect(second.body.articleCode).toBe("HMD11001");
+      expect((await w.q("SELECT article_code FROM factory_bale_products WHERE company_id = $1 AND id = $2",
+        [w.companyId, first.body.id]))[0].article_code).toBe("H&M11002");
+    }));
+
   it("generates graded and ungraded article codes past taken ones", () =>
     withFactoryWorld(async (w) => {
       await product(w, "X1", "HMD12001", "Taken article");

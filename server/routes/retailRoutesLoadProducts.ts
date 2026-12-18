@@ -182,7 +182,7 @@ export async function loadProducts(companyId: number, productId?: number) {
       }
       return product;
     };
-    let product = resolveProduct();
+    const product = resolveProduct();
 
     if (!row.variantId) continue;
 

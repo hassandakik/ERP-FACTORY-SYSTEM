@@ -218,7 +218,7 @@ export async function deleteStockTransferVoucher(input: {
       }
       return reversedInventory;
     };
-    let reversedInventory = await reverseInventory();
+    const reversedInventory = await reverseInventory();
 
     if (!lockedVoucher.optional) {
       await applyEmployeeBalanceDeltasTx({

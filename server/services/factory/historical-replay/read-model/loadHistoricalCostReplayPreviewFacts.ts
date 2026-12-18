@@ -32,7 +32,7 @@ export async function loadHistoricalCostReplayPreviewFacts(executor: ReplayQuery
     }
     return supplierRows;
   };
-  let supplierRows = await loadSuppliers();
+  const supplierRows = await loadSuppliers();
   const supplierMap = new Map(supplierRows.map((supplier) => [supplier.id, supplier]));
 
   const receiptEvents = await buildReceiptEvents(executor, companyId, canonicals);

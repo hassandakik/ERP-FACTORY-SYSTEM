@@ -189,7 +189,7 @@ export async function provisionTradingRelationshipAccounts(
     }
     return reusedAccounts;
   };
-  let reusedAccounts = await countReusedAccounts();
+  const reusedAccounts = await countReusedAccounts();
   if (resolved.sourcePurchaseAccountId === resolved.sourceCostAccountId) {
     throw invalid("Purchases and COGS must be different accounts");
   }

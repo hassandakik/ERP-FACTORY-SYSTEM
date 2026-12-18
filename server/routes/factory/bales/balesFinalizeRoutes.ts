@@ -109,7 +109,7 @@ export function registerBalesFinalizeRoutes(app: Express) {
               }
               return stockGroupId;
             };
-            let stockGroupId = await resolveStockGroup();
+            const stockGroupId = await resolveStockGroup();
 
             const resolveStockItem = async () => {
               let erpStockItemId: number | undefined = stockItemCache.get(itemCode);
@@ -143,7 +143,7 @@ export function registerBalesFinalizeRoutes(app: Express) {
               }
               return erpStockItemId;
             };
-            let erpStockItemId = await resolveStockItem();
+            const erpStockItemId = await resolveStockItem();
 
             // The ERP mirror of factory bales is quantity only (wave 11): the
             // factory values its bales, so the mirror receives at rate 0.

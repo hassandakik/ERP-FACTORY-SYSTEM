@@ -17,8 +17,6 @@ import { fxDay } from "../monetary-fx/monetaryFxRates";
 
 import {
   priorClosingPeriod,
-  type StatementLine,
-  type SinglePeriodFinancialStatements,
   type ProfessionalFinancialPackage,
 } from "./professionalFinancialStatementsHelpers";
 export type {

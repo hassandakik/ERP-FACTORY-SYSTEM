@@ -89,7 +89,7 @@ export async function syncJournalToOrderChargeTx(
       }
       return matchingCharges;
     };
-    let matchingCharges = await findMatchingCharges();
+    const matchingCharges = await findMatchingCharges();
 
     if (matchingCharges.length === 0) continue;
     const charge = matchingCharges[0];

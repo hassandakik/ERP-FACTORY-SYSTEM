@@ -53,7 +53,7 @@ export async function loadAgentOpeningBalance(
     }
     return customerOwnerId;
   };
-  let customerOwnerId = await resolveCustomerOwner();
+  const customerOwnerId = await resolveCustomerOwner();
   if (customerOwnerId !== null) {
     const window = { companyId, customerId: customerOwnerId, from: endDate ?? null, to: null };
     const [party, notInLedger] = await Promise.all([

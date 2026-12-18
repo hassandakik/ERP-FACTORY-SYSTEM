@@ -200,7 +200,7 @@ export async function getHistoricalOrders(
       return exact;
     };
     const exact = checkExactStatus();
-    const buildHistoricalItem = () => {
+    const appendHistoricalOrder = () => {
       const item: DatedPipelineOrder = {
         id: Number(r.id),
         customerName: r.customer_name,
@@ -211,9 +211,8 @@ export async function getHistoricalOrders(
       if (stage === "VERIFIED") verifiedOrders.push(item);
       else if (stage === "LOADING") loadingOrders.push(item);
       else pendingOrders.push(item);
-      return item;
     };
-    const item = buildHistoricalItem();
+    appendHistoricalOrder();
   }
   return { pendingOrders, verifiedOrders, loadingOrders, warnings: [...warnings] };
 }

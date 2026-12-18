@@ -2,7 +2,6 @@ import { Writable } from "stream";
 import { finished } from "stream/promises";
 import { logger } from "../../../lib/logger";
 
-import path from "path";
 import { ZipArchive } from "archiver";
 
 export type ShippingZipEntry = { name: string; data: Buffer };

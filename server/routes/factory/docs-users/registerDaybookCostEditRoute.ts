@@ -110,7 +110,7 @@ export function registerDaybookCostEditRoute(app: Express) {
           }
           return containerId;
         };
-        let containerId = await resolveContainer();
+        const containerId = await resolveContainer();
         if (!containerId) return res.status(400).json({ message: "Cannot resolve container from this daybook entry" });
         const resolvedContainerId = containerId;
 

@@ -239,7 +239,7 @@ export async function applyPostOffloadChargeUndo({
     }
     return reversalDaybookEntryId;
   };
-  let reversalDaybookEntryId = await resolveReversalEntry();
+  const reversalDaybookEntryId = await resolveReversalEntry();
 
   const supplierValueAfterUsd = updatedSupplierValue(supplierLockedRateAfter, dAuthKg);
 

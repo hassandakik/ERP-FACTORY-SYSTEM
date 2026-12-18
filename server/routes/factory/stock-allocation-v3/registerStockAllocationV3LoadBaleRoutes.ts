@@ -110,7 +110,7 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
           }
           return bale;
         };
-        let bale = await resolveBale();
+        const bale = await resolveBale();
 
         if (!bale) return res.status(404).json({ message: `No bale found for scan code: ${scanCode}` });
 

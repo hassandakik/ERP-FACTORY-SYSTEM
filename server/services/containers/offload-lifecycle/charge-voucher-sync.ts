@@ -224,7 +224,7 @@ export async function applyContainerChargeDeltaTx(
       }
       return onHandShare;
     };
-    let onHandShare = await calculateOnHandShare();
+    const onHandShare = await calculateOnHandShare();
     // The bales already sold took their cost to COGS when they were sold; their
     // share of the re-pricing goes to COGS now, on the stock-in journal.
     const soldShare = subtractInventoryValues(share, onHandShare);

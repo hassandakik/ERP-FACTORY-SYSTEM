@@ -235,7 +235,7 @@ export function prepareRetailCartPricing(
     }
     return orderDiscountCents;
   };
-  let orderDiscountCents = calculateDiscount();
+  const orderDiscountCents = calculateDiscount();
   return { taxRate, taxDivisor, working, orderDiscountCents };
 }
 

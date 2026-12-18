@@ -201,23 +201,23 @@ async function sendNetPositionResult(req: Request, res: Response, project?: NetP
       netPosition,
     };
 
-    const useBeiraReconciliation = async () =>
+    const loadBeiraReconciliation = async () =>
       companyId === 7 && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
         ? await readBeiraNetPositionBasis(companyId, companyAccounts, accountBalances).catch((error: unknown) => {
             logger.warn("Beira reconciliation inputs unavailable", { error });
             return undefined;
           })
         : undefined;
-    const beiraReconciliationBasis = await useBeiraReconciliation();
+    const beiraReconciliationBasis = await loadBeiraReconciliation();
 
-    const useMaliLedger = async () =>
+    const loadMaliLedger = async () =>
       companyId === 9 && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
         ? await readMaliNetPositionBasis(companyId, toDate).catch((error: unknown) => {
             logger.warn("Mali reconciliation inputs unavailable", { error });
             return undefined;
           })
         : undefined;
-    const maliLedgerBasis = await useMaliLedger();
+    const maliLedgerBasis = await loadMaliLedger();
 
     const buildProfitResult = () => {
       const _result = {

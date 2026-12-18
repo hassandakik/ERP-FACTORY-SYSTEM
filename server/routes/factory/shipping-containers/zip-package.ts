@@ -158,7 +158,7 @@ export function registerShippingZipPackageRoutes(app: Express) {
           }
           return fileBuffer;
         };
-        let fileBuffer = loadArchive();
+        const fileBuffer = loadArchive();
 
         if (!fileBuffer) {
           missingFiles.push(entryName);

@@ -184,7 +184,7 @@ export function registerPriorityScanRouteReadRoute(app: Express) {
         }
         return matchesAnyActiveProforma;
       };
-      let matchesAnyActiveProforma = await checkActiveProformas();
+      const matchesAnyActiveProforma = await checkActiveProformas();
 
       const resolveCodeCandidates = () => {
         if (candidates.length === 0) {

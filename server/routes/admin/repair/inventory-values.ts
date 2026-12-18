@@ -165,7 +165,7 @@ export function registerAdminInventoryValueRepairRoutes(app: Express) {
             }
             return newRate;
           };
-          let newRate = calculateRate();
+          const newRate = calculateRate();
 
           await db.execute(
             sql`UPDATE inventory

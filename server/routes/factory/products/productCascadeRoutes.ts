@@ -1,5 +1,6 @@
 import { cascadeEditError } from "./cascadeEditValidation";
-import { GRADE_TO_PREFIX, inferGradeFromArticleCode } from "./cascadeGrade";
+import { inferBaleGrade } from "@shared/baleArticleCodes";
+import { resolveGradePrefix } from "./cascadeGrade";
 /**
  * factoryProductsRoutes: FactoryProductCascade endpoints.
  *
@@ -81,19 +82,19 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
         const checkExistingProductResult = await checkExistingProduct();
         if (checkExistingProductResult) return checkExistingProductResult.value;
 
-        const existingGrade = inferGradeFromArticleCode(existing.articleCode);
+        const existingGrade = inferBaleGrade(existing.articleCode);
         let nextArticleCode = articleCode;
         let generatedArticleCode = false;
 
         const handleGradeChange = async () => {
           if (grade !== undefined) {
-            if (typeof grade !== "string" || !GRADE_TO_PREFIX[grade]) {
+            const targetPrefix = await resolveGradePrefix(companyId, grade);
+            if (typeof grade !== "string" || !targetPrefix) {
               return {
                 value: res.status(400).json({ message: "Valid grade is required (CREAM, #1, #2, #3, #4, Garbage)" }),
               };
             }
 
-            const targetPrefix = GRADE_TO_PREFIX[grade];
             const gradeChanged = grade !== existingGrade;
             const articleCodeWasManuallyChanged = articleCode !== undefined && articleCode !== existing.articleCode;
 

@@ -145,7 +145,7 @@ export async function toggleVoucherStockTx(tx: DbTransaction, context: ToggleCon
         }
         return saleRelieved;
       };
-      let saleRelieved = await computeSaleRelief();
+      const saleRelieved = await computeSaleRelief();
       // Perpetual inventory (wave 8.1): an optional sale holds no stock, so it
       // has no COGS; activating it posts the exact value it takes out again.
       if (willBeOptional) {

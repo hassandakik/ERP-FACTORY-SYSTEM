@@ -204,7 +204,7 @@ function registerOfflineOpeningStockRoute(app: Express) {
           }
           return locationIds;
         };
-        let locationIds = await resolveLocations();
+        const locationIds = await resolveLocations();
         res.setHeader("Cache-Control", "private, no-store");
         return res.json(
           await readOfflineOpeningStock(

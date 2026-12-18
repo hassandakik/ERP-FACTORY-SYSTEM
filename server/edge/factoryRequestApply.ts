@@ -209,7 +209,7 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
     }
     return firstCloudId;
   };
-  let firstCloudId = await mapCloudRecords();
+  const firstCloudId = await mapCloudRecords();
   // 6. Remember each row this replay wrote for the PC, as it left it.
   const written = new Map<string, { table: string; key: Record<string, unknown>; op: string }>();
   const applyRequestWrites = async () => {

@@ -82,7 +82,7 @@ export async function recordedOrdersAt(
     };
     const id = resolveRowId();
     const customerId = Number(row.customer_id);
-    const buildPipelineItem = () => {
+    const appendRecordedOrder = () => {
       const item: DatedPipelineOrder = {
         id,
         customerName: customerNames.get(customerId) ?? `Customer #${customerId}`,
@@ -96,9 +96,8 @@ export async function recordedOrdersAt(
       if (status === "VERIFIED") verifiedOrders.push(item);
       else if (status === "LOADING") loadingOrders.push(item);
       else pendingOrders.push(item);
-      return item;
     };
-    const item = buildPipelineItem();
+    appendRecordedOrder();
   }
   return { pendingOrders, verifiedOrders, loadingOrders, warnings: [...warnings] };
 }

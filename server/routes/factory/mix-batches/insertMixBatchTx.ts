@@ -137,7 +137,7 @@ export async function insertMixBatchTx(
       }
       return remaining;
     };
-    let remaining = await allocateWeight();
+    const remaining = await allocateWeight();
 
     // Supplier mixes may run ahead of on-hand stock. Record an explicit
     // advance at the established locked USD rate; a later receipt nets

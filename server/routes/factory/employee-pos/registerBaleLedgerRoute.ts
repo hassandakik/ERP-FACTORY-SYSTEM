@@ -126,7 +126,7 @@ export function registerBaleLedgerRoute(app: Express) {
         const categoryMap = new Map(allCategories.map((c) => [c.id, c]));
 
         function isWasteProduct(productId: number | null, articleCode?: string | null): boolean {
-          if (articleCode?.startsWith("HMD16")) return true;
+          if (articleCode?.startsWith("HMD16") || articleCode?.startsWith("H&M16")) return true;
           if (!productId) return false;
           const p = productMap.get(productId);
           if (!p) return false;

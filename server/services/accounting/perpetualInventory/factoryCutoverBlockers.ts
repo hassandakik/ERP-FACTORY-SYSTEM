@@ -61,6 +61,7 @@ export async function noMixCataloguePricedBales(
       FROM factory_bales
      WHERE company_id = ${companyId} AND deleted_at IS NULL AND mix_batch_id IS NULL
        AND COALESCE(total_cost, 0) > 0 AND COALESCE(article_code, '') NOT LIKE 'HMD16%'
+       AND COALESCE(article_code, '') NOT LIKE 'H&M16%'
        AND status IN ('PENDING_PRESSING', 'IN_STOCK', 'RESERVED_FOR_ORDER', 'RESERVED_FOR_DISPATCH')
        AND NOT (status = 'IN_STOCK' AND EXISTS (
          SELECT 1 FROM customer_order_bales cob

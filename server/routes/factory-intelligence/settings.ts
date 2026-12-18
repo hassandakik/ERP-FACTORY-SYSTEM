@@ -96,12 +96,8 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "automaticPriorityPrintingEnabled")) {
-          return res.status(403).json({ message: "Use the protected Automatic Priority Mode endpoint." });
-        }
-        if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "monthlyProductionRowOrder")) {
-          return res.status(403).json({ message: "Use the Monthly Production Matrix order endpoint." });
-        }
+        const denied = rejectProtectedSettings(req, res);
+        if (denied) return denied;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { laborCostPerKg, overheadPerKg } = req.body;
@@ -156,8 +152,17 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
       }
     }
   );
-
-  // ───────────────────────────────────────────────
-  // 2. Dashboard
-  // ───────────────────────────────────────────────
+}
+function rejectProtectedSettings(req: Request, res: Response) {
+  const prefix = req.body?.baleArticlePrefix;
+  if (prefix !== undefined && prefix !== "HMD" && prefix !== "H&M") {
+    return res.status(400).json({ message: "Choose HMD or H&M for bale article codes." });
+  }
+  if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "automaticPriorityPrintingEnabled")) {
+    return res.status(403).json({ message: "Use the protected Automatic Priority Mode endpoint." });
+  }
+  if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "monthlyProductionRowOrder")) {
+    return res.status(403).json({ message: "Use the Monthly Production Matrix order endpoint." });
+  }
+  return null;
 }

@@ -4,18 +4,20 @@
 
 ## Phase 4 after synchronizing with main
 
-**Phase 4 hotspot worklist complete.** The [remaining worklist](architecture-phase-four-remaining.csv) contains no application files scoring 13 or higher or exceeding 300 lines. The December 18 scan covered 9,838 application files with no parse errors. The maximum score was 12.
+**Phase 4 hotspot worklist complete.** The [remaining worklist](architecture-phase-four-remaining.csv) contains no application files scoring 13 or higher or exceeding 300 lines. The December 18 scan covered 9,845 application files with no parse errors. The maximum score was 12.
 
 | Application area | Files scanned | Remaining hotspots |
 | --- | ---: | ---: |
-| Client | 4,607 | 0 |
-| Server | 4,891 | 0 |
-| Shared and other | 340 | 0 |
-| Total | 9,838 | 0 |
+| Client | 4,611 | 0 |
+| Server | 4,893 | 0 |
+| Shared and other | 341 | 0 |
+| Total | 9,845 | 0 |
+
+After incorporating main at `1345df27`, two files scored 13 and one reached 302 lines. The production planner now separates allocation validation from readiness checks. The settings route checks protected fields before updating the company. The settings persistence hook shares its option type with the settings module. The existing scoring policy and line limits are unchanged.
 
 The server worklist fell from 245 files at `8ec69fabb` to zero. The changes separate input validation, invoice and stock processing, transaction handling, financial reporting, and historical replay. The worklist uses the existing architecture scoring and line limits. Lower-scoring review signals remain outside this worklist.
 
-The frontend worklist fell from 18 to zero across 4,607 client application files. The changes separate keyboard navigation, table rendering, export preparation, stock availability and payment allocation. All 18 modules now score 9 or lower and stay within 300 lines.
+The earlier frontend worklist fell from 18 to zero. The changes separate keyboard navigation, table rendering, export preparation, stock availability and payment allocation. All 18 modules now score 9 or lower and stay within 300 lines.
 
 ### Earlier backend checkpoints
 

@@ -136,7 +136,7 @@ export function registerSpSalesRoutes(app: Express) {
               }
               return stockItemId;
             };
-            let stockItemId = await resolveStockItem();
+            const stockItemId = await resolveStockItem();
 
             // ── FIFO lot selection (server-side) ──────────────────────────────
             let lotsQuery: unknown;

@@ -203,7 +203,7 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
                   }
                   return proformaPrice;
                 };
-                let proformaPrice = await resolveProformaPrice();
+                const proformaPrice = await resolveProformaPrice();
                 let containerPrice: string | undefined;
                 const applyProforma = async () => {
                   if (order.proformaIdUsed && effectiveArticleCode) {

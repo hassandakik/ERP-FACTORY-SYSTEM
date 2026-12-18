@@ -101,7 +101,7 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
             }
             return ledgerAccountId;
           };
-          let ledgerAccountId = await resolveLedgerAccount();
+          const ledgerAccountId = await resolveLedgerAccount();
 
           const { chargeAmt, chargeCcy } = resolveChargeAmount(rawCharge, container);
           if (!chargeAmt) {

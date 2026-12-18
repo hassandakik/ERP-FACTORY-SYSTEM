@@ -74,7 +74,7 @@ export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Pr
       }
       return priced;
     };
-    let priced = await checkPricing();
+    const priced = await checkPricing();
     const result = priced && weight.gt(0) ? cost.dividedBy(weight).toDecimalPlaces(FACTORY_COST_SCALE) : null;
     mixRate.set(mixId, result);
     return result;
@@ -130,7 +130,7 @@ export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Pr
     } else {
       basis = "production-price";
       if (!bale.has_product) continue; // no catalogue product: the bale keeps its recorded cost
-      if (bale.production_price === null && !bale.article_code?.startsWith("HMD16")) {
+      if (bale.production_price === null && !bale.article_code?.startsWith("HMD16") && !bale.article_code?.startsWith("H&M16")) {
         const checkBaleCost = () => {
           if (!toMoney(bale.total_cost).gt(0)) {
             unvalued.push({ source: "factory_bales", id: bale.id, reason: "its product has no production price" });

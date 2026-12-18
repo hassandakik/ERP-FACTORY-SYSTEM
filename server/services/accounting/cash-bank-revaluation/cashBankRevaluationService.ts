@@ -12,7 +12,6 @@ import {
   type CashBankCurrencySummary,
   type AccountRow,
   type AggregateRow,
-  type CashBankAttribution,
   type CashBankRevaluationOptions,
 } from "./cashBankRevaluationServiceHelpers";
 export type {
@@ -110,7 +109,7 @@ export async function getCashBankRevaluation(
       }
       return unresolvedOpeningBalanceRaw;
     };
-    let unresolvedOpeningBalanceRaw = resolveOpeningBalance();
+    const unresolvedOpeningBalanceRaw = resolveOpeningBalance();
 
     const nativeBalancesByCurrency = collectNativeBalances(native);
 
@@ -136,7 +135,7 @@ export async function getCashBankRevaluation(
       }
       return currentRateMissing;
     };
-    let currentRateMissing = checkCurrentRate();
+    const currentRateMissing = checkCurrentRate();
 
     const resolveOpeningCurrency = () => {
       const totalsProvisional =

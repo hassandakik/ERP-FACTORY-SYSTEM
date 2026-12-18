@@ -179,7 +179,7 @@ export function registerStockItemCategoryImportRoutes(app: Express) {
               }
               return gradeId;
             };
-            let gradeId = await resolveGrade();
+            const gradeId = await resolveGrade();
 
             // Resolve category
             const rawCategory = String(row["Current Category"] ?? "").trim();
@@ -204,7 +204,7 @@ export function registerStockItemCategoryImportRoutes(app: Express) {
               }
               return categoryId;
             };
-            let categoryId = await resolveCategory();
+            const categoryId = await resolveCategory();
 
             // Update stock item — only gradeId and categoryId
             await tx.update(stockItems).set({ gradeId, categoryId }).where(eq(stockItems.id, stockItemId));

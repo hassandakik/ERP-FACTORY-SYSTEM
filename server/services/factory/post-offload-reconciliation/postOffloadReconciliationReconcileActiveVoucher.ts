@@ -190,7 +190,7 @@ export async function reconcileActiveVoucher(params: {
     }
     return entriesNormalized;
   };
-  let entriesNormalized = await normalizeEntries();
+  const entriesNormalized = await normalizeEntries();
 
   if (debitCount !== 1 || creditCount !== 1) {
     accountingIssues.push(`charge ${charge.id}: voucher does not have one debit and one credit entry`);

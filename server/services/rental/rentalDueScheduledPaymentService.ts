@@ -131,7 +131,7 @@ export async function postDueScheduledRentalPaymentsDetailed({
 
       const isShared = !!contract?.linkedCompanyId;
 
-      const postRental = async () => {
+      const processScheduledRental = async () => {
         const didPost = await postScheduledGroup(
           companyId,
           contract.companyId,
@@ -153,9 +153,8 @@ export async function postDueScheduledRentalPaymentsDetailed({
           { actor: options.actor ?? SCHEDULED_PAYMENT_ACTOR, trigger: options.trigger ?? "route" }
         );
         if (didPost) posted++;
-        return didPost;
       };
-      const didPost = await postRental();
+      await processScheduledRental();
     } catch (err: unknown) {
       if (isClosedPeriodError(err)) {
         skipped.push({ paymentGroupId: row.payment_group_id, paymentDate, reason: "PERIOD_CLOSED", closedThrough });

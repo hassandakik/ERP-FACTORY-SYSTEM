@@ -116,7 +116,7 @@ export async function importContainers(req: Request, res: Response): Promise<Res
         }
         return spContainerId;
       };
-      let spContainerId = await resolvePartnerContainer();
+      const spContainerId = await resolvePartnerContainer();
 
       const handleOpenContainer = async () => {
         if (status === "open") {

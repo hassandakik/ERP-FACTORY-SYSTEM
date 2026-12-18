@@ -141,7 +141,7 @@ export async function postStockEntryInventoryTx(
         }
         return stockGroupId;
       };
-      let stockGroupId = await resolveStockGroup();
+      const stockGroupId = await resolveStockGroup();
 
       let erpStockItemId: number | undefined = stockItemCache.get(itemCode);
 

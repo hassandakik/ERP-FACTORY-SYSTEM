@@ -224,7 +224,7 @@ export function registerFactoryMixBatchWhatsappRoutes(app: Express, requireAuth:
           }
           return false;
         };
-        let usedFallback = await tryFallbackGroup();
+        const usedFallback = await tryFallbackGroup();
 
         if (!result.success) {
           const reportSendFailure = () => {
