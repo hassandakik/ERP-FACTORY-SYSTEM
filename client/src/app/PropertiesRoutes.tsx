@@ -87,21 +87,7 @@ export function PropertiesRoutes({ user }: PropertiesRoutesProps) {
       <Route path="/properties/help-training">{() => <PropertiesHelpTraining user={user} />}</Route>
       <Route path="/properties/dashboard" component={PropertiesDashboard} />
       <Route path="/properties/accounts" component={PropertiesAccounts} />
-      {isDeveloper && (
-        <>
-          <Route path="/properties/accounting/toolbox" component={AccountingToolbox} />
-          <Route path="/properties/accounting/open-items" component={AccountingOpenItems} />
-          <Route path="/properties/accounting/cash-bank" component={CashBankReconciliation} />
-          <Route path="/properties/accounting/monetary-fx" component={MonetaryFxAccounting} />
-          <Route path="/properties/accounting/rentals" component={UnifiedRentalAccounting} />
-          <Route path="/properties/accounting/consolidation" component={GroupConsolidationAccounting} />
-          <Route path="/properties/accounting/history" component={HistoricalAccounting} />
-          <Route path="/properties/accounting/statements" component={ProfessionalFinancialStatements} />
-          <Route path="/properties/accounting/fiscal-review" component={FiscalCloseReview} />
-          <Route path="/properties/accounting/dashboard" component={UnifiedAccountingDashboard} />
-          <Route path="/properties/accounting/rollout" component={UnifiedAccountingRollout} />
-        </>
-      )}
+      {isDeveloper && accountingRoutes()}
       <Route path="/properties/vouchers/:id/edit" component={LegacyVoucherEditRedirect} />
       <Route path="/properties/voucher-detail/:voucherId" component={PropertiesVoucherDetail} />
       <Route path="/properties/vouchers">{() => <PropertiesVouchers />}</Route>
@@ -119,13 +105,7 @@ export function PropertiesRoutes({ user }: PropertiesRoutesProps) {
       <Route path="/properties/containers" component={ContainersPage} />
       {/* Reuse company-scoped Stock Items, Query, Offload Search and OTW.
           Keep all management and import routes inside Properties mode. */}
-      {canUseInventory && (
-        <>
-          <Route path="/properties/stock-query/:id" component={StockItemDetail} />
-          <Route path="/properties/import-stock-items" component={ImportStockItems} />
-          <Route path="/properties/stock">{() => <StockHub />}</Route>
-        </>
-      )}
+      {canUseInventory && inventoryRoutes()}
       <Route path="/properties/offloads/:id" component={OffloadDetail} />
       <Route path="/properties/suppliers/:supplierId/proformas" component={SupplierProformas} />
       <Route path="/properties/suppliers/:id/edit" component={EditSupplier} />
@@ -170,25 +150,57 @@ export function PropertiesRoutes({ user }: PropertiesRoutesProps) {
       {isDeveloper && <Route path="/properties/transfer" component={CompanyTransfer} />}
       <Route path="/properties/ledger-monthly/:accountId" component={PropertiesLedgerMonthly} />
       <Route path="/properties/ledger-vouchers/:accountId/:year/:month" component={PropertiesLedgerVouchers} />
-      {isAdmin && (
-        <>
-          <Route path="/properties/settings" component={PropertiesSettings} />
-          <Route path="/properties/net-position-details" component={NetProfitDetails} />
-          <Route path="/properties/deleted-items" component={DeletedItems} />
-          <Route path="/properties/orphaned-records" component={OrphanedRecords} />
-          <Route path="/properties/chatbot-settings" component={ChatbotSettings} />
-          <Route path="/properties/import-cycle-diagnostics" component={ImportCycleDiagnostics} />
-          <Route path="/properties/inventory-repair" component={InventoryRepair} />
-          <Route path="/properties/company-data-reset" component={CompanyDataReset} />
-          <Route path="/properties/account-groups" component={AccountGroups} />
-          <Route path="/properties/balance-repair" component={BalanceRepair} />
-        </>
-      )}
+      {isAdmin && administrationRoutes()}
       {canOpenPersonalSettings && <Route path="/properties/my-settings" component={MySettings} />}
 
       <Route>
         <Redirect replace to="/properties/daybook" />
       </Route>
     </Switch>
+  );
+}
+
+function accountingRoutes() {
+  return (
+    <>
+      <Route path="/properties/accounting/toolbox" component={AccountingToolbox} />
+      <Route path="/properties/accounting/open-items" component={AccountingOpenItems} />
+      <Route path="/properties/accounting/cash-bank" component={CashBankReconciliation} />
+      <Route path="/properties/accounting/monetary-fx" component={MonetaryFxAccounting} />
+      <Route path="/properties/accounting/rentals" component={UnifiedRentalAccounting} />
+      <Route path="/properties/accounting/consolidation" component={GroupConsolidationAccounting} />
+      <Route path="/properties/accounting/history" component={HistoricalAccounting} />
+      <Route path="/properties/accounting/statements" component={ProfessionalFinancialStatements} />
+      <Route path="/properties/accounting/fiscal-review" component={FiscalCloseReview} />
+      <Route path="/properties/accounting/dashboard" component={UnifiedAccountingDashboard} />
+      <Route path="/properties/accounting/rollout" component={UnifiedAccountingRollout} />
+    </>
+  );
+}
+
+function administrationRoutes() {
+  return (
+    <>
+      <Route path="/properties/settings" component={PropertiesSettings} />
+      <Route path="/properties/net-position-details" component={NetProfitDetails} />
+      <Route path="/properties/deleted-items" component={DeletedItems} />
+      <Route path="/properties/orphaned-records" component={OrphanedRecords} />
+      <Route path="/properties/chatbot-settings" component={ChatbotSettings} />
+      <Route path="/properties/import-cycle-diagnostics" component={ImportCycleDiagnostics} />
+      <Route path="/properties/inventory-repair" component={InventoryRepair} />
+      <Route path="/properties/company-data-reset" component={CompanyDataReset} />
+      <Route path="/properties/account-groups" component={AccountGroups} />
+      <Route path="/properties/balance-repair" component={BalanceRepair} />
+    </>
+  );
+}
+
+function inventoryRoutes() {
+  return (
+    <>
+      <Route path="/properties/stock-query/:id" component={StockItemDetail} />
+      <Route path="/properties/import-stock-items" component={ImportStockItems} />
+      <Route path="/properties/stock">{() => <StockHub />}</Route>
+    </>
   );
 }
