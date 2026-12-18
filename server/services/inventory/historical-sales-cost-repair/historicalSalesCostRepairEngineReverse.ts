@@ -58,30 +58,8 @@ export function reverseHistoricalSalesRepairMovement(
     };
   }
 
-  if (
-    INITIAL_OFFLOAD_SOURCE_TYPES.has(movement.sourceType) &&
-    delta.gt(ZERO) &&
-    movement.exactValue !== null &&
-    movement.exactValue !== undefined
-  ) {
-    const previousQty = repairQuantity(stateAfter.quantity.minus(delta));
-    const exactValue = repairMoney(movement.exactValue);
-
-    if (previousQty.gt(ZERO)) {
-      return reverseExactValue(stateAfter, exactValue, previousQty, movement);
-    }
-
-    return recoverCostMemory(input, previousQty, movement, stateAfter);
-  }
-
-  if (
-    EXACT_OFFLOAD_REMOVAL_SOURCE_TYPES.has(movement.sourceType) &&
-    delta.lt(ZERO) &&
-    movement.exactValue !== null &&
-    movement.exactValue !== undefined
-  ) {
-    return reverseQuantity(stateAfter, delta, movement.exactValue, movement);
-  }
+  const offload = reverseOffload(stateAfter, movement, delta, input);
+  if (offload) return offload;
 
   // V31: a POS edit is a reversal receipt followed by a re-issue, both executed
   // at the live stored rate (reverseOriginalSaleInventory / rebuildSaleItems,
@@ -129,4 +107,38 @@ export function reverseHistoricalSalesRepairMovement(
   }
 
   return resolveInvalidInverse(primary, stateAfter, movement);
+}
+
+function reverseOffload(
+  stateAfter: HistoricalInventoryState,
+  movement: HistoricalSalesRepairMovement,
+  delta: Decimal,
+  input?: { priorCostMemoryRate?: Decimal.Value | null }
+): HistoricalInventoryReverseResult | undefined {
+  if (
+    INITIAL_OFFLOAD_SOURCE_TYPES.has(movement.sourceType) &&
+    delta.gt(ZERO) &&
+    movement.exactValue !== null &&
+    movement.exactValue !== undefined
+  ) {
+    const previousQty = repairQuantity(stateAfter.quantity.minus(delta));
+    const exactValue = repairMoney(movement.exactValue);
+
+    if (previousQty.gt(ZERO)) {
+      return reverseExactValue(stateAfter, exactValue, previousQty, movement);
+    }
+
+    return recoverCostMemory(input, previousQty, movement, stateAfter);
+  }
+
+  if (
+    EXACT_OFFLOAD_REMOVAL_SOURCE_TYPES.has(movement.sourceType) &&
+    delta.lt(ZERO) &&
+    movement.exactValue !== null &&
+    movement.exactValue !== undefined
+  ) {
+    return reverseQuantity(stateAfter, delta, movement.exactValue, movement);
+  }
+
+  return undefined;
 }

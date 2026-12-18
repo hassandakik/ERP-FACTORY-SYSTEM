@@ -4,16 +4,18 @@
 
 ## Phase 4 after synchronizing with main
 
-The [remaining file list](architecture-phase-four-remaining.csv) covers all 9,761 application files at the December 18 sync with `f06a38ec` and subsequent access changes. The scan used the repository’s source measurements, import counts and ranking thresholds. It omitted clone grouping and history to fit memory. No application parse errors were found.
+The [remaining file list](architecture-phase-four-remaining.csv) covers 9,803 application files. The source scan used the repository’s measurements, import counts and ranking thresholds. To limit memory use it omitted clone grouping and history. The scan found no application parse errors.
 
 | Remaining work | Files |
 | --- | ---: |
-| Score above 13 | 19 |
-| Score exactly 13 | 521 |
-| Score below 13 but over 300 lines | 21 |
-| Distinct files | 561 |
+| Score above 13 | 0 |
+| Score exactly 13 | 490 |
+| Over 300 lines | 0 |
+| Distinct files | 490 |
 
-The list includes 262 files flagged for financial or inventory review and 299 for general review. Of the 38 files over 300 lines, 17 also score at least 13. New and modified modules from main are included. Keep the historical cohort below for comparison.
+The remaining files include 228 financial or inventory modules and 262 general modules. The earlier 561-file list included 38 oversized files and 19 files scoring above 13. Those groups overlapped on 17 files. All 40 distinct files now score below 13, along with PropertiesRoutes and DateJumpDialog.
+
+After reconciling the parallel module splits at `ef473c1e`, the next pass separated report filters, voucher creation and edits, payment button states, offline queue selection and stock transfer updates. Six focused UI suites passed 62 tests. Three Properties route suites passed 17 tests with longer local waits. Nine historical cost suites passed 169 tests after separating offload, receipt and issue reversals. The date parser produced identical results on 546 inputs. Local PostgreSQL refused connections and two backend test workers exited under memory pressure. Full database and TypeScript verification remains open.
 
 Factory permission checks follow their original first-match order. Company selection and role denials run before the tenant database scope is established. Supplier Partner confirmation and request key reservation are separate checks. The authenticated shell handles access decisions before mounting a workspace. Five backend suites passed 107 tests and three UI suites passed 13 tests. The full TypeScript run and larger client and server batches exceeded memory. The branch still requires further refactoring and verification.
 

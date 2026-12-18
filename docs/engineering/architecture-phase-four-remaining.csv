@@ -1,30 +1,6 @@
 Application file,Score,Lines,Review area,Longest function,Peak cyclomatic,Peak cognitive estimate,Signals
-client/src/pages/properties/property-rental/components/PaymentForm.tsx,18,466,financial-or-inventory-review,175,20,25,large-file | large-function | cyclomatic | cognitive-estimate | fan-out
-server/offline/browserSync/browserSyncApply.ts,18,355,standard-review,98,20,21,large-file | large-function | cyclomatic | cognitive-estimate | fan-out
-server/routes/vouchers/normalIntercompanyVoucherRoutes.ts,18,325,financial-or-inventory-review,146,19,21,large-file | large-function | cyclomatic | cognitive-estimate | fan-out
-server/routes/rental/registerRentalUnitDetailRoutes.ts,17,306,standard-review,221,20,34,large-file | large-function | cyclomatic | cognitive-estimate | nesting
-client/src/pages/settings/Settings.tsx,16,197,standard-review,95,34,33,large-function | cyclomatic | cognitive-estimate | fan-out
-client/src/components/OfflinePrepPanelContent.tsx,15,361,standard-review,202,17,17,large-file | large-function | cyclomatic | cognitive-estimate
-client/src/lib/offline/browserSync.ts,15,333,standard-review,79,26,43,large-file | large-function | cyclomatic | cognitive-estimate
-client/src/lib/offline/offlineBackgroundPreparation.ts,15,420,standard-review,98,16,22,large-file | large-function | cyclomatic | cognitive-estimate
-client/src/lib/offline/saveVerifiedOfflineReadBatch.ts,15,470,standard-review,78,19,23,large-file | large-function | cyclomatic | cognitive-estimate
-client/src/pages/ClosingStockDetail.tsx,15,256,financial-or-inventory-review,131,20,32,large-function | cyclomatic | cognitive-estimate | nesting
-client/src/pages/offload-detail/OffloadDetailItemsAndCharges.tsx,15,309,financial-or-inventory-review,223,22,21,large-file | large-function | cyclomatic | cognitive-estimate
-client/src/pages/poimport/useErpPOImportData.ts,15,420,standard-review,232,13,19,large-file | large-function | cyclomatic | cognitive-estimate
-client/src/pages/stockotw/useCombinedInventoryData.ts,15,313,financial-or-inventory-review,228,18,17,large-file | large-function | cyclomatic | cognitive-estimate
-client/src/pages/vouchers/stock-transfer-form/useStockTransferFormMutations.ts,15,354,financial-or-inventory-review,267,19,22,large-file | large-function | cyclomatic | cognitive-estimate
-client/src/pages/vouchers/useNormalIntercompanyVoucher.tsx,15,341,financial-or-inventory-review,234,20,19,large-file | large-function | cyclomatic | cognitive-estimate
-server/routes/location/commonInventoryPerformanceRoutes.ts,15,490,financial-or-inventory-review,105,18,20,large-file | large-function | cyclomatic | cognitive-estimate
-server/routes/stats/registerStockInSalesSummaryRoutes.ts,15,355,financial-or-inventory-review,78,20,21,large-file | large-function | cyclomatic | cognitive-estimate
-server/routes/stats/salesReportBandwidthRoutes.ts,15,395,standard-review,97,14,17,large-file | large-function | cyclomatic | cognitive-estimate
-server/routes/stats/supplierProfitReconciliationRoutes.ts,15,317,financial-or-inventory-review,242,25,25,large-file | large-function | cyclomatic | cognitive-estimate
-client/src/app/PropertiesRoutes.tsx,13,182,standard-review,106,33,32,large-function | cyclomatic | cognitive-estimate
-client/src/components/DateJumpDialog.tsx,13,142,standard-review,97,17,17,large-function | cyclomatic | cognitive-estimate
-client/src/components/OfflineBanner.tsx,13,297,standard-review,114,22,27,large-function | cyclomatic | cognitive-estimate
-client/src/components/OffloadDialog.tsx,13,296,financial-or-inventory-review,227,30,32,large-function | cyclomatic | cognitive-estimate
 client/src/components/PushNotificationControl.tsx,13,255,standard-review,216,20,25,large-function | cyclomatic | cognitive-estimate
 client/src/components/financial/CostCenterEntryEditorDialog.tsx,13,276,standard-review,234,18,20,large-function | cyclomatic | cognitive-estimate
-client/src/components/financial/CostCenterReports.tsx,13,236,standard-review,223,18,17,large-function | cyclomatic | cognitive-estimate
 client/src/components/financial/UnifiedAccountingBudgetBridge.tsx,13,227,financial-or-inventory-review,157,20,19,large-function | cyclomatic | cognitive-estimate
 client/src/components/vouchers/useCreditNoteCartActions.ts,13,270,financial-or-inventory-review,258,15,20,large-function | cyclomatic | cognitive-estimate
 client/src/components/vouchers/useVoucherEntriesTableState.tsx,13,285,financial-or-inventory-review,277,19,33,large-function | cyclomatic | cognitive-estimate
@@ -34,24 +10,18 @@ client/src/lib/offline/offlineCoreRefresh.ts,13,288,standard-review,87,19,23,lar
 client/src/lib/runOfflinePrep.ts,13,169,standard-review,152,20,33,large-function | cyclomatic | cognitive-estimate
 client/src/lib/syncEngine.ts,13,225,standard-review,86,19,29,large-function | cyclomatic | cognitive-estimate
 client/src/pages/LoginUseLoginState.ts,13,257,standard-review,247,12,17,large-function | cyclomatic | cognitive-estimate
-client/src/pages/StockItemDetail.tsx,13,300,financial-or-inventory-review,202,20,19,large-function | cyclomatic | cognitive-estimate
-client/src/pages/StockQuery.tsx,13,264,financial-or-inventory-review,195,26,37,large-function | cyclomatic | cognitive-estimate
 client/src/pages/accounts/AccountTransactionRowsTableBody.tsx,13,282,financial-or-inventory-review,257,27,36,large-function | cyclomatic | cognitive-estimate
-client/src/pages/accounts/EditAccountDialog.tsx,13,213,financial-or-inventory-review,200,14,16,large-function | cyclomatic | cognitive-estimate
 client/src/pages/accounts/FxAgentEurStatement.tsx,13,272,financial-or-inventory-review,231,20,19,large-function | cyclomatic | cognitive-estimate
 client/src/pages/agents/AgentStatementPanelHeader.tsx,13,144,standard-review,134,18,20,large-function | cyclomatic | cognitive-estimate
 client/src/pages/agents/GlobalLedger.tsx,13,281,financial-or-inventory-review,120,16,16,large-function | cyclomatic | cognitive-estimate
 client/src/pages/baleproducts/useBaleProductsMutations.ts,13,285,standard-review,275,17,34,large-function | cyclomatic | cognitive-estimate
 client/src/pages/chat/useChatConversationData.ts,13,249,standard-review,226,18,25,large-function | cyclomatic | cognitive-estimate
-client/src/pages/containerdetail/components/ContainerDetailErpView.tsx,13,206,standard-review,128,17,16,large-function | cyclomatic | cognitive-estimate
 client/src/pages/containers/useContainerFilters.ts,13,208,standard-review,171,19,23,large-function | cyclomatic | cognitive-estimate
 client/src/pages/containers/useContainerImportExport.ts,13,238,standard-review,220,17,16,large-function | cyclomatic | cognitive-estimate
 client/src/pages/daybook/voucherdetailsdialog/AccountEntryRows.tsx,13,116,financial-or-inventory-review,82,17,19,large-function | cyclomatic | cognitive-estimate
 client/src/pages/erp-inventory-accounting/ErpInventoryAccounting.tsx,13,286,financial-or-inventory-review,271,19,18,large-function | cyclomatic | cognitive-estimate
-client/src/pages/factory/bale-product-history/FactoryBaleProductHistory.tsx,13,219,standard-review,200,17,16,large-function | cyclomatic | cognitive-estimate
 client/src/pages/factory/bale-stock-entry/StockEntryCart.tsx,13,244,financial-or-inventory-review,223,12,25,large-function | cyclomatic | cognitive-estimate
 client/src/pages/factory/dailyproductionreport/FactoryShippingContainersTable.tsx,13,289,standard-review,158,18,17,large-function | cyclomatic | cognitive-estimate
-client/src/pages/factory/daybook/ViewEntryVoucherView.tsx,13,197,financial-or-inventory-review,181,18,24,large-function | cyclomatic | cognitive-estimate
 client/src/pages/factory/employees/FactoryEmployeesTable.tsx,13,232,standard-review,131,18,27,large-function | cyclomatic | cognitive-estimate
 client/src/pages/factory/factory-containers/ContainerDetailDialog.tsx,13,290,standard-review,186,32,31,large-function | cyclomatic | cognitive-estimate
 client/src/pages/factory/factory-containers/ContainerFormPricing.tsx,13,226,standard-review,216,16,18,large-function | cyclomatic | cognitive-estimate
@@ -68,7 +38,6 @@ client/src/pages/factory/factorypos/FactoryPosCartTable.tsx,13,286,standard-revi
 client/src/pages/factory/factorysheetsandsacks/FactorySheetsAndSacksCardSection.tsx,13,280,standard-review,252,20,19,large-function | cyclomatic | cognitive-estimate
 client/src/pages/factory/factoryshippingcontainers/components/DoneContainersSection.tsx,13,193,standard-review,131,19,24,large-function | cyclomatic | cognitive-estimate
 client/src/pages/factory/loading-dispatch/DispatchDashboardHistoryPanel.tsx,13,137,financial-or-inventory-review,117,19,18,large-function | cyclomatic | cognitive-estimate
-client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchPostingPanel.tsx,13,288,financial-or-inventory-review,154,17,16,large-function | cyclomatic | cognitive-estimate
 client/src/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionDrilldown.tsx,13,252,standard-review,222,14,34,large-function | cyclomatic | cognitive-estimate
 client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixReordering.tsx,13,292,standard-review,279,19,28,large-function | cyclomatic | cognitive-estimate
 client/src/pages/factory/pending-invoices/FactoryPendingInvoices.tsx,13,276,standard-review,230,18,18,large-function | cyclomatic | cognitive-estimate
@@ -76,17 +45,12 @@ client/src/pages/factory/priority-scan/useFactoryPriorityScanState.ts,13,185,sta
 client/src/pages/factory/productiontargets/ProductionBonusManualPaymentPanel.tsx,13,230,financial-or-inventory-review,205,18,17,large-function | cyclomatic | cognitive-estimate
 client/src/pages/factory/supplier-returns/erpSupplierReturnMatchWorkbook.ts,13,209,standard-review,160,20,30,large-function | cyclomatic | cognitive-estimate
 client/src/pages/fiscal-close-review/FiscalCloseReview.tsx,13,260,standard-review,248,17,16,large-function | cyclomatic | cognitive-estimate
-client/src/pages/git-containers/GITContainers.tsx,13,287,standard-review,248,19,20,large-function | cyclomatic | cognitive-estimate
 client/src/pages/git-containers/useGITContainersState.ts,13,282,standard-review,224,33,32,large-function | cyclomatic | cognitive-estimate
-client/src/pages/item-replacement/POSItemReplacementCardSection.tsx,13,168,standard-review,159,14,16,large-function | cyclomatic | cognitive-estimate
-client/src/pages/location-inventory/AllItemsView.tsx,13,230,financial-or-inventory-review,148,14,16,large-function | cyclomatic | cognitive-estimate
-client/src/pages/location-inventory/InventoryTable.tsx,13,181,financial-or-inventory-review,120,15,20,large-function | cyclomatic | cognitive-estimate
 client/src/pages/location-inventory/LocationGrid.tsx,13,231,financial-or-inventory-review,160,15,19,large-function | cyclomatic | cognitive-estimate
 client/src/pages/location-inventory/StockMovementDialogContent.tsx,13,283,financial-or-inventory-review,229,16,22,large-function | cyclomatic | cognitive-estimate
 client/src/pages/location-inventory/mhd/MhdDraftEditor.tsx,13,229,financial-or-inventory-review,111,17,16,large-function | cyclomatic | cognitive-estimate
 client/src/pages/location-monthly-summary/useLocationMonthlySummaryState.ts,13,294,standard-review,231,11,21,large-function | cyclomatic | cognitive-estimate
 client/src/pages/location-vouchers/useLocationVouchersState.ts,13,291,financial-or-inventory-review,272,18,24,large-function | cyclomatic | cognitive-estimate
-client/src/pages/netprofitdetails/ErpNetPositionSalesProfit.tsx,13,156,financial-or-inventory-review,110,20,22,large-function | cyclomatic | cognitive-estimate
 client/src/pages/pos/POSContainerTracking.tsx,13,251,standard-review,234,18,40,large-function | cyclomatic | cognitive-estimate
 client/src/pages/pos/POSContainerTrackingPosContainerMobileList.tsx,13,167,standard-review,144,19,19,large-function | cyclomatic | cognitive-estimate
 client/src/pages/pos/POSContainerTrackingSection.tsx,13,182,standard-review,163,20,24,large-function | cyclomatic | cognitive-estimate
@@ -94,14 +58,12 @@ client/src/pages/pos/pospricelist/PriceListTable.tsx,13,276,standard-review,188,
 client/src/pages/pos/retailReceipt.tsx,13,287,standard-review,165,20,21,large-function | cyclomatic | cognitive-estimate
 client/src/pages/properties/PropertyRentalStatCards.tsx,13,193,standard-review,152,21,21,large-function | cyclomatic | cognitive-estimate
 client/src/pages/properties/PropertyRentalUnitsTable.tsx,13,189,standard-review,161,27,27,large-function | cyclomatic | cognitive-estimate
-client/src/pages/properties/property-rental/components/RentalUnitCards.tsx,13,281,standard-review,155,34,43,large-function | cyclomatic | cognitive-estimate
 client/src/pages/properties/property-rental/utils.tsx,13,144,standard-review,87,20,32,large-function | cyclomatic | cognitive-estimate
 client/src/pages/purchaseorderedit/PurchaseOrderEditSection.tsx,13,212,standard-review,202,12,21,large-function | cyclomatic | cognitive-estimate
 client/src/pages/retail/retailSupplierImportDraft.ts,13,205,standard-review,81,20,22,large-function | cyclomatic | cognitive-estimate
 client/src/pages/retail/useRetailSupplierImportSave.ts,13,246,standard-review,235,16,18,large-function | cyclomatic | cognitive-estimate
 client/src/pages/sales-report-comparison/useSalesReportComparisonState.tsx,13,248,standard-review,191,18,28,large-function | cyclomatic | cognitive-estimate
 client/src/pages/sales-tools-hub/StockTransfersContent.tsx,13,240,financial-or-inventory-review,228,19,18,large-function | cyclomatic | cognitive-estimate
-client/src/pages/salesreportdetail/components/SalesReportDetailHeader.tsx,13,287,standard-review,209,20,20,large-function | cyclomatic | cognitive-estimate
 client/src/pages/salesreportdetail/components/SalesReportItemsView.tsx,13,142,standard-review,97,20,19,large-function | cyclomatic | cognitive-estimate
 client/src/pages/settings/useScreenFeedDialogState.ts,13,203,standard-review,177,15,22,large-function | cyclomatic | cognitive-estimate
 client/src/pages/stock-transfer-order/useMobileOrderItemAdder.ts,13,120,financial-or-inventory-review,101,20,26,large-function | cyclomatic | cognitive-estimate
@@ -171,7 +133,6 @@ server/routes/balance-repair/repairOrphanedTransferSides.ts,13,223,standard-revi
 server/routes/balance-repair/undoScope.ts,13,183,standard-review,89,20,26,large-function | cyclomatic | cognitive-estimate
 server/routes/bale-reprint-and-settings/baleLookupRoutesStep.ts,13,254,standard-review,180,18,25,large-function | cyclomatic | cognitive-estimate
 server/routes/bale-reprint-and-settings/baleTransferRoutes.ts,13,217,standard-review,187,14,21,large-function | cyclomatic | cognitive-estimate
-server/routes/bale-reprint-and-settings/lookupBaleByReference.ts,13,243,standard-review,222,14,23,large-function | cyclomatic | cognitive-estimate
 server/routes/bale-reprint-and-settings/productionBaleRoutes.ts,13,135,standard-review,94,20,19,large-function | cyclomatic | cognitive-estimate
 server/routes/bale-reprint-and-settings/registerProductionBaleBatchRoutes.ts,13,211,standard-review,180,19,20,large-function | cyclomatic | cognitive-estimate
 server/routes/bale/baleRoutes.ts,13,289,standard-review,229,15,22,large-function | cyclomatic | cognitive-estimate
@@ -202,7 +163,6 @@ server/routes/factory-intelligence/alerts.ts,13,224,standard-review,182,18,32,la
 server/routes/factory-intelligence/mhd-view.ts,13,225,standard-review,134,19,21,large-function | cyclomatic | cognitive-estimate
 server/routes/factory-reports/whatsapp.ts,13,286,standard-review,251,63,83,large-function | cyclomatic | cognitive-estimate
 server/routes/factory-workers/crud.ts,13,189,standard-review,158,20,25,large-function | cyclomatic | cognitive-estimate
-server/routes/factory/bale-exports/_helpers.ts,13,171,standard-review,149,14,21,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/bale-exports/computeProductionValueTotals.ts,13,293,standard-review,254,18,30,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/bale-exports/computeWeeklyReportBalances.ts,13,133,standard-review,124,16,23,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/bale-exports/monthly-production-drilldown.ts,13,283,standard-review,160,20,20,large-function | cyclomatic | cognitive-estimate
@@ -243,7 +203,6 @@ server/routes/factory/customers-core/containerChargeStatementRows.ts,13,185,stan
 server/routes/factory/customers-core/factoryDaybookRoutesStep.ts,13,236,standard-review,190,19,20,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/customers-core/loadCustomerStatementExcelRows.ts,13,118,standard-review,111,18,23,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/customers-core/statementPdfStep.ts,13,273,standard-review,228,20,24,large-function | cyclomatic | cognitive-estimate
-server/routes/factory/dispatch-batches/registerDispatchBatchCreateAndDetailRoutes.ts,13,254,financial-or-inventory-review,117,16,16,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/docs-users/applyDaybookCostEditTx.ts,13,177,standard-review,111,19,24,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/docs-users/registerDaybookCostEditRoute.ts,13,226,standard-review,159,16,22,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/docs-users/registerDaybookEntryEditRoutes.ts,13,259,standard-review,154,18,28,large-function | cyclomatic | cognitive-estimate
@@ -272,7 +231,6 @@ server/routes/factory/raw-stock/mergeRawStockAdjustments.ts,13,222,financial-or-
 server/routes/factory/raw-stock/rawStockReceiptRoutes.ts,13,214,financial-or-inventory-review,171,19,21,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/raw-stock/recalc/fix-and-apply-all.ts,13,217,financial-or-inventory-review,171,19,24,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/raw-stock/recalc/preview.ts,13,266,financial-or-inventory-review,226,20,25,large-function | cyclomatic | cognitive-estimate
-server/routes/factory/raw-stock/recalc/registerSupplierRateAuditRoutes.ts,13,190,financial-or-inventory-review,174,16,17,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/raw-stock/recalc/zero-cost-sources.ts,13,171,financial-or-inventory-review,137,20,22,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/raw-stock/registerHistoricalReplayV4ApplyRoute.ts,13,267,financial-or-inventory-review,229,20,25,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/raw-stock/registerPostOffloadChargeRoutes.ts,13,208,financial-or-inventory-review,173,20,23,large-function | cyclomatic | cognitive-estimate
@@ -285,7 +243,6 @@ server/routes/factory/staff-tracking/productionBonusCategoryReviewRoutes.ts,13,2
 server/routes/factory/staff-tracking/productionBonusCheckoutRoutes.ts,13,198,standard-review,134,13,17,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/staff-tracking/productionTargetBonusCategoryRateRoutes.ts,13,295,standard-review,113,17,20,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/staff-tracking/productionTargetBonusCoreRoutes.ts,13,264,standard-review,207,20,19,large-function | cyclomatic | cognitive-estimate
-server/routes/factory/staff-tracking/productionTargetBonusWeeklyReviewRoutes.ts,13,294,standard-review,166,20,19,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/staff-tracking/registerProductionBonusCheckoutPayRoute.ts,13,209,standard-review,157,20,33,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/staff-tracking/validateStaffTrackingBulkRequest.ts,13,163,standard-review,120,19,22,large-function | cyclomatic | cognitive-estimate
 server/routes/factory/status-builder-sheets/factoryStatusBuilderSheetsRoutes.ts,13,232,standard-review,201,13,23,large-function | cyclomatic | cognitive-estimate
@@ -401,12 +358,10 @@ server/routes/vouchers/sales-update/prepareVoucherStockToggle.ts,13,249,financia
 server/routes/vouchers/sales-update/update.ts,13,256,financial-or-inventory-review,122,20,24,large-function | cyclomatic | cognitive-estimate
 server/routes/vouchers/syncJournalToOrderCharge.ts,13,168,financial-or-inventory-review,118,12,20,large-function | cyclomatic | cognitive-estimate
 server/routes/vouchers/syncJournalToOrderChargeTx.ts,13,157,financial-or-inventory-review,140,14,23,large-function | cyclomatic | cognitive-estimate
-server/routes/vouchers/unifiedSupplierLedger.ts,13,173,financial-or-inventory-review,82,16,18,large-function | cyclomatic | cognitive-estimate
 server/routes/vouchers/voucherPaginationRoutes.ts,13,245,financial-or-inventory-review,126,20,22,large-function | cyclomatic | cognitive-estimate
 server/seedDev.ts,13,206,standard-review,167,20,33,large-function | cyclomatic | cognitive-estimate
 server/services/accounting/accountMigration/legacyPoFreightAdjustment.ts,13,174,financial-or-inventory-review,79,17,16,large-function | cyclomatic | cognitive-estimate
 server/services/accounting/balances/loadAgentOpeningBalance.ts,13,103,financial-or-inventory-review,91,20,28,large-function | cyclomatic | cognitive-estimate
-server/services/accounting/balances/unpostedMemoHelpers.ts,13,236,financial-or-inventory-review,123,16,28,large-function | cyclomatic | cognitive-estimate
 server/services/accounting/cash-bank-revaluation/cashBankRevaluationService.ts,13,299,financial-or-inventory-review,138,19,31,large-function | cyclomatic | cognitive-estimate
 server/services/accounting/factoryPosReceipt.ts,13,278,financial-or-inventory-review,81,15,18,large-function | cyclomatic | cognitive-estimate
 server/services/accounting/fx-revaluation-correction/buildFxCorrectionPreview.ts,13,298,financial-or-inventory-review,115,19,25,large-function | cyclomatic | cognitive-estimate
@@ -420,7 +375,6 @@ server/services/accounting/group-consolidation/groupConsolidationService.ts,13,2
 server/services/accounting/group-consolidation/loadConsolidationMemberBalances.ts,13,165,financial-or-inventory-review,106,16,16,large-function | cyclomatic | cognitive-estimate
 server/services/accounting/historical-financial-workpaper/historicalFinancialWorkpaper.ts,13,268,financial-or-inventory-review,156,20,23,large-function | cyclomatic | cognitive-estimate
 server/services/accounting/infrastructureVoucherIdentity.ts,13,256,financial-or-inventory-review,133,13,20,large-function | cyclomatic | cognitive-estimate
-server/services/accounting/manual-fx-correction-preflight/manualFxCorrectionPreflight.ts,13,252,financial-or-inventory-review,183,19,22,large-function | cyclomatic | cognitive-estimate
 server/services/accounting/manualJournalPosting.ts,13,269,financial-or-inventory-review,135,17,18,large-function | cyclomatic | cognitive-estimate
 server/services/accounting/monetary-fx-report-overlay/monetaryFxBalanceSheetOverlay.ts,13,174,financial-or-inventory-review,83,20,36,large-function | cyclomatic | cognitive-estimate
 server/services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay.ts,13,300,financial-or-inventory-review,230,46,95,large-function | cyclomatic | cognitive-estimate
@@ -486,17 +440,14 @@ server/services/inventory/historical-sales-cost-repair/acceptForwardReplayCandid
 server/services/inventory/historical-sales-cost-repair/buildCanonicalSalesReplay.ts,13,198,financial-or-inventory-review,179,19,36,large-function | cyclomatic | cognitive-estimate
 server/services/inventory/historical-sales-cost-repair/deriveForwardReplayFallbackOpening.ts,13,239,financial-or-inventory-review,173,17,30,large-function | cyclomatic | cognitive-estimate
 server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay.ts,13,289,financial-or-inventory-review,148,22,36,large-function | cyclomatic | cognitive-estimate
-server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReverse.ts,13,132,financial-or-inventory-review,95,20,27,large-function | cyclomatic | cognitive-estimate
 server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEras.ts,13,217,financial-or-inventory-review,120,13,20,large-function | cyclomatic | cognitive-estimate
 server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairErasClosed.ts,13,137,financial-or-inventory-review,99,20,39,large-function | cyclomatic | cognitive-estimate
 server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEvidenceDroppedPosLineMovements.ts,13,250,financial-or-inventory-review,97,18,37,large-function | cyclomatic | cognitive-estimate
-server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairForwardReplay.ts,13,172,financial-or-inventory-review,158,14,20,large-function | cyclomatic | cognitive-estimate
 server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairReanchor.ts,13,244,financial-or-inventory-review,212,20,40,large-function | cyclomatic | cognitive-estimate
 server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRecoveryStep.ts,13,217,financial-or-inventory-review,192,19,23,large-function | cyclomatic | cognitive-estimate
 server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts,13,267,financial-or-inventory-review,214,19,35,large-function | cyclomatic | cognitive-estimate
 server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairSales.ts,13,191,financial-or-inventory-review,170,16,27,large-function | cyclomatic | cognitive-estimate
 server/services/inventory/historical-sales-cost-repair/inferForwardReplayOpeningStates.ts,13,266,financial-or-inventory-review,242,20,35,large-function | cyclomatic | cognitive-estimate
-server/services/inventory/historical-sales-cost-repair/reverseHistoricalInventoryMovement.ts,13,121,financial-or-inventory-review,92,18,27,large-function | cyclomatic | cognitive-estimate
 server/services/inventory/historical-sales-cost-repair/splitRecoveredMergeOpenings.ts,13,288,financial-or-inventory-review,252,34,65,large-function | cyclomatic | cognitive-estimate
 server/services/inventory/historical-sales-cost-repair/verifyDryRunCompanyCheckpoint.ts,13,274,financial-or-inventory-review,258,13,28,large-function | cyclomatic | cognitive-estimate
 server/services/inventory/historicalSalesCostRepairStartup.ts,13,197,financial-or-inventory-review,130,19,25,large-function | cyclomatic | cognitive-estimate
@@ -511,7 +462,6 @@ server/services/pos/createSaleServicePrepare.ts,13,257,standard-review,233,40,45
 server/services/pos/edit/preparePosSaleUpdate.ts,13,277,standard-review,217,20,23,large-function | cyclomatic | cognitive-estimate
 server/services/pos/itemReplacementService.ts,13,265,standard-review,192,18,23,large-function | cyclomatic | cognitive-estimate
 server/services/pos/validateSaleRequest.ts,13,263,standard-review,131,14,26,large-function | cyclomatic | cognitive-estimate
-server/services/rental/allocateRentalPaymentGroup.ts,13,284,financial-or-inventory-review,223,19,24,large-function | cyclomatic | cognitive-estimate
 server/services/rental/deriveLegacyPrepaidPlanBody.ts,13,273,standard-review,144,16,32,large-function | cyclomatic | cognitive-estimate
 server/services/rental/hadiRentalUnlinkService.ts,13,254,standard-review,94,51,58,large-function | cyclomatic | cognitive-estimate
 server/services/rental/rentalDueScheduledPaymentService.ts,13,181,financial-or-inventory-review,109,15,23,large-function | cyclomatic | cognitive-estimate
@@ -539,24 +489,3 @@ server/storage/company-deletion.ts,13,284,standard-review,104,17,22,large-functi
 server/storage/containers-store/postPurchaseOrderVouchers.ts,13,265,financial-or-inventory-review,109,20,28,large-function | cyclomatic | cognitive-estimate
 server/storage/containers-store/receiveOffloadedStockAndDuties.ts,13,277,financial-or-inventory-review,214,16,24,large-function | cyclomatic | cognitive-estimate
 server/storage/pos/shifts.ts,13,180,standard-review,120,18,29,large-function | cyclomatic | cognitive-estimate
-client/src/lib/offline/prepareSelectedSingleCaptures.ts,12,349,standard-review,75,20,44,large-file | cyclomatic | cognitive-estimate | nesting
-client/src/components/StockNameUpdateImport.tsx,11,320,financial-or-inventory-review,202,14,15,large-file | large-function | cyclomatic
-client/src/lib/offline/offlinePreparationSelections.ts,11,302,standard-review,61,19,18,large-file | cyclomatic | cognitive-estimate | parameters
-server/routes/reports/offlineLedgerPosReportRoutes.ts,11,412,financial-or-inventory-review,117,14,13,large-file | large-function | cyclomatic
-client/src/components/useOfflineWorkspaceSession.ts,10,353,standard-review,70,18,17,large-file | cyclomatic | cognitive-estimate
-client/src/lib/offline/offlinePageSnapshots.ts,10,446,standard-review,47,19,19,large-file | cyclomatic | cognitive-estimate
-client/src/components/OfflineTransactionDetails.tsx,7,410,standard-review,106,8,8,large-file | large-function
-client/src/pages/agents/AgentStatementPanelView.tsx,7,319,standard-review,95,10,9,large-file | large-function
-client/src/pages/location-inventory/StockGroupsViewHeader.tsx,7,304,financial-or-inventory-review,107,8,8,large-file | large-function
-client/src/pages/poimport/POImport.tsx,7,311,standard-review,257,10,9,large-file | large-function
-client/src/pages/stock-transfer-order/StockTransferOrderView.tsx,7,308,financial-or-inventory-review,184,7,7,large-file | large-function
-client/src/lib/offline/scopedOfflinePrep.ts,6,417,standard-review,74,12,15,large-file | cyclomatic
-client/src/lib/offline/validateOfflineCapture.ts,6,382,standard-review,38,11,10,large-file | cyclomatic
-server/routes/voucher/daybookPaginationQueries.ts,6,350,financial-or-inventory-review,58,13,12,large-file | cyclomatic
-client/src/components/SavedWorkspaceRoutes.tsx,5,389,standard-review,75,8,7,large-file | fan-out
-client/src/components/OfflinePreparationDetailFields.tsx,2,422,standard-review,75,3,2,large-file
-client/src/components/OfflinePreparationInventoryReportFields.tsx,2,338,financial-or-inventory-review,75,3,2,large-file
-client/src/components/OfflinePreparationSalesFields.tsx,2,309,standard-review,73,3,2,large-file
-client/src/components/offlinePreparationDrafts.ts,2,311,standard-review,65,9,8,large-file
-client/src/lib/offline/financialSnapshot.ts,2,304,standard-review,59,10,9,large-file
-client/src/lib/offline/offlineCaptureSpecs.ts,2,330,standard-review,59,9,13,large-file

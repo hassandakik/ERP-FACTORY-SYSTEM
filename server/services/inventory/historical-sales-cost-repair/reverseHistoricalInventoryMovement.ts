@@ -47,38 +47,55 @@ export function reverseHistoricalInventoryMovement(
     return { reversible: true, stateBefore: stateAfter };
   }
 
-  if (delta.gt(ZERO)) {
-    if (input.unitCost !== null && input.unitCost !== undefined && previousQty.lte(ZERO)) {
-      return recoverPriorRate(input, previousQty, delta, stateAfter);
-    }
+  if (delta.gt(ZERO)) return reverseReceipt(stateAfter, previousQty, delta, input);
+  return reverseIssue(stateAfter, previousQty, delta, input);
+}
 
-    if (input.unitCost !== null && input.unitCost !== undefined) {
-      // Production multiplies receipt quantity by the full incoming cost
-      // precision and only rounds the stored inventory value/rate afterwards.
-      // Canonical movement unit_cost is 6dp, so do not round it to the 2dp
-      // inventory-rate scale before reconstructing value.
-      const incomingRate = Decimal.max(decimal(input.unitCost, "movement unit cost"), ZERO);
-      if (previousQty.lte(ZERO)) {
-        return { reversible: false, reason: "COST_MEMORY_IRREVERSIBLE" };
-      }
-      const beforeValue = repairMoney(stateAfter.totalValue.minus(delta.times(incomingRate)));
-      if (beforeValue.lt(ZERO)) {
-        return { reversible: false, reason: "MOVEMENT_INVERSE_INVALID" };
-      }
-      const beforeRate = repairRate(beforeValue.dividedBy(previousQty));
-      const stateBefore = createHistoricalInventoryStateFromSnapshot(previousQty, beforeRate, beforeValue);
-      const replayed = applyHistoricalInventoryMovement(stateBefore, {
-        quantityDelta: delta,
-        unitCost: input.unitCost,
-      });
-      return statesEqual(replayed, stateAfter)
-        ? { reversible: true, stateBefore }
-        : { reversible: false, reason: "MOVEMENT_INVERSE_INVALID" };
-    }
+type MovementInput = Parameters<typeof reverseHistoricalInventoryMovement>[1];
 
-    return validatePreviousQuantity(previousQty, stateAfter, delta);
+function reverseReceipt(
+  stateAfter: HistoricalInventoryState,
+  previousQty: Decimal,
+  delta: Decimal,
+  input: MovementInput
+): HistoricalInventoryReverseResult {
+  if (input.unitCost !== null && input.unitCost !== undefined && previousQty.lte(ZERO)) {
+    return recoverPriorRate(input, previousQty, delta, stateAfter);
   }
 
+  if (input.unitCost !== null && input.unitCost !== undefined) {
+    // Production multiplies receipt quantity by the full incoming cost
+    // precision and only rounds the stored inventory value/rate afterwards.
+    // Canonical movement unit_cost is 6dp, so do not round it to the 2dp
+    // inventory-rate scale before reconstructing value.
+    const incomingRate = Decimal.max(decimal(input.unitCost, "movement unit cost"), ZERO);
+    if (previousQty.lte(ZERO)) {
+      return { reversible: false, reason: "COST_MEMORY_IRREVERSIBLE" };
+    }
+    const beforeValue = repairMoney(stateAfter.totalValue.minus(delta.times(incomingRate)));
+    if (beforeValue.lt(ZERO)) {
+      return { reversible: false, reason: "MOVEMENT_INVERSE_INVALID" };
+    }
+    const beforeRate = repairRate(beforeValue.dividedBy(previousQty));
+    const stateBefore = createHistoricalInventoryStateFromSnapshot(previousQty, beforeRate, beforeValue);
+    const replayed = applyHistoricalInventoryMovement(stateBefore, {
+      quantityDelta: delta,
+      unitCost: input.unitCost,
+    });
+    return statesEqual(replayed, stateAfter)
+      ? { reversible: true, stateBefore }
+      : { reversible: false, reason: "MOVEMENT_INVERSE_INVALID" };
+  }
+
+  return validatePreviousQuantity(previousQty, stateAfter, delta);
+}
+
+function reverseIssue(
+  stateAfter: HistoricalInventoryState,
+  previousQty: Decimal,
+  delta: Decimal,
+  input: MovementInput
+): HistoricalInventoryReverseResult {
   const issueQty = delta.abs();
   if (previousQty.lte(ZERO)) {
     return { reversible: false, reason: "MOVEMENT_INVERSE_INVALID" };
