@@ -52,16 +52,20 @@ function collectSourceFiles(dir) {
   return found;
 }
 
-// Two access shapes appear in this codebase: `process.env.FOO` directly, and
+// Server code reads `process.env.FOO` directly or uses
 // `env.FOO` where `env` is a NodeJS.ProcessEnv parameter (see
 // server/lib/databaseConfig.ts). Matching only the first missed 9 variables.
 const DIRECT = /process\.env\.([A-Z][A-Z_0-9]{2,})/g;
 const ALIASED = /(?<![.\w])env\.([A-Z][A-Z_0-9]{2,})/g;
 
+// The Render helper reads env[key] before considering a deployment default.
+// Count literal keys at call sites so unused overrides still fail this check.
+const RENDER_OVERRIDE = /\bfixedRenderIntegrationValue\(\s*["']([A-Z][A-Z_0-9]{2,})["']\s*[,)]/g;
+
 const used = new Map();
 for (const file of collectSourceFiles(SERVER_DIR)) {
   const source = readFileSync(file, "utf8");
-  for (const pattern of [DIRECT, ALIASED]) {
+  for (const pattern of [DIRECT, ALIASED, RENDER_OVERRIDE]) {
     pattern.lastIndex = 0;
     let match;
     while ((match = pattern.exec(source)) !== null) {
