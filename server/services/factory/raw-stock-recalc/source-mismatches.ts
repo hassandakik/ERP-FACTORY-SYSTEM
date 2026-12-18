@@ -108,7 +108,7 @@ export async function applyZeroCostMixBatchSourcesFix(
             )
           );
 
-        const applyRawStock = async () => {
+        const applyRawStock = async (containerId: number) => {
           if (rawStock) {
             correctedCostPerKgUsd = toMoney(rawStock.costPerKgUsd).toNumber();
           } else {
@@ -116,7 +116,7 @@ export async function applyZeroCostMixBatchSourcesFix(
             const [container] = await tx
               .select()
               .from(factoryContainers)
-              .where(and(eq(factoryContainers.id, src.containerId), eq(factoryContainers.companyId, companyId)));
+              .where(and(eq(factoryContainers.id, containerId), eq(factoryContainers.companyId, companyId)));
             if (container) {
               const [addl, comms, ocs] = await Promise.all([
                 tx
@@ -124,7 +124,7 @@ export async function applyZeroCostMixBatchSourcesFix(
                   .from(factoryOffloadAdditionalCharges)
                   .where(
                     and(
-                      eq(factoryOffloadAdditionalCharges.containerId, src.containerId),
+                      eq(factoryOffloadAdditionalCharges.containerId, containerId),
                       eq(factoryOffloadAdditionalCharges.companyId, companyId)
                     )
                   ),
@@ -133,7 +133,7 @@ export async function applyZeroCostMixBatchSourcesFix(
                   .from(factoryContainerCommissions)
                   .where(
                     and(
-                      eq(factoryContainerCommissions.containerId, src.containerId),
+                      eq(factoryContainerCommissions.containerId, containerId),
                       eq(factoryContainerCommissions.companyId, companyId)
                     )
                   ),
@@ -142,7 +142,7 @@ export async function applyZeroCostMixBatchSourcesFix(
                   .from(factoryContainerOtherCharges)
                   .where(
                     and(
-                      eq(factoryContainerOtherCharges.containerId, src.containerId),
+                      eq(factoryContainerOtherCharges.containerId, containerId),
                       eq(factoryContainerOtherCharges.companyId, companyId)
                     )
                   ),
@@ -155,7 +155,7 @@ export async function applyZeroCostMixBatchSourcesFix(
             }
           }
         };
-        await applyRawStock();
+        await applyRawStock(src.containerId);
 
         if (!hasPositiveCost(correctedCostPerKgUsd)) {
           return {

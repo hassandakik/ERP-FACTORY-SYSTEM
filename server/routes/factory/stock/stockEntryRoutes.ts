@@ -168,6 +168,7 @@ function registerBaleStockImportRoute(app: Express) {
                 productByName.set(itemName.toLowerCase(), product);
               }
 
+              const baleProduct = product;
               const insertBales = async () => {
                 for (let i = 0; i < qty; i++) {
                   const pressedAt = b.productionDate ? new Date(b.productionDate) : null;
@@ -178,12 +179,12 @@ function registerBaleStockImportRoute(app: Express) {
                     .insert(factoryBales)
                     .values({
                       companyId,
-                      productId: product.id,
+                      productId: baleProduct.id,
                       erpLocationId,
-                      baleCode: product.code,
+                      baleCode: baleProduct.code,
                       referenceNumber: refNum,
-                      articleCode: product.articleCode,
-                      productName: product.name,
+                      articleCode: baleProduct.articleCode,
+                      productName: baleProduct.name,
                       weightKg: weight.toString(),
                       costPerKg: "0",
                       totalCost: "0",

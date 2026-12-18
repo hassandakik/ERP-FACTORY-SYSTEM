@@ -87,7 +87,7 @@ export async function resolveIntercoParentVoucher({
       freightOpts.subsidiaryCompanyId &&
       freightOpts.subsidiaryCompanyId !== parentCompanyId
     ) {
-      const findPrimaryVoucher = async () => {
+      const findPrimaryVoucher = async (subsidiaryCompanyId: number) => {
         try {
           const primaryPoNum = nums[0];
           const fallbackVoucherNum = `PARENT-FREIGHT-${primaryPoNum}`;
@@ -97,7 +97,7 @@ export async function resolveIntercoParentVoucher({
           const [icCfg] = await dbOrTx
             .select({ destIntercoAccountId: intercompanyPosConfigs.destIntercoAccountId })
             .from(intercompanyPosConfigs)
-            .where(eq(intercompanyPosConfigs.sourceCompanyId, freightOpts.subsidiaryCompanyId))
+            .where(eq(intercompanyPosConfigs.sourceCompanyId, subsidiaryCompanyId))
             .limit(1);
           const drAccountId = icCfg?.destIntercoAccountId ?? null;
 
@@ -217,7 +217,7 @@ export async function resolveIntercoParentVoucher({
         }
         return null;
       };
-      const findPrimaryVoucherResult = await findPrimaryVoucher();
+      const findPrimaryVoucherResult = await findPrimaryVoucher(freightOpts.subsidiaryCompanyId);
       if (findPrimaryVoucherResult) return findPrimaryVoucherResult.value;
     }
     logger.warn(`[syncIntercoParentVoucher] No INTERCO-PARENT voucher found for PO(s): ${nums.join(", ")}`);

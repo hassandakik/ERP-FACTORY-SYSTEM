@@ -92,12 +92,8 @@ export async function processPendingWebPush(): Promise<void> {
           .where(eq(notificationPushSubscriptions.id, job.subscriptionId))
           .limit(1);
         const isInactiveDevice = () =>
-          !device ||
-          !device.active ||
-          device.disabledAt ||
-          device.userId !== job.recipientUserId ||
-          job.companyId == null;
-        if (isInactiveDevice()) {
+          !device || !device.active || device.disabledAt || device.userId !== job.recipientUserId;
+        if (isInactiveDevice() || job.companyId == null) {
           await db.update(notificationPushDeliveries).set({ status: "cancelled" }).where(ownedAttempt);
           continue;
         }

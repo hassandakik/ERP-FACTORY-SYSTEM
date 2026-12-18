@@ -74,10 +74,13 @@ If intent is not about an account query, respond with exactly: null`;
 
       const parsed = rawAcct !== "null" && rawAcct.startsWith("{") ? JSON.parse(rawAcct) : null;
       if (parsed && parsed.accountId && parsed.queryType) {
-        const acct = accounts.find((a) => a.id === parsed.accountId);
+        const requireAccount = () => {
+          const account = accounts.find((a) => a.id === parsed.accountId);
+          if (!account) throw new Error("Account not found");
+          return account;
+        };
+        const acct = requireAccount();
         const loadAccountDetails = async () => {
-          if (!acct) throw new Error("Account not found");
-
           if (parsed.queryType === "balance") {
             // Compute current balance from voucher entries
             const rows = await db

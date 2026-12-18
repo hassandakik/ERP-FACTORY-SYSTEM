@@ -187,11 +187,11 @@ export async function loadProducts(companyId: number, productId?: number) {
     if (!row.variantId) continue;
 
     const productVariantMap = defined(variantMaps.get(row.productId), "product variant map");
-    let variant = productVariantMap.get(row.variantId);
-    const ensureVariant = () => {
+    const accumulateVariantStock = (variantId: number) => {
+      let variant = productVariantMap.get(variantId);
       if (!variant) {
         variant = {
-          id: row.variantId,
+          id: variantId,
           color: row.color ?? RETAIL_DEFAULT_COLOR,
           size: row.size ?? "",
           imageUrls: Array.isArray(row.variantImageUrls)
@@ -207,7 +207,7 @@ export async function loadProducts(companyId: number, productId?: number) {
           quantity: 0,
           stocks: [],
         };
-        productVariantMap.set(row.variantId, variant);
+        productVariantMap.set(variantId, variant);
         product.variants.push(variant);
       }
 
@@ -221,7 +221,7 @@ export async function loadProducts(companyId: number, productId?: number) {
         });
       }
     };
-    ensureVariant();
+    accumulateVariantStock(row.variantId);
   }
 
   for (const product of products.values()) {

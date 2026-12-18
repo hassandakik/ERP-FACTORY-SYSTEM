@@ -155,8 +155,8 @@ export async function loadHistoricalCostReplayPreviewFacts(executor: ReplayQuery
       };
       resolveExpectedRate();
     } else if (source.pricingBasis === "CONTAINER_DIRECT" && source.containerId != null) {
-      const resolveCanonicalRate = () => {
-        const expected = canonicalRateByContainer.get(source.containerId);
+      const resolveCanonicalRate = (containerId: number) => {
+        const expected = canonicalRateByContainer.get(containerId);
         if (expected == null) {
           safeToRepair = false;
           reason = "UNRESOLVED_FX";
@@ -164,12 +164,12 @@ export async function loadHistoricalCostReplayPreviewFacts(executor: ReplayQuery
           expectedCost = expected;
         }
       };
-      resolveCanonicalRate();
+      resolveCanonicalRate(source.containerId);
     } else if (source.pricingBasis === "BATCH" && source.sourceBatchId != null) {
-      const applyCorrection = () => {
-        expectedCost = correctionByBatch.get(source.sourceBatchId)?.expectedCostPerKg ?? source.storedCostPerKg;
+      const applyCorrection = (sourceBatchId: number) => {
+        expectedCost = correctionByBatch.get(sourceBatchId)?.expectedCostPerKg ?? source.storedCostPerKg;
       };
-      applyCorrection();
+      applyCorrection(source.sourceBatchId);
     } else {
       return;
     }

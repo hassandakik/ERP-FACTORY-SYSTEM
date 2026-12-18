@@ -85,13 +85,13 @@ export async function restoreDeletedMixBatch(itemId: number, companyId: number, 
             })
             .where(and(eq(factoryRawStock.id, rows[0].id), eq(factoryRawStock.companyId, companyId)));
         } else if (src.sourceBatchId != null) {
-          const restoreParentStock = async () => {
+          const restoreParentStock = async (sourceBatchId: number) => {
             const [parent] = await tx
               .select()
               .from(factoryMixBatches)
               .where(
                 and(
-                  eq(factoryMixBatches.id, src.sourceBatchId),
+                  eq(factoryMixBatches.id, sourceBatchId),
                   eq(factoryMixBatches.companyId, companyId),
                   isNull(factoryMixBatches.deletedAt)
                 )
@@ -112,7 +112,7 @@ export async function restoreDeletedMixBatch(itemId: number, companyId: number, 
               })
               .where(and(eq(factoryMixBatches.id, parent.id), eq(factoryMixBatches.companyId, companyId)));
           };
-          await restoreParentStock();
+          await restoreParentStock(src.sourceBatchId);
         } else {
           throw new MixLifecycleRefusal(
             "Supplier-only mix sources have no provable receipt allocation; generic restore is blocked."

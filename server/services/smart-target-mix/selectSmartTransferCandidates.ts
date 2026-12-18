@@ -100,9 +100,9 @@ export function selectSmartTransferCandidates({
     // is actively selling the item, it's self-sufficient — skip it.
     const hasActiveSales = performance.latestSalesPerDay > 0.1;
     const coverageDaysRemaining = performance.estimatedDaysOfStockRemaining;
-    const hasSufficientCoverage = () =>
+    const hasSufficientCoverage =
       hasActiveSales && coverageDaysRemaining !== null && coverageDaysRemaining >= targetCoverageDays;
-    if (hasSufficientCoverage()) {
+    if (hasSufficientCoverage) {
       exclude(`Destination has ${Math.floor(coverageDaysRemaining)} days of stock remaining and is actively selling.`);
       return;
     }

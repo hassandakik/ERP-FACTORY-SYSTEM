@@ -148,13 +148,13 @@ export async function getMixBatchSourceCostMismatchPreview(
     if (!corrected) continue;
 
     if (corrected.fxUnresolved) {
-      const appendContainerSource = () => {
+      const appendContainerSource = (containerId: number) => {
         result.push({
           sourceId: src.id,
           batchId: batch.id,
           batchCode: batch.batchCode,
           batchStatus: batch.status,
-          containerId: src.containerId,
+          containerId,
           containerNumber: containerNumber || null,
           containerStatus: containerStatus || null,
           supplierId: src.supplierId,
@@ -167,12 +167,12 @@ export async function getMixBatchSourceCostMismatchPreview(
           difference: 0,
           fixable: false,
           reason: "Container FX rate is unresolved — cannot determine authoritative USD cost.",
-          rawStockExists: rawStockByContainer.has(src.containerId),
+          rawStockExists: rawStockByContainer.has(containerId),
           remainingKg: 0,
           fullyUsed: false,
         });
       };
-      appendContainerSource();
+      appendContainerSource(src.containerId);
       continue;
     }
 

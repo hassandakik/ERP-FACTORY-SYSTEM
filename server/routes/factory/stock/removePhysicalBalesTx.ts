@@ -169,7 +169,7 @@ export async function removePhysicalBalesTx(
     let erpInventoryAdjusted = false;
     if (ERP_COUNTED_STATUSES.has(locked.status) && locked.erpLocationId) {
       // Same stock item code Stock Entry used for the receipt.
-      const lockProduct = async () => {
+      const removeCountedStock = async (erpLocationId: number) => {
         const [product] = locked.productId
           ? await tx
               .select({
@@ -197,7 +197,7 @@ export async function removePhysicalBalesTx(
               .where(
                 and(
                   eq(inventory.companyId, companyId),
-                  eq(inventory.locationId, locked.erpLocationId),
+                  eq(inventory.locationId, erpLocationId),
                   eq(inventory.stockItemId, item.id)
                 )
               )
@@ -218,7 +218,7 @@ export async function removePhysicalBalesTx(
               kind: "adjustment",
               quantity: "1",
               unitCost,
-              fromLocationId: locked.erpLocationId,
+              fromLocationId: erpLocationId,
               occurredAt: new Date().toISOString(),
               source: getSource(baleId, companyId, history, deletion),
               actor: { userId: actorId, username: actorName, reason },
@@ -231,11 +231,11 @@ export async function removePhysicalBalesTx(
               `Bale ${locked.referenceNumber} already has a stock removal recorded. Reconcile it before deleting again.`
             );
           }
-          await adjustInventory(tx, locked.erpLocationId, item.id, -1, companyId);
+          await adjustInventory(tx, erpLocationId, item.id, -1, companyId);
           erpInventoryAdjusted = true;
         }
       };
-      await lockProduct();
+      await removeCountedStock(locked.erpLocationId);
     }
     validateInventoryHistory(history, erpInventoryAdjusted, inventoryEffects, baleId);
 

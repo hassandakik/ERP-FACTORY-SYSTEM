@@ -104,8 +104,8 @@ function registerChatbotPoConfirmRoutes(app: Express) {
         }
 
         // Get or create container
-        let container = await storage.getContainerByNumber(containerNumber);
         const ensureContainer = async () => {
+          let container = await storage.getContainerByNumber(containerNumber);
           if (!container) {
             container = await storage.createContainer({
               companyId,
@@ -124,16 +124,18 @@ function registerChatbotPoConfirmRoutes(app: Express) {
 
             if (existingPOs.length > 0) {
               return {
-                value: res.status(409).json({
+                duplicate: true as const,
+                response: res.status(409).json({
                   message: `Container "${containerNumber}" already has ${existingPOs.length} PO(s) imported (${existingPOs.map((p) => p.poNumber).join(", ")}). To avoid duplicates, please delete the existing POs first or use a different container number.`,
                 }),
               };
             }
           }
-          return null;
+          return { duplicate: false as const, container };
         };
-        const ensureContainerResult = await ensureContainer();
-        if (ensureContainerResult) return ensureContainerResult.value;
+        const result = await ensureContainer();
+        if (result.duplicate) return result.response;
+        const { container } = result;
 
         // Each line total is qty x rate rounded half up to cents, and the PO's
         // items total is the sum of those line totals, so the two always agree.

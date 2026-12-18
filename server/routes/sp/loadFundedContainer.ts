@@ -38,7 +38,7 @@ export async function loadFundedContainer(
     .where(and(eq(spContainers.id, containerId), eq(spContainers.companyId, companyId)))
     .limit(1)
     .for("update");
-  const checkContainer = () => {
+  const requireFundingVoucher = () => {
     if (!container) {
       throw new GoldenCoastPhase8RouteError(
         "Container was not found in this company",
@@ -60,8 +60,9 @@ export async function loadFundedContainer(
         409
       );
     }
+    return container.goodsOtwVoucherId;
   };
-  checkContainer();
+  const fundingVoucherId = requireFundingVoucher();
 
   // A container reaches Phase 8 by one of two routes. Either this phase funded
   // it (an accounting_posting_requests marker ending ":fund"), or the migration
@@ -73,7 +74,7 @@ export async function loadFundedContainer(
     SELECT source_id
     FROM accounting_posting_requests
     WHERE company_id = ${companyId}
-      AND voucher_id = ${container.goodsOtwVoucherId}
+      AND voucher_id = ${fundingVoucherId}
       AND source_type = ${GOLDEN_COAST_PHASE8_SOURCE_TYPE}
     ORDER BY id
   `);
@@ -93,7 +94,7 @@ export async function loadFundedContainer(
     const cutoverVoucher = await tx.execute(sql`
       SELECT id
       FROM vouchers
-      WHERE id = ${container.goodsOtwVoucherId}
+      WHERE id = ${fundingVoucherId}
         AND company_id = ${companyId}
         AND source_module = 'SP_MIGRATION'
         AND voucher_number LIKE ${`GC-OTW-${companyId}-%`}
@@ -110,10 +111,7 @@ export async function loadFundedContainer(
     origin = "cutover";
   }
 
-  const entries = await tx
-    .select()
-    .from(voucherEntries)
-    .where(eq(voucherEntries.voucherId, container.goodsOtwVoucherId));
+  const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, fundingVoucherId));
   const stockEntry = entries.filter(
     (entry) => Number(entry.ledgerAccountId) === accounts.stockOtwAccountId && toMoney(entry.debitAmount).greaterThan(0)
   );
@@ -233,7 +231,7 @@ export async function loadFundedContainer(
     containerId,
     companyId,
     origin,
-    fundingVoucherId: Number(container.goodsOtwVoucherId),
+    fundingVoucherId,
     goodsCostUsd,
     reserveUsd,
     fundingAccount,

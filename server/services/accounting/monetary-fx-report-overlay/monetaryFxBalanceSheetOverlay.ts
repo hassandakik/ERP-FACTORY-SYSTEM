@@ -73,20 +73,12 @@ export function applyCurrentBalanceSheetFxOverlay(
   let difference = new Decimal(0);
   for (const val of valuation.accounts) {
     if (val.eligibility === "needs_review" || val.manualFxBookOverride) continue;
-    const isProvisional = () => val.provisional || val.currentTranslatedUsd === null || val.historicalBaseUsd === null;
-    if (isProvisional()) {
+    const currentTranslatedUsd = resolvedTranslation(val);
+    if (currentTranslatedUsd === null) {
       skipped.push({ key: val.accountKey, reason: "unresolved" });
       continue;
     }
-    const findBalanceMatches = () => {
-      const matches: Array<{ side: "assets" | "liabilities"; line: MonetaryBalanceSheetLine }> = [];
-      for (const line of assets)
-        if (balanceSheetLineKey(line) === val.accountKey) matches.push({ side: "assets", line });
-      for (const line of liabilities)
-        if (balanceSheetLineKey(line) === val.accountKey) matches.push({ side: "liabilities", line });
-      return matches;
-    };
-    const matches = findBalanceMatches();
+    const matches = findBalanceMatches(assets, liabilities, val.accountKey);
     if (matches.length !== 1) {
       const recordSkip = () => {
         skipped.push({ key: val.accountKey, reason: matches.length ? "duplicate_report_row" : "missing_in_report" });
@@ -100,7 +92,7 @@ export function applyCurrentBalanceSheetFxOverlay(
       skipped.push({ key: val.accountKey, reason: "historical_usd_mismatch" });
       continue;
     }
-    const translated = new Decimal(val.currentTranslatedUsd);
+    const translated = new Decimal(currentTranslatedUsd);
     if (!translated.isFinite()) {
       skipped.push({ key: val.accountKey, reason: "unresolved" });
       continue;
@@ -115,7 +107,7 @@ export function applyCurrentBalanceSheetFxOverlay(
       currencyRevalued: true,
       monetaryFxCategory: val.category,
       historicalBookUsd: signedBook.toDecimalPlaces(2).toFixed(2),
-      currentTranslatedUsd: val.currentTranslatedUsd,
+      currentTranslatedUsd,
       nativeBalancesByCurrency: val.nativeBalancesByCurrency,
     };
     const applyDisplayedBalance = () => {
@@ -186,4 +178,20 @@ function resolveAsOfDate(payload: MonetaryBalanceSheetPayload) {
 
 function unclassifiedAmount(payload: MonetaryBalanceSheetPayload) {
   return new Decimal(payload.unclassified?.total ?? 0);
+}
+
+function findBalanceMatches(
+  assets: MonetaryBalanceSheetLine[],
+  liabilities: MonetaryBalanceSheetLine[],
+  accountKey: string
+) {
+  const matches: Array<{ side: "assets" | "liabilities"; line: MonetaryBalanceSheetLine }> = [];
+  for (const line of assets) if (balanceSheetLineKey(line) === accountKey) matches.push({ side: "assets", line });
+  for (const line of liabilities)
+    if (balanceSheetLineKey(line) === accountKey) matches.push({ side: "liabilities", line });
+  return matches;
+}
+
+function resolvedTranslation(account: MonetaryFxValuationResult["accounts"][number]) {
+  return account.provisional || account.historicalBaseUsd === null ? null : account.currentTranslatedUsd;
 }
