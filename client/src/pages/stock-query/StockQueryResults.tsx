@@ -82,31 +82,41 @@ export function StockQueryResults({
       </ErpListTable>
 
       {/* Mobile list */}
-      <div className="md:hidden phone-land:block space-y-1.5">
-        {items.length === 0 && <EmptyState title={t("stockDirectory.noMatch")} />}
-        {items.map((item) => (
-          <div
-            key={item.id}
-            className={
-              "flex items-center gap-3 border rounded-xl px-4 py-3" +
-              (onItemClick ? " cursor-pointer hover:bg-muted/30 transition-colors" : "")
-            }
-            {...(onItemClick ? activationProps(() => onItemClick(item)) : {})}
-            data-testid={`row-stock-item-${item.id}`}
-          >
-            <Package className="h-4 w-4 text-muted-foreground shrink-0" />
-            <div className="flex-1 min-w-0">
-              <div className="font-medium text-sm truncate" data-testid={`button-item-name-${item.id}`}>
-                {item.name}
-              </div>
-              <div className="text-xs text-muted-foreground font-mono mt-0.5">{item.code}</div>
-            </div>
-            <Badge variant={item.active ? "default" : "secondary"} className="text-xs shrink-0">
-              {item.active ? t("stockDirectory.active") : t("stockDirectory.inactive")}
-            </Badge>
-          </div>
-        ))}
-      </div>
+      <StockQueryMobileList items={items} onItemClick={onItemClick} />
     </>
+  );
+}
+
+function StockQueryMobileList({
+  items,
+  onItemClick,
+}: Pick<Parameters<typeof StockQueryResults>[0], "items" | "onItemClick">) {
+  const { t } = useModuleTranslation(stockDirectoryCatalog);
+  return (
+    <div className="md:hidden phone-land:block space-y-1.5">
+      {items.length === 0 && <EmptyState title={t("stockDirectory.noMatch")} />}
+      {items.map((item) => (
+        <div
+          key={item.id}
+          className={
+            "flex items-center gap-3 border rounded-xl px-4 py-3" +
+            (onItemClick ? " cursor-pointer hover:bg-muted/30 transition-colors" : "")
+          }
+          {...(onItemClick ? activationProps(() => onItemClick(item)) : {})}
+          data-testid={`row-stock-item-${item.id}`}
+        >
+          <Package className="h-4 w-4 text-muted-foreground shrink-0" />
+          <div className="flex-1 min-w-0">
+            <div className="font-medium text-sm truncate" data-testid={`button-item-name-${item.id}`}>
+              {item.name}
+            </div>
+            <div className="text-xs text-muted-foreground font-mono mt-0.5">{item.code}</div>
+          </div>
+          <Badge variant={item.active ? "default" : "secondary"} className="text-xs shrink-0">
+            {item.active ? t("stockDirectory.active") : t("stockDirectory.inactive")}
+          </Badge>
+        </div>
+      ))}
+    </div>
   );
 }

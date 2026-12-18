@@ -76,7 +76,7 @@ type Props = {
 
 const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 export function ExternalSackReceiptFields({ form, disabled, suppliers, locations, invoiceMode }: Props) {
-  const { t, tNode } = useModuleTranslation(retailCatalog);
+  const { t } = useModuleTranslation(retailCatalog);
 
   const { fields, set } = form;
   const bind = (field: keyof DraftFields) => ({
@@ -110,10 +110,33 @@ export function ExternalSackReceiptFields({ form, disabled, suppliers, locations
             ))}
         </select>
       </label>
-      {!invoiceMode && (<>
+      {!invoiceMode && <SingleSackFields bind={bind} currency={fields.currency} />}
+    </div>
+  );
+}
+
+function SingleSackFields({
+  bind,
+  currency,
+}: {
+  bind: (field: keyof DraftFields) => {
+    value: string;
+    disabled: boolean | undefined;
+    onChange: (event: { target: { value: string } }) => void;
+  };
+  currency: string;
+}) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+  return (
+    <>
       <label className="text-sm">
-        Sack barcode / reference
-        <Input maxLength={100} required placeholder="Scan or enter a unique physical sack barcode" {...bind("reference")} />
+        {t("retail.sackReceipt.barcodeReference")}
+        <Input
+          maxLength={100}
+          required
+          placeholder={t("retail.sackReceipt.barcodePlaceholder")}
+          {...bind("reference")}
+        />
       </label>
       <label className="text-sm">
         {t("retail.externalSackReceiptFields.supplierInvoiceReference")}
@@ -124,8 +147,8 @@ export function ExternalSackReceiptFields({ form, disabled, suppliers, locations
         <Input type="date" {...bind("date")} />
       </label>
       <label className="text-sm">
-        Sack item name
-        <Input maxLength={240} required placeholder="Name of the sack or bale" {...bind("baleType")} />
+        {t("retail.sackReceipt.itemName")}
+        <Input maxLength={240} required placeholder={t("retail.sackReceipt.namePlaceholder")} {...bind("baleType")} />
       </label>
       <label className="text-sm">
         {t("retail.externalSackReceiptFields.articleCodeOptional")}
@@ -142,16 +165,15 @@ export function ExternalSackReceiptFields({ form, disabled, suppliers, locations
         </select>
       </label>
       <label className="text-sm">
-        {tNode("retail.externalSackReceiptFields.totalSackCost", { currency: fields.currency })}
+        {tNode("retail.externalSackReceiptFields.totalSackCost", { currency: currency })}
         <Input inputMode="decimal" {...bind("cost")} />
       </label>
-      {fields.currency !== "USD" && (
+      {currency !== "USD" && (
         <label className="text-sm">
-          {tNode("retail.externalSackReceiptFields.exchangeRatePer1Usd", { currency: fields.currency })}
+          {tNode("retail.externalSackReceiptFields.exchangeRatePer1Usd", { currency: currency })}
           <Input inputMode="decimal" {...bind("rate")} />
         </label>
       )}
-      </>)}
-    </div>
+    </>
   );
 }

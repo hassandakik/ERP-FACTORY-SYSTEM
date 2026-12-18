@@ -9,7 +9,8 @@
       "Translate new offline, online-order and wallet text, use the app's date, number and money formats in offline screens, and restore right-to-left layout, role, schema and documentation checks.",
       "Restore backend verification of Factory Net Position, historical stock receipts and account-only receipt corrections without changing posted amounts.",
       "Restore intercompany receipt holds at their exact carrying value without removing unrelated negative-stock layers.",
-      "Repair responsive browser measurements and voucher focus checks; translate saved stock directory screens and simplify their validation."
+      "Repair responsive browser measurements and voucher focus checks; translate saved stock directory screens and simplify their validation.",
+      "Simplify offline preparation, report and posting workflows, move interface labels into English, Arabic and French catalogs, and expand desktop audit fixtures for all workspaces."
     ]
   },
   {

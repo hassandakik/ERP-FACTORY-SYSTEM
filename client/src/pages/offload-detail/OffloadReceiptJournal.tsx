@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { useState } from "react";
@@ -28,9 +29,9 @@ export function OffloadReceiptJournal({ companyId, journalId }: { companyId: num
 
   return (
     <details className="rounded-md border p-4" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="cursor-pointer font-medium">Offload accounting journal</summary>
-      {open && isPending && <p role="status">Loading journal…</p>}
-      {open && isError && <p role="status">The journal is not available in this view.</p>}
+      <summary className="cursor-pointer font-medium">{uiLabel("offloadAccountingJournal")}</summary>
+      {open && isPending && <p role="status">{uiLabel("loadingJournal")}</p>}
+      {open && isError && <p role="status">{uiLabel("journalNotAvailable")}</p>}
       {open && data && (
         <DataTable
           aria-label="Offload accounting journal"

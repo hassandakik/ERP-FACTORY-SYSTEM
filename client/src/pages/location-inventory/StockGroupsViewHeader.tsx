@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useStockGroupsViewState } from "./useStockGroupsViewState";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 const ICON_BUTTON = { variant: "ghost", size: "icon" } as const;
 
@@ -44,6 +46,8 @@ export function StockGroupsViewSection({
   | "totalValue"
   | "whatsappTitle"
 >) {
+  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
+
   return (
     <div className="relative flex flex-col gap-5 overflow-hidden rounded-2xl border border-violet-200/80 bg-blue-50 p-4 shadow-sm dark:border-violet-500/25 dark:bg-card sm:p-5 xl:flex-row xl:items-center xl:justify-between">
       <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -54,13 +58,13 @@ export function StockGroupsViewSection({
           <div className="flex items-center gap-1.5 flex-wrap">
             <SectionHeading className="truncate">{selectedLocationLocal.name}</SectionHeading>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-success-soft-border bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-success-soft-foreground">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Stock Groups
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> {t("location-inventory.stockGroups")}
             </span>
             {canManageLocation && (
               <Button
                 {...ICON_BUTTON}
                 onClick={() => openRenameDialog(selectedLocationLocal)}
-                aria-label="Rename location"
+                aria-label={t("location-inventory.renameLocation")}
                 data-testid="button-rename-location"
               >
                 <Pencil className="h-4 w-4" />
@@ -73,7 +77,9 @@ export function StockGroupsViewSection({
                 onClick={() => openWaGroupDialog(selectedLocationLocal)}
                 data-testid="button-wa-location"
                 title={whatsappTitle}
-                aria-label={`Configure WhatsApp stock reports for ${selectedLocationLocal.name}`}
+                aria-label={t("location-inventory.configureWhatsappStockReportsFor", {
+                  name: String(selectedLocationLocal.name),
+                })}
               >
                 <MessageCircle
                   className={`h-4 w-4 ${
@@ -88,31 +94,21 @@ export function StockGroupsViewSection({
             )}
           </div>
           <p className="mt-1 text-xs font-medium tracking-wide text-muted-foreground">
-            Location: {selectedLocationLocal.name}
+            {tNode("location-inventory.stockGroupsViewHeader.location", { name: selectedLocationLocal.name })}
           </p>
         </div>
       </div>
 
       {/* Stats pills */}
       {!activeInventoryLoading && (
-        <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="stock-groups-summary">
-          <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-violet-200/80 bg-background/80 px-3 font-semibold shadow-sm dark:border-white/10 dark:bg-white/5">
-            <Layers className="h-4 w-4 text-violet-600 dark:text-violet-300" />
-            {stockGroups.length} {stockGroups.length === 1 ? "Group" : "Groups"}
-          </span>
-          <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-violet-200/80 bg-background/80 px-3 font-semibold shadow-sm dark:border-white/10 dark:bg-white/5">
-            <Package className="h-3 w-3" />
-            {totalItems} Items
-          </span>
-          <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-violet-200/80 bg-background/80 px-3 font-semibold shadow-sm dark:border-white/10 dark:bg-white/5">
-            {Math.floor(totalQty).toLocaleString()} BL total
-          </span>
-          {canViewCost && (
-            <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-violet-200/80 bg-background/80 px-3 font-semibold shadow-sm dark:border-white/10 dark:bg-white/5">
-              {formatAmount(totalValue)} total value
-            </span>
-          )}
-        </div>
+        <StockGroupStats
+          stockGroups={stockGroups}
+          totalItems={totalItems}
+          totalQty={totalQty}
+          totalValue={totalValue}
+          canViewCost={canViewCost}
+          formatAmount={formatAmount}
+        />
       )}
     </div>
   );
@@ -148,40 +144,14 @@ export function StockGroupsActionsBar({
   | "setViewAllItems"
   | "showZeroStock"
 >) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <ReportExportMenu
-        size="sm"
-        align="start"
-        className="h-10 gap-2 rounded-xl border-violet-200/80 bg-background/80 px-4 shadow-sm dark:border-violet-500/25"
-        data-testid="button-export-dropdown"
-        options={[
-          {
-            id: "excel",
-            label: "Export Excel",
-            kind: "excel",
-            onSelect: handleExportInventory,
-            testId: "menu-export-excel",
-          },
-          ...(canViewCost
-            ? [
-                {
-                  id: "pdf-cost",
-                  label: "Export PDF (with cost)",
-                  kind: "pdf" as const,
-                  onSelect: () => handlePrintWithOption(true),
-                  testId: "menu-export-pdf-cost",
-                },
-              ]
-            : []),
-          {
-            id: "pdf-nocost",
-            label: "Export PDF (without cost)",
-            kind: "pdf",
-            onSelect: () => handlePrintWithOption(false),
-            testId: "menu-export-pdf-nocost",
-          },
-        ]}
+      <InventoryExportOptions
+        canViewCost={canViewCost}
+        handleExportInventory={handleExportInventory}
+        handlePrintWithOption={handlePrintWithOption}
       />
 
       <Button
@@ -194,7 +164,7 @@ export function StockGroupsActionsBar({
         }}
         data-testid="button-view-all-items"
       >
-        <List className="h-4 w-4" /> View All Stock Items
+        <List className="h-4 w-4" /> {t("location-inventory.viewAllStockItems")}
       </Button>
 
       <Button
@@ -205,7 +175,7 @@ export function StockGroupsActionsBar({
         onClick={() => setShowZeroStock(!showZeroStock)}
         data-testid="button-show-zero"
       >
-        <Eye className="h-4 w-4" /> Show Zero Stock{" "}
+        <Eye className="h-4 w-4" /> {t("location-inventory.showZeroStock")}{" "}
         <span
           className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${showZeroStock ? "bg-violet-600" : "bg-slate-300 dark:bg-slate-600"}`}
           aria-hidden="true"
@@ -225,16 +195,16 @@ export function StockGroupsActionsBar({
               className="ms-auto h-10 gap-2 rounded-xl border-violet-200/80 bg-background/80 px-4 shadow-sm dark:border-violet-500/25"
               data-testid="button-location-menu"
             >
-              Location <ChevronDown className="h-3 w-3" />
+              {t("location-inventory.location2")} <ChevronDown className="h-3 w-3" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => openRenameDialog(selectedLocationLocal)}>
-              <Pencil className="h-4 w-4 me-2" /> Edit / Rename
+              <Pencil className="h-4 w-4 me-2" /> {t("location-inventory.editRename")}
             </DropdownMenuItem>
             {canManageWhatsapp && (
               <DropdownMenuItem onClick={() => openWaGroupDialog(selectedLocationLocal)}>
-                <MessageCircle className="h-4 w-4 me-2" /> WhatsApp Stock Reports
+                <MessageCircle className="h-4 w-4 me-2" /> {t("location-inventory.whatsappStockReports")}
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
@@ -243,11 +213,92 @@ export function StockGroupsActionsBar({
               onClick={() => setDeleteDialogOpen(true)}
               data-testid="menu-delete-location"
             >
-              <Trash2 className="h-4 w-4 me-2" /> Delete Location
+              <Trash2 className="h-4 w-4 me-2" /> {t("location-inventory.deleteLocation")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       )}
     </div>
+  );
+}
+
+function StockGroupStats({
+  stockGroups,
+  totalItems,
+  totalQty,
+  totalValue,
+  canViewCost,
+  formatAmount,
+}: Pick<
+  ReturnType<typeof useStockGroupsViewState>,
+  "stockGroups" | "totalItems" | "totalQty" | "totalValue" | "canViewCost" | "formatAmount"
+>) {
+  const { tNode } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="stock-groups-summary">
+      <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-violet-200/80 bg-background/80 px-3 font-semibold shadow-sm dark:border-white/10 dark:bg-white/5">
+        <Layers className="h-4 w-4 text-violet-600 dark:text-violet-300" />
+        {stockGroups.length} {stockGroups.length === 1 ? "Group" : "Groups"}
+      </span>
+      <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-violet-200/80 bg-background/80 px-3 font-semibold shadow-sm dark:border-white/10 dark:bg-white/5">
+        <Package className="h-3 w-3" />
+        {tNode("location-inventory.stockGroupsViewHeader.items", { totalItems })}
+      </span>
+      <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-violet-200/80 bg-background/80 px-3 font-semibold shadow-sm dark:border-white/10 dark:bg-white/5">
+        {tNode("location-inventory.stockGroupsViewHeader.blTotal", {
+          floor: Math.floor(totalQty).toLocaleString(),
+        })}
+      </span>
+      {canViewCost && (
+        <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-violet-200/80 bg-background/80 px-3 font-semibold shadow-sm dark:border-white/10 dark:bg-white/5">
+          {tNode("location-inventory.stockGroupsViewHeader.totalValue", { totalValue: formatAmount(totalValue) })}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function InventoryExportOptions({
+  canViewCost,
+  handleExportInventory,
+  handlePrintWithOption,
+}: Pick<
+  ReturnType<typeof useStockGroupsViewState>,
+  "canViewCost" | "handleExportInventory" | "handlePrintWithOption"
+>) {
+  return (
+    <ReportExportMenu
+      size="sm"
+      align="start"
+      className="h-10 gap-2 rounded-xl border-violet-200/80 bg-background/80 px-4 shadow-sm dark:border-violet-500/25"
+      data-testid="button-export-dropdown"
+      options={[
+        {
+          id: "excel",
+          label: "Export Excel",
+          kind: "excel",
+          onSelect: handleExportInventory,
+          testId: "menu-export-excel",
+        },
+        ...(canViewCost
+          ? [
+              {
+                id: "pdf-cost",
+                label: "Export PDF (with cost)",
+                kind: "pdf" as const,
+                onSelect: () => handlePrintWithOption(true),
+                testId: "menu-export-pdf-cost",
+              },
+            ]
+          : []),
+        {
+          id: "pdf-nocost",
+          label: "Export PDF (without cost)",
+          kind: "pdf",
+          onSelect: () => handlePrintWithOption(false),
+          testId: "menu-export-pdf-nocost",
+        },
+      ]}
+    />
   );
 }

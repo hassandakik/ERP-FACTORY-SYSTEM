@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { ErrorState } from "@/components/ui/page-state";
 import { useQuery } from "@tanstack/react-query";
@@ -117,7 +118,7 @@ export function FactoryBaleProductHistory() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Card>
             <CardContent className="pt-4 pb-4">
-              <div className="text-sm text-muted-foreground">Total Bales</div>
+              <div className="text-sm text-muted-foreground">{uiLabel("totalBales")}</div>
               <div className="text-2xl font-bold" data-testid="text-total-bales">
                 {grandTotal.baleCount}
               </div>
@@ -125,7 +126,7 @@ export function FactoryBaleProductHistory() {
           </Card>
           <Card>
             <CardContent className="pt-4 pb-4">
-              <div className="text-sm text-muted-foreground">Total Weight</div>
+              <div className="text-sm text-muted-foreground">{uiLabel("totalWeight")}</div>
               <div className="text-2xl font-bold">{formatNumber(grandTotal.totalWeight)} kg</div>
             </CardContent>
           </Card>
@@ -170,7 +171,7 @@ export function FactoryBaleProductHistory() {
           <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
-                <TableHead>Month</TableHead>
+                <TableHead>{uiLabel("month")}</TableHead>
                 <TableHead className="text-end">Bales In</TableHead>
                 <TableHead className="text-end">Bales Out</TableHead>
                 <TableHead className="text-end">Weight (KG)</TableHead>
@@ -194,7 +195,7 @@ export function FactoryBaleProductHistory() {
               ))}
               {grandTotal && (
                 <TableRow className="font-bold border-t-2" data-testid="row-grand-total">
-                  <TableCell>Grand Total</TableCell>
+                  <TableCell>{uiLabel("grandTotal")}</TableCell>
                   <TableCell className="text-end font-mono" data-testid="text-total-bales-in">
                     {grandTotal.balesIn}
                   </TableCell>

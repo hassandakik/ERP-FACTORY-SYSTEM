@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Row and footer pieces of the Combined Inventory group cards and item table.
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableFooter, TableRow } from "@/components/ui/table";
@@ -48,12 +49,12 @@ export function GroupCard({
           <p className="text-sm font-mono">{formatNumber(g.inHandQty, 0)}</p>
         </div>
         <div className="text-end">
-          <p className="text-xs text-muted-foreground">Total</p>
+          <p className="text-xs text-muted-foreground">{uiLabel("total")}</p>
           <p className="text-sm font-mono font-semibold">{formatNumber(g.totalQty, 0)}</p>
         </div>
         {costFieldsAllowed && (
           <div className="text-end hidden md:block">
-            <p className="text-xs text-muted-foreground">Value</p>
+            <p className="text-xs text-muted-foreground">{uiLabel("value")}</p>
             <p className="text-sm font-mono">{g.combinedValue > 0 ? formatAmount(g.combinedValue) : "—"}</p>
           </div>
         )}
@@ -61,7 +62,7 @@ export function GroupCard({
 
       {/* Mobile: show total qty only */}
       <div className="sm:hidden text-end shrink-0">
-        <p className="text-xs text-muted-foreground">Total</p>
+        <p className="text-xs text-muted-foreground">{uiLabel("total")}</p>
         <p className="text-sm font-mono font-semibold">{formatNumber(g.totalQty, 0)}</p>
         <p className="text-[11px] font-mono text-muted-foreground" dir="ltr">
           {g.otwQty > 0 ? `OTW ${formatNumber(g.otwQty, 0)} · ` : ""}In-hand {formatNumber(g.inHandQty, 0)}
@@ -106,7 +107,7 @@ export function GroupsTotalsFooter({
           </p>
         </div>
         <div className="text-end w-20">
-          <p className="text-xs text-muted-foreground">Total</p>
+          <p className="text-xs text-muted-foreground">{uiLabel("total")}</p>
           <p className="text-sm font-mono font-semibold" data-testid="total-combined-qty">
             {formatNumber(
               groups.reduce((s, g) => s + g.totalQty, 0),
@@ -116,7 +117,7 @@ export function GroupsTotalsFooter({
         </div>
         {costFieldsAllowed && (
           <div className="text-end hidden md:block w-28">
-            <p className="text-xs text-muted-foreground">Value</p>
+            <p className="text-xs text-muted-foreground">{uiLabel("value")}</p>
             <p className="text-sm font-mono font-semibold" data-testid="total-combined-value">
               {formatAmount(groups.reduce((s, g) => s + g.combinedValue, 0))}
             </p>

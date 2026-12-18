@@ -3,6 +3,8 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 
 type Quantity = { quantity: number };
 type Group = { id: number; code: string; name: string; itemCount: number; opening: Quantity; closing: Quantity };
@@ -172,6 +174,8 @@ export function OfflineOpeningStockSummary({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t, tNode } = useModuleTranslation(savedReportCatalog);
+
   const saved = reads
     .map((read) => summary(read, now, companyId))
     .filter((value) => value !== null)
@@ -179,31 +183,27 @@ export function OfflineOpeningStockSummary({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-opening-stock-heading">
       <h2 id="offline-opening-stock-heading" className="text-xl font-semibold">
-        Opening Stock Summary
+        {t("saved.opening.openingStockSummary")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved configured item-master opening quantities and current counted closing quantities from one complete
-        authorized response. This is not a historical as-of balance. Rates, values, totals, location filters, exports,
-        debug data, and edits require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("saved.opening.quantityScope")}</p>
       {!saved ? (
-        <p role="status">A complete all-location Opening Stock summary wasn’t saved for offline use.</p>
+        <p role="status">{t("saved.opening.missingSummary")}</p>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Saved at {formatDateTime(saved.cachedAt)}.
+            {tNode("saved.opening.savedAt", { cachedAt: formatDateTime(saved.cachedAt) })}
             {saved.scope
               ? ` Locations ${saved.scope.locationIds.join(", ")}; capture revision ${saved.scope.revision}.`
               : ""}{" "}
-            No groups, filters, or snapshots are combined.
+            {t("saved.opening.noGroupMerge")}
           </p>
           <ErpListTable companyId={companyId} pageKey="offline-opening-stock" scrollLabel="Saved opening stock groups">
             <TableHeader>
               <TableRow>
-                <TableHead>Group</TableHead>
-                <TableHead>Items</TableHead>
-                <TableHead>Opening quantity</TableHead>
-                <TableHead>Closing quantity</TableHead>
+                <TableHead>{t("saved.opening.group")}</TableHead>
+                <TableHead>{t("saved.opening.items")}</TableHead>
+                <TableHead>{t("saved.opening.openingQuantity")}</TableHead>
+                <TableHead>{t("saved.opening.closingQuantity")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -236,6 +236,8 @@ export function OfflineOpeningStockDetail({
   now: number;
   route: DetailRoute;
 }) {
+  const { t, tNode } = useModuleTranslation(savedReportCatalog);
+
   const saved = reads
     .map((read) => detail(read, route, now, companyId, reads))
     .filter((value) => value !== null)
@@ -243,22 +245,23 @@ export function OfflineOpeningStockDetail({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-opening-stock-detail-heading">
       <h2 id="offline-opening-stock-detail-heading" className="text-xl font-semibold">
-        Opening Stock Detail
+        {t("saved.opening.openingStockDetail")}
       </h2>
       {!saved ? (
-        <p role="status">A complete item response for this stock group wasn’t saved for offline use.</p>
+        <p role="status">{t("saved.opening.missingItems")}</p>
       ) : (
         <>
           <p>
             {saved.group.name} ({saved.group.code})
           </p>
           <p className="text-sm text-muted-foreground">
-            Saved at {formatDateTime(saved.cachedAt)}. Quantity-only configured opening and current counted closing
-            values; this is not a historical as-of balance.
+            {tNode("saved.opening.savedScope", {
+              cachedAt: formatDateTime(saved.cachedAt),
+            })}
             {saved.scope
               ? ` Locations ${saved.scope.locationIds.join(", ")}; capture revision ${saved.scope.revision}.`
               : ""}{" "}
-            No item rows or snapshots are combined.
+            {t("saved.opening.noRowsMerge")}
           </p>
           <ErpListTable
             companyId={companyId}
@@ -267,10 +270,10 @@ export function OfflineOpeningStockDetail({
           >
             <TableHeader>
               <TableRow>
-                <TableHead>Item</TableHead>
-                <TableHead>Unit</TableHead>
-                <TableHead>Opening quantity</TableHead>
-                <TableHead>Closing quantity</TableHead>
+                <TableHead>{t("saved.opening.item")}</TableHead>
+                <TableHead>{t("saved.opening.unit")}</TableHead>
+                <TableHead>{t("saved.opening.openingQuantity")}</TableHead>
+                <TableHead>{t("saved.opening.closingQuantity")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

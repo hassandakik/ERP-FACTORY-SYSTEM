@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
@@ -28,10 +29,10 @@ function BalanceDirectory({
           <ErpListTable companyId={companyId} pageKey={`offline-balance-${title}`} scrollLabel={`Saved ${title}`}>
             <TableHeader>
               <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Balance</TableHead>
-                <TableHead>Side</TableHead>
+                <TableHead>{uiLabel("code")}</TableHead>
+                <TableHead>{uiLabel("name")}</TableHead>
+                <TableHead>{uiLabel("balance")}</TableHead>
+                <TableHead>{uiLabel("side")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -70,9 +71,9 @@ function Directory({
           <ErpListTable companyId={companyId} pageKey={`offline-${title}`} scrollLabel={`Saved ${title}`}>
             <TableHeader>
               <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{uiLabel("code")}</TableHead>
+                <TableHead>{uiLabel("name")}</TableHead>
+                <TableHead>{uiLabel("status")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

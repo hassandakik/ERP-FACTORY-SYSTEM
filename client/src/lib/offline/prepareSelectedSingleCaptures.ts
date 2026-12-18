@@ -53,20 +53,8 @@ function openingStockCapture(value: unknown, actor: OfflineReadActor, selectedLo
     ? groups.reduce((sum, group) => sum + quantityValue(group.closing), 0)
     : NaN;
   if (
-    !record ||
-    record.basisVersion !== "opening-stock-atomic-v1" ||
-    record.companyId !== actor.companyId ||
-    record.complete !== true ||
-    typeof record.capturedAt !== "string" ||
-    !Number.isFinite(Date.parse(record.capturedAt)) ||
-    typeof record.revision !== "string" ||
-    !record.revision ||
-    !Array.isArray(locationIds) ||
-    !locationIds.length ||
-    locationIds.length > 100 ||
-    locationIds.some((id) => !Number.isSafeInteger(id) || id <= 0) ||
-    new Set(locationIds).size !== locationIds.length ||
-    (selectedLocationIds.length > 0 && JSON.stringify(locationIds) !== JSON.stringify(selectedLocationIds)) ||
+    !validOpeningCaptureIdentity(record, actor) ||
+    !validOpeningLocationScope(locationIds, selectedLocationIds) ||
     !Array.isArray(groups) ||
     groups.length > 250 ||
     record.totalGroups !== groups.length ||
@@ -323,5 +311,39 @@ function invalidOpeningGroup(group: OpeningStockGroup) {
       quantityValue(group.closing),
       group.items.reduce((sum, row) => sum + quantityValue(row.closing), 0)
     )
+  );
+}
+
+function validOpeningCaptureIdentity(
+  record: Record<string, unknown>,
+  actor: OfflineReadActor
+): record is Record<string, unknown> & {
+  basisVersion: "opening-stock-atomic-v1";
+  capturedAt: string;
+  revision: string;
+} {
+  return !(
+    !record ||
+    record.basisVersion !== "opening-stock-atomic-v1" ||
+    record.companyId !== actor.companyId ||
+    record.complete !== true ||
+    typeof record.capturedAt !== "string" ||
+    !Number.isFinite(Date.parse(record.capturedAt)) ||
+    typeof record.revision !== "string" ||
+    !record.revision
+  );
+}
+
+function validOpeningLocationScope(
+  locationIds: number[] | undefined,
+  selectedLocationIds: number[]
+): locationIds is number[] {
+  return !(
+    !Array.isArray(locationIds) ||
+    !locationIds.length ||
+    locationIds.length > 100 ||
+    locationIds.some((id) => !Number.isSafeInteger(id) || id <= 0) ||
+    new Set(locationIds).size !== locationIds.length ||
+    (selectedLocationIds.length > 0 && JSON.stringify(locationIds) !== JSON.stringify(selectedLocationIds))
   );
 }

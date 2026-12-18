@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Skeleton } from "@/components/ui/skeleton";
 import { drCrClass } from "@/lib/formatNumber";
 import type { Account } from "./agentStatementMath";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { agentsCatalog } from "@/i18n/catalog/agents";
 
 interface AddAgentDialogProps {
   open: boolean;
@@ -31,17 +33,19 @@ export function AddAgentDialog({
   formatAmount,
   onAdd,
 }: AddAgentDialogProps) {
+  const { t } = useModuleTranslation(agentsCatalog);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add Account to Agent Ledger</DialogTitle>
+          <DialogTitle>{t("agents.addAccountToAgentLedger")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <SearchField
             value={search}
             onValueChange={onSearchChange}
-            placeholder="Search by name, code or type..."
+            placeholder={t("agents.searchByNameCodeOrType")}
             autoFocus
             data-testid="input-add-agent-search"
           />
@@ -53,7 +57,7 @@ export function AddAgentDialog({
                 ))}
               </div>
             ) : availableAccounts.length === 0 ? (
-              <div className="p-6 text-center text-sm text-muted-foreground">No accounts found</div>
+              <div className="p-6 text-center text-sm text-muted-foreground">{t("agents.noAccountsFound")}</div>
             ) : (
               availableAccounts.slice(0, 100).map((account) => (
                 <button

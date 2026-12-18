@@ -17,26 +17,13 @@ import { OFFLINE_VAULT_SCHEME, openOfflineVaultBody, sealOfflineVaultBody } from
 import { sanitizeOfflineSnapshotBody } from "./sanitizeOfflineSnapshot";
 import { API_PATH_PREFIX } from "@/lib/api/offlineEndpoints";
 import { offlineError } from "./offlineError";
+import { REPLAY_HEADERS, readBoundedBody, publishableBody, replayHeaders } from "./offlinePageEnvelope";
 
 const PREFIX = "page:v1:";
-const MAX_BODY = 2 * 1024 * 1024;
 const MAX_ENCRYPTED_BYTES = 48 * 1024 * 1024;
 const MAX_ENTRIES = 300;
 const MAX_URL = 4096;
 const MAX_HEADERS = 8192;
-const REPLAY_HEADERS = [
-  "content-type",
-  "x-total-count",
-  "x-total-pages",
-  "x-page-size",
-  "x-page",
-  "x-has-more",
-  "x-erp-offline-dataset-revision",
-  "content-language",
-];
-const SECRET_FIELD =
-  /^(?:password(?:hash|salt)?|hashedpassword|passwd|secret(?:key)?|token|apikey|accesskey|privatekey|signingkey|accesstoken|refreshtoken|authtoken|csrftoken|sessionid|sessiontoken|authorization|credentials|cookie|setcookie|clientsecret|webhooksecret|encryptionkey|connectionstring|databaseurl|otp|mfasecret|twofactorsecret)$/i;
-
 export interface PageReadContext {
   actor: OfflineReadActor;
   company: CompanyReadSnapshot;
@@ -75,16 +62,7 @@ export function pageReadContext(
   try {
     const request = input instanceof Request ? input : null;
     const url = new URL(request?.url ?? String(input), window.location.origin);
-    if (
-      url.origin !== window.location.origin ||
-      !url.pathname.startsWith(API_PATH_PREFIX) ||
-      url.username ||
-      url.password ||
-      url.hash ||
-      url.pathname.includes("%") ||
-      url.pathname.length + url.search.length > MAX_URL
-    )
-      return null;
+    if (!validPageUrl(url)) return null;
     const headers = new Headers(init?.headers ?? request?.headers);
     if (headers.has("authorization") || headers.has("range") || headers.has("x-csrf-token")) return null;
     // Include all explicit representation-affecting headers rather than
@@ -125,45 +103,6 @@ async function pageKey(context: PageReadContext): Promise<string> {
   );
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return PREFIX + Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function containsSecret(value: unknown): boolean {
-  const stack = [value];
-  while (stack.length) {
-    const next = stack.pop();
-    if (!next || typeof next !== "object") continue;
-    for (const [key, child] of Object.entries(next)) {
-      if (SECRET_FIELD.test(key.replace(/[-_]/g, ""))) return true;
-      if (child && typeof child === "object") stack.push(child);
-    }
-  }
-  return false;
-}
-
-async function readBoundedBody(response: Response): Promise<string | null> {
-  const length = Number(response.headers.get("content-length") ?? 0);
-  if (length > MAX_BODY) return null;
-  const reader = response.body?.getReader();
-  if (!reader) return null;
-  const decoder = new TextDecoder();
-  let size = 0,
-    body = "";
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > MAX_BODY) {
-        void reader.cancel().catch(() => undefined);
-        return null;
-      }
-      body += decoder.decode(value, { stream: true });
-    }
-    body += decoder.decode();
-    return body;
-  } finally {
-    reader.releaseLock();
-  }
 }
 
 async function matchingGrant(context: PageReadContext) {
@@ -217,24 +156,6 @@ function acceptablePageResponse(context: PageReadContext, response: Response) {
   );
 }
 
-function publishableBody(parsed: unknown) {
-  return !(
-    !parsed ||
-    typeof parsed !== "object" ||
-    containsSecret(parsed) ||
-    ("offline" in parsed && parsed.offline === true)
-  );
-}
-
-function replayHeaders(response: Response) {
-  const headers: Record<string, string> = {};
-  for (const name of REPLAY_HEADERS) {
-    const value = response.headers.get(name);
-    if (value !== null) headers[name] = value;
-  }
-  return headers;
-}
-
 /** Oldest or expired pages to drop so the actor's page cache stays in budget. */
 function pagesToEvict(
   existingRows: readonly OfflineReadSnapshot[],
@@ -267,62 +188,13 @@ export async function savePageResponsesAtomically(entries: readonly AtomicPageRe
     if (mixedGeneration(entries, first)) return false;
     const state = await matchingGrant(first);
     if (!state) return false;
-    const rowsToPublish: OfflineReadSnapshot[] = [];
-    const candidateRevisions = new Map<string, string | null>();
-    for (const { context, response } of entries) {
-      if (!acceptablePageResponse(context, response)) return false;
-      const rawBody = await readBoundedBody(response);
-      if (!rawBody) return false;
-      const body = sanitizeOfflineSnapshotBody(context.url, rawBody, context.company.companyId ?? undefined);
-      const parsed: unknown = JSON.parse(body);
-      if (!publishableBody(parsed)) return false;
-      const key = await pageKey(context);
-      if (
-        rowsToPublish.some((row) => row.key === key) ||
-        context.requestedAt < state.grant.preparedAt ||
-        state.grant.expiresAt <= Date.now()
-      )
-        return false;
-      const row: OfflineReadSnapshot = {
-        ...context.actor,
-        key,
-        url: key,
-        body: "",
-        cachedAt: context.requestedAt,
-        expiresAt: state.grant.expiresAt,
-      };
-      const headers = replayHeaders(response);
-      candidateRevisions.set(key, headers["x-erp-offline-dataset-revision"] ?? null);
-      row.body = await sealOfflineVaultBody(
-        JSON.stringify({ body, headers, representation: context.representation }),
-        state.vault.vault,
-        row
-      );
-      rowsToPublish.push(row);
-    }
+    const sealed = await sealPageGeneration(entries, state);
+    if (!sealed) return false;
+    const { rowsToPublish, candidateRevisions } = sealed;
     if (entries.some(({ context }) => !current(context)) || unlockedVault !== state.vault) return false;
 
-    // A bounded multi-page preparation is published with one authoritative
-    // dataset revision. Do not let a later ordinary page read replace just
-    // one member of that generation and leave a mixed dataset behind.
-    const expectedBodies = new Map<string, string | null>();
-    let protectsRevision = false;
-    for (const row of rowsToPublish) {
-      const existing = await db.offlineReadSnapshots.get(row.key);
-      expectedBodies.set(row.key, existing?.body ?? null);
-      if (!existing) continue;
-      const envelope = JSON.parse(await openOfflineVaultBody(existing.body, state.vault.vault, existing)) as {
-        headers?: Record<string, string>;
-      };
-      const existingRevision = envelope.headers?.["x-erp-offline-dataset-revision"];
-      if (!existingRevision) continue;
-      protectsRevision = true;
-      if (entries.length === 1 && candidateRevisions.get(row.key) !== existingRevision) return false;
-    }
-    if (protectsRevision && entries.length > 1) {
-      const revisions = new Set(candidateRevisions.values());
-      if (revisions.size !== 1 || !revisions.values().next().value) return false;
-    }
+    const expectedBodies = await checkPriorPageGeneration(entries, state, rowsToPublish, candidateRevisions);
+    if (!expectedBodies) return false;
 
     return await publishPageGeneration(entries, state, rowsToPublish, expectedBodies);
   } catch {
@@ -488,4 +360,87 @@ async function publishPageGeneration(
     saved = true;
   });
   return saved;
+}
+
+function validPageUrl(url: URL) {
+  return !(
+    url.origin !== window.location.origin ||
+    !url.pathname.startsWith(API_PATH_PREFIX) ||
+    url.username ||
+    url.password ||
+    url.hash ||
+    url.pathname.includes("%") ||
+    url.pathname.length + url.search.length > MAX_URL
+  );
+}
+
+async function sealPageGeneration(
+  entries: readonly AtomicPageResponse[],
+  state: NonNullable<Awaited<ReturnType<typeof matchingGrant>>>
+) {
+  const rowsToPublish: OfflineReadSnapshot[] = [];
+  const candidateRevisions = new Map<string, string | null>();
+  for (const { context, response } of entries) {
+    if (!acceptablePageResponse(context, response)) return null;
+    const rawBody = await readBoundedBody(response);
+    if (!rawBody) return null;
+    const body = sanitizeOfflineSnapshotBody(context.url, rawBody, context.company.companyId ?? undefined);
+    const parsed: unknown = JSON.parse(body);
+    if (!publishableBody(parsed)) return null;
+    const key = await pageKey(context);
+    if (
+      rowsToPublish.some((row) => row.key === key) ||
+      context.requestedAt < state.grant.preparedAt ||
+      state.grant.expiresAt <= Date.now()
+    )
+      return null;
+    const row: OfflineReadSnapshot = {
+      ...context.actor,
+      key,
+      url: key,
+      body: "",
+      cachedAt: context.requestedAt,
+      expiresAt: state.grant.expiresAt,
+    };
+    const headers = replayHeaders(response);
+    candidateRevisions.set(key, headers["x-erp-offline-dataset-revision"] ?? null);
+    row.body = await sealOfflineVaultBody(
+      JSON.stringify({ body, headers, representation: context.representation }),
+      state.vault.vault,
+      row
+    );
+    rowsToPublish.push(row);
+  }
+  return { rowsToPublish, candidateRevisions };
+}
+
+async function checkPriorPageGeneration(
+  entries: readonly AtomicPageResponse[],
+  state: NonNullable<Awaited<ReturnType<typeof matchingGrant>>>,
+  rowsToPublish: OfflineReadSnapshot[],
+  candidateRevisions: Map<string, string | null>
+) {
+  // A bounded multi-page preparation is published with one authoritative
+  // dataset revision. Do not let a later ordinary page read replace just
+  // one member of that generation and leave a mixed dataset behind.
+  const expectedBodies = new Map<string, string | null>();
+  let protectsRevision = false;
+  for (const row of rowsToPublish) {
+    const existing = await db.offlineReadSnapshots.get(row.key);
+    expectedBodies.set(row.key, existing?.body ?? null);
+    if (!existing) continue;
+    const envelope = JSON.parse(await openOfflineVaultBody(existing.body, state.vault.vault, existing)) as {
+      headers?: Record<string, string>;
+    };
+    const existingRevision = envelope.headers?.["x-erp-offline-dataset-revision"];
+    if (!existingRevision) continue;
+    protectsRevision = true;
+    if (entries.length === 1 && candidateRevisions.get(row.key) !== existingRevision) return null;
+  }
+  if (protectsRevision && entries.length > 1) {
+    const revisions = new Set(candidateRevisions.values());
+    if (revisions.size !== 1 || !revisions.values().next().value) return null;
+  }
+
+  return expectedBodies;
 }

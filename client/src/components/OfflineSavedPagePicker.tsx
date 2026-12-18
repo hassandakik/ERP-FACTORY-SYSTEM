@@ -1,4 +1,6 @@
 import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 export function OfflineSavedPagePicker({
   page,
   pages,
@@ -10,11 +12,13 @@ export function OfflineSavedPagePicker({
   onPageChange: (page: number) => void;
   coherentRevision?: string | null;
 }) {
+  const { t } = useModuleTranslation(offlineWorkspaceCatalog);
+
   const available = [...new Map(pages.map((item) => [item.page, item])).values()].sort((a, b) => a.page - b.page);
   if (available.length < 2) return null;
   return (
     <label className="flex flex-wrap items-center gap-2 text-sm">
-      <span>Independently saved page</span>
+      <span>{t("offline-workspace.offlineSavedPagePicker.independentlySavedPage")}</span>
       <select
         className="rounded border bg-background p-2"
         value={page}

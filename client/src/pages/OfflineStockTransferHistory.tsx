@@ -4,6 +4,8 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { API } from "@/lib/api/endpoints";
 import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 
 type Row = {
   voucherNumber: string;
@@ -39,6 +41,8 @@ function parse(read: SavedStockQueryRead, now: number) {
 }
 
 export function OfflineStockTransferHistory({ reads, now }: { reads: readonly SavedStockQueryRead[]; now: number }) {
+  const { t, tNode } = useModuleTranslation(savedReportCatalog);
+
   const saved = reads
     .map((read) => parse(read, now))
     .filter((value): value is NonNullable<ReturnType<typeof parse>> => value !== null)
@@ -46,14 +50,18 @@ export function OfflineStockTransferHistory({ reads, now }: { reads: readonly Sa
   return (
     <section className="space-y-4" aria-labelledby="offline-transfer-history-heading">
       <h2 id="offline-transfer-history-heading" className="text-xl font-semibold">
-        Stock Transfer History
+        {t("saved.transfers.stockTransferHistory")}
       </h2>
       {!saved ? (
-        <p role="status">No exact saved transfer history is available for this date range.</p>
+        <p role="status">{t("saved.transfers.unavailable")}</p>
       ) : (
         <>
           <p>
-            Saved range {saved.start} to {saved.end} · captured {formatDateTime(saved.cachedAt)} · read only
+            {tNode("saved.transfers.rangeScope", {
+              start: saved.start,
+              end: saved.end,
+              cachedAt: formatDateTime(saved.cachedAt),
+            })}
           </p>
           <ErpListTable
             pageKey="offline-stock-transfer-history"
@@ -62,12 +70,12 @@ export function OfflineStockTransferHistory({ reads, now }: { reads: readonly Sa
           >
             <TableHeader>
               <TableRow>
-                <TableHead>Voucher</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>From</TableHead>
-                <TableHead>To</TableHead>
-                <TableHead>Items</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("saved.transfers.voucher")}</TableHead>
+                <TableHead>{t("saved.transfers.date")}</TableHead>
+                <TableHead>{t("saved.transfers.from")}</TableHead>
+                <TableHead>{t("saved.transfers.to")}</TableHead>
+                <TableHead>{t("saved.transfers.items")}</TableHead>
+                <TableHead>{t("saved.transfers.status")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

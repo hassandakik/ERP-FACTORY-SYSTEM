@@ -40,32 +40,32 @@ function isRow(value: unknown): value is Row {
   return typeof row.periodKey === "string" && typeof row.periodStart === "string" && typeof row.periodEnd === "string";
 }
 
+function describeStockSalesFilters(read: SavedStockQueryRead): string | null {
+  const url = new URL(read.label, "https://offline.invalid");
+  if (url.origin !== "https://offline.invalid" || url.pathname !== API.reports.stockInSales.path || url.hash)
+    return null;
+  const allowed = new Set([
+    "startDate",
+    "endDate",
+    "grouping",
+    "profitFilter",
+    "locationIds",
+    "stockGroupIds",
+    "search",
+  ]);
+  if ([...url.searchParams.keys()].some((key) => !allowed.has(key))) return null;
+  const start = url.searchParams.get("startDate") ?? "";
+  const end = url.searchParams.get("endDate") ?? "";
+  const grouping = url.searchParams.get("grouping") ?? "daily";
+  if (!validStockSalesWindow(start, end, grouping)) return null;
+  return stockSalesFilterText(url, start, end, grouping);
+}
+
 function parse(read: SavedStockQueryRead, now: number): Capture | null {
   try {
     if (!isCurrentDefaultRead(read, now) || !read.page?.startsWith("/stock-in-sales-report")) return null;
-    const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== API.reports.stockInSales.path || url.hash)
-      return null;
-    const allowed = new Set([
-      "startDate",
-      "endDate",
-      "grouping",
-      "profitFilter",
-      "locationIds",
-      "stockGroupIds",
-      "search",
-    ]);
-    if ([...url.searchParams.keys()].some((key) => !allowed.has(key))) return null;
-    const start = url.searchParams.get("startDate") ?? "";
-    const end = url.searchParams.get("endDate") ?? "";
-    const grouping = url.searchParams.get("grouping") ?? "daily";
-    if (
-      (start && !/^\d{4}-\d{2}-\d{2}$/.test(start)) ||
-      (end && !/^\d{4}-\d{2}-\d{2}$/.test(end)) ||
-      (start && end && start > end) ||
-      !["daily", "monthly", "yearly"].includes(grouping)
-    )
-      return null;
+    const filters = describeStockSalesFilters(read);
+    if (filters === null) return null;
     const value = JSON.parse(read.body) as Record<string, unknown>;
     if (
       !value ||
@@ -80,7 +80,7 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
     if (!isMetrics(summary) || !rows.every(isRow)) return null;
     return {
       cachedAt: read.cachedAt,
-      filters: `${start || "beginning"} to ${end || "present"} · ${grouping}${url.searchParams.get("locationIds") ? ` · locations ${url.searchParams.get("locationIds")}` : " · authorized locations"}${url.searchParams.get("stockGroupIds") ? ` · groups ${url.searchParams.get("stockGroupIds")}` : ""}${url.searchParams.get("search") ? ` · search ${url.searchParams.get("search")}` : ""}`,
+      filters,
       rows,
       summary,
     };
@@ -170,4 +170,19 @@ export function OfflineStockInSalesSummary({
       )}
     </section>
   );
+}
+
+function stockSalesFilterText(url: URL, start: string, end: string, grouping: string) {
+  return `${start || "beginning"} to ${end || "present"} · ${grouping}${url.searchParams.get("locationIds") ? ` · locations ${url.searchParams.get("locationIds")}` : " · authorized locations"}${url.searchParams.get("stockGroupIds") ? ` · groups ${url.searchParams.get("stockGroupIds")}` : ""}${url.searchParams.get("search") ? ` · search ${url.searchParams.get("search")}` : ""}`;
+}
+
+function validStockSalesWindow(start: string, end: string, grouping: string) {
+  if (
+    (start && !/^\d{4}-\d{2}-\d{2}$/.test(start)) ||
+    (end && !/^\d{4}-\d{2}-\d{2}$/.test(end)) ||
+    (start && end && start > end) ||
+    !["daily", "monthly", "yearly"].includes(grouping)
+  )
+    return false;
+  return true;
 }

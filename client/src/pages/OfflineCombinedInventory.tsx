@@ -4,6 +4,8 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 
 type Row = {
   stockItemId?: number | null;
@@ -66,6 +68,8 @@ export function OfflineCombinedInventory({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t, tNode } = useModuleTranslation(savedReportCatalog);
+
   const capture = reads
     .map((read) => parse(read, companyId, now))
     .filter((value): value is Capture => value !== null)
@@ -73,18 +77,18 @@ export function OfflineCombinedInventory({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-combined-inventory-heading">
       <h2 id="offline-combined-inventory-heading" className="text-xl font-semibold">
-        Combined Inventory
+        {t("saved.combined.combinedInventory")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        One complete atomic capture of in-hand and canonical OTW quantities for the authorized locations. No financial
-        totals or independently saved pages are combined.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("saved.combined.inventoryScope")}</p>
       {!capture ? (
-        <p role="status">No complete Combined Inventory snapshot was saved for offline use.</p>
+        <p role="status">{t("saved.combined.missingSnapshot")}</p>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Locations {capture.locationIds.join(", ")} · saved {formatDateTime(capture.cachedAt)}
+            {tNode("saved.combined.locationsSaved", {
+              locationIds: capture.locationIds.join(", "),
+              cachedAt: formatDateTime(capture.cachedAt),
+            })}
           </p>
           <ErpListTable
             companyId={companyId}
@@ -93,12 +97,12 @@ export function OfflineCombinedInventory({
           >
             <TableHeader>
               <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Item</TableHead>
-                <TableHead>Group</TableHead>
-                <TableHead>In hand</TableHead>
+                <TableHead>{t("saved.combined.code")}</TableHead>
+                <TableHead>{t("saved.combined.item")}</TableHead>
+                <TableHead>{t("saved.combined.group")}</TableHead>
+                <TableHead>{t("saved.combined.inHand")}</TableHead>
                 <TableHead>OTW</TableHead>
-                <TableHead>Total</TableHead>
+                <TableHead>{t("saved.combined.total")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

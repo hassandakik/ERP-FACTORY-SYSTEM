@@ -3,6 +3,8 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import { parseCompleteSavedInventoryGeneration } from "@/pages/location-inventory/savedLocationDirectory";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 export function OfflineLocationStockSummary({
   companyId,
   reads,
@@ -12,6 +14,8 @@ export function OfflineLocationStockSummary({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t, tNode } = useModuleTranslation(savedReportCatalog);
+
   const saved = parseCompleteSavedInventoryGeneration(reads, now);
   const locations = new Map<number, { name: string; quantity: number; items: Set<number>; units: Set<string> }>();
   for (const row of saved?.rows ?? []) {
@@ -29,18 +33,17 @@ export function OfflineLocationStockSummary({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-location-summary-heading">
       <h2 id="offline-location-summary-heading" className="text-xl font-semibold">
-        Location Summary
+        {t("saved.location.locationSummary")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved quantity-only summary from one complete authorized inventory capture. Costs, values, totals across mixed
-        units, drilldowns, exports, and edits require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("saved.location.summaryScope")}</p>
       {!saved ? (
-        <p role="status">A complete inventory capture wasn’t saved for this company.</p>
+        <p role="status">{t("saved.location.missingInventory")}</p>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            As of saved capture {formatDateTime(saved.cachedAt)}. No other snapshot is combined.
+            {tNode("saved.location.captureScope", {
+              cachedAt: formatDateTime(saved.cachedAt),
+            })}
           </p>
           <ErpListTable
             companyId={companyId}
@@ -49,10 +52,10 @@ export function OfflineLocationStockSummary({
           >
             <TableHeader>
               <TableRow>
-                <TableHead>Location</TableHead>
-                <TableHead>Items</TableHead>
-                <TableHead>Quantity</TableHead>
-                <TableHead>Units</TableHead>
+                <TableHead>{t("saved.location.location")}</TableHead>
+                <TableHead>{t("saved.location.items")}</TableHead>
+                <TableHead>{t("saved.location.quantity")}</TableHead>
+                <TableHead>{t("saved.location.units")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

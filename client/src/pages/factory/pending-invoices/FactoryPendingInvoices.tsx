@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Button } from "@/components/ui/button";
 import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { Card } from "@/components/ui/card";
@@ -48,23 +49,29 @@ export default function FactoryPendingInvoices() {
         </div>
         <ToggleGroup aria-label="Invoice status filters" data-testid="filter-tabs">
           {filters.map((f) => (
-            <ToggleGroupItem pressed={statusFilter === f.key} key={f.key} onClick={() => setStatusFilter(f.key)} data-testid={`button-filter-${f.key.toLowerCase()}`}>
+            <ToggleGroupItem
+              pressed={statusFilter === f.key}
+              key={f.key}
+              onClick={() => setStatusFilter(f.key)}
+              data-testid={`button-filter-${f.key.toLowerCase()}`}
+            >
               {f.label} ({f.count})
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </div>
 
-      {!isLoading && !hasLoadError && !listComplete && <p className="mb-3 text-sm text-warning-soft-foreground" role="status">The complete invoice list could not be confirmed. Totals cover loaded orders only; column filters are disabled.</p>}
+      {!isLoading && !hasLoadError && !listComplete && (
+        <p className="mb-3 text-sm text-warning-soft-foreground" role="status">
+          The complete invoice list could not be confirmed. Totals cover loaded orders only; column filters are
+          disabled.
+        </p>
+      )}
       {!isLoading && !hasLoadError && allOrders.length > 0 && <InvoiceSummaryBar orders={allOrders} />}
       {!isLoading && !hasLoadError && columnRules.controls}
 
       {isLoading ? (
-        <div className="space-y-3">
-          {[...Array(5)].map((_, i) => (
-            <Skeleton key={i} className="h-14 w-full" />
-          ))}
-        </div>
+        <InvoiceListSkeleton />
       ) : hasLoadError ? (
         <ErrorState
           title="Invoices could not be loaded"
@@ -79,20 +86,7 @@ export default function FactoryPendingInvoices() {
       ) : (
         <Card className="table-responsive">
           <Table mobileLayout="cards">
-            <TableHeader className="sticky top-0 z-30 bg-background">
-              <TableRow>
-                <TableHead>Order #</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead>Proforma</TableHead>
-                <TableHead>Container</TableHead>
-                <TableHead>Notes</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead className="text-end">Bales</TableHead>
-                <TableHead className="text-end">Total</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-[100px]">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
+            <PendingInvoiceTableHead />
             <TableBody>
               {filteredOrders.length === 0 ? (
                 <TableRow>
@@ -155,7 +149,10 @@ export default function FactoryPendingInvoices() {
                       className="text-end font-mono font-semibold"
                       data-testid={`text-grand-total-${order.id}`}
                     >
-                      {formatNumber(parseFloat(order.grandTotal || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                      {formatNumber(parseFloat(order.grandTotal || "0"), {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 2,
+                      })}
                     </TableCell>
                     <TableCell data-testid={`text-status-${order.id}`}>{getStatusBadge(order.status)}</TableCell>
                     <TableCell>
@@ -246,5 +243,34 @@ export default function FactoryPendingInvoices() {
         </Card>
       )}
     </div>
+  );
+}
+
+function InvoiceListSkeleton() {
+  return (
+    <div className="space-y-3">
+      {[...Array(5)].map((_, i) => (
+        <Skeleton key={i} className="h-14 w-full" />
+      ))}
+    </div>
+  );
+}
+
+function PendingInvoiceTableHead() {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead>Order #</TableHead>
+        <TableHead>{uiLabel("customer")}</TableHead>
+        <TableHead>Proforma</TableHead>
+        <TableHead>{uiLabel("container")}</TableHead>
+        <TableHead>{uiLabel("notes")}</TableHead>
+        <TableHead>{uiLabel("date")}</TableHead>
+        <TableHead className="text-end">{uiLabel("bales")}</TableHead>
+        <TableHead className="text-end">{uiLabel("total")}</TableHead>
+        <TableHead>{uiLabel("status")}</TableHead>
+        <TableHead className="w-[100px]">{uiLabel("actions")}</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { db, type OfflineColdStartTicket } from "@/lib/db";
+import { db, type OfflineColdStartTicket, type OfflineReadGrant, type OfflineReadSnapshot } from "@/lib/db";
 import { getOfflineReadGrant } from "@/lib/offline/offlineReadCacheFindColdStartTicket";
 import { openColdStartTicket, parseVerifiedIdentityResponses } from "@/lib/offline/saveVerifiedOfflineReadBatchHelpers";
 import { openOfflineVaultBody, OFFLINE_VAULT_SCHEME } from "@/lib/offline/secureSnapshotVault";
@@ -55,50 +55,7 @@ async function openWorkspace(ticket: OfflineColdStartTicket, passphrase: string)
     grant.expiresAt <= Date.now()
   )
     return null;
-  const rows = await db.offlineReadSnapshots
-    .where("[companyId+userId]")
-    .equals([ticket.companyId, ticket.userId])
-    .toArray();
-  const reads: SavedRead[] = [];
-  for (const row of rows) {
-    if (
-      row.companyId !== ticket.companyId ||
-      row.userId !== ticket.userId ||
-      row.expiresAt <= Date.now() ||
-      row.expiresAt > grant.expiresAt ||
-      row.cachedAt > Date.now()
-    )
-      continue;
-    try {
-      const plain = await openOfflineVaultBody(row.body, opened.vault, row);
-      if (row.key.startsWith("page:v1:")) {
-        const envelope = JSON.parse(plain);
-        const representation = JSON.parse(envelope.representation);
-        if (
-          typeof representation[0] !== "string" ||
-          typeof representation[1] !== "string" ||
-          typeof envelope.body !== "string"
-        )
-          continue;
-        reads.push({
-          page: representation[0],
-          label: representation[1],
-          variants: representation[2],
-          body: envelope.body,
-          cachedAt: row.cachedAt,
-          expiresAt: row.expiresAt,
-        });
-      } else if (
-        row.cachedAt === grant.preparedAt &&
-        row.expiresAt === grant.expiresAt &&
-        !IDENTITY_ONLY_READS.includes(row.url)
-      ) {
-        reads.push({ label: row.url, body: plain, cachedAt: row.cachedAt, expiresAt: row.expiresAt });
-      }
-    } catch {
-      /* Invalid or old-key rows are not displayed. */
-    }
-  }
+  const reads = await readWorkspaceSnapshots(ticket, grant, opened.vault);
   const latest = await getOfflineReadGrant(ticket);
   const currentTicket = await db.offlineColdStartTickets.get(ticket.key);
   if (
@@ -333,4 +290,64 @@ function useTicketVerification({
       clearInterval(timer);
     };
   }, [workspace, generation, setWorkspace]);
+}
+
+async function readWorkspaceSnapshots(
+  ticket: OfflineColdStartTicket,
+  grant: OfflineReadGrant,
+  vault: NonNullable<Awaited<ReturnType<typeof openColdStartTicket>>>["vault"]
+) {
+  const rows = await db.offlineReadSnapshots
+    .where("[companyId+userId]")
+    .equals([ticket.companyId, ticket.userId])
+    .toArray();
+  const reads: SavedRead[] = [];
+  for (const row of rows) {
+    if (!isWorkspaceSnapshotCurrent(row, ticket, grant)) continue;
+    try {
+      const plain = await openOfflineVaultBody(row.body, vault, row);
+      if (row.key.startsWith("page:v1:")) {
+        const page = parseWorkspacePage(row, plain);
+        if (page) reads.push(page);
+      } else if (
+        row.cachedAt === grant.preparedAt &&
+        row.expiresAt === grant.expiresAt &&
+        !IDENTITY_ONLY_READS.includes(row.url)
+      ) {
+        reads.push({ label: row.url, body: plain, cachedAt: row.cachedAt, expiresAt: row.expiresAt });
+      }
+    } catch {
+      /* Invalid or old-key rows are not displayed. */
+    }
+  }
+  return reads;
+}
+
+function isWorkspaceSnapshotCurrent(row: OfflineReadSnapshot, ticket: OfflineColdStartTicket, grant: OfflineReadGrant) {
+  return !(
+    row.companyId !== ticket.companyId ||
+    row.userId !== ticket.userId ||
+    row.expiresAt <= Date.now() ||
+    row.expiresAt > grant.expiresAt ||
+    row.cachedAt > Date.now()
+  );
+}
+
+function parseWorkspacePage(row: OfflineReadSnapshot, plain: string): SavedRead | null {
+  const envelope = JSON.parse(plain);
+  const representation = JSON.parse(envelope.representation);
+  if (
+    typeof representation[0] !== "string" ||
+    typeof representation[1] !== "string" ||
+    typeof envelope.body !== "string"
+  )
+    return null;
+  return {
+    page: representation[0],
+    label: representation[1],
+    variants: representation[2],
+    body: envelope.body,
+    cachedAt: row.cachedAt,
+    expiresAt: row.expiresAt,
+  };
 }

@@ -58,21 +58,10 @@ function savedStockItemsRevision(value: unknown): string | null {
 }
 
 export function parseSavedStockItems(read: SavedStockQueryRead, now: number) {
-  if (
-    read.page !== "/stock" ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    !Array.isArray(read.variants) ||
-    read.variants.length !== 0
-  )
-    return null;
+  if (!isCurrentStockItemsRead(read, now)) return null;
   try {
-    const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== API.stockItems.list.path || url.hash) return null;
-    for (const key of url.searchParams.keys()) {
-      if (!["page", "pageSize", "search", "active"].includes(key) || url.searchParams.getAll(key).length !== 1)
-        return null;
-    }
+    const url = stockItemsPageUrl(read.label);
+    if (!url) return null;
     const page = Number(url.searchParams.get("page"));
     const pageSize = Number(url.searchParams.get("pageSize"));
     const payload = JSON.parse(read.body);
@@ -90,11 +79,37 @@ export function parseSavedStockItems(read: SavedStockQueryRead, now: number) {
       search,
       active,
       scopeKey: JSON.stringify({ pageSize, search, active }),
-      scopeLabel: `${search ? `Search “${search}”` : "All items"} · ${active === "all" ? "all statuses" : active === "true" ? "active" : "inactive"}`,
+      scopeLabel: stockItemsScopeLabel(search, active),
       items: items as SavedStockItem[],
       cachedAt: read.cachedAt,
     };
   } catch {
     return null;
   }
+}
+
+function stockItemsPageUrl(label: string) {
+  const url = new URL(label, "https://offline.invalid");
+  if (url.origin !== "https://offline.invalid" || url.pathname !== API.stockItems.list.path || url.hash) return null;
+  for (const key of url.searchParams.keys()) {
+    if (!["page", "pageSize", "search", "active"].includes(key) || url.searchParams.getAll(key).length !== 1)
+      return null;
+  }
+  return url;
+}
+
+function isCurrentStockItemsRead(read: SavedStockQueryRead, now: number) {
+  if (
+    read.page !== "/stock" ||
+    read.expiresAt <= now ||
+    read.cachedAt > now ||
+    !Array.isArray(read.variants) ||
+    read.variants.length !== 0
+  )
+    return false;
+  return true;
+}
+
+function stockItemsScopeLabel(search: string, active: string) {
+  return `${search ? `Search “${search}”` : "All items"} · ${active === "all" ? "all statuses" : active === "true" ? "active" : "inactive"}`;
 }

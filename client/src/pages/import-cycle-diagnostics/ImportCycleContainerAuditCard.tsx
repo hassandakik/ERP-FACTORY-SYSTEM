@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./ImportCycleDiagnostics.tsx
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -31,13 +32,13 @@ export function ImportCycleContainerAuditCard({ m }: { m: ImportCycleDiagnostics
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
-                  <TableHead className="ps-4">Container</TableHead>
-                  <TableHead>Supplier</TableHead>
-                  <TableHead className="text-end">Total</TableHead>
-                  <TableHead className="text-end">Debits</TableHead>
-                  <TableHead className="text-end">Credits</TableHead>
+                  <TableHead className="ps-4">{uiLabel("container")}</TableHead>
+                  <TableHead>{uiLabel("supplier")}</TableHead>
+                  <TableHead className="text-end">{uiLabel("total")}</TableHead>
+                  <TableHead className="text-end">{uiLabel("debits")}</TableHead>
+                  <TableHead className="text-end">{uiLabel("credits")}</TableHead>
                   <TableHead className="text-end">Diff</TableHead>
-                  <TableHead className="text-end pe-4">Entries</TableHead>
+                  <TableHead className="text-end pe-4">{uiLabel("entries")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

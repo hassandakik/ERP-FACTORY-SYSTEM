@@ -8,6 +8,8 @@ import type { AuthMe } from "@shared/apiTypes";
 import { SearchField } from "@/components/ui/search-field";
 import { activationProps } from "@/lib/keyboardActivation";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 interface LocationGridProps {
   locations: Location[];
@@ -34,6 +36,8 @@ export function LocationGrid({
   openRenameDialog,
   openWaGroupDialog,
 }: LocationGridProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+
   const [layout, setLayout] = useState<"grid" | "list">("grid");
   const filteredLocations = locations.filter((loc) => {
     if (!locationSearchTerm) return true;
@@ -54,7 +58,7 @@ export function LocationGrid({
             <Warehouse className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-sm font-bold tracking-tight sm:text-base">Your locations</h3>
+            <h3 className="text-sm font-bold tracking-tight sm:text-base">{t("location-inventory.yourLocations")}</h3>
             <p className="text-xs text-muted-foreground">
               {locationsLoading
                 ? "Loading locations..."
@@ -62,37 +66,7 @@ export function LocationGrid({
             </p>
           </div>
         </div>
-        <div className="relative flex w-full min-w-0 items-center gap-2 sm:w-auto">
-          <SearchField
-            wrapperClassName="min-w-0 flex-1 sm:w-72 lg:w-80"
-            className="h-10 rounded-xl border-violet-200/90 bg-white/90 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:ring-violet-500 dark:border-violet-300/25 dark:bg-card/80"
-            placeholder="Search locations..."
-            aria-label="Search inventory locations"
-            value={locationSearchTerm}
-            onValueChange={setLocationSearchTerm}
-            data-testid="input-location-search"
-          />
-          <ToggleGroup className="shrink-0" aria-label="Location layout">
-            <ToggleGroupItem
-              pressed={layout === "grid"}
-              onClick={() => setLayout("grid")}
-              title="Grid view"
-              aria-label="Grid view"
-              data-testid="button-locations-grid-view"
-            >
-              <LayoutGrid className="h-4 w-4" />
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              pressed={layout === "list"}
-              onClick={() => setLayout("list")}
-              title="List view"
-              aria-label="List view"
-              data-testid="button-locations-list-view"
-            >
-              <List className="h-4 w-4" />
-            </ToggleGroupItem>
-          </ToggleGroup>
-        </div>
+        <LocationSearchControls {...{ locationSearchTerm, setLocationSearchTerm, layout, setLayout }} />
       </div>
 
       <div
@@ -137,7 +111,7 @@ export function LocationGrid({
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold tracking-tight sm:text-base">{loc.name}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">Inventory location</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{t("location-inventory.inventoryLocation")}</p>
                   </div>
                 </div>
                 <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-violet-600 transition-transform group-hover:translate-x-1 dark:text-violet-200 rtl:-scale-x-100" />
@@ -146,14 +120,14 @@ export function LocationGrid({
                 {/* The card's one keyboard target; the rename/WhatsApp buttons sit beside it, not inside it. */}
                 <button
                   type="button"
-                  aria-label={`Open inventory for ${loc.name}`}
+                  aria-label={t("location-inventory.openInventoryFor", { name: String(loc.name) })}
                   onClick={(e) => {
                     e.stopPropagation();
                     setSelectedLocationLocal(loc);
                   }}
                   className="inline-flex items-center gap-1.5 rounded-full border border-violet-200/70 bg-violet-100/95 px-3 py-1 text-xs font-semibold text-violet-800 transition-colors group-hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:border-violet-400/20 dark:bg-violet-600/35 dark:text-violet-100 dark:group-hover:bg-violet-600/55"
                 >
-                  Open Inventory <ArrowUpRight className="h-3.5 w-3.5" />
+                  {t("location-inventory.openInventory")} <ArrowUpRight className="h-3.5 w-3.5" />
                 </button>
                 <div className="flex items-center gap-1">
                   {!posUser && openRenameDialog && (
@@ -164,8 +138,8 @@ export function LocationGrid({
                         e.stopPropagation();
                         openRenameDialog(loc, e);
                       }}
-                      title={`Edit ${loc.name}`}
-                      aria-label={`Edit ${loc.name}`}
+                      title={t("location-inventory.edit", { name: String(loc.name) })}
+                      aria-label={t("location-inventory.edit", { name: String(loc.name) })}
                       data-testid={`button-rename-${loc.id}`}
                     >
                       <Pencil className="h-4 w-4" />
@@ -193,7 +167,9 @@ export function LocationGrid({
                             ? `WhatsApp group linked but stock reports disabled${loc.whatsappGroupName ? `: ${loc.whatsappGroupName}` : ""}`
                             : "Link WhatsApp group for stock reports"
                       }
-                      aria-label={`Configure WhatsApp stock reports for ${loc.name}`}
+                      aria-label={t("location-inventory.configureWhatsappStockReportsFor", {
+                        name: String(loc.name),
+                      })}
                       data-testid={`button-wa-${loc.id}`}
                     >
                       <MessageCircle className="h-4 w-4" />
@@ -206,5 +182,50 @@ export function LocationGrid({
         )}
       </div>
     </section>
+  );
+}
+
+function LocationSearchControls({
+  locationSearchTerm,
+  setLocationSearchTerm,
+  layout,
+  setLayout,
+}: Pick<LocationGridProps, "locationSearchTerm" | "setLocationSearchTerm"> & {
+  layout: "grid" | "list";
+  setLayout: (value: "grid" | "list") => void;
+}) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <div className="relative flex w-full min-w-0 items-center gap-2 sm:w-auto">
+      <SearchField
+        wrapperClassName="min-w-0 flex-1 sm:w-72 lg:w-80"
+        className="h-10 rounded-xl border-violet-200/90 bg-white/90 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:ring-violet-500 dark:border-violet-300/25 dark:bg-card/80"
+        placeholder={t("location-inventory.searchLocations")}
+        aria-label={t("location-inventory.searchInventoryLocations")}
+        value={locationSearchTerm}
+        onValueChange={setLocationSearchTerm}
+        data-testid="input-location-search"
+      />
+      <ToggleGroup className="shrink-0" aria-label={t("location-inventory.locationLayout")}>
+        <ToggleGroupItem
+          pressed={layout === "grid"}
+          onClick={() => setLayout("grid")}
+          title={t("location-inventory.gridView")}
+          aria-label={t("location-inventory.gridView")}
+          data-testid="button-locations-grid-view"
+        >
+          <LayoutGrid className="h-4 w-4" />
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          pressed={layout === "list"}
+          onClick={() => setLayout("list")}
+          title={t("location-inventory.listView")}
+          aria-label={t("location-inventory.listView")}
+          data-testid="button-locations-list-view"
+        >
+          <List className="h-4 w-4" />
+        </ToggleGroupItem>
+      </ToggleGroup>
+    </div>
   );
 }

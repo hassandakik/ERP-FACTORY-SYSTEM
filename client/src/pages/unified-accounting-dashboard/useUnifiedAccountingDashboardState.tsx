@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 // Extracted from ./UnifiedAccountingDashboard.tsx to keep that module under the source-size cap.
 import { useState } from "react";
@@ -28,8 +29,8 @@ export function Details({ title, rows }: { title: string; rows: Line[] }) {
         <Table mobileLayout="cards" className="w-full text-sm">
           <TableHeader>
             <TableRow className="border-b text-start">
-              <TableHead className="p-2">Account</TableHead>
-              <TableHead className="p-2">Source</TableHead>
+              <TableHead className="p-2">{uiLabel("account")}</TableHead>
+              <TableHead className="p-2">{uiLabel("source")}</TableHead>
               <TableHead className="p-2 text-end">Booked USD</TableHead>
             </TableRow>
           </TableHeader>
@@ -197,7 +198,7 @@ export function UnifiedAccountingDashboardCardSection({
             }}
           />
           <Button variant="outline" disabled={data.isFetching} onClick={voidAsync(() => data.refetch())}>
-            Refresh
+            {uiLabel("refresh")}
           </Button>
           <ExportButton kind="csv" disabled={!x || data.isError} onClick={csv} />
         </div>

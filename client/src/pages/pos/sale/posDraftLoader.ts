@@ -40,8 +40,8 @@ export function createPosDraftLoader({
   return async (draftId: number, legacyCurrency?: string) => {
     if (autoSaveInProgressRef.current || savePending) {
       toast({
-        title: "Draft save in progress",
-        description: "Open the draft after the current save finishes.",
+        title: posText("pos.draftLoad.saveInProgress"),
+        description: posText("pos.draftLoad.waitForSave"),
         variant: "destructive",
       });
       return;

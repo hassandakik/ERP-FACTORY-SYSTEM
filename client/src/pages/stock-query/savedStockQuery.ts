@@ -54,21 +54,10 @@ function validStockQueryPage(payload: Record<string, unknown>, page: number, pag
 }
 
 export function parseSavedStockQuery(read: SavedStockQueryRead, now: number) {
-  if (
-    (read.page !== "/stock" && read.page !== "/stock-query") ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    (read.variants !== undefined && (!Array.isArray(read.variants) || read.variants.length > 0))
-  )
-    return null;
+  if (!isCurrentStockQueryRead(read, now)) return null;
   try {
-    const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== API.stockQuery.directory.path || url.hash)
-      return null;
-    const allowed = new Set(["page", "pageSize", "search", "headerFilters"]);
-    for (const key of url.searchParams.keys()) {
-      if (!allowed.has(key) || url.searchParams.getAll(key).length !== 1) return null;
-    }
+    const url = stockQueryPageUrl(read.label);
+    if (!url) return null;
     const payload = JSON.parse(read.body);
     const page = Number(url.searchParams.get("page"));
     const pageSize = Number(url.searchParams.get("pageSize"));
@@ -86,4 +75,26 @@ export function parseSavedStockQuery(read: SavedStockQueryRead, now: number) {
   } catch {
     return null;
   }
+}
+
+function stockQueryPageUrl(label: string) {
+  const url = new URL(label, "https://offline.invalid");
+  if (url.origin !== "https://offline.invalid" || url.pathname !== API.stockQuery.directory.path || url.hash)
+    return null;
+  const allowed = new Set(["page", "pageSize", "search", "headerFilters"]);
+  for (const key of url.searchParams.keys()) {
+    if (!allowed.has(key) || url.searchParams.getAll(key).length !== 1) return null;
+  }
+  return url;
+}
+
+function isCurrentStockQueryRead(read: SavedStockQueryRead, now: number) {
+  if (
+    (read.page !== "/stock" && read.page !== "/stock-query") ||
+    read.expiresAt <= now ||
+    read.cachedAt > now ||
+    (read.variants !== undefined && (!Array.isArray(read.variants) || read.variants.length > 0))
+  )
+    return false;
+  return true;
 }

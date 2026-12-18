@@ -4,6 +4,8 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 
 type Group = {
   dateKey: string;
@@ -208,6 +210,7 @@ export function OfflineSalesSummary({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t } = useModuleTranslation(savedReportCatalog);
   const saved = reads
     .map((read) => parseSaved(read, now, companyId))
     .filter((value) => value !== null)
@@ -215,37 +218,43 @@ export function OfflineSalesSummary({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-sales-summary-heading">
       <h2 id="offline-sales-summary-heading" className="text-xl font-semibold">
-        Sales Report
+        {t("saved.sales.salesReport")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved aggregate sales for one exact company, date range, grouping, and filter set. Customer names, voucher rows,
-        exports, drilldowns, filter changes, and edits require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("saved.sales.salesScope")}</p>
       {!saved ? (
-        <p role="status">An exact aggregate Sales Report wasn’t saved for offline use.</p>
+        <p role="status">{t("saved.sales.unavailable")}</p>
       ) : (
         <>
           <p>
-            {saved.startDate} to {saved.endDate} · {saved.grouping} grouping
+            {t("saved.sales.toGrouping", {
+              startDate: saved.startDate,
+              endDate: saved.endDate,
+              grouping: saved.grouping,
+            })}
           </p>
           <p className="text-sm text-muted-foreground">
-            Saved at {formatDateTime(saved.cachedAt)}. One authoritative response; no dates, filters, pages, or
-            snapshots are combined.
+            {t("saved.sales.savedScope", {
+              cachedAt: formatDateTime(saved.cachedAt),
+            })}
           </p>
           <p>
-            Total sales: {amount(saved.totals.totalSales)} · Cost: {amount(saved.totals.totalCost)} · Profit:{" "}
-            {amount(saved.totals.costProfit)} · Quantity: {amount(saved.totals.totalQty)}
+            {t("saved.sales.totals", {
+              amount: amount(saved.totals.totalSales),
+              amount2: amount(saved.totals.totalCost),
+              amount3: amount(saved.totals.costProfit),
+              amount4: amount(saved.totals.totalQty),
+            })}
           </p>
           <ErpListTable companyId={companyId} pageKey="offline-sales-summary" scrollLabel="Saved sales aggregates">
             <TableHeader>
               <TableRow>
-                <TableHead>Period</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Items</TableHead>
-                <TableHead>Quantity</TableHead>
-                <TableHead>Sales</TableHead>
-                <TableHead>Cost</TableHead>
-                <TableHead>Profit</TableHead>
+                <TableHead>{t("saved.sales.period")}</TableHead>
+                <TableHead>{t("saved.sales.type")}</TableHead>
+                <TableHead>{t("saved.sales.items")}</TableHead>
+                <TableHead>{t("saved.sales.quantity")}</TableHead>
+                <TableHead>{t("saved.sales.sales")}</TableHead>
+                <TableHead>{t("saved.sales.cost")}</TableHead>
+                <TableHead>{t("saved.sales.profit")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

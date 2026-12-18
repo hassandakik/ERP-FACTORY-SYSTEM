@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -256,7 +257,7 @@ function renderStatItems({
         <span className="text-sm font-semibold" data-testid="stat-items">
           {totals.items.toLocaleString()}
         </span>
-        <span className="text-xs text-muted-foreground">Items</span>
+        <span className="text-xs text-muted-foreground">{uiLabel("items")}</span>
       </div>
       <div className="flex items-center gap-2 bg-blue-500/10 rounded-lg px-3 py-2">
         {isLoadingOtw ? <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" /> : null}
@@ -277,12 +278,12 @@ function renderStatItems({
         <span className="text-sm font-semibold font-mono" data-testid="stat-total">
           {formatNumber(totals.totalQty, 0)}
         </span>
-        <span className="text-xs text-muted-foreground">Total Qty</span>
+        <span className="text-xs text-muted-foreground">{uiLabel("totalQty")}</span>
       </div>
       {costFieldsAllowed && (
         <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
           <span className="text-sm font-semibold font-mono text-primary">{formatAmount(totals.combinedValue)}</span>
-          <span className="text-xs text-muted-foreground">Total Value</span>
+          <span className="text-xs text-muted-foreground">{uiLabel("totalValue")}</span>
         </div>
       )}
     </div>

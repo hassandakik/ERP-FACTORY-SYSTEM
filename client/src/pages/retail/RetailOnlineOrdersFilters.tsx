@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SearchField } from "@/components/ui/search-field";
 import type { StaffOrderQuery } from "@shared/retailOnlineOrderStaffContract";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 const statuses: StaffOrderQuery["status"][] = [
   "pending",
@@ -38,12 +40,14 @@ export function RetailOnlineOrdersFilters({
   onSearch: (term: string) => void;
   onRefresh: () => void;
 }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   return (
     <div className="flex flex-wrap items-end gap-2">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" type="button">
-            Status · {status}
+            {tNode("retail.orderFilters.status", { status })}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
@@ -63,7 +67,13 @@ export function RetailOnlineOrdersFilters({
         </DropdownMenuContent>
       </DropdownMenu>
       <OrderSearch initialOrder={initialOrder} onSearch={onSearch} />
-      <Button variant="outline" size="icon" aria-label="Refresh inbox" disabled={refreshing} onClick={onRefresh}>
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label={t("retail.orderFilters.refreshInbox")}
+        disabled={refreshing}
+        onClick={onRefresh}
+      >
         <RefreshCw className="h-4 w-4" />
       </Button>
     </div>
@@ -71,15 +81,17 @@ export function RetailOnlineOrdersFilters({
 }
 
 function OrderSearch({ initialOrder, onSearch }: { initialOrder: string; onSearch: (term: string) => void }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const [search, setSearch] = useState(initialOrder);
   const submit = () => onSearch(search.trim());
   return (
     <div role="search" className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
       <div className="min-w-0 flex-1 text-sm">
-        <label htmlFor="online-order-search">Customer, phone or reference</label>
+        <label htmlFor="online-order-search">{t("retail.orderFilters.customerPhoneOrReference")}</label>
         <SearchField
           id="online-order-search"
-          aria-label="Customer, phone or reference"
+          aria-label={t("retail.orderFilters.customerPhoneOrReference")}
           maxLength={120}
           value={search}
           onValueChange={setSearch}
@@ -93,7 +105,7 @@ function OrderSearch({ initialOrder, onSearch }: { initialOrder: string; onSearc
         />
       </div>
       <Button type="button" variant="outline" onClick={submit}>
-        Search
+        {t("retail.orderFilters.search")}
       </Button>
     </div>
   );

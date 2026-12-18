@@ -47,63 +47,18 @@ export function useStockEntryTabSubmission({
 >) {
   const totalKg = cart.reduce((sum, item) => sum + item.qty * item.weightPerBaleKg, 0);
 
-  const handleConfirmClick = () => {
-    if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
-      toast({ title: "Connection required to post production", description: "Save an offline draft. Restore it and review live costs, worker assignments and labels when connected." });
-      return;
-    }
-    if (!selectedLocationId) {
-      toast({
-        title: "Missing information",
-        description: "Please select a warehouse location",
-        variant: "destructive",
-      });
-      return;
-    }
-    if (cart.length === 0) {
-      toast({ title: "Missing information", description: "Please add items to the cart", variant: "destructive" });
-      return;
-    }
-    if (cart.length > MAX_ITEMS_PER_ENTRY) {
-      toast({
-        title: tr("factory.stockEntry.baleLimitReached"),
-        description: tr("factory.stockEntry.baleLimitReduceQuantity"),
-        variant: "destructive",
-      });
-      return;
-    }
-    if (cart.some((item) => !!item.finalizedBy) && productionPositionsLoading) {
-      toast({
-        title: "Production positions are still loading",
-        description: "The worker-to-position assignments must be loaded before Stock Entry can be saved.",
-        variant: "destructive",
-      });
-      return;
-    }
-    for (const item of cart) {
-      if (!item.finalizedBy) continue;
-      const eligible = eligibleProductionPositions(productionPositions, item.finalizedBy);
-      const selectedId = productionPositionByProduct[item.productId] ?? null;
-      const selectedIsValid = selectedId != null && eligible.some((position) => position.id === selectedId);
-      if (eligible.length > 1 && !selectedIsValid) {
-        toast({
-          title: "Production Position required",
-          description: `${item.product.name} is assigned to a worker who belongs to multiple production positions. Choose the correct position first.`,
-          variant: "destructive",
-        });
-        return;
-      }
-      if (selectedId != null && !selectedIsValid) {
-        toast({
-          title: "Production Position changed",
-          description: `The saved position for ${item.product.name} is no longer valid on ${entryDate}. Choose it again.`,
-          variant: "destructive",
-        });
-        return;
-      }
-    }
-    setConfirmDialogOpen(true);
-  };
+  const handleConfirmClick = () =>
+    confirmStockEntry({
+      cart,
+      selectedLocationId,
+      productionPositionsLoading,
+      productionPositions,
+      productionPositionByProduct,
+      entryDate,
+      toast,
+      tr,
+      setConfirmDialogOpen,
+    });
 
   const [designPickerOpen, setDesignPickerOpen] = useState(false);
   const [pendingPrintLabels, setPendingPrintLabels] = useState<LabelData[] | null>(null);
@@ -112,7 +67,8 @@ export function useStockEntryTabSubmission({
   const stockEntryMutation = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async () => {
-      if (OFFLINE_MODE_ENABLED && isKnownOffline()) throw new Error("Save an offline draft instead of posting production without a connection.");
+      if (OFFLINE_MODE_ENABLED && isKnownOffline())
+        throw new Error("Save an offline draft instead of posting production without a connection.");
       if (reviewDraft.busy) throw new Error("Wait until the draft operation finishes.");
       if (cart.length > MAX_ITEMS_PER_ENTRY) {
         throw new Error(tr("factory.stockEntry.baleLimit"));
@@ -193,4 +149,101 @@ export function useStockEntryTabSubmission({
     stockEntryMutation,
     totalKg,
   };
+}
+
+function confirmStockEntry({
+  cart,
+  selectedLocationId,
+  productionPositionsLoading,
+  productionPositions,
+  productionPositionByProduct,
+  entryDate,
+  toast,
+  tr,
+  setConfirmDialogOpen,
+}: Pick<
+  ReturnType<typeof useStockEntryTabFormState>,
+  | "cart"
+  | "selectedLocationId"
+  | "productionPositionsLoading"
+  | "productionPositions"
+  | "productionPositionByProduct"
+  | "entryDate"
+  | "toast"
+  | "tr"
+  | "setConfirmDialogOpen"
+>) {
+  if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
+    toast({
+      title: "Connection required to post production",
+      description:
+        "Save an offline draft. Restore it and review live costs, worker assignments and labels when connected.",
+    });
+    return;
+  }
+  if (!selectedLocationId) {
+    toast({
+      title: "Missing information",
+      description: "Please select a warehouse location",
+      variant: "destructive",
+    });
+    return;
+  }
+  if (cart.length === 0) {
+    toast({ title: "Missing information", description: "Please add items to the cart", variant: "destructive" });
+    return;
+  }
+  if (cart.length > MAX_ITEMS_PER_ENTRY) {
+    toast({
+      title: tr("factory.stockEntry.baleLimitReached"),
+      description: tr("factory.stockEntry.baleLimitReduceQuantity"),
+      variant: "destructive",
+    });
+    return;
+  }
+  if (cart.some((item) => !!item.finalizedBy) && productionPositionsLoading) {
+    toast({
+      title: "Production positions are still loading",
+      description: "The worker-to-position assignments must be loaded before Stock Entry can be saved.",
+      variant: "destructive",
+    });
+    return;
+  }
+  if (!checkProductionPositions({ cart, productionPositions, productionPositionByProduct, entryDate, toast })) return;
+  setConfirmDialogOpen(true);
+}
+
+function checkProductionPositions({
+  cart,
+  productionPositions,
+  productionPositionByProduct,
+  entryDate,
+  toast,
+}: Pick<
+  ReturnType<typeof useStockEntryTabFormState>,
+  "cart" | "productionPositions" | "productionPositionByProduct" | "entryDate" | "toast"
+>) {
+  for (const item of cart) {
+    if (!item.finalizedBy) continue;
+    const eligible = eligibleProductionPositions(productionPositions, item.finalizedBy);
+    const selectedId = productionPositionByProduct[item.productId] ?? null;
+    const selectedIsValid = selectedId != null && eligible.some((position) => position.id === selectedId);
+    if (eligible.length > 1 && !selectedIsValid) {
+      toast({
+        title: "Production Position required",
+        description: `${item.product.name} is assigned to a worker who belongs to multiple production positions. Choose the correct position first.`,
+        variant: "destructive",
+      });
+      return false;
+    }
+    if (selectedId != null && !selectedIsValid) {
+      toast({
+        title: "Production Position changed",
+        description: `The saved position for ${item.product.name} is no longer valid on ${entryDate}. Choose it again.`,
+        variant: "destructive",
+      });
+      return false;
+    }
+  }
+  return true;
 }

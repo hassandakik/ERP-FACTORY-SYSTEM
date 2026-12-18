@@ -1,13 +1,13 @@
 import { SearchField } from "@/components/ui/search-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
-import { Tag,RefreshCw,AlertCircle,Download,Upload } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tag, RefreshCw, AlertCircle, Download, Upload } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useFactoryPriceListState } from "./useFactoryPriceListState";
-import { EmptyState,ErrorState } from "@/components/ui/page-state";
+import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { FactoryPriceListTable } from "./FactoryPriceListTable";
 import { voidAsync } from "@/lib/voidAsync";
 
@@ -55,40 +55,16 @@ export default function FactoryPriceList() {
         data-testid="input-price-upload-file"
       />
 
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 flex-wrap">
-        <div>
-          <PageHeader title="Factory Price List" subtitle="Set selling prices for bale products." />
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant="secondary" data-testid="text-price-coverage">
-            {updatedCount} / {totalActive} priced
-          </Badge>
-          <Button
-            variant="outline"
-            onClick={voidAsync(downloadTemplate)}
-            disabled={isLoading || products.length === 0}
-            className="gap-2"
-            data-testid="button-download-price-template"
-          >
-            <Download className="h-4 w-4" />
-            <span className="hidden sm:inline">Download Template</span>
-            <span className="sm:hidden">Template</span>
-          </Button>
-          {recordChanges.allowed && (
-            <Button
-              variant="outline"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isUploading}
-              className="gap-2"
-              data-testid="button-upload-price-excel"
-            >
-              {isUploading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              <span className="hidden sm:inline">{isUploading ? "Uploading…" : "Upload Prices"}</span>
-              <span className="sm:hidden">{isUploading ? "…" : "Upload"}</span>
-            </Button>
-          )}
-        </div>
-      </div>
+      <PriceListActions
+        updatedCount={updatedCount}
+        totalActive={totalActive}
+        downloadTemplate={downloadTemplate}
+        isLoading={isLoading}
+        products={products}
+        recordChanges={recordChanges}
+        fileInputRef={fileInputRef}
+        isUploading={isUploading}
+      />
 
       <div className="flex items-center gap-2 flex-wrap">
         <SearchField
@@ -184,6 +160,64 @@ export default function FactoryPriceList() {
           Selling prices set here are the catalog prices used across proformas when you click "Apply Catalog Prices."
         </p>
         <p>On each proforma line you can lock the price — locked lines are skipped when applying catalog prices.</p>
+      </div>
+    </div>
+  );
+}
+
+function PriceListActions({
+  updatedCount,
+  totalActive,
+  downloadTemplate,
+  isLoading,
+  products,
+  recordChanges,
+  fileInputRef,
+  isUploading,
+}: Pick<
+  ReturnType<typeof useFactoryPriceListState>,
+  | "updatedCount"
+  | "totalActive"
+  | "downloadTemplate"
+  | "isLoading"
+  | "products"
+  | "recordChanges"
+  | "fileInputRef"
+  | "isUploading"
+>) {
+  return (
+    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 flex-wrap">
+      <div>
+        <PageHeader title="Factory Price List" subtitle="Set selling prices for bale products." />
+      </div>
+      <div className="flex items-center gap-2 flex-wrap">
+        <Badge variant="secondary" data-testid="text-price-coverage">
+          {updatedCount} / {totalActive} priced
+        </Badge>
+        <Button
+          variant="outline"
+          onClick={voidAsync(downloadTemplate)}
+          disabled={isLoading || products.length === 0}
+          className="gap-2"
+          data-testid="button-download-price-template"
+        >
+          <Download className="h-4 w-4" />
+          <span className="hidden sm:inline">Download Template</span>
+          <span className="sm:hidden">Template</span>
+        </Button>
+        {recordChanges.allowed && (
+          <Button
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            className="gap-2"
+            data-testid="button-upload-price-excel"
+          >
+            {isUploading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+            <span className="hidden sm:inline">{isUploading ? "Uploading…" : "Upload Prices"}</span>
+            <span className="sm:hidden">{isUploading ? "…" : "Upload"}</span>
+          </Button>
+        )}
       </div>
     </div>
   );

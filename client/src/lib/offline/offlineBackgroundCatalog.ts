@@ -197,39 +197,53 @@ export function validateOfflineRecipe(value: unknown, seeds: readonly OfflineSee
     return null;
   try {
     const url = new URL(raw, window.location.origin);
-    if (
-      url.origin !== window.location.origin ||
-      url.hash ||
-      url.pathname.includes("%") ||
-      !seeds.some((seed) => seed.page === page && seed.url.split("?")[0] === url.pathname)
-    )
-      return null;
+    if (!validRecipeUrl(url, page, seeds)) return null;
     let valid = true;
     url.searchParams.forEach((val, key) => {
       if (!FILTER_KEYS.has(key.toLowerCase()) || val.length > 512) valid = false;
     });
     if (!valid) return null;
-    for (const header of headers) {
-      if (
-        !Array.isArray(header) ||
-        header.length !== 2 ||
-        typeof header[0] !== "string" ||
-        typeof header[1] !== "string" ||
-        !REPLAY_HEADER_NAMES.has(header[0]) ||
-        header[1].length > 256
-      )
-        return null;
-      if (header[0] === "x-factory-page" && header[1] !== page) return null;
-      if (header[0] === "x-app-mode" && (header[1] !== "factory" || !page.startsWith("/factory/"))) return null;
-    }
-    if (
-      page.startsWith("/factory/") &&
-      (!headers.some(([k, v]) => k === "x-app-mode" && v === "factory") ||
-        !headers.some(([k, v]) => k === "x-factory-page" && v === page))
-    )
-      return null;
+    if (!validRecipeHeaders(headers, page)) return null;
     return { page, url: raw, headers };
   } catch {
     return null;
   }
+}
+
+function validRecipeHeaders(headers: unknown[], page: string): headers is [string, string][] {
+  for (const header of headers) {
+    if (!validReplayHeader(header)) return false;
+    if (header[0] === "x-factory-page" && header[1] !== page) return false;
+    if (header[0] === "x-app-mode" && (header[1] !== "factory" || !page.startsWith("/factory/"))) return false;
+  }
+  if (!matchesFactoryHeaderScope(headers, page)) return false;
+  return true;
+}
+
+function validReplayHeader(header: unknown): header is [string, string] {
+  return !(
+    !Array.isArray(header) ||
+    header.length !== 2 ||
+    typeof header[0] !== "string" ||
+    typeof header[1] !== "string" ||
+    !REPLAY_HEADER_NAMES.has(header[0]) ||
+    header[1].length > 256
+  );
+}
+
+function validRecipeUrl(url: URL, page: string, seeds: readonly OfflineSeedRead[]) {
+  return !(
+    url.origin !== window.location.origin ||
+    url.hash ||
+    url.pathname.includes("%") ||
+    !seeds.some((seed) => seed.page === page && seed.url.split("?")[0] === url.pathname)
+  );
+}
+
+function matchesFactoryHeaderScope(headers: unknown[], page: string) {
+  return !(
+    page.startsWith("/factory/") &&
+    (!headers.some((header) => Array.isArray(header) && header[0] === "x-app-mode" && header[1] === "factory") ||
+      !headers.some((header) => Array.isArray(header) && header[0] === "x-factory-page" && header[1] === page))
+  );
 }

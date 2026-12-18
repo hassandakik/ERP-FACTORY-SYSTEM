@@ -126,7 +126,7 @@ function SupplierFilter({ draft, suppliers, change }: FilterProps & Pick<Props, 
       >
         <option value="">{t("retail.retailSackProfitFilters.allSuppliers")}</option>
         {draft.supplierId && !suppliers.some((s) => s.key === draft.supplierId) && (
-          <option value={draft.supplierId}>Supplier #{draft.supplierId}</option>
+          <option value={draft.supplierId}>{t("retail.profitFilters.supplierNumber", { id: draft.supplierId })}</option>
         )}
         {suppliers.map((s) => (
           <option key={s.key} value={s.key}>
@@ -193,7 +193,7 @@ function LocationFilter({
       >
         {!assignedLocationId && <option value="">{t("retail.retailSackProfitFilters.allLocations")}</option>}
         {draft.locationId && !locations.some((l) => String(l.id) === draft.locationId) && (
-          <option value={draft.locationId}>Location #{draft.locationId}</option>
+          <option value={draft.locationId}>{t("retail.profitFilters.locationNumber", { id: draft.locationId })}</option>
         )}
         {locations
           .filter((l) => !assignedLocationId || l.id === assignedLocationId)

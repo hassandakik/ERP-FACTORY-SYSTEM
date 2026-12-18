@@ -3,6 +3,8 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import { parseCompleteSavedInventoryGeneration } from "@/pages/location-inventory/savedLocationDirectory";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 
 export function parseOfflineClosingStockDetailRoute(path: string, search: string) {
   const match = /^\/closing-stock\/(\d+)$/.exec(path);
@@ -28,6 +30,8 @@ export function OfflineClosingStockDetail({
   groupId: number;
   requestedName: string;
 }) {
+  const { t } = useModuleTranslation(savedReportCatalog);
+
   const saved = parseCompleteSavedInventoryGeneration(reads, now);
   const groupRows = saved?.rows.filter((row) => row.stockGroupId === groupId) ?? [];
   const groupNames = new Set(groupRows.map((row) => row.stockGroupName).filter((name): name is string => !!name));
@@ -65,25 +69,22 @@ export function OfflineClosingStockDetail({
       <h2 id="offline-closing-stock-detail-heading" className="text-xl font-semibold">
         {available ? groupName : "Closing Stock Items"}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved quantity-only item detail from one complete authorized inventory capture. Rates, values, totals across
-        mixed units, exports, carry-forward, and edits require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("saved.closeDetail.itemScope")}</p>
       {!available ? (
-        <p role="status">This stock group wasn’t saved with an exact group identifier for this company.</p>
+        <p role="status">{t("saved.closeDetail.groupUnavailable")}</p>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            As of saved capture {formatDateTime(saved.cachedAt)}. No other snapshot is combined.
+            {t("saved.closeDetail.captureScope", { cachedAt: formatDateTime(saved.cachedAt) })}
           </p>
           <ErpListTable companyId={companyId} pageKey="offline-closing-stock-detail" scrollLabel="Saved stock items">
             <TableHeader>
               <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Item</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Quantity</TableHead>
-                <TableHead>Unit</TableHead>
+                <TableHead>{t("saved.closeDetail.code")}</TableHead>
+                <TableHead>{t("saved.closeDetail.item")}</TableHead>
+                <TableHead>{t("saved.closeDetail.category")}</TableHead>
+                <TableHead>{t("saved.closeDetail.quantity")}</TableHead>
+                <TableHead>{t("saved.closeDetail.unit")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
