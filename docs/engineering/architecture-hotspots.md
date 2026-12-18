@@ -2,18 +2,24 @@
 
 18 December 2026 · [PR #4021](https://github.com/hassandakik/ERP-FACTORY-SYSTEM/pull/4021) · `refactor/phase1-architecture-hotspots`
 
-**Phase 4 in progress · 903 of 1,421 targeted files now score below 13.** The [file comparison](architecture-phase-four.csv) tracks the original cohort at `910f3c9e`. Filter the last column to 4 for the remaining work.
+**Phase 4 in progress · 907 of 1,421 targeted files now score below 13.** The [file comparison](architecture-phase-four.csv) tracks the original cohort at `910f3c9e`. Filter the last column to 4 for the remaining work.
 
 | Review area | Starting files | Still scoring 13 |
 | --- | ---: | ---: |
 | Authorization and security | 7 | 0 |
-| Financial or inventory | 661 | 239 |
-| Other application code | 753 | 279 |
-| Total | 1,421 | 518 |
+| Financial or inventory | 661 | 238 |
+| Other application code | 753 | 276 |
+| Total | 1,421 | 514 |
 
-Across 9,787 application files, none exceed 300 lines or score above 13. There are 4,429 files at scores 1–12 for Phase 5. The comparison with main at `7a416dbe` found no architecture regressions and used no exceptions.
+Across 9,788 application files, none exceed 300 lines or score above 13. There are 4,432 files at scores 1–12 for Phase 5. The comparison with main at `7a416dbe` found no architecture regressions and used no exceptions.
 
 This pass separates validation, rendering, query decisions and collection logic into named functions. The longest function in the offline capture validator fell from 281 to 39 lines. Its peak cyclomatic complexity fell from 149 to 16. The new stock capture validator scores zero. The SQL review queue still contains four unreviewed sites and one stale approval.
+
+The intercompany stock planner now separates company-scoped lookup, historical proof validation, source creation and destination matching. Its peak cyclomatic complexity fell from 74 to 10 and its longest function from 252 to 74 lines. All 40 import and mapping tests passed before and after the change. The shared container and weekly bonus calculations passed the same 38 tests before and after extraction.
+
+All seven authorization files moved below 13. Focused checks covered login, access updates, audit logs, POS restrictions and the permission matrix. The original ledger test mock lacked the non-POS middleware export. The updated mock allows the existing assertions to run.
+
+These results cover the audited base only. A repository-wide TypeScript run exceeded available memory, so changed sources were checked in batches. The newer main history requires conflict resolution and a fresh comparison before release.
 
 ## Phase 3 results
 

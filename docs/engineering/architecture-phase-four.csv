@@ -1264,7 +1264,7 @@ server/services/immutable-stock-transfer-revision-lifecycle/prepareStockTransfer
 server/services/intercompany/applyInitialLinkedReceiptCorrectionTx.ts,13,13,129,129,89,89,20,20,24,24,3,3,large-function | cyclomatic | cognitive-estimate,4
 server/services/intercompany/capture-cutover-baseline/collectCutoverDocuments.ts,13,13,235,235,193,193,20,20,24,24,3,3,large-function | cyclomatic | cognitive-estimate,4
 server/services/intercompany/container-trading-workbook/containerImportPlan.ts,13,9,234,234,138,140,19,13,21,15,2,2,large-function | cyclomatic,5
-server/services/intercompany/destinationStockMapping.ts,13,13,296,296,252,252,74,74,117,117,4,4,large-function | cyclomatic | cognitive-estimate,4
+server/services/intercompany/destinationStockMapping.ts,13,0,296,280,252,74,74,10,117,12,4,2,,Cleared
 server/services/intercompany/historical-linked-trade-edit/historicalPoCostAdjustment.ts,13,9,273,272,91,90,20,15,20,15,2,2,large-function | cyclomatic,5
 server/services/intercompany/historicalFreightAccount.ts,13,13,208,208,86,86,17,17,16,16,2,2,large-function | cyclomatic | cognitive-estimate,4
 server/services/intercompany/holdLinkedReceiptTx.ts,13,13,206,206,103,103,20,20,28,28,2,2,large-function | cyclomatic | cognitive-estimate,4
@@ -1415,8 +1415,8 @@ server/storage/pos/shifts.ts,13,13,180,180,120,120,18,18,29,29,4,4,large-functio
 server/storage/stock-ops/createStockAdjustmentTx.ts,13,9,209,223,147,161,20,11,34,15,3,3,large-function | cyclomatic,5
 server/storage/stock-ops/replaceStockAdjustmentItems.ts,13,5,229,229,197,197,13,10,26,15,4,3,large-function,5
 server/storage/stock-ops/updateStockTransfer.ts,13,5,273,273,159,159,15,10,25,15,3,3,large-function,5
-shared/containerBaleAssignment.ts,13,13,288,288,92,92,12,12,19,19,3,3,large-function | cyclomatic | cognitive-estimate,4
+shared/containerBaleAssignment.ts,13,5,288,292,92,77,12,10,19,13,3,3,large-function,5
 shared/containerCustomerAllocation.ts,13,5,288,288,163,163,12,10,18,15,3,3,large-function,5
-shared/containerOptimizer.ts,13,13,289,289,153,153,20,20,31,31,3,3,large-function | cyclomatic | cognitive-estimate,4
+shared/containerOptimizer.ts,13,5,289,299,153,89,20,10,31,13,3,3,large-function,5
 shared/containerPlanner.ts,13,9,242,242,90,90,19,12,23,15,3,3,large-function | cyclomatic,5
-shared/productionTargetBonusWeeklyCalculation.ts,13,13,257,257,137,137,48,48,79,79,4,4,large-function | cyclomatic | cognitive-estimate,4
+shared/productionTargetBonusWeeklyCalculation.ts,13,4,257,290,137,40,48,11,79,11,4,2,cyclomatic,5
