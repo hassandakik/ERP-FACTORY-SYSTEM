@@ -71,7 +71,7 @@ test("shared catalog always hides sold-out variants, including after search and 
     },
   });
   // Isolate the grid from the checkout and photo dialog modules.
-  context.createCheckout = () => ({ isEnabled: () => false, update() {} });
+  context.createCheckout = () => ({ isEnabled: () => false, update: () => undefined });
   vm.runInContext(script.replace(/^import .*;$/gm, ""), context);
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(elements.count.textContent, "1 options");

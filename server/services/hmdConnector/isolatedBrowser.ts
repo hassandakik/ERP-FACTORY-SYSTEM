@@ -29,10 +29,7 @@ export function personalSession(request: Request): Promise<SessionData> {
         err ||
         !row ||
         row.userId !== user ||
-        row.hmdPersonalLogin !== user ||
-        !row.loginAt ||
-        !row.csrfToken ||
-        row.csrfToken !== request.session.csrfToken ||
+        !personalLoginMatches(row, request) ||
         !expires ||
         !(new Date(expires).getTime() > Date.now()) ||
         (row.factoryAdminOverrideUntil ?? 0) > Date.now()
@@ -45,7 +42,15 @@ export function personalSession(request: Request): Promise<SessionData> {
   );
 }
 
-export function isolatedBrowser(
+function personalLoginMatches(row: SessionData, request: Request) {
+  return (
+    row.hmdPersonalLogin === row.userId &&
+    !!row.loginAt &&
+    !!row.csrfToken &&
+    row.csrfToken === request.session.csrfToken
+  );
+}
+function browserProofs(
   store: SecurityStore<PoolClient>,
   crypto: SecurityCrypto,
   identity: ReturnType<typeof isolatedIdentity>,
@@ -106,6 +111,15 @@ export function isolatedBrowser(
     if (!value || typeof value !== "object") deny();
     return contexts.get(value) ?? deny();
   }
+  return { clock, context, request, proofs, token, read, reviewed };
+}
+export function isolatedBrowser(
+  store: SecurityStore<PoolClient>,
+  crypto: SecurityCrypto,
+  identity: ReturnType<typeof isolatedIdentity>,
+  origin: string
+) {
+  const { clock, context, request, proofs, token, read, reviewed } = browserProofs(store, crypto, identity, origin);
   const consent = createIsolatedBrowserConsent({
     clock,
     crypto,

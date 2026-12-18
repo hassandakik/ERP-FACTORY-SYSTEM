@@ -2,6 +2,14 @@
   "program": "6D",
   "classifications": [
     {
+      "id": "P6D-492f71b44288",
+      "reviewedAt": "2026-12-18",
+      "status": "intentional-full-read",
+      "rationale": "The retail photo sheet loads one image per variant sequentially to avoid retaining up to 1.4 GB of encoded images in a single query result. A missing or corrupt image must not suppress the remaining order.",
+      "maximumRows": 100,
+      "boundingEvidence": "onlineOrderPhotoSheet.ts limits the company and order allocation query to 100 variants. Each first-photo lookup has a validated integer primary key, the same company ID, an image MIME allowlist and a 14,000,000 character limit."
+    },
+    {
       "id": "P6D-7001266046bc",
       "reviewedAt": "2026-07-19",
       "status": "intentional-full-read",

@@ -1,5 +1,6 @@
 import { requirePresent } from "../../lib/requirePresent";
-import { createHash } from "node:crypto";
+import { linkedRevision } from "./effectRevision";
+import { workbookPreview } from "./linkedWorkbook";
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { connectorTransaction } from "./connectorTransaction";
@@ -65,91 +66,6 @@ function permittedRole(role: string): boolean {
 
 function blocked(row: number, code: string): BlockedPurchasePlan {
   return { status: "blocked", issues: [{ row, code: code as BlockedPurchasePlan["issues"][number]["code"] }] };
-}
-
-function stableRevision(value: unknown): string {
-  const stable = (child: unknown): unknown => {
-    if (Array.isArray(child)) return child.map(stable);
-    if (child && typeof child === "object") {
-      return Object.fromEntries(
-        Object.entries(child as Record<string, unknown>)
-          .sort(([left], [right]) => left.localeCompare(right))
-          .map(([key, item]) => [key, stable(item)])
-      );
-    }
-    return child;
-  };
-  return `hmd-linked-${createHash("sha256")
-    .update(JSON.stringify(stable(value)))
-    .digest("hex")}`;
-}
-
-function fileDigests(fileSha256: string) {
-  const sha = Buffer.from(fileSha256, "base64url");
-  if (sha.length !== 32) throw new Error("Invalid HMD linked workbook digest");
-  return {
-    sha256: sha.toString("hex"),
-    // The connector vault exposes the immutable SHA-256 rather than the source
-    // bytes. Derive the legacy duplicate key from that file identity so two
-    // different workbooks with the same normalized rows remain distinguishable.
-    md5: createHash("md5").update(sha).digest("hex"),
-  };
-}
-
-function workbookPreview(
-  request: LinkedPurchaseRequest,
-  document: PurchaseDocument,
-  fileSha256: string
-): WorkbookPreview {
-  if (new Decimal(document.charges.otherCharges).gt(0)) {
-    throw new Error("Linked purchase other charges are not supported by the canonical workbook service");
-  }
-  const digests = fileDigests(fileSha256);
-  const sourceOrders = [...new Set(document.items.map((line) => line.poNumber))];
-  return {
-    fileName: `hmd-linked-${digests.sha256.slice(0, 24)}.xlsx`,
-    sha256: digests.sha256,
-    md5: digests.md5,
-    rowCount: document.items.length + 1,
-    containers: [
-      {
-        containerNumber: request.containerNumber,
-        supplierCode: document.supplierCode,
-        itemsCount: document.items.length,
-        posCount: sourceOrders.length,
-        itemsTotal: Number(document.itemsTotal),
-        charges: {
-          freight: Number(document.charges.freight),
-          surcharge: Number(document.charges.surcharge),
-          fumigation: Number(document.charges.fumigation),
-          documentCharges: Number(document.charges.documentCharges),
-          discount: Number(document.charges.discount),
-        },
-        chargesTotal: Number(document.chargesTotal),
-        grandTotal: Number(document.grandTotal),
-        pos: sourceOrders,
-        items: document.items.map((line) => ({
-          rowNum: line.row,
-          poNumber: line.poNumber,
-          containerNumber: request.containerNumber,
-          supplierCode: document.supplierCode,
-          barcode: line.barcode,
-          stockItemId: null,
-          itemName: line.itemName,
-          quantity: Number(line.quantity),
-          rate: Number(line.rate),
-          lineTotal: Number(line.lineTotal),
-          currency: "USD",
-          currencyExplicit: true,
-          freight: 0,
-          surcharge: 0,
-          fumigation: 0,
-          discount: 0,
-          documentCharges: 0,
-        })),
-      },
-    ],
-  };
 }
 
 async function activeMemberships(database: DbTransaction, actor: ConnectorActor, companyIds: number[]) {
@@ -441,7 +357,7 @@ async function planLinkedPurchaseTx(
     sourceOrderNumbers: basis.sourceOrderNumbers,
     destinationOrder: basis.destinationOrder,
     journal,
-    effectRevision: stableRevision(basis),
+    effectRevision: linkedRevision("purchase", basis),
   };
 }
 

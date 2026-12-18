@@ -17,11 +17,7 @@ const erpCommit = "e82a2aa88b69db311f8878f76053e9295c320be7";
 const period = "phase11.report.hmd_report_account_period";
 type Delivery = { actor: Actor; intent: Intent; expires: number; payload: string; fileId?: string };
 
-export function isolatedReports(
-  ids: ReadonlySet<string>,
-  crypto: SecurityCrypto,
-  config?: HmdAccountPeriodReportConfig
-) {
+function reportStorage(ids: ReadonlySet<string>, crypto: SecurityCrypto, config?: HmdAccountPeriodReportConfig) {
   const pending = new Map<string, Delivery>();
   // Private to this host. Only the committed receipt path below exposes bytes.
   const vault = createIsolatedFileVault({
@@ -47,6 +43,14 @@ export function isolatedReports(
   function sweep() {
     for (const [key, row] of pending) if (row.expires <= Date.now()) pending.delete(key);
   }
+  return { pending, bindings, sweep, vault };
+}
+function reportTools(
+  { pending, bindings, sweep }: ReturnType<typeof reportStorage>,
+  ids: ReadonlySet<string>,
+  crypto: SecurityCrypto,
+  config?: HmdAccountPeriodReportConfig
+) {
   const tools: McpToolDefinition<unknown>[] = [];
   if ([...ids].some((id) => id.startsWith("phase11."))) {
     for (const definition of bindings("schema-only")) {
@@ -82,7 +86,8 @@ export function isolatedReports(
               const service = bindings(actor.employeeId, grant).find((t) => t.operation.id === d.id);
               if (!service) throw Error("Missing report binding");
               // Only the internal rendering service sees a read intent. It cannot be registered directly.
-              return service.operation.execute(ctx, actor, { ...intent, risk: "read" });
+              const renderReport = service.operation.execute;
+              return renderReport(ctx, actor, { ...intent, risk: "read" });
             });
             const payload = canonical(result, 2100000);
             const fileId = JSON.parse(payload).artifact?.file?.fileId;
@@ -95,6 +100,16 @@ export function isolatedReports(
       });
     }
   }
+  return tools;
+}
+export function isolatedReports(
+  ids: ReadonlySet<string>,
+  crypto: SecurityCrypto,
+  config?: HmdAccountPeriodReportConfig
+) {
+  const storage = reportStorage(ids, crypto, config);
+  const { pending, sweep, vault } = storage;
+  const tools = reportTools(storage, ids, crypto, config);
   return {
     tools,
     async retrieve(

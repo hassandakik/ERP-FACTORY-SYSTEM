@@ -1,3 +1,4 @@
+import { phoneViewport } from "../phoneViewport";
 /**
  * POS transfer orders list (PosTransferOrders.tsx): today's orders for the
  * cashier's locations, the applied/pending counts, filters, and the
@@ -7,11 +8,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { DEPOT, KIOSK, MARKET, openTransferOrders, PENDING, transferSummary } from "./posTransferFixtures";
 
-const layout = vi.hoisted(() => ({ phone: false }));
-vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => layout.phone }));
-beforeEach(() => {
-  layout.phone = false;
-});
+const layout=phoneViewport();
+
 
 async function keepOnly(
   page: ReturnType<typeof openTransferOrders>,

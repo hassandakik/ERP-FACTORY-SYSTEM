@@ -50,7 +50,7 @@ export function buildPostedTripInvoiceWorkbook(
   const columns = includeCosts ? [7, 17, 36, 18, 9, 12, 13, 14, 15] : [7, 17, 36, 18, 9, 12, 13];
   ws.columns = columns.map((width) => ({ width }));
   const count = columns.length;
-  const blue = "FF1F3864", subtotalBlue = "FF2F75B5", light = "FFF5F5F5", white = "FFFFFFFF";
+  const blue = "FF1F3864", light = "FFF5F5F5", white = "FFFFFFFF";
   const addTitle = (text: string, rowHeight: number, size: number) => {
     const row = ws.addRow([text]);
     ws.mergeCells(row.number, 1, row.number, count);

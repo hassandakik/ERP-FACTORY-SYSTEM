@@ -22,12 +22,8 @@ function field(value: Json, key: string): Json {
   if (!value || typeof value !== "object" || Array.isArray(value) || !Object.hasOwn(value, key)) return null;
   return (value as Record<string, Json>)[key];
 }
-export function permits(access: Access, rule: Rule, approval: boolean) {
-  const { grant, can, role, locationId } = access;
-  if (!grant.operations.includes(rule.id) || !can(rule.permission, rule.action) || !can(rule.permission, rule.requires))
-    return false;
-  if (access.hidden.length > 0 || ((access.viewOnly || role === "Create Only") && rule.requires !== "view"))
-    return false;
+
+function permitsApproval({ grant, can, role, locationId }: Access, rule: Rule, approval: boolean) {
   if (
     approval &&
     (locationId !== null ||
@@ -36,6 +32,9 @@ export function permits(access: Access, rule: Rule, approval: boolean) {
       !can(rule.permission, "approve"))
   )
     return false;
+  return true;
+}
+function permitsModule({ can, role, locationId }: Access, rule: Rule) {
   if (/^phase(9|10|11)\./.test(rule.id) && !can(rule.permission, "view")) return false;
   if (
     rule.features?.length &&
@@ -44,23 +43,133 @@ export function permits(access: Access, rule: Rule, approval: boolean) {
   )
     return false;
   if (locationId !== null && !rule.id.startsWith("phase10.remaining.")) return false;
-  if (rule.id.startsWith("phase10.remaining.")) {
+  return true;
+}
+function permitsRemaining({ companyType, locationId }: Access, rule: Rule) {
+  if (!rule.id.startsWith("phase10.remaining.")) return true;
+  if (rule.resource.startsWith("retail.")) {
     const draft = rule.id.startsWith("phase10.remaining.draft_") || rule.id === "phase10.remaining.pos_draft";
-    if (rule.resource.startsWith("retail.")) {
-      if (access.companyType !== "retail" && !(draft && access.companyType === "erp")) return false;
-    } else if (
-      locationId !== null ||
-      (rule.resource.startsWith("erp.") && access.companyType !== "erp") ||
-      (rule.resource.startsWith("properties.") && access.companyType !== "properties")
-    )
-      return false;
+    return companyType === "retail" || (draft && companyType === "erp");
   }
+  if (locationId !== null) return false;
+  if (rule.resource.startsWith("erp.")) return companyType === "erp";
+  if (rule.resource.startsWith("properties.")) return companyType === "properties";
+  return true;
+}
+function permitsCompany(access: Access, rule: Rule) {
   if (rule.id.startsWith("phase11.")) {
     const group = rule.permission.split(".")[0];
     if (group === "factory" ? !["factory", "factory_v2"].includes(access.companyType) : group !== access.companyType)
       return false;
   }
   if (rule.id.startsWith("phase9.factory.") && !["factory", "factory_v2"].includes(access.companyType)) return false;
+  return true;
+}
+function permitsAction(access: Access, rule: Rule) {
+  const { grant, can, role } = access;
+  if (!grant.operations.includes(rule.id) || !can(rule.permission, rule.action) || !can(rule.permission, rule.requires))
+    return false;
+  if (access.hidden.length > 0 || ((access.viewOnly || role === "Create Only") && rule.requires !== "view"))
+    return false;
+  return true;
+}
+export function permits(access: Access, rule: Rule, approval: boolean) {
+  return (
+    permitsAction(access, rule) &&
+    permitsApproval(access, rule, approval) &&
+    permitsModule(access, rule) &&
+    permitsRemaining(access, rule) &&
+    permitsCompany(access, rule)
+  );
+}
+type Scope = { client: PoolClient; id: string; intent: Intent; access: Access; rule: Rule; approval: boolean };
+async function privilegedPermissions({ client, id, intent, rule }: Scope) {
+  if (rule.features?.includes("fld_cost_price")) {
+    const cost = await client.query(
+      "select 1 from user_security_permissions where company_id=$1 and user_id=$2 and permission='inventory.cost.view' for share",
+      [intent.companyId, id]
+    );
+    if (cost.rowCount !== 1) return false;
+  }
+  if (rule.id.includes("permission_revoke") || rule.id.endsWith(".user_permissions")) {
+    const right = await client.query(
+      "select 1 from user_security_permissions where company_id=$1 and user_id=$2 and permission='security.permissions.manage' for share",
+      [intent.companyId, id]
+    );
+    if (right.rowCount !== 1) return false;
+  }
+  return true;
+}
+async function permitsFeatures(scope: Scope) {
+  const { client, id, intent, access, rule } = scope;
+  if (!/^phase(9|10|11)\./.test(rule.id) || !rule.features?.length) return true;
+  if (!(await allowErpFeatures(client, access, rule.features))) return false;
+  if (rule.id.startsWith("phase9.") || rule.permission.startsWith("factory.")) {
+    const denied = await client.query(
+      "select 1 from factory_user_profiles where company_id=$1 and user_id=$2 and (not has_factory_access or hide_all_costs or cardinality(hidden_cost_fields)>0) for share",
+      [intent.companyId, id]
+    );
+    if (denied.rowCount) return false;
+  }
+  return privilegedPermissions(scope);
+}
+async function permitsErp({ client, access, rule, approval }: Scope) {
+  if (/^phase[678]\./.test(rule.id)) {
+    if (
+      !access.can(rule.permission, "view") ||
+      !(await allowErpFeatures(client, access, rule.features ?? [], approval))
+    )
+      return false;
+    if (!["erp.linked_receipts", "erp.linked_purchase_orders"].includes(rule.resource) && access.companyType !== "erp")
+      return false;
+  }
+  return true;
+}
+async function linkedDestination(client: PoolClient, intent: Intent, rule: Rule, request: Json) {
+  let destination = field(request, "destinationCompanyId");
+  if (rule.resource === "erp.linked_receipts") {
+    const trade = field(request, "tradeId");
+    if (typeof trade !== "number") return false;
+    const [pair] = await connectorTransaction(client)
+      .select({ destination: intercompanyTrades.destinationCompanyId })
+      .from(intercompanyTrades)
+      .where(
+        and(
+          eq(intercompanyTrades.id, trade),
+          eq(intercompanyTrades.sourceCompanyId, intent.companyId),
+          eq(intercompanyTrades.state, "active")
+        )
+      )
+      .for("share");
+    destination = pair?.destination ?? null;
+  }
+  return destination;
+}
+async function destinationAllowed(
+  identity: ReturnType<typeof isolatedIdentity>,
+  { client, id, rule, approval }: Scope,
+  destination: number
+) {
+  const other = await identity.resolve(client, id, destination);
+  if (
+    other?.companyType !== "erp" ||
+    !permits(other, rule, approval) ||
+    !other.can(rule.permission, "view") ||
+    !(await allowErpFeatures(client, other, rule.features ?? [], approval))
+  )
+    return false;
+  return true;
+}
+async function permitsDestination(identity: ReturnType<typeof isolatedIdentity>, scope: Scope) {
+  const { client, intent, access, rule } = scope;
+  const request = rule.risk === "sensitive" ? field(field(intent.input, "plan"), "request") : intent.input;
+  if (access.locationId !== null && field(request, "locationId") !== access.locationId) return false;
+  if (rule.resource === "erp.linked_receipts" || rule.resource === "erp.linked_purchase_orders") {
+    if (access.companyType !== "properties") return false;
+    const destination = await linkedDestination(client, intent, rule, request);
+    if (typeof destination !== "number" || destination === intent.companyId) return false;
+    return destinationAllowed(identity, scope, destination);
+  }
   return true;
 }
 export function isolatedPolicy(
@@ -76,79 +185,14 @@ export function isolatedPolicy(
     if (!access || !permits(access, rule, approval)) return false;
     const tx = connectorTransaction(client);
     await assertTransactionCompanyScope(tx, intent.companyId);
-    if (/^phase(9|10|11)\./.test(rule.id) && rule.features?.length) {
-      if (!(await allowErpFeatures(client, access, rule.features))) return false;
-      if (rule.id.startsWith("phase9.") || rule.permission.startsWith("factory.")) {
-        const denied = await client.query(
-          "select 1 from factory_user_profiles where company_id=$1 and user_id=$2 and (not has_factory_access or hide_all_costs or cardinality(hidden_cost_fields)>0) for share",
-          [intent.companyId, id]
-        );
-        if (denied.rowCount) return false;
-      }
-      if (rule.features.includes("fld_cost_price")) {
-        const cost = await client.query(
-          "select 1 from user_security_permissions where company_id=$1 and user_id=$2 and permission='inventory.cost.view' for share",
-          [intent.companyId, id]
-        );
-        if (cost.rowCount !== 1) return false;
-      }
-      if (rule.id.includes("permission_revoke") || rule.id.endsWith(".user_permissions")) {
-        const right = await client.query(
-          "select 1 from user_security_permissions where company_id=$1 and user_id=$2 and permission='security.permissions.manage' for share",
-          [intent.companyId, id]
-        );
-        if (right.rowCount !== 1) return false;
-      }
-    }
+    const context = { client, id, intent, access, rule, approval };
+    if (!(await permitsFeatures(context))) return false;
     if (rule.id.startsWith("phase11."))
       return withCurrentGrant({ ownerCompanyId: intent.companyId }, { employeeId: id }, async () => true).catch(
         () => false
       );
     if (rule.id.startsWith("phase5.")) return allowErpPage(client, access, intent);
-    if (/^phase[678]\./.test(rule.id)) {
-      if (
-        !access.can(rule.permission, "view") ||
-        !(await allowErpFeatures(client, access, rule.features ?? [], approval))
-      )
-        return false;
-      if (
-        !["erp.linked_receipts", "erp.linked_purchase_orders"].includes(rule.resource) &&
-        access.companyType !== "erp"
-      )
-        return false;
-    }
-    const request = rule.risk === "sensitive" ? field(field(intent.input, "plan"), "request") : intent.input;
-    if (access.locationId !== null && field(request, "locationId") !== access.locationId) return false;
-    if (rule.resource === "erp.linked_receipts" || rule.resource === "erp.linked_purchase_orders") {
-      if (access.companyType !== "properties") return false;
-      let destination = field(request, "destinationCompanyId");
-      if (rule.resource === "erp.linked_receipts") {
-        const trade = field(request, "tradeId");
-        if (typeof trade !== "number") return false;
-        const [pair] = await tx
-          .select({ destination: intercompanyTrades.destinationCompanyId })
-          .from(intercompanyTrades)
-          .where(
-            and(
-              eq(intercompanyTrades.id, trade),
-              eq(intercompanyTrades.sourceCompanyId, intent.companyId),
-              eq(intercompanyTrades.state, "active")
-            )
-          )
-          .for("share");
-        destination = pair?.destination ?? null;
-      }
-      if (typeof destination !== "number" || destination === intent.companyId) return false;
-      const other = await identity.resolve(client, id, destination);
-      if (
-        other?.companyType !== "erp" ||
-        !permits(other, rule, approval) ||
-        !other.can(rule.permission, "view") ||
-        !(await allowErpFeatures(client, other, rule.features ?? [], approval))
-      )
-        return false;
-    }
-    return true;
+    return (await permitsErp(context)) && (await permitsDestination(identity, context));
   }
   async function allowOperation(client: PoolClient, actor: Actor, intent: Intent) {
     if (!(await scope(client, actor.employeeId, intent, false))) return false;

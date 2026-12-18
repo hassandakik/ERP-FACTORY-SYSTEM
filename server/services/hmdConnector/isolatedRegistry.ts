@@ -34,7 +34,7 @@ import type { IsolatedGrant } from "./isolatedIdentity";
 
 const erpCommit = "b22b2d1ce2e434656546a8f80a3966c745b8d647";
 export type Rule = (typeof catalog.operations)[number];
-export function selectedRules(grants: readonly IsolatedGrant[]) {
+function reviewedCatalog() {
   const rules = new Map(catalog.operations.map((rule) => [rule.id, rule]));
   if (
     catalog.schemaVersion !== 1 ||
@@ -43,6 +43,10 @@ export function selectedRules(grants: readonly IsolatedGrant[]) {
     rules.size !== catalog.operations.length
   )
     throw Error("Invalid operation catalog");
+  return rules;
+}
+export function selectedRules(grants: readonly IsolatedGrant[]) {
+  const rules = reviewedCatalog();
   const selected = new Map<string, Rule>();
   for (const grant of grants)
     for (const key of grant.operations) {
@@ -54,14 +58,7 @@ export function selectedRules(grants: readonly IsolatedGrant[]) {
     }
   return selected;
 }
-export function isolatedRegistry(
-  grants: readonly IsolatedGrant[],
-  crypto: SecurityCrypto,
-  vault: IsolatedFileVault,
-  evidence?: PhysicalEvidence,
-  period?: HmdAccountPeriodReportConfig
-) {
-  const rules = selectedRules(grants);
+function businessLayers(crypto: SecurityCrypto, vault: IsolatedFileVault, evidence?: PhysicalEvidence) {
   const base = {
     environment: "isolated" as const,
     productionEnabled: false as const,
@@ -111,6 +108,17 @@ export function isolatedRegistry(
     createPhase9Factory({ ...base, bindings: factory }),
     createPhase10Remaining({ ...base, bindings: remaining }),
   ];
+  return layers;
+}
+export function isolatedRegistry(
+  grants: readonly IsolatedGrant[],
+  crypto: SecurityCrypto,
+  vault: IsolatedFileVault,
+  evidence?: PhysicalEvidence,
+  period?: HmdAccountPeriodReportConfig
+) {
+  const rules = selectedRules(grants);
+  const layers = businessLayers(crypto, vault, evidence);
   const reads = isolatedErpReads();
   const reports = isolatedReports(new Set(rules.keys()), crypto, period);
   const available: McpToolDefinition<unknown>[] = [

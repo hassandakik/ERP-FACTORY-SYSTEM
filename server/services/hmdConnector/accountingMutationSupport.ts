@@ -1,3 +1,4 @@
+import { sameEffect } from "./effectRevision";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq, sql } from "drizzle-orm";
@@ -79,20 +80,7 @@ export function revision(value: unknown): string {
   return `hmd-${createHash("sha256").update(JSON.stringify(value)).digest("hex")}`;
 }
 
-export function sameEffect(left: unknown, right: unknown): boolean {
-  const stable = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(stable);
-    if (value && typeof value === "object") {
-      return Object.fromEntries(
-        Object.entries(value as Record<string, unknown>)
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([key, child]) => [key, stable(child)])
-      );
-    }
-    return value;
-  };
-  return JSON.stringify(stable(left)) === JSON.stringify(stable(right));
-}
+export { sameEffect } from "./effectRevision";
 
 export function errorChain(error: unknown): string {
   const messages: string[] = [];

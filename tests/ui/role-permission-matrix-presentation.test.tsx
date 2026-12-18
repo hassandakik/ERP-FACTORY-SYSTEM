@@ -1,3 +1,4 @@
+import { phoneViewport } from "./phoneViewport";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RolePermissionMatrixTable } from "@/pages/settings/RolePermissionMatrixTable";
@@ -5,8 +6,8 @@ import { matrixActions, ruleKey } from "@/pages/settings/rolePermissionMatrixMod
 import type { AccessDecision, AccessControlResource } from "@shared/accessControlV2";
 import type { RoleRuleKey } from "@/pages/settings/rolePermissionMatrixModel";
 
-const layout = vi.hoisted(() => ({ phone: false }));
-vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => layout.phone }));
+const layout=phoneViewport();
+
 
 afterEach(cleanup);
 

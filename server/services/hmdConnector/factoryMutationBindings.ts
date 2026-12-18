@@ -1,3 +1,4 @@
+import { sameEffect } from "./effectRevision";
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { connectorTransaction } from "./connectorTransaction";
@@ -108,21 +109,6 @@ function attendanceEffect(companyId: number, request: AttendanceSetRequest, befo
     active: before.active,
     notes: request.notes,
   };
-}
-
-function sameEffect(left: unknown, right: unknown): boolean {
-  const stable = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(stable);
-    if (value && typeof value === "object") {
-      return Object.fromEntries(
-        Object.entries(value as Record<string, unknown>)
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([key, child]) => [key, stable(child)])
-      );
-    }
-    return value;
-  };
-  return JSON.stringify(stable(left)) === JSON.stringify(stable(right));
 }
 
 /** Canonical Factory bindings reviewed for the pinned HMD connector revision. */

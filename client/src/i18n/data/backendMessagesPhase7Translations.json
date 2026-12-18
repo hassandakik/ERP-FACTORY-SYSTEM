@@ -5094,5 +5094,460 @@
     "en": "ERP transaction binding failed",
     "ar": "تعذر ربط معاملة ERP",
     "fr": "Échec de liaison de la transaction ERP"
+  },
+  {
+    "en": "USD to EUR wallet transfer: EUR ${eur.toFixed(2)} at ${fx}",
+    "ar": "تحويل المحفظة من USD إلى EUR بقيمة {0} EUR بسعر {1}",
+    "fr": "Transfert du portefeuille USD vers EUR de {0} EUR au taux de {1}"
+  },
+  {
+    "en": "Positive USD and EUR amounts and a valid wallet are required",
+    "ar": "يجب إدخال مبالغ موجبة بالدولار واليورو واختيار محفظة صالحة",
+    "fr": "Saisissez des montants positifs en USD et en EUR et sélectionnez un portefeuille valide"
+  },
+  {
+    "en": "FX wallet not found",
+    "ar": "محفظة الصرف غير موجودة",
+    "fr": "Portefeuille de change introuvable"
+  },
+  {
+    "en": "FX wallet inactive",
+    "ar": "محفظة الصرف غير نشطة",
+    "fr": "Portefeuille de change inactif"
+  },
+  {
+    "en": "Payment or request already linked to another wallet operation",
+    "ar": "الدفعة أو الطلب مرتبط بعملية محفظة أخرى",
+    "fr": "Le paiement ou la demande est déjà lié à une autre opération du portefeuille"
+  },
+  {
+    "en": "Payment date is outside the eligible wallet period",
+    "ar": "تاريخ الدفع خارج الفترة المسموح بها للمحفظة",
+    "fr": "Date de paiement hors de la période autorisée pour le portefeuille"
+  },
+  {
+    "en": "Voucher must be the exact unmatched USD transfer into this wallet",
+    "ar": "يجب أن يطابق السند التحويل غير المسوّى بالدولار إلى هذه المحفظة تمامًا",
+    "fr": "La pièce doit correspondre exactement au transfert en USD non rapproché vers ce portefeuille"
+  },
+  {
+    "en": "Reconcile the existing unmatched ledger movement first",
+    "ar": "سوِّ حركة دفتر الأستاذ غير المطابقة أولًا",
+    "fr": "Rapprochez d’abord le mouvement comptable en attente"
+  },
+  {
+    "en": "A later wallet operation exists; review the historical ledger before funding",
+    "ar": "توجد عملية لاحقة للمحفظة، راجع سجل الحساب قبل التمويل",
+    "fr": "Une opération ultérieure existe. Vérifiez le grand livre avant de financer le portefeuille"
+  },
+  {
+    "en": "Choose an active, separate USD ledger source",
+    "ar": "اختر حساب مصدر منفصلًا ونشطًا بالدولار",
+    "fr": "Choisissez un compte source distinct et actif en USD"
+  },
+  {
+    "en": "Funding would leave the wallet out of balance",
+    "ar": "سيؤدي التمويل إلى اختلال رصيد المحفظة",
+    "fr": "Le financement déséquilibrerait le portefeuille"
+  },
+  {
+    "en": "Personal ERP session and confirmation required",
+    "ar": "يلزم تسجيل الدخول بحساب ERP الشخصي والتأكيد",
+    "fr": "Session ERP personnelle et confirmation requises"
+  },
+  {
+    "en": "Invalid ERP session",
+    "ar": "جلسة ERP غير صالحة",
+    "fr": "Session ERP invalide"
+  },
+  {
+    "en": "Restricted ledger",
+    "ar": "دفتر أستاذ مقيّد",
+    "fr": "Grand livre à accès restreint"
+  },
+  {
+    "en": "Unbound ERP query",
+    "ar": "استعلام ERP غير مرتبط",
+    "fr": "Requête ERP sans liaison"
+  },
+  {
+    "en": "ERP transaction required",
+    "ar": "يلزم إجراء معاملة ERP",
+    "fr": "Transaction ERP requise"
+  },
+  {
+    "en": "Invalid daybook date",
+    "ar": "تاريخ دفتر اليومية غير صالح",
+    "fr": "Date du journal invalide"
+  },
+  {
+    "en": "Unsupported ERP page action",
+    "ar": "إجراء صفحة ERP غير مدعوم",
+    "fr": "Action de page ERP non prise en charge"
+  },
+  {
+    "en": "Invalid ERP read contracts",
+    "ar": "عقود قراءة ERP غير صالحة",
+    "fr": "Contrats de lecture ERP invalides"
+  },
+  {
+    "en": "ERP read denied",
+    "ar": "رُفضت القراءة من ERP",
+    "fr": "Lecture ERP refusée"
+  },
+  {
+    "en": "ERP result changed",
+    "ar": "تغيّرت نتيجة ERP",
+    "fr": "Résultat ERP modifié"
+  },
+  {
+    "en": "Isolated test database required",
+    "ar": "يلزم استخدام قاعدة بيانات اختبار معزولة",
+    "fr": "Base de test isolée requise"
+  },
+  {
+    "en": "Isolated loopback test database required",
+    "ar": "يلزم استخدام قاعدة بيانات اختبار معزولة على عنوان الاسترجاع المحلي",
+    "fr": "Base de test isolée sur adresse de bouclage requise"
+  },
+  {
+    "en": "Production disabled",
+    "ar": "وضع التشغيل الفعلي معطّل",
+    "fr": "Environnement de production désactivé"
+  },
+  {
+    "en": "File access denied",
+    "ar": "رُفض الوصول إلى الملف",
+    "fr": "Accès au fichier refusé"
+  },
+  {
+    "en": "Invalid HMD grant",
+    "ar": "تفويض HMD غير صالح",
+    "fr": "Autorisation HMD invalide"
+  },
+  {
+    "en": "HMD projection denied",
+    "ar": "رُفض عرض بيانات HMD",
+    "fr": "Projection HMD refusée"
+  },
+  {
+    "en": "ERP page revoked",
+    "ar": "أُلغي الوصول إلى صفحة ERP",
+    "fr": "Accès à la page ERP révoqué"
+  },
+  {
+    "en": "Invalid operation catalog",
+    "ar": "دليل العمليات غير صالح",
+    "fr": "Catalogue des opérations invalide"
+  },
+  {
+    "en": "Unreviewed operation",
+    "ar": "عملية لم تخضع للمراجعة",
+    "fr": "Opération non examinée"
+  },
+  {
+    "en": "Missing preview permission",
+    "ar": "صلاحية المعاينة مفقودة",
+    "fr": "Autorisation de prévisualisation manquante"
+  },
+  {
+    "en": "HMD descriptor drift:",
+    "ar": "تغيّر واصف HMD:",
+    "fr": "Écart du descripteur HMD :"
+  },
+  {
+    "en": "Missing reviewed ERP binding",
+    "ar": "ربط ERP المُراجع مفقود",
+    "fr": "Liaison ERP vérifiée manquante"
+  },
+  {
+    "en": "Read denied",
+    "ar": "رُفضت القراءة",
+    "fr": "Lecture refusée"
+  },
+  {
+    "en": "Approval required",
+    "ar": "الموافقة مطلوبة",
+    "fr": "Approbation requise"
+  },
+  {
+    "en": "Export capacity reached",
+    "ar": "تم بلوغ الحد الأقصى للتصدير",
+    "fr": "Capacité d’exportation atteinte"
+  },
+  {
+    "en": "Missing report binding",
+    "ar": "ربط التقرير مفقود",
+    "fr": "Liaison du rapport manquante"
+  },
+  {
+    "en": "Report denied",
+    "ar": "رُفض الوصول إلى التقرير",
+    "fr": "Accès au rapport refusé"
+  },
+  {
+    "en": "Invalid dispatch scans",
+    "ar": "عمليات مسح الشحنة غير صالحة",
+    "fr": "Scans d’expédition invalides"
+  },
+  {
+    "en": "Unsupported invoice",
+    "ar": "فاتورة غير مدعومة",
+    "fr": "Facture non prise en charge"
+  },
+  {
+    "en": "Ride changed",
+    "ar": "تغيّرت الرحلة",
+    "fr": "Trajet modifié"
+  },
+  {
+    "en": "Payment changed",
+    "ar": "تغيّرت الدفعة",
+    "fr": "Paiement modifié"
+  },
+  {
+    "en": "Dispatch total changed",
+    "ar": "تغيّر إجمالي الشحنة",
+    "fr": "Total de l’expédition modifié"
+  },
+  {
+    "en": "Production changed",
+    "ar": "تغيّر الإنتاج",
+    "fr": "Production modifiée"
+  },
+  {
+    "en": "Incomplete batch",
+    "ar": "دفعة إنتاج غير مكتملة",
+    "fr": "Lot incomplet"
+  },
+  {
+    "en": "Bale mismatch",
+    "ar": "البالة غير مطابقة",
+    "fr": "Balle non conforme"
+  },
+  {
+    "en": "Incomplete pack configuration",
+    "ar": "إعدادات التعبئة غير مكتملة",
+    "fr": "Configuration d’emballage incomplète"
+  },
+  {
+    "en": "Movement mismatch",
+    "ar": "حركة غير مطابقة",
+    "fr": "Mouvement non conforme"
+  },
+  {
+    "en": "Employee changed",
+    "ar": "تغيّر الموظف",
+    "fr": "Employé modifié"
+  },
+  {
+    "en": "Supplier changed",
+    "ar": "تغيّر المورّد",
+    "fr": "Fournisseur modifié"
+  },
+  {
+    "en": "Permission state changed",
+    "ar": "تغيّرت حالة الصلاحيات",
+    "fr": "État des autorisations modifié"
+  },
+  {
+    "en": "Scan evidence unavailable",
+    "ar": "إثبات المسح غير متاح",
+    "fr": "Justificatif de scan indisponible"
+  },
+  {
+    "en": "Scan mismatch",
+    "ar": "المسح غير مطابق",
+    "fr": "Scan non conforme"
+  },
+  {
+    "en": "Count evidence unavailable",
+    "ar": "إثبات الجرد غير متاح",
+    "fr": "Justificatif de comptage indisponible"
+  },
+  {
+    "en": "Count changed",
+    "ar": "تغيّر العدد",
+    "fr": "Comptage modifié"
+  },
+  {
+    "en": "Unexpected adjustment",
+    "ar": "تسوية غير متوقعة",
+    "fr": "Ajustement inattendu"
+  },
+  {
+    "en": "POS scope changed",
+    "ar": "تغيّر نطاق نقطة البيع",
+    "fr": "Périmètre du point de vente modifié"
+  },
+  {
+    "en": "Existing or offline sale",
+    "ar": "عملية بيع موجودة أو دون اتصال",
+    "fr": "Vente existante ou hors ligne"
+  },
+  {
+    "en": "Stock value changed",
+    "ar": "تغيّرت قيمة المخزون",
+    "fr": "Valeur du stock modifiée"
+  },
+  {
+    "en": "Missing stock journal",
+    "ar": "قيد المخزون مفقود",
+    "fr": "Écriture de stock manquante"
+  },
+  {
+    "en": "Inventory cutover required",
+    "ar": "يلزم الانتقال إلى نظام المخزون",
+    "fr": "Bascule des stocks requise"
+  },
+  {
+    "en": "Duplicate account",
+    "ar": "حساب مكرّر",
+    "fr": "Compte en double"
+  },
+  {
+    "en": "Batch changed",
+    "ar": "تغيّرت دفعة الإنتاج",
+    "fr": "Lot modifié"
+  },
+  {
+    "en": "Batch status changed",
+    "ar": "تغيّرت حالة دفعة الإنتاج",
+    "fr": "État du lot modifié"
+  },
+  {
+    "en": "Missing daybook entry",
+    "ar": "قيد اليومية مفقود",
+    "fr": "Écriture du journal manquante"
+  },
+  {
+    "en": "Unverified valuation",
+    "ar": "تقييم غير متحقق منه",
+    "fr": "Valorisation non vérifiée"
+  },
+  {
+    "en": "Unsupported rental contract",
+    "ar": "عقد إيجار غير مدعوم",
+    "fr": "Contrat de location non pris en charge"
+  },
+  {
+    "en": "Unsupported payment history",
+    "ar": "سجل دفعات غير مدعوم",
+    "fr": "Historique des paiements non pris en charge"
+  },
+  {
+    "en": "Rental state changed",
+    "ar": "تغيّرت حالة الإيجار",
+    "fr": "État de la location modifié"
+  },
+  {
+    "en": "Future receipt",
+    "ar": "إيصال بتاريخ مستقبلي",
+    "fr": "Reçu à une date future"
+  },
+  {
+    "en": "Contract changed",
+    "ar": "تغيّر العقد",
+    "fr": "Contrat modifié"
+  },
+  {
+    "en": "Local lease required",
+    "ar": "يلزم عقد إيجار محلي",
+    "fr": "Bail local requis"
+  },
+  {
+    "en": "Unexpected allocation",
+    "ar": "تخصيص غير متوقع",
+    "fr": "Affectation inattendue"
+  },
+  {
+    "en": "Receipt changed",
+    "ar": "تغيّر الإيصال",
+    "fr": "Reçu modifié"
+  },
+  {
+    "en": "Retirement mismatch",
+    "ar": "عدم تطابق الإيقاف",
+    "fr": "Désactivation non conforme"
+  },
+  {
+    "en": "Retail return #",
+    "ar": "مرتجع بيع بالتجزئة رقم",
+    "fr": "Retour au détail n°"
+  },
+  {
+    "en": "Retail sale scope denied",
+    "ar": "رُفض الوصول إلى نطاق مبيعات التجزئة",
+    "fr": "Accès au périmètre des ventes au détail refusé"
+  },
+  {
+    "en": "Cash shift required",
+    "ar": "يلزم فتح وردية صندوق",
+    "fr": "Session de caisse requise"
+  },
+  {
+    "en": "Invalid accounting setup",
+    "ar": "إعدادات المحاسبة غير صالحة",
+    "fr": "Configuration comptable invalide"
+  },
+  {
+    "en": "Missing posted voucher",
+    "ar": "السند المرحّل مفقود",
+    "fr": "Pièce comptabilisée manquante"
+  },
+  {
+    "en": "Unexpected journal",
+    "ar": "قيد غير متوقع",
+    "fr": "Écriture inattendue"
+  },
+  {
+    "en": "Unexpected stock",
+    "ar": "مخزون غير متوقع",
+    "fr": "Stock inattendu"
+  },
+  {
+    "en": "Whole units required",
+    "ar": "يلزم إدخال وحدات كاملة",
+    "fr": "Unités entières requises"
+  },
+  {
+    "en": "Existing sale",
+    "ar": "عملية بيع موجودة",
+    "fr": "Vente existante"
+  },
+  {
+    "en": "Return changed",
+    "ar": "تغيّر المرتجع",
+    "fr": "Retour modifié"
+  },
+  {
+    "en": "Tender changed",
+    "ar": "تغيّرت وسيلة الدفع",
+    "fr": "Mode de paiement modifié"
+  },
+  {
+    "en": "Unverified cost",
+    "ar": "تكلفة غير متحقق منها",
+    "fr": "Coût non vérifié"
+  },
+  {
+    "en": "Unsupported precision",
+    "ar": "دقة غير مدعومة",
+    "fr": "Précision non prise en charge"
+  },
+  {
+    "en": "Expected one scoped record",
+    "ar": "يجب أن يوجد سجل واحد ضمن النطاق",
+    "fr": "Un seul enregistrement attendu dans le périmètre"
+  },
+  {
+    "en": "Module scope changed",
+    "ar": "تغيّر نطاق الوحدة",
+    "fr": "Périmètre du module modifié"
+  },
+  {
+    "en": "Module plan changed",
+    "ar": "تغيّرت خطة الوحدة",
+    "fr": "Plan du module modifié"
   }
 ]

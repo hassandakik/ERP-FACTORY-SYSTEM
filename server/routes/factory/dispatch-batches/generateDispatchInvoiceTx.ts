@@ -1,11 +1,10 @@
-import type { DbTransaction } from "../../../db";
 import { sql } from "drizzle-orm";
 import { firstRow } from "../../../lib/queryResult";
 import { loadDispatchInvoiceBatchTx } from "./loadDispatchInvoiceBatchTx";
 import { insertDispatchInvoiceOrderTx } from "./insertDispatchInvoiceOrderTx";
 import { settleDispatchInvoiceTx } from "./settleDispatchInvoiceTx";
 export async function generateDispatchInvoiceTx(
-  tx: DbTransaction,
+  tx: Parameters<typeof loadDispatchInvoiceBatchTx>[0],
   companyId: number,
   batchId: number,
   invoiceDate: string | null | undefined,

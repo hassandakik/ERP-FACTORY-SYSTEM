@@ -16,25 +16,34 @@ export interface IsolatedGrant {
 
 // An isolated grant is a ceiling. A live membership and the ERP action are
 // independently required on every request, including approval and replay.
-export function isolatedIdentity(grants: readonly IsolatedGrant[], enabled: () => boolean) {
+function validIdentity(grant: IsolatedGrant) {
+  return !(
+    typeof grant.employeeId !== "string" ||
+    !grant.employeeId ||
+    !Number.isSafeInteger(grant.companyId) ||
+    grant.companyId <= 0 ||
+    !Array.isArray(grant.operations) ||
+    new Set(grant.operations).size !== grant.operations.length
+  );
+}
+function enrollmentScopes(grants: readonly IsolatedGrant[]) {
   const staff = new Map<string, IsolatedGrant[]>();
   for (const grant of grants) {
     const existing = staff.get(grant.employeeId) ?? [];
     if (
-      typeof grant.employeeId !== "string" ||
-      !grant.employeeId ||
-      !Array.isArray(grant.operations) ||
-      new Set(grant.operations).size !== grant.operations.length ||
+      !validIdentity(grant) ||
       (grant.approve !== undefined && typeof grant.approve !== "boolean") ||
       (grant.manageEnrollment !== undefined && typeof grant.manageEnrollment !== "boolean") ||
-      !Number.isSafeInteger(grant.companyId) ||
-      grant.companyId <= 0 ||
       existing.some((g) => g.companyId === grant.companyId)
     )
       throw Error("Invalid HMD grant");
     existing.push(Object.freeze({ ...grant, operations: Object.freeze([...grant.operations]) }));
     staff.set(grant.employeeId, existing);
   }
+  return staff;
+}
+export function isolatedIdentity(grants: readonly IsolatedGrant[], enabled: () => boolean) {
+  const staff = enrollmentScopes(grants);
   async function readEmployee(client: PoolClient, employeeId: string) {
     const ceiling = staff.get(employeeId);
     if (!ceiling || enabled() !== true) return null;
@@ -84,21 +93,22 @@ export function isolatedIdentity(grants: readonly IsolatedGrant[], enabled: () =
     const can = (resource: string, action: string) => effectiveDecisionFor(matrix, resource, action)?.allowed === true;
     return { ...row, employeeId, companyId, grant, can };
   }
+  function managesEnrollment(access: Awaited<ReturnType<typeof resolve>>) {
+    return !(
+      access?.grant.manageEnrollment !== true ||
+      access.locationId !== null ||
+      !["Admin", "Developer"].includes(access.role) ||
+      access.viewOnly ||
+      !access.can("system.users", "manage_users")
+    );
+  }
   async function allowEnrollmentChange(client: PoolClient, admin: string, target: string, enable: boolean) {
     const targets = staff.get(target);
     if (admin === target || !targets?.length || !(await readEmployee(client, admin))) return false;
     // Enrollment is global. The administrator must govern every target scope.
     for (const { companyId } of targets) {
       const access = await resolve(client, admin, companyId);
-      if (
-        access?.grant.manageEnrollment !== true ||
-        access.locationId !== null ||
-        !["Admin", "Developer"].includes(access.role) ||
-        access.viewOnly ||
-        !access.can("system.users", "manage_users") ||
-        (enable && !(await resolve(client, target, companyId)))
-      )
-        return false;
+      if (!managesEnrollment(access) || (enable && !(await resolve(client, target, companyId)))) return false;
     }
     return true;
   }

@@ -1,5 +1,5 @@
 import { requirePresent } from "../../lib/requirePresent";
-import { createHash } from "node:crypto";
+import { linkedRevision, stable } from "./effectRevision";
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { connectorTransaction } from "./connectorTransaction";
@@ -48,23 +48,6 @@ function tx(context: unknown): DbTransaction {
 
 function privileged(role: string): boolean {
   return hasRolePermission(role, "company.owner_or_developer") || hasRolePermission(role, "company.admin");
-}
-
-function stable(child: unknown): unknown {
-  if (Array.isArray(child)) return child.map(stable);
-  if (child && typeof child === "object")
-    return Object.fromEntries(
-      Object.entries(child as Record<string, unknown>)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, item]) => [key, stable(item)])
-    );
-  return child;
-}
-
-function revision(value: unknown): string {
-  return `hmd-linked-receipt-${createHash("sha256")
-    .update(JSON.stringify(stable(value)))
-    .digest("hex")}`;
 }
 
 async function identityTx(
@@ -282,7 +265,7 @@ async function planLinkedReceiptTx(
     journal,
     chargeJournals,
   };
-  return { status: "ready", ...basis, effectRevision: revision({ request, ...basis }) };
+  return { status: "ready", ...basis, effectRevision: linkedRevision("receipt", { request, ...basis }) };
 }
 
 async function planLinkedReceipt(

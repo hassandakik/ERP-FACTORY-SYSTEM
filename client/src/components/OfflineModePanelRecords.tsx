@@ -1,3 +1,4 @@
+import { voidAsync } from "@/lib/voidAsync";
 import { confirmAction } from "@/components/ConfirmHost";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
 // Extracted from ./OfflineModePanelView.tsx
@@ -97,9 +98,9 @@ function OfflineRecordActions({
           size="sm"
           variant="ghost"
           disabled={busy}
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             if (await confirm("approve")) run(() => approveBrowserOperation(actor, record.id, record));
-          }}
+          })}
           data-testid="offline-mode-approve"
         >
           {t("offlineMode.approve")}
@@ -111,7 +112,7 @@ function OfflineRecordActions({
           variant="ghost"
           disabled={busy}
           data-testid="offline-mode-discard"
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             if (await confirm("discard"))
               run(async () => {
                 const result = await discardBrowserOperation(actor, record.id, undefined, record);
@@ -120,7 +121,7 @@ function OfflineRecordActions({
                 if (result === "needs-review") setNotice(browserText("review"));
                 if (result === "busy") setNotice(browserText("changed"));
               });
-          }}
+          })}
         >
           {t("offlineMode.discard")}
         </Button>

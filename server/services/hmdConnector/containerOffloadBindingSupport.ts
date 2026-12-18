@@ -59,20 +59,7 @@ export function balance(row: { quantity: string; totalValue: string } | undefine
   return { quantity: new Decimal(row?.quantity ?? 0), value: toMoney(row?.totalValue ?? 0) };
 }
 
-export function sameEffect(left: unknown, right: unknown): boolean {
-  const stable = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(stable);
-    if (value && typeof value === "object") {
-      return Object.fromEntries(
-        Object.entries(value as Record<string, unknown>)
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([key, child]) => [key, stable(child)])
-      );
-    }
-    return value;
-  };
-  return JSON.stringify(stable(left)) === JSON.stringify(stable(right));
-}
+export { sameEffect } from "./effectRevision";
 
 export async function authorizeMutation(context: unknown, actor: ConnectorActor, companyId: number): Promise<boolean> {
   if (!actor?.employeeId || !Number.isSafeInteger(companyId) || companyId <= 0) return false;

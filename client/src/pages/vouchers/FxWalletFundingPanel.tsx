@@ -30,7 +30,7 @@ export function FxWalletFundingPanel({ accounts, editId, requestPickers }: { acc
   async function save() {
     if (!wallet || (!editId && !source) || Number(usd) <= 0 || Number(eur) <= 0 || pending) return;
     if (!navigator.onLine) return toast({ title: "Wallet transfers require an online connection", variant: "destructive" });
-    const body = { usd, eur, ...(editId ? { voucherId: editId } : { sourceId: source!.id }) };
+    const body = { usd, eur, ...(editId ? { voucherId: editId } : { sourceId: source?.id }) };
     const fingerprint = JSON.stringify([selectedCompany?.id, walletId, body]);
     if (!await confirmAction({
       title: editId ? "Link existing payment to EUR wallet" : "Post USD to EUR wallet transfer",

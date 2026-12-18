@@ -47,7 +47,7 @@ export function isolatedDatabase() {
 // Construct only after ERP session middleware and before any body parser.
 // Never mounts a route or opens a listener. The PostgreSQL schema is installed
 // separately by the disposable database harness.
-export function createIsolatedHmdHost(config: IsolatedHostConfig) {
+function hostRuntime(config: IsolatedHostConfig) {
   if (config.environment !== "isolated" || config.productionEnabled !== false || typeof config.enabled !== "function")
     throw Error("Production disabled");
   const issuer = config.issuer,
@@ -65,6 +65,10 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
   const identity = isolatedIdentity(config.grants, () => process.env.NODE_ENV === "test" && isEnabled() === true);
   const browser = isolatedBrowser(store, crypto, identity, issuer);
 
+  return { identity, clock, current, crypto, pool, browser, issuer, store, isEnabled };
+}
+type Runtime = ReturnType<typeof hostRuntime>;
+function purchaseVault({ crypto, clock, identity, current }: Runtime, config: IsolatedHostConfig) {
   const rules = selectedRules(config.grants);
   const vault = createIsolatedFileVault({
     crypto,
@@ -77,45 +81,32 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
       if (enrollment?.enabled !== true) return false;
       const access = await identity.resolve(tx.context, actor.employeeId, companyId);
       if (!access || access.hidden.length || access.locationId !== null) return false;
-      const key = access.companyType === "properties" ? "phase6.purchase.linked.preview" : "phase6.purchase.preview";
-      const purchase =
-        ["properties", "erp"].includes(access.companyType) &&
-        access.grant.operations.includes(key) &&
-        (await allowErpFeatures(tx.context, access, rules.get(key)?.features ?? []));
-      return (
-        purchase &&
-        !access.viewOnly &&
-        access.can("erp.purchase_orders", "view") &&
-        access.can("erp.purchase_orders", "import")
-      );
+      return authorizeImport(tx, access);
     },
   });
-  const registry = isolatedRegistry(config.grants, crypto, vault, config.physicalEvidence, config.accountPeriod);
-  const policy = isolatedPolicy(identity, registry, crypto, () => current.getStore());
-  const host = createIsolatedMcpHost<PoolClient>({
-    environment: "isolated",
-    issuer,
-    version: "0.33.0",
-    tools: registry.tools,
-    wire: createNodeMcpWire(),
-    security: {
-      environment: "isolated",
-      resource: issuer + "/mcp",
-      store,
-      crypto,
-      clock,
-      clients: config.clients,
-      identity: {
-        getEmployee: identity.readEmployee,
-        isConnectorEnabled: () => isEnabled() === true,
-        verifyBrowserProof: browser.verifyBrowserProof,
-      },
-      policy,
-      operations: [],
-      allowSelfApproval: false,
-    },
-    browserFactory: () => browser.consent,
-  });
+  async function authorizeImport(
+    tx: SecurityTransaction<PoolClient>,
+    access: NonNullable<Awaited<ReturnType<typeof identity.resolve>>>
+  ) {
+    const key = access.companyType === "properties" ? "phase6.purchase.linked.preview" : "phase6.purchase.preview";
+    const purchase =
+      ["properties", "erp"].includes(access.companyType) &&
+      access.grant.operations.includes(key) &&
+      (await allowErpFeatures(tx.context, access, rules.get(key)?.features ?? []));
+    return (
+      purchase &&
+      !access.viewOnly &&
+      access.can("erp.purchase_orders", "view") &&
+      access.can("erp.purchase_orders", "import")
+    );
+  }
+  return vault;
+}
+function fileAccess(
+  { issuer, store, identity, current, crypto }: Runtime,
+  registry: ReturnType<typeof isolatedRegistry>,
+  policy: ReturnType<typeof isolatedPolicy>
+) {
   async function file<T>(req: Request, companyId: number, work: (actor: { employeeId: string }) => Promise<T>) {
     const row = await personalSession(req);
     if (
@@ -152,6 +143,39 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
         );
       })
     );
+  return { report, file };
+}
+export function createIsolatedHmdHost(config: IsolatedHostConfig) {
+  const runtime = hostRuntime(config);
+  const { identity, clock, current, crypto, pool, browser, issuer, isEnabled, store } = runtime;
+  const vault = purchaseVault(runtime, config);
+  const registry = isolatedRegistry(config.grants, crypto, vault, config.physicalEvidence, config.accountPeriod);
+  const policy = isolatedPolicy(identity, registry, crypto, () => current.getStore());
+  const host = createIsolatedMcpHost<PoolClient>({
+    environment: "isolated",
+    issuer,
+    version: "0.33.0",
+    tools: registry.tools,
+    wire: createNodeMcpWire(),
+    security: {
+      environment: "isolated",
+      resource: issuer + "/mcp",
+      store,
+      crypto,
+      clock,
+      clients: config.clients,
+      identity: {
+        getEmployee: identity.readEmployee,
+        isConnectorEnabled: () => isEnabled() === true,
+        verifyBrowserProof: browser.verifyBrowserProof,
+      },
+      policy,
+      operations: [],
+      allowSelfApproval: false,
+    },
+    browserFactory: () => browser.consent,
+  });
+  const { report, file } = fileAccess(runtime, registry, policy);
   const mcp = createNodeMcpHandler<Request, Response>(host, { resolveBrowserContext: browser.context });
   async function handler(req: Request, res: Response, next?: () => void) {
     const route = /^\/hmd\/reports\/([1-9]\d{0,9})\/([a-f0-9-]{36})$/.exec(req.url);

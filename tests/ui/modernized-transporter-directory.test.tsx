@@ -1,10 +1,11 @@
+import { phoneViewport } from "./phoneViewport";
 import { screen, within } from "@testing-library/react";
 import { renderPage } from "./pageHarness";
 import { FactoryTransportersFilterTable } from "@/pages/factory/transporters/FactoryTransportersFilterTable";
 import { transporterFields, transporterLabels } from "@/pages/factory/transporters/factoryTransporterFilterModel";
 
-const layout = vi.hoisted(() => ({ phone: false }));
-vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => layout.phone }));
+const layout=phoneViewport();
+
 
 describe("modernized transporter directory", () => {
   it.each([false, true])("renders one filter per column and retains all amounts (phone=%s)", async (phone) => {

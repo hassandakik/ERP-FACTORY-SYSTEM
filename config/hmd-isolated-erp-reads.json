@@ -1223,7 +1223,7 @@
   "pairedSources": [
     {
       "path": "server/services/hmdConnector/isolatedErpQueries.ts",
-      "blobSha": "4ca228f544554fcbdb1796977a3672203b67de7c"
+      "blobSha": "1c63d71208e76a3b20fd9ef6e2ce44d473def20d"
     },
     {
       "path": "server/services/hmdConnector/isolatedErpReads.ts",
@@ -1231,15 +1231,15 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedHost.ts",
-      "blobSha": "08c1611fb8d7387a6fb2895737fbb9aa8080d49d"
+      "blobSha": "ae4e970f6964875e4872e0d44232efa5ebd4b24b"
     },
     {
       "path": "server/services/hmdConnector/isolatedRegistry.ts",
-      "blobSha": "3ddcb5e5820a04bb7537296ea3a65ce3e9cf3c4b"
+      "blobSha": "c8a45600a9d29d0fd145e1314a7b59c898d3e82e"
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
-      "blobSha": "4dacd84694d956bf8ab086d269e768120c00ef22"
+      "blobSha": "8ccfa6611b07b8b3062d12d6eb016d085bb81301"
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
@@ -1271,7 +1271,7 @@
     },
     {
       "path": "server/routes/factory/dispatch-batches/generateDispatchInvoiceTx.ts",
-      "blobSha": "e6e568d4483a1a19fc37896cd42613be25e33637"
+      "blobSha": "9758744c328bd9aabf340279ec1cc1b4714746bf"
     },
     {
       "path": "server/services/hmdConnector/moduleDispatch.ts",
@@ -1283,7 +1283,7 @@
     },
     {
       "path": "server/services/hmdConnector/moduleMasters.ts",
-      "blobSha": "649964ac1af39c8b256fe6f40e6c1ee7f62f5a39"
+      "blobSha": "6d4c7e0a273a8fc71a04b485326ce07fdf21af0a"
     },
     {
       "path": "server/services/hmdConnector/modulePhysical.ts",
@@ -1343,7 +1343,7 @@
     },
     {
       "path": "server/services/retail/retail-stock-count/retailStockCount.ts",
-      "blobSha": "a2d5f435aa96b85ead780618624516d78843fbbe"
+      "blobSha": "f2d8d20ddb97c812322ed3bb7be325802260129d"
     },
     {
       "path": "server/services/retail/retail-sale/loadRetailSaleHistory.ts",
@@ -1351,7 +1351,7 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedReports.ts",
-      "blobSha": "4c19591eec219831ca5ad70f1f6942bdb05437d0"
+      "blobSha": "c0a74fd37f91209688f68b1c037aaed1fb5da547"
     },
     {
       "path": "server/services/hmdConnector/accountPeriodReportBinding.ts",
@@ -1364,6 +1364,46 @@
     {
       "path": "server/services/hmdConnector/reportSourceBindings.ts",
       "blobSha": "d8a4dbea171db0426b446dbdc0f48c0199900d41"
+    },
+    {
+      "path": "server/services/hmdConnector/effectRevision.ts",
+      "blobSha": "cc620e6b53103ba4d9f997f8444a08a88833cf67"
+    },
+    {
+      "path": "server/services/hmdConnector/linkedWorkbook.ts",
+      "blobSha": "5a3a2d430e544d36d82dfcc032d6dc659ece0edc"
+    },
+    {
+      "path": "server/services/hmdConnector/accountingMutationSupport.ts",
+      "blobSha": "017c11da562e6445bde0be4085216eec497518bd"
+    },
+    {
+      "path": "server/services/hmdConnector/containerOffloadBindingSupport.ts",
+      "blobSha": "c6a8119f5758c7491647ff22b223a33ca2216001"
+    },
+    {
+      "path": "server/services/hmdConnector/factoryMutationBindings.ts",
+      "blobSha": "4ab803f10fb06cc37ad31e9e3814d9304b3520b9"
+    },
+    {
+      "path": "server/services/hmdConnector/inventoryMutationSupport.ts",
+      "blobSha": "dfd5dc83aef7061beca73ba9d8aacc7f19d7aa29"
+    },
+    {
+      "path": "server/services/hmdConnector/isolatedBrowser.ts",
+      "blobSha": "b6320d6abcb37eb9c8745ca70cc4570257d936e1"
+    },
+    {
+      "path": "server/services/hmdConnector/isolatedIdentity.ts",
+      "blobSha": "eecf542dedbc3d4094d2b644e3b7a9f118419bdb"
+    },
+    {
+      "path": "server/services/hmdConnector/linkedPurchaseBindings.ts",
+      "blobSha": "b0a7f4b91f4915ea0421a5652e9111e46bf01e65"
+    },
+    {
+      "path": "server/services/hmdConnector/linkedReceiptBindings.ts",
+      "blobSha": "4ac49a5c00fdc1561a3c54eb8b20aabafb2edc5f"
     }
   ]
 }
