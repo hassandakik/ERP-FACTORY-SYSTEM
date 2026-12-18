@@ -4,7 +4,6 @@ client/src/components/vouchers/useVoucherEntriesTableState.tsx,13,285,financial-
 client/src/lib/excelImport.ts,13,298,standard-review,154,18,27,large-function | cyclomatic | cognitive-estimate
 client/src/lib/offline/durableOutbox.ts,13,298,standard-review,131,20,43,large-function | cyclomatic | cognitive-estimate
 client/src/lib/offline/offlineCoreRefresh.ts,13,288,standard-review,87,19,23,large-function | cyclomatic | cognitive-estimate
-client/src/lib/runOfflinePrep.ts,13,169,standard-review,152,20,33,large-function | cyclomatic | cognitive-estimate
 client/src/lib/syncEngine.ts,13,225,standard-review,86,19,29,large-function | cyclomatic | cognitive-estimate
 client/src/pages/accounts/AccountTransactionRowsTableBody.tsx,13,282,financial-or-inventory-review,257,27,36,large-function | cyclomatic | cognitive-estimate
 client/src/pages/baleproducts/useBaleProductsMutations.ts,13,285,standard-review,275,17,34,large-function | cyclomatic | cognitive-estimate
