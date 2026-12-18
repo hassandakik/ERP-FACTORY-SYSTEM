@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assertDesktopSurface, desktopAuditSettings, isCanonicalWorkspaceRoute, outermostTableRegions } from "../scripts/lib/desktop-responsive-audit.mjs";
+import vm from "node:vm";
+import { focusVisibleControls } from "../scripts/lib/browser-control-focus.mjs";
+import {
+  assertDesktopSurface,
+  desktopAuditSettings,
+  isCanonicalWorkspaceRoute,
+  outermostTableRegions,
+  readDesktopSurface,
+} from "../scripts/lib/desktop-responsive-audit.mjs";
 
 test("all nine desktop emulations have distinct dimensions and are explicitly not native tests", () => {
   const settings = desktopAuditSettings({ ERP_DESKTOP_AUDIT: "emulated" });
@@ -65,4 +73,139 @@ test("legacy redirects count only when their destination is canonical in the sam
   assert.equal(isCanonicalWorkspaceRoute(group, "/inventory?tab=by-location"), true);
   assert.equal(isCanonicalWorkspaceRoute(group, "/containers/42"), true);
   assert.equal(isCanonicalWorkspaceRoute(group, "/factory/stock-entry"), false);
+});
+
+test("desktop measurement can be serialized into an isolated browser realm", async () => {
+  const rect = { width: 800, height: 400, bottom: 400 };
+  const outer = { parentElement: null, getBoundingClientRect: () => rect, scrollWidth: 900, scrollHeight: 400 };
+  const nested = { ...outer, parentElement: { closest: () => outer } };
+  const main = {
+    clientWidth: 800,
+    innerText: "Loaded stock report",
+    getBoundingClientRect: () => rect,
+    querySelector: () => ({ getBoundingClientRect: () => rect }),
+    querySelectorAll: () => [outer, nested],
+  };
+  const globals = {
+    document: { getElementById: () => main },
+    getComputedStyle: () => ({
+      visibility: "visible",
+      paddingLeft: "0",
+      paddingRight: "0",
+      overflowX: "auto",
+      overflowY: "auto",
+    }),
+    window: { devicePixelRatio: 1.5, screen: {}, visualViewport: { scale: 1 } },
+    innerHeight: 400,
+  };
+  const page = {
+    evaluate: (fn, arg) => vm.runInNewContext(`(${fn.toString()})(arg)`, { ...globals, arg }),
+  };
+  const result = await readDesktopSurface(page);
+  assert.equal(result.tables.length, 1);
+  assert.equal(result.workspaceWidth, 800);
+  assert.equal(result.dpr, 1.5);
+});
+
+test("mobile focus is exercised without assigning a transient selector", () => {
+  const document = { activeElement: null };
+  class Control {
+    hasAttribute() {
+      return false;
+    }
+    getBoundingClientRect() {
+      return { width: 200, height: 44 };
+    }
+    focus() {
+      document.activeElement = this;
+    }
+    blur() {
+      document.activeElement = null;
+    }
+  }
+  const text = new Control();
+  const scanner = new Control();
+  document.querySelectorAll = () => [text];
+  document.querySelector = () => scanner;
+  const result = vm.runInNewContext(`(${focusVisibleControls.toString()})(selectors)`, {
+    document,
+    HTMLElement: Control,
+    getComputedStyle: () => ({ display: "block", visibility: "visible" }),
+    selectors: ["[data-testid=scan]"],
+  });
+  assert.equal(result.focusedTextControl, true);
+  assert.equal(result.scannerFocused, true);
+  assert.equal(text.id, undefined);
+  assert.equal(document.activeElement, null);
+});
+
+test("desktop fixture routes bind every declared dynamic route to the appropriate record key", async () => {
+  const { discoverDuoRouteInventory } = await import("../scripts/lib/iphone-duo-route-inventory.mjs");
+  const { desktopSeededRoutes } = await import("../scripts/lib/duo-desktop-fixtures.mjs");
+  const { DESKTOP_SEEDED_ROUTES, SEED_KEYS } = await import("../scripts/lib/factory-mobile-routes.mjs");
+  const ids = Object.fromEntries(
+    [
+      "sale",
+      "container",
+      "account",
+      "year",
+      "month",
+      "voucher",
+      "stockItem",
+      "offload",
+      "supplier",
+      "purchaseOrder",
+      "location",
+      "group",
+      "product",
+      "worker",
+      "order",
+      "dispatch",
+      "batch",
+      "ride",
+      "customer",
+      "employee",
+      "proforma",
+      "openingBalance",
+    ].map((key, index) => [key, index + 1])
+  );
+  const inventory = await discoverDuoRouteInventory();
+  const matches = (pattern, route) => {
+    const segments = route.split("?")[0].split("/");
+    const expected = pattern.split("/");
+    return (
+      expected.length === segments.length &&
+      expected.every((segment, index) => segment.startsWith(":") || segment === segments[index])
+    );
+  };
+  for (const group of inventory.groups) {
+    const routes =
+      group.workspace === "factory"
+        ? DESKTOP_SEEDED_ROUTES.filter((r) => (SEED_KEYS[r.key] || [r.key]).every((key) => ids[key])).map((r) =>
+            r.path(ids)
+          )
+        : desktopSeededRoutes(group.workspace, group.parameterized, ids);
+    assert.deepEqual(
+      group.parameterized.filter((pattern) => !routes.some((route) => matches(pattern, route))),
+      [],
+      `missing dynamic route fixture binding in ${group.workspace}`
+    );
+  }
+  assert.deepEqual(desktopSeededRoutes("erp", ["/pos/edit/:id", "/containers/:id"], { container: 17 }), [
+    "/containers/17",
+  ]);
+  assert.deepEqual(
+    desktopSeededRoutes("erp", ["/locations/:locationId/stock-items/:stockItemId/history"], {
+      location: 3,
+      stockItem: 17,
+    }),
+    ["/locations/3/stock-items/17/history"]
+  );
+  assert.deepEqual(
+    desktopSeededRoutes("erp", ["/locations/:locationId/stock-items/:stockItemId/history"], { location: 3 }),
+    []
+  );
+  assert.deepEqual(desktopSeededRoutes("properties", ["/properties/voucher-detail/:voucherId"], { voucher: 9 }), [
+    "/properties/voucher-detail/9",
+  ]);
 });

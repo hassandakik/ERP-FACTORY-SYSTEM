@@ -1,5 +1,4 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { WorkspaceFrame } from "./WorkspaceFrame";
 import { useOfflineReadScopeLifecycle } from "./useOfflineReadScopeLifecycle";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useMobilePerformanceLifecycle } from "@/hooks/use-mobile-performance-lifecycle";
@@ -19,6 +18,7 @@ import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
 import { voidAsync } from "@/lib/voidAsync";
 import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
 import { RetailOrderCompanySwitch } from "./RetailOrderCompanySwitch";
+import { WorkspaceFrame } from "./WorkspaceFrame";
 
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
 const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));

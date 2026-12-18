@@ -80,7 +80,7 @@
     scrollbar-gutter: stable;
   }
 
-  #main-content[data-voucher-actions-active] {
+  #main-content[data-voucher-sticky-actions-present] {
     scroll-padding-block-end: clamp(4rem, 18vh, 8rem);
   }
 

@@ -1,3 +1,4 @@
+// Extracted from ./AuthenticatedApp.tsx to keep that module under its line cap.
 import { Suspense, type ReactNode, useEffect, useState } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { AppLoadingState } from "./AppLoadingState";

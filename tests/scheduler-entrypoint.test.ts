@@ -46,10 +46,32 @@ vi.mock("../server/services/scheduler/maintenance", () => ({
 
 import { logger } from "../server/lib/logger";
 
+/**
+ * The retail ticks load their job modules lazily. Spy on the instances the
+ * scheduler will import; after vi.resetModules() those are fresh copies, so
+ * the spies are installed again.
+ */
+async function spyOnRetailJobs() {
+  const [orders, phoneVerification, whatsAppWorker] = await Promise.all([
+    import("../server/services/retail/onlineOrders"),
+    import("../server/services/retail/onlineOrderPhoneVerification"),
+    import("../server/services/retail/onlineOrderWhatsAppWorker"),
+  ]);
+  vi.spyOn(orders, "expireOnlineOrders").mockImplementation(async () => {
+    h.expire();
+    return 0;
+  });
+  vi.spyOn(phoneVerification, "purgeOldPhoneChallenges").mockResolvedValue(undefined);
+  vi.spyOn(whatsAppWorker, "runOrderNotificationTick").mockImplementation(async () => {
+    h.onlineWhatsApp();
+    return 0;
+  });
+}
+
 const original = process.env.ENABLE_SCHEDULERS;
 const originalMixMonitor = process.env.FACTORY_MIX_INTEGRITY_MONITOR_ENABLED;
 
-beforeEach(() => {
+beforeEach(async () => {
   h.schedules = [];
   for (const fn of [
     h.core,
@@ -67,6 +89,7 @@ beforeEach(() => {
   h.mixIntegrity.mockResolvedValue({ failed: 0 });
   delete process.env.FACTORY_MIX_INTEGRITY_MONITOR_ENABLED;
   vi.spyOn(logger, "info").mockImplementation(() => logger);
+  await spyOnRetailJobs();
 });
 
 afterEach(() => {
@@ -147,6 +170,7 @@ describe("scheduler entrypoint", () => {
     vi.stubEnv("RETAIL_ONLINE_WHATSAPP_ENABLED", "true");
     vi.stubEnv("ENABLE_SCHEDULERS", "true");
     vi.resetModules();
+    await spyOnRetailJobs();
     const { startScheduler } = await load();
     startScheduler();
     expect(h.schedules).toHaveLength(8);
@@ -162,6 +186,7 @@ describe("scheduler entrypoint", () => {
     delete process.env.ENABLE_SCHEDULERS;
     // The entrypoint registers once per process: start a fresh copy of it.
     vi.resetModules();
+    await spyOnRetailJobs();
     const { startScheduler } = await load();
     startScheduler();
     expect(h.schedules.map((s) => s.expression)).toEqual([

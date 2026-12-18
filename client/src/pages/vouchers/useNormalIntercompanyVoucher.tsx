@@ -64,24 +64,16 @@ export function useNormalIntercompanyVoucher(options: {
   // is filled. Recompute account values so the preview never uses stale IDs.
   const accountKeys = entries.map((row) => ({ accountType: row.accountType, accountId: row.accountId }));
   const signature = JSON.stringify(accountKeys);
-  const selectedKeys = accountKeys.filter((row) => row.accountId > 0);
-  const localSupplierEligible =
-    !!options.allowLocalSupplierVouchers &&
-    selectedKeys.some((row) => row.accountType === "supplier") &&
-    selectedKeys.every((row) => ["supplier", "ledger"].includes(row.accountType)) &&
-    ["ledger", "bank"].includes(paymentAccountType);
-  // Only a single supplier line can represent an actual paired cash transfer.
-  // Mixed supplier/expense vouchers always use the ordinary local posting path.
-  const canChoosePairedTransfer =
-    enabled && voucherType === "Payment" && localSupplierEligible && selectedKeys.length === 1;
+  const { localSupplierEligible, canChoosePairedTransfer } = supplierTransferEligibility(
+    accountKeys,
+    options.allowLocalSupplierVouchers,
+    paymentAccountType,
+    enabled,
+    voucherType
+  );
   useEffect(() => setPairSupplierTransfer(false), [signature, paymentAccountType, paymentAccountId]);
   const localSupplierVoucher = localSupplierEligible && !(canChoosePairedTransfer && pairSupplierTransfer);
-  const shouldCheck =
-    enabled &&
-    !localSupplierVoucher &&
-    companyId > 0 &&
-    paymentAccountId > 0 &&
-    accountKeys.some((row) => row.accountId > 0 && ["ledger", "supplier"].includes(row.accountType));
+  const shouldCheck = shouldCheckVoucherMatch(enabled, localSupplierVoucher, companyId, paymentAccountId, accountKeys);
   const receiptKey = JSON.stringify([companyId, voucherType, paymentAccountType, paymentAccountId, signature]);
   const [pairedKey, setPairedKey] = useState("");
   useEffect(() => setPairedKey(""), [receiptKey, enabled]);
@@ -251,28 +243,12 @@ export function useNormalIntercompanyVoucher(options: {
     );
   };
 
-  const localSupplierChoice = localSupplierEligible ? (
-    <div
-      className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground"
-      data-testid="erp-supplier-voucher-scope"
-    >
-      <span>
-        {localSupplierVoucher
-          ? "Local supplier voucher — posts only in this ERP company."
-          : "Paired transfer — use only when money actually moves to Properties."}
-      </span>
-      {canChoosePairedTransfer && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setPairSupplierTransfer((current) => !current)}
-        >
-          {localSupplierVoucher ? "Record paired transfer instead" : "Use local supplier voucher"}
-        </Button>
-      )}
-    </div>
-  ) : null;
+  const localSupplierChoice = renderLocalSupplierChoice(
+    localSupplierEligible,
+    localSupplierVoucher,
+    canChoosePairedTransfer,
+    setPairSupplierTransfer
+  );
   return {
     match,
     previewQuery,
@@ -296,4 +272,70 @@ export function useNormalIntercompanyVoucher(options: {
       </>
     ),
   };
+}
+
+function supplierTransferEligibility(
+  accountKeys: Array<{ accountType: string; accountId: number }>,
+  allowLocalSupplierVouchers: boolean | undefined,
+  paymentAccountType: string,
+  enabled: boolean,
+  voucherType: "Payment" | "Receipt"
+) {
+  const selectedKeys = accountKeys.filter((row) => row.accountId > 0);
+  const localSupplierEligible =
+    !!allowLocalSupplierVouchers &&
+    selectedKeys.some((row) => row.accountType === "supplier") &&
+    selectedKeys.every((row) => ["supplier", "ledger"].includes(row.accountType)) &&
+    ["ledger", "bank"].includes(paymentAccountType);
+  // Only a single supplier line can represent an actual paired cash transfer.
+  // Mixed supplier/expense vouchers always use the ordinary local posting path.
+  const canChoosePairedTransfer =
+    enabled && voucherType === "Payment" && localSupplierEligible && selectedKeys.length === 1;
+  return { localSupplierEligible, canChoosePairedTransfer };
+}
+
+function renderLocalSupplierChoice(
+  localSupplierEligible: boolean,
+  localSupplierVoucher: boolean,
+  canChoosePairedTransfer: boolean,
+  setPairSupplierTransfer: React.Dispatch<React.SetStateAction<boolean>>
+) {
+  return localSupplierEligible ? (
+    <div
+      className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground"
+      data-testid="erp-supplier-voucher-scope"
+    >
+      <span>
+        {localSupplierVoucher
+          ? "Local supplier voucher — posts only in this ERP company."
+          : "Paired transfer — use only when money actually moves to Properties."}
+      </span>
+      {canChoosePairedTransfer && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setPairSupplierTransfer((current) => !current)}
+        >
+          {localSupplierVoucher ? "Record paired transfer instead" : "Use local supplier voucher"}
+        </Button>
+      )}
+    </div>
+  ) : null;
+}
+
+function shouldCheckVoucherMatch(
+  enabled: boolean,
+  localSupplierVoucher: boolean,
+  companyId: number,
+  paymentAccountId: number,
+  accountKeys: Array<{ accountId: number; accountType: string }>
+) {
+  return (
+    enabled &&
+    !localSupplierVoucher &&
+    companyId > 0 &&
+    paymentAccountId > 0 &&
+    accountKeys.some((row) => row.accountId > 0 && ["ledger", "supplier"].includes(row.accountType))
+  );
 }

@@ -15,39 +15,7 @@ export function useOffloadDialogModel({
   linkedTrade: providedTrade,
 }: OffloadDialogProps) {
   const offloadDialogFormState = useOffloadDialogFormState(open, containerId);
-  const {
-    recordChanges,
-    isSpCompany,
-    locationId,
-    setLocationId,
-    offloadDate,
-    setOffloadDate,
-    duties,
-    setDuties,
-    dutiesAccountId,
-    setDutiesAccountId,
-    transportFees,
-    setTransportFees,
-    transportAccountId,
-    setTransportAccountId,
-    additionalCharges,
-    setAdditionalCharges,
-    spDutiesAmount,
-    setSpDutiesAmount,
-    spDutiesMethod,
-    setSpDutiesMethod,
-    spDutiesAgentId,
-    setSpDutiesAgentId,
-    spTransportAmount,
-    setSpTransportAmount,
-    spTransportMethod,
-    setSpTransportMethod,
-    spTransportAgentId,
-    setSpTransportAgentId,
-    locations,
-    ledgerAccounts,
-    parentAgents,
-  } = offloadDialogFormState;
+  const { additionalCharges, setAdditionalCharges } = offloadDialogFormState;
 
   const linked = useLinkedOffloadCorrection(open, containerId, providedTrade, offloadDialogFormState);
   const {
@@ -66,11 +34,8 @@ export function useOffloadDialogModel({
     receivingOptions,
     canSubmitLinkedReceipt,
   } = linked;
-  const { handleSubmit, offloadMutation, spPrepaidExpAcct, reviewDraft, offline, canQueueOffload } = useOffloadSubmission(
-    { containerId, containerNumber, onOpenChange, open },
-    offloadDialogFormState,
-    linked
-  );
+  const { handleSubmit, offloadMutation, spPrepaidExpAcct, reviewDraft, offline, canQueueOffload } =
+    useOffloadSubmission({ containerId, containerNumber, onOpenChange, open }, offloadDialogFormState, linked);
   const summary = offloadChargeSummary(offloadDialogFormState, !!linkedTrade, totalBales);
   // ── ERP handlers ──────────────────────────────────────────────────────────
   const handleAddCharge = () => {
@@ -90,38 +55,22 @@ export function useOffloadDialogModel({
 
   // ── Mutation ──────────────────────────────────────────────────────────────
   return {
-    linkedTrade, correcting, correctionAction, setCorrectionAction, correctionReason, setCorrectionReason, localChargeEvidence, setLocalChargeEvidence, confirmedLocalChargeCorrection, setConfirmedLocalChargeCorrection, localChargesAllowed, receivingOptions, canSubmitLinkedReceipt,
-    reviewDraft, offline, canQueueOffload, recordChanges,
-    isSpCompany,
-    locationId,
-    setLocationId,
-    offloadDate,
-    setOffloadDate,
-    duties,
-    setDuties,
-    dutiesAccountId,
-    setDutiesAccountId,
-    transportFees,
-    setTransportFees,
-    transportAccountId,
-    setTransportAccountId,
-    additionalCharges,
-    spDutiesAmount,
-    setSpDutiesAmount,
-    spDutiesMethod,
-    setSpDutiesMethod,
-    spDutiesAgentId,
-    setSpDutiesAgentId,
-    spTransportAmount,
-    setSpTransportAmount,
-    spTransportMethod,
-    setSpTransportMethod,
-    spTransportAgentId,
-    setSpTransportAgentId,
-    locations,
-    ledgerAccounts,
+    linkedTrade,
+    correcting,
+    correctionAction,
+    setCorrectionAction,
+    correctionReason,
+    setCorrectionReason,
+    localChargeEvidence,
+    setLocalChargeEvidence,
+    confirmedLocalChargeCorrection,
+    setConfirmedLocalChargeCorrection,
+    localChargesAllowed,
+    receivingOptions,
+    canSubmitLinkedReceipt,
+    offlineDelivery: { reviewDraft, offline, canQueueOffload },
+    ...offloadFormFields(offloadDialogFormState),
     chargeAccounts,
-    parentAgents,
     spPrepaidExpAcct,
     ...summary,
     handleAddCharge,
@@ -133,3 +82,38 @@ export function useOffloadDialogModel({
 }
 
 export type OffloadDialogModel = ReturnType<typeof useOffloadDialogModel>;
+
+function offloadFormFields(form: ReturnType<typeof useOffloadDialogFormState>) {
+  return {
+    recordChanges: form.recordChanges,
+    isSpCompany: form.isSpCompany,
+    locationId: form.locationId,
+    setLocationId: form.setLocationId,
+    offloadDate: form.offloadDate,
+    setOffloadDate: form.setOffloadDate,
+    duties: form.duties,
+    setDuties: form.setDuties,
+    dutiesAccountId: form.dutiesAccountId,
+    setDutiesAccountId: form.setDutiesAccountId,
+    transportFees: form.transportFees,
+    setTransportFees: form.setTransportFees,
+    transportAccountId: form.transportAccountId,
+    setTransportAccountId: form.setTransportAccountId,
+    additionalCharges: form.additionalCharges,
+    spDutiesAmount: form.spDutiesAmount,
+    setSpDutiesAmount: form.setSpDutiesAmount,
+    spDutiesMethod: form.spDutiesMethod,
+    setSpDutiesMethod: form.setSpDutiesMethod,
+    spDutiesAgentId: form.spDutiesAgentId,
+    setSpDutiesAgentId: form.setSpDutiesAgentId,
+    spTransportAmount: form.spTransportAmount,
+    setSpTransportAmount: form.setSpTransportAmount,
+    spTransportMethod: form.spTransportMethod,
+    setSpTransportMethod: form.setSpTransportMethod,
+    spTransportAgentId: form.spTransportAgentId,
+    setSpTransportAgentId: form.setSpTransportAgentId,
+    locations: form.locations,
+    ledgerAccounts: form.ledgerAccounts,
+    parentAgents: form.parentAgents,
+  };
+}

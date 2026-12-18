@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./Customers.tsx
 import { drCrClass } from "@/lib/formatNumber";
 import { Building2, Pencil } from "lucide-react";
@@ -80,7 +81,7 @@ export function CompanyCustomersContent({
                   <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
                     <Building2 className="h-5 w-5 text-muted-foreground" />
                   </div>
-                  <p className="text-sm font-medium">No customers found</p>
+                  <p className="text-sm font-medium">{uiLabel("noCustomersFound")}</p>
                   <p className="text-xs text-muted-foreground">
                     {searchQuery ? "Try a different search term" : "Add your first customer to get started"}
                   </p>
@@ -155,10 +156,10 @@ function renderTableHeader() {
   return (
     <TableHeader>
       <TableRow className="bg-muted/40 hover:bg-muted/40">
-        <TableHead className="text-xs h-9 font-semibold">Customer</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end">Balance</TableHead>
+        <TableHead className="text-xs h-9 font-semibold">{uiLabel("customer")}</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">{uiLabel("balance")}</TableHead>
         <TableHead className="text-xs h-9 font-semibold w-[60px]">
-          <span className="sr-only">Actions</span>
+          <span className="sr-only">{uiLabel("actions")}</span>
         </TableHead>
       </TableRow>
     </TableHeader>

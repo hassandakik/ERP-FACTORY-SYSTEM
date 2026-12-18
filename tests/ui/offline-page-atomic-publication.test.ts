@@ -1,32 +1,73 @@
 // @vitest-environment node
-import type { OfflineReadSnapshot } from "@/lib/db";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+// Dexie builds (lazy) query objects only when IDBKeyRange exists; node has
+// none. Every method that would execute against IndexedDB is spied below.
+vi.hoisted(() => vi.stubGlobal("IDBKeyRange", class {}));
+import Dexie from "dexie";
+import { defined } from "@shared/defined";
+import { db, type OfflineReadGrant, type OfflineReadSnapshot } from "../../client/src/lib/db";
+import {
+  _testOnly_resetCompanyCacheScope,
+  activateCompanyCacheScope,
+  captureCompanyReadSnapshot,
+} from "../../client/src/lib/companyCacheScope";
+import { VAULT_CHECK_VALUE } from "../../client/src/lib/offline/offlineReadCacheFindColdStartTicket";
+import { offlineReadinessKey } from "../../client/src/lib/offline/offlineReadPolicy";
+import {
+  savePageResponse,
+  savePageResponsesAtomically,
+  type AtomicPageResponse,
+} from "../../client/src/lib/offline/offlinePageSnapshots";
+import {
+  activateVerifiedOfflineReadScope,
+  revokeOfflineReadScope,
+  unlockVerifiedOfflineReadVault,
+  unlockedVault,
+  verificationVersion,
+} from "../../client/src/lib/offline/saveVerifiedOfflineReadBatch";
+import * as snapshotVault from "../../client/src/lib/offline/secureSnapshotVault";
+import { installMemoryDexie } from "./dexieMemoryTables";
 
-const harness = vi.hoisted(() => ({
-  rows: new Map<string, OfflineReadSnapshot>(),
-  failBulkPut: false,
-  sealCount: 0,
-  abortAfterSeal: null as null | (() => void),
-}));
-
+// Real verified scope, real passphrase vault (WebCrypto), real company read
+// fence, real sanitizer; only IndexedDB is replaced, by memory-backed spies on
+// the real Dexie tables whose transaction restores every table on a throw.
 const actor = { companyId: 7, userId: "actor-a" };
-const vault = { companyId: 7, userId: "actor-a", vault: { salt: "salt" } };
-const grant = {
-  ...actor,
-  status: "ready",
-  protection: "erp-offline-aes-gcm-v1",
-  vaultSalt: "salt",
-  preparedAt: 1,
-  expiresAt: 9_999_999_999_999,
-};
+const PASSPHRASE = "correct horse battery staple";
+const rows = new Map<string, OfflineReadSnapshot>();
+const grants = new Map<string, OfflineReadGrant>();
+const realSeal = snapshotVault.sealOfflineVaultBody;
+let grant: OfflineReadGrant;
+let storage: ReturnType<typeof installMemoryDexie>;
+let snapshots: ReturnType<typeof storage.memoryTable<OfflineReadSnapshot, string>>;
+let sealCount = 0;
+let afterSeal: (() => void) | null = null;
 
-function entry(page: number, revision: string | null, controller?: AbortController) {
+beforeAll(async () => {
+  const vault = await snapshotVault.deriveOfflineVaultKey(PASSPHRASE);
+  const preparedAt = 1;
+  const expiresAt = 9_999_999_999_999;
+  grant = {
+    key: offlineReadinessKey(actor.companyId, actor.userId),
+    ...actor,
+    status: "ready",
+    preparedAt,
+    expiresAt,
+    completed: 0,
+    total: 0,
+    errors: "",
+    protection: snapshotVault.OFFLINE_VAULT_SCHEME,
+    vaultSalt: vault.salt,
+    vaultCheck: await realSeal(VAULT_CHECK_VALUE, vault, snapshotVault.vaultCheckScope(actor, preparedAt, expiresAt)),
+  };
+});
+
+function entry(page: number, revision: string | null, controller?: AbortController): AtomicPageResponse {
   const representation = JSON.stringify(["/daybook", `/api/daybook?page=${page}`, []]);
   return {
     context: {
       actor,
-      company: { companyId: 7, revision: 1, transitioning: false },
-      version: 1,
+      company: captureCompanyReadSnapshot(),
+      version: verificationVersion,
       url: `/api/daybook?page=${page}`,
       representation,
       requestedAt: Date.now(),
@@ -43,118 +84,84 @@ function entry(page: number, revision: string | null, controller?: AbortControll
   };
 }
 
-function bodies() {
-  return [...harness.rows.values()].map((row) => JSON.parse(JSON.parse(row.body).body)).sort((a, b) => a.page - b.page);
+/** The stored page bodies, opened with the unlocked vault, in page order. */
+async function bodies(): Promise<{ page: number; revision: string | null }[]> {
+  const vault = defined(unlockedVault, "unlocked vault").vault;
+  const opened = await Promise.all(
+    [...rows.values()].map(async (row) => {
+      const envelope: { body: string } = JSON.parse(await snapshotVault.openOfflineVaultBody(row.body, vault, row));
+      const body: { page: number; revision: string | null } = JSON.parse(envelope.body);
+      return body;
+    })
+  );
+  return opened.sort((a, b) => a.page - b.page);
 }
 
 describe("atomic coherent page publication", () => {
   beforeEach(async () => {
-    harness.rows.clear();
-    harness.failBulkPut = false;
-    harness.sealCount = 0;
-    harness.abortAfterSeal = null;
-    vi.resetModules();
-    const table = {
-      get: async (key: string) => harness.rows.get(key),
-      where: () => ({
-        equals: () => ({
-          filter: (predicate: (row: OfflineReadSnapshot) => boolean) => ({
-            toArray: async () => [...harness.rows.values()].filter(predicate),
-          }),
-        }),
-      }),
-      bulkDelete: async (keys: string[]) => keys.forEach((key) => harness.rows.delete(key)),
-      bulkPut: async (rows: OfflineReadSnapshot[]) => {
-        if (harness.failBulkPut) throw new Error("QuotaExceededError");
-        rows.forEach((row) => harness.rows.set(row.key, { ...row }));
-      },
-    };
-    const db = await import("../../client/src/lib/db");
-    vi.spyOn(db, "db", "get").mockImplementation(
-      vi.fn().mockReturnValue({
-        offlineReadSnapshots: table,
-        offlineReadGrants: {},
-        transaction: async (_mode: string, _snapshots: unknown, _grants: unknown, callback: () => Promise<void>) => {
-          const before = new Map([...harness.rows].map(([key, row]) => [key, { ...row }]));
-          try {
-            await callback();
-          } catch (error) {
-            harness.rows.clear();
-            before.forEach((row, key) => harness.rows.set(key, row));
-            throw error;
-          }
-        },
-      })
+    rows.clear();
+    grants.clear();
+    grants.set(grant.key, grant);
+    sealCount = 0;
+    afterSeal = null;
+    storage = installMemoryDexie();
+    snapshots = storage.memoryTable(db.offlineReadSnapshots, rows, (row) => row.key);
+    storage.memoryTable(db.offlineReadGrants, grants, (row) => row.key);
+    storage.memoryIndex(db.offlineReadSnapshots, (value) =>
+      [...rows.values()].filter((row) => JSON.stringify([row.companyId, row.userId]) === JSON.stringify(value))
     );
-    const offlineReadCacheFindColdStartTicket =
-      await import("../../client/src/lib/offline/offlineReadCacheFindColdStartTicket");
-    vi.spyOn(offlineReadCacheFindColdStartTicket, "getOfflineReadGrant").mockImplementation(
-      vi.fn().mockImplementation(async () => grant)
-    );
-    const saveVerifiedOfflineReadBatch = await import("../../client/src/lib/offline/saveVerifiedOfflineReadBatch");
-    vi.spyOn(saveVerifiedOfflineReadBatch, "getVerifiedOfflineReadScope").mockImplementation(
-      vi.fn().mockImplementation(() => actor)
-    );
-    vi.spyOn(saveVerifiedOfflineReadBatch, "isColdStartReadOnly").mockImplementation(
-      vi.fn().mockImplementation(() => false)
-    );
-    vi.spyOn(saveVerifiedOfflineReadBatch, "unlockedVault", "get").mockImplementation(vi.fn().mockReturnValue(vault));
-    vi.spyOn(saveVerifiedOfflineReadBatch, "verificationVersion", "get").mockImplementation(vi.fn().mockReturnValue(1));
-    const companyCacheScope = await import("../../client/src/lib/companyCacheScope");
-    vi.spyOn(companyCacheScope, "assertCompanyReadSnapshot").mockImplementation(vi.fn());
-    const secureSnapshotVault = await import("../../client/src/lib/offline/secureSnapshotVault");
-    vi.spyOn(secureSnapshotVault, "sealOfflineVaultBody").mockImplementation(
-      vi.fn().mockImplementation(async (body: string) => {
-        harness.sealCount++;
-        harness.abortAfterSeal?.();
-        return body;
-      })
-    );
-    vi.spyOn(secureSnapshotVault, "openOfflineVaultBody").mockImplementation(
-      vi.fn().mockImplementation(async (body: string) => body)
-    );
-    const sanitizeOfflineSnapshot = await import("../../client/src/lib/offline/sanitizeOfflineSnapshot");
-    vi.spyOn(sanitizeOfflineSnapshot, "sanitizeOfflineSnapshotBody").mockImplementation(
-      vi.fn().mockImplementation((_url: string, body: string) => body)
-    );
+    vi.spyOn(snapshotVault, "sealOfflineVaultBody").mockImplementation(async (body, vault, scope) => {
+      const sealed = await realSeal(body, vault, scope);
+      sealCount++;
+      afterSeal?.();
+      return sealed;
+    });
+    _testOnly_resetCompanyCacheScope();
+    activateCompanyCacheScope(actor.companyId);
+    activateVerifiedOfflineReadScope(actor);
+    expect(await unlockVerifiedOfflineReadVault(PASSPHRASE)).toBe(true);
+  });
+
+  afterEach(() => {
+    revokeOfflineReadScope();
+    _testOnly_resetCompanyCacheScope();
+    vi.restoreAllMocks();
   });
 
   it("keeps complete A on cancellation during B staging and switches all pages together on success", async () => {
-    const api = await import("../../client/src/lib/offline/offlinePageSnapshots");
-    expect(await api.savePageResponsesAtomically([entry(1, "A"), entry(2, "A")])).toBe(true);
+    expect(await savePageResponsesAtomically([entry(1, "A"), entry(2, "A")])).toBe(true);
     const controller = new AbortController();
-    harness.abortAfterSeal = () => {
-      if (harness.sealCount === 3) controller.abort();
+    afterSeal = () => {
+      if (sealCount === 3) controller.abort();
     };
-    expect(await api.savePageResponsesAtomically([entry(1, "B", controller), entry(2, "B", controller)])).toBe(false);
-    expect(bodies().map((body) => body.revision)).toEqual(["A", "A"]);
-    harness.abortAfterSeal = null;
-    expect(await api.savePageResponsesAtomically([entry(1, "B"), entry(2, "B")])).toBe(true);
-    expect(bodies().map((body) => body.revision)).toEqual(["B", "B"]);
+    expect(await savePageResponsesAtomically([entry(1, "B", controller), entry(2, "B", controller)])).toBe(false);
+    expect((await bodies()).map((body) => body.revision)).toEqual(["A", "A"]);
+    afterSeal = null;
+    expect(await savePageResponsesAtomically([entry(1, "B"), entry(2, "B")])).toBe(true);
+    expect((await bodies()).map((body) => body.revision)).toEqual(["B", "B"]);
   });
 
   it("rolls back the whole candidate on quota/write failure", async () => {
-    const api = await import("../../client/src/lib/offline/offlinePageSnapshots");
-    expect(await api.savePageResponsesAtomically([entry(1, "A"), entry(2, "A")])).toBe(true);
-    harness.failBulkPut = true;
-    expect(await api.savePageResponsesAtomically([entry(1, "B"), entry(2, "B")])).toBe(false);
-    harness.failBulkPut = false;
-    expect(bodies().map((body) => body.revision)).toEqual(["A", "A"]);
+    expect(await savePageResponsesAtomically([entry(1, "A"), entry(2, "A")])).toBe(true);
+    // The quota runs out after the first page of B has been written.
+    snapshots.bulkPut.mockImplementationOnce((items: readonly OfflineReadSnapshot[]) => {
+      const [first] = items;
+      rows.set(first.key, { ...first });
+      return Dexie.Promise.reject(new Error("QuotaExceededError"));
+    });
+    expect(await savePageResponsesAtomically([entry(1, "B"), entry(2, "B")])).toBe(false);
+    expect(snapshots.bulkPut).toHaveBeenCalledTimes(2);
+    expect((await bodies()).map((body) => body.revision)).toEqual(["A", "A"]);
   });
 
   it("does not let an ordinary single-page read split a prepared revision", async () => {
-    const api = await import("../../client/src/lib/offline/offlinePageSnapshots");
-    expect(await api.savePageResponsesAtomically([entry(1, "A"), entry(2, "A")])).toBe(true);
+    expect(await savePageResponsesAtomically([entry(1, "A"), entry(2, "A")])).toBe(true);
 
     const livePage = entry(1, null);
-    expect(await api.savePageResponse(livePage.context, livePage.response)).toBe(false);
-    expect(bodies().map((body) => body.revision)).toEqual(["A", "A"]);
+    expect(await savePageResponse(livePage.context, livePage.response)).toBe(false);
+    expect((await bodies()).map((body) => body.revision)).toEqual(["A", "A"]);
 
-    expect(await api.savePageResponsesAtomically([entry(1, "B"), entry(2, "B")])).toBe(true);
-    expect(bodies().map((body) => body.revision)).toEqual(["B", "B"]);
+    expect(await savePageResponsesAtomically([entry(1, "B"), entry(2, "B")])).toBe(true);
+    expect((await bodies()).map((body) => body.revision)).toEqual(["B", "B"]);
   });
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });

@@ -18,6 +18,18 @@ import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 import { loadCombinedInventoryPreview, loadCompleteCombinedInventory } from "./loadCompleteCombinedInventory";
 import { idKey, nameKey, addContainerItems, isContainerDetailComplete, addInHandToRow } from "./addContainerItems";
 
+// Capture the complete, quantity-only snapshot for the disconnected workspace.
+// Wait for the company session to be verified before requesting it.
+function useCombinedInventorySnapshotCapture(companyId: number | undefined, scopeReady: boolean) {
+  useQuery({
+    queryKey: [API.offlineReports.combinedInventory.path, companyId],
+    enabled: OFFLINE_PAGE_READS_ENABLED && scopeReady,
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
 export function useCombinedInventoryData() {
   const inventoryFilters = useInventoryFilters();
   const { includeZero } = inventoryFilters;
@@ -29,17 +41,15 @@ export function useCombinedInventoryData() {
   if (fullScope !== null && fullScope !== scope) setFullScope(null);
   const fullRequested = fullScope === scope;
 
-  // Capture the complete, quantity-only snapshot for the disconnected workspace.
-  // Wait for the company session to be verified before requesting it.
-  useQuery({
-    queryKey: ["/api/offline-reports/combined-inventory", selectedCompany?.id],
-    enabled: OFFLINE_PAGE_READS_ENABLED && scopeReady,
-    staleTime: 10 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
+  useCombinedInventorySnapshotCapture(selectedCompany?.id, scopeReady);
 
-  const { data: containers = [], isLoading: loadingContainers, isSuccess: containersReady, isError: containersError, isFetching: containersFetching } = useQuery<Container[]>({
+  const {
+    data: containers = [],
+    isLoading: loadingContainers,
+    isSuccess: containersReady,
+    isError: containersError,
+    isFetching: containersFetching,
+  } = useQuery<Container[]>({
     queryKey: [API.containers.list.path, selectedCompany?.id, selectedCompany?.role],
     enabled: scopeReady,
   });
@@ -48,7 +58,7 @@ export function useCombinedInventoryData() {
 
   const containerDetailsQueries = useQueries({
     queries: otwContainers.map((container) => ({
-      queryKey: [`/api/containers/${container.id}`, selectedCompany?.id, selectedCompany?.role],
+      queryKey: [`${API.containers.list.path}/${container.id}`, selectedCompany?.id, selectedCompany?.role],
       enabled: scopeReady && !!container.id,
     })),
   });

@@ -31,28 +31,29 @@ export function voucherValue(payment: VoucherPayment) {
   return { payment, currency, usdAmount };
 }
 
+/** Decimals for a USD-per-unit quote: enough for very small quotes. */
+function usdRateDigits(rate: number) {
+  return rate < 0.001 ? 8 : 4;
+}
+
+export interface PaymentFormatters {
+  /** Amount text for a USD value. */
+  format: (value: string) => string;
+  /** USD money text for a rate with exactly `fractionDigits` decimals (client/src/lib/format formatMoney). */
+  formatUsdRate: (rate: number, fractionDigits: number) => string;
+}
+
 export function paymentDisplay(
   filterRef: string,
   currency: string,
   usdAmount: number | null,
   rates: ReadonlyMap<string, number>,
-  format: (value: string) => string
+  { format, formatUsdRate }: PaymentFormatters
 ) {
   const amount = usdAmount == null ? "—" : format(String(usdAmount));
   if (currency === "USD") return { filterRef, ref: filterRef, amount };
   const rate = rates.get(currency);
-  const digits = rate && rate < 0.001 ? 8 : 4;
-  const quote = rate
-    ? new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
-        useGrouping: false,
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-      }).format(Number(rate.toFixed(digits))) +
-      "/" +
-      currency
-    : `unavailable (${currency})`;
+  const quote = rate ? `${formatUsdRate(rate, usdRateDigits(rate))}/${currency}` : `unavailable (${currency})`;
   const value = usdAmount == null ? "USD unresolved" : `USD ${amount}`;
   return { filterRef, ref: `${filterRef} (${value} · System rate ${quote})`, amount };
 }

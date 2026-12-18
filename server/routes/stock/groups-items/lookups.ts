@@ -123,6 +123,24 @@ export function registerStockItemLookupRoutes(app: Express) {
     }
   });
 
+  registerStockItemExportRoutes(app);
+
+  // Get single stock item by ID
+  // Bulk alias lookup — MUST be registered before /:id to prevent "all-code-aliases"
+  // being captured as a param value (parseInt → NaN → 400).
+  app.get("/api/stock-items/all-code-aliases", requireAuth, async (req, res) => {
+    try {
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const aliases = await storage.getAllCompanyCodeAliases(companyId);
+      res.json(aliases);
+    } catch (error: unknown) {
+      res.status(500).json({ message: getErrorMessage(error) });
+    }
+  });
+}
+
+function registerStockItemExportRoutes(app: Express) {
   // Export last 4 sales per stock item (for Excel export)
   app.get("/api/stock-items/last-sales-export", requireAuth, async (req: Request, res: Response) => {
     try {
@@ -165,6 +183,10 @@ export function registerStockItemLookupRoutes(app: Express) {
     }
   });
 
+  registerStockItemGradeCategoryTemplateRoute(app);
+}
+
+function registerStockItemGradeCategoryTemplateRoute(app: Express) {
   // ── Grade/Category Template Export ───────────────────────────────────────────
   // MUST be defined before /api/stock-items/:id to avoid route conflict
 
@@ -221,20 +243,6 @@ export function registerStockItemLookupRoutes(app: Express) {
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.setHeader("Content-Disposition", 'attachment; filename="grade-category-template.xlsx"');
       res.send(buffer);
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
-
-  // Get single stock item by ID
-  // Bulk alias lookup — MUST be registered before /:id to prevent "all-code-aliases"
-  // being captured as a param value (parseInt → NaN → 400).
-  app.get("/api/stock-items/all-code-aliases", requireAuth, async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const aliases = await storage.getAllCompanyCodeAliases(companyId);
-      res.json(aliases);
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

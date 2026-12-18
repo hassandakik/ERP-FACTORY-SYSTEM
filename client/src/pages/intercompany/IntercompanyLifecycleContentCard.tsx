@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./IntercompanyLifecycle.tsx
 import { formatUsd } from "@/lib/moneyDisplay";
@@ -64,11 +65,11 @@ export function IntercompanyLifecycleContentCard({
           <Table mobileLayout="cards" scrollLabel="Linked container records">
             <TableHeader>
               <TableRow>
-                <TableHead>Container</TableHead>
-                <TableHead>ERP destination</TableHead>
-                <TableHead className="text-end">Confirmed cost</TableHead>
-                <TableHead>State</TableHead>
-                <TableHead>Action</TableHead>
+                <TableHead>{uiLabel("container")}</TableHead>
+                <TableHead>{uiLabel("erpDestination")}</TableHead>
+                <TableHead className="text-end">{uiLabel("confirmedCost")}</TableHead>
+                <TableHead>{uiLabel("state")}</TableHead>
+                <TableHead>{uiLabel("action")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -105,7 +106,7 @@ export function IntercompanyLifecycleContentCard({
                         setDeleteBothConfirmed(false);
                       }}
                     >
-                      Review
+                      {uiLabel("review")}
                     </Button>
                   </TableCell>
                 </TableRow>

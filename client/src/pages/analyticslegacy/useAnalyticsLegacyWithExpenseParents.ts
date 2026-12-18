@@ -102,34 +102,36 @@ export function sanitizeNetProfitInventoryExpenses(data: NetProfitStatementData)
   };
 }
 
-
 /** One management-view total shared by the table and its export. Stock mixing
  * already affects inventory, so do not feed this total back into book P&L. */
 export function selectExpensePeriodReport(period: ExpensePeriodResponse, section: string) {
   const direct = section === "direct-expenses";
   const all = section === "expenses";
-  const accounts = all ? [...period.direct.accounts, ...period.indirect.accounts] :
-    direct ? period.direct.accounts : period.indirect.accounts;
-  const operatingTotal = all ? new Decimal(period.direct.total).plus(period.indirect.total) :
-    new Decimal(direct ? period.direct.total : period.indirect.total);
+  const accounts = all
+    ? [...period.direct.accounts, ...period.indirect.accounts]
+    : direct
+      ? period.direct.accounts
+      : period.indirect.accounts;
+  const operatingTotal = all
+    ? new Decimal(period.direct.total).plus(period.indirect.total)
+    : new Decimal(direct ? period.direct.total : period.indirect.total);
   const stockMixing = direct ? undefined : period.indirect.stockMixing;
   const adjustment = stockMixing && stockMixing.voucherCount > 0 ? stockMixing : undefined;
-  const managementAdjustments = direct ? [] : [
-    ...(period.indirect.pendingSupplierSettlementExpense != null && period.indirect.pendingSupplierSettlementExpense !== 0
-      ? [{ name: "Supplier Settlement Difference (pending posting)", amount: period.indirect.pendingSupplierSettlementExpense }]
-      : []),
-    ...(period.indirect.inventoryCostBasisExpense != null && period.indirect.inventoryCostBasisExpense !== 0
-      ? [{ name: "Inventory Cost-Basis Adjustment", amount: period.indirect.inventoryCostBasisExpense }]
-      : []),
-  ];
+  const managementAdjustments = selectManagementAdjustments(period, direct);
   const managementTotal = managementAdjustments.reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
   // Combine the verified cost-basis loss with mixing for presentation only.
   // Keep the original evidence for the company-specific operating bridges.
   const basisExpense = direct ? null : period.indirect.inventoryCostBasisExpense;
-  const stockAdjustmentExpense = adjustment || (basisExpense != null && basisExpense !== 0)
-    ? new Decimal(adjustment?.netExpense ?? 0).plus(basisExpense ?? 0).toDecimalPlaces(2).toNumber()
-    : undefined;
-  const otherManagementAdjustments = managementAdjustments.filter((row) => row.name !== "Inventory Cost-Basis Adjustment");
+  const stockAdjustmentExpense =
+    adjustment || (basisExpense != null && basisExpense !== 0)
+      ? new Decimal(adjustment?.netExpense ?? 0)
+          .plus(basisExpense ?? 0)
+          .toDecimalPlaces(2)
+          .toNumber()
+      : undefined;
+  const otherManagementAdjustments = managementAdjustments.filter(
+    (row) => row.name !== "Inventory Cost-Basis Adjustment"
+  );
   return {
     accounts,
     managementAdjustments,
@@ -138,6 +140,29 @@ export function selectExpensePeriodReport(period: ExpensePeriodResponse, section
     inventoryCostBasisUnavailable: !direct && period.indirect.inventoryCostBasisExpense === null,
     operatingTotal: operatingTotal.toNumber(),
     stockMixing: adjustment,
-    total: operatingTotal.plus(adjustment?.netExpense ?? 0).plus(managementTotal).toDecimalPlaces(2).toNumber(),
+    total: operatingTotal
+      .plus(adjustment?.netExpense ?? 0)
+      .plus(managementTotal)
+      .toDecimalPlaces(2)
+      .toNumber(),
   };
+}
+
+function selectManagementAdjustments(period: ExpensePeriodResponse, direct: boolean) {
+  return direct
+    ? []
+    : [
+        ...(period.indirect.pendingSupplierSettlementExpense != null &&
+        period.indirect.pendingSupplierSettlementExpense !== 0
+          ? [
+              {
+                name: "Supplier Settlement Difference (pending posting)",
+                amount: period.indirect.pendingSupplierSettlementExpense,
+              },
+            ]
+          : []),
+        ...(period.indirect.inventoryCostBasisExpense != null && period.indirect.inventoryCostBasisExpense !== 0
+          ? [{ name: "Inventory Cost-Basis Adjustment", amount: period.indirect.inventoryCostBasisExpense }]
+          : []),
+      ];
 }

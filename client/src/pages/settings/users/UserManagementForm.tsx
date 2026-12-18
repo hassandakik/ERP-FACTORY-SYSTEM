@@ -65,94 +65,20 @@ export function UserManagementForm({
   openTabGroups,
   toggleTabGroup,
 }: UserManagementFormProps) {
-  const [showPasswordReset, setShowPasswordReset] = useState(false);
-
   return (
     <div className="px-4 py-4 space-y-4 pb-6 sm:px-6">
       {/* Card 1: Account */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <User className="h-4 w-4" />
-            Account
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Username</Label>
-              <Input
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                data-testid="input-drawer-username"
-              />
-              {username !== user.username && <p className="text-xs text-muted-foreground">Will change on save</p>}
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Display Name</Label>
-              <Input
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Optional friendly name"
-                data-testid="input-drawer-display-name"
-              />
-            </div>
-          </div>
-
-          {showPasswordReset ? (
-            <div className="space-y-1.5">
-              <Label className="text-xs">New Password</Label>
-              <div className="flex gap-2">
-                <Input
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Enter new password"
-                  data-testid="input-drawer-new-password"
-                />
-                <Button
-                  aria-label="Cancel"
-                  variant="outline"
-                  size="icon"
-                  onClick={() => {
-                    setNewPassword("");
-                    setShowPasswordReset(false);
-                  }}
-                  data-testid="button-cancel-password-reset"
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2"
-              onClick={() => setShowPasswordReset(true)}
-              data-testid="button-show-password-reset"
-            >
-              <KeyRound className="h-3.5 w-3.5" />
-              Reset Password
-            </Button>
-          )}
-
-          {!isPrivileged && (
-            <div className="pt-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-destructive gap-2"
-                onClick={() => setConfirmDelete(true)}
-                data-testid="button-delete-user"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Remove User
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <UserAccountCard
+        user={user}
+        username={username}
+        setUsername={setUsername}
+        displayName={displayName}
+        setDisplayName={setDisplayName}
+        newPassword={newPassword}
+        setNewPassword={setNewPassword}
+        isPrivileged={isPrivileged}
+        setConfirmDelete={setConfirmDelete}
+      />
 
       {/* Card 2: App Access */}
       <Card>
@@ -255,5 +181,118 @@ function AppAccessSwitches(props: {
         />
       </div>
     </div>
+  );
+}
+
+function UserAccountCard({
+  user,
+  username,
+  setUsername,
+  displayName,
+  setDisplayName,
+  newPassword,
+  setNewPassword,
+  isPrivileged,
+  setConfirmDelete,
+}: Pick<
+  UserManagementFormProps,
+  | "user"
+  | "username"
+  | "setUsername"
+  | "displayName"
+  | "setDisplayName"
+  | "newPassword"
+  | "setNewPassword"
+  | "isPrivileged"
+  | "setConfirmDelete"
+>) {
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-sm font-semibold flex items-center gap-2">
+          <User className="h-4 w-4" />
+          Account
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label className="text-xs">Username</Label>
+            <Input value={username} onChange={(e) => setUsername(e.target.value)} data-testid="input-drawer-username" />
+            {username !== user.username && <p className="text-xs text-muted-foreground">Will change on save</p>}
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Display Name</Label>
+            <Input
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Optional friendly name"
+              data-testid="input-drawer-display-name"
+            />
+          </div>
+        </div>
+
+        <UserPasswordReset newPassword={newPassword} setNewPassword={setNewPassword} />
+
+        {!isPrivileged && (
+          <div className="pt-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-destructive gap-2"
+              onClick={() => setConfirmDelete(true)}
+              data-testid="button-delete-user"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Remove User
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function UserPasswordReset({
+  newPassword,
+  setNewPassword,
+}: Pick<UserManagementFormProps, "newPassword" | "setNewPassword">) {
+  const [showPasswordReset, setShowPasswordReset] = useState(false);
+  return showPasswordReset ? (
+    <div className="space-y-1.5">
+      <Label className="text-xs">New Password</Label>
+      <div className="flex gap-2">
+        <Input
+          type="password"
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          placeholder="Enter new password"
+          data-testid="input-drawer-new-password"
+        />
+        <Button
+          aria-label="Cancel"
+          variant="outline"
+          size="icon"
+          onClick={() => {
+            setNewPassword("");
+            setShowPasswordReset(false);
+          }}
+          data-testid="button-cancel-password-reset"
+        >
+          <X className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  ) : (
+    <Button
+      variant="outline"
+      size="sm"
+      className="gap-2"
+      onClick={() => setShowPasswordReset(true)}
+      data-testid="button-show-password-reset"
+    >
+      <KeyRound className="h-3.5 w-3.5" />
+      Reset Password
+    </Button>
   );
 }

@@ -44,6 +44,11 @@ const resource = endpoint<unknown>();
 export const API = {
   auth: {
     me: endpoint<AuthMe>()("/api/auth/me"),
+    sessionCompany: resource("/api/auth/session-company"),
+  },
+  user: {
+    companies: resource("/api/user/companies"),
+    myErpPages: resource("/api/my-erp-pages"),
   },
   accounts: {
     all: list("/api/accounts/all"),
@@ -76,12 +81,28 @@ export const API = {
   daybook: {
     root: resource("/api/daybook"),
   },
+  dashboard: {
+    salesReportComparison: resource("/api/dashboard/sales-report-comparison"),
+  },
   globalTransactions: {
     root: resource("/api/global/transactions"),
   },
   retailReporting: {
     stock: resource("/api/retail/reporting/stock"),
     variantSales: resource("/api/retail/reporting/variant-sales"),
+  },
+  retailOnlineOrders: {
+    root: resource("/api/retail/online-orders"),
+  },
+  /** Retail read families an online-order decision or fulfilment can change; invalidation prefixes only. */
+  retailReadFamilies: {
+    retail: resource("/api/retail/"),
+    posRetail: resource("/api/pos/retail/"),
+  },
+  posRetail: {
+    cartPreview: resource("/api/pos/retail/cart-preview"),
+    paymentAccounts: resource("/api/pos/retail/payment-accounts"),
+    sales: resource("/api/pos/retail/sales"),
   },
   retailCatalog: {
     /** Issues the signed read-only catalog link token for the company in X-Share-Catalog. */
@@ -126,6 +147,22 @@ export const API = {
   },
   offloads: {
     root: resource("/api/offloads"),
+    itemSearch: resource("/api/offload-item-search"),
+  },
+  /** Browser offline queue replay targets. */
+  offlineQueue: {
+    containerOffload: resource("/api/offline/queue/container-offload"),
+    propertiesRentReceipt: resource("/api/offline/queue/properties-rent-receipt"),
+  },
+  /** Complete, single-capture reads saved for the disconnected workspace. */
+  offlineReports: {
+    accountBalances: resource("/api/offline-reports/account-balances"),
+    combinedInventory: resource("/api/offline-reports/combined-inventory"),
+    customerBalances: resource("/api/offline-reports/customer-balances"),
+    netPositionSummary: resource("/api/offline-reports/net-position-summary"),
+    salesSummary: resource("/api/offline-reports/sales-summary"),
+    supplierBalances: resource("/api/offline-reports/supplier-balances"),
+    voucherHistory: resource("/api/offline-reports/voucher-history"),
   },
   properties: {
     /** Properties rental API base; also the apiBase that marks the Properties workspace. */
@@ -154,6 +191,15 @@ export const API = {
     drafts: resource("/api/pos/drafts"),
     lastSoldPrices: resource("/api/pos/last-sold-prices"),
     currentShift: resource("/api/pos/shifts/current"),
+    priceList: resource("/api/pos/price-list"),
+  },
+  poImport: {
+    parse: resource("/api/po-import/parse"),
+    validate: resource("/api/po-import/validate"),
+    import: resource("/api/po-import/import"),
+  },
+  purchaseOrders: {
+    parentFreightAccounts: resource("/api/purchase-orders/parent-freight-accounts"),
   },
   sp: {
     stock: resource("/api/sp/stock"),
@@ -178,11 +224,20 @@ export const API = {
     /** Base of the WhatsApp approval delivery review reads and reconcile writes. */
     waApproval: resource("/api/stock-transfer-order/wa-approval"),
   },
+  stockQuery: {
+    directory: resource("/api/stock-query/directory"),
+  },
   stockTransfers: {
     root: resource("/api/stock-transfers"),
+    list: resource("/api/stock-transfers/list"),
+  },
+  supplierProfitReconciliation: {
+    report: resource("/api/supplier-profit-reconciliation/report"),
   },
   suppliers: {
     list: list("/api/suppliers"),
+    /** Suppliers of the company, falling back to the parent company's for PO import. */
+    withParentFallback: list("/api/suppliers?allowParentFallback=true"),
     returnHistory: resource("/api/erp/supplier-returns/history"),
   },
   vouchers: {
@@ -191,6 +246,11 @@ export const API = {
   reports: {
     ledgerMonthlySummary: resource("/api/reports/ledger-monthly-summary"),
     ledgerVouchers: resource("/api/reports/ledger-vouchers"),
+    itemMarketAnalysis: resource("/api/reports/item-market-analysis"),
+    netProfitStatement: resource("/api/reports/net-profit-statement"),
+    openingStockSummary: resource("/api/reports/opening-stock-summary"),
+    stockInSales: resource("/api/reports/stock-in-sales"),
+    stockInSalesDetail: resource("/api/reports/stock-in-sales/detail"),
     netProfitIndirectExpenses: resource("/api/reports/net-profit-statement/indirect-expenses"),
   },
   /** Read families a cost revaluation can change; invalidation prefixes only. */
@@ -217,6 +277,8 @@ export const API = {
     customers: list("/api/factory/customers"),
     daybook: resource("/api/factory/daybook"),
     employees: list("/api/factory/employees"),
+    fxAgentWallets: resource("/api/factory/fx-agent-wallets"),
+    fxRates: resource("/api/factory/fx-rates"),
     mixBatches: resource("/api/factory/mix-batches"),
     monthlyProductionMatrix: resource("/api/factory/monthly-production-matrix"),
     monthlyProductionMatrixBales: resource("/api/factory/monthly-production-matrix/bales"),

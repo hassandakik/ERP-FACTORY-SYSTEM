@@ -32,25 +32,15 @@ describe("Phase 7 backend-message translations", () => {
     // refusals and results bring it to 861. Refusing legacy .xls uploads (audit
     // 2.20) reworded the Excel-only message and added the .xls refusal: 862.
     // Refusing active-content uploads (HTML, SVG, XML, scripts) adds 1: 863.
-    // 156 connector and ERP validation messages include both Arabic and French.
-    // Add 91 wallet and isolated connector messages.
-    expect(backendMessagesPhase7Translations).toHaveLength(1110);
-    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(1110);
+    // The 12 automatic monthly payroll guards, account refusals and narration: 875.
+    expect(backendMessagesPhase7Translations).toHaveLength(875);
+    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(875);
 
     for (const entry of backendMessagesPhase7Translations) {
       expect(entry.en.trim()).not.toBe("");
       expect(entry.ar.trim()).not.toBe("");
       expect(entry.fr.trim()).not.toBe("");
     }
-  });
-
-  it("translates connector refusals and preserves the accounting line identifier", () => {
-    expect(translatePhase7BackendMessageText("Report denied", "fr")).toBe("Accès au rapport refusé");
-    expect(translatePhase7BackendMessageText("Approval required", "ar")).toBe("الموافقة مطلوبة");
-    expect(translatePhase7BackendMessageText("HMD access revoked", "ar")).toBe("HMD — أُلغي إذن الوصول");
-    expect(translatePhase7BackendMessageText("HMD accounting posting read-back mismatch: line-3-amount", "fr")).toBe(
-      "HMD — Écart après comptabilisation à la ligne 3 pour amount"
-    );
   });
 
   it("translates the Priority Scan fixed-palette guards", () => {

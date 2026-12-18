@@ -47,7 +47,9 @@ function live(response: Response): boolean {
 
 function sessionRead(): RequestInit {
   return {
-    credentials: "include", cache: "no-store", redirect: "error",
+    credentials: "include",
+    cache: "no-store",
+    redirect: "error",
     signal: AbortSignal.timeout?.(15_000),
   };
 }
@@ -117,10 +119,14 @@ export async function discardBrowserOperation(
   if (record.state === "discarded") return "discarded";
   if (record.state === "sending") return "busy";
   const version = expected ?? record;
-  const heldUnsent = record.state === "needs_review" &&
-    (record.lastError === "OFFLINE_UNSENT_LEGACY" || record.lastError === "OFFLINE_UNSENT_UNREADABLE");
-  if (record.attempts === 0 && (record.state === "saved" || heldUnsent)) {
-    const saved = await updateBrowserOperation(actor, id, { state: "discarded", lastError: null }, version, scope.current);
+  if (canDiscardUnsent(record)) {
+    const saved = await updateBrowserOperation(
+      actor,
+      id,
+      { state: "discarded", lastError: null },
+      version,
+      scope.current
+    );
     return saved ? "discarded" : "busy";
   }
   if (record.state === "needs_review" && record.lastError !== "OFFLINE_DISCARD_PENDING") return "needs-review";
@@ -134,15 +140,31 @@ export async function discardBrowserOperation(
     return "needs-review";
   }
   if (!scope.current()) return "needs-review";
-  const reserved = await updateBrowserOperation(actor, id, {
-    state: "needs_review",
-    lastError: "OFFLINE_DISCARD_PENDING",
-    conflictCode: null,
-    conflictOverridable: false,
-    overrideCode: null,
-  }, version, scope.current);
+  const reserved = await updateBrowserOperation(
+    actor,
+    id,
+    {
+      state: "needs_review",
+      lastError: "OFFLINE_DISCARD_PENDING",
+      conflictCode: null,
+      conflictOverridable: false,
+      overrideCode: null,
+    },
+    version,
+    scope.current
+  );
   if (!reserved) return "busy";
   if (!scope.current()) return "needs-review";
+  return sendDiscard(actor, id, reserved, input, { token, transport });
+}
+
+async function sendDiscard(
+  actor: BrowserActor,
+  id: string,
+  reserved: BrowserOperationRecord,
+  input: Record<string, unknown>,
+  { token, transport }: { token: string; transport: typeof fetch }
+): Promise<DiscardResult> {
   try {
     const res = await transport(
       "/api/offline/browser-sync/operations/discard",
@@ -157,17 +179,35 @@ export async function discardBrowserOperation(
       if (!(await updateBrowserOperation(actor, id, patch, reserved))) return "busy";
       return applied ? "already-applied" : "discarded";
     }
-    if (res.status === 409) {
-      const code = responseCode(res.status, body);
-      if (!["OFFLINE_SCOPE_MISMATCH", "COMPANY_SCOPE_INVALID", "COMPANY_SESSION_CHANGED"].includes(code)) {
-        await updateBrowserOperation(actor, id, {
-          lastError: code === "OFFLINE_BROWSER_SALE_UNCONFIRMED" ? "OFFLINE_DELIVERY_UNCERTAIN" : code,
-        }, reserved);
-        return "needs-review";
-      }
-    }
+    if (res.status === 409) return await recordDiscardConflict(actor, id, reserved, responseCode(res.status, body));
     return "needs-connection";
   } catch {
     return "needs-connection";
   }
+}
+
+async function recordDiscardConflict(
+  actor: BrowserActor,
+  id: string,
+  reserved: BrowserOperationRecord,
+  code: string
+): Promise<DiscardResult> {
+  if (["OFFLINE_SCOPE_MISMATCH", "COMPANY_SCOPE_INVALID", "COMPANY_SESSION_CHANGED"].includes(code))
+    return "needs-connection";
+  await updateBrowserOperation(
+    actor,
+    id,
+    {
+      lastError: code === "OFFLINE_BROWSER_SALE_UNCONFIRMED" ? "OFFLINE_DELIVERY_UNCERTAIN" : code,
+    },
+    reserved
+  );
+  return "needs-review";
+}
+
+function canDiscardUnsent(record: BrowserOperationRecord) {
+  const heldUnsent =
+    record.state === "needs_review" &&
+    (record.lastError === "OFFLINE_UNSENT_LEGACY" || record.lastError === "OFFLINE_UNSENT_UNREADABLE");
+  return record.attempts === 0 && (record.state === "saved" || heldUnsent);
 }

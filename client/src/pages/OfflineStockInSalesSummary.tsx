@@ -2,6 +2,8 @@ import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { API } from "@/lib/api/endpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 type Metrics = {
   openingStockQty: number;
@@ -26,32 +28,44 @@ const validMetrics = (row: Record<string, unknown>): row is Metrics =>
     "costProfit",
   ].every((key) => numeric(row[key]));
 
+function isMetrics(value: unknown): value is Metrics {
+  return (
+    !!value && typeof value === "object" && !Array.isArray(value) && validMetrics(value as Record<string, unknown>)
+  );
+}
+
+function isRow(value: unknown): value is Row {
+  if (!isMetrics(value)) return false;
+  const row: Record<string, unknown> = value;
+  return typeof row.periodKey === "string" && typeof row.periodStart === "string" && typeof row.periodEnd === "string";
+}
+
+function describeStockSalesFilters(read: SavedStockQueryRead): string | null {
+  const url = new URL(read.label, "https://offline.invalid");
+  if (url.origin !== "https://offline.invalid" || url.pathname !== API.reports.stockInSales.path || url.hash)
+    return null;
+  const allowed = new Set([
+    "startDate",
+    "endDate",
+    "grouping",
+    "profitFilter",
+    "locationIds",
+    "stockGroupIds",
+    "search",
+  ]);
+  if ([...url.searchParams.keys()].some((key) => !allowed.has(key))) return null;
+  const start = url.searchParams.get("startDate") ?? "";
+  const end = url.searchParams.get("endDate") ?? "";
+  const grouping = url.searchParams.get("grouping") ?? "daily";
+  if (!validStockSalesWindow(start, end, grouping)) return null;
+  return stockSalesFilterText(url, start, end, grouping);
+}
+
 function parse(read: SavedStockQueryRead, now: number): Capture | null {
   try {
     if (!isCurrentDefaultRead(read, now) || !read.page?.startsWith("/stock-in-sales-report")) return null;
-    const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/reports/stock-in-sales" || url.hash)
-      return null;
-    const allowed = new Set([
-      "startDate",
-      "endDate",
-      "grouping",
-      "profitFilter",
-      "locationIds",
-      "stockGroupIds",
-      "search",
-    ]);
-    if ([...url.searchParams.keys()].some((key) => !allowed.has(key))) return null;
-    const start = url.searchParams.get("startDate") ?? "";
-    const end = url.searchParams.get("endDate") ?? "";
-    const grouping = url.searchParams.get("grouping") ?? "daily";
-    if (
-      (start && !/^\d{4}-\d{2}-\d{2}$/.test(start)) ||
-      (end && !/^\d{4}-\d{2}-\d{2}$/.test(end)) ||
-      (start && end && start > end) ||
-      !["daily", "monthly", "yearly"].includes(grouping)
-    )
-      return null;
+    const filters = describeStockSalesFilters(read);
+    if (filters === null) return null;
     const value = JSON.parse(read.body) as Record<string, unknown>;
     if (
       !value ||
@@ -61,22 +75,12 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
       typeof value.summary !== "object"
     )
       return null;
-    const rows = value.rows as Array<Record<string, unknown>>;
-    const summary = value.summary as Record<string, unknown>;
-    if (
-      !validMetrics(summary) ||
-      !rows.every(
-        (row): row is Row =>
-          typeof row.periodKey === "string" &&
-          typeof row.periodStart === "string" &&
-          typeof row.periodEnd === "string" &&
-          validMetrics(row)
-      )
-    )
-      return null;
+    const rows: unknown[] = value.rows;
+    const summary: unknown = value.summary;
+    if (!isMetrics(summary) || !rows.every(isRow)) return null;
     return {
       cachedAt: read.cachedAt,
-      filters: `${start || "beginning"} to ${end || "present"} · ${grouping}${url.searchParams.get("locationIds") ? ` · locations ${url.searchParams.get("locationIds")}` : " · authorized locations"}${url.searchParams.get("stockGroupIds") ? ` · groups ${url.searchParams.get("stockGroupIds")}` : ""}${url.searchParams.get("search") ? ` · search ${url.searchParams.get("search")}` : ""}`,
+      filters,
       rows,
       summary,
     };
@@ -85,8 +89,8 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
   }
 }
 
-const qty = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 3 });
-const money = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const qty = (n: number) => formatNumber(n, { maximumFractionDigits: 3 });
+const money = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function OfflineStockInSalesSummary({
   companyId,
@@ -117,7 +121,7 @@ export function OfflineStockInSalesSummary({
           <section className="space-y-2" key={capture.cachedAt}>
             <h3 className="font-medium">{capture.filters}</h3>
             <p className="text-sm text-muted-foreground">
-              Saved at {new Date(capture.cachedAt).toLocaleString()}. Captures and periods are not combined.
+              Saved at {formatDateTime(capture.cachedAt)}. Captures and periods are not combined.
             </p>
             <ErpListTable
               companyId={companyId}
@@ -166,4 +170,19 @@ export function OfflineStockInSalesSummary({
       )}
     </section>
   );
+}
+
+function stockSalesFilterText(url: URL, start: string, end: string, grouping: string) {
+  return `${start || "beginning"} to ${end || "present"} · ${grouping}${url.searchParams.get("locationIds") ? ` · locations ${url.searchParams.get("locationIds")}` : " · authorized locations"}${url.searchParams.get("stockGroupIds") ? ` · groups ${url.searchParams.get("stockGroupIds")}` : ""}${url.searchParams.get("search") ? ` · search ${url.searchParams.get("search")}` : ""}`;
+}
+
+function validStockSalesWindow(start: string, end: string, grouping: string) {
+  if (
+    (start && !/^\d{4}-\d{2}-\d{2}$/.test(start)) ||
+    (end && !/^\d{4}-\d{2}-\d{2}$/.test(end)) ||
+    (start && end && start > end) ||
+    !["daily", "monthly", "yearly"].includes(grouping)
+  )
+    return false;
+  return true;
 }

@@ -3,7 +3,14 @@ import { db, pool } from "../../db";
 import { debitMinusCredit, signedOpeningBalance, sumMoney, toMoney } from "../../lib/money";
 import { runWithPinnedDbClient } from "../../lib/pinnedDbClient";
 import { ledgerAccounts, locations, voucherEntries, vouchers } from "@shared/schema";
-import { monthlyStatementAccountIds } from "./monthlyStatementAccountIds";
+import { monthlyStatementAccountIds } from "../../routes/reports/reportsLedgerRoutesMonthlyStatementAccountIds";
+
+/**
+ * Database reads behind the offline ledger and POS report routes
+ * (routes/reports/offlineLedgerPosReportRoutes.ts): the repeatable-read
+ * snapshot wrapper, the monthly and period ledger projections and the
+ * company-scoped location lookup.
+ */
 const MONTH_NAMES = [
   "January",
   "February",
@@ -180,7 +187,7 @@ export async function periodProjection(
   };
 }
 
-export function loadSnapshotLocation(companyId: number, locationId: number) {
+export async function findCompanyLocation(companyId: number, locationId: number) {
   return db
     .select({ id: locations.id, name: locations.name })
     .from(locations)

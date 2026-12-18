@@ -21,10 +21,11 @@ const serviceWorkerRegistration = read("client/src/registerServiceWorker.ts");
 const main = read("client/src/main.tsx");
 const app = readModuleFamily("client/src/App.tsx");
 const indexHtml = read("client/index.html");
-const smokeRunner = read("scripts/run-responsive-browser-smoke.mjs");
-const browserSmoke = smokeRunner.includes('from "./lib/responsive-workspace-metrics.mjs"') && smokeRunner.includes("readLayout(")
-  ? smokeRunner + "\n" + read("scripts/lib/responsive-workspace-metrics.mjs")
-  : smokeRunner;
+// d98a35a5 moved the smoke's layout reader into scripts/lib/responsive-workspace-metrics.mjs.
+const browserSmoke = [
+  read("scripts/run-responsive-browser-smoke.mjs"),
+  read("scripts/lib/responsive-workspace-metrics.mjs"),
+].join("\n");
 const regressionGuide = read("docs/ui/mobile-tablet-web-regression.md");
 
 for (const [label, source] of [

@@ -43,7 +43,8 @@ export type HistoricalOtwOperation =
   | "local-receive"
   | "shortage-plan"
   | "old-hold-stock"
-  | "reverse-receive";
+  | "reverse-receive"
+  | "hold-after-consumption";
 export type RehearsalTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type LoadedTrade = Awaited<ReturnType<typeof loadTradeTx>>["trade"];
 

@@ -1,17 +1,15 @@
 import { isSnapshotRow, matchesSnapshotBasis, OfflineSnapshotError, pick, type Row } from "./offlineSnapshotFields";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 export function financialSnapshot(parsedUrl: URL, parsed: unknown, activeCompanyId?: number): string | undefined {
   const path = parsedUrl.pathname;
-  if (path === "/api/offline-reports/account-balances")
-    return accountBalancesSnapshot(parsed, parsedUrl, activeCompanyId);
-  if (path === "/api/offline-reports/customer-balances" || path === "/api/offline-reports/supplier-balances")
+  if (path === OFFLINE_API.reports.accountBalances) return accountBalancesSnapshot(parsed, parsedUrl, activeCompanyId);
+  if (path === OFFLINE_API.reports.customerBalances || path === OFFLINE_API.reports.supplierBalances)
     return partyBalancesSnapshot(parsed, parsedUrl, path, activeCompanyId);
-  if (path === "/api/offline-reports/voucher-history")
-    return voucherHistorySnapshot(parsed, parsedUrl, activeCompanyId);
-  if (path === "/api/dashboard/sales-report-comparison") return salesComparisonSnapshot(parsed, parsedUrl);
-  if (path === "/api/offline-reports/net-position-summary") return netPositionSnapshot(parsed, activeCompanyId);
-  if (path === "/api/reports/net-profit-statement") return netProfitSnapshot(parsed, parsedUrl, activeCompanyId);
-  if (path === "/api/supplier-profit-reconciliation/report")
-    return supplierProfitSnapshot(parsed, parsedUrl, activeCompanyId);
+  if (path === OFFLINE_API.reports.voucherHistory) return voucherHistorySnapshot(parsed, parsedUrl, activeCompanyId);
+  if (path === OFFLINE_API.salesComparison) return salesComparisonSnapshot(parsed, parsedUrl);
+  if (path === OFFLINE_API.reports.netPositionSummary) return netPositionSnapshot(parsed, activeCompanyId);
+  if (path === OFFLINE_API.netProfitStatement) return netProfitSnapshot(parsed, parsedUrl, activeCompanyId);
+  if (path === OFFLINE_API.supplierProfit) return supplierProfitSnapshot(parsed, parsedUrl, activeCompanyId);
   return undefined;
 }
 

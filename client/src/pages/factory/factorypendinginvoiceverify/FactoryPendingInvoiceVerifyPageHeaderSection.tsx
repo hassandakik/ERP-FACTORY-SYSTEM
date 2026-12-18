@@ -1,6 +1,8 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./FactoryPendingInvoiceVerify.tsx to keep that module under the source-size cap.
-import { apiGet } from "@/lib/api/request";
 import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api/request";
+import { API } from "@/lib/api/endpoints";
 import { Button } from "@/components/ui/button";
 import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { Badge } from "@/components/ui/badge";
@@ -144,29 +146,14 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
 
                 {pricingActions}
 
-                <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Export</DropdownMenuLabel>
-                <DropdownMenuItem onClick={handleExportExcel} data-testid="menu-export-excel">
-                  <FileSpreadsheet className="h-4 w-4" />
-                  Export Excel
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportExcelNoCharges} data-testid="menu-export-excel-no-charges">
-                  <FileSpreadsheet className="h-4 w-4" />
-                  Export Excel (No Charges)
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportPdf} data-testid="menu-export-pdf">
-                  <FileText className="h-4 w-4" />
-                  Export PDF
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportPdfNoCharges} data-testid="menu-export-pdf-no-charges">
-                  <FileText className="h-4 w-4" />
-                  Export PDF (No Charges)
-                </DropdownMenuItem>
-                {isAdminOrOwner && (
-                  <DropdownMenuItem onClick={handleExportLoadingStatus} data-testid="menu-export-loading-status">
-                    <FileSpreadsheet className="h-4 w-4" />
-                    Export Excel (Loading Status)
-                  </DropdownMenuItem>
-                )}
+                <InvoiceVerificationExportActions
+                  handleExportExcel={handleExportExcel}
+                  handleExportExcelNoCharges={handleExportExcelNoCharges}
+                  handleExportPdf={handleExportPdf}
+                  handleExportPdfNoCharges={handleExportPdfNoCharges}
+                  isAdminOrOwner={isAdminOrOwner}
+                  handleExportLoadingStatus={handleExportLoadingStatus}
+                />
 
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -218,15 +205,10 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
 }
 
 function useDispatchTripCount(orderId: ReturnType<typeof useFactoryPendingInvoiceVerifyState>["orderId"]) {
-  const dispatchListPath = `/api/factory/customer-orders/${orderId}/loading-dispatches`;
+  const dispatchListPath = `${API.factory.customerOrders.path}/${orderId}/loading-dispatches`;
   const dispatches = useQuery<OrderDispatchList>({
     queryKey: ["factory-order-dispatch-list", orderId],
-    queryFn: ({ signal }) =>
-      apiGet<OrderDispatchList>(dispatchListPath, {
-        signal,
-        cache: "no-store",
-        headers: { Accept: "application/json", "Cache-Control": "no-cache" },
-      }),
+    queryFn: ({ signal }) => apiGet<OrderDispatchList>(dispatchListPath, { signal, cache: "no-store" }),
     enabled: Number.isSafeInteger(Number(orderId)) && Number(orderId) > 0,
     staleTime: 20_000,
   });
@@ -256,6 +238,51 @@ function OrderTripsButton({
             {tripCount}
           </Badge>
         </Button>
+      )}
+    </>
+  );
+}
+
+function InvoiceVerificationExportActions({
+  handleExportExcel,
+  handleExportExcelNoCharges,
+  handleExportPdf,
+  handleExportPdfNoCharges,
+  isAdminOrOwner,
+  handleExportLoadingStatus,
+}: Pick<
+  ReturnType<typeof useFactoryPendingInvoiceVerifyState>,
+  | "handleExportExcel"
+  | "handleExportExcelNoCharges"
+  | "handleExportPdf"
+  | "handleExportPdfNoCharges"
+  | "isAdminOrOwner"
+  | "handleExportLoadingStatus"
+>) {
+  return (
+    <>
+      <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">{uiLabel("export")}</DropdownMenuLabel>
+      <DropdownMenuItem onClick={handleExportExcel} data-testid="menu-export-excel">
+        <FileSpreadsheet className="h-4 w-4" />
+        Export Excel
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={handleExportExcelNoCharges} data-testid="menu-export-excel-no-charges">
+        <FileSpreadsheet className="h-4 w-4" />
+        Export Excel (No Charges)
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={handleExportPdf} data-testid="menu-export-pdf">
+        <FileText className="h-4 w-4" />
+        Export PDF
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={handleExportPdfNoCharges} data-testid="menu-export-pdf-no-charges">
+        <FileText className="h-4 w-4" />
+        Export PDF (No Charges)
+      </DropdownMenuItem>
+      {isAdminOrOwner && (
+        <DropdownMenuItem onClick={handleExportLoadingStatus} data-testid="menu-export-loading-status">
+          <FileSpreadsheet className="h-4 w-4" />
+          Export Excel (Loading Status)
+        </DropdownMenuItem>
       )}
     </>
   );

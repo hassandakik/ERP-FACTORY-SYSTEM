@@ -1,4 +1,4 @@
-import { verifyPropertiesReceipt } from "./verifyPropertiesReceipt";
+import { verifyPropertiesReceipt } from "../../services/intercompany/verifyPropertiesReceipt";
 import { editLinkedTransport } from "../../services/intercompany/editLinkedTransport";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { intercompanyReceiptLocalChargeVouchers as localCharges } from "@shared/schema";
@@ -9,7 +9,7 @@ import { intercompanyReceiptLocalChargeVouchers as localCharges } from "@shared/
  * All matched payments use confirmMirroredPayment's existing atomic, audited,
  * idempotent two-company journal (never post the ordinary voucher first).
  */
-import type { Express, NextFunction, Response } from "express";
+import type { Express, NextFunction, Request, Response } from "express";
 import {
   DUPLICATE_TRANSFER_REFERENCE,
   isDuplicateTransferReference,
@@ -29,7 +29,7 @@ import { getPairPaymentSetup } from "../../services/intercompany/paymentQueries"
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { validateRequest } from "../../lib/validateRequest";
 import { actor, inspect } from "./normalIntercompanyVoucherRoutesHelpers";
-import { reclassifyExistingIntercompanyReceipt } from "./reclassifyExistingIntercompanyReceipt";
+import { reclassifyExistingIntercompanyReceipt } from "../../services/intercompany/reclassifyExistingIntercompanyReceipt";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { sendPropertiesCutoverRefusal } from "../../services/accounting/voucherCorrectionHelpers";
 import { voucherPreviewInput } from "./voucherPreviewInput";
@@ -152,38 +152,7 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
         if (req.body?.localSupplierVoucher === true) delete req.body.localSupplierVoucher;
         return next();
       }
-      if (isPhase9LanPrimary()) {
-        throw new NormalVoucherMirrorError(
-          "IC_VOUCHER_OFFLINE",
-          "A two-company cash transfer needs both company ledgers online. Do not queue a standalone voucher.",
-          409
-        );
-      }
-      if (req.body.optional === true) {
-        throw new NormalVoucherMirrorError(
-          "IC_VOUCHER_DRAFT",
-          "Save drafts without a posted intercompany balance; confirm the actual transfer before posting."
-        );
-      }
-      const body = ordinary.parse(req.body);
-      if (body.entries.length !== 1 || body.entries[0].amount == null) {
-        throw new NormalVoucherMirrorError("IC_VOUCHER_ENTRY", "Enter exactly one positive intercompany amount");
-      }
-      if (req.body.intercompanyMirror == null) {
-        throw new NormalVoucherMirrorError(
-          "IC_VOUCHER_INPUT",
-          "Refresh the voucher and select a posting scope for the linked account."
-        );
-      }
-      const details = mirror.parse(req.body.intercompanyMirror);
-      const reqId = req.body.clientRequestId;
-      if (typeof reqId !== "string" || !/^[a-zA-Z0-9._:-]{8,110}$/.test(reqId)) {
-        throw new NormalVoucherMirrorError(
-          "IC_VOUCHER_IDEMPOTENCY",
-          "The accounting request identity is missing. Refresh the voucher and retry.",
-          422
-        );
-      }
+      const { body, details, reqId } = validateMirrorPosting(req);
       const currentCash = {
         type: body.paymentAccountType === "bank" ? ("bank" as const) : ("cash" as const),
         id: body.paymentAccountId,
@@ -317,4 +286,40 @@ function registerTradePaymentPreview(app: Express) {
       }
     }
   );
+}
+
+function validateMirrorPosting(req: Request) {
+  if (isPhase9LanPrimary()) {
+    throw new NormalVoucherMirrorError(
+      "IC_VOUCHER_OFFLINE",
+      "A two-company cash transfer needs both company ledgers online. Do not queue a standalone voucher.",
+      409
+    );
+  }
+  if (req.body.optional === true) {
+    throw new NormalVoucherMirrorError(
+      "IC_VOUCHER_DRAFT",
+      "Save drafts without a posted intercompany balance; confirm the actual transfer before posting."
+    );
+  }
+  const body = ordinary.parse(req.body);
+  if (body.entries.length !== 1 || body.entries[0].amount == null) {
+    throw new NormalVoucherMirrorError("IC_VOUCHER_ENTRY", "Enter exactly one positive intercompany amount");
+  }
+  if (req.body.intercompanyMirror == null) {
+    throw new NormalVoucherMirrorError(
+      "IC_VOUCHER_INPUT",
+      "Refresh the voucher and select a posting scope for the linked account."
+    );
+  }
+  const details = mirror.parse(req.body.intercompanyMirror);
+  const reqId = req.body.clientRequestId;
+  if (typeof reqId !== "string" || !/^[a-zA-Z0-9._:-]{8,110}$/.test(reqId)) {
+    throw new NormalVoucherMirrorError(
+      "IC_VOUCHER_IDEMPOTENCY",
+      "The accounting request identity is missing. Refresh the voucher and retry.",
+      422
+    );
+  }
+  return { body, details, reqId };
 }

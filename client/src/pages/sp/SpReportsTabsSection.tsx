@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./SpReports.tsx to keep that module under the source-size cap.
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -127,7 +128,7 @@ export function SpReportsTabsSection({
           <CardContent className="space-y-4">
             <div className="flex items-end gap-3 flex-wrap">
               <div>
-                <label className="text-xs text-muted-foreground">From</label>
+                <label className="text-xs text-muted-foreground">{uiLabel("from")}</label>
                 <Input
                   type="date"
                   value={exportFrom}
@@ -137,7 +138,7 @@ export function SpReportsTabsSection({
                 />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground">To</label>
+                <label className="text-xs text-muted-foreground">{uiLabel("to")}</label>
                 <Input
                   type="date"
                   value={exportTo}

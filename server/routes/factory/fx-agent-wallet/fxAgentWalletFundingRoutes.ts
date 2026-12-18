@@ -1,11 +1,11 @@
-import { fundEurWallet } from "../../../services/factory/fxWalletFunding";
 import type { Express } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../../auth";
 import { getClientDate } from "../../../lib/dateUtils";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { validateRequest, emptyQuery, stringParam } from "../../../lib/validateRequest";
-import { factorySessionActor } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import { toMoney } from "../../../lib/money";
+import { fundFxAgentWalletEur } from "../../../services/factory/fxAgentWalletFunding";
 import { company, ROLES } from "./fxAgentWalletRoutesHelpers";
 
 const amount = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/);
@@ -34,7 +34,24 @@ export function registerFxAgentWalletFundingRoutes(app: Express) {
         const cid = company(req),
           walletId = Number(req.params.id),
           today = getClientDate(req);
-        const result = await fundEurWallet(cid, walletId, today, req.body, req.session, factorySessionActor(req));
+        const { sourceId, voucherId, requestKey } = req.body;
+        const usd = toMoney(req.body.usd),
+          eur = toMoney(req.body.eur);
+        if (!cid || !Number.isSafeInteger(walletId) || walletId <= 0 || usd.lte(0) || eur.lte(0))
+          throw new Error("Positive USD and EUR amounts and a valid wallet are required");
+        const fx = usd.div(eur).toFixed(10);
+        const result = await fundFxAgentWalletEur({
+          cid,
+          walletId,
+          today,
+          usd,
+          eur,
+          fx,
+          sourceId,
+          voucherId,
+          requestKey,
+          session: req.session,
+        });
         res.status(201).json(result);
       } catch (error) {
         res.status(400).json({ message: getErrorMessage(error) });

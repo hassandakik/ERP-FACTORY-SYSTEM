@@ -2,8 +2,13 @@ import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { API } from "@/lib/api/endpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 
 type Row = { activityDate: string; locationName: string; stockItemName: string; quantity: number; totalValue: number };
+type SavedSection = { rows?: unknown; page?: unknown; totalPages?: unknown };
 type Capture = {
   cachedAt: number;
   scope: string;
@@ -22,6 +27,40 @@ const validRow = (value: unknown): value is Row =>
   finite((value as Row).quantity) &&
   finite((value as Row).totalValue);
 
+/** The saved capture's location filter, or the user's authorized locations when it has none. */
+const locationScope = (url: URL) =>
+  url.searchParams.get("locationIds")
+    ? ` · locations ${url.searchParams.get("locationIds")}`
+    : " · authorized locations";
+
+const DETAIL_QUERY_KEYS = new Set([
+  "startDate",
+  "endDate",
+  "locationIds",
+  "stockGroupIds",
+  "search",
+  "stockInPage",
+  "stockOutPage",
+  "limit",
+]);
+const isoDate = (value: string | null): value is string => value !== null && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const positiveInt = (value: string | null, max = Infinity) => {
+  const number = Number(value);
+  return Number.isInteger(number) && number >= 1 && number <= max;
+};
+
+/** The saved capture's date range and page size, or null when its query is not an exact detail page. */
+function detailScope(url: URL): { start: string; end: string; limit: number } | null {
+  const params = url.searchParams;
+  if ([...params.keys()].some((key) => !DETAIL_QUERY_KEYS.has(key))) return null;
+  const start = params.get("startDate"),
+    end = params.get("endDate");
+  if (!isoDate(start) || !isoDate(end) || start > end) return null;
+  const pagesValid = ["stockInPage", "stockOutPage"].every((key) => positiveInt(params.get(key)));
+  if (!positiveInt(params.get("limit"), 100) || !pagesValid) return null;
+  return { start, end, limit: Number(params.get("limit")) };
+}
+
 function parse(read: SavedStockQueryRead, now: number, query: string): Capture | null {
   try {
     if (!isCurrentDefaultRead(read, now)) return null;
@@ -35,55 +74,32 @@ function parse(read: SavedStockQueryRead, now: number, query: string): Capture |
     requestedPage.searchParams.sort();
     if (savedPage.pathname !== requestedPage.pathname || savedPage.search !== requestedPage.search) return null;
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.pathname !== "/api/reports/stock-in-sales/detail" || url.searchParams.has("exportAll")) return null;
-    const allowed = new Set([
-      "startDate",
-      "endDate",
-      "locationIds",
-      "stockGroupIds",
-      "search",
-      "stockInPage",
-      "stockOutPage",
-      "limit",
-    ]);
-    if ([...url.searchParams.keys()].some((key) => !allowed.has(key))) return null;
-    const start = url.searchParams.get("startDate") || "",
-      end = url.searchParams.get("endDate") || "";
-    const limit = Number(url.searchParams.get("limit")),
-      inPage = Number(url.searchParams.get("stockInPage")),
-      outPage = Number(url.searchParams.get("stockOutPage"));
+    if (url.pathname !== API.reports.stockInSalesDetail.path || url.searchParams.has("exportAll")) return null;
+    const scope = detailScope(url);
+    if (!scope) return null;
+    const { start, end, limit } = scope;
+    const value = JSON.parse(read.body) as { stockIn?: SavedSection; stockOut?: SavedSection; revision?: unknown };
+    const stockIn = value.stockIn;
+    const stockOut = value.stockOut;
+    const inRows: unknown = stockIn?.rows;
+    const outRows: unknown = stockOut?.rows;
     if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(start) ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(end) ||
-      start > end ||
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 100 ||
-      !Number.isInteger(inPage) ||
-      inPage < 1 ||
-      !Number.isInteger(outPage) ||
-      outPage < 1
-    )
-      return null;
-    type Page = { rows?: unknown; page?: unknown; totalPages?: unknown };
-    const value = JSON.parse(read.body) as { stockIn?: Page; stockOut?: Page; revision?: unknown };
-    if (
-      !value.stockIn ||
-      !value.stockOut ||
-      !Array.isArray(value.stockIn.rows) ||
-      !Array.isArray(value.stockOut.rows) ||
-      value.stockIn.rows.length > limit ||
-      value.stockOut.rows.length > limit ||
-      !value.stockIn.rows.every(validRow) ||
-      !value.stockOut.rows.every(validRow)
+      !stockIn ||
+      !stockOut ||
+      !Array.isArray(inRows) ||
+      !Array.isArray(outRows) ||
+      inRows.length > limit ||
+      outRows.length > limit ||
+      !inRows.every(validRow) ||
+      !outRows.every(validRow)
     )
       return null;
     return {
       cachedAt: read.cachedAt,
-      scope: `${start} to ${end}${url.searchParams.get("locationIds") ? ` · locations ${url.searchParams.get("locationIds")}` : " · authorized locations"}`,
-      stockIn: value.stockIn.rows,
-      stockOut: value.stockOut.rows,
-      pages: `Stock in page ${value.stockIn.page} of ${value.stockIn.totalPages}; sales page ${value.stockOut.page} of ${value.stockOut.totalPages}`,
+      scope: `${start} to ${end}${locationScope(url)}`,
+      stockIn: inRows,
+      stockOut: outRows,
+      pages: `Stock in page ${String(stockIn.page)} of ${String(stockIn.totalPages)}; sales page ${String(stockOut.page)} of ${String(stockOut.totalPages)}`,
       revision: typeof value.revision === "string" && /^[a-f0-9]{64}$/.test(value.revision) ? value.revision : null,
     };
   } catch {
@@ -99,8 +115,8 @@ function Rows({ rows }: { rows: Row[] }) {
           <TableCell>{row.activityDate}</TableCell>
           <TableCell>{row.locationName}</TableCell>
           <TableCell>{row.stockItemName}</TableCell>
-          <TableCell>{row.quantity.toLocaleString()}</TableCell>
-          <TableCell>{row.totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
+          <TableCell>{formatNumber(row.quantity, { maximumFractionDigits: 3 })}</TableCell>
+          <TableCell>{formatNumber(row.totalValue, { minimumFractionDigits: 2, maximumFractionDigits: 3 })}</TableCell>
         </TableRow>
       ))}
     </>
@@ -118,25 +134,27 @@ export function OfflineSalesDetail({
   now: number;
   query: string;
 }) {
+  const { t, tNode } = useModuleTranslation(savedReportCatalog);
+
   const captures = reads
     .map((read) => parse(read, now, query))
     .filter((value): value is Capture => value !== null)
     .sort((a, b) => b.cachedAt - a.cachedAt);
   return (
     <section className="space-y-4 sm:p-4 md:p-6">
-      <h2 className="text-xl font-semibold">Stock Flow Details</h2>
-      <p className="text-sm text-muted-foreground">
-        Prepared page pairs that show the same verified revision come from one coherent server snapshot. Independently
-        saved captures are not reconciled and no combined total is reported.
-      </p>
+      <h2 className="text-xl font-semibold">{t("saved.salesDetail.stockFlowDetails")}</h2>
+      <p className="text-sm text-muted-foreground">{t("saved.salesDetail.revisionScope")}</p>
       {!captures.length ? (
-        <p role="status">No exact bounded detail page was saved for these filters.</p>
+        <p role="status">{t("saved.salesDetail.unavailable")}</p>
       ) : (
         captures.map((capture) => (
           <section className="space-y-2" key={capture.cachedAt}>
             <h3 className="font-medium">{capture.scope}</h3>
             <p className="text-sm text-muted-foreground">
-              {capture.pages} · saved {new Date(capture.cachedAt).toLocaleString()}
+              {tNode("saved.salesDetail.saved", {
+                pages: capture.pages,
+                cachedAt: formatDateTime(capture.cachedAt),
+              })}
               {capture.revision ? ` · verified revision ${capture.revision.slice(0, 12)}` : " · independent capture"}
             </p>
             <ErpListTable
@@ -146,11 +164,11 @@ export function OfflineSalesDetail({
             >
               <TableHeader>
                 <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Item</TableHead>
-                  <TableHead>Qty</TableHead>
-                  <TableHead>Value</TableHead>
+                  <TableHead>{t("saved.salesDetail.date")}</TableHead>
+                  <TableHead>{t("saved.salesDetail.location")}</TableHead>
+                  <TableHead>{t("saved.salesDetail.item")}</TableHead>
+                  <TableHead>{t("saved.salesDetail.qty")}</TableHead>
+                  <TableHead>{t("saved.salesDetail.value")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

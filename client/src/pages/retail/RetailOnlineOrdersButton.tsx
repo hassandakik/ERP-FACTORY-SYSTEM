@@ -1,36 +1,29 @@
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-} from "@/components/ui/dropdown-menu";
-import { SearchField } from "@/components/ui/search-field";
-import { readApiJson } from "@/lib/queryClientGetQueryFn";
 import { useEffect, useState } from "react";
 import { useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, RefreshCw } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { API } from "@/lib/api/endpoints";
+import { apiGetFresh } from "@/lib/api/request";
 import type { StaffOrderPage, StaffOrderQuery, StaffOrderDecision } from "@shared/retailOnlineOrderStaffContract";
 import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
 import { RetailOnlineOrderCard } from "./RetailOnlineOrderCard";
+import { RetailOnlineOrdersFilters } from "./RetailOnlineOrdersFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
-const endpoint = "/api/retail/online-orders";
-const statuses: StaffOrderQuery["status"][] = [
-  "pending",
-  "approved",
-  "rejected",
-  "cancelled",
-  "expired",
-  "completed",
-  "all",
-];
+const endpoint = API.retailOnlineOrders.root.path;
+const retailReadPrefixes: readonly string[] = [API.retailReadFamilies.retail.path, "retail-"];
+const fulfillmentReadPrefixes: readonly string[] = [...retailReadPrefixes, API.retailReadFamilies.posRetail.path];
+const touchesPrefix = (queryKey: readonly unknown[], prefixes: readonly string[]) =>
+  queryKey.some((k) => typeof k === "string" && prefixes.some((prefix) => k.startsWith(prefix)));
 
 export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { selectedCompany } = useCompany();
   const searchParams = useSearch();
   const linkedOrder = parseOnlineOrderLink(window.location.pathname, searchParams);
@@ -54,7 +47,7 @@ export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
     <>
       <Button variant="outline" className="h-11 gap-2" onClick={() => setOpen(true)}>
         <ClipboardList className="h-4 w-4" />
-        Online orders
+        {t("retail.orders.onlineOrders")}
       </Button>
       <Dialog
         open={open}
@@ -88,15 +81,20 @@ export function RetailOnlineOrdersInbox({
   companyId: number;
   initialOrder?: string;
 }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const [status, setStatus] = useState<StaffOrderQuery["status"]>(initialOrder ? "all" : "pending");
   const [query, setQuery] = useState(initialOrder);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const params = new URLSearchParams({ status, search: query, page: String(page) });
   const result = useQuery<StaffOrderPage>({
     queryKey: ["retail-online-orders", companyId, status, query, page],
-    queryFn: ({ signal }) => readApiJson(endpoint + "?" + params, { signal, cache: "no-store", on401: "throw" }),
+    queryFn: ({ signal }) =>
+      apiGetFresh<StaffOrderPage>(endpoint, "Inbox unavailable", {
+        query: { status, search: query, page },
+        signal,
+      }),
     gcTime: 0,
     staleTime: 0,
     refetchInterval: 30000,
@@ -105,14 +103,7 @@ export function RetailOnlineOrdersInbox({
 
   async function refreshFulfillment() {
     await result.refetch();
-    await queryClient.invalidateQueries({
-      predicate: (q) =>
-        q.queryKey.some(
-          (k) =>
-            typeof k === "string" &&
-            (k.startsWith("/api/retail/") || k.startsWith("retail-") || k.startsWith("/api/pos/retail/"))
-        ),
-    });
+    await queryClient.invalidateQueries({ predicate: (q) => touchesPrefix(q.queryKey, fulfillmentReadPrefixes) });
   }
 
   async function decide(id: string, decision: StaffOrderDecision) {
@@ -120,14 +111,11 @@ export function RetailOnlineOrdersInbox({
     setBusy(true);
     setMessage("");
     try {
-      await apiRequest("POST", endpoint + "/" + id + "/decision", decision);
+      await apiRequest("POST", `${endpoint}/${id}/decision`, decision);
       setMessage("Decision saved.");
       await result.refetch();
       // Held availability changed; do not keep stale catalog/inventory results.
-      await queryClient.invalidateQueries({
-        predicate: (q) =>
-          q.queryKey.some((k) => typeof k === "string" && (k.startsWith("/api/retail/") || k.startsWith("retail-"))),
-      });
+      await queryClient.invalidateQueries({ predicate: (q) => touchesPrefix(q.queryKey, retailReadPrefixes) });
     } catch (error) {
       await result.refetch();
       throw error;
@@ -139,63 +127,32 @@ export function RetailOnlineOrdersInbox({
   return (
     <DialogContent className="max-w-3xl max-h-[90dvh] overflow-y-auto">
       <DialogHeader>
-        <DialogTitle>Online orders</DialogTitle>
-        <DialogDescription>
-          Review customer reservations and release or approve stock. Approval does not post a sale.
-        </DialogDescription>
+        <DialogTitle>{t("retail.orders.onlineOrders")}</DialogTitle>
+        <DialogDescription>{t("retail.orders.reviewHint")}</DialogDescription>
       </DialogHeader>
-      <div className="flex flex-wrap items-end gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" type="button">
-              Status · {status}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuRadioGroup
-              value={status}
-              onValueChange={(value) => {
-                const next = statuses.find((item) => item === value);
-                if (next) {
-                  setStatus(next);
-                  setPage(1);
-                }
-              }}
-            >
-              {statuses.map((s) => (
-                <DropdownMenuRadioItem key={s} value={s}>
-                  {s[0].toUpperCase() + s.slice(1)}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <OrderSearch
-          initialOrder={initialOrder}
-          onSearch={(term) => {
-            setQuery(term);
-            setPage(1);
-          }}
-        />
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Refresh inbox"
-          disabled={result.isFetching}
-          onClick={() => void result.refetch()}
-        >
-          <RefreshCw className="h-4 w-4" />
-        </Button>
-      </div>
+      <RetailOnlineOrdersFilters
+        status={status}
+        initialOrder={initialOrder}
+        refreshing={result.isFetching}
+        onStatusChange={(next) => {
+          setStatus(next);
+          setPage(1);
+        }}
+        onSearch={(term) => {
+          setQuery(term);
+          setPage(1);
+        }}
+        onRefresh={() => void result.refetch()}
+      />
       <p role="status" className="text-sm text-muted-foreground">
         {message}
       </p>
       {result.isError ? (
-        <p role="alert">Unable to load online orders. Check your access and refresh.</p>
+        <p role="alert">{t("retail.orders.loadFailed")}</p>
       ) : result.isLoading ? (
-        <p>Loading orders…</p>
+        <p>{t("retail.orders.loadingOrders")}</p>
       ) : result.data?.orders.length === 0 ? (
-        <p>No orders match these filters.</p>
+        <p>{t("retail.orders.noOrdersMatchTheseFilters")}</p>
       ) : (
         result.data?.orders.map((order) => (
           <RetailOnlineOrderCard
@@ -209,46 +166,17 @@ export function RetailOnlineOrdersInbox({
       )}
       <div className="flex justify-between items-center gap-2">
         <Button variant="outline" disabled={page === 1 || result.isFetching} onClick={() => setPage((p) => p - 1)}>
-          Previous
+          {t("retail.orders.previous")}
         </Button>
-        <span className="text-sm">Page {page}</span>
+        <span className="text-sm">{tNode("retail.orders.page", { page })}</span>
         <Button
           variant="outline"
           disabled={!result.data?.hasMore || result.isFetching || page >= 10000}
           onClick={() => setPage((p) => p + 1)}
         >
-          Next
+          {t("retail.orders.next")}
         </Button>
       </div>
     </DialogContent>
-  );
-}
-
-function OrderSearch({ initialOrder, onSearch }: { initialOrder: string; onSearch: (term: string) => void }) {
-  const [search, setSearch] = useState(initialOrder);
-  const submit = () => onSearch(search.trim());
-  return (
-    <div role="search" className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
-      <div className="min-w-0 flex-1 text-sm">
-        <label htmlFor="online-order-search">Customer, phone or reference</label>
-        <SearchField
-          id="online-order-search"
-          aria-label="Customer, phone or reference"
-          maxLength={120}
-          value={search}
-          onValueChange={setSearch}
-          propagateEscape
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              submit();
-            }
-          }}
-        />
-      </div>
-      <Button type="button" variant="outline" onClick={submit}>
-        Search
-      </Button>
-    </div>
   );
 }

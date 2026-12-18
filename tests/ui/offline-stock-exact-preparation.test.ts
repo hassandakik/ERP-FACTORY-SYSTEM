@@ -1,65 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-const { transport, publish, pageReadContext } = vi.hoisted(() => ({
-  transport: vi.fn(),
-  publish: vi.fn(),
-  pageReadContext: vi.fn((url: string, _init: unknown, _company: unknown, page: string) => ({ url, page })),
-}));
-
-beforeEach(async () => {
-  const companyCacheScope = await import("@/lib/companyCacheScope");
-  vi.spyOn(companyCacheScope, "captureCompanyReadSnapshot").mockImplementation(
-    vi.fn().mockImplementation(() => ({ companyId: 7, transitioning: false }))
-  );
-  const offlineBackgroundTransport = await import("@/lib/offline/offlineBackgroundTransport");
-  vi.spyOn(offlineBackgroundTransport, "getOfflineBackgroundTransport").mockImplementation(
-    vi.fn().mockImplementation(() => transport)
-  );
-  const offlinePreparationSelections = await import("@/lib/offline/offlinePreparationSelections");
-  vi.spyOn(offlinePreparationSelections, "loadOfflinePreparationSelections").mockImplementation(
-    vi.fn().mockImplementation(() => ({
-      singleCapture: {
-        containers: false,
-        accounts: false,
-        parties: false,
-        posCustomers: false,
-        priceListLocationId: null,
-        combinedInventory: false,
-        netPositionToDate: null,
-        netProfitStartDate: null,
-        netProfitEndDate: null,
-        supplierProfit: null,
-        salesComparison: null,
-        salesSummary: null,
-        openingStockLocationIds: null,
-        transferHistory: null,
-        stockInSales: null,
-        itemMarket: null,
-        stockQueryPage: { page: 2, pageSize: 100, search: "fabric" },
-        offloadSearch: "blue",
-        locationStockMovements: { locationId: 61, stockItemId: 41, year: 2026, month: 12 },
-      },
-    }))
-  );
-  const offlinePageSnapshots = await import("@/lib/offline/offlinePageSnapshots");
-  vi.spyOn(offlinePageSnapshots, "discardPageResponse").mockImplementation(vi.fn());
-  vi.spyOn(offlinePageSnapshots, "pageReadContext").mockImplementation(vi.fn().mockImplementation(pageReadContext));
-  vi.spyOn(offlinePageSnapshots, "readPageResponse").mockImplementation(vi.fn());
-  vi.spyOn(offlinePageSnapshots, "savePageResponsesAtomically").mockImplementation(publish);
-});
+import { installPreparationHarness, type PreparationHarness } from "./offlinePreparationHarness";
 
 import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
 
+let harness: PreparationHarness;
+
 describe("exact stock preparation projections", () => {
   beforeEach(() => {
-    transport.mockReset();
-    publish.mockReset();
-    pageReadContext.mockClear();
-    publish.mockResolvedValue(true);
+    harness = installPreparationHarness({
+      stockQueryPage: { page: 2, pageSize: 100, search: "fabric" },
+      offloadSearch: "blue",
+      locationStockMovements: { locationId: 61, stockItemId: 41, year: 2026, month: 12 },
+    });
   });
+  afterEach(() => vi.restoreAllMocks());
 
   it("publishes minimized projection bodies under the three exact normal route keys", async () => {
-    transport.mockImplementation(async (url: string) => {
+    harness.transport.mockImplementation(async (input) => {
+      const url = String(input);
       const common = { companyId: 7, capturedAt: "2026-12-11T00:00:00.000Z", complete: true };
       const body = url.includes("stock-query-page")
         ? {
@@ -113,31 +71,31 @@ describe("exact stock preparation projections", () => {
       state: "complete",
       ready: ["stockQueryPage", "offloadSearch", "locationStockMovements"],
     });
-    expect(transport.mock.calls.map(([url]) => url)).toEqual([
+    expect(harness.transport.mock.calls.map(([url]) => url)).toEqual([
       "/api/offline-reports/stock-query-page?page=2&pageSize=100&search=fabric",
       "/api/offline-reports/offload-search?q=blue",
       "/api/offline-reports/location-stock-movements/61/stock-items/41/vouchers/2026/12",
     ]);
-    expect(pageReadContext).toHaveBeenCalledWith(
+    expect(harness.pageReadContext).toHaveBeenCalledWith(
       "/api/stock-query/directory?page=2&pageSize=100&search=fabric",
       expect.anything(),
       expect.anything(),
       "/stock"
     );
-    expect(pageReadContext).toHaveBeenCalledWith(
+    expect(harness.pageReadContext).toHaveBeenCalledWith(
       "/api/offload-item-search?q=blue",
       expect.anything(),
       expect.anything(),
       "/stock"
     );
-    expect(pageReadContext).toHaveBeenCalledWith(
+    expect(harness.pageReadContext).toHaveBeenCalledWith(
       "/api/locations/61/stock-items/41/vouchers/2026/12?startDate=2026-12-01&endDate=2026-12-31",
       expect.anything(),
       expect.anything(),
       "/locations/61/stock-items/41/vouchers/2026/12"
     );
     const bodies = await Promise.all(
-      publish.mock.calls.map(async ([rows]) => JSON.parse(await rows[0].response.text()))
+      harness.publish.mock.calls.map(async ([rows]) => JSON.parse(await rows[0].response.text()))
     );
     expect(bodies[0]).toEqual({
       data: [{ id: 41, code: "S41", name: "Fabric", active: true }],
@@ -151,7 +109,7 @@ describe("exact stock preparation projections", () => {
   });
 
   it("fails closed before publication when the selected page scope does not match", async () => {
-    transport.mockResolvedValue(
+    harness.transport.mockResolvedValue(
       new Response(
         JSON.stringify({
           basisVersion: "offline-stock-query-page-v1",
@@ -170,10 +128,6 @@ describe("exact stock preparation projections", () => {
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).rejects.toThrow(
       "OFFLINE_STOCK_QUERY_PAGE_CAPTURE_INVALID"
     );
-    expect(publish).not.toHaveBeenCalled();
+    expect(harness.publish).not.toHaveBeenCalled();
   });
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });

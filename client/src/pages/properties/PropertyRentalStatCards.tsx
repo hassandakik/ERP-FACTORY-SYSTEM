@@ -94,29 +94,14 @@ export function PropertyRentalStatCards({
           </div>
         </CardContent>
       </Card>
-      <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--paid" : undefined}>
-        <CardHeader className="px-3 pt-3 pb-1">
-          {isPropertiesRental && (
-            <span className="properties-rentals-stat-icon" aria-hidden="true">
-              <Layers className="h-[19px] w-[19px]" />
-            </span>
-          )}
-          <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">{paidLabel}</CardTitle>
-        </CardHeader>
-        <CardContent className="px-3 pb-3">
-          <div
-            className={`text-lg font-bold ${summaryPaid > 0 ? "text-success-soft-foreground" : ""}`}
-            data-testid={`stat-${testIdPrefix}-total-paid`}
-          >
-            {paidValue}
-          </div>
-          {usesRentExpensePaidBasis && (
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              Recognized rent · ledger basis, including accruals
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      <RentPaidStat
+        isPropertiesRental={isPropertiesRental}
+        testIdPrefix={testIdPrefix}
+        paidLabel={paidLabel}
+        summaryPaid={summaryPaid}
+        paidValue={paidValue}
+        usesRentExpensePaidBasis={usesRentExpensePaidBasis}
+      />
       <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--collect" : undefined}>
         <CardHeader className="px-3 pt-3 pb-1">
           {isPropertiesRental && (
@@ -168,5 +153,41 @@ export function PropertyRentalStatCards({
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function RentPaidStat({
+  isPropertiesRental,
+  testIdPrefix,
+  paidLabel,
+  summaryPaid,
+  paidValue,
+  usesRentExpensePaidBasis,
+}: Pick<
+  Parameters<typeof PropertyRentalStatCards>[0],
+  "isPropertiesRental" | "testIdPrefix" | "paidLabel" | "summaryPaid" | "paidValue" | "usesRentExpensePaidBasis"
+>) {
+  return (
+    <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--paid" : undefined}>
+      <CardHeader className="px-3 pt-3 pb-1">
+        {isPropertiesRental && (
+          <span className="properties-rentals-stat-icon" aria-hidden="true">
+            <Layers className="h-[19px] w-[19px]" />
+          </span>
+        )}
+        <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">{paidLabel}</CardTitle>
+      </CardHeader>
+      <CardContent className="px-3 pb-3">
+        <div
+          className={`text-lg font-bold ${summaryPaid > 0 ? "text-success-soft-foreground" : ""}`}
+          data-testid={`stat-${testIdPrefix}-total-paid`}
+        >
+          {paidValue}
+        </div>
+        {usesRentExpensePaidBasis && (
+          <p className="text-[11px] text-muted-foreground mt-0.5">Recognized rent · ledger basis, including accruals</p>
+        )}
+      </CardContent>
+    </Card>
   );
 }

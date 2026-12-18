@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./period-filter.tsx
 import { CalendarIcon, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -105,7 +106,7 @@ function PeriodPresetMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => onPreset("custom")} data-testid="period-preset-custom">
-              Custom Range...
+              {uiLabel("customRange")}
             </DropdownMenuItem>
           </>
         )}
@@ -140,10 +141,7 @@ function PeriodCustomRangeDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-1rem)] max-w-fit p-0" data-testid="period-custom-range-dialog">
-        <DialogHeader className="px-4 pb-0 pt-4">
-          <DialogTitle className="flex items-center justify-between text-sm font-medium">Select date range</DialogTitle>
-          <p className="mt-0.5 text-xs text-muted-foreground">Click a start date, then an end date</p>
-        </DialogHeader>
+        <PeriodRangeHeader />
         <DialogBody className="px-2 sm:px-3">
           <Calendar
             mode="range"
@@ -259,5 +257,16 @@ export function PeriodFilterView({
         />
       )}
     </div>
+  );
+}
+
+function PeriodRangeHeader() {
+  return (
+    <DialogHeader className="px-4 pb-0 pt-4">
+      <DialogTitle className="flex items-center justify-between text-sm font-medium">
+        {uiLabel("selectDateRange")}
+      </DialogTitle>
+      <p className="mt-0.5 text-xs text-muted-foreground">Click a start date, then an end date</p>
+    </DialogHeader>
   );
 }

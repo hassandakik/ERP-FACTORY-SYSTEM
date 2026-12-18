@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { Package } from "lucide-react";
 import { ErpListTable } from "@/erp-core";
@@ -32,8 +33,8 @@ export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
       <ErpListTable pageKey="supplier-profit-check" scrollLabel="Supplier profit check">
         <TableHeader className="sticky top-0 z-30">
           <TableRow className="bg-muted/60 border-b-2 hover:bg-muted/60">
-            {visibility.code && <Header className="min-w-[90px]">Code</Header>}
-            {visibility.name && <Header className="min-w-[200px]">Name</Header>}
+            {visibility.code && <Header className="min-w-[90px]">{uiLabel("code")}</Header>}
+            {visibility.name && <Header className="min-w-[200px]">{uiLabel("name")}</Header>}
             {visibility.salesQty && <Header className="text-end min-w-[80px]">Sales Qty</Header>}
             {visibility.avgSell && (
               <Header className="text-end min-w-[100px]">
@@ -63,12 +64,12 @@ export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
                 <div className="font-normal text-muted-foreground normal-case text-[11px]">Sell − Landing</div>
               </TableHead>
             )}
-            {visibility.status && <Header className="min-w-[100px]">Status</Header>}
+            {visibility.status && <Header className="min-w-[100px]">{uiLabel("status")}</Header>}
             {visibility.qtyToOrder && <Header className="text-end min-w-[100px]">Qty to Order</Header>}
             {visibility.inventoryAvgCost && <Header className="text-end min-w-[130px]">Inv. Avg Cost</Header>}
             {visibility.hassanPrice && <Header className="text-end min-w-[110px]">Hassan Price</Header>}
             {visibility.hassanProfit && <Header className="text-end min-w-[120px]">Hassan Profit</Header>}
-            {visibility.currentStock && <Header className="text-end min-w-[100px]">Stock</Header>}
+            {visibility.currentStock && <Header className="text-end min-w-[100px]">{uiLabel("stock")}</Header>}
           </TableRow>
         </TableHeader>
         <TableBody>

@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { EmptyState } from "@/components/ui/page-state";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 // Extracted from ./FactoryCustomerStatement.tsx to keep that module under the source-size cap.
@@ -46,30 +47,36 @@ function TransactionHeaders() {
   return (
     <TableHeader className="sticky top-0 z-30">
       <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
-        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Date</TableHead>
-        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Type</TableHead>
         <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Container
+          {uiLabel("date")}
         </TableHead>
         <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Destination
+          {uiLabel("type")}
+        </TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          {uiLabel("container")}
+        </TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          {uiLabel("destination")}
         </TableHead>
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Bales
+          {uiLabel("bales")}
         </TableHead>
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Kg
         </TableHead>
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Debit
+          {uiLabel("debit")}
         </TableHead>
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Credit
+          {uiLabel("credit")}
         </TableHead>
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          Balance
+          {uiLabel("balance")}
         </TableHead>
-        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Side</TableHead>
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+          {uiLabel("side")}
+        </TableHead>
         <TableHead className="min-w-[160px] text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Note
         </TableHead>

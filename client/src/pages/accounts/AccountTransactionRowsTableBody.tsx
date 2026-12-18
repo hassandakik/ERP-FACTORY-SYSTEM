@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./AccountTransactionRows.tsx
 import { Checkbox } from "@/components/ui/checkbox";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
@@ -65,7 +66,7 @@ export function AccountTransactionRowsTableBody({
           <TableCell className="py-3 print:hidden" />
           <TableCell className="py-3 text-xs text-muted-foreground tabular-nums font-mono" />
           <TableCell className="py-3 text-xs text-muted-foreground tabular-nums font-mono" colSpan={colSpanMid - 1}>
-            <span className="font-semibold text-foreground">Opening Balance</span>
+            <span className="font-semibold text-foreground">{uiLabel("openingBalance")}</span>
           </TableCell>
           <TableCell className="text-end font-mono py-3 text-sm tabular-nums">
             {!hideBalances &&
@@ -212,7 +213,7 @@ export function AccountTransactionRowsTableBody({
           <TableRow className="bg-muted/20 border-t-2 text-xs font-medium text-muted-foreground">
             <TableCell className="py-2 print:hidden" />
             <TableCell colSpan={colSpanMid} className="py-2 text-end pe-4 text-xs text-muted-foreground">
-              Opening Balance
+              {uiLabel("openingBalance")}
             </TableCell>
             <TableCell className="py-2 text-end font-mono tabular-nums text-sm">
               {isSupplier
@@ -250,7 +251,7 @@ export function AccountTransactionRowsTableBody({
           <TableRow className="bg-muted/50 border-t text-sm font-semibold">
             <TableCell className="py-2.5 print:hidden" />
             <TableCell colSpan={colSpanMid} className="py-2.5 text-end pe-4">
-              Closing Balance
+              {uiLabel("closingBalance")}
             </TableCell>
             <TableCell className="py-2.5" />
             <TableCell className="py-2.5" />

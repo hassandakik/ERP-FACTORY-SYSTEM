@@ -1,8 +1,10 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Badge } from "@/components/ui/badge";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseSavedContainers } from "./savedContainers";
+import { formatDateTime } from "@/lib/format";
 
 export function OfflineContainers({
   companyId,
@@ -21,7 +23,7 @@ export function OfflineContainers({
     <section className="flex flex-col gap-4 sm:p-4 md:p-6" aria-labelledby="offline-containers-heading">
       <div>
         <h2 className="text-xl font-semibold" id="offline-containers-heading">
-          Containers
+          {uiLabel("containers")}
         </h2>
         <p className="text-sm text-muted-foreground">
           Saved active directory · read only. Costs, suppliers, documents, tracking, sold containers, details, exports,
@@ -32,18 +34,18 @@ export function OfflineContainers({
         <p role="status">The active Containers directory wasn’t saved for this company. Reconnect to open it.</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {new Date(saved.cachedAt).toLocaleString()}</p>
+          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(saved.cachedAt)}</p>
           {saved.containers.length === 0 ? (
             <p>No active containers in this saved result.</p>
           ) : (
             <ErpListTable companyId={companyId} pageKey="containers" scrollLabel="Saved active containers">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Container</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Import date</TableHead>
+                  <TableHead>{uiLabel("container")}</TableHead>
+                  <TableHead>{uiLabel("status")}</TableHead>
+                  <TableHead>{uiLabel("importDate")}</TableHead>
                   <TableHead>ETA</TableHead>
-                  <TableHead>Item</TableHead>
+                  <TableHead>{uiLabel("item")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

@@ -14,7 +14,7 @@ import {
   usePinnedCorrectionRevision,
 } from "./posSaleSubmissionEffects";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import { posCatalog, type PosMessageKey } from "@/i18n/catalog/pos";
 
 /** A saved sale as the screen needs it. */
 export interface PosSaleSaved {
@@ -74,8 +74,11 @@ export function usePosSaleSubmission({
     // Run the explicit offline refusal below instead of pausing unsupported sales.
     networkMode: SHOW_BROWSER_OFFLINE_CONTROLS ? "always" : "online",
     mutationFn: async (saleData: PosSalePayload) => {
-      if (SHOW_BROWSER_OFFLINE_CONTROLS && isKnownOffline() &&
-          (editVoucherId || isSpCompany || isGoldenCoastPhase6 || saleData.shiftId != null)) {
+      if (
+        SHOW_BROWSER_OFFLINE_CONTROLS &&
+        isKnownOffline() &&
+        (editVoucherId || isSpCompany || isGoldenCoastPhase6 || saleData.shiftId != null)
+      ) {
         throw new Error("This sale requires a live connection to verify its shift, company or original receipt.");
       }
       return await submitPosSale(
@@ -97,10 +100,7 @@ export function usePosSaleSubmission({
 
       if (announceClosedPeriodCorrection(data, toast, onCorrectionSaved)) return;
 
-      toast({
-        title: editVoucherId ? "Sale Updated" : "Sale Saved",
-        description: `Sale ${data.voucher?.voucherNumber} has been ${editVoucherId ? "updated" : "saved"} successfully.`,
-      });
+      announceSavedSale(t, toast, Boolean(editVoucherId), String(data.voucher?.voucherNumber));
 
       onSaved({
         sale: data as InvoiceSale,
@@ -133,5 +133,19 @@ export function usePosSaleSubmission({
         variant: "destructive",
       });
     },
+  });
+}
+
+function announceSavedSale(
+  t: (key: PosMessageKey, params?: { number: string }) => string,
+  toast: PosToast,
+  isEdit: boolean,
+  number: string
+) {
+  toast({
+    title: t(isEdit ? "pos.submit.saleUpdated" : "pos.submit.saleSaved"),
+    description: t(isEdit ? "pos.submit.saleUpdatedDetail" : "pos.submit.saleSavedDetail", {
+      number: number,
+    }),
   });
 }

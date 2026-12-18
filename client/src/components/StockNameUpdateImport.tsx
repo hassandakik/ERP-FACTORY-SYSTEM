@@ -10,6 +10,8 @@ import { CheckCircle2, Download, Upload } from "lucide-react";
 import { API } from "@/lib/api/endpoints";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog, type StockItemsMessageKey } from "@/i18n/catalog/stock-items";
 
 type StockItemLite = {
   code: string;
@@ -48,6 +50,8 @@ function getErrorMessage(error: unknown): string {
 }
 
 export function StockNameUpdateImport() {
+  const { t, tNode } = useModuleTranslation(stockItemsCatalog);
+
   const { toast } = useToast();
   const [file, setFile] = useState<File | null>(null);
   const [rows, setRows] = useState<PreviewRow[]>([]);
@@ -90,11 +94,15 @@ export function StockNameUpdateImport() {
       setResult(data);
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-      toast({ title: "Names updated", description: data.message });
+      toast({ title: t("stock.rename.namesUpdated"), description: data.message });
     },
     onError: (error: Error) => {
       if (isGloballyHandledError(error)) return;
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+      toast({
+        title: t("stock.rename.updateFailed"),
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
@@ -161,12 +169,12 @@ export function StockNameUpdateImport() {
       const ready = preview.filter((row) => row.status === "ready").length;
       const missing = preview.filter((row) => row.status === "not_found").length;
       toast({
-        title: "Preview ready",
+        title: t("stock.rename.previewReady"),
         description: `${ready} name change${ready === 1 ? "" : "s"} ready to apply${missing > 0 ? `; ${missing} missing code${missing === 1 ? "" : "s"} will be ignored` : ""}`,
       });
     } catch (error: unknown) {
       toast({
-        title: "Could not read file",
+        title: t("stock.rename.couldNotReadFile"),
         description: getErrorMessage(error),
         variant: "destructive",
       });
@@ -175,28 +183,16 @@ export function StockNameUpdateImport() {
     }
   };
 
-  const statusBadge = (status: PreviewStatus) => {
-    if (status === "ready") return <Badge>Ready</Badge>;
-    if (status === "unchanged") return <Badge variant="secondary">Unchanged</Badge>;
-    if (status === "not_found") return <Badge variant="secondary">Ignored — code not found</Badge>;
-    if (status === "duplicate") return <Badge variant="destructive">Duplicate code</Badge>;
-    return <Badge variant="destructive">Invalid</Badge>;
-  };
-
   return (
     <div className="space-y-4 mt-4">
       <Alert>
         <CheckCircle2 className="h-4 w-4" />
-        <AlertDescription>
-          Match existing stock items by primary code and replace only the item name. Codes that do not exist are ignored
-          and the remaining valid matches still proceed. Stock quantity, costs, selling prices, barcodes, groups, grades
-          and categories are not changed.
-        </AlertDescription>
+        <AlertDescription>{t("stock.rename.importScope")}</AlertDescription>
       </Alert>
 
       <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
         <div className="space-y-2">
-          <label className="text-sm font-medium">Excel / CSV file</label>
+          <label className="text-sm font-medium">{t("stock.rename.excelCsvFile")}</label>
           <Input
             type="file"
             accept=".xlsx,.xls,.csv"
@@ -216,49 +212,21 @@ export function StockNameUpdateImport() {
           data-testid="button-download-stock-name-template"
         >
           <Download className="h-4 w-4" />
-          Template
+          {t("stock.rename.template")}
         </Button>
       </div>
 
-      {file && <p className="text-xs text-muted-foreground">Selected: {file.name}</p>}
+      {file && <p className="text-xs text-muted-foreground">{tNode("stock.rename.selected", { name: file.name })}</p>}
 
       {rows.length > 0 && (
         <>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <Badge variant="secondary">{rows.length} rows</Badge>
-            <Badge variant="secondary">{changeRows.length} changes</Badge>
-            <Badge variant="secondary">{unchangedCount} unchanged</Badge>
-            {notFoundCount > 0 && <Badge variant="secondary">{notFoundCount} ignored (not found)</Badge>}
-            {blockingProblemCount > 0 && <Badge variant="destructive">{blockingProblemCount} need attention</Badge>}
-          </div>
-
-          <div className="max-h-72 overflow-auto rounded-md border">
-            <MobileCardsTable className="w-full text-sm">
-              <thead className="sticky top-0 bg-muted">
-                <tr className="border-b">
-                  <th className="p-2 text-start">Code</th>
-                  <th className="p-2 text-start">Current Name</th>
-                  <th className="p-2 text-start">New Name</th>
-                  <th className="p-2 text-start">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.slice(0, 150).map((row) => (
-                  <tr key={`${row.rowNumber}-${row.code}`} className="border-b last:border-b-0">
-                    <td className="p-2 font-mono">{row.code || "—"}</td>
-                    <td className="p-2">{row.currentName || "—"}</td>
-                    <td className="p-2 font-medium">{row.newName || "—"}</td>
-                    <td className="p-2">{statusBadge(row.status)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </MobileCardsTable>
-            {rows.length > 150 && (
-              <div className="border-t p-2 text-center text-xs text-muted-foreground">
-                Showing first 150 of {rows.length} rows
-              </div>
-            )}
-          </div>
+          <StockRenamePreview
+            rows={rows}
+            ready={changeRows.length}
+            unchangedCount={unchangedCount}
+            notFoundCount={notFoundCount}
+            blockingProblemCount={blockingProblemCount}
+          />
 
           <div className="flex justify-end">
             <Button
@@ -281,5 +249,72 @@ export function StockNameUpdateImport() {
         </Alert>
       )}
     </div>
+  );
+}
+
+function stockRenameStatusBadge(status: PreviewStatus, t: (key: StockItemsMessageKey) => string) {
+  if (status === "ready") return <Badge>{t("stock.rename.ready")}</Badge>;
+  if (status === "unchanged") return <Badge variant="secondary">{t("stock.rename.unchanged")}</Badge>;
+  if (status === "not_found") return <Badge variant="secondary">{t("stock.rename.missingCode")}</Badge>;
+  if (status === "duplicate") return <Badge variant="destructive">{t("stock.rename.duplicateCode")}</Badge>;
+  return <Badge variant="destructive">{t("stock.rename.invalid")}</Badge>;
+}
+
+function StockRenamePreview({
+  rows,
+  ready,
+  unchangedCount,
+  notFoundCount,
+  blockingProblemCount,
+}: {
+  rows: PreviewRow[];
+  ready: number;
+  unchangedCount: number;
+  notFoundCount: number;
+  blockingProblemCount: number;
+}) {
+  const { t, tNode } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <>
+      <div className="flex flex-wrap gap-2 text-xs">
+        <Badge variant="secondary">{tNode("stock.rename.rows", { count: rows.length })}</Badge>
+        <Badge variant="secondary">{tNode("stock.rename.changes", { count: ready })}</Badge>
+        <Badge variant="secondary">{tNode("stock.rename.unchanged2", { unchangedCount })}</Badge>
+        {notFoundCount > 0 && (
+          <Badge variant="secondary">{tNode("stock.rename.ignoredNotFound", { notFoundCount })}</Badge>
+        )}
+        {blockingProblemCount > 0 && (
+          <Badge variant="destructive">{tNode("stock.rename.needAttention", { blockingProblemCount })}</Badge>
+        )}
+      </div>
+
+      <div className="max-h-72 overflow-auto rounded-md border">
+        <MobileCardsTable className="w-full text-sm">
+          <thead className="sticky top-0 bg-muted">
+            <tr className="border-b">
+              <th className="p-2 text-start">{t("stock.rename.code")}</th>
+              <th className="p-2 text-start">{t("stock.rename.currentName")}</th>
+              <th className="p-2 text-start">{t("stock.rename.newName")}</th>
+              <th className="p-2 text-start">{t("stock.rename.status")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.slice(0, 150).map((row) => (
+              <tr key={`${row.rowNumber}-${row.code}`} className="border-b last:border-b-0">
+                <td className="p-2 font-mono">{row.code || "—"}</td>
+                <td className="p-2">{row.currentName || "—"}</td>
+                <td className="p-2 font-medium">{row.newName || "—"}</td>
+                <td className="p-2">{stockRenameStatusBadge(row.status, t)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </MobileCardsTable>
+        {rows.length > 150 && (
+          <div className="border-t p-2 text-center text-xs text-muted-foreground">
+            {tNode("stock.rename.showLimit", { count: rows.length })}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

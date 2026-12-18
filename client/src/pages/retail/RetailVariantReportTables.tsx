@@ -54,7 +54,7 @@ export function VariantReportRows({
         <p className="text-sm text-muted-foreground">{t("retail.retailVariantReports.loadingReport")}</p>
       ) : isError ? (
         <p role="alert" className="text-sm text-destructive">
-          Could not load the variant report.
+          {t("retail.variantReport.loadFailed")}
         </p>
       ) : !stockRows.length && !salesRows.length && !headerState.query ? (
         <p className="text-sm text-muted-foreground">{t("retail.retailVariantReports.noRowsForTheseFilters")}</p>

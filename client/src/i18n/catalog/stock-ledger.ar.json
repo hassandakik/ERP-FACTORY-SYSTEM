@@ -1,0 +1,9 @@
+{
+  "stock-ledger.columnFilterParts.clearColumnFilters": "مسح عوامل تصفية الأعمدة",
+  "stock-ledger.columnFilterParts.columnFilters": "عوامل تصفية الأعمدة",
+  "stock-ledger.columnFilterParts.noRowsMatchTheColumnFilters": "لا توجد صفوف تطابق عوامل تصفية الأعمدة",
+  "stock-ledger.columnFilterParts.showingOfTotalsAndExportsStill": "عرض {shown} من {total}. لا تزال الإجماليات وعمليات التصدير تشمل جميع الصفوف قبل تطبيق عوامل تصفية الأعمدة.",
+  "stock-ledger.stockReportColumnMenus.clearAllColumnFilters": "مسح جميع عوامل تصفية الأعمدة",
+  "stock-ledger.stockReportColumnMenus.columnFilters": "عوامل تصفية الأعمدة",
+  "stock-ledger.stockReportColumnMenus.ofRows": "{count} من {total} صفوف"
+}

@@ -1,4 +1,3 @@
-import { requestOrderPhoneCode, reserveVerifiedOnlineOrder } from "../services/retail/onlineOrderActions";
 import type { Express } from "express";
 import { ZodError } from "zod";
 import { otpConfiguration } from "../services/retail/onlineOrderOtpConfiguration";
@@ -9,6 +8,7 @@ import {
   phoneVerificationError,
   phoneRateLimitError,
 } from "../services/retail/onlineOrderPhoneVerification";
+import { requestCatalogOrderPhoneCode, reserveCatalogOnlineOrder } from "../services/retail/sharedCatalogOrderActions";
 import { catalogOrderingEnabled, publicCheckoutInput } from "../services/retail/catalogCheckout";
 import { rateLimit } from "express-rate-limit";
 import {
@@ -62,7 +62,7 @@ export function registerSharedRetailCatalog(app: Express, sendCode = sendOrderPh
       return await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), async () => {
         if (req.body?.action === "request-code") {
           const input = phoneChallengeInput.parse(req.body);
-          const accepted = await requestOrderPhoneCode(companyId, input, config.secret, (phone, code) =>
+          const accepted = await requestCatalogOrderPhoneCode(companyId, input, config.secret, (phone, code) =>
             sendCode(phone, code, config.instanceId)
           );
           return res
@@ -73,7 +73,7 @@ export function registerSharedRetailCatalog(app: Express, sendCode = sendOrderPh
         const input = publicCheckoutInput.parse(body);
         if (!verificationCode.safeParse(otp).success)
           return res.status(401).json({ code: "PHONE_VERIFICATION_REQUIRED" });
-        const receipt = await reserveVerifiedOnlineOrder(companyId, input, otp, config.secret);
+        const receipt = await reserveCatalogOnlineOrder(companyId, input, otp, config.secret);
         return res.status(200).json(receipt);
       });
     } catch (error) {

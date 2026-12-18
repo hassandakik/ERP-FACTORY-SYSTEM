@@ -249,6 +249,8 @@ describe("global caches", () => {
         .catch(() => undefined);
     }
 
+    // One announcement per saved write: the queued title, then the operator's
+    // description (when there is one) and the pending-confirmation status.
     expect(toast.mock.calls.map(([arg]) => arg.description)).toEqual([
       "Bale entry · Pending server confirmation",
       "Pending server confirmation",

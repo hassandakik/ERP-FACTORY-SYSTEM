@@ -180,7 +180,7 @@ export default function RetailSalesHistory() {
 
       <div className="grid min-w-0 gap-4 2xl:grid-cols-2">
         {(submittedFilters || customer) && historyQuery.isLoading && (
-          <LoadingState title="Loading sales history" className="2xl:col-span-2" />
+          <LoadingState title={t("retail.salesHistory.loading")} className="2xl:col-span-2" />
         )}
         {sales.map((sale) => (
           <RetailHistorySaleCard key={sale.id} sale={sale} />

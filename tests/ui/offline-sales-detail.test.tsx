@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { OfflineSalesDetail } from "@/pages/OfflineSalesDetail";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 
 const read = {
   page: "/sales-report/detail?startDate=2026-12-01&endDate=2026-12-11",
@@ -20,7 +21,7 @@ const read = {
       totalPages: 2,
     },
   }),
-};
+} satisfies SavedStockQueryRead;
 
 it("renders one exact bounded independent capture without reconciling it", () => {
   render(

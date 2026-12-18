@@ -4316,6 +4316,66 @@
     "fr": "Ce type de fichier n’est pas autorisé. Téléversez plutôt une image, un PDF ou un document bureautique."
   },
   {
+    "en": "Automatic monthly payroll only supports active ERP companies.",
+    "ar": "تدعم الرواتب الشهرية التلقائية شركات ERP النشطة فقط.",
+    "fr": "La paie mensuelle automatique ne prend en charge que les sociétés ERP actives."
+  },
+  {
+    "en": "Eligible employee roster changed after payroll calculation; retry the next scheduler tick.",
+    "ar": "تغيّرت قائمة الموظفين المؤهلين بعد احتساب الرواتب؛ ستُعاد المحاولة في دورة الجدولة التالية.",
+    "fr": "La liste des employés éligibles a changé après le calcul de la paie ; nouvelle tentative au prochain passage du planificateur."
+  },
+  {
+    "en": "Employee eligibility changed after payroll calculation; no payroll was posted.",
+    "ar": "تغيّرت أهلية الموظفين بعد احتساب الرواتب؛ لم يتم ترحيل أي رواتب.",
+    "fr": "L’éligibilité des employés a changé après le calcul de la paie ; aucune paie n’a été comptabilisée."
+  },
+  {
+    "en": "Native salary changed for ${row.employeeName}; no payroll was posted.",
+    "ar": "تغيّر الراتب بالعملة الأصلية للموظف {0}؛ لم يتم ترحيل أي رواتب.",
+    "fr": "Le salaire en devise d’origine de {0} a changé ; aucune paie n’a été comptabilisée."
+  },
+  {
+    "en": "Monthly salary changed for ${row.employeeName}; no payroll was posted.",
+    "ar": "تغيّر الراتب الشهري للموظف {0}؛ لم يتم ترحيل أي رواتب.",
+    "fr": "Le salaire mensuel de {0} a changé ; aucune paie n’a été comptabilisée."
+  },
+  {
+    "en": "Salary was added or changed for skipped employee ${skippedEmployee.employeeName}; no payroll was posted.",
+    "ar": "تمت إضافة راتب أو تغييره للموظف المستثنى {0}؛ لم يتم ترحيل أي رواتب.",
+    "fr": "Un salaire a été ajouté ou modifié pour l’employé exclu {0} ; aucune paie n’a été comptabilisée."
+  },
+  {
+    "en": "Employee group changed for ${row.employeeName}; no payroll was posted.",
+    "ar": "تغيّرت مجموعة الموظف {0}؛ لم يتم ترحيل أي رواتب.",
+    "fr": "Le groupe d’employés de {0} a changé ; aucune paie n’a été comptabilisée."
+  },
+  {
+    "en": "The approved USD/ZMW rate changed after payroll calculation; no payroll was posted.",
+    "ar": "تغيّر سعر USD/ZMW المعتمد بعد احتساب الرواتب؛ لم يتم ترحيل أي رواتب.",
+    "fr": "Le taux USD/ZMW approuvé a changé après le calcul de la paie ; aucune paie n’a été comptabilisée."
+  },
+  {
+    "en": "Salary expense account ${code} was not resolved.",
+    "ar": "تعذر تحديد حساب مصروف الرواتب {0}.",
+    "fr": "Le compte de charges salariales {0} n’a pas pu être déterminé."
+  },
+  {
+    "en": "Salary expense account ${row.salaryExpenseAccountCode} is missing, deleted, inactive, hidden or not an Expense account.",
+    "ar": "حساب مصروف الرواتب {0} غير موجود أو محذوف أو غير نشط أو مخفي أو ليس حساب مصروفات.",
+    "fr": "Le compte de charges salariales {0} est introuvable, supprimé, inactif, masqué ou n’est pas un compte de charges."
+  },
+  {
+    "en": "Automatic monthly payroll ${payrollMonth} - ${rows.length} employees",
+    "ar": "الرواتب الشهرية التلقائية {0} - {1} موظف",
+    "fr": "Paie mensuelle automatique {0} - {1} employés"
+  },
+  {
+    "en": "Payroll month must use YYYY-MM.",
+    "ar": "يجب أن يكون شهر الرواتب بصيغة YYYY-MM.",
+    "fr": "Le mois de paie doit être au format AAAA-MM."
+  },
+  {
     "en": "Active or externally linked XLSX content is not supported",
     "ar": "محتوى XLSX النشط أو المرتبط بملفات خارجية غير مدعوم",
     "fr": "Le contenu actif ou lié à des fichiers externes est interdit dans le classeur XLSX"

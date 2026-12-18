@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
 import { OffloadDialog } from "@/components/OffloadDialog";
@@ -33,7 +34,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-lg border bg-card p-4 space-y-1">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Supplier</p>
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{uiLabel("supplier")}</p>
           <p className="text-base font-semibold leading-tight" data-testid="text-supplier">
             {v.supplier ? v.supplier.legalName : "—"}
           </p>
@@ -41,7 +42,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
         </div>
 
         <div className="rounded-lg border bg-card p-4 space-y-1">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Items Total</p>
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{uiLabel("itemsTotal")}</p>
           <p className="text-2xl font-bold tabular-nums" data-testid="text-items-total">
             {m.formatAmount(v.itemsTotal)}
           </p>
@@ -51,7 +52,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
         </div>
 
         <div className="rounded-lg border bg-card p-4 space-y-1">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Grand Total</p>
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{uiLabel("grandTotal")}</p>
           <p className="text-2xl font-bold tabular-nums" data-testid="text-grand-total">
             {m.formatAmount(v.grandTotal)}
           </p>
@@ -74,7 +75,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Summary</p>
         <div className="space-y-1.5 text-sm">
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Items Total</span>
+            <span className="text-muted-foreground">{uiLabel("itemsTotal")}</span>
             <span className="tabular-nums font-medium">{m.formatAmount(v.itemsTotal)}</span>
           </div>
           {v.chargesTotal !== 0 && (
@@ -84,11 +85,11 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
             </div>
           )}
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Total Qty</span>
+            <span className="text-muted-foreground">{uiLabel("totalQty")}</span>
             <span className="tabular-nums font-medium">{v.fmtQty(v.totalBales)}</span>
           </div>
           <div className="flex justify-between pt-2 border-t font-bold">
-            <span>Grand Total</span>
+            <span>{uiLabel("grandTotal")}</span>
             <span className="tabular-nums text-base">{m.formatAmount(v.grandTotal)}</span>
           </div>
         </div>
@@ -172,7 +173,7 @@ function ContainerErpChargesTable({
               Misc Type
             </th>
             <th className="text-end px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-              Amount
+              {uiLabel("amount")}
             </th>
           </tr>
         </thead>
@@ -195,7 +196,7 @@ function ContainerErpChargesTable({
         </tbody>
         <tfoot>
           <tr className="border-t bg-muted/20">
-            <td className="px-4 py-2.5 font-semibold">Total Charges</td>
+            <td className="px-4 py-2.5 font-semibold">{uiLabel("totalCharges")}</td>
             <td className="px-4 py-2.5 text-end tabular-nums font-semibold">{m.formatAmount(v.chargesTotal)}</td>
           </tr>
         </tfoot>

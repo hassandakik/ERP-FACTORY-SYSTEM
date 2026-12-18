@@ -53,8 +53,12 @@ const cloud: Cloud = {
     const res = await agent.get(path).query(query ?? {});
     return { status: res.status, body: res.body };
   },
-  async post(path, body, headers) {
-    const res = await agent.post(path).set(headers ?? {}).send((body ?? {}) as object);
+  // Forwards per-request headers like the agent's cloud client does.
+  async post(path, body, headers = {}) {
+    const res = await agent
+      .post(path)
+      .set(headers)
+      .send((body ?? {}) as object);
     return { status: res.status, body: res.body };
   },
 };

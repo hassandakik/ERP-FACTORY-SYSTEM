@@ -22,20 +22,13 @@ export type FixedNetProfitScope = {
 
 /** Reuse the workbook loader with a company and period already verified by a caller. */
 export async function computeNetProfitExcelFigures(req: Request, fixedScope?: FixedNetProfitScope) {
-  const role = req.user?.role;
-  const isAdminOrDev = hasRolePermission(role, "system.admin");
-  const requestedCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : null;
-  const companyId =
-    fixedScope?.companyId ?? (isAdminOrDev && requestedCompanyId ? requestedCompanyId : req.session.currentCompanyId);
-  if (!companyId) throw new HttpError(400, "No company selected");
+  const companyId = resolveNetProfitExcelCompany(req, fixedScope);
 
   const allCompanies = await storage.getAllCompanies();
   const company = allCompanies.find((c) => c.id === companyId);
   const companyName = company?.name || "Company";
 
-  const startDate = fixedScope ? fixedScope.startDate : (req.query.startDate ? new Date(req.query.startDate as string) : null);
-  const endDate = fixedScope ? fixedScope.endDate : (req.query.endDate ? new Date(req.query.endDate as string) : null);
-  const periodLabel = fixedScope ? fixedScope.periodLabel : ((req.query.periodLabel as string) || "All Time");
+  const { startDate, endDate, periodLabel } = resolveNetProfitExcelPeriod(req, fixedScope);
   // Perpetual inventory (wave 8.5): when the ledger carries the stock as of the
   // period end, cost of sales is in the ledger (COGS) and the periodic opening
   // and closing stock terms, and the computed stock in net position, drop out.
@@ -193,4 +186,25 @@ export async function computeNetProfitExcelFigures(req: Request, fixedScope?: Fi
     totalSalesAll,
     importChargesIds,
   };
+}
+
+function resolveNetProfitExcelCompany(req: Request, fixedScope?: FixedNetProfitScope) {
+  const role = req.user?.role;
+  const isAdminOrDev = hasRolePermission(role, "system.admin");
+  const requestedCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : null;
+  const companyId =
+    fixedScope?.companyId ?? (isAdminOrDev && requestedCompanyId ? requestedCompanyId : req.session.currentCompanyId);
+  if (!companyId) throw new HttpError(400, "No company selected");
+  return companyId;
+}
+
+function resolveNetProfitExcelPeriod(req: Request, fixedScope?: FixedNetProfitScope) {
+  const startDate = fixedScope
+    ? fixedScope.startDate
+    : req.query.startDate
+      ? new Date(req.query.startDate as string)
+      : null;
+  const endDate = fixedScope ? fixedScope.endDate : req.query.endDate ? new Date(req.query.endDate as string) : null;
+  const periodLabel = fixedScope ? fixedScope.periodLabel : (req.query.periodLabel as string) || "All Time";
+  return { startDate, endDate, periodLabel };
 }

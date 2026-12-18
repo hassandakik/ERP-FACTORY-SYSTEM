@@ -1,0 +1,9 @@
+{
+  "stock-ledger.columnFilterParts.clearColumnFilters": "Effacer les filtres des colonnes",
+  "stock-ledger.columnFilterParts.columnFilters": "Filtres des colonnes",
+  "stock-ledger.columnFilterParts.noRowsMatchTheColumnFilters": "Aucune ligne ne correspond aux filtres des colonnes",
+  "stock-ledger.columnFilterParts.showingOfTotalsAndExportsStill": "Affichage de {shown} sur {total}. Les totaux et les exports couvrent toujours toutes les lignes avant application des filtres des colonnes.",
+  "stock-ledger.stockReportColumnMenus.clearAllColumnFilters": "Effacer tous les filtres des colonnes",
+  "stock-ledger.stockReportColumnMenus.columnFilters": "Filtres des colonnes",
+  "stock-ledger.stockReportColumnMenus.ofRows": "{count} lignes sur {total}"
+}
