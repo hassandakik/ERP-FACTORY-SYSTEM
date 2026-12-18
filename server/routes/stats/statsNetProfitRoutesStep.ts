@@ -59,14 +59,7 @@ export async function statsNetProfitRoutesStep({
   // Monthly SP display uses the business day rather than the Render server's
   // UTC midnight. GC operates in Lebanon unless a company timezone is set.
   const businessToday = currentBusinessDate();
-  const reconciliationCacheSuffix = req.query.reconcile === "1" ? ":reconciliation" : "";
-  const _cacheKey = `net-profit:${companyId}:${toDate || ""}:${toDate ? "historical" : businessToday.slice(0, 7)}${reconciliationCacheSuffix}`;
-  // Live financial USD presentation depends on a company-specific dated
-  // rate that may have been saved on another Render worker. A process-
-  // local TTL is not a reliable rate revision fence; rebuild live reads.
-  // Dated historical snapshots use locked posted USD and may remain cached.
-  const freshStockRead = req.query.stockAdjustments === "1";
-  const _cached = toDate && !freshStockRead ? _getCached(_cacheKey) : null;
+  const { _cacheKey, freshStockRead, _cached } = resolveNetProfitCache(companyId, toDate, businessToday, req);
   if (_cached) {
     const cachedResult = _cached as Record<string, unknown>;
     return {
@@ -97,19 +90,7 @@ export async function statsNetProfitRoutesStep({
   // One supplier-inclusion rule (wave 13, owner decision 2): supplier payables
   // count in the posting company, parent link or not.
   // Build excluded-from-expenses set (needed for the P&L expense pass below)
-  const importChargesParent = companyAccounts.find((acc) => acc.code === "IMPORT_CHARGES");
-  const excludedFromExpenses = new Set<number>();
-  if (importChargesParent) {
-    excludedFromExpenses.add(importChargesParent.id);
-    for (const acc of companyAccounts) {
-      if (acc.parentId === importChargesParent.id) excludedFromExpenses.add(acc.id);
-    }
-  }
-  for (const acc of companyAccounts) {
-    if (acc.code === "PURCHASES" || acc.code?.startsWith("PURCHASES_") || isInventoryValuationOnlyAccount(acc)) {
-      excludedFromExpenses.add(acc.id);
-    }
-  }
+  const excludedFromExpenses = expenseExcludedAccountIds(companyAccounts);
 
   // 1. Classify balance-sheet accounts (assets vs liabilities) via shared helper.
   // SP formula: What We Have = Cash + Customer A/R + Stock (from inventory table); What We Owe includes supplier cash payable and Loan/Loans balances.
@@ -252,4 +233,33 @@ function currentBusinessDate() {
   const localDateParts = buildLocalDateParts();
   const localPart = (key: string) => localDateParts.find((part) => part.type === key)?.value || "";
   return `${localPart("year")}-${localPart("month")}-${localPart("day")}`;
+}
+
+function expenseExcludedAccountIds(companyAccounts: Awaited<ReturnType<typeof loadNetProfitData>>["companyAccounts"]) {
+  const importChargesParent = companyAccounts.find((acc) => acc.code === "IMPORT_CHARGES");
+  const excludedFromExpenses = new Set<number>();
+  if (importChargesParent) {
+    excludedFromExpenses.add(importChargesParent.id);
+    for (const acc of companyAccounts) {
+      if (acc.parentId === importChargesParent.id) excludedFromExpenses.add(acc.id);
+    }
+  }
+  for (const acc of companyAccounts) {
+    if (acc.code === "PURCHASES" || acc.code?.startsWith("PURCHASES_") || isInventoryValuationOnlyAccount(acc)) {
+      excludedFromExpenses.add(acc.id);
+    }
+  }
+  return excludedFromExpenses;
+}
+
+function resolveNetProfitCache(companyId: number, toDate: string | null, businessToday: string, req: Request) {
+  const reconciliationCacheSuffix = req.query.reconcile === "1" ? ":reconciliation" : "";
+  const _cacheKey = `net-profit:${companyId}:${toDate || ""}:${toDate ? "historical" : businessToday.slice(0, 7)}${reconciliationCacheSuffix}`;
+  // Live financial USD presentation depends on a company-specific dated
+  // rate that may have been saved on another Render worker. A process-
+  // local TTL is not a reliable rate revision fence; rebuild live reads.
+  // Dated historical snapshots use locked posted USD and may remain cached.
+  const freshStockRead = req.query.stockAdjustments === "1";
+  const _cached = toDate && !freshStockRead ? _getCached(_cacheKey) : null;
+  return { _cacheKey, freshStockRead, _cached };
 }

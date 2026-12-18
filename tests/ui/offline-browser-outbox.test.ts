@@ -11,23 +11,22 @@
  */
 import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { BrowserDeviceKey, BrowserOperationRecord } from "../../client/src/lib/db";
 
-import type { BrowserOperationRecord } from "@/lib/db";
-type StoredRecord = { id: string; companyId: number; userId: string };
 const store = vi.hoisted(() => ({
-  ops: new Map<string, StoredRecord>(),
-  keys: new Map<string, StoredRecord>(),
+  ops: new Map<string, BrowserOperationRecord>(),
+  keys: new Map<string, BrowserDeviceKey>(),
   local: new Map<string, string>(),
   grant: null as Record<string, unknown> | null,
 }));
 
 vi.mock("../../client/src/lib/db", () => {
-  const table = (map: Map<string, StoredRecord>) => ({
+  const table = <T extends { id: string }>(map: Map<string, T>) => ({
     get: async (key: string) => (map.has(key) ? { ...map.get(key) } : undefined),
-    put: async (row: StoredRecord) => {
+    put: async (row: T) => {
       map.set(row.id, { ...row });
     },
-    add: async (row: StoredRecord) => {
+    add: async (row: T) => {
       if (map.has(row.id)) throw new Error("ConstraintError");
       map.set(row.id, { ...row });
     },
@@ -38,7 +37,9 @@ vi.mock("../../client/src/lib/db", () => {
       equals: ([companyId, userId]: [number, string]) => ({
         toArray: async () =>
           [...map.values()]
-            .filter((row) => row.companyId === companyId && row.userId === userId)
+            .filter(
+              (row) => "companyId" in row && row.companyId === companyId && "userId" in row && row.userId === userId
+            )
             .map((row) => ({ ...row })),
       }),
     }),
@@ -82,10 +83,10 @@ type Reply = { status: number; body?: unknown } | Error;
 
 /** A fake cloud: the session is `actor` unless told otherwise; operation replies are queued. */
 function cloud(replies: Reply[], session = actor) {
-  const sent: Record<string, unknown>[] = [];
+  const sent: Array<Record<string, unknown>> = [];
   const headers: Headers[] = [];
-  const transport = vi.fn(async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
-    const url = typeof input === "string" ? input : "url" in input ? input.url : input.href;
+  const transport = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
     if (url === "/api/auth/me") return new Response(JSON.stringify({ id: session.userId }), { status: 200 });
     if (url === "/api/auth/session-company")
       return new Response(JSON.stringify({ companyId: session.companyId }), { status: 200 });
@@ -96,7 +97,8 @@ function cloud(replies: Reply[], session = actor) {
     if (reply instanceof Error) throw reply;
     return new Response(JSON.stringify(reply.body ?? {}), { status: reply.status });
   });
-  return { transport, sent, headers };
+  const fetchTransport: typeof fetch = transport;
+  return { transport: fetchTransport, sent, headers };
 }
 
 function receipt(op: BrowserOperationRecord, extra: Record<string, unknown> = {}) {
@@ -459,9 +461,10 @@ describe("Browser offline delivery", () => {
     const newer = await box.updateBrowserOperation(actor, record.id, { attempts: 2 });
     const engine = await sync();
     const fake = cloud([]);
-    await engine.approveBrowserOperation(actor, record.id, defined(held, "held"));
-    await engine.retryBrowserOperation(actor, record.id, defined(held, "held"));
-    expect(await engine.discardBrowserOperation(actor, record.id, fake.transport, defined(held, "held"))).toBe("busy");
+    const heldRecord = defined(held, "held");
+    await engine.approveBrowserOperation(actor, record.id, heldRecord);
+    await engine.retryBrowserOperation(actor, record.id, heldRecord);
+    expect(await engine.discardBrowserOperation(actor, record.id, fake.transport, heldRecord)).toBe("busy");
     expect(fake.sent).toHaveLength(0);
     expect(await box.getBrowserOperation(actor, record.id)).toEqual(newer);
   });
@@ -553,8 +556,8 @@ describe("Capture when offline", () => {
       "/api/user/companies": [{ ...actor, role: "Admin", companyType: "erp", companyActive: true }],
     };
     const previous = globalThis.fetch;
-    const network = vi.fn(async (url: Parameters<typeof fetch>[0]) =>
-      Response.json(responses[typeof url === "string" ? url : "url" in url ? url.url : url.href])
+    const network = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) =>
+      Response.json(responses[String(input)])
     );
     globalThis.fetch = network;
     try {

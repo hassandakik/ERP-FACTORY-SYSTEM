@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Container, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/page-state";
@@ -71,10 +72,10 @@ export function ContainerListView({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="PENDING">Pending</SelectItem>
+                <SelectItem value="PENDING">{uiLabel("pending")}</SelectItem>
                 <SelectItem value="IN_TRANSIT">In Transit</SelectItem>
-                <SelectItem value="AVAILABLE">Available</SelectItem>
-                <SelectItem value="OFFLOADED">Offloaded</SelectItem>
+                <SelectItem value="AVAILABLE">{uiLabel("available")}</SelectItem>
+                <SelectItem value="OFFLOADED">{uiLabel("offloaded")}</SelectItem>
                 <SelectItem value="HAS_WEIGHT">Has Weight</SelectItem>
                 <SelectItem value="NO_WEIGHT">No Weight</SelectItem>
               </SelectContent>
@@ -143,19 +144,19 @@ export function ContainerListView({
                   Container #
                 </TableHead>
                 <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                  Commission
+                  {uiLabel("commission")}
                 </TableHead>
                 <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                  Weight (kg)
+                  {uiLabel("weightKg")}
                 </TableHead>
                 <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                  Total Value
+                  {uiLabel("totalValue")}
                 </TableHead>
                 <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                  Status
+                  {uiLabel("status")}
                 </TableHead>
                 <TableHead className="w-24 text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                  Actions
+                  {uiLabel("actions")}
                 </TableHead>
               </TableRow>
             </TableHeader>

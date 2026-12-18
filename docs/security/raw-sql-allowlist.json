@@ -3890,7 +3890,23 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/perpetualInventory/factoryValuation.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "id": "469bcd1edbde1806cdfd",
+      "id": "a5b8dba128fffe373482",
+      "path": "server/services/reports/readCombinedInventorySnapshot.ts",
+      "kind": "sql.raw",
+      "context": "readRows",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "linkedReceiptEffectiveSql",
+          "source": "linkedReceiptEffectiveSql is a module-level string literal in server/services/intercompany/linkedReceiptEffectiveSql.ts with no interpolation.",
+          "validation": "The text is a constant; company id and container ids in the surrounding query are bound Drizzle parameters, and the fragment only reads the correlated r/t rows."
+        }
+      ],
+      "reason": "Combined inventory OTW snapshot reuses the one linked-receipt lifecycle projection (effective state) inside a correlated LATERAL join; no request value becomes SQL text."
+    },
+    {
+      "id": "aec189909cc80802ac87",
       "path": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts",
       "kind": "query-text",
       "context": "registerFactoryDailyScanRoutes",
@@ -3899,11 +3915,68 @@
       "dynamicInputs": [
         {
           "expression": "DAILY_SCAN_VISIBLE_PRODUCT_SQL",
-          "source": "server/routes/factory/daily-scan/factoryDailyScanPolicy.ts:14-21 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), used at server/routes/factory/daily-scan/factoryDailyScanRoutes.ts:147",
+          "source": "server/routes/factory/daily-scan/factoryDailyScanPolicy.ts:13-20 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), used in the day-profile query at server/routes/factory/daily-scan/factoryDailyScanRoutes.ts:153",
           "validation": "code-owned constant string with no interpolated runtime values; it only references fb.* and factory_settings columns"
         }
       ],
       "reason": "Day-profile Daily Scan read: the only interpolation is the code-owned bag/toy visibility constant; company id and date are bound as $1/$2."
+    },
+    {
+      "id": "baf5cbd908a7a51def75",
+      "path": "server/routes/voucher/daybookPaginationQueries.ts",
+      "kind": "indirect-query-text",
+      "context": "runOfflineDaybookPagesQuery",
+      "classification": "placeholder-text",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "baseCtes",
+          "source": "DaybookQueryInput.baseCtes built by server/routes/voucher/daybookPaginationRoutes.ts daybookBaseCtes (reviewed in its own entry): literals plus bound placeholder text",
+          "validation": "voucherConditions are literals, a numeric constant and placeholder()/bind() $n text; offloadConditions are literals; dates are ISO-validated and bound"
+        },
+        {
+          "expression": "headerOrder",
+          "source": "server/routes/voucher/daybookPaginationQueries.ts runOfflineDaybookPagesQuery refuses input.headerOrder with 400 before building SQL",
+          "validation": "No header order text reaches the offline query; the scanner lists it from the shared page query in this file."
+        },
+        {
+          "expression": "limitParam",
+          "source": "server/routes/voucher/daybookPaginationQueries.ts runOfflineDaybookPagesQuery placeholder(values.push(OFFLINE_DAYBOOK_MAX_ROWS + 1))",
+          "validation": "Dollar placeholder from values.push; the bound limit is the code constant 5001, never a request number."
+        },
+        {
+          "expression": "offsetParam",
+          "source": "server/routes/voucher/daybookPaginationQueries.ts page query only; runOfflineDaybookPagesQuery uses no offset",
+          "validation": "Not present in the offline query text; listed by the scanner from the shared page query in this file."
+        },
+        {
+          "expression": "options.expression",
+          "source": "server/routes/voucher/daybookColumnFilterSql.ts daybookFacetExpression, facet query only",
+          "validation": "Not present in the offline query text; facet expressions are code-owned and selected after daybookColumnContract.isField."
+        },
+        {
+          "expression": "searchCondition",
+          "source": "server/routes/voucher/daybookPaginationQueries.ts runDaybookFacetQuery only",
+          "validation": "Not present in the offline query text; facet search is code-owned SQL with a bound search placeholder."
+        }
+      ],
+      "reason": "The offline capture text contains only the code-owned baseCtes, the literal sort direction ('ASC'|'DESC' from a ternary) and a placeholder()-generated $n for the constant row cap; no request value is interpolated."
+    },
+    {
+      "id": "f60014f9b5f350bf6663",
+      "path": "server/offline/browserSync/browserFactoryScanApply.ts",
+      "kind": "query-text",
+      "context": "preflight",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "DAILY_SCAN_VISIBLE_PRODUCT_SQL",
+          "source": "server/routes/factory/daily-scan/factoryDailyScanPolicy.ts:13-20 exported module constant (embeds AUTO_DAILY_SCAN_PRODUCT_SQL, :8-11), imported by server/offline/browserSync/browserFactoryScanApply.ts:10",
+          "validation": "code-owned constant string with no interpolated runtime values; it only references fb.* and factory_settings columns"
+        }
+      ],
+      "reason": "Browser Daily Scan replay preflight: the only interpolation is the code-owned bag/toy visibility constant; company, bale id, reference and business date are bound as $1-$4."
     },
     {
       "id": "47811ea21e279ca1b5cc",
@@ -13656,7 +13729,7 @@
       "reason": "Only low_inventory and stock_inventory are passed as literal aliases. The location ID or allowed array goes into the parameter list via add, which emits a positional placeholder."
     },
     {
-      "id": "13e95be524f25bf58b10",
+      "id": "2b0b91aaff7d8d11de33",
       "path": "server/routes/global/allDaybookCte.ts",
       "kind": "assembled-sql-text",
       "context": "buildCte",
@@ -13672,6 +13745,11 @@
           "expression": "voucherWhere.join(\" AND \")",
           "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (buildCte)",
           "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
+        },
+        {
+          "expression": "offloadTotalAmount",
+          "source": "globalDaybookFeed.ts getGlobalDaybookFeed offloadTotalAmount constant",
+          "validation": "A fixed module-level COALESCE(SUM(coi.total_value)) subquery over container_offload_items correlated on co.id. It takes no request input."
         },
         {
           "expression": "offloadWhere.join(\" AND \")",

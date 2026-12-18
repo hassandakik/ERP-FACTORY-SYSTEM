@@ -1,0 +1,9 @@
+{
+  "stock-ledger.columnFilterParts.clearColumnFilters": "Clear column filters",
+  "stock-ledger.columnFilterParts.columnFilters": "Column filters",
+  "stock-ledger.columnFilterParts.noRowsMatchTheColumnFilters": "No rows match the column filters",
+  "stock-ledger.columnFilterParts.showingOfTotalsAndExportsStill": "Showing {shown} of {total}. Totals and exports still cover every row above the column filters.",
+  "stock-ledger.stockReportColumnMenus.clearAllColumnFilters": "Clear all column filters",
+  "stock-ledger.stockReportColumnMenus.columnFilters": "Column filters",
+  "stock-ledger.stockReportColumnMenus.ofRows": "{count} of {total} rows"
+}

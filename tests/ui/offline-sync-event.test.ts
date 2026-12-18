@@ -30,6 +30,49 @@ vi.mock("@/lib/offlineQueue", () => ({
 import { runSync } from "@/lib/syncEngine";
 
 describe("Phase 9 device acknowledgement is not cloud sync", () => {
+  beforeEach(() => {
+    state.deliver.mockClear();
+    state.globalState.mockClear();
+  });
+  it("refreshes active business reads only after a verified browser receipt", async () => {
+    const browser = await import("@/lib/offline/browserSync");
+    const { queryClient } = await import("@/lib/queryClient");
+    const delivery = vi.spyOn(browser, "syncBrowserOperations").mockResolvedValue({
+      synced: 1,
+      conflicts: 0,
+      rejected: 0,
+      waiting: 0,
+      retried: 0,
+      stopped: null,
+    });
+    const refetch = vi.spyOn(queryClient, "invalidateQueries").mockRejectedValue(new Error("Refresh failed"));
+    try {
+      await runSync();
+      await vi.waitFor(() => expect(refetch).toHaveBeenCalledWith({ refetchType: "active" }, { cancelRefetch: false }));
+      expect(state.globalState).not.toHaveBeenCalled();
+      expect((await import("@/lib/syncEngine")).isSyncInProgress()).toBe(false);
+    } finally {
+      delivery.mockRestore();
+      refetch.mockRestore();
+    }
+  });
+
+  it("reports transport failure and releases the in-progress guard", async () => {
+    const events: Array<Record<string, unknown>> = [];
+    const handler = (event: Event) => events.push((event as CustomEvent<Record<string, unknown>>).detail);
+    window.addEventListener("erp:sync", handler);
+    try {
+      state.deliver.mockRejectedValueOnce(new Error("Connection lost"));
+      await runSync();
+      expect(events).toEqual([{ syncing: true }, { syncing: false, error: "Connection lost" }]);
+      expect(state.globalState).not.toHaveBeenCalled();
+      const { isSyncInProgress } = await import("@/lib/syncEngine");
+      expect(isSyncInProgress()).toBe(false);
+    } finally {
+      window.removeEventListener("erp:sync", handler);
+    }
+  });
+
   it("does not advance cloud-synced timestamp when an HTTP voucher was merely acknowledged", async () => {
     const events: Array<Record<string, unknown>> = [];
     const handler = (event: Event) => events.push((event as CustomEvent<Record<string, unknown>>).detail);

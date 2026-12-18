@@ -30,18 +30,8 @@ export interface BrowserRole {
  */
 export async function assertBrowserPostingAccess(client: PoolClient, access: BrowserRole, event: Event) {
   const { role } = access;
-  const factoryScan = event.kind === PHASE9_FACTORY_REQUEST_KIND;
-  const rentalReceipt = event.kind === BROWSER_RENT_RECEIPT_KIND;
-  if (
-    (factoryScan ? !["factory", "factory_v2"].includes(access.company_type) : rentalReceipt ? access.company_type !== "properties" : access.company_type !== "erp") || !COMPANY_ROLE_NAMES.some((known) => known === role) ||
-    access.pos_view_only ||
-    hasRolePermission(role, "restricted.view_only") ||
-    hasRolePermission(role, "restricted.create_only") ||
-    hasRolePermission(role, "restricted.erp_tester")
-  ) {
-    throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
-  }
-  if (factoryScan || rentalReceipt || event.kind === PHASE9_RECEIVING_KIND || event.kind === PHASE9_CUSTOMER_CREATE_KIND || event.kind === PHASE9_SUPPLIER_CREATE_KIND) {
+  const { factoryScan, rentalReceipt } = assertPostingRole(access, event);
+  if (requiresAdminOnlyPosting(event, factoryScan, rentalReceipt)) {
     if (!hasRolePermission(role, "system.admin")) throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
     return;
   }
@@ -51,12 +41,29 @@ export async function assertBrowserPostingAccess(client: PoolClient, access: Bro
     return;
   }
   const cashier = hasRolePermission(role, "pos.terminal");
-  const { payload, actorUserId, companyId } = event;
   const isSale = event.kind === PHASE9_POS_SALE_KIND;
   if (cashier && !isSale && event.kind !== PHASE9_STOCK_TRANSFER_KIND) {
     throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
   }
-  if (isSale && (cashier || hasRolePermission(role, "company.dated_edit_window"))) {
+  if (isSale) await assertSalePostingAccess(client, access, event, cashier);
+  if (!cashier) return;
+  await assertCashierAssignments(client, access, event, isSale);
+}
+
+function requiresAdminOnlyPosting(event: Event, factoryScan: boolean, rentalReceipt: boolean) {
+  return (
+    factoryScan ||
+    rentalReceipt ||
+    event.kind === PHASE9_RECEIVING_KIND ||
+    event.kind === PHASE9_CUSTOMER_CREATE_KIND ||
+    event.kind === PHASE9_SUPPLIER_CREATE_KIND
+  );
+}
+
+async function assertSalePostingAccess(client: PoolClient, access: BrowserRole, event: Event, cashier: boolean) {
+  const { role } = access;
+  const { payload, actorUserId, companyId } = event;
+  if (cashier || hasRolePermission(role, "company.dated_edit_window")) {
     const today = getCompanyBusinessDate(access.timezone);
     const age = (Date.parse(today) - Date.parse(String(payload.voucherDate))) / 86_400_000;
     if (!Number.isInteger(age) || age < 0 || age > (cashier ? 0 : access.daybook_edit_days)) {
@@ -71,15 +78,45 @@ export async function assertBrowserPostingAccess(client: PoolClient, access: Bro
       if (existing.rows.length !== 1) throw new BrowserSyncRefusal("OFFLINE_BROWSER_DATE_RESTRICTED", 403);
     }
   }
-  if (isSale && payload.paymentAccountType === "bank") {
+  await assertSalePaymentAccount(client, event, cashier);
+}
+
+async function assertSalePaymentAccount(client: PoolClient, event: Event, cashier: boolean) {
+  const { payload, companyId } = event;
+  if (payload.paymentAccountType === "bank") {
     // The live sale resolver considers a ledger ID before a bank ID. A bank
     // request must never silently land in a same-numbered cash account.
     const ledger = await client.query("SELECT 1 FROM ledger_accounts WHERE company_id = $1 AND id = $2", [
-      companyId, payload.paymentAccountId,
+      companyId,
+      payload.paymentAccountId,
     ]);
     if (ledger.rows.length || cashier) throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCOUNT_AMBIGUOUS", 422);
   }
-  if (!cashier) return;
+}
+
+function assertPostingRole(access: BrowserRole, event: Event) {
+  const { role } = access;
+  const factoryScan = event.kind === PHASE9_FACTORY_REQUEST_KIND;
+  const rentalReceipt = event.kind === BROWSER_RENT_RECEIPT_KIND;
+  if (
+    (factoryScan
+      ? !["factory", "factory_v2"].includes(access.company_type)
+      : rentalReceipt
+        ? access.company_type !== "properties"
+        : access.company_type !== "erp") ||
+    !COMPANY_ROLE_NAMES.some((known) => known === role) ||
+    access.pos_view_only ||
+    hasRolePermission(role, "restricted.view_only") ||
+    hasRolePermission(role, "restricted.create_only") ||
+    hasRolePermission(role, "restricted.erp_tester")
+  ) {
+    throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
+  }
+  return { factoryScan, rentalReceipt };
+}
+
+async function assertCashierAssignments(client: PoolClient, access: BrowserRole, event: Event, isSale: boolean) {
+  const { payload, actorUserId, companyId } = event;
   const assigned = await client.query(
     "SELECT location_id FROM user_locations WHERE user_id = $1 AND company_id = $2 FOR SHARE",
     [actorUserId, companyId]
@@ -102,7 +139,9 @@ export async function assertBrowserPostingAccess(client: PoolClient, access: Bro
   const legacy = access.assigned_location_id == null || access.assigned_location_id === payload.locationId;
   const account = accounts.rows.length
     ? accounts.rows.find((row) => Number(row.location_id) === payload.locationId)?.cash_account_id
-    : legacy ? access.cash_account_id : null;
+    : legacy
+      ? access.cash_account_id
+      : null;
   if (!account || Number(account) !== payload.paymentAccountId) {
     throw new BrowserSyncRefusal("OFFLINE_BROWSER_TILL_CHANGED", 403);
   }
@@ -136,9 +175,16 @@ export async function verifyRecoveredSale(client: PoolClient, event: Event, vouc
         AND NOT EXISTS (SELECT * FROM expected EXCEPT ALL SELECT * FROM actual)
         AND NOT EXISTS (SELECT * FROM actual EXCEPT ALL SELECT * FROM expected)`,
     [
-      JSON.stringify(p.items), voucherId, event.companyId, p.voucherDate, p.currency,
-      p.paymentAccountType === "credit", event.actorUserId, p.exchangeRate,
-      p.paymentAccountType === "bank", p.paymentAccountId,
+      JSON.stringify(p.items),
+      voucherId,
+      event.companyId,
+      p.voucherDate,
+      p.currency,
+      p.paymentAccountType === "credit",
+      event.actorUserId,
+      p.exchangeRate,
+      p.paymentAccountType === "bank",
+      p.paymentAccountId,
     ]
   );
   if (match.rows.length !== 1) throw new BrowserSyncRefusal("OFFLINE_BROWSER_DIVERGENT_REPLAY", 409);

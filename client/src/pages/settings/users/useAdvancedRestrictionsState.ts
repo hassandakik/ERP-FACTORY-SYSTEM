@@ -29,7 +29,6 @@ export interface AdvancedRestrictionsProps {
 }
 
 export function useAdvancedRestrictionsState({
-  user,
   isPrivileged,
   isViewOnly,
   hasFactoryAccess,
@@ -132,6 +131,5 @@ export function useAdvancedRestrictionsState({
     toggleGroup,
     togglePage,
     toggleTabGroup,
-    user,
   };
 }

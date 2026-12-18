@@ -21,6 +21,8 @@ describe("permission revalidation", () => {
     expect(isPermissionDenial(403, "FACTORY_PAGE_ACCESS_DENIED")).toBe(true);
     expect(isPermissionDenial(403, "PERMISSION_V2_DENIED")).toBe(true);
     expect(isPermissionDenial(403, undefined, "View Only accounts cannot make changes")).toBe(true);
+    expect(isPermissionDenial(403, undefined, "ERP Tester accounts cannot access this page")).toBe(true);
+    expect(isPermissionDenial(403, undefined, "This action is not available to Create Only users.")).toBe(true);
     expect(isPermissionDenial(403, "CSRF_TOKEN_MISMATCH")).toBe(false);
     expect(isPermissionDenial(409, "BUSINESS_ACTION_NOT_VERIFIED")).toBe(false);
     expect(isPermissionDenial(403, "PERIOD_CLOSED", "Accounting period is closed")).toBe(false);
@@ -46,11 +48,29 @@ describe("permission revalidation", () => {
     expect(invalidate).toHaveBeenCalledTimes(2);
   });
 
+  it("can refresh access without a browser window", () => {
+    const client = new QueryClient();
+    client.setQueryData(["/api/auth/me"], { id: "operator" });
+    client.setQueryData(["/api/vouchers"], []);
+    vi.stubGlobal("window", undefined);
+    try {
+      expect(requestPermissionRevalidation(client, 10_000)).toBe(true);
+      expect(client.getQueryState(["/api/auth/me"])?.isInvalidated).toBe(true);
+      expect(client.getQueryState(["/api/vouchers"])?.isInvalidated).toBe(false);
+      expect(() => installPermissionRevalidationListener(client)()).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+      client.clear();
+    }
+  });
+
   it("follows revalidation requests from another tab", () => {
     const client = new QueryClient();
     const invalidate = vi.spyOn(client, "invalidateQueries").mockResolvedValue(undefined);
     const stop = installPermissionRevalidationListener(client);
     window.dispatchEvent(new StorageEvent("storage", { key: "selectedCompanyId", newValue: "3" }));
+    expect(invalidate).not.toHaveBeenCalled();
+    window.dispatchEvent(new StorageEvent("storage", { key: PERMISSION_REVALIDATE_STORAGE_KEY, newValue: null }));
     expect(invalidate).not.toHaveBeenCalled();
     window.dispatchEvent(new StorageEvent("storage", { key: PERMISSION_REVALIDATE_STORAGE_KEY, newValue: "123" }));
     expect(invalidate).toHaveBeenCalledTimes(1);

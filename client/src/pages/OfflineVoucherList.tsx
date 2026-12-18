@@ -2,6 +2,10 @@ import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
+import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 
 type Voucher = {
   id: number;
@@ -19,7 +23,7 @@ function parse(read: SavedStockQueryRead, now: number) {
   if (read.page !== "/vouchers" || !isCurrentDefaultRead(read, now)) return null;
   const url = new URL(read.label, "https://offline.invalid");
   if (
-    url.pathname !== "/api/offline-reports/voucher-history" ||
+    url.pathname !== API.offlineReports.voucherHistory.path ||
     [...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))
   )
     return null;
@@ -60,6 +64,8 @@ function parse(read: SavedStockQueryRead, now: number) {
 }
 
 export function OfflineVoucherList({ reads, now }: { reads: readonly SavedStockQueryRead[]; now: number }) {
+  const { t, tNode } = useModuleTranslation(savedReportCatalog);
+
   const saved = reads
     .map((read) => parse(read, now))
     .filter((value): value is NonNullable<ReturnType<typeof parse>> => value !== null)
@@ -67,28 +73,28 @@ export function OfflineVoucherList({ reads, now }: { reads: readonly SavedStockQ
   return (
     <section className="space-y-4" aria-labelledby="offline-voucher-list-heading">
       <h2 id="offline-voucher-list-heading" className="text-xl font-semibold">
-        Saved Vouchers
+        {t("saved.vouchers.savedVouchers")}
       </h2>
-      <p>
-        Genuine voucher history · read only. Opening, editing, finalizing, importing, posting, and exports require a
-        connection.
-      </p>
+      <p>{t("saved.vouchers.voucherScope")}</p>
       {!saved ? (
-        <p role="status">No exact saved voucher-history period is available. Daybook rows are not substituted.</p>
+        <p role="status">{t("saved.vouchers.unavailable")}</p>
       ) : (
         <>
           <p>
-            Exact saved scope {saved.scope} · captured {new Date(saved.cachedAt).toLocaleString()}
+            {tNode("saved.vouchers.exactSavedScopeCaptured", {
+              scope: saved.scope,
+              cachedAt: formatDateTime(saved.cachedAt),
+            })}
           </p>
           <ErpListTable pageKey="offline-voucher-list" scrollLabel="Saved vouchers" mobileLayout="cards">
             <TableHeader>
               <TableRow>
-                <TableHead>Number</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("saved.vouchers.number")}</TableHead>
+                <TableHead>{t("saved.vouchers.date")}</TableHead>
+                <TableHead>{t("saved.vouchers.type")}</TableHead>
+                <TableHead>{t("saved.vouchers.location")}</TableHead>
+                <TableHead>{t("saved.vouchers.amount")}</TableHead>
+                <TableHead>{t("saved.vouchers.status")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

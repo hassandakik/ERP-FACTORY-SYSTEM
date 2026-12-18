@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useEffect, useState, type ReactNode } from "react";
 import { useInfiniteQuery, type QueryKey } from "@tanstack/react-query";
 import { ArrowDown, ArrowDownUp, ArrowUp, ChevronDown, Filter } from "lucide-react";
@@ -57,7 +58,7 @@ function ColumnMenuTrigger({
       >
         {!iconOnly && (
           <>
-            <span className="sr-only">Filter</span> {trigger ?? label}
+            <span className="sr-only">{uiLabel("filter")}</span> {trigger ?? label}
             {(active || sort) && " "}
             <span className="sr-only">{triggerState(active, sort)}</span>
           </>
@@ -286,7 +287,7 @@ export function ColumnFilterMenu({
         )}
         <div className="flex justify-between gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={() => commit(onApply())}>
-            Clear filter
+            {uiLabel("clearFilter")}
           </Button>
           <Button
             type="button"

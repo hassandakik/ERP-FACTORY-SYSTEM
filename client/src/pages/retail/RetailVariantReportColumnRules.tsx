@@ -8,6 +8,8 @@ import {
 } from "@/pages/stock-ledger/ServerHeaderFilterMenu";
 import type { HeaderKind } from "@shared/columnHeaderConditions";
 import { RETAIL_VARIANT_REPORT_DEFAULT_LIMIT } from "@shared/retailVariantReportLimit";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export type VariantHeaderColumns<Field extends string> = {
   fields: readonly Field[];
@@ -27,6 +29,8 @@ export function useVariantReportColumnRules<Field extends string>(
   rowCount: number,
   prefix: string
 ) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const phone = useErpPhoneLayout();
   const menu = (field: Field, layout: "desktop" | "mobile") => (
     <ServerHeaderFilterMenu
@@ -45,7 +49,7 @@ export function useVariantReportColumnRules<Field extends string>(
     controls: (
       <>
         {phone && (
-          <ColumnFilterToolbar testId={`${prefix}-mobile-filters`} label="Column filters">
+          <ColumnFilterToolbar testId={`${prefix}-mobile-filters`} label={t("retail.variantFilters.columnFilters")}>
             {columns.fields.map((field) => (
               <span key={field}>{menu(field, "mobile")}</span>
             ))}
@@ -53,7 +57,7 @@ export function useVariantReportColumnRules<Field extends string>(
         )}
         {rowCount >= RETAIL_VARIANT_REPORT_DEFAULT_LIMIT && (
           <p className="mb-2 text-xs text-muted-foreground" data-testid={`${prefix}-capped`}>
-            Only the first 2,000 matching rows are shown. Narrow the report or the column filters to see the rest.
+            {t("retail.variantFilters.rowLimit")}
           </p>
         )}
         {state.query && (
@@ -62,7 +66,7 @@ export function useVariantReportColumnRules<Field extends string>(
             data-testid={`${prefix}-filtered`}
           >
             <Button type="button" size="sm" variant="ghost" className="h-6 px-2" onClick={() => state.setQuery("")}>
-              Clear column filters
+              {t("retail.variantFilters.clearColumnFilters")}
             </Button>
           </div>
         )}

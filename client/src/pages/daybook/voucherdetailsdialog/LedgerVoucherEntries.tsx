@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 /**
  * Body for every voucher type that is not Purchase/Sales/POS: the cash-account
  * banner for Payment/Receipt, the stock-transfer route bar, the entries table
@@ -119,7 +120,7 @@ function TotalsRow({
     <TableRow className="font-bold bg-muted/50">
       {isNonMixedStock ? (
         <>
-          <TableCell>Total</TableCell>
+          <TableCell>{uiLabel("total")}</TableCell>
           <TableCell className="text-end font-mono">{quantityTotal}</TableCell>
           {user && !hasRolePermission(user?.role, "pos.terminal") && (
             <>
@@ -139,7 +140,7 @@ function TotalsRow({
         </>
       ) : isSingleAmountVoucherType(selectedVoucher.voucherType) ? (
         <>
-          <TableCell>Total</TableCell>
+          <TableCell>{uiLabel("total")}</TableCell>
           <TableCell className="text-end font-mono">
             {formatAmount(
               Math.max(
@@ -151,7 +152,7 @@ function TotalsRow({
         </>
       ) : (
         <>
-          <TableCell>Total</TableCell>
+          <TableCell>{uiLabel("total")}</TableCell>
           <TableCell className="text-end font-mono">
             {formatAmount(viewVoucherEntries.reduce((sum, e) => sum + parseFloat(e.debitAmount || "0"), 0))}
           </TableCell>
@@ -181,7 +182,7 @@ function MixedFooter({
   return (
     <div className="flex items-center justify-between px-4 py-3 border-t font-bold">
       <div className="flex items-center gap-4">
-        <span>Total</span>
+        <span>{uiLabel("total")}</span>
         <span className="font-mono text-sm text-muted-foreground">
           {viewVoucherEntries
             .reduce((sum, e) => sum + Math.abs(parseFloat(e.quantity || "0")), 0)
@@ -222,27 +223,27 @@ export function LedgerVoucherEntries(props: LedgerVoucherEntriesProps) {
             <TableRow>
               {isStockEntry ? (
                 <>
-                  <TableHead>Item Name</TableHead>
-                  {selectedVoucher.voucherType === "Mixed" && <TableHead>Type</TableHead>}
+                  <TableHead>{uiLabel("itemName")}</TableHead>
+                  {selectedVoucher.voucherType === "Mixed" && <TableHead>{uiLabel("type")}</TableHead>}
                   {isStockTransferType && <TableHead>Source Location</TableHead>}
-                  <TableHead className="text-end">Qty</TableHead>
+                  <TableHead className="text-end">{uiLabel("qty")}</TableHead>
                   {user && !hasRolePermission(user?.role, "pos.terminal") && (
                     <>
-                      <TableHead className="text-end">Amount</TableHead>
+                      <TableHead className="text-end">{uiLabel("amount")}</TableHead>
                       <TableHead className="text-end">Total Amount</TableHead>
                     </>
                   )}
                 </>
               ) : isSingleAmount ? (
                 <>
-                  <TableHead>Account</TableHead>
-                  <TableHead className="text-end">Amount</TableHead>
+                  <TableHead>{uiLabel("account")}</TableHead>
+                  <TableHead className="text-end">{uiLabel("amount")}</TableHead>
                 </>
               ) : (
                 <>
-                  <TableHead>Account</TableHead>
-                  <TableHead className="text-end">Debit</TableHead>
-                  <TableHead className="text-end">Credit</TableHead>
+                  <TableHead>{uiLabel("account")}</TableHead>
+                  <TableHead className="text-end">{uiLabel("debit")}</TableHead>
+                  <TableHead className="text-end">{uiLabel("credit")}</TableHead>
                   <TableHead>Narration</TableHead>
                 </>
               )}

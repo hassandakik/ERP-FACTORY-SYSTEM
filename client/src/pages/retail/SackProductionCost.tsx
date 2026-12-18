@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { getJson } from "./retailInventoryTypes";
 import { canUseSackFactory } from "./useSackOperatorAccess";
 import type { SackManagementModel } from "./useSackManagement";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 type CostRow = {
   article: string;
@@ -61,6 +63,8 @@ export function SackProductionCost({ model, ...props }: Props) {
 }
 
 function InvoiceCost({ retail, query, ...props }: Omit<Props, "model"> & { retail: number; query: string }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const result = useQuery<CostRow[]>({
     queryKey: ["sack-production-cost", retail, query],
     queryFn: () => getJson(erpEndpoints.sackCandidates + query),
@@ -68,7 +72,7 @@ function InvoiceCost({ retail, query, ...props }: Omit<Props, "model"> & { retai
     retry: false,
   });
   if (result.isLoading) return <>…</>;
-  if (result.isError) return <>Unavailable</>;
+  if (result.isError) return <>{t("retail.sackCost.unavailable")}</>;
   const value = productionCost(result.data ?? [], props);
   if (!value) return <>—</>;
   const charges = Math.round(Number(result.data?.[0]?.charges) * 100);

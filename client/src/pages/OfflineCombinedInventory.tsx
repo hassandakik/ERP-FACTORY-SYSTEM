@@ -2,6 +2,10 @@ import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { API } from "@/lib/api/endpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 
 type Row = {
   stockItemId?: number | null;
@@ -15,11 +19,26 @@ type Row = {
 type Capture = { cachedAt: number; locationIds: number[]; rows: Row[] };
 const number = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
+const TEXT_FIELDS = ["stockItemName", "stockItemCode", "stockGroupName"] as const;
+
+function isRow(value: unknown): value is Row {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const row = value as Record<string, unknown>;
+  return (
+    (row.stockItemId == null || Number.isSafeInteger(row.stockItemId)) &&
+    TEXT_FIELDS.every((field) => typeof row[field] === "string") &&
+    number(row.inHandQty) &&
+    number(row.otwQty) &&
+    number(row.totalQty) &&
+    Math.abs(row.inHandQty + row.otwQty - row.totalQty) < 1e-9
+  );
+}
+
 function parse(read: SavedStockQueryRead, companyId: number, now: number): Capture | null {
   try {
     if (!isCurrentDefaultRead(read, now) || read.page !== "/inventory") return null;
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.pathname !== "/api/offline-reports/combined-inventory" || url.search || url.hash) return null;
+    if (url.pathname !== API.offlineReports.combinedInventory.path || url.search || url.hash) return null;
     const value = JSON.parse(read.body) as Record<string, unknown>;
     if (
       value.basisVersion !== "combined-inventory-atomic-v1" ||
@@ -31,29 +50,15 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Captu
     )
       return null;
     const locations = value.locationIds as unknown[];
-    const rows = value.rows as Array<Record<string, unknown>>;
-    if (
-      !locations.every((id) => Number.isSafeInteger(id) && Number(id) > 0) ||
-      !rows.every(
-        (row): row is Row =>
-          (row.stockItemId == null || Number.isSafeInteger(row.stockItemId)) &&
-          typeof row.stockItemName === "string" &&
-          typeof row.stockItemCode === "string" &&
-          typeof row.stockGroupName === "string" &&
-          number(row.inHandQty) &&
-          number(row.otwQty) &&
-          number(row.totalQty) &&
-          Math.abs(row.inHandQty + row.otwQty - row.totalQty) < 1e-9
-      )
-    )
-      return null;
+    const rows: unknown[] = value.rows;
+    if (!locations.every((id) => Number.isSafeInteger(id) && Number(id) > 0) || !rows.every(isRow)) return null;
     return { cachedAt: read.cachedAt, locationIds: locations as number[], rows };
   } catch {
     return null;
   }
 }
 
-const qty = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 3 });
+const qty = (value: number) => formatNumber(value, { maximumFractionDigits: 3 });
 export function OfflineCombinedInventory({
   companyId,
   reads,
@@ -63,6 +68,8 @@ export function OfflineCombinedInventory({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t, tNode } = useModuleTranslation(savedReportCatalog);
+
   const capture = reads
     .map((read) => parse(read, companyId, now))
     .filter((value): value is Capture => value !== null)
@@ -70,18 +77,18 @@ export function OfflineCombinedInventory({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-combined-inventory-heading">
       <h2 id="offline-combined-inventory-heading" className="text-xl font-semibold">
-        Combined Inventory
+        {t("saved.combined.combinedInventory")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        One complete atomic capture of in-hand and canonical OTW quantities for the authorized locations. No financial
-        totals or independently saved pages are combined.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("saved.combined.inventoryScope")}</p>
       {!capture ? (
-        <p role="status">No complete Combined Inventory snapshot was saved for offline use.</p>
+        <p role="status">{t("saved.combined.missingSnapshot")}</p>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Locations {capture.locationIds.join(", ")} · saved {new Date(capture.cachedAt).toLocaleString()}
+            {tNode("saved.combined.locationsSaved", {
+              locationIds: capture.locationIds.join(", "),
+              cachedAt: formatDateTime(capture.cachedAt),
+            })}
           </p>
           <ErpListTable
             companyId={companyId}
@@ -90,12 +97,12 @@ export function OfflineCombinedInventory({
           >
             <TableHeader>
               <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Item</TableHead>
-                <TableHead>Group</TableHead>
-                <TableHead>In hand</TableHead>
+                <TableHead>{t("saved.combined.code")}</TableHead>
+                <TableHead>{t("saved.combined.item")}</TableHead>
+                <TableHead>{t("saved.combined.group")}</TableHead>
+                <TableHead>{t("saved.combined.inHand")}</TableHead>
                 <TableHead>OTW</TableHead>
-                <TableHead>Total</TableHead>
+                <TableHead>{t("saved.combined.total")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

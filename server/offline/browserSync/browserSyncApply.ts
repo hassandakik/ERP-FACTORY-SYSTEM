@@ -187,29 +187,19 @@ export async function applyBrowserOperation(
         if (voucherDate !== options.posCashBusinessDate) {
           throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 422);
         }
-        await checkPosCashReplayAccess(client, actor, prepared.event.payload.locationId,
-          prepared.event.payload.paymentAccountId);
+        await checkPosCashReplayAccess(
+          client,
+          actor,
+          prepared.event.payload.locationId,
+          prepared.event.payload.paymentAccountId
+        );
       }
 
       const override = typeof request.override === "string" && request.override ? request.override : null;
       const extras = pcRequestExtras(request, { pcRoute, deviceId, kind: prepared.event.kind, override });
       if (!extras) throw new BrowserSyncRefusal("OFFLINE_BROWSER_REQUEST_INVALID", 400);
-      if (override) {
-        if (!pcRoute && browserConflictRequiresReview(prepared.event.kind)) {
-          throw new BrowserSyncRefusal("OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED", 403);
-        }
-        const allowed = phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(override);
-        const preApproved = options.preApprovedOverrides?.includes(override) === true;
-        if (!allowed || !(preApproved || (await reviewerRole(client, actor)))) {
-          throw new BrowserSyncRefusal("OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED", 403);
-        }
-      }
-      const handler: Phase9KindHandler | undefined = !pcRoute && prepared.event.kind === BROWSER_RENT_RECEIPT_KIND
-        ? browserRentalReceiptHandler
-        : !pcRoute && prepared.event.kind === PHASE9_FACTORY_REQUEST_KIND
-        ? browserFactoryScanHandler
-        : PHASE9_KIND_HANDLERS[prepared.event.kind];
-      if (!handler) throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 400);
+      await assertOverrideAllowed(client, actor, prepared, options, override);
+      const handler = resolveApplyHandler(pcRoute, prepared.event.kind);
       // Records the device made itself (stock items; a PC's customers and their
       // ledgers) are named by the cloud's ids before the handler sees them.
       const handled = await translatePhase9PcRecords(
@@ -249,7 +239,8 @@ export async function applyBrowserOperation(
       return {
         status: "conflict",
         code: error.message,
-        overridable: !(options.allowEnvelope !== true && browserConflictRequiresReview(prepared.event.kind)) &&
+        overridable:
+          !(options.allowEnvelope !== true && browserConflictRequiresReview(prepared.event.kind)) &&
           phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(error.message),
         detail: error.detail ?? {},
       };
@@ -263,6 +254,36 @@ export async function applyBrowserOperation(
       return { status: "invalid", code: error.message };
     }
     throw error;
+  }
+}
+
+function resolveApplyHandler(pcRoute: boolean, kind: string) {
+  const handler: Phase9KindHandler | undefined =
+    !pcRoute && kind === BROWSER_RENT_RECEIPT_KIND
+      ? browserRentalReceiptHandler
+      : !pcRoute && kind === PHASE9_FACTORY_REQUEST_KIND
+        ? browserFactoryScanHandler
+        : PHASE9_KIND_HANDLERS[kind];
+  if (!handler) throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 400);
+  return handler;
+}
+
+async function assertOverrideAllowed(
+  client: PoolClient,
+  actor: BrowserActor,
+  prepared: PreparedOperation,
+  options: BrowserApplyOptions,
+  override: string | null
+) {
+  if (override) {
+    if (options.allowEnvelope !== true && browserConflictRequiresReview(prepared.event.kind)) {
+      throw new BrowserSyncRefusal("OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED", 403);
+    }
+    const allowed = phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(override);
+    const preApproved = options.preApprovedOverrides?.includes(override) === true;
+    if (!allowed || !(preApproved || (await reviewerRole(client, actor)))) {
+      throw new BrowserSyncRefusal("OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED", 403);
+    }
   }
 }
 

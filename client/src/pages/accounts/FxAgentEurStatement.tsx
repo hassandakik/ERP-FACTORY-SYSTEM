@@ -179,9 +179,7 @@ export function FxAgentEurStatement(props: {
                   <TableCell className="whitespace-nowrap font-mono text-xs">{op.date}</TableCell>
                   <TableCell className={"font-medium text-sm " + (op.deleted ? "line-through" : "")}>
                     {op.description}
-                    <p className="text-xs text-muted-foreground">
-                      {op.kind === "EUR_SETTLEMENT" ? "Payment" : op.kind === "USD_TO_EUR" ? "Conversion" : "Reversal"}
-                    </p>
+                    <p className="text-xs text-muted-foreground">{operationKindLabel(op.kind)}</p>
                     {canReverse && (
                       <Button
                         size="sm"
@@ -267,4 +265,8 @@ export function FxAgentEurStatement(props: {
       />
     </section>
   );
+}
+
+function operationKindLabel(kind: string) {
+  return kind === "EUR_SETTLEMENT" ? "Payment" : kind === "USD_TO_EUR" ? "Conversion" : "Reversal";
 }

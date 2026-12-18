@@ -77,28 +77,7 @@ export function useCompanyCustomersData() {
     enabled: !!selectedCompany?.id,
   });
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      companyId: selectedCompany?.id || 0,
-      legalName: "",
-      phone: "",
-      openingBalance: "0",
-      openingBalanceSide: "Dr",
-    },
-  });
-
-  useEffect(() => {
-    if (selectedCompany?.id) {
-      form.reset({
-        companyId: selectedCompany.id,
-        legalName: "",
-        phone: "",
-        openingBalance: "0",
-        openingBalanceSide: "Dr",
-      });
-    }
-  }, [selectedCompany?.id, form]);
+  const form = useCompanyCustomerForm(selectedCompany?.id);
 
   const createMutation = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
@@ -124,7 +103,13 @@ export function useCompanyCustomersData() {
     onError: (error: Error) => {
       if (error.name === "OfflineQueued") {
         setIsCreateOpen(false);
-        form.reset({companyId: selectedCompany?.id || 0, legalName:"", phone:"", openingBalance:"0", openingBalanceSide:"Dr"});
+        form.reset({
+          companyId: selectedCompany?.id || 0,
+          legalName: "",
+          phone: "",
+          openingBalance: "0",
+          openingBalanceSide: "Dr",
+        });
         // The queue is the only source of pending records. No temporary
         // customer ID is added to the live account picker.
         return;
@@ -190,4 +175,31 @@ export function useCompanyCustomersData() {
     createMutation,
     updateMutation,
   };
+}
+
+function useCompanyCustomerForm(companyId: number | undefined) {
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      companyId: companyId || 0,
+      legalName: "",
+      phone: "",
+      openingBalance: "0",
+      openingBalanceSide: "Dr",
+    },
+  });
+
+  useEffect(() => {
+    if (companyId) {
+      form.reset({
+        companyId: companyId,
+        legalName: "",
+        phone: "",
+        openingBalance: "0",
+        openingBalanceSide: "Dr",
+      });
+    }
+  }, [companyId, form]);
+
+  return form;
 }

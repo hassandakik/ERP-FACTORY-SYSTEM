@@ -7681,6 +7681,14 @@
       "status": "transaction-order-dependency",
       "rationale": "The approved rental contract IDs come from HADI_UNLINK_CONTRACT_IDS. Each contract acquires the advisory lock shared with payment allocation before reading its evidence.",
       "orderingDependency": "Take each contract advisory lock in list order before locking contracts, ledger rows and payments for the unlink transaction."
+    },
+    {
+      "id": "P6D-492f71b44288",
+      "reviewedAt": "2026-12-17",
+      "status": "intentional-full-read",
+      "rationale": "The staff order photo sheet loads each tile's catalog photo one at a time on purpose: a stored photo may be up to 14 MB of base64, so a batched preload would hold every image of the order in memory at once, while the sequential read keeps at most one decoded photo alive and lets one broken photo fail alone.",
+      "maximumRows": 100,
+      "boundingEvidence": "The outer allocation query is company- and order-scoped with LIMIT 100, so the loop issues at most 100 single-row primary-key reads (stored_files company_id AND id), each limited to image types and length(file_data)<=14000000."
     }
   ]
 }

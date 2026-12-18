@@ -258,7 +258,7 @@ describe("ERP Daybook pagination route", () => {
     };
     const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     res.status.mockReturnValue(res);
-    await defined(harness.handlers.get("/api/daybook"), "harness.handlers.get")(req, res);
+    await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(req, res);
     const payload = res.json.mock.calls[0][0];
     expect(payload).toMatchObject({ basisVersion: "offline-daybook-pages-v1", companyId: 4, complete: true });
     expect(payload.revision).toMatch(/^[a-f0-9]{64}$/);
@@ -281,7 +281,7 @@ describe("ERP Daybook pagination route", () => {
     const base = { session: { currentCompanyId: 4, currentRole: "Admin" }, user: { id: "user-7" } };
     const oversized = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     oversized.status.mockReturnValue(oversized);
-    await defined(harness.handlers.get("/api/daybook"), "harness.handlers.get")(
+    await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(
       {
         ...base,
         query: {
@@ -300,7 +300,7 @@ describe("ERP Daybook pagination route", () => {
     harness.poolQuery.mockClear();
     const unsupported = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     unsupported.status.mockReturnValue(unsupported);
-    await defined(harness.handlers.get("/api/daybook"), "harness.handlers.get")(
+    await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(
       {
         ...base,
         query: {

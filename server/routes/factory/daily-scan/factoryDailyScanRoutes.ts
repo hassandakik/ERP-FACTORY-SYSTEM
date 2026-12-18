@@ -256,6 +256,10 @@ export function registerFactoryDailyScanRoutes(app: Express) {
     }
   );
 
+  registerDailyScanRemovalRoute(app);
+}
+
+function registerDailyScanRemovalRoute(app: Express) {
   app.delete(
     "/api/factory/daily-bale-scans/:id",
     requireAuth,

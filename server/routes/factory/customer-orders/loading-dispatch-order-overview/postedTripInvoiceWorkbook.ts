@@ -13,9 +13,15 @@ const safe = (value: unknown) => {
   return /^[\\s]*[=+@-]/.test(v) ? "'" + v : v;
 };
 const cents = (value: unknown) => Math.round(Number(value ?? 0) * 100);
+const blue = "FF1F3864",
+  light = "FFF5F5F5",
+  white = "FFFFFFFF";
 
 function groupedLines(lines: readonly InvoiceRow[]) {
-  const groups = new Map<string, { article: string; product: string; basis: string; price: number; qty: number; weight: number; total: number }>();
+  const groups = new Map<
+    string,
+    { article: string; product: string; basis: string; price: number; qty: number; weight: number; total: number }
+  >();
   for (const line of lines) {
     const key = JSON.stringify([line.articleCode, line.productName, line.pricingMode, line.unitPrice]);
     const group = groups.get(key) ?? {
@@ -35,6 +41,72 @@ function groupedLines(lines: readonly InvoiceRow[]) {
   return [...groups.values()];
 }
 
+type GroupedLine = ReturnType<typeof groupedLines>[number];
+function lineValues(index: number, line: GroupedLine, includeCosts: boolean) {
+  return includeCosts
+    ? [
+        index + 1,
+        safe(line.article),
+        safe(line.product),
+        "",
+        line.qty,
+        line.qty ? line.weight / line.qty : 0,
+        line.weight,
+        line.price,
+        line.total / 100,
+      ]
+    : [
+        index + 1,
+        safe(line.article),
+        safe(line.product),
+        "",
+        line.qty,
+        line.qty ? line.weight / line.qty : 0,
+        line.weight,
+      ];
+}
+
+function addCostSummary(ws: ExcelJS.Worksheet, h: InvoiceRow, charges: readonly InvoiceRow[], count: number) {
+  ws.addRow([]);
+  const chargeRows = charges.map((charge) => ({
+    name: String(charge.name ?? "Charge"),
+    kind: String(charge.kind ?? ""),
+    amount: Number(charge.amount ?? 0),
+  }));
+  const rows: Array<[string, number]> = [
+    ["Goods Subtotal", Number(h.goods)],
+    ...chargeRows.map(
+      (charge) =>
+        [
+          charge.name + (charge.kind === "DISCOUNT" ? " (Discount)" : ""),
+          charge.amount * (charge.kind === "DISCOUNT" ? -1 : 1),
+        ] as [string, number]
+    ),
+    ["Grand Total / Customer Receivable (USD)", Number(h.total)],
+  ];
+  const labelCol = count - 1,
+    amountCol = count;
+  const summaryHead = ws.addRow(Array(count).fill(""));
+  summaryHead.getCell(labelCol).value = "Name";
+  summaryHead.getCell(amountCol).value = "Amount";
+  for (const col of [labelCol, amountCol]) {
+    summaryHead.getCell(col).font = { bold: true, color: { argb: white } };
+    summaryHead.getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
+  }
+  rows.forEach(([label, amount], index) => {
+    const row = ws.addRow(Array(count).fill(""));
+    row.getCell(labelCol).value = label;
+    row.getCell(amountCol).value = amount;
+    row.getCell(amountCol).numFmt = excelNumberFormat("money", { currencyCode: "USD", negativeStyle: "parentheses" });
+    if (index === rows.length - 1) {
+      for (const col of [labelCol, amountCol]) {
+        row.getCell(col).font = { bold: true, color: { argb: white } };
+        row.getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
+      }
+    }
+  });
+}
+
 /** Presentation only. All amounts and line membership come from the frozen posted trip snapshot. */
 export function buildPostedTripInvoiceWorkbook(
   data: PostedTripInvoiceData,
@@ -50,7 +122,6 @@ export function buildPostedTripInvoiceWorkbook(
   const columns = includeCosts ? [7, 17, 36, 18, 9, 12, 13, 14, 15] : [7, 17, 36, 18, 9, 12, 13];
   ws.columns = columns.map((width) => ({ width }));
   const count = columns.length;
-  const blue = "FF1F3864", subtotalBlue = "FF2F75B5", light = "FFF5F5F5", white = "FFFFFFFF";
   const addTitle = (text: string, rowHeight: number, size: number) => {
     const row = ws.addRow([text]);
     ws.mergeCells(row.number, 1, row.number, count);
@@ -89,14 +160,14 @@ export function buildPostedTripInvoiceWorkbook(
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
     cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
   });
-  let totalQty = 0, totalWeight = 0, totalGoodsCents = 0;
+  let totalQty = 0,
+    totalWeight = 0,
+    totalGoodsCents = 0;
   for (const [index, line] of groupedLines(data.lines).entries()) {
     totalQty += line.qty;
     totalWeight += line.weight;
     totalGoodsCents += line.total;
-    const row = ws.addRow(includeCosts
-      ? [index + 1, safe(line.article), safe(line.product), "", line.qty, line.qty ? line.weight / line.qty : 0, line.weight, line.price, line.total / 100]
-      : [index + 1, safe(line.article), safe(line.product), "", line.qty, line.qty ? line.weight / line.qty : 0, line.weight]);
+    const row = ws.addRow(lineValues(index, line, includeCosts));
     row.height = 20;
     row.eachCell((cell) => {
       cell.font = { size: 10 };
@@ -108,7 +179,11 @@ export function buildPostedTripInvoiceWorkbook(
     row.getCell(6).numFmt = excelNumberFormat("weight");
     row.getCell(7).numFmt = excelNumberFormat("weight");
     if (includeCosts) {
-      row.getCell(8).numFmt = excelNumberFormat("unit-price", { currencyCode: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 });
+      row.getCell(8).numFmt = excelNumberFormat("unit-price", {
+        currencyCode: "USD",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4,
+      });
       row.getCell(9).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
     }
   }
@@ -125,43 +200,18 @@ export function buildPostedTripInvoiceWorkbook(
   totalRow.getCell(7).numFmt = excelNumberFormat("weight");
   if (includeCosts) totalRow.getCell(9).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
 
-  if (includeCosts) {
-    ws.addRow([]);
-    const chargeRows = data.charges.map((charge) => ({
-      name: String(charge.name ?? "Charge"),
-      kind: String(charge.kind ?? ""),
-      amount: Number(charge.amount ?? 0),
-    }));
-    const rows: Array<[string, number]> = [
-      ["Goods Subtotal", Number(h.goods)],
-      ...chargeRows.map((charge) => [charge.name + (charge.kind === "DISCOUNT" ? " (Discount)" : ""), charge.amount * (charge.kind === "DISCOUNT" ? -1 : 1)] as [string, number]),
-      ["Grand Total / Customer Receivable (USD)", Number(h.total)],
-    ];
-    const labelCol = count - 1, amountCol = count;
-    const summaryHead = ws.addRow(Array(count).fill(""));
-    summaryHead.getCell(labelCol).value = "Name";
-    summaryHead.getCell(amountCol).value = "Amount";
-    for (const col of [labelCol, amountCol]) {
-      summaryHead.getCell(col).font = { bold: true, color: { argb: white } };
-      summaryHead.getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
-    }
-    rows.forEach(([label, amount], index) => {
-      const row = ws.addRow(Array(count).fill(""));
-      row.getCell(labelCol).value = label;
-      row.getCell(amountCol).value = amount;
-      row.getCell(amountCol).numFmt = excelNumberFormat("money", { currencyCode: "USD", negativeStyle: "parentheses" });
-      if (index === rows.length - 1) {
-        for (const col of [labelCol, amountCol]) {
-          row.getCell(col).font = { bold: true, color: { argb: white } };
-          row.getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
-        }
-      }
-    });
-  }
+  if (includeCosts) addCostSummary(ws, data.header, data.charges, count);
   ws.views = [{ state: "frozen", ySplit: header.number }];
-  ws.autoFilter = { from: { row: header.number, column: 1 }, to: { row: Math.max(header.number, ws.rowCount), column: count } };
+  ws.autoFilter = {
+    from: { row: header.number, column: 1 },
+    to: { row: Math.max(header.number, ws.rowCount), column: count },
+  };
   ws.pageSetup = {
-    paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0,
+    paperSize: 9,
+    orientation: "landscape",
+    fitToPage: true,
+    fitToWidth: 1,
+    fitToHeight: 0,
     margins: { left: 0.25, right: 0.25, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
   };
   return wb;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { OfflineVoucherList } from "../../client/src/pages/OfflineVoucherList";
+import type { SavedStockQueryRead } from "../../client/src/pages/stock-query/savedStockQuery";
 
 describe("offline voucher list", () => {
   it("renders only an exact genuine voucher-history capture and stays view-only", () => {
@@ -27,7 +28,16 @@ describe("offline voucher list", () => {
     const html = renderToStaticMarkup(
       <OfflineVoucherList
         now={1000}
-        reads={[{ page: "/vouchers", label, body: JSON.stringify(body), cachedAt: 900, expiresAt: 2000, variants: [] }]}
+        reads={[
+          {
+            page: "/vouchers",
+            label,
+            body: JSON.stringify(body),
+            cachedAt: 900,
+            expiresAt: 2000,
+            variants: [],
+          } satisfies SavedStockQueryRead,
+        ]}
       />
     );
     expect(html).toContain("Saved Vouchers");
@@ -47,7 +57,7 @@ describe("offline voucher list", () => {
             cachedAt: 900,
             expiresAt: 2000,
             variants: [],
-          },
+          } satisfies SavedStockQueryRead,
         ]}
       />
     );

@@ -6,27 +6,75 @@ import vm from "node:vm";
 const html = readFileSync(new URL("../client/public/catalog/index.html", import.meta.url), "utf8");
 const script = readFileSync(new URL("../client/public/catalog/catalog.js", import.meta.url), "utf8");
 
+/** A minimal DOM element: children keep their parent so remove() and insertBefore() move them. */
 function node() {
-  return {
+  const self = {
     value: "",
     textContent: "",
     children: [],
     dataset: {},
+    parent: null,
+    get isConnected() {
+      return self.parent !== null;
+    },
+    // A <select>'s options are its children.
+    get options() {
+      return self.children;
+    },
+    setAttribute() {
+      return undefined;
+    },
+    adopt(child) {
+      child.parent?.children.splice(child.parent.children.indexOf(child), 1);
+      child.parent = self;
+      return child;
+    },
     append(...children) {
-      this.children.push(...children);
+      for (const child of children) self.children.push(self.adopt(child));
+    },
+    insertBefore(child, reference) {
+      self.adopt(child);
+      const index = reference ? self.children.indexOf(reference) : -1;
+      if (index < 0) self.children.push(child);
+      else self.children.splice(index, 0, child);
+      return child;
     },
     replaceChildren(...children) {
-      this.children = children;
+      for (const child of self.children) child.parent = null;
+      self.children = [];
+      self.append(...children);
+    },
+    remove() {
+      self.parent?.children.splice(self.parent.children.indexOf(self), 1);
+      self.parent = null;
     },
   };
+  return self;
+}
+
+/** A filter <select> holding only its "All" placeholder option. */
+function select() {
+  const element = node();
+  element.append(node());
+  return element;
 }
 
 test("shared catalog always hides sold-out variants, including after search and refresh", async () => {
   assert.doesNotMatch(html, /id="stock"|In stock only/);
-  const elements = Object.fromEntries(
-    ["search", "count", "grid", "page", "prev", "next", "status"].map((id) => [id, node()])
-  );
-  const item = (name, available) => ({ name, available, category: "Jacket", color: "Black", size: "M" });
+  const elements = Object.fromEntries([
+    ...["search", "count", "grid", "page", "prev", "next", "status"].map((id) => [id, node()]),
+    ...["category", "size", "color"].map((id) => [id, select()]),
+  ]);
+  const variants = new Map();
+  const variantOf = (name) => variants.get(name) ?? variants.set(name, variants.size + 1).get(name);
+  const item = (name, available) => ({
+    variant: variantOf(name),
+    name,
+    available,
+    category: "Jacket",
+    color: "Black",
+    size: "M",
+  });
   let data = [item("Sold out jacket", false), item("Available jacket", true)];
   let refresh;
   let requests = 0;
@@ -55,6 +103,15 @@ test("shared catalog always hides sold-out variants, including after search and 
       observe() {
         return undefined;
       }
+      unobserve() {
+        return undefined;
+      }
+    },
+    Option: class {
+      constructor(text, value) {
+        this.textContent = text;
+        this.value = value;
+      }
     },
     AbortController,
     AbortSignal,
@@ -71,7 +128,13 @@ test("shared catalog always hides sold-out variants, including after search and 
     },
   });
   // Isolate the grid from the checkout and photo dialog modules.
-  context.createCheckout = () => ({ isEnabled: () => false, update() {} });
+  context.createCheckout = () => ({
+    isEnabled: () => false,
+    update: () => undefined,
+    quantity: () => 0,
+    canAdd: () => false,
+    add: () => undefined,
+  });
   vm.runInContext(script.replace(/^import .*;$/gm, ""), context);
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(elements.count.textContent, "1 options");

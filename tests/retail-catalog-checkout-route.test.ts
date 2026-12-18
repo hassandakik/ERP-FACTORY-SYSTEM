@@ -3,26 +3,30 @@ import request from "supertest";
 import { randomUUID } from "node:crypto";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ reserve: vi.fn(), challenge: vi.fn(), list: vi.fn(), scope: vi.fn() }));
-vi.mock("../server/db", () => ({ pool: {} }));
-vi.mock("../server/services/retail/onlineOrderPhoneVerification", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../server/services/retail/onlineOrderPhoneVerification")>();
-  return { ...actual, reserveVerifiedOnlineOrder: h.reserve, requestOrderPhoneCode: h.challenge };
-});
-vi.mock("../server/services/retail/sharedRetailCatalog", () => ({
-  readSharedRetailCatalog: h.list,
-  readSharedRetailCatalogPhoto: vi.fn(),
-}));
-vi.mock("../server/services/security/databaseScopeRuntimeContext", () => ({
-  createTenantDatabaseScope: (company: number) => company,
-  runWithDatabaseScopeRuntimeContext: (company: number, work: () => unknown) => {
-    h.scope(company);
-    return work();
-  },
-}));
-
+import { pool } from "../server/db";
 import { registerSharedRetailCatalog } from "../server/routes/sharedRetailCatalog";
 import { createCatalogLink } from "../server/services/retail/catalogLink";
+import * as phoneVerification from "../server/services/retail/onlineOrderPhoneVerification";
+import * as sharedRetailCatalog from "../server/services/retail/sharedRetailCatalog";
+import { getDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
+
+/** The tenant company whose database scope was active when the reservation ran. */
+let reservedUnderCompany: number | undefined;
+let h: {
+  reserve: ReturnType<typeof spyOnReserve>;
+  challenge: ReturnType<typeof spyOnChallenge>;
+};
+
+function spyOnReserve() {
+  return vi.spyOn(phoneVerification, "reserveVerifiedOnlineOrder").mockImplementation(async () => {
+    const scope = getDatabaseScopeRuntimeContext();
+    reservedUnderCompany = scope?.kind === "tenant" ? scope.companyId : undefined;
+    return receipt;
+  });
+}
+function spyOnChallenge() {
+  return vi.spyOn(phoneVerification, "requestOrderPhoneCode").mockResolvedValue(true);
+}
 
 function app() {
   const instance = express();
@@ -41,10 +45,10 @@ const order = () => ({
   items: [{ variantId: 1, quantity: 2 }],
 });
 const key = () => createCatalogLink(31, secret);
-const receipt = { id: "test-reference", expires_at: "2026-12-17T13:00:00Z", status: "pending" };
+const receipt = { id: "test-reference", expires_at: new Date("2026-12-17T13:00:00Z"), status: "pending" };
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  reservedUnderCompany = undefined;
   vi.stubEnv("NODE_ENV", "test");
   vi.stubEnv("SESSION_SECRET", secret);
   vi.stubEnv("RETAIL_ONLINE_ORDERING_ENABLED", "true");
@@ -52,11 +56,13 @@ beforeEach(() => {
   vi.stubEnv("RETAIL_ONLINE_OTP_ENABLED", "true");
   vi.stubEnv("RETAIL_ONLINE_OTP_SECRET", "test-".repeat(8));
   vi.stubEnv("RETAIL_ONLINE_OTP_INSTANCE_ID", "1234567890");
-  h.reserve.mockResolvedValue(receipt);
-  h.challenge.mockResolvedValue(true);
-  h.list.mockResolvedValue([]);
+  h = { reserve: spyOnReserve(), challenge: spyOnChallenge() };
+  vi.spyOn(sharedRetailCatalog, "readSharedRetailCatalog").mockResolvedValue([]);
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 describe("signed guest catalog ordering", () => {
   it("advertises capability and sends only the reservation receipt", async () => {
@@ -70,10 +76,10 @@ describe("signed guest catalog ordering", () => {
       .set("X-Catalog-Key", key())
       .send({ ...body, otp: "123456" });
     expect(response.status).toBe(200);
-    expect(response.body).toEqual(receipt);
+    expect(response.body).toEqual({ ...receipt, expires_at: receipt.expires_at.toISOString() });
     expect(response.headers["cache-control"]).toBe("private, no-store");
-    expect(h.reserve).toHaveBeenCalledWith({}, 31, body, "123456", "test-".repeat(8));
-    expect(h.scope).toHaveBeenCalledWith(31);
+    expect(h.reserve).toHaveBeenCalledWith(pool, 31, body, "123456", "test-".repeat(8));
+    expect(reservedUnderCompany).toBe(31);
   });
 
   it("rejects missing or foreign keys and tenant spoofing before reserving", async () => {
@@ -101,7 +107,7 @@ describe("signed guest catalog ordering", () => {
     expect(h.reserve).not.toHaveBeenCalled();
     const input = { action: "request-code", requestId: randomUUID(), phone: "+96170123456" };
     expect((await post(input)).status).toBe(202);
-    expect(h.challenge).toHaveBeenCalledWith({}, 31, input, "test-".repeat(8), expect.any(Function));
+    expect(h.challenge).toHaveBeenCalledWith(pool, 31, input, "test-".repeat(8), expect.any(Function));
     expect((await post({ ...input, companyId: 32 })).status).toBe(400);
     h.reserve.mockRejectedValueOnce(new Error("Phone verification required"));
     expect((await post({ ...order(), otp: "123456" })).status).toBe(401);

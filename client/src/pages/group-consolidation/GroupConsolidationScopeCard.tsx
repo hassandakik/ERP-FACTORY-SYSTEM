@@ -95,9 +95,9 @@ export function GroupConsolidationScopeCard({
               setAsOf(value.toDate);
             }}
           />
-          <div className="flex items-end">
+          <div className="flex min-w-0 items-end max-sm:w-full">
             <Button
-              className="w-full"
+              className="w-full min-w-0 max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal"
               variant="outline"
               disabled={!ready}
               onClick={() => {

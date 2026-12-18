@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import Decimal from "decimal.js";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { usePayrollPaymentCurrency, PayrollCurrencyControl } from "@/pages/payroll/PayrollCurrencyControl";
@@ -72,11 +73,11 @@ function PayRunWorkerBreakdown({
       <Table mobileLayout="cards">
         <TableHeader>
           <TableRow>
-            <TableHead className="text-xs">Worker</TableHead>
+            <TableHead className="text-xs">{uiLabel("worker")}</TableHead>
             <TableHead className="text-end text-xs">Base</TableHead>
-            <TableHead className="text-end text-xs">Advance Deduction</TableHead>
+            <TableHead className="text-end text-xs">{uiLabel("advanceDeduction")}</TableHead>
             <TableHead className="text-end text-xs">Payroll Deduction</TableHead>
-            <TableHead className="text-end text-xs">Net Pay</TableHead>
+            <TableHead className="text-end text-xs">{uiLabel("netPay")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -162,16 +163,16 @@ export function ERPRunPayrollViewDialogSection({
           <div className="space-y-4 py-2">
             <div className="rounded-md bg-muted/40 px-4 py-3 space-y-1">
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Date</span>
+                <span className="text-muted-foreground">{uiLabel("date")}</span>
                 <span className="font-medium">{payDialogRun.date}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Workers</span>
+                <span className="text-muted-foreground">{uiLabel("workers")}</span>
                 <span className="font-medium">{payDialogRun.itemCount}</span>
               </div>
               {payDialogRun.notes && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Notes</span>
+                  <span className="text-muted-foreground">{uiLabel("notes")}</span>
                   <span className="font-medium">{payDialogRun.notes}</span>
                 </div>
               )}
@@ -210,7 +211,7 @@ export function ERPRunPayrollViewDialogSection({
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => setPayDialogRun(null)} data-testid="button-cancel-pay">
-            Cancel
+            {uiLabel("cancel")}
           </Button>
           <Button
             onClick={() =>

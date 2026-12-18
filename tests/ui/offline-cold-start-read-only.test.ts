@@ -38,6 +38,11 @@ vi.mock("../../client/src/lib/db", () => {
       for (const key of keys) map.delete(key);
     },
     toArray: async () => [...map.values()].map((row) => ({ ...row })),
+    filter: (predicate: (row: T) => boolean) => ({
+      delete: async () => {
+        for (const [key, row] of map) if (predicate(row)) map.delete(key);
+      },
+    }),
     orderBy: (field: keyof T) => ({
       reverse: () => ({
         toArray: async () =>
@@ -78,7 +83,7 @@ function serveIdentity(user: unknown = me, assignments: unknown = companies) {
       const payload =
         url === "/api/auth/me" ? user : url === "/api/auth/session-company" ? sessionCompany : assignments;
       return new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } });
-    })
+    }),
   );
 }
 
@@ -93,7 +98,7 @@ async function prepareOnline() {
   expect(await cache.verifyOfflineReadScope(companyId)).toEqual({ companyId, userId });
   await cache.saveVerifiedOfflineReadBatch(
     { companyId, userId, snapshots: [{ url: source, body }], total: 1 },
-    passphrase
+    passphrase,
   );
   return cache;
 }
@@ -150,8 +155,8 @@ describe("Read-only cold start (decision 10)", () => {
     await expect(
       cache.saveVerifiedOfflineReadBatch(
         { companyId, userId, snapshots: [{ url: source, body }], total: 1 },
-        passphrase
-      )
+        passphrase,
+      ),
     ).rejects.toThrow();
   });
 
@@ -207,5 +212,159 @@ describe("Read-only cold start (decision 10)", () => {
     expect(await cache.verifyOfflineReadScope(companyId)).toEqual({ companyId, userId });
     expect(cache.isColdStartReadOnly()).toBe(false);
     expect(state.coldStartReadOnlyActive()).toBe(false);
+  });
+});
+
+describe("verified offline read scope refresh", () => {
+  const actor = { companyId, userId };
+  const liveTransport = async (url: RequestInfo | URL) => {
+    const payload =
+      String(url) === "/api/auth/me" ? me : String(url) === "/api/auth/session-company" ? sessionCompany : companies;
+    return new Response(JSON.stringify(payload));
+  };
+
+  it("keeps live write identity only for the current verified actor", async () => {
+    await prepareOnline();
+    const scope = await import("@/lib/offline/saveVerifiedOfflineReadBatch");
+    expect(scope.verifiedTransactionIdentity(actor)).not.toBeNull();
+    expect(scope.verifiedTransactionIdentity({ ...actor, userId: "other" })).toBeNull();
+    const signal = new AbortController().signal;
+    expect(await scope.reverifyUnlockedOfflineScope(actor, liveTransport, signal)).toBe(true);
+    expect(scope.verifiedTransactionIdentity(actor)).not.toBeNull();
+    scope.revokeOfflineReadScope();
+    expect(scope.verifiedTransactionIdentity(actor)).toBeNull();
+    expect(await scope.reverifyUnlockedOfflineScope(actor, liveTransport, signal)).toBe(false);
+  });
+
+  it("does not clear a live unlocked vault on network or transient service failure", async () => {
+    await prepareOnline();
+    const scope = await import("@/lib/offline/saveVerifiedOfflineReadBatch");
+    const signal = new AbortController().signal;
+    const vault = scope.unlockedVault;
+    const unavailable = async () => new Response("Unavailable", { status: 503 });
+    expect(await scope.reverifyUnlockedOfflineScope(actor, unavailable, signal)).toBe(false);
+    expect(scope.unlockedVault).toBe(vault);
+    expect(
+      await scope.reverifyUnlockedOfflineScope(
+        actor,
+        async () => {
+          throw new Error("network");
+        },
+        signal,
+      ),
+    ).toBe(false);
+    expect(scope.unlockedVault).toBe(vault);
+    const cached = async () => new Response("{}", { headers: { "X-ERP-Offline-Snapshot": "1" } });
+    expect(await scope.reverifyUnlockedOfflineScope(actor, cached, signal)).toBe(false);
+    expect(scope.unlockedVault).toBe(vault);
+  });
+
+  it("revokes the cached scope when the server refuses access or changes the active role", async () => {
+    await prepareOnline();
+    const scope = await import("@/lib/offline/saveVerifiedOfflineReadBatch");
+    const signal = new AbortController().signal;
+    expect(
+      await scope.reverifyUnlockedOfflineScope(actor, async () => new Response(null, { status: 403 }), signal),
+    ).toBe(false);
+    expect(scope.getVerifiedOfflineReadScope()).toBeNull();
+    expect(store.grants.size).toBe(0);
+    await prepareOnline();
+    const changedRole = async (url: RequestInfo | URL) =>
+      String(url) === "/api/auth/me" ? new Response(JSON.stringify({ ...me, role: "View Only" })) : liveTransport(url);
+    expect(await scope.reverifyUnlockedOfflineScope(actor, changedRole, signal)).toBe(false);
+    expect(scope.getVerifiedOfflineReadScope()).toBeNull();
+    expect(scope.unlockedVault).toBeNull();
+    expect(store.tickets.size).toBe(0);
+  });
+
+  it("does not restore access after a cancellation or an intervening sign-out", async () => {
+    await prepareOnline();
+    const scope = await import("@/lib/offline/saveVerifiedOfflineReadBatch");
+    const controller = new AbortController();
+    controller.abort();
+    const transport = vi.fn(liveTransport);
+    expect(await scope.reverifyUnlockedOfflineScope(actor, transport, controller.signal)).toBe(false);
+    expect(transport).not.toHaveBeenCalled();
+    const revokeWhileReading = async (url: RequestInfo | URL) => {
+      scope.revokeOfflineReadScope();
+      return liveTransport(url);
+    };
+    expect(await scope.reverifyUnlockedOfflineScope(actor, revokeWhileReading, new AbortController().signal)).toBe(
+      false,
+    );
+    expect(scope.getVerifiedOfflineReadScope()).toBeNull();
+  });
+
+  it("rejects malformed actors and invalid identity responses before granting authority", async () => {
+    const scope = await import("@/lib/offline/saveVerifiedOfflineReadBatch");
+    expect(() => scope.activateVerifiedOfflineReadScope({ companyId: 0, userId })).toThrow(
+      "OFFLINE_READ_ACTOR_INVALID",
+    );
+    expect(() => scope.activateVerifiedOfflineReadScope({ companyId, userId: " " })).toThrow(
+      "OFFLINE_READ_ACTOR_INVALID",
+    );
+    expect(await scope.verifyOfflineReadScope(0)).toBeNull();
+    serveIdentity(null, companies);
+    expect(await scope.verifyOfflineReadScope(companyId)).toBeNull();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    expect(await scope.verifyOfflineReadScope(companyId)).toBeNull();
+    expect(scope.verifiedTransactionIdentity(actor)).toBeNull();
+  });
+});
+
+describe("verified cache publication boundaries", () => {
+  const actor = { companyId, userId };
+
+  it("reuses an encrypted grant only when the passphrase matches", async () => {
+    await prepareOnline();
+    const scope = await import("@/lib/offline/saveVerifiedOfflineReadBatch");
+    const before = [...store.grants.values()][0];
+    scope.lockVerifiedOfflineReadVault();
+    expect(await scope.unlockVerifiedOfflineReadVault("incorrect-passphrase")).toBe(false);
+    expect(await scope.unlockVerifiedOfflineReadVault(passphrase)).toBe(true);
+    await scope.saveVerifiedOfflineReadBatch({ ...actor, snapshots: [{ url: source, body }], total: 1 }, passphrase);
+    expect([...store.grants.values()][0].vaultSalt).toBe(before.vaultSalt);
+    await scope.saveVerifiedOfflineReadBatch(
+      { ...actor, snapshots: [{ url: source, body }], total: 1 },
+      "new-strong-device-passphrase",
+    );
+    expect([...store.grants.values()][0].vaultSalt).not.toBe(before.vaultSalt);
+  });
+
+  it("clears only the signed-out user's encrypted page snapshots", async () => {
+    const cache = await prepareOnline();
+    const [row] = [...store.snapshots.values()];
+    const ownKey = "page:v1:own";
+    const otherKey = "page:v1:other";
+    store.snapshots.set(ownKey, { ...row, key: ownKey });
+    store.snapshots.set(otherKey, { ...row, key: otherKey, userId: "other-user" });
+    await cache.wipeColdStartAccess(userId);
+    expect(store.snapshots.has(ownKey)).toBe(false);
+    expect(store.snapshots.has(otherKey)).toBe(true);
+    expect(store.snapshots.has(row.key)).toBe(true);
+    expect(store.tickets.size).toBe(0);
+  });
+
+  it("refuses incomplete, duplicated and mismatched snapshot sets without replacing an existing grant", async () => {
+    await prepareOnline();
+    const scope = await import("@/lib/offline/saveVerifiedOfflineReadBatch");
+    const snapshots = [{ url: source, body }];
+    const before = [...store.grants.values()];
+    await expect(scope.saveVerifiedOfflineReadBatch({ ...actor, snapshots, total: 2 })).rejects.toThrow(
+      "OFFLINE_READ_DATASET_INCOMPLETE",
+    );
+    await expect(
+      scope.saveVerifiedOfflineReadBatch({ ...actor, snapshots: [...snapshots, ...snapshots], total: 2 }),
+    ).rejects.toThrow("OFFLINE_READ_DATASET_UNVERIFIED");
+    await expect(scope.saveVerifiedOfflineReadBatch({ ...actor, companyId: 99, snapshots, total: 1 })).rejects.toThrow(
+      "OFFLINE_READ_SCOPE_MISMATCH",
+    );
+    await expect(scope.saveVerifiedOfflineReadBatch({ ...actor, snapshots, total: 1 })).rejects.toThrow(
+      "OFFLINE_VAULT_PROTECTION_REQUIRED",
+    );
+    expect([...store.grants.values()]).toEqual(before);
   });
 });
