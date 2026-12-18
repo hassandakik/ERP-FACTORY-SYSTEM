@@ -11,7 +11,24 @@ function node() {
     value: "",
     textContent: "",
     children: [],
+    get options() {
+      return this.children.length ? this.children : [{ value: "" }];
+    },
     dataset: {},
+    setAttribute(key, value) {
+      this[key] = value;
+    },
+    insertBefore(child, before) {
+      child.remove();
+      child.parent = this;
+      this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, child);
+    },
+    remove() {
+      if (this.parent) {
+        this.parent.children = this.parent.children.filter((entry) => entry !== this);
+        this.parent = null;
+      }
+    },
     append(...children) {
       this.children.push(...children);
     },
@@ -24,13 +41,19 @@ function node() {
 test("shared catalog always hides sold-out variants, including after search and refresh", async () => {
   assert.doesNotMatch(html, /id="stock"|In stock only/);
   const elements = Object.fromEntries(
-    ["search", "count", "grid", "page", "prev", "next", "status"].map((id) => [id, node()])
+    ["category", "size", "color", "search", "count", "grid", "page", "prev", "next", "status"].map((id) => [id, node()])
   );
-  const item = (name, available) => ({ name, available, category: "Jacket", color: "Black", size: "M" });
+  const item = (name, available) => ({ variant: name, name, available, category: "Jacket", color: "Black", size: "M" });
   let data = [item("Sold out jacket", false), item("Available jacket", true)];
   let refresh;
   let requests = 0;
   const context = vm.createContext({
+    Option: class {
+      constructor(text, value) {
+        this.text = text;
+        this.value = value;
+      }
+    },
     document: {
       getElementById: (id) => elements[id],
       createElement: node,
@@ -49,6 +72,9 @@ test("shared catalog always hides sold-out variants, including after search and 
       },
     },
     IntersectionObserver: class {
+      unobserve() {
+        return undefined;
+      }
       disconnect() {
         return undefined;
       }
@@ -71,7 +97,7 @@ test("shared catalog always hides sold-out variants, including after search and 
     },
   });
   // Isolate the grid from the checkout and photo dialog modules.
-  context.createCheckout = () => ({ isEnabled: () => false, update: () => undefined });
+  context.createCheckout = () => ({ quantity: () => 0, isEnabled: () => false, update: () => undefined });
   vm.runInContext(script.replace(/^import .*;$/gm, ""), context);
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(elements.count.textContent, "1 options");
