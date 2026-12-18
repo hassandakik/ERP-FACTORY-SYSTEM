@@ -1,6 +1,8 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 
 const messages = {
+  columns: { en: "Columns", ar: "الأعمدة", fr: "Colonnes" },
+  showAllColumns: { en: "Show all columns", ar: "إظهار جميع الأعمدة", fr: "Afficher toutes les colonnes" },
   title: { en: "Fixed Production Planner", ar: "مخطط الإنتاج الثابت", fr: "Planificateur de production fixe" },
   description: {
     en: "Edit any allocation in kg to update the entire row. Choose a tonnage for coverage and container orders. Custom tonnages are saved in this browser.",

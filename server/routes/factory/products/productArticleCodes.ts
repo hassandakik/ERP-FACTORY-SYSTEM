@@ -4,14 +4,8 @@ import { factoryBaleProducts } from "@shared/schema";
 import { db } from "../../../db";
 import { highestArticleNumber } from "./productWriteHelpers";
 
-const gradeToPrefix: Record<string, string> = {
-  CREAM: "HMD10",
-  "#1": "HMD11",
-  "#2": "HMD12",
-  "#3": "HMD13",
-  "#4": "HMD14",
-  Garbage: "HMD16",
-};
+import { baleGrades, gradedPrefixes } from "@shared/baleArticleCodes";
+import { companyBalePrefix } from "./companyBalePrefix";
 
 /** The product code derived from an article code: alphanumerics only, upper-cased, at most 50 characters. */
 export function cleanProductCode(articleCode: string) {
@@ -48,37 +42,15 @@ async function nextFreePrefixedArticleCode(companyId: number, prefix: string, ma
   return candidateCode;
 }
 
-/** The next free HMD00 article code for a product created without a grade. */
-async function nextFreeUngradedArticleCode(companyId: number) {
-  const noGradePrefix = "HMD00";
-  let noGradeNext = (await highestArticleNumber(companyId, noGradePrefix)) + 1;
-  let articleCode = `${noGradePrefix}${String(noGradeNext).padStart(3, "0")}`;
-  let noGradeAttempts = 0;
-  while (noGradeAttempts < 100) {
-    const [dupCheck] = await db
-      .select({ id: factoryBaleProducts.id })
-      .from(factoryBaleProducts)
-      .where(and(eq(factoryBaleProducts.companyId, companyId), eq(factoryBaleProducts.articleCode, articleCode)));
-    if (!dupCheck) break;
-    noGradeNext++;
-    articleCode = `${noGradePrefix}${String(noGradeNext).padStart(3, "0")}`;
-    noGradeAttempts++;
-  }
-  return articleCode;
-}
-
-/** The requested article code, or a generated one from the grade's prefix (HMD00 without a known grade). */
 async function assignArticleCode(
   companyId: number,
   articleCode: string | null | undefined,
   grade: string | null | undefined
 ) {
-  if (!articleCode && grade && gradeToPrefix[grade]) {
-    return nextFreePrefixedArticleCode(companyId, gradeToPrefix[grade], 100);
-  } else if (!articleCode) {
-    return nextFreeUngradedArticleCode(companyId);
-  }
-  return articleCode;
+  if (articleCode) return articleCode;
+  const base = await companyBalePrefix(companyId);
+  const prefix = baleGrades(base).find((option) => option.value === grade)?.prefix ?? base + "00";
+  return nextFreePrefixedArticleCode(companyId, prefix, 100);
 }
 
 /**
@@ -105,8 +77,7 @@ async function reserveProductCodes(
     return { articleCode, code: codeClean };
   }
   // Either articleCode or code is already taken — try to regenerate from the grade prefix
-  const knownPrefixes = ["HMD10", "HMD11", "HMD12", "HMD13", "HMD14", "HMD16"];
-  const matchedPrefix = knownPrefixes.find(
+  const matchedPrefix = gradedPrefixes.find(
     (p) => articleCode.startsWith(p) && /^\d+$/.test(articleCode.slice(p.length))
   );
   if (!matchedPrefix) return { conflict: true };

@@ -10,6 +10,7 @@ export interface Location {
 }
 
 export interface FactorySettingsData {
+  baleArticlePrefix?: "HMD" | "H&M";
   dashboardEnabled: boolean;
   kpisEnabled: boolean;
   profitabilityEnabled: boolean;

@@ -63,6 +63,7 @@ function eligibleWasteBalesSql(companyId: number, search: string) {
         LOWER(COALESCE(c.name, '')) LIKE '%garbage%'
         OR LOWER(COALESCE(c.name, '')) LIKE '%wiper%'
         OR COALESCE(p.article_code, '') ILIKE 'HMD16%'
+        OR COALESCE(p.article_code, '') ILIKE 'H&M16%'
       )
       AND NOT EXISTS (
         SELECT 1

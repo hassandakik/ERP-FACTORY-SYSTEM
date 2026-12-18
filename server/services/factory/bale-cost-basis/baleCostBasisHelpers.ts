@@ -21,8 +21,8 @@ export class FactoryBaleWithoutMixRefusalError extends HttpError {
   }
 }
 
-/** Garbage bales (HMD16…) cost nothing by rule, so they need no mix. */
-export const isZeroCostArticle = (articleCode: string | null | undefined) => Boolean(articleCode?.startsWith("HMD16"));
+/** Garbage bales (HMD16… or H&M16…) cost nothing by rule, so they need no mix. */
+export const isZeroCostArticle = (articleCode: string | null | undefined) => Boolean(articleCode?.startsWith("HMD16") || articleCode?.startsWith("H&M16"));
 
 /**
  * Refuses stock-entry bales with no mix once the company's cut-over applies

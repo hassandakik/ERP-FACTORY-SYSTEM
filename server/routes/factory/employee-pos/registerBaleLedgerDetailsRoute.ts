@@ -97,7 +97,7 @@ export function registerBaleLedgerDetailsRoute(app: Express) {
           .map((c) => c.id)
       );
       function isWasteProduct(pid: number | null, articleCode?: string | null): boolean {
-        if (articleCode?.startsWith("HMD16")) return true;
+        if (articleCode?.startsWith("HMD16") || articleCode?.startsWith("H&M16")) return true;
         if (!pid) return false;
         const p = productMap.get(pid);
         if (!p) return false;

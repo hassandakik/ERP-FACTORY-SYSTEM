@@ -1,9 +1,23 @@
 [
   {
-    "version": "3.18.11",
+    "version": "3.19.2",
     "date": "2026-12-18",
     "changes": [
       "Reduce duplicate Render configuration using non-secret production-scoped defaults while preserving the existing POS messaging and training media integrations."
+    ]
+  },
+  {
+    "version": "3.19.1",
+    "date": "2026-12-18",
+    "changes": [
+      "Choose visible Fixed Production Planner columns without changing saved allocations or calculations."
+    ]
+  },
+  {
+    "version": "3.19.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Choose HMD or H&M for new bale article codes in Factory Settings. German Goods defaults to H&M with the same grades and categories."
     ]
   },
   {

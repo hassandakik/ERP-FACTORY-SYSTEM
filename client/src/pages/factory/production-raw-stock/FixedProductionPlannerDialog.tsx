@@ -1,3 +1,4 @@
+import { usePlannerColumns, PlannerColumns } from "./PlannerColumns";
 import { PlannerToolbar } from "./PlannerToolbar";
 import { PlannerTonnages, usePlannerTonnages } from "./PlannerTonnages";
 import { allocationForTons, projectPlan, sumFixedProductionRows } from "./fixedProductionPlannerCalculations";
@@ -20,6 +21,8 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
   const model = useFixedProductionPlannerDialogState(props);
 
   const tonnages = usePlannerTonnages();
+  const visibility = usePlannerColumns();
+  const visibleTons = tonnages.tons.filter(tons => !visibility.hidden.includes(`allocation-${tons}`));
   const coverageTonnage = tonnages.selected;
   const rows = model.rows.map((row) => projectPlan(row, coverageTonnage));
   const totals = sumFixedProductionRows(rows);
@@ -42,7 +45,10 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
 
           <PlannerToolbar model={model} />
 
-          <PlannerTonnages tr={model.tr} state={tonnages} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <PlannerTonnages tr={model.tr} state={tonnages} />
+            <PlannerColumns tr={model.tr} tons={tonnages.tons} state={visibility} />
+          </div>
           {model.planQuery.isError || model.otwQuery.isError || model.categoryQuery.isError || model.snapshotError ? (
             <div role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">
               {model.tr("loadError")}
@@ -57,10 +63,10 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
           ) : (
             <DataTable
               className="tabular-nums"
-              minimumWidth={`${965 + tonnages.tons.length * 124}px`}
+              minimumWidth={`${180 + visibleTons.length * 124 + ["inHand", "otw", "total", "withOtw", "withoutOtw", "containers"].filter(id => !visibility.hidden.includes(id)).length * 130}px`}
               wrapperClassName="min-h-0"
               emptyMessage={model.tr("noSuppliers")}
-              columns={[
+              columns={([
                 {
                   id: "origin",
                   header: model.tr("origin"),
@@ -138,7 +144,7 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
                   },
                   "lime"
                 ),
-              ]}
+              ] satisfies PlannerColumn[]).filter(column => !visibility.hidden.includes(column.id))}
               rows={rows}
               rowKey={(row) => row.id}
             />
