@@ -43,6 +43,51 @@ export async function loadSupplierBalanceInputs(req: Request, res: Response) {
       and(eq(factorySupplierPayments.companyId, companyId), inArray(factorySupplierPayments.supplierId, supplierIds))
     );
 
+  const { voucherPaidBySupplier, balanceFxUnresolved } = await loadVoucherPayments(companyId, supplierIds);
+
+  // Fetch FX transfers for this supplier (both as sender and receiver)
+  const allFxTransfers = await db
+    .select()
+    .from(factorySupplierFxTransfers)
+    .where(
+      and(
+        eq(factorySupplierFxTransfers.companyId, companyId),
+        sql`(${factorySupplierFxTransfers.fromSupplierId} = ${supplierId} OR ${factorySupplierFxTransfers.toSupplierId} = ${supplierId})`
+      )
+    );
+
+  // Post-offload charges explicitly assigned to this supplier (supplierId NOT NULL).
+  // Charges posted to a ledger account have supplierId=null and must NOT appear on any supplier balance.
+  const offloadAdditionalChargesForSupplier = await db
+    .select({
+      supplierId: factoryOffloadAdditionalCharges.supplierId,
+      amount: factoryOffloadAdditionalCharges.amount,
+      currencyCode: factoryOffloadAdditionalCharges.currencyCode,
+      fxRateToUsd: factoryOffloadAdditionalCharges.fxRateToUsd,
+      fxRateConfirmed: factoryOffloadAdditionalCharges.fxRateConfirmed,
+    })
+    .from(factoryOffloadAdditionalCharges)
+    .where(
+      and(
+        eq(factoryOffloadAdditionalCharges.companyId, companyId),
+        sql`${factoryOffloadAdditionalCharges.supplierId} = ANY(${sqlArray(supplierIds)})`
+      )
+    );
+  return {
+    done: false as const,
+    companyId,
+    supplierId,
+    supplier,
+    allContainers,
+    allPayments,
+    voucherPaidBySupplier,
+    balanceFxUnresolved,
+    allFxTransfers,
+    offloadAdditionalChargesForSupplier,
+  };
+}
+
+async function loadVoucherPayments(companyId: number, supplierIds: number[]) {
   // Voucher-based payments (ERP vouchers that debit a factory supplier account).
   // Exclude FACTORY-PAY-* vouchers — those are auto-generated from factorySupplierPayments
   // and already counted in allPayments to avoid double-counting.
@@ -105,45 +150,5 @@ export async function loadSupplierBalanceInputs(req: Request, res: Response) {
     }
     voucherPaidBySupplier[sid] = (voucherPaidBySupplier[sid] ?? new MoneyDecimal(0)).plus(usdAmt);
   }
-
-  // Fetch FX transfers for this supplier (both as sender and receiver)
-  const allFxTransfers = await db
-    .select()
-    .from(factorySupplierFxTransfers)
-    .where(
-      and(
-        eq(factorySupplierFxTransfers.companyId, companyId),
-        sql`(${factorySupplierFxTransfers.fromSupplierId} = ${supplierId} OR ${factorySupplierFxTransfers.toSupplierId} = ${supplierId})`
-      )
-    );
-
-  // Post-offload charges explicitly assigned to this supplier (supplierId NOT NULL).
-  // Charges posted to a ledger account have supplierId=null and must NOT appear on any supplier balance.
-  const offloadAdditionalChargesForSupplier = await db
-    .select({
-      supplierId: factoryOffloadAdditionalCharges.supplierId,
-      amount: factoryOffloadAdditionalCharges.amount,
-      currencyCode: factoryOffloadAdditionalCharges.currencyCode,
-      fxRateToUsd: factoryOffloadAdditionalCharges.fxRateToUsd,
-      fxRateConfirmed: factoryOffloadAdditionalCharges.fxRateConfirmed,
-    })
-    .from(factoryOffloadAdditionalCharges)
-    .where(
-      and(
-        eq(factoryOffloadAdditionalCharges.companyId, companyId),
-        sql`${factoryOffloadAdditionalCharges.supplierId} = ANY(${sqlArray(supplierIds)})`
-      )
-    );
-  return {
-    done: false as const,
-    companyId,
-    supplierId,
-    supplier,
-    allContainers,
-    allPayments,
-    voucherPaidBySupplier,
-    balanceFxUnresolved,
-    allFxTransfers,
-    offloadAdditionalChargesForSupplier,
-  };
+  return { voucherPaidBySupplier, balanceFxUnresolved };
 }

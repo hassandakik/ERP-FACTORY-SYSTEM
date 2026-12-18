@@ -1,3 +1,4 @@
+import { parseFactorySheetRows } from "../sheets/parseFactorySheetRows";
 import { errorStatus, getErrorMessage } from "../../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../../db";
@@ -90,42 +91,7 @@ export function registerFactoryStatusBuilderSheetsRoutes(app: Express) {
             continue;
           }
 
-          const headerRow = rawData[0] ?? [];
-          const columns: string[] = headerRow.slice(1).map((h) => (h == null ? "" : String(h)));
-
-          const rows: { label: string; cells: (number | string | null)[] }[] = [];
-          for (let r = 1; r < rawData.length; r++) {
-            const rawRow = rawData[r] ?? [];
-            const hasData = rawRow.some((v) => v !== null && v !== undefined && v !== "");
-            if (!hasData) continue;
-
-            const rawLabel = rawRow[0];
-            let label: string;
-            if (rawLabel == null) {
-              label = "";
-            } else if (rawLabel instanceof Date) {
-              const y = rawLabel.getFullYear();
-              const m = String(rawLabel.getMonth() + 1).padStart(2, "0");
-              const d = String(rawLabel.getDate()).padStart(2, "0");
-              label = `${y}-${m}-${d}`;
-            } else {
-              label = String(rawLabel).trim();
-            }
-
-            const cells: (number | string | null)[] = rawRow.slice(1).map((v) => {
-              if (v === null || v === undefined || v === "") return null;
-              if (v instanceof Date) {
-                const y = v.getFullYear();
-                const m = String(v.getMonth() + 1).padStart(2, "0");
-                const d = String(v.getDate()).padStart(2, "0");
-                return `${y}-${m}-${d}`;
-              }
-              const n = Number(v);
-              return isNaN(n) ? String(v).trim() : n;
-            });
-            while (cells.length < columns.length) cells.push(null);
-            rows.push({ label, cells: cells.slice(0, columns.length) });
-          }
+          const { columns, rows } = parseFactorySheetRows(rawData);
 
           const [s] = await db
             .insert(statusBuilderSheets)
