@@ -38,6 +38,37 @@ export function createFactoryLocationProductRenderers(
     const weightPerBale = prod.baleCount > 0 ? prod.totalWeight / prod.baleCount : 0;
     const isSelected = selections.has(prod.productId);
     const selection = selections.get(prod.productId);
+    function renderBaleQuantities() {
+      return (
+        <div className="grid grid-cols-2 gap-2 text-sm">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-muted-foreground">Bales: </span>
+            <span className="font-mono">{prod.baleCount - (prod.loadingCount ?? 0)}</span>
+            {!proformaMode && !!prod.lostCount && (
+              <Badge variant="outline" className="text-warning-soft-foreground">
+                {prod.lostCount} lost · {availableBales} available
+              </Badge>
+            )}
+          </div>
+          <div className="text-end">
+            <span className="text-muted-foreground">Wt/Bale: </span>
+            <span className="font-mono">{fmt(weightPerBale)} KG</span>
+          </div>
+          <div>
+            <span className="text-muted-foreground">Total KG: </span>
+            <span className="font-mono">{fmt(prod.totalWeight)}</span>
+          </div>
+          {!hideSellingPrice && (
+            <div className="text-end">
+              <span className="text-muted-foreground">Sell Value: </span>
+              <span className="font-mono font-medium">
+                {formatAmount((prod.baleCount - (prod.loadingCount ?? 0)) * parseFloat(prod.sellingPrice || "0"))}
+              </span>
+            </div>
+          )}
+        </div>
+      );
+    }
     return (
       <div
         key={prod.productId}
@@ -80,33 +111,7 @@ export function createFactoryLocationProductRenderers(
           <span>{prod.articleCode}</span>
           {prod.category && <span>| {prod.category}</span>}
         </div>
-        <div className="grid grid-cols-2 gap-2 text-sm">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-muted-foreground">Bales: </span>
-            <span className="font-mono">{prod.baleCount - (prod.loadingCount ?? 0)}</span>
-            {!proformaMode && !!prod.lostCount && (
-              <Badge variant="outline" className="text-warning-soft-foreground">
-                {prod.lostCount} lost · {availableBales} available
-              </Badge>
-            )}
-          </div>
-          <div className="text-end">
-            <span className="text-muted-foreground">Wt/Bale: </span>
-            <span className="font-mono">{fmt(weightPerBale)} KG</span>
-          </div>
-          <div>
-            <span className="text-muted-foreground">Total KG: </span>
-            <span className="font-mono">{fmt(prod.totalWeight)}</span>
-          </div>
-          {!hideSellingPrice && (
-            <div className="text-end">
-              <span className="text-muted-foreground">Sell Value: </span>
-              <span className="font-mono font-medium">
-                {formatAmount((prod.baleCount - (prod.loadingCount ?? 0)) * parseFloat(prod.sellingPrice || "0"))}
-              </span>
-            </div>
-          )}
-        </div>
+        {renderBaleQuantities()}
         {proformaMode && isSelected && selection && (
           <MobileCardSelectionInputs
             prod={prod}

@@ -16,39 +16,8 @@ import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export default function ErpInventoryAccounting() {
   const { asOf, setAsOf, kind, setKind, status, setStatus, audit, readiness, current, rows } =
     useErpInventoryAccountingState();
-  return (
-    <div className="space-y-5 p-3 sm:p-5" data-testid="erp-inventory-accounting">
-      <PageHeader
-        title="ERP Inventory & COGS Accounting"
-        subtitle="Trace purchases, offloads, sales and stock adjustments to their financial journals. Read-only until the existing perpetual inventory cutover is certified."
-      >
-        {current && (
-          <RowsExportMenu
-            title="ERP Inventory Accounting"
-            period={{ to: asOf }}
-            filters={[
-              { label: "Source", value: kind === "all" ? "All" : sourceLabel(kind) },
-              { label: "Status", value: status === "all" ? "All" : status.replaceAll("_", " ") },
-            ]}
-            rows={rows}
-            columns={[
-              { header: "Source", value: (row) => sourceLabel(row.kind) },
-              { header: "Document", value: (row) => row.documentNumber },
-              { header: "Date", value: (row) => row.documentDate },
-              { header: "Linked journal", value: (row) => row.linkedJournalNumber },
-              {
-                header: "Recorded cost delta",
-                value: (row) => row.expectedStockMovement ?? "Not reconstructable",
-              },
-              { header: "Posted stock delta", value: (row) => row.postedStockMovement, type: "number" },
-              { header: "Audit status", value: (row) => row.status.replaceAll("_", " ") },
-              { header: "Note", value: (row) => row.note },
-            ]}
-            resource="erp.accounts"
-            data-testid="button-export-erp-inventory-accounting"
-          />
-        )}
-      </PageHeader>
+  function renderPolicyAndCutover() {
+    return (
       <Card>
         <CardHeader>
           <CardTitle>Accounting policy & cutover</CardTitle>
@@ -104,6 +73,42 @@ export default function ErpInventoryAccounting() {
           )}
         </CardContent>
       </Card>
+    );
+  }
+  return (
+    <div className="space-y-5 p-3 sm:p-5" data-testid="erp-inventory-accounting">
+      <PageHeader
+        title="ERP Inventory & COGS Accounting"
+        subtitle="Trace purchases, offloads, sales and stock adjustments to their financial journals. Read-only until the existing perpetual inventory cutover is certified."
+      >
+        {current && (
+          <RowsExportMenu
+            title="ERP Inventory Accounting"
+            period={{ to: asOf }}
+            filters={[
+              { label: "Source", value: kind === "all" ? "All" : sourceLabel(kind) },
+              { label: "Status", value: status === "all" ? "All" : status.replaceAll("_", " ") },
+            ]}
+            rows={rows}
+            columns={[
+              { header: "Source", value: (row) => sourceLabel(row.kind) },
+              { header: "Document", value: (row) => row.documentNumber },
+              { header: "Date", value: (row) => row.documentDate },
+              { header: "Linked journal", value: (row) => row.linkedJournalNumber },
+              {
+                header: "Recorded cost delta",
+                value: (row) => row.expectedStockMovement ?? "Not reconstructable",
+              },
+              { header: "Posted stock delta", value: (row) => row.postedStockMovement, type: "number" },
+              { header: "Audit status", value: (row) => row.status.replaceAll("_", " ") },
+              { header: "Note", value: (row) => row.note },
+            ]}
+            resource="erp.accounts"
+            data-testid="button-export-erp-inventory-accounting"
+          />
+        )}
+      </PageHeader>
+      {renderPolicyAndCutover()}
       <Card>
         <CardHeader>
           <CardTitle>Inventory at cost vs. ledger</CardTitle>

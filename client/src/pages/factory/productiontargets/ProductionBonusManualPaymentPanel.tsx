@@ -49,6 +49,49 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
     post,
     reverse,
   } = useProductionBonusManualPaymentPanelState({ rosterDate, workers, selected, amounts, onReset });
+  function renderReversalDialog() {
+    return (
+      <Dialog
+        open={Boolean(reverseRow)}
+        onOpenChange={(open) => {
+          if (!open) setReverseRow(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reverse manual worker bonus</DialogTitle>
+            <DialogDescription>
+              Post a reversing Receipt voucher for {reverseRow?.workerName} ({money(reverseRow?.amount ?? 0)}).
+            </DialogDescription>
+          </DialogHeader>
+          <label className="space-y-1 text-sm">
+            Reason
+            <Input
+              value={reverseReason}
+              onChange={(event) => setReverseReason(event.target.value)}
+              placeholder="Reason for reversing this payment"
+            />
+          </label>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReverseRow(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={
+                !reverseReason.trim() ||
+                reverse.isPending ||
+                Boolean(reverseRow && paymentDate < reverseRow.paymentDate)
+              }
+              onClick={() => reverse.mutate()}
+            >
+              Confirm reversal
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
   return (
     <Card className="border-primary/20 bg-card" data-testid="manual-production-bonus-pay">
       <CardContent className="space-y-4 p-4">
@@ -186,45 +229,7 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <Dialog
-        open={Boolean(reverseRow)}
-        onOpenChange={(open) => {
-          if (!open) setReverseRow(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Reverse manual worker bonus</DialogTitle>
-            <DialogDescription>
-              Post a reversing Receipt voucher for {reverseRow?.workerName} ({money(reverseRow?.amount ?? 0)}).
-            </DialogDescription>
-          </DialogHeader>
-          <label className="space-y-1 text-sm">
-            Reason
-            <Input
-              value={reverseReason}
-              onChange={(event) => setReverseReason(event.target.value)}
-              placeholder="Reason for reversing this payment"
-            />
-          </label>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setReverseRow(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={
-                !reverseReason.trim() ||
-                reverse.isPending ||
-                Boolean(reverseRow && paymentDate < reverseRow.paymentDate)
-              }
-              onClick={() => reverse.mutate()}
-            >
-              Confirm reversal
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {renderReversalDialog()}
     </Card>
   );
 }

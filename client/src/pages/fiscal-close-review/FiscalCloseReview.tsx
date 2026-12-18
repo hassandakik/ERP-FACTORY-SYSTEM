@@ -49,8 +49,8 @@ export default function FiscalCloseReview() {
     tab,
     yes,
   } = useFiscalCloseReviewState();
-  return (
-    <div className="space-y-5 p-3 sm:p-5" data-testid="fiscal-close-review">
+  function renderFiscalCloseHeading() {
+    return (
       <PageHeader
         title="Fiscal Period Closing & Audit Review"
         meta={selectedCompany?.name ?? "Current company"}
@@ -88,6 +88,11 @@ export default function FiscalCloseReview() {
           />
         )}
       </PageHeader>
+    );
+  }
+  return (
+    <div className="space-y-5 p-3 sm:p-5" data-testid="fiscal-close-review">
+      {renderFiscalCloseHeading()}
       <FiscalCloseReviewEnforcementCard
         changePolicy={changePolicy}
         policy={policy}

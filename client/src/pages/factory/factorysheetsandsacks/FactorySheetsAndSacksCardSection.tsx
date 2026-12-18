@@ -67,6 +67,44 @@ export function FactorySheetsAndSacksCardSection({
         onAction={() => setShowAddDialog(true)}
       />
     );
+  function renderStockHeader() {
+    return (
+      <TableHeader className="bg-muted dark:bg-muted">
+        <TableRow className="border-border bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-muted">
+          <TableHead className="w-9 px-3">
+            <Checkbox
+              aria-label="Select all visible stock rows"
+              checked={renderSelectionState(allVisibleSelected, someVisibleSelected)}
+              onCheckedChange={(checked) => toggleVisibleSelection(checked === true)}
+            />
+          </TableHead>
+          <ActionsTableHead className="w-7 px-1" label="Row Color" />
+          <TableHead className="min-w-40 text-xs font-bold uppercase tracking-wide">Name</TableHead>
+          {columnVisible("type") && <TableHead className="text-xs font-bold uppercase tracking-wide">Type</TableHead>}
+          {columnVisible("size") && (
+            <TableHead className="text-xs font-bold uppercase tracking-wide">Size / Weight</TableHead>
+          )}
+          {columnVisible("packs") && (
+            <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Qty (packs)</TableHead>
+          )}
+          {columnVisible("perPack") && (
+            <TableHead className="text-end text-xs font-bold uppercase tracking-wide"># / Pack</TableHead>
+          )}
+          {columnVisible("pieces") && (
+            <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Total Pcs</TableHead>
+          )}
+          {columnVisible("price") && (
+            <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Price / Pc</TableHead>
+          )}
+          {columnVisible("value") && (
+            <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Total Value</TableHead>
+          )}
+          {columnVisible("notes") && <TableHead className="text-xs font-bold uppercase tracking-wide">Notes</TableHead>}
+          {renderEditHeader(canEdit)}
+        </TableRow>
+      </TableHeader>
+    );
+  }
   return (
     <Card className="rounded-none border-0 bg-transparent shadow-none">
       <CardContent className="p-0">
@@ -84,104 +122,16 @@ export function FactorySheetsAndSacksCardSection({
               wrapperClassName="rounded-none border-0"
               className="text-sm"
             >
-              <TableHeader className="bg-muted dark:bg-muted">
-                <TableRow className="border-border bg-muted hover:bg-muted dark:bg-muted dark:hover:bg-muted">
-                  <TableHead className="w-9 px-3">
-                    <Checkbox
-                      aria-label="Select all visible stock rows"
-                      checked={renderSelectionState(allVisibleSelected, someVisibleSelected)}
-                      onCheckedChange={(checked) => toggleVisibleSelection(checked === true)}
-                    />
-                  </TableHead>
-                  <ActionsTableHead className="w-7 px-1" label="Row Color" />
-                  <TableHead className="min-w-40 text-xs font-bold uppercase tracking-wide">Name</TableHead>
-                  {columnVisible("type") && (
-                    <TableHead className="text-xs font-bold uppercase tracking-wide">Type</TableHead>
-                  )}
-                  {columnVisible("size") && (
-                    <TableHead className="text-xs font-bold uppercase tracking-wide">Size / Weight</TableHead>
-                  )}
-                  {columnVisible("packs") && (
-                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Qty (packs)</TableHead>
-                  )}
-                  {columnVisible("perPack") && (
-                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide"># / Pack</TableHead>
-                  )}
-                  {columnVisible("pieces") && (
-                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Total Pcs</TableHead>
-                  )}
-                  {columnVisible("price") && (
-                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Price / Pc</TableHead>
-                  )}
-                  {columnVisible("value") && (
-                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Total Value</TableHead>
-                  )}
-                  {columnVisible("notes") && (
-                    <TableHead className="text-xs font-bold uppercase tracking-wide">Notes</TableHead>
-                  )}
-                  {renderEditHeader(canEdit)}
-                </TableRow>
-              </TableHeader>
+              {renderStockHeader()}
               <TableBody>
                 {filtered.map((item) => {
                   const totalPcs = parseFloat(item.quantity || "0");
                   const totalVal = totalPcs * parseFloat(item.unitPrice || "0");
                   const bg = item.rowColor ? `${item.rowColor}18` : undefined;
                   const selected = selectedIds.includes(item.id);
-                  return (
-                    <TableRow
-                      key={item.id}
-                      data-state={selected ? "selected" : undefined}
-                      className="border-slate-200/70 transition-colors hover:bg-indigo-50/70 dark:border-slate-700/60 dark:hover:bg-indigo-500/10"
-                      style={bg ? { backgroundColor: bg } : undefined}
-                    >
-                      <TableCell className="px-3">
-                        <Checkbox
-                          aria-label={`Select ${item.name}`}
-                          checked={selected}
-                          onCheckedChange={(checked) =>
-                            setSelectedIds((ids) =>
-                              checked ? [...new Set([...ids, item.id])] : ids.filter((id) => id !== item.id)
-                            )
-                          }
-                        />
-                      </TableCell>
-                      <TableCell className="px-1">
-                        <span
-                          className="inline-block h-3 w-3 rounded-full border border-black/10 shadow-sm dark:border-white/20"
-                          style={{ backgroundColor: item.rowColor || "transparent" }}
-                        />
-                      </TableCell>
-                      <TableCell className="font-semibold text-foreground">{item.name}</TableCell>
-                      {columnVisible("type") && <TableCell>{typeBadge(item.type)}</TableCell>}
-                      {columnVisible("size") && (
-                        <TableCell className="text-muted-foreground">{item.size || "—"}</TableCell>
-                      )}
-                      {columnVisible("packs") && (
-                        <TableCell className="text-end font-mono">{fmtInt(item.packQty)}</TableCell>
-                      )}
-                      {columnVisible("perPack") && (
-                        <TableCell className="text-end font-mono">{fmtInt(item.pcsPerPack)}</TableCell>
-                      )}
-                      {columnVisible("pieces") && (
-                        <TableCell className="text-end font-mono font-semibold">
-                          {totalPcs > 0 ? totalPcs.toLocaleString("en-US") : "0"}
-                        </TableCell>
-                      )}
-                      {columnVisible("price") && (
-                        <TableCell className="text-end font-mono">
-                          {formatUsd(parseFloat(String(item.unitPrice) || "0"), 2)}
-                        </TableCell>
-                      )}
-                      {columnVisible("value") && (
-                        <TableCell className="text-end font-mono font-semibold">{formatUsd(totalVal, 2)}</TableCell>
-                      )}
-                      {columnVisible("notes") && (
-                        <TableCell className="max-w-[210px] truncate text-xs text-muted-foreground">
-                          {item.notes || "—"}
-                        </TableCell>
-                      )}
-                      {canEdit && (
+                  function renderStockActions() {
+                    return (
+                      canEdit && (
                         <TableCell className="text-end">
                           <div className="flex items-center justify-end gap-0.5">
                             <Button
@@ -226,7 +176,73 @@ export function FactorySheetsAndSacksCardSection({
                             </Button>
                           </div>
                         </TableCell>
+                      )
+                    );
+                  }
+                  function renderPieceCount() {
+                    return (
+                      columnVisible("pieces") && (
+                        <TableCell className="text-end font-mono font-semibold">
+                          {totalPcs > 0 ? totalPcs.toLocaleString("en-US") : "0"}
+                        </TableCell>
+                      )
+                    );
+                  }
+                  function renderUnitPrice() {
+                    return (
+                      columnVisible("price") && (
+                        <TableCell className="text-end font-mono">
+                          {formatUsd(parseFloat(String(item.unitPrice) || "0"), 2)}
+                        </TableCell>
+                      )
+                    );
+                  }
+                  return (
+                    <TableRow
+                      key={item.id}
+                      data-state={selected ? "selected" : undefined}
+                      className="border-slate-200/70 transition-colors hover:bg-indigo-50/70 dark:border-slate-700/60 dark:hover:bg-indigo-500/10"
+                      style={bg ? { backgroundColor: bg } : undefined}
+                    >
+                      <TableCell className="px-3">
+                        <Checkbox
+                          aria-label={`Select ${item.name}`}
+                          checked={selected}
+                          onCheckedChange={(checked) =>
+                            setSelectedIds((ids) =>
+                              checked ? [...new Set([...ids, item.id])] : ids.filter((id) => id !== item.id)
+                            )
+                          }
+                        />
+                      </TableCell>
+                      <TableCell className="px-1">
+                        <span
+                          className="inline-block h-3 w-3 rounded-full border border-black/10 shadow-sm dark:border-white/20"
+                          style={{ backgroundColor: item.rowColor || "transparent" }}
+                        />
+                      </TableCell>
+                      <TableCell className="font-semibold text-foreground">{item.name}</TableCell>
+                      {columnVisible("type") && <TableCell>{typeBadge(item.type)}</TableCell>}
+                      {columnVisible("size") && (
+                        <TableCell className="text-muted-foreground">{item.size || "—"}</TableCell>
                       )}
+                      {columnVisible("packs") && (
+                        <TableCell className="text-end font-mono">{fmtInt(item.packQty)}</TableCell>
+                      )}
+                      {columnVisible("perPack") && (
+                        <TableCell className="text-end font-mono">{fmtInt(item.pcsPerPack)}</TableCell>
+                      )}
+                      {renderPieceCount()}
+                      {renderUnitPrice()}
+                      {columnVisible("value") && (
+                        <TableCell className="text-end font-mono font-semibold">{formatUsd(totalVal, 2)}</TableCell>
+                      )}
+                      {columnVisible("notes") && (
+                        <TableCell className="max-w-[210px] truncate text-xs text-muted-foreground">
+                          {item.notes || "—"}
+                        </TableCell>
+                      )}
+                      {renderStockActions()}
                     </TableRow>
                   );
                 })}

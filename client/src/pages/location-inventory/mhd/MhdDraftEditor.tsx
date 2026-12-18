@@ -124,87 +124,92 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
   const [target, setTarget] = useState(60);
   const [offers, setOffers] = useState(false);
   const totals = draftTotals(draft);
+  function renderDraftFields() {
+    return (
+      <div className="flex flex-wrap gap-2 items-center px-3 py-1 border-b text-xs">
+        <input
+          className="h-8 w-40 bg-background border rounded px-2"
+          aria-label="Draft name"
+          maxLength={100}
+          placeholder="Proforma name"
+          value={draft.name}
+          onChange={(e) => edit({ ...draft, name: e.target.value })}
+        />
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setReview(false);
+            setSelected(false);
+            void open(newDraft());
+          }}
+        >
+          New
+        </Button>
+        <select
+          aria-label="Open draft"
+          className="h-8 max-w-48 bg-background border rounded px-2"
+          value=""
+          onChange={(e) => {
+            const next = list[Number(e.target.value)];
+            if (next) void open(next);
+          }}
+        >
+          <option value="" disabled>
+            Open draft ({list.length})
+          </option>
+          {list.map((d, i) => (
+            <option key={i} value={i}>
+              {d.name.trim() || "Proforma"} · {formatDateTime(d.updated)}
+            </option>
+          ))}
+        </select>
+        <Button
+          size="sm"
+          variant={selected ? "default" : "outline"}
+          aria-pressed={selected}
+          onClick={() => {
+            setReview(false);
+            setSelected(!selected);
+          }}
+        >
+          {selected ? "Back to inventory" : "Selected only"}
+        </Button>
+        {!review && (
+          <label>
+            <input type="checkbox" checked={offers} onChange={(e) => setOffers(e.target.checked)} /> Suggestions
+          </label>
+        )}
+        {!review && offers && (
+          <label>
+            Target days{" "}
+            <input
+              type="number"
+              min={1}
+              max={365}
+              className="border rounded p-1 bg-background w-16"
+              value={target || ""}
+              onChange={(e) => setTarget(Number(e.target.value))}
+            />
+          </label>
+        )}
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setSelected(false);
+            setReview(!review);
+          }}
+        >
+          {review ? "Close review" : "Review proforma"}
+        </Button>
+      </div>
+    );
+  }
   return (
     <Coverage.Provider value={offers ? target : 0}>
       <Editor.Provider value={editor}>
-        <div className="flex flex-wrap gap-2 items-center px-3 py-1 border-b text-xs">
-          <input
-            className="h-8 w-40 bg-background border rounded px-2"
-            aria-label="Draft name"
-            maxLength={100}
-            placeholder="Proforma name"
-            value={draft.name}
-            onChange={(e) => edit({ ...draft, name: e.target.value })}
-          />
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setReview(false);
-              setSelected(false);
-              void open(newDraft());
-            }}
-          >
-            New
-          </Button>
-          <select
-            aria-label="Open draft"
-            className="h-8 max-w-48 bg-background border rounded px-2"
-            value=""
-            onChange={(e) => {
-              const next = list[Number(e.target.value)];
-              if (next) void open(next);
-            }}
-          >
-            <option value="" disabled>
-              Open draft ({list.length})
-            </option>
-            {list.map((d, i) => (
-              <option key={i} value={i}>
-                {d.name.trim() || "Proforma"} · {formatDateTime(d.updated)}
-              </option>
-            ))}
-          </select>
-          <Button
-            size="sm"
-            variant={selected ? "default" : "outline"}
-            aria-pressed={selected}
-            onClick={() => {
-              setReview(false);
-              setSelected(!selected);
-            }}
-          >
-            {selected ? "Back to inventory" : "Selected only"}
-          </Button>
-          {!review && (
-            <label>
-              <input type="checkbox" checked={offers} onChange={(e) => setOffers(e.target.checked)} /> Suggestions
-            </label>
-          )}
-          {!review && offers && (
-            <label>
-              Target days{" "}
-              <input
-                type="number"
-                min={1}
-                max={365}
-                className="border rounded p-1 bg-background w-16"
-                value={target || ""}
-                onChange={(e) => setTarget(Number(e.target.value))}
-              />
-            </label>
-          )}
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setSelected(false);
-              setReview(!review);
-            }}
-          >
-            {review ? "Close review" : "Review proforma"}
-          </Button>
-        </div>
+        {renderDraftFields()}
         {review && <MhdReview editor={editor} scope={scope} />}
         <div hidden={selected || review} className={selected || review ? "hidden" : "contents"}>
           {children}

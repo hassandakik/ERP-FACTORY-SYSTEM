@@ -68,9 +68,87 @@ export function SupplierDetailDialogTabsSection({
     hidePayments,
   });
   const shownLedgerRows = ledgerRules.filteredRows;
-  const emptyLedgerMessage = hidePayments && filteredLedgerRows.length > 0
-    ? "All transactions are payments — toggle off to show them."
-    : "No transactions in this period";
+  const emptyLedgerMessage =
+    hidePayments && filteredLedgerRows.length > 0
+      ? "All transactions are payments — toggle off to show them."
+      : "No transactions in this period";
+  function renderSupplierLedger() {
+    return (
+      <Table wrapperClassName="max-h-[calc(90vh-390px)]" mobileLayout="cards">
+        {renderTableHeader(destinationFilter)}
+        <TableBody>
+          {ledgerRules.noMatches ? (
+            <TableRow>
+              <TableCell colSpan={8} className="text-center py-10 text-sm text-muted-foreground">
+                No transactions match the column filters.
+              </TableCell>
+            </TableRow>
+          ) : displayedRows.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={8} className="text-center py-10 text-sm text-muted-foreground">
+                {emptyLedgerMessage}
+              </TableCell>
+            </TableRow>
+          ) : (
+            shownLedgerRows.map((txn, idx: number) => {
+              const isPayment = txn.voucherType === "Payment" || txn.debit > 0;
+              return (
+                <TableRow key={`${txn.type}-${txn.docNumber}-${idx}`} className="text-xs">
+                  <TableCell className="py-2.5 font-mono text-muted-foreground whitespace-nowrap">
+                    {txn.date ? format(new Date(txn.date), "dd MMM yyyy") : "-"}
+                  </TableCell>
+                  <TableCell className="py-2.5">
+                    <Badge variant="secondary" className="text-xs">
+                      {txn.companyName}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="py-2.5">{txn.destinationCompanyName || "Unassigned"}</TableCell>
+                  <TableCell className="py-2.5">
+                    <Badge
+                      variant="secondary"
+                      className={`text-xs ${voucherTypePillClass(isPayment ? "Payment" : txn.voucherType, "")}`}
+                    >
+                      {isPayment ? "Payment" : txn.voucherType}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="py-2.5">
+                    {txn.containerNumber ? (
+                      <button
+                        onClick={() => onContainerClick(txn)}
+                        className="font-mono text-xs text-primary hover:underline cursor-pointer flex items-center gap-1"
+                        data-testid={`link-container-${idx}`}
+                      >
+                        {txn.containerNumber}
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => onTransactionClick(txn)}
+                        className="text-xs text-muted-foreground hover:text-primary hover:underline cursor-pointer flex items-center gap-1"
+                        data-testid={`link-transaction-${idx}`}
+                      >
+                        {txn.docNumber || "-"}
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                      </button>
+                    )}
+                  </TableCell>
+                  <TableCell className="py-2.5 text-end font-mono">
+                    {txn.debit > 0 ? formatAmount(txn.debit) : "—"}
+                  </TableCell>
+                  <TableCell className="py-2.5 text-end font-mono">
+                    {txn.credit > 0 ? formatAmount(txn.credit) : "—"}
+                  </TableCell>
+                  <TableCell className="py-2.5 text-end font-mono font-semibold">
+                    {formatAmount(destinationFilter === "all" ? txn.balance : (runningDestinationNet.get(txn) ?? 0))}
+                  </TableCell>
+                </TableRow>
+              );
+            })
+          )}
+        </TableBody>
+      </Table>
+    );
+  }
   return (
     <Tabs
       value={dialogTab}
@@ -126,81 +204,7 @@ export function SupplierDetailDialogTabsSection({
               </div>
             )}
             {ledgerRules.controls}
-            <Table wrapperClassName="max-h-[calc(90vh-390px)]" mobileLayout="cards">
-              {renderTableHeader(destinationFilter)}
-              <TableBody>
-                {ledgerRules.noMatches ? (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center py-10 text-sm text-muted-foreground">
-                      No transactions match the column filters.
-                    </TableCell>
-                  </TableRow>
-                ) : displayedRows.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center py-10 text-sm text-muted-foreground">
-                      {emptyLedgerMessage}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  shownLedgerRows.map((txn, idx: number) => {
-                    const isPayment = txn.voucherType === "Payment" || txn.debit > 0;
-                    return (
-                      <TableRow key={`${txn.type}-${txn.docNumber}-${idx}`} className="text-xs">
-                        <TableCell className="py-2.5 font-mono text-muted-foreground whitespace-nowrap">
-                          {txn.date ? format(new Date(txn.date), "dd MMM yyyy") : "-"}
-                        </TableCell>
-                        <TableCell className="py-2.5">
-                          <Badge variant="secondary" className="text-xs">
-                            {txn.companyName}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="py-2.5">{txn.destinationCompanyName || "Unassigned"}</TableCell>
-                        <TableCell className="py-2.5">
-                          <Badge
-                            variant="secondary"
-                            className={`text-xs ${voucherTypePillClass(isPayment ? "Payment" : txn.voucherType, "")}`}
-                          >
-                            {isPayment ? "Payment" : txn.voucherType}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="py-2.5">
-                          {txn.containerNumber ? (
-                            <button
-                              onClick={() => onContainerClick(txn)}
-                              className="font-mono text-xs text-primary hover:underline cursor-pointer flex items-center gap-1"
-                              data-testid={`link-container-${idx}`}
-                            >
-                              {txn.containerNumber}
-                              <ExternalLink className="h-3 w-3 shrink-0" />
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => onTransactionClick(txn)}
-                              className="text-xs text-muted-foreground hover:text-primary hover:underline cursor-pointer flex items-center gap-1"
-                              data-testid={`link-transaction-${idx}`}
-                            >
-                              {txn.docNumber || "-"}
-                              <ExternalLink className="h-3 w-3 shrink-0" />
-                            </button>
-                          )}
-                        </TableCell>
-                        <TableCell className="py-2.5 text-end font-mono">
-                          {txn.debit > 0 ? formatAmount(txn.debit) : "—"}
-                        </TableCell>
-                        <TableCell className="py-2.5 text-end font-mono">
-                          {txn.credit > 0 ? formatAmount(txn.credit) : "—"}
-                        </TableCell>
-                        <TableCell className="py-2.5 text-end font-mono font-semibold">
-                          {formatAmount(
-                            destinationFilter === "all" ? txn.balance : (runningDestinationNet.get(txn) ?? 0)
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
+            {renderSupplierLedger()}
           </div>
         )}
       </TabsContent>

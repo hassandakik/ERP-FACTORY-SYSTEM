@@ -105,35 +105,8 @@ export function BulkAdvanceWorkerAmountsTable({
               (workers || []).map((w) => {
                 const selected = bulkSelected.has(w.id);
                 const due = amountDue[w.id];
-                return (
-                  <TableRow
-                    key={w.id}
-                    className={`cursor-pointer hover-elevate ${selected ? "bg-primary/5" : ""}`}
-                    onClick={() =>
-                      setBulkSelected((prev) => {
-                        const next = new Set(prev);
-                        if (next.has(w.id)) next.delete(w.id);
-                        else next.add(w.id);
-                        return next;
-                      })
-                    }
-                    data-testid={`row-bulk-worker-${w.id}`}
-                  >
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <Checkbox
-                        checked={selected}
-                        onCheckedChange={() =>
-                          setBulkSelected((prev) => {
-                            const next = new Set(prev);
-                            if (next.has(w.id)) next.delete(w.id);
-                            else next.add(w.id);
-                            return next;
-                          })
-                        }
-                        data-testid={`checkbox-bulk-worker-${w.id}`}
-                      />
-                    </TableCell>
-                    <TableCell className="font-medium">{w.fullName}</TableCell>
+                function renderAdvanceDueCell() {
+                  return (
                     <TableCell className="text-end font-mono text-sm" onClick={(e) => e.stopPropagation()}>
                       {!due ? (
                         <span className="text-muted-foreground/40">—</span>
@@ -211,6 +184,38 @@ export function BulkAdvanceWorkerAmountsTable({
                         </Popover>
                       )}
                     </TableCell>
+                  );
+                }
+                return (
+                  <TableRow
+                    key={w.id}
+                    className={`cursor-pointer hover-elevate ${selected ? "bg-primary/5" : ""}`}
+                    onClick={() =>
+                      setBulkSelected((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(w.id)) next.delete(w.id);
+                        else next.add(w.id);
+                        return next;
+                      })
+                    }
+                    data-testid={`row-bulk-worker-${w.id}`}
+                  >
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
+                        checked={selected}
+                        onCheckedChange={() =>
+                          setBulkSelected((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(w.id)) next.delete(w.id);
+                            else next.add(w.id);
+                            return next;
+                          })
+                        }
+                        data-testid={`checkbox-bulk-worker-${w.id}`}
+                      />
+                    </TableCell>
+                    <TableCell className="font-medium">{w.fullName}</TableCell>
+                    {renderAdvanceDueCell()}
                     <TableCell onClick={(e) => e.stopPropagation()}>
                       <NumericInput
                         min="0"

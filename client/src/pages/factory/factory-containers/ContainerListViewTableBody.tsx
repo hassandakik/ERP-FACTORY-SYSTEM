@@ -102,63 +102,8 @@ export function ContainerListViewTableBody({
                 const commCcy = c.commissionCurrencyCode || "USD";
                 const ccy = c.currencyCode || "USD";
                 const totalValue = containerTotalValue(c);
-                return (
-                  <TableRow
-                    key={c.id}
-                    data-testid={`row-factory-container-${c.id}`}
-                    className={
-                      selectedIds.has(c.id)
-                        ? "border-border/40 bg-blue-500/10 dark:bg-blue-500/15"
-                        : "border-border/40 transition-colors hover:bg-blue-500/5 dark:hover:bg-blue-400/10"
-                    }
-                  >
-                    <TableCell className="w-10 ps-6">
-                      <Checkbox
-                        checked={selectedIds.has(c.id)}
-                        onCheckedChange={(checked) => {
-                          setSelectedIds((prev) => {
-                            const next = new Set(prev);
-                            if (checked) next.add(c.id);
-                            else next.delete(c.id);
-                            return next;
-                          });
-                        }}
-                        {...rowCheckbox(c)}
-                      />
-                    </TableCell>
-                    <TableCell className="font-mono font-semibold tabular-nums">
-                      <button
-                        className="cursor-pointer text-start text-blue-700 hover:text-blue-600 hover:underline dark:text-blue-300 dark:hover:text-blue-200"
-                        onClick={() => onView(c)}
-                        data-testid={`button-view-container-${c.id}`}
-                      >
-                        {c.containerNumber}
-                      </button>
-                    </TableCell>
-                    <TableCell className="font-mono">
-                      {commAmt > 0 ? (
-                        `${commCcy} ${formatNumber(commAmt)}`
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-end font-mono tabular-nums" data-testid={`text-weight-${c.id}`}>
-                      {parseFloat(c.totalKg || "0") > 0 ? (
-                        formatNumber(parseFloat(c.totalKg || "0"))
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="font-mono font-semibold tabular-nums">
-                      {totalValue > 0 ? (
-                        `${ccy} ${formatNumber(totalValue)}`
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <ContainerStatusBadge status={c.status} />
-                    </TableCell>
+                function renderContainerActions() {
+                  return (
                     <TableCell>
                       <div className="flex items-center gap-1">
                         {c.status !== "OFFLOADED" && c.status !== "PARTIALLY_RECEIVED" && (
@@ -239,6 +184,66 @@ export function ContainerListViewTableBody({
                         </Button>
                       </div>
                     </TableCell>
+                  );
+                }
+                return (
+                  <TableRow
+                    key={c.id}
+                    data-testid={`row-factory-container-${c.id}`}
+                    className={
+                      selectedIds.has(c.id)
+                        ? "border-border/40 bg-blue-500/10 dark:bg-blue-500/15"
+                        : "border-border/40 transition-colors hover:bg-blue-500/5 dark:hover:bg-blue-400/10"
+                    }
+                  >
+                    <TableCell className="w-10 ps-6">
+                      <Checkbox
+                        checked={selectedIds.has(c.id)}
+                        onCheckedChange={(checked) => {
+                          setSelectedIds((prev) => {
+                            const next = new Set(prev);
+                            if (checked) next.add(c.id);
+                            else next.delete(c.id);
+                            return next;
+                          });
+                        }}
+                        {...rowCheckbox(c)}
+                      />
+                    </TableCell>
+                    <TableCell className="font-mono font-semibold tabular-nums">
+                      <button
+                        className="cursor-pointer text-start text-blue-700 hover:text-blue-600 hover:underline dark:text-blue-300 dark:hover:text-blue-200"
+                        onClick={() => onView(c)}
+                        data-testid={`button-view-container-${c.id}`}
+                      >
+                        {c.containerNumber}
+                      </button>
+                    </TableCell>
+                    <TableCell className="font-mono">
+                      {commAmt > 0 ? (
+                        `${commCcy} ${formatNumber(commAmt)}`
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-end font-mono tabular-nums" data-testid={`text-weight-${c.id}`}>
+                      {parseFloat(c.totalKg || "0") > 0 ? (
+                        formatNumber(parseFloat(c.totalKg || "0"))
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="font-mono font-semibold tabular-nums">
+                      {totalValue > 0 ? (
+                        `${ccy} ${formatNumber(totalValue)}`
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <ContainerStatusBadge status={c.status} />
+                    </TableCell>
+                    {renderContainerActions()}
                   </TableRow>
                 );
               })
