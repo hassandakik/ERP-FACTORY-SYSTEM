@@ -43,6 +43,7 @@ export type MonthlyPayrollCalculationHold = {
   reason:
     | "MID_MONTH_START_REQUIRES_PRORATION_POLICY"
     | "MULTIPLE_ACTIVE_EMPLOYEE_GROUPS"
+    | "INVALID_SALARY"
     | "INVALID_NATIVE_SALARY"
     | "APPROVED_ZMW_RATE_UNAVAILABLE";
 };
@@ -150,7 +151,13 @@ export function calculateMonthlySalaryRows(input: {
   const skipped: MonthlyPayrollCalculationSkipped[] = [];
 
   for (const employee of employeeRows) {
-    if (employee.companyId !== companyId || employee.employeeType !== "Employee" || !employee.active || employee.deletedAt) continue;
+    if (
+      employee.companyId !== companyId ||
+      employee.employeeType !== "Employee" ||
+      !employee.active ||
+      employee.deletedAt
+    )
+      continue;
     if (employee.joinDate > payrollDate) continue;
 
     // No salary is an intentional exclusion, not a company-level payroll error.
@@ -247,7 +254,11 @@ export function calculateMonthlySalaryRows(input: {
     skipped,
     totalEmployees: employeeRows.filter(
       (employee) =>
-        employee.companyId === companyId && employee.employeeType === "Employee" && employee.active && !employee.deletedAt && employee.joinDate <= payrollDate
+        employee.companyId === companyId &&
+        employee.employeeType === "Employee" &&
+        employee.active &&
+        !employee.deletedAt &&
+        employee.joinDate <= payrollDate
     ).length,
     calculatedEmployees: rows.length,
     heldEmployees: held.length,
@@ -257,4 +268,3 @@ export function calculateMonthlySalaryRows(input: {
     currency: "USD",
   };
 }
-
