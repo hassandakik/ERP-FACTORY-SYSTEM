@@ -38,7 +38,9 @@ export default defineConfig({
     environment: "node",
     testTimeout: 30000,
     hookTimeout: 30000,
+    globalSetup: ["./tests/helpers/hmdCiDatabase.mjs"],
     setupFiles: [
+      "./tests/helpers/hmdCiBinding.mjs",
       "./tests/codeAgentTestDefault.mjs",
       "./tests/supertestXlsxParser.mjs",
       "./tests/voucherRequestIdentityTestBridge.mjs",

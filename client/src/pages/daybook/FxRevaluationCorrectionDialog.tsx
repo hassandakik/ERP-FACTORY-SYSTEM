@@ -1,3 +1,4 @@
+import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -32,7 +33,7 @@ async function responseData(res: Response) {
   return data;
 }
 
-export function FxRevaluationCorrectionDialog({
+function useCorrectionState({
   open,
   onOpenChange,
   voucher,
@@ -43,6 +44,7 @@ export function FxRevaluationCorrectionDialog({
   voucher: Voucher;
   sameDateByDefault?: boolean;
 }) {
+  const recordChanges = useExistingRecordChangeAccess();
   const originalDate = voucher.voucherDate.slice(0, 10);
   const initialDate = sameDateByDefault ? originalDate : previousDay(voucher.voucherDate);
   const [date, setDate] = useState(initialDate);
@@ -66,21 +68,53 @@ export function FxRevaluationCorrectionDialog({
     setAmountsChanged(false);
   }, [open, voucher.id, initialDate, sameDateByDefault]);
 
-  function editedUsdLines(currentPreview: Preview) {
-    return currentPreview.lines
-      .filter((line) => draftAmounts[accountKey(line)] !== line.automaticAdjustmentUsd)
-      .map((line) => ({
-        accountKind: line.accountKind,
-        accountId: line.accountId,
-        adjustmentUsd: draftAmounts[accountKey(line)] ?? line.adjustmentUsd,
-      }));
-  }
+  return {
+    open,
+    onOpenChange,
+    voucher,
+    sameDateByDefault,
+    recordChanges,
+    originalDate,
+    date,
+    setDate,
+    reason,
+    setReason,
+    preview,
+    setPreview,
+    error,
+    setError,
+    busy,
+    setBusy,
+    finished,
+    setFinished,
+    draftAmounts,
+    setDraftAmounts,
+    amountsChanged,
+    setAmountsChanged,
+    hasManualAmounts,
+  };
+}
+type CorrectionState = ReturnType<typeof useCorrectionState>;
+function correctionActions(state: CorrectionState) {
+  const {
+    date,
+    reason,
+    preview,
+    setPreview,
+    setError,
+    setBusy,
+    setFinished,
+    draftAmounts,
+    setDraftAmounts,
+    setAmountsChanged,
+    voucher,
+  } = state;
 
   async function loadPreview() {
     setBusy(true);
     setError("");
     try {
-      const overrides = preview ? editedUsdLines(preview) : [];
+      const overrides = preview ? previewOverrides(preview, draftAmounts) : [];
       const search = new URLSearchParams({ targetDate: date });
       if (overrides.length) search.set("overrides", JSON.stringify(overrides));
       const url = "/api/accounting/monetary-fx/revaluation/" + voucher.id + "/correction-preview?" + search.toString();
@@ -96,7 +130,8 @@ export function FxRevaluationCorrectionDialog({
   }
 
   async function correct() {
-    if (!preview?.previewKey || preview.targetDate !== date || amountsChanged) return;
+    if (!state.recordChanges.allowed || !preview?.previewKey || preview.targetDate !== date || state.amountsChanged)
+      return;
     setBusy(true);
     setError("");
     try {
@@ -133,6 +168,25 @@ export function FxRevaluationCorrectionDialog({
     }
   }
 
+  return { loadPreview, correct };
+}
+export function FxRevaluationCorrectionDialog(props: Parameters<typeof useCorrectionState>[0]) {
+  const state = useCorrectionState(props);
+  const {
+    open,
+    onOpenChange,
+    voucher,
+    busy,
+    date,
+    reason,
+    setReason,
+    finished,
+    preview,
+    amountsChanged,
+    originalDate,
+    hasManualAmounts,
+  } = state;
+  const { loadPreview, correct } = correctionActions(state);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-full max-w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -144,32 +198,7 @@ export function FxRevaluationCorrectionDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <Label htmlFor="fx-correction-original-date">Original voucher date</Label>
-              <Input id="fx-correction-original-date" readOnly value={voucher.voucherDate.slice(0, 10)} />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="fx-correction-date">Correct accounting date</Label>
-              <Input
-                id="fx-correction-date"
-                type="date"
-                value={date}
-                max={sameDateByDefault ? originalDate : previousDay(voucher.voucherDate)}
-                disabled={busy || !!finished}
-                onChange={(event) => {
-                  const nextDate = event.target.value;
-                  setDate(nextDate);
-                  if (reason === DEFAULT_AUDIT_REASON || reason === DEFAULT_AMOUNT_REASON) {
-                    setReason(nextDate === originalDate ? DEFAULT_AMOUNT_REASON : DEFAULT_AUDIT_REASON);
-                  }
-                  setPreview(null);
-                  setDraftAmounts({});
-                  setAmountsChanged(false);
-                }}
-              />
-            </div>
-          </div>
+          <CorrectionDates {...state} />
           <div className="space-y-1">
             <Label htmlFor="fx-correction-reason">Audit reason</Label>
             <Input
@@ -185,29 +214,7 @@ export function FxRevaluationCorrectionDialog({
               {busy ? "Checking..." : amountsChanged ? "Recalculate edited amounts" : "Preview correction"}
             </Button>
           )}
-          {preview && (
-            <FxCorrectionPreviewPanel
-              preview={preview}
-              draftAmounts={draftAmounts}
-              disabled={busy || !!finished}
-              reason={reason}
-              amountsChanged={amountsChanged}
-              onAmountChange={(key, value) => {
-                setDraftAmounts((current) => ({ ...current, [key]: value }));
-                setAmountsChanged(true);
-              }}
-            />
-          )}
-          {error && (
-            <p className="text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          )}
-          {finished && (
-            <p className="text-sm font-medium" role="status">
-              {finished}
-            </p>
-          )}
+          <CorrectionFeedback {...state} />
         </div>
         {renderDialogFooter({
           onOpenChange,
@@ -275,5 +282,99 @@ function renderDialogFooter({
         </Button>
       )}
     </DialogFooter>
+  );
+}
+
+function CorrectionDates({
+  voucher,
+  date,
+  sameDateByDefault,
+  originalDate,
+  busy,
+  finished,
+  setDate,
+  reason,
+  setReason,
+  setPreview,
+  setDraftAmounts,
+  setAmountsChanged,
+}: CorrectionState) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className="space-y-1">
+        <Label htmlFor="fx-correction-original-date">Original voucher date</Label>
+        <Input id="fx-correction-original-date" readOnly value={voucher.voucherDate.slice(0, 10)} />
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="fx-correction-date">Correct accounting date</Label>
+        <Input
+          id="fx-correction-date"
+          type="date"
+          value={date}
+          max={sameDateByDefault ? originalDate : previousDay(voucher.voucherDate)}
+          disabled={busy || !!finished}
+          onChange={(event) => {
+            const nextDate = event.target.value;
+            setDate(nextDate);
+            if (reason === DEFAULT_AUDIT_REASON || reason === DEFAULT_AMOUNT_REASON) {
+              setReason(nextDate === originalDate ? DEFAULT_AMOUNT_REASON : DEFAULT_AUDIT_REASON);
+            }
+            setPreview(null);
+            setDraftAmounts({});
+            setAmountsChanged(false);
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function previewOverrides(currentPreview: Preview, draftAmounts: CorrectionState["draftAmounts"]) {
+  return currentPreview.lines
+    .filter((line) => draftAmounts[accountKey(line)] !== line.automaticAdjustmentUsd)
+    .map((line) => ({
+      accountKind: line.accountKind,
+      accountId: line.accountId,
+      adjustmentUsd: draftAmounts[accountKey(line)] ?? line.adjustmentUsd,
+    }));
+}
+
+function CorrectionFeedback({
+  preview,
+  draftAmounts,
+  busy,
+  finished,
+  reason,
+  amountsChanged,
+  setDraftAmounts,
+  setAmountsChanged,
+  error,
+}: CorrectionState) {
+  return (
+    <>
+      {preview && (
+        <FxCorrectionPreviewPanel
+          preview={preview}
+          draftAmounts={draftAmounts}
+          disabled={busy || !!finished}
+          reason={reason}
+          amountsChanged={amountsChanged}
+          onAmountChange={(key, value) => {
+            setDraftAmounts((current) => ({ ...current, [key]: value }));
+            setAmountsChanged(true);
+          }}
+        />
+      )}
+      {error && (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      )}
+      {finished && (
+        <p className="text-sm font-medium" role="status">
+          {finished}
+        </p>
+      )}
+    </>
   );
 }

@@ -1,7 +1,10 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { useLayoutEffect } from "react";
-import { capCartToItemLimit, useStockEntryTabFormState } from "@/pages/factory/bale-stock-entry/useStockEntryTabFormState";
+import {
+  capCartToItemLimit,
+  useStockEntryTabFormState,
+} from "@/pages/factory/bale-stock-entry/useStockEntryTabFormState";
 import * as drafts from "@/lib/offline/browserReviewDrafts";
 import * as confirmation from "@/components/ConfirmHost";
 import { renderPage } from "../../pageHarness";
@@ -21,18 +24,23 @@ const positions = [
   { id: 32, name: "Press Line B", active: true, workerIds: [22] },
 ];
 
-vi.hoisted(() => { vi.stubEnv("VITE_OFFLINE_MODE_ENABLED", "1"); });
+vi.hoisted(() => {
+  vi.stubEnv("VITE_OFFLINE_MODE_ENABLED", "1");
+});
 afterAll(() => vi.unstubAllEnvs());
 
 function openForm() {
   let current: ReturnType<typeof useStockEntryTabFormState> | undefined;
   function Harness() {
     const form = useStockEntryTabFormState();
-    useLayoutEffect(() => { current = form; });
+    useLayoutEffect(() => {
+      current = form;
+    });
     return null;
   }
   const page = renderPage(<Harness />, {
-    appMode: "factory", company: { companyType: "factory" },
+    appMode: "factory",
+    company: { companyType: "factory" },
     api: (api) => {
       api.get("/api/factory/bale-products", products);
       api.get("/api/locations", [{ id: 9, name: "Main Store", active: true }]);
@@ -77,9 +85,21 @@ describe("Stock entry form review drafts", () => {
     });
     await waitFor(() => expect(form().productionPositionByProduct[1]).toBe(31));
     const value = {
-      cart: [{ productId: 1, productName: "LADY DRESS", qty: 2, weightPerBaleKg: 45,
-        finalizedBy: 21, overrideLogoId: null, productionPositionId: 31 }],
-      selectedLocationId: "9", selectedCustomerId: "51", selectedLogoId: 12, entryDate: "2026-12-18",
+      cart: [
+        {
+          productId: 1,
+          productName: "LADY DRESS",
+          qty: 2,
+          weightPerBaleKg: 45,
+          finalizedBy: 21,
+          overrideLogoId: null,
+          productionPositionId: 31,
+        },
+      ],
+      selectedLocationId: "9",
+      selectedCustomerId: "51",
+      selectedLogoId: 12,
+      entryDate: "2026-12-18",
     };
     act(() => form().reviewDraft.save());
     await waitFor(() => expect(form().reviewDraft.currentDraft()).toEqual(ref));
@@ -124,7 +144,7 @@ describe("Stock entry form review drafts", () => {
     act(() => form().setCart([item]));
     await waitFor(() => expect(form().workerCategoryFilter).toBe("41"));
     expect(form().filteredWorkers.map((w) => w.id)).toEqual([21]);
-    expect(form().tr("productionTargets")).toBeTruthy();
+    expect(form().tr("factory.permissions.productionTargets")).toBeTruthy();
     act(() => {
       form().setWorkerCategoryFilterManual(true);
       form().setWorkerCategoryFilter("42");

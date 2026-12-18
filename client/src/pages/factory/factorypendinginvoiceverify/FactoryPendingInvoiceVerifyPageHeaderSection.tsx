@@ -208,7 +208,7 @@ function useDispatchTripCount(orderId: ReturnType<typeof useFactoryPendingInvoic
   const dispatchListPath = `${API.factory.customerOrders.path}/${orderId}/loading-dispatches`;
   const dispatches = useQuery<OrderDispatchList>({
     queryKey: ["factory-order-dispatch-list", orderId],
-    queryFn: () => apiGet<OrderDispatchList>(dispatchListPath, { cache: "no-store" }),
+    queryFn: ({ signal }) => apiGet<OrderDispatchList>(dispatchListPath, { signal, cache: "no-store" }),
     enabled: Number.isSafeInteger(Number(orderId)) && Number(orderId) > 0,
     staleTime: 20_000,
   });

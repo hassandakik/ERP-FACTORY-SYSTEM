@@ -1,5 +1,5 @@
 import type { History } from "./CentralizedSupplierHistoryPanel";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 
 /** Read-only original history, kept separate from the current ledger. */
 export function OriginalSupplierArchive({ historyDigest, history: h }: History) {
@@ -19,52 +19,47 @@ export function OriginalSupplierArchive({ historyDigest, history: h }: History) 
         aria-label="Original supplier transactions"
         tabIndex={0}
       >
-        <Table mobileLayout="cards">
-          <TableHeader>
-            <TableRow>
-              {[
-                "Date",
-                "Company",
-                "Reference",
-                "Type",
-                "Description",
-                "Dr (USD)",
-                "Cr (USD)",
-                "Native amount",
-                "Status",
-              ].map((x) => (
-                <TableHead key={x}>{x}</TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {h.rows.map((row) => (
-              <TableRow key={row.entryId}>
-                <TableCell>{row.bookedDate}</TableCell>
-                <TableCell>{row.companyName ?? row.companyId}</TableCell>
-                <TableCell>{row.voucherNumber}</TableCell>
-                <TableCell>{row.voucherType}</TableCell>
-                <TableCell data-mobile-cell="wide" className="whitespace-normal [overflow-wrap:anywhere]">
-                  {row.narration ?? row.description}
-                </TableCell>
-                <TableCell>{row.debit}</TableCell>
-                <TableCell>{row.credit}</TableCell>
-                <TableCell>
+        <DataTable
+          mobileLayout="cards"
+          rows={h.rows}
+          rowKey={(row) => row.entryId}
+          columns={[
+            { id: "date", header: "Date", cell: (row) => row.bookedDate },
+            { id: "company", header: "Company", cell: (row) => row.companyName ?? row.companyId },
+            { id: "reference", header: "Reference", cell: (row) => row.voucherNumber },
+            { id: "type", header: "Type", cell: (row) => row.voucherType },
+            {
+              id: "description",
+              header: "Description",
+              cell: (row) => row.narration ?? row.description,
+              phone: "wide",
+              className: "whitespace-normal [overflow-wrap:anywhere]",
+            },
+            { id: "debit", header: "Dr (USD)", cell: (row) => row.debit },
+            { id: "credit", header: "Cr (USD)", cell: (row) => row.credit },
+            {
+              id: "native",
+              header: "Native amount",
+              cell: (row) => (
+                <>
                   {row.transactionCurrency} {row.transactionDebit ?? "—"} / {row.transactionCredit ?? "—"}
-                </TableCell>
-                <TableCell>
-                  {row.deleted
-                    ? "Deleted"
-                    : row.optional
-                      ? "Optional"
-                      : row.countsInHistoricalBalance
-                        ? "Original posted line"
-                        : "Reference only"}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                </>
+              ),
+            },
+            {
+              id: "status",
+              header: "Status",
+              cell: (row) =>
+                row.deleted
+                  ? "Deleted"
+                  : row.optional
+                    ? "Optional"
+                    : row.countsInHistoricalBalance
+                      ? "Original posted line"
+                      : "Reference only",
+            },
+          ]}
+        />
       </div>
       <details className="mt-2">
         <summary className="min-h-11 cursor-pointer text-sm font-medium">Original purchase orders</summary>
@@ -74,26 +69,17 @@ export function OriginalSupplierArchive({ historyDigest, history: h }: History) 
           aria-label="Original purchase orders"
           tabIndex={0}
         >
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow>
-                <TableHead>PO</TableHead>
-                <TableHead>Original company</TableHead>
-                <TableHead>Container</TableHead>
-                <TableHead>Original status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {h.purchaseOrders.map((po) => (
-                <TableRow key={po.poId}>
-                  <TableCell>{po.poNumber}</TableCell>
-                  <TableCell>{po.companyId}</TableCell>
-                  <TableCell>{po.containerNumber ?? "—"}</TableCell>
-                  <TableCell>{po.containerStatus ?? "—"}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            mobileLayout="cards"
+            rows={h.purchaseOrders}
+            rowKey={(po) => po.poId}
+            columns={[
+              { id: "po", header: "PO", cell: (po) => po.poNumber },
+              { id: "company", header: "Original company", cell: (po) => po.companyId },
+              { id: "container", header: "Container", cell: (po) => po.containerNumber ?? "—" },
+              { id: "status", header: "Original status", cell: (po) => po.containerStatus ?? "—" },
+            ]}
+          />
         </div>
       </details>
     </details>

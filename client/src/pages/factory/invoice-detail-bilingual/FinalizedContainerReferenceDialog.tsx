@@ -1,5 +1,5 @@
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { Plus, Minus, ScanLine } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ type ReferenceAction = "add" | "remove";
 
 function useReferenceCorrectionMutation(order: OrderDetail, action: ReferenceAction, onSaved: () => void) {
   const { toast } = useToast();
-  return useMutation({
+  return useRecordChangeMutation({
     mutationFn: async (values: ReferenceValues) => {
       const response = await fetch("/api/factory/finalized-sale-returns/apply", {
         method: "POST",
@@ -146,7 +146,12 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
           label="Bale reference / barcode"
           onValueChange={unconfirm}
           description={matched ? `${matched.baleName} · ${matched.weight} kg · ${matched.priceUsed}` : undefined}
-          inputProps={{ autoFocus: true, keepAutoFocusOnPhone: true, maxLength: 100, placeholder: "Scan or enter exact REF" }}
+          inputProps={{
+            autoFocus: true,
+            keepAutoFocusOnPhone: true,
+            maxLength: 100,
+            placeholder: "Scan or enter exact REF",
+          }}
         />
         {action === "add" && (
           <FormTextField

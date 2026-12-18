@@ -1,4 +1,5 @@
-import { RecoveryLabel } from "@/i18n/catalog/factory-access-recovery";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryAccessRecoveryCatalog } from "@/i18n/catalog/factory-access-recovery";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -12,23 +13,11 @@ interface FactoryAccessRecoveryProps {
 
 /** An authenticated recovery surface, not a Factory business-data shell. */
 export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecoveryProps) {
+  const { t } = useModuleTranslation(factoryAccessRecoveryCatalog);
   const { selectedCompany, companies, selectCompany } = useCompany();
   const [, navigate] = useLocation();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { busy, error, setError, run } = useRecoveryAction();
   const otherCompanies = companies.filter((company) => company.active && company.id !== selectedCompany?.id);
-
-  async function run(action: () => Promise<void>) {
-    setBusy(true);
-    setError("");
-    try {
-      await action();
-    } catch {
-      setError("The action could not be completed. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <ErrorState
@@ -38,13 +27,17 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
       action={
         <div className="flex w-full max-w-sm flex-col gap-2">
           {selectedCompany && <p className="text-sm font-medium">{selectedCompany.name}</p>}
-          <Button type="button" variant="outline" disabled={busy} onClick={() => void run(onRetry)}>
-            <RecoveryLabel k="checkAccessAgain" />
+          <Button
+            type="button"
+            aria-label={t("checkAccessAgain")}
+            variant="outline"
+            disabled={busy}
+            onClick={() => void run(onRetry)}
+          >
+            {t("checkAccessAgain")}
           </Button>
           {otherCompanies.length > 0 && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              <RecoveryLabel k="switchAssignedCompany" />
-            </p>
+            <p className="mt-2 text-sm text-muted-foreground">{t("switchAssignedCompany")}</p>
           )}
           {otherCompanies.map((company) => (
             <Button
@@ -65,8 +58,14 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
               {company.name}
             </Button>
           ))}
-          <Button type="button" variant="ghost" disabled={busy} onClick={() => void run(onLogout)}>
-            <RecoveryLabel k="signOut" />
+          <Button
+            type="button"
+            aria-label={t("signOut")}
+            variant="ghost"
+            disabled={busy}
+            onClick={() => void run(onLogout)}
+          >
+            {t("signOut")}
           </Button>
           {error && (
             <p className="text-sm text-destructive" role="alert">
@@ -77,4 +76,22 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
       }
     />
   );
+}
+
+function useRecoveryAction() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+    } catch {
+      setError("The action could not be completed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return { busy, error, setError, run };
 }

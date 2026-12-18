@@ -1,0 +1,1485 @@
+{
+  "erpCommit": "2e63b1275e4b4c48cfbe9d805d231a32b54f21c2",
+  "productionEnabled": false,
+  "bindings": [
+    {
+      "key": "customers",
+      "name": "hmd_erp_customers",
+      "pageId": "erp.parties",
+      "action": "view",
+      "features": [
+        "page_customers"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name"
+      ],
+      "parent": null,
+      "description": "Active customer codes and legal names",
+      "routeId": "GET /api/customers#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/vouchers.ts",
+          "blobSha": "14f374630041336615db9846b7e3fc426b15954d"
+        }
+      ]
+    },
+    {
+      "key": "customers",
+      "name": "hmd_erp_customers_export",
+      "pageId": "erp.parties",
+      "action": "export",
+      "features": [
+        "page_customers",
+        "exp_excel"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name"
+      ],
+      "parent": null,
+      "description": "Active customer codes and legal names",
+      "routeId": "GET /api/customers#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/vouchers.ts",
+          "blobSha": "14f374630041336615db9846b7e3fc426b15954d"
+        }
+      ]
+    },
+    {
+      "key": "suppliers",
+      "name": "hmd_erp_suppliers",
+      "pageId": "erp.suppliers.edit",
+      "action": "view",
+      "features": [
+        "page_suppliers"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name"
+      ],
+      "parent": null,
+      "description": "Active supplier codes and legal names",
+      "routeId": "GET /api/suppliers#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/parties.ts",
+          "blobSha": "d064da1016ca3c006d3aa0fb3046f105ca3d9e75"
+        },
+        {
+          "path": "shared/schema/supplierCompanyScope.ts",
+          "blobSha": "c0f9002e02d650e998aff9b629294e13588be1ff"
+        }
+      ]
+    },
+    {
+      "key": "proformas",
+      "name": "hmd_erp_proformas",
+      "pageId": "erp.suppliers.proformas",
+      "action": "view",
+      "features": [
+        "page_suppliers"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "reference",
+        "supplierId"
+      ],
+      "parent": "supplierId",
+      "description": "Proforma references for one active supplier",
+      "routeId": "GET /api/suppliers/:supplierId/proformas#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/documentsHelpers.ts",
+          "blobSha": "d81615d3ce2e5b4dcfdc4afb2c0b231837739fbc"
+        },
+        {
+          "path": "shared/schema/erp/parties.ts",
+          "blobSha": "d064da1016ca3c006d3aa0fb3046f105ca3d9e75"
+        },
+        {
+          "path": "shared/schema/supplierCompanyScope.ts",
+          "blobSha": "c0f9002e02d650e998aff9b629294e13588be1ff"
+        }
+      ]
+    },
+    {
+      "key": "proformas",
+      "name": "hmd_erp_proformas_export",
+      "pageId": "erp.suppliers.proformas",
+      "action": "export",
+      "features": [
+        "page_suppliers",
+        "exp_excel"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "reference",
+        "supplierId"
+      ],
+      "parent": "supplierId",
+      "description": "Proforma references for one active supplier",
+      "routeId": "GET /api/suppliers/:supplierId/proformas#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/documentsHelpers.ts",
+          "blobSha": "d81615d3ce2e5b4dcfdc4afb2c0b231837739fbc"
+        },
+        {
+          "path": "shared/schema/erp/parties.ts",
+          "blobSha": "d064da1016ca3c006d3aa0fb3046f105ca3d9e75"
+        },
+        {
+          "path": "shared/schema/supplierCompanyScope.ts",
+          "blobSha": "c0f9002e02d650e998aff9b629294e13588be1ff"
+        }
+      ]
+    },
+    {
+      "key": "accounts",
+      "name": "hmd_erp_accounts",
+      "pageId": "erp.accounts",
+      "action": "view",
+      "features": [
+        "page_accounts"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name",
+        "accountType"
+      ],
+      "parent": null,
+      "description": "Visible active ledger accounts excluding clearing accounts",
+      "routeId": "GET /api/ledger-accounts#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/accounting.ts",
+          "blobSha": "c22fbfcfe75231a1e1dd68be652238bc69503848"
+        }
+      ]
+    },
+    {
+      "key": "accounts",
+      "name": "hmd_erp_accounts_export",
+      "pageId": "erp.accounts",
+      "action": "export",
+      "features": [
+        "page_accounts",
+        "exp_excel"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name",
+        "accountType"
+      ],
+      "parent": null,
+      "description": "Visible active ledger accounts excluding clearing accounts",
+      "routeId": "GET /api/ledger-accounts#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/accounting.ts",
+          "blobSha": "c22fbfcfe75231a1e1dd68be652238bc69503848"
+        }
+      ]
+    },
+    {
+      "key": "banks",
+      "name": "hmd_erp_banks",
+      "pageId": "erp.accounts",
+      "action": "view",
+      "features": [
+        "page_accounts"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name"
+      ],
+      "parent": null,
+      "description": "Active bank ledger codes and labels without account numbers",
+      "routeId": "GET /api/bank-accounts#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/accounting.ts",
+          "blobSha": "c22fbfcfe75231a1e1dd68be652238bc69503848"
+        }
+      ]
+    },
+    {
+      "key": "banks",
+      "name": "hmd_erp_banks_export",
+      "pageId": "erp.accounts",
+      "action": "export",
+      "features": [
+        "page_accounts",
+        "exp_excel"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name"
+      ],
+      "parent": null,
+      "description": "Active bank ledger codes and labels without account numbers",
+      "routeId": "GET /api/bank-accounts#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/accounting.ts",
+          "blobSha": "c22fbfcfe75231a1e1dd68be652238bc69503848"
+        }
+      ]
+    },
+    {
+      "key": "rates",
+      "name": "hmd_erp_rates",
+      "pageId": "erp.accounts",
+      "action": "view",
+      "features": [
+        "page_accounts"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "fromCurrency",
+        "toCurrency",
+        "effectiveDate",
+        "rate"
+      ],
+      "parent": null,
+      "description": "Recorded currency rates and effective dates without conversion",
+      "routeId": "GET /api/exchange-rates#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/common.ts",
+          "blobSha": "4f0cb32dd2c99bb2d26237d8d91b902acba59ff9"
+        }
+      ]
+    },
+    {
+      "key": "rates",
+      "name": "hmd_erp_rates_export",
+      "pageId": "erp.accounts",
+      "action": "export",
+      "features": [
+        "page_accounts",
+        "exp_excel"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "fromCurrency",
+        "toCurrency",
+        "effectiveDate",
+        "rate"
+      ],
+      "parent": null,
+      "description": "Recorded currency rates and effective dates without conversion",
+      "routeId": "GET /api/exchange-rates#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/common.ts",
+          "blobSha": "4f0cb32dd2c99bb2d26237d8d91b902acba59ff9"
+        }
+      ]
+    },
+    {
+      "key": "vouchers",
+      "name": "hmd_erp_vouchers",
+      "pageId": "erp.vouchers.detail",
+      "action": "view",
+      "features": [
+        "page_vouchers",
+        "fld_account_balances"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "number",
+        "type",
+        "date",
+        "currency",
+        "total"
+      ],
+      "parent": null,
+      "description": "Posted ERP voucher headers and recorded totals",
+      "routeId": "GET /api/vouchers#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/vouchersHelpers.ts",
+          "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+        }
+      ]
+    },
+    {
+      "key": "vouchers",
+      "name": "hmd_erp_vouchers_export",
+      "pageId": "erp.vouchers.detail",
+      "action": "export",
+      "features": [
+        "page_vouchers",
+        "fld_account_balances",
+        "exp_excel"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "number",
+        "type",
+        "date",
+        "currency",
+        "total"
+      ],
+      "parent": null,
+      "description": "Posted ERP voucher headers and recorded totals",
+      "routeId": "GET /api/vouchers#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/vouchersHelpers.ts",
+          "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+        }
+      ]
+    },
+    {
+      "key": "optional",
+      "name": "hmd_erp_optional",
+      "pageId": "erp.vouchers.optional",
+      "action": "view",
+      "features": [
+        "page_optional_vouchers",
+        "page_vouchers",
+        "fld_account_balances"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "number",
+        "type",
+        "date",
+        "currency",
+        "total"
+      ],
+      "parent": null,
+      "description": "Optional ERP voucher headers, excluded from posted totals",
+      "routeId": "GET /api/vouchers/optional#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/vouchersHelpers.ts",
+          "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+        }
+      ]
+    },
+    {
+      "key": "sales",
+      "name": "hmd_erp_sales",
+      "pageId": "erp.sales.reports",
+      "action": "view",
+      "features": [
+        "page_sales_report",
+        "page_vouchers",
+        "fld_sell_price",
+        "mod_analytics"
+      ],
+      "additionalResources": [
+        "erp.vouchers",
+        "erp.analytics"
+      ],
+      "fields": [
+        "number",
+        "type",
+        "date",
+        "currency",
+        "total"
+      ],
+      "parent": null,
+      "description": "Posted ERP Sales voucher headers without profit or cost",
+      "routeId": "GET /api/sales-report#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/vouchersHelpers.ts",
+          "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+        }
+      ]
+    },
+    {
+      "key": "sales",
+      "name": "hmd_erp_sales_export",
+      "pageId": "erp.sales.reports",
+      "action": "export",
+      "features": [
+        "page_sales_report",
+        "page_vouchers",
+        "fld_sell_price",
+        "mod_analytics",
+        "exp_excel"
+      ],
+      "additionalResources": [
+        "erp.vouchers",
+        "erp.analytics"
+      ],
+      "fields": [
+        "number",
+        "type",
+        "date",
+        "currency",
+        "total"
+      ],
+      "parent": null,
+      "description": "Posted ERP Sales voucher headers without profit or cost",
+      "routeId": "GET /api/sales-report#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/vouchersHelpers.ts",
+          "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+        }
+      ]
+    },
+    {
+      "key": "stock",
+      "name": "hmd_erp_stock",
+      "pageId": "erp.stock",
+      "action": "view",
+      "features": [
+        "page_stock_items"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name",
+        "uom"
+      ],
+      "parent": null,
+      "description": "Active stock codes, units and names",
+      "routeId": "GET /api/stock-items#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/inventory.ts",
+          "blobSha": "a4e87b68a25cd9bb2748ce31bdfc80fa42448e24"
+        }
+      ]
+    },
+    {
+      "key": "stock",
+      "name": "hmd_erp_stock_export",
+      "pageId": "erp.stock",
+      "action": "export",
+      "features": [
+        "page_stock_items",
+        "exp_excel",
+        "exp_stock_report"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name",
+        "uom"
+      ],
+      "parent": null,
+      "description": "Active stock codes, units and names",
+      "routeId": "GET /api/stock-items#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/inventory.ts",
+          "blobSha": "a4e87b68a25cd9bb2748ce31bdfc80fa42448e24"
+        }
+      ]
+    },
+    {
+      "key": "aliases",
+      "name": "hmd_erp_aliases",
+      "pageId": "erp.stock.detail",
+      "action": "view",
+      "features": [
+        "page_stock_items"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "alias",
+        "stockItemId",
+        "code"
+      ],
+      "parent": null,
+      "description": "Stock alias mapping to active article codes",
+      "routeId": "GET /api/stock-items/all-code-aliases#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/inventory.ts",
+          "blobSha": "a4e87b68a25cd9bb2748ce31bdfc80fa42448e24"
+        }
+      ]
+    },
+    {
+      "key": "aliases",
+      "name": "hmd_erp_aliases_export",
+      "pageId": "erp.stock.detail",
+      "action": "export",
+      "features": [
+        "page_stock_items",
+        "exp_excel",
+        "exp_stock_report"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "alias",
+        "stockItemId",
+        "code"
+      ],
+      "parent": null,
+      "description": "Stock alias mapping to active article codes",
+      "routeId": "GET /api/stock-items/all-code-aliases#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/inventory.ts",
+          "blobSha": "a4e87b68a25cd9bb2748ce31bdfc80fa42448e24"
+        }
+      ]
+    },
+    {
+      "key": "locations",
+      "name": "hmd_erp_locations",
+      "pageId": "erp.inventory",
+      "action": "view",
+      "features": [
+        "page_location_inventory"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name"
+      ],
+      "parent": null,
+      "description": "Active inventory locations",
+      "routeId": "GET /api/locations#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/common.ts",
+          "blobSha": "4f0cb32dd2c99bb2d26237d8d91b902acba59ff9"
+        }
+      ]
+    },
+    {
+      "key": "locations",
+      "name": "hmd_erp_locations_export",
+      "pageId": "erp.inventory",
+      "action": "export",
+      "features": [
+        "page_location_inventory",
+        "exp_excel",
+        "exp_stock_report"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "code",
+        "name"
+      ],
+      "parent": null,
+      "description": "Active inventory locations",
+      "routeId": "GET /api/locations#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/common.ts",
+          "blobSha": "4f0cb32dd2c99bb2d26237d8d91b902acba59ff9"
+        }
+      ]
+    },
+    {
+      "key": "inventory",
+      "name": "hmd_erp_inventory",
+      "pageId": "erp.inventory",
+      "action": "view",
+      "features": [
+        "page_location_inventory",
+        "page_stock_items"
+      ],
+      "additionalResources": [
+        "erp.stock_items"
+      ],
+      "fields": [
+        "locationId",
+        "stockItemId",
+        "code",
+        "quantity"
+      ],
+      "parent": "locationId",
+      "description": "Exact on-hand quantities by item and location",
+      "routeId": "GET /api/inventory#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/inventory.ts",
+          "blobSha": "a4e87b68a25cd9bb2748ce31bdfc80fa42448e24"
+        },
+        {
+          "path": "shared/schema/common.ts",
+          "blobSha": "4f0cb32dd2c99bb2d26237d8d91b902acba59ff9"
+        }
+      ]
+    },
+    {
+      "key": "inventory",
+      "name": "hmd_erp_inventory_export",
+      "pageId": "erp.inventory",
+      "action": "export",
+      "features": [
+        "page_location_inventory",
+        "page_stock_items",
+        "exp_excel",
+        "exp_stock_report"
+      ],
+      "additionalResources": [
+        "erp.stock_items"
+      ],
+      "fields": [
+        "locationId",
+        "stockItemId",
+        "code",
+        "quantity"
+      ],
+      "parent": "locationId",
+      "description": "Exact on-hand quantities by item and location",
+      "routeId": "GET /api/inventory#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/inventory.ts",
+          "blobSha": "a4e87b68a25cd9bb2748ce31bdfc80fa42448e24"
+        },
+        {
+          "path": "shared/schema/common.ts",
+          "blobSha": "4f0cb32dd2c99bb2d26237d8d91b902acba59ff9"
+        }
+      ]
+    },
+    {
+      "key": "containers",
+      "name": "hmd_erp_containers",
+      "pageId": "erp.containers",
+      "action": "view",
+      "features": [
+        "page_containers"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "number",
+        "status",
+        "importDate"
+      ],
+      "parent": null,
+      "description": "Company container numbers, recorded status and import date",
+      "routeId": "GET /api/containers#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/containersCore.ts",
+          "blobSha": "f7322e7196d69e1357ebe53abf3d4730e600d769"
+        }
+      ]
+    },
+    {
+      "key": "containers",
+      "name": "hmd_erp_containers_export",
+      "pageId": "erp.containers",
+      "action": "export",
+      "features": [
+        "page_containers",
+        "exp_excel"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "number",
+        "status",
+        "importDate"
+      ],
+      "parent": null,
+      "description": "Company container numbers, recorded status and import date",
+      "routeId": "GET /api/containers#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/containersCore.ts",
+          "blobSha": "f7322e7196d69e1357ebe53abf3d4730e600d769"
+        }
+      ]
+    },
+    {
+      "key": "purchases",
+      "name": "hmd_erp_purchases",
+      "pageId": "erp.purchase-orders.edit",
+      "action": "view",
+      "features": [
+        "page_stock_otw",
+        "page_containers",
+        "page_suppliers"
+      ],
+      "additionalResources": [
+        "erp.containers",
+        "erp.suppliers"
+      ],
+      "fields": [
+        "number",
+        "supplierId",
+        "containerId",
+        "currency",
+        "status"
+      ],
+      "parent": null,
+      "description": "Purchase order references and document currency",
+      "routeId": "GET /api/purchase-orders/:id#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/containers.ts",
+          "blobSha": "98fffe6fd606e53210bf22294819e70c39bd9afa"
+        },
+        {
+          "path": "shared/schema/containersCore.ts",
+          "blobSha": "f7322e7196d69e1357ebe53abf3d4730e600d769"
+        },
+        {
+          "path": "shared/schema/erp/parties.ts",
+          "blobSha": "d064da1016ca3c006d3aa0fb3046f105ca3d9e75"
+        },
+        {
+          "path": "shared/schema/supplierCompanyScope.ts",
+          "blobSha": "c0f9002e02d650e998aff9b629294e13588be1ff"
+        }
+      ]
+    },
+    {
+      "key": "purchase_lines",
+      "name": "hmd_erp_purchase_lines",
+      "pageId": "erp.purchase-orders.edit",
+      "action": "view",
+      "features": [
+        "page_stock_otw",
+        "page_containers",
+        "page_suppliers",
+        "page_stock_items"
+      ],
+      "additionalResources": [
+        "erp.containers",
+        "erp.suppliers",
+        "erp.stock_items"
+      ],
+      "fields": [
+        "poId",
+        "stockItemId",
+        "quantity",
+        "code"
+      ],
+      "parent": "poId",
+      "description": "Purchase line quantities and item codes for one order",
+      "routeId": "GET /api/purchase-orders/:id#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/containers.ts",
+          "blobSha": "98fffe6fd606e53210bf22294819e70c39bd9afa"
+        },
+        {
+          "path": "shared/schema/inventory.ts",
+          "blobSha": "a4e87b68a25cd9bb2748ce31bdfc80fa42448e24"
+        },
+        {
+          "path": "shared/schema/containersCore.ts",
+          "blobSha": "f7322e7196d69e1357ebe53abf3d4730e600d769"
+        },
+        {
+          "path": "shared/schema/erp/parties.ts",
+          "blobSha": "d064da1016ca3c006d3aa0fb3046f105ca3d9e75"
+        },
+        {
+          "path": "shared/schema/supplierCompanyScope.ts",
+          "blobSha": "c0f9002e02d650e998aff9b629294e13588be1ff"
+        }
+      ]
+    },
+    {
+      "key": "transfers",
+      "name": "hmd_erp_transfers",
+      "pageId": "erp.stock-transfers.create",
+      "action": "view",
+      "features": [
+        "page_location_inventory",
+        "page_vouchers"
+      ],
+      "additionalResources": [
+        "erp.inventory",
+        "erp.vouchers"
+      ],
+      "fields": [
+        "number",
+        "date",
+        "sourceLocationId",
+        "destinationLocationId",
+        "applied"
+      ],
+      "parent": null,
+      "description": "Posted ERP stock transfer references with both endpoints",
+      "routeId": "GET /api/stock-transfers#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/stock-movements.ts",
+          "blobSha": "7a70354336757289f46839ae7b91d3eaa58bb088"
+        },
+        {
+          "path": "shared/schema/erp/vouchersHelpers.ts",
+          "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+        },
+        {
+          "path": "shared/schema/common.ts",
+          "blobSha": "4f0cb32dd2c99bb2d26237d8d91b902acba59ff9"
+        }
+      ]
+    },
+    {
+      "key": "adjustments",
+      "name": "hmd_erp_adjustments",
+      "pageId": "erp.stock.detail",
+      "action": "view",
+      "features": [
+        "page_location_inventory",
+        "page_stock_items",
+        "page_vouchers"
+      ],
+      "additionalResources": [
+        "erp.inventory",
+        "erp.vouchers"
+      ],
+      "fields": [
+        "number",
+        "date",
+        "locationId",
+        "type"
+      ],
+      "parent": null,
+      "description": "Posted ERP stock adjustment references and type",
+      "routeId": "GET /api/stock-adjustments#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/stock-movements.ts",
+          "blobSha": "7a70354336757289f46839ae7b91d3eaa58bb088"
+        },
+        {
+          "path": "shared/schema/erp/vouchersHelpers.ts",
+          "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+        },
+        {
+          "path": "shared/schema/common.ts",
+          "blobSha": "4f0cb32dd2c99bb2d26237d8d91b902acba59ff9"
+        }
+      ]
+    },
+    {
+      "key": "adjustments",
+      "name": "hmd_erp_adjustments_export",
+      "pageId": "erp.stock.detail",
+      "action": "export",
+      "features": [
+        "page_location_inventory",
+        "page_stock_items",
+        "page_vouchers",
+        "exp_excel"
+      ],
+      "additionalResources": [
+        "erp.inventory",
+        "erp.vouchers"
+      ],
+      "fields": [
+        "number",
+        "date",
+        "locationId",
+        "type"
+      ],
+      "parent": null,
+      "description": "Posted ERP stock adjustment references and type",
+      "routeId": "GET /api/stock-adjustments#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/stock-movements.ts",
+          "blobSha": "7a70354336757289f46839ae7b91d3eaa58bb088"
+        },
+        {
+          "path": "shared/schema/erp/vouchersHelpers.ts",
+          "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+        },
+        {
+          "path": "shared/schema/common.ts",
+          "blobSha": "4f0cb32dd2c99bb2d26237d8d91b902acba59ff9"
+        }
+      ]
+    },
+    {
+      "key": "daybook",
+      "name": "hmd_erp_daybook",
+      "pageId": "erp.daybook",
+      "action": "view",
+      "features": [
+        "page_daybook",
+        "page_vouchers",
+        "fld_account_balances"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "number",
+        "type",
+        "date",
+        "currency",
+        "total"
+      ],
+      "parent": "date",
+      "description": "Non-optional ERP voucher totals for one voucher date YYYY-MM-DD",
+      "routeId": "GET /api/daybook#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/vouchersHelpers.ts",
+          "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+        }
+      ]
+    },
+    {
+      "key": "daybook",
+      "name": "hmd_erp_daybook_export",
+      "pageId": "erp.daybook",
+      "action": "export",
+      "features": [
+        "page_daybook",
+        "page_vouchers",
+        "fld_account_balances",
+        "exp_excel"
+      ],
+      "additionalResources": [],
+      "fields": [
+        "number",
+        "type",
+        "date",
+        "currency",
+        "total"
+      ],
+      "parent": "date",
+      "description": "Non-optional ERP voucher totals for one voucher date YYYY-MM-DD",
+      "routeId": "GET /api/daybook#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/vouchersHelpers.ts",
+          "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+        }
+      ]
+    },
+    {
+      "key": "container_orders",
+      "name": "hmd_erp_container_orders",
+      "pageId": "erp.containers.detail",
+      "action": "view",
+      "features": [
+        "page_stock_otw",
+        "page_containers",
+        "page_suppliers"
+      ],
+      "additionalResources": [
+        "erp.purchase_orders",
+        "erp.suppliers"
+      ],
+      "fields": [
+        "number",
+        "supplierId",
+        "containerId",
+        "currency",
+        "status"
+      ],
+      "parent": "containerId",
+      "description": "Purchase orders in one owned container",
+      "routeId": "GET /api/containers/:id/purchase-orders#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/containers.ts",
+          "blobSha": "98fffe6fd606e53210bf22294819e70c39bd9afa"
+        },
+        {
+          "path": "shared/schema/containersCore.ts",
+          "blobSha": "f7322e7196d69e1357ebe53abf3d4730e600d769"
+        },
+        {
+          "path": "shared/schema/erp/parties.ts",
+          "blobSha": "d064da1016ca3c006d3aa0fb3046f105ca3d9e75"
+        },
+        {
+          "path": "shared/schema/supplierCompanyScope.ts",
+          "blobSha": "c0f9002e02d650e998aff9b629294e13588be1ff"
+        }
+      ]
+    },
+    {
+      "key": "container_orders",
+      "name": "hmd_erp_container_orders_export",
+      "pageId": "erp.containers.detail",
+      "action": "export",
+      "features": [
+        "page_stock_otw",
+        "page_containers",
+        "page_suppliers",
+        "exp_excel"
+      ],
+      "additionalResources": [
+        "erp.purchase_orders",
+        "erp.suppliers"
+      ],
+      "fields": [
+        "number",
+        "supplierId",
+        "containerId",
+        "currency",
+        "status"
+      ],
+      "parent": "containerId",
+      "description": "Purchase orders in one owned container",
+      "routeId": "GET /api/containers/:id/purchase-orders#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/containers.ts",
+          "blobSha": "98fffe6fd606e53210bf22294819e70c39bd9afa"
+        },
+        {
+          "path": "shared/schema/containersCore.ts",
+          "blobSha": "f7322e7196d69e1357ebe53abf3d4730e600d769"
+        },
+        {
+          "path": "shared/schema/erp/parties.ts",
+          "blobSha": "d064da1016ca3c006d3aa0fb3046f105ca3d9e75"
+        },
+        {
+          "path": "shared/schema/supplierCompanyScope.ts",
+          "blobSha": "c0f9002e02d650e998aff9b629294e13588be1ff"
+        }
+      ]
+    },
+    {
+      "key": "journal",
+      "name": "hmd_erp_journal",
+      "pageId": "erp.transaction-journal",
+      "action": "view",
+      "features": [
+        "page_vouchers",
+        "page_daybook",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ],
+      "additionalResources": [
+        "erp.accounts"
+      ],
+      "fields": [
+        "voucherId",
+        "number",
+        "date",
+        "currency",
+        "transactionDebit",
+        "transactionCredit",
+        "baseDebit",
+        "baseCredit",
+        "rate",
+        "convention"
+      ],
+      "parent": "voucherId",
+      "description": "Posted voucher lines with original and base amounts from recorded currency evidence. Incomplete historical amounts are rejected.",
+      "routeId": "GET /api/vouchers/:id/entries#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/vouchersHelpers.ts",
+          "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+        },
+        {
+          "path": "shared/schema/erp/vouchers.ts",
+          "blobSha": "14f374630041336615db9846b7e3fc426b15954d"
+        }
+      ]
+    },
+    {
+      "key": "journal",
+      "name": "hmd_erp_journal_export",
+      "pageId": "erp.transaction-journal",
+      "action": "export",
+      "features": [
+        "page_vouchers",
+        "page_daybook",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance",
+        "exp_excel"
+      ],
+      "additionalResources": [
+        "erp.accounts"
+      ],
+      "fields": [
+        "voucherId",
+        "number",
+        "date",
+        "currency",
+        "transactionDebit",
+        "transactionCredit",
+        "baseDebit",
+        "baseCredit",
+        "rate",
+        "convention"
+      ],
+      "parent": "voucherId",
+      "description": "Posted voucher lines with original and base amounts from recorded currency evidence. Incomplete historical amounts are rejected.",
+      "routeId": "GET /api/vouchers/:id/entries#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/vouchersHelpers.ts",
+          "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+        },
+        {
+          "path": "shared/schema/erp/vouchers.ts",
+          "blobSha": "14f374630041336615db9846b7e3fc426b15954d"
+        }
+      ]
+    },
+    {
+      "key": "ledger",
+      "name": "hmd_erp_ledger",
+      "pageId": "erp.accounts.ledger",
+      "action": "view",
+      "features": [
+        "page_vouchers",
+        "page_accounts",
+        "fld_account_balances"
+      ],
+      "additionalResources": [
+        "erp.vouchers"
+      ],
+      "fields": [
+        "voucherId",
+        "number",
+        "date",
+        "currency",
+        "transactionDebit",
+        "transactionCredit",
+        "baseDebit",
+        "baseCredit",
+        "rate",
+        "convention"
+      ],
+      "parent": "ledgerAccountId",
+      "description": "Direct lines for one visible ledger account with recorded historical exchange rates. No derived balance.",
+      "routeId": "GET /api/vouchers/:id/entries#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/vouchersHelpers.ts",
+          "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+        },
+        {
+          "path": "shared/schema/erp/vouchers.ts",
+          "blobSha": "14f374630041336615db9846b7e3fc426b15954d"
+        },
+        {
+          "path": "shared/schema/accounting.ts",
+          "blobSha": "c22fbfcfe75231a1e1dd68be652238bc69503848"
+        }
+      ]
+    },
+    {
+      "key": "ledger",
+      "name": "hmd_erp_ledger_export",
+      "pageId": "erp.accounts.ledger",
+      "action": "export",
+      "features": [
+        "page_vouchers",
+        "page_accounts",
+        "fld_account_balances",
+        "exp_excel"
+      ],
+      "additionalResources": [
+        "erp.vouchers"
+      ],
+      "fields": [
+        "voucherId",
+        "number",
+        "date",
+        "currency",
+        "transactionDebit",
+        "transactionCredit",
+        "baseDebit",
+        "baseCredit",
+        "rate",
+        "convention"
+      ],
+      "parent": "ledgerAccountId",
+      "description": "Direct lines for one visible ledger account with recorded historical exchange rates. No derived balance.",
+      "routeId": "GET /api/vouchers/:id/entries#1",
+      "sourceFiles": [
+        {
+          "path": "shared/schema/erp/vouchersHelpers.ts",
+          "blobSha": "2fd91074c25b271b979faabdeca65b5b7d8d9820"
+        },
+        {
+          "path": "shared/schema/erp/vouchers.ts",
+          "blobSha": "14f374630041336615db9846b7e3fc426b15954d"
+        },
+        {
+          "path": "shared/schema/accounting.ts",
+          "blobSha": "c22fbfcfe75231a1e1dd68be652238bc69503848"
+        }
+      ]
+    }
+  ],
+  "pairedSources": [
+    {
+      "path": "server/services/hmdConnector/isolatedErpQueries.ts",
+      "blobSha": "1c63d71208e76a3b20fd9ef6e2ce44d473def20d"
+    },
+    {
+      "path": "server/services/hmdConnector/isolatedErpReads.ts",
+      "blobSha": "19fba16c3707d2e20fef182d73ff60409fd6a5d6"
+    },
+    {
+      "path": "server/services/hmdConnector/isolatedHost.ts",
+      "blobSha": "ae4e970f6964875e4872e0d44232efa5ebd4b24b"
+    },
+    {
+      "path": "server/services/hmdConnector/isolatedRegistry.ts",
+      "blobSha": "838abae41fdf49288cd149cde0fed8997d88eff5"
+    },
+    {
+      "path": "server/services/hmdConnector/isolatedPolicy.ts",
+      "blobSha": "cfa7395fd35d398141964c58fd80c96e4f7efc36"
+    },
+    {
+      "path": "server/services/hmdConnector/purchaseImportBindings.ts",
+      "blobSha": "765338b8bd4b285277a0c85e78a2cda89f0e47e8"
+    },
+    {
+      "path": "server/lib/poChargeAllocation.ts",
+      "blobSha": "45d0273ace16e8a80070311d3df1680e6832ea31"
+    },
+    {
+      "path": "server/routes/import/poChargeAllocation.ts",
+      "blobSha": "80fdce58550a0a698a2fc7a2fc4782605338be16"
+    },
+    {
+      "path": "server/services/security/effectivePermissionStore.ts",
+      "blobSha": "461f0e0a244aa8446939bddd94dbfe07c2d8902b"
+    },
+    {
+      "path": "tests/helpers/hmdErpReadFixture.ts",
+      "blobSha": "6d7fe1814fa123164a329693ed7f20773f5ac66d"
+    },
+    {
+      "path": "tests/hmd-connector-isolated-host.database.test.ts",
+      "blobSha": "bf25f0b43640c98a5073a1efcef2ead314a62b23"
+    },
+    {
+      "path": "tests/hmd-connector-purchase-import.database.test.ts",
+      "blobSha": "30d6e690547cbd1d18c4b3aa1c00dade0be3145f"
+    },
+    {
+      "path": "server/routes/factory/dispatch-batches/generateDispatchInvoiceTx.ts",
+      "blobSha": "9758744c328bd9aabf340279ec1cc1b4714746bf"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleDispatch.ts",
+      "blobSha": "6b95733098487f18cedbb3cf54e451aadbcd271d"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleFactory.ts",
+      "blobSha": "3c270aafa6d49498aa5f9142983ce23cb92c52ff"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleMasters.ts",
+      "blobSha": "754e577b8e768716fa9e8047c96b70657c3ef311"
+    },
+    {
+      "path": "server/services/hmdConnector/modulePhysical.ts",
+      "blobSha": "ae0cf30277fd6b07a7b4dd9e45a6440c3b3541b7"
+    },
+    {
+      "path": "server/services/hmdConnector/modulePos.ts",
+      "blobSha": "9dd214990e58711bb040ecda5182906e9f048fc8"
+    },
+    {
+      "path": "server/services/hmdConnector/modulePosting.ts",
+      "blobSha": "53ea3aea0bfebe01baf28eb2173a6067d8e80522"
+    },
+    {
+      "path": "server/services/hmdConnector/modulePressing.ts",
+      "blobSha": "3885900000dc559ec327883e9c3cc71195c88a92"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleProperties.ts",
+      "blobSha": "803300fb90c65af873f7a84afd36aeb547aeaf9e"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleRent.ts",
+      "blobSha": "7e53f3a0148518fc6286caae2c6361f66fb2d8e1"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleRetail.ts",
+      "blobSha": "cee549db75d654dc8ed0f82be1ef3b69299e0218"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleSupport.ts",
+      "blobSha": "cc31cf336458578a31495efafefd89a643a89628"
+    },
+    {
+      "path": "tests/hmd-connector-modules.database.test.ts",
+      "blobSha": "dd551d865896743099d6a6bb6624555693a35199"
+    },
+    {
+      "path": "server/routes/factory/bales/finalizePressingBalesTx.ts",
+      "blobSha": "e88fff7031fea320e9746fe77e6d8387007d78f9"
+    },
+    {
+      "path": "server/routes/factory/dispatch-batches/insertDispatchInvoiceOrderTx.ts",
+      "blobSha": "4eb80d56a19bbf1b703051f2e998cd4bde998e94"
+    },
+    {
+      "path": "server/routes/factory/dispatch-batches/invoicing.ts",
+      "blobSha": "062575ea00e934c9162a5fd6b602aa43524a0d22"
+    },
+    {
+      "path": "server/services/hmdConnector/retailStockCountBindings.ts",
+      "blobSha": "960e58281c063c5df8703a0f1f61a5eecb701f00"
+    },
+    {
+      "path": "server/services/rental/rentalPaymentDeletionService.ts",
+      "blobSha": "7ad38094b5fafa39fcdc491fb5470c4559a6acdf"
+    },
+    {
+      "path": "server/services/retail/retail-stock-count/retailStockCount.ts",
+      "blobSha": "6bc76555830251514fcd6ed095d1104ac958ea97"
+    },
+    {
+      "path": "server/services/retail/retail-sale/loadRetailSaleHistory.ts",
+      "blobSha": "f106c03d774958c7b3a278f8ceb2fcb04aad7571"
+    },
+    {
+      "path": "server/services/hmdConnector/isolatedReports.ts",
+      "blobSha": "c0a74fd37f91209688f68b1c037aaed1fb5da547"
+    },
+    {
+      "path": "server/services/hmdConnector/accountPeriodReportBinding.ts",
+      "blobSha": "df7b7b7bf22fa565953e2c1ef13e221efde6c8e5"
+    },
+    {
+      "path": "server/services/hmdConnector/reportHistoryBinding.ts",
+      "blobSha": "f51c24ee5d1f1b7a4d5d1aa93868b7ee8e7cacf5"
+    },
+    {
+      "path": "server/services/hmdConnector/reportSourceBindings.ts",
+      "blobSha": "d8a4dbea171db0426b446dbdc0f48c0199900d41"
+    },
+    {
+      "path": "server/services/hmdConnector/effectRevision.ts",
+      "blobSha": "cc620e6b53103ba4d9f997f8444a08a88833cf67"
+    },
+    {
+      "path": "server/services/hmdConnector/linkedWorkbook.ts",
+      "blobSha": "5a3a2d430e544d36d82dfcc032d6dc659ece0edc"
+    },
+    {
+      "path": "server/services/hmdConnector/accountingMutationSupport.ts",
+      "blobSha": "8c4acd90a978604a77522d778ac2cd894e74e96b"
+    },
+    {
+      "path": "server/services/hmdConnector/containerOffloadBindingSupport.ts",
+      "blobSha": "c6a8119f5758c7491647ff22b223a33ca2216001"
+    },
+    {
+      "path": "server/services/hmdConnector/factoryMutationBindings.ts",
+      "blobSha": "632c6bf6073dfc75e5f1751b0b7d9a01eee31557"
+    },
+    {
+      "path": "server/services/hmdConnector/inventoryMutationSupport.ts",
+      "blobSha": "dfd5dc83aef7061beca73ba9d8aacc7f19d7aa29"
+    },
+    {
+      "path": "server/services/hmdConnector/isolatedBrowser.ts",
+      "blobSha": "b6320d6abcb37eb9c8745ca70cc4570257d936e1"
+    },
+    {
+      "path": "server/services/hmdConnector/isolatedIdentity.ts",
+      "blobSha": "eecf542dedbc3d4094d2b644e3b7a9f118419bdb"
+    },
+    {
+      "path": "server/services/hmdConnector/linkedPurchaseBindings.ts",
+      "blobSha": "c519815e8b2a68e1e2fb914c228fcf011abcb11e"
+    },
+    {
+      "path": "server/services/hmdConnector/linkedReceiptBindings.ts",
+      "blobSha": "cbad0a06440280cbcf19f34839913509cf780ea3"
+    },
+    {
+      "path": "server/services/hmdConnector/containerOffloadReversalPlan.ts",
+      "blobSha": "fb14efd27829799cf017b2e5add309c7f3371d4c"
+    },
+    {
+      "path": "server/services/hmdConnector/linkedPurchaseRuntime.ts",
+      "blobSha": "0f5a68317dac44149c0560c29901f3558475a7f2"
+    },
+    {
+      "path": "server/services/hmdConnector/linkedReceiptAccess.ts",
+      "blobSha": "d1cb59d65690968bffb9e97f00dd2140ad0256fc"
+    },
+    {
+      "path": "server/services/hmdConnector/linkedReceiptReadback.ts",
+      "blobSha": "d93be829b1a858a92b77f427527a7e5d3912e9c2"
+    },
+    {
+      "path": "server/services/hmdConnector/locationAccess.ts",
+      "blobSha": "b8d15fb2ee4d6f840158f06380c9f4ef3aee267a"
+    },
+    {
+      "path": "server/services/hmdConnector/purchaseImportValidation.ts",
+      "blobSha": "f759487ed31154447f5392e6c1828b885071ec9a"
+    },
+    {
+      "path": "server/services/hmdConnector/accountingLifecycleBindings.ts",
+      "blobSha": "b37a46155d9509adb19a611fcd2684b0eb7c832f"
+    },
+    {
+      "path": "server/services/hmdConnector/accountingPostingBindings.ts",
+      "blobSha": "5ac202cfd2ef1da30f32b30a727a09ca7f4f7c72"
+    },
+    {
+      "path": "server/services/hmdConnector/containerOffloadBindings.ts",
+      "blobSha": "f886c7cca3bf991c18d9aa2c10cb7ecaf916832f"
+    },
+    {
+      "path": "server/services/hmdConnector/containerOffloadChargePlan.ts",
+      "blobSha": "a9dfefe80f1d691976153761a4e8b87a60a1a143"
+    },
+    {
+      "path": "server/services/hmdConnector/inventoryCoreBindings.ts",
+      "blobSha": "fd6574a2bb570e52d9931819f1bf2a82ae7f225c"
+    },
+    {
+      "path": "server/services/hmdConnector/linkedReceiptReversalBindings.ts",
+      "blobSha": "013e8694e0cbbf4e2df949cb822d9e6a0862097f"
+    },
+    {
+      "path": "server/services/hmdConnector/posDraftAuthorization.ts",
+      "blobSha": "ea88dcc3c403e656dd0d1f309ddae1e757667705"
+    },
+    {
+      "path": "server/services/hmdConnector/posDraftBindings.ts",
+      "blobSha": "14247ff2a27ec4b8002dbcd7d44e475441454117"
+    },
+    {
+      "path": "server/services/hmdConnector/retailSaleAuthorization.ts",
+      "blobSha": "2c17e39098ae2f9e9bf8de0afb3af4af18f9da89"
+    },
+    {
+      "path": "server/services/hmdConnector/retailSaleBindings.ts",
+      "blobSha": "af958a7e13679f3e24edb513d0680de5da7b6427"
+    },
+    {
+      "path": "server/services/hmdConnector/retailStockCountAuthorization.ts",
+      "blobSha": "9fe3ce687b95540780386e0355c5ace25eb1c95c"
+    },
+    {
+      "path": "server/services/hmdConnector/stockAdjustmentPlans.ts",
+      "blobSha": "c0ad3e45746c15e2e58b3cecef975fea469cbdd8"
+    },
+    {
+      "path": "server/services/hmdConnector/stockTransferPlans.ts",
+      "blobSha": "0e2c3c8e6d5c4d75e16706efb8e2d24eac62f73c"
+    }
+  ]
+}

@@ -1,7 +1,8 @@
 // Extracted from ./FactoryShippingContainersModel.ts
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useMemo } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { ShippingRow, TrackingRow } from "../factoryshippingcontainers/types";
 import { LIST_KEY } from "../factoryshippingcontainers/utils";
@@ -77,7 +78,7 @@ export function useFactoryShippingContainersData({
   });
 
   // Auto-create backing rows for all active orders on mount
-  const syncMutation = useMutation({
+  const syncMutation = useRecordChangeMutation({
     mutationFn: () => apiRequest("POST", `${LIST_KEY}/sync`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [LIST_KEY] }),
   });
@@ -104,20 +105,20 @@ export function useFactoryShippingContainersData({
 
   // ── Mutations ─────────────────────────────────────────────────────────────────
 
-  const patchRowMutation = useMutation({
+  const patchRowMutation = useRecordChangeMutation({
     mutationFn: ({ id, patch }: { id: number; patch: object }) => apiRequest("PATCH", `${LIST_KEY}/${id}`, patch),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [LIST_KEY] }),
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
   });
 
-  const syncOrderMutation = useMutation({
+  const syncOrderMutation = useRecordChangeMutation({
     mutationFn: ({ id, patch }: { id: number; patch: object }) =>
       apiRequest("PATCH", `${LIST_KEY}/${id}/sync-order`, patch),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [LIST_KEY] }),
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
   });
 
-  const doneMutation = useMutation({
+  const doneMutation = useRecordChangeMutation({
     mutationFn: ({ id, markWaSent }: { id: number; markWaSent?: boolean }) =>
       apiRequest("POST", `${LIST_KEY}/${id}/done`, { markWhatsappSent: markWaSent }),
     onSuccess: () => {
@@ -127,7 +128,7 @@ export function useFactoryShippingContainersData({
     onError: (e: ClientErrorLike) => toast({ title: "Failed", description: e.message, variant: "destructive" }),
   });
 
-  const restoreMutation = useMutation({
+  const restoreMutation = useRecordChangeMutation({
     mutationFn: (id: number) => apiRequest("POST", `${LIST_KEY}/${id}/restore`, {}),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
@@ -136,7 +137,7 @@ export function useFactoryShippingContainersData({
     onError: (e: ClientErrorLike) => toast({ title: "Failed", description: e.message, variant: "destructive" }),
   });
 
-  const deleteRowMutation = useMutation({
+  const deleteRowMutation = useRecordChangeMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `${LIST_KEY}/${id}`),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
@@ -145,7 +146,7 @@ export function useFactoryShippingContainersData({
     onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
   });
 
-  const uploadShippingInvoiceMutation = useMutation({
+  const uploadShippingInvoiceMutation = useRecordChangeMutation({
     mutationFn: async ({ id, file }: { id: number; file: File }) => {
       const fd = new FormData();
       fd.append("file", file);

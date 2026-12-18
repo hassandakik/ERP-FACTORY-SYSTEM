@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.21.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Prepare the HMD connector for ERP lookups, approval-based report downloads, scheduled read and alert support, multi-order purchase imports, Factory operations, Retail and POS sales, and Properties rent payments. Sensitive actions require separate approval. Live access remains disabled."
+    ]
+  },
+  {
     "version": "3.20.2",
     "date": "2026-12-18",
     "changes": [

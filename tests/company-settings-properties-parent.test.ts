@@ -1,8 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prepareCompanyPayload } from "../server/routes/auth/prepareCompanyPayload";
 
 const getCompanyById = vi.hoisted(() => vi.fn());
-vi.mock("../server/storage", () => ({ storage: { getCompanyById } }));
+
+beforeEach(async () => {
+  const storage = await import("../server/storage");
+  vi.spyOn(storage.storage, "getCompanyById").mockImplementation(getCompanyById);
+});
 
 describe("company settings with an existing Properties parent", () => {
   it("allows editing the child with its saved parent and validates the chain", async () => {
@@ -29,4 +33,8 @@ describe("company settings with an existing Properties parent", () => {
     );
     await expect(prepareCompanyPayload({ parentCompanyId: 2 }, 1)).rejects.toThrow(/circular/);
   });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });

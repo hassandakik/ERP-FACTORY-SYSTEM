@@ -1,7 +1,7 @@
 // Extracted from ./useSupplierProformasState.tsx
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
-import { useMutation } from "@tanstack/react-query";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useSupplierProformasData, type ProformaLine } from "./useSupplierProformasData";
@@ -18,7 +18,7 @@ export function useSupplierProformasImportExport({
   Awaited<ReturnType<typeof useSupplierProformasData>>,
   "importTarget" | "selectedProformaId" | "setEditLineData" | "setEditingLineId" | "supplierId" | "toast"
 >) {
-  const importLinesMutation = useMutation({
+  const importLinesMutation = useRecordChangeMutation({
     mutationFn: async ({ proformaId, lines }: { proformaId: number; lines: unknown[] }) => {
       const res = await apiRequest("POST", `/api/suppliers/${supplierId}/proformas/${proformaId}/import-lines`, {
         lines,

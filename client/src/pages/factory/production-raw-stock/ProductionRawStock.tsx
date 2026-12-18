@@ -1,6 +1,6 @@
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMemo } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 
 import { SupplierCategoriesDialog } from "./ProductionRawStockHelpers";
@@ -77,7 +77,7 @@ export default function ProductionRawStock() {
     deleteMixBatchMutation,
   } = productionRawStockData;
 
-  const sendWhatsAppMutation = useMutation({
+  const sendWhatsAppMutation = useRecordChangeMutation({
     mutationFn: async () => {
       if (!mixBatchPrintRef.current) throw new Error("Nothing to capture");
       if (!reportAllocations || reportLoading)

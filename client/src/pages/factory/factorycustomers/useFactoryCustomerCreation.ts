@@ -1,5 +1,5 @@
 // Extracted from ./useFactoryCustomersState.ts
-import { useMutation } from "@tanstack/react-query";
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -10,7 +10,7 @@ export function useCreateMutation(
   setIsCreateOpen: React.Dispatch<React.SetStateAction<boolean>>,
   resetForm: () => void
 ) {
-  return useMutation({
+  return useRecordChangeMutation({
     mutationFn: async (data: {
       legalName: string;
       phone?: string;

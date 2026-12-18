@@ -9,7 +9,8 @@
  * derived from the report under test.
  */
 import fs from "node:fs";
-import type { Request, Response } from "express";
+import type { Request } from "express";
+import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
@@ -53,47 +54,25 @@ const app = appWithRoutes((target) => {
 });
 const handlers = new Map([...routeChains(app)].map(([key, chain]) => [key.replace(/^GET /, ""), chain.at(-1)]));
 
-interface CallResponse {
-  statusCode: number;
-  body?: unknown;
-  headers: Map<string, string>;
-  setHeader(name: string, value: string): CallResponse;
-  status(code: number): CallResponse;
-  json(body: unknown): CallResponse;
-}
-
 async function call<TBody = unknown>(path: string, companyId: number, query: Record<string, string>) {
-  const res: CallResponse = {
-    statusCode: 200,
-    headers: new Map(),
-    setHeader(name: string, value: string) {
-      res.headers.set(name.toLowerCase(), value);
-      return res;
-    },
-    status(code: number) {
-      res.statusCode = code;
-      return res;
-    },
-    json(body: unknown) {
-      res.body = body;
-      return res;
-    },
-  };
   const handler = handlers.get(path);
   if (!handler) throw new Error(`route not registered: ${path}`);
-  await handler(
-    { session: { factoryCompanyId: companyId } as Request["session"], query } as Request,
-    res as Response,
-    () => undefined
-  );
-  return { statusCode: res.statusCode, body: res.body as TBody, headers: res.headers };
+  const testApp = appWithRoutes((target) => {
+    target.get(path, (req, res, next) => {
+      req.session = { factoryCompanyId: companyId } as Request["session"];
+      return handler(req, res, next);
+    });
+  });
+  const params = new URLSearchParams(query);
+  const response = await request(testApp).get(`${path}?${params}`);
+  return { statusCode: response.status, body: response.body as TBody, headers: response.headers };
 }
 
 async function report(companyId: number, asOf?: string, valuationMode: "cost" | "selling" = "cost"): Promise<Report> {
   const res = await call("/api/factory/net-position", companyId, { ...(asOf ? { asOf } : {}), valuationMode });
   if (res.statusCode !== 200)
     throw new Error(`net-position ${asOf ?? "today"} -> ${res.statusCode} ${JSON.stringify(res.body)}`);
-  expect(res.headers.get("cache-control")).toBe("private, no-store");
+  expect(res.headers["cache-control"]).toBe("private, no-store");
   return res.body as Report;
 }
 
