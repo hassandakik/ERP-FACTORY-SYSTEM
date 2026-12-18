@@ -1,0 +1,95 @@
+import { and, eq } from "drizzle-orm";
+import { intercompanyTrades } from "@shared/schema";
+import type { Actor, Intent, Json, PolicyPort } from "hmd-system-connector/security";
+import type { PoolClient } from "pg";
+import { connectorTransaction } from "./connectorTransaction";
+import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
+import type { isolatedIdentity } from "./isolatedIdentity";
+import type { isolatedRegistry, Rule } from "./isolatedRegistry";
+
+type Access = NonNullable<Awaited<ReturnType<ReturnType<typeof isolatedIdentity>["resolve"]>>>;
+function field(value: Json, key: string): Json {
+  if (!value || typeof value !== "object" || Array.isArray(value) || !Object.hasOwn(value, key)) return null;
+  return (value as Record<string, Json>)[key];
+}
+export function permits(access: Access, rule: Rule, approval: boolean) {
+  const { grant, can, role, locationId } = access;
+  if (!grant.operations.includes(rule.id) || !can(rule.permission, rule.action) || !can(rule.permission, rule.requires))
+    return false;
+  if (access.hidden.length > 0 || ((access.viewOnly || role === "Create Only") && rule.requires !== "view"))
+    return false;
+  if (
+    approval &&
+    (locationId !== null ||
+      !grant.approve ||
+      !["Owner", "Admin", "Developer"].includes(role) ||
+      !can(rule.permission, "approve"))
+  )
+    return false;
+  // Only the reviewed retail adapters check an assigned location against the request.
+  if (locationId !== null && !rule.id.startsWith("phase10.remaining.")) return false;
+  if (rule.id.startsWith("phase10.remaining.")) {
+    const draft = rule.id.startsWith("phase10.remaining.draft_") || rule.id === "phase10.remaining.pos_draft";
+    if (access.companyType !== "retail" && !(draft && access.companyType === "erp")) return false;
+  }
+  if (rule.id.startsWith("phase9.factory.") && !["factory", "factory_v2"].includes(access.companyType)) return false;
+  return true;
+}
+export function isolatedPolicy(
+  identity: ReturnType<typeof isolatedIdentity>,
+  registry: ReturnType<typeof isolatedRegistry>
+): PolicyPort<PoolClient> {
+  async function scope(client: PoolClient, id: string, intent: Intent, approval: boolean) {
+    const rule = registry.match(intent);
+    if (!rule) return false;
+    const access = await identity.resolve(client, id, intent.companyId);
+    if (!access || !permits(access, rule, approval)) return false;
+    const tx = connectorTransaction(client);
+    await assertTransactionCompanyScope(tx, intent.companyId);
+    const request = rule.risk === "sensitive" ? field(field(intent.input, "plan"), "request") : intent.input;
+    if (access.locationId !== null && field(request, "locationId") !== access.locationId) return false;
+    if (rule.resource === "erp.linked_receipts" || rule.resource === "erp.linked_purchase_orders") {
+      if (access.companyType !== "properties") return false;
+      let destination = field(request, "destinationCompanyId");
+      if (rule.resource === "erp.linked_receipts") {
+        const trade = field(request, "tradeId");
+        if (typeof trade !== "number") return false;
+        const [pair] = await tx
+          .select({ destination: intercompanyTrades.destinationCompanyId })
+          .from(intercompanyTrades)
+          .where(
+            and(
+              eq(intercompanyTrades.id, trade),
+              eq(intercompanyTrades.sourceCompanyId, intent.companyId),
+              eq(intercompanyTrades.state, "active")
+            )
+          )
+          .for("share");
+        destination = pair?.destination ?? null;
+      }
+      if (typeof destination !== "number" || destination === intent.companyId) return false;
+      const other = await identity.resolve(client, id, destination);
+      if (other?.companyType !== "erp" || !permits(other, rule, approval)) return false;
+    }
+    return true;
+  }
+  async function allowOperation(client: PoolClient, actor: Actor, intent: Intent) {
+    return registry.valid(actor, intent) && (await scope(client, actor.employeeId, intent, false));
+  }
+  return {
+    allowEnrollmentChange: identity.allowEnrollmentChange,
+    allowOperation,
+    async allowApproval(client, id, actor, intent) {
+      return (
+        id !== actor.employeeId &&
+        intent.risk === "sensitive" &&
+        registry.valid(actor, intent) &&
+        (await scope(client, id, intent, true))
+      );
+    },
+    async projectRead(client, actor, intent, raw) {
+      if (!(await allowOperation(client, actor, intent))) throw Error("HMD projection denied");
+      return registry.project(intent, raw);
+    },
+  };
+}

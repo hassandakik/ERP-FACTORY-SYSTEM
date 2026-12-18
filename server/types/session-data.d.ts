@@ -2,6 +2,8 @@ import "express-session";
 
 declare module "express-session" {
   interface SessionData {
+    /** Set only on a fresh personal password or passkey login. */
+    hmdPersonalLogin?: string;
     csrfToken?: string;
     role?: string;
     factoryRole?: string;

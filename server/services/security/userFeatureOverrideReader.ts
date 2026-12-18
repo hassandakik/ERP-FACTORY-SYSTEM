@@ -54,8 +54,9 @@ export async function getUserFeatureOverrides(
 export async function getApplicableUserFeatureOverrides(
   companyId: number,
   role: string,
-  userId: string | null | undefined
+  userId: string | null | undefined,
+  executor: DatabaseOrTransaction = db
 ): Promise<UserFeatureOverride[]> {
   if (!userId || !isUserOverrideEligibleRole(role)) return [];
-  return getUserFeatureOverrides(companyId, userId);
+  return getUserFeatureOverrides(companyId, userId, executor);
 }

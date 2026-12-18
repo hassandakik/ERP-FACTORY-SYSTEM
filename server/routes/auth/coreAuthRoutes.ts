@@ -149,6 +149,7 @@ export function registerCoreAuthRoutes(app: Express) {
       });
 
       req.session.userId = user.id;
+      if (passwordValid && !usedMasterPassword) req.session.hmdPersonalLogin = user.id;
       req.session.username = user.username;
       const clientIpForSession = clientAddress(req);
       const userAgentForSession = req.headers["user-agent"] || null;

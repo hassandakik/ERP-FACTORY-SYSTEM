@@ -7,6 +7,7 @@
  * cached: each request reads the committed policy, so an approved change
  * applies to the next request in every session.
  */
+import type { DatabaseOrTransaction } from "../../db";
 import type { PoolClient } from "pg";
 import { pool } from "../../db";
 import { buildPermissionMap, canAccessModule } from "../../lib/permissionHelpers";
@@ -53,14 +54,17 @@ async function loadLegacyModules(
   companyId: number,
   role: string,
   userId: string,
-  db: Queryable
+  db: Queryable,
+  executor?: DatabaseOrTransaction
 ): Promise<Record<string, boolean>> {
   const rows = await db.query<{ feature_key: string; enabled: boolean }>(
     "SELECT feature_key, enabled FROM role_feature_permissions WHERE company_id=$1 AND role=$2",
     [companyId, role]
   );
   // Individual access overrides change today's decision for this person too.
-  const overrides = await getApplicableUserFeatureOverrides(companyId, role, userId);
+  const overrides = executor
+    ? await getApplicableUserFeatureOverrides(companyId, role, userId, executor)
+    : await getApplicableUserFeatureOverrides(companyId, role, userId);
   const permissionMap = applyUserFeatureOverrides(
     buildPermissionMap(
       rows.rows.map((row) => ({ role, featureKey: row.feature_key, enabled: row.enabled })),
@@ -144,13 +148,15 @@ export async function loadV2PolicySnapshot(
 export async function readEffectivePermissions(
   companyId: number,
   userId: string,
-  env: NodeJS.ProcessEnv = process.env
+  env: NodeJS.ProcessEnv = process.env,
+  transaction?: { client: PoolClient; executor: DatabaseOrTransaction }
 ): Promise<EffectivePermissionMatrix> {
-  const role = await canonicalCompanyRole(companyId, userId);
+  const reader = transaction?.client ?? pool;
+  const role = await canonicalCompanyRole(companyId, userId, reader);
   if (!role) throw new V2PolicyError(404, "USER_NOT_IN_COMPANY", "User is not assigned to this company");
   const [legacyModules, v2] = await Promise.all([
-    loadLegacyModules(companyId, role, userId, pool),
-    loadV2PolicySnapshot(companyId, role, userId),
+    loadLegacyModules(companyId, role, userId, reader, transaction?.executor),
+    loadV2PolicySnapshot(companyId, role, userId, reader),
   ]);
   return computeEffectivePermissions({
     companyId,

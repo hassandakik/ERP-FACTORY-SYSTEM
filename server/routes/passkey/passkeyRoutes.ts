@@ -156,6 +156,7 @@ export function registerPasskeyRoutes(app: Express) {
         });
 
         req.session.userId = userId;
+        req.session.hmdPersonalLogin = userId;
         req.session.username = cred.username;
         req.session.csrfToken = randomBytes(32).toString("hex");
         req.session.companyRevision = randomUUID();

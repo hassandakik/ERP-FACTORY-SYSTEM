@@ -1,0 +1,288 @@
+import { createHash, randomUUID, randomBytes } from "node:crypto";
+import express from "express";
+import session from "express-session";
+import request from "supertest";
+import { eq } from "drizzle-orm";
+import { it, expect } from "vitest";
+import { db } from "../server/db";
+import {
+  companies,
+  users,
+  locations,
+  stockItems,
+  draftPosSales,
+  userCompanyRoles,
+  factoryWorkers,
+} from "@shared/schema";
+import { factoryAttendanceToday } from "../server/routes/factory/attendanceEditPolicy";
+import { createIsolatedHmdHost, isolatedDatabase } from "../server/services/hmdConnector/isolatedHost";
+import rules from "../config/hmd-isolated-operation-policy.json";
+
+const issuer = "https://erp.invalid",
+  redirect = "https://client.invalid/callback";
+const client = { type: "public" as const, clientId: "client-one", redirectUris: [redirect] };
+const options = {
+  issuer,
+  clients: [client],
+  environment: "isolated" as const,
+  productionEnabled: false as const,
+  enabled: () => true,
+};
+const admin = randomUUID(),
+  employee = randomUUID();
+const csrf = randomBytes(32).toString("hex");
+
+it("assembles all reviewed descriptors and refuses arbitrary operations", async () => {
+  const empty = createIsolatedHmdHost({ ...options, grants: [] });
+  try {
+    expect(empty.toolCount).toBe(0);
+  } finally {
+    await empty.close();
+  }
+  const available = rules.operations.filter((row) => row.registration === "isolated");
+  const grant = { companyId: 1, employeeId: employee, operations: available.map((row) => row.id) };
+  const host = createIsolatedHmdHost({ ...options, grants: [grant] });
+  try {
+    expect(host.toolCount).toBe(available.length + available.filter((r) => r.risk === "sensitive").length);
+    for (const row of rules.operations.filter((r) => r.registration !== "isolated"))
+      expect(() => createIsolatedHmdHost({ ...options, grants: [{ ...grant, operations: [row.id] }] })).toThrow(
+        "Unreviewed operation"
+      );
+    expect(() =>
+      createIsolatedHmdHost({ ...options, grants: [{ ...grant, operations: ["phase6.purchase.post"] }] })
+    ).toThrow("Missing preview");
+    expect(host.productionEnabled).toBe(false);
+    expect(() => createIsolatedHmdHost({ ...options, grants: [{ ...grant, operations: ["all"] }] })).toThrow();
+  } finally {
+    await host.close();
+  }
+});
+
+it("enforces consent, PKCE, company revocation and separate human approval for POS deletion", async () => {
+  isolatedDatabase();
+  const [company] = await db
+    .insert(companies)
+    .values({ name: "Synthetic Factory", code: employee, companyType: "factory" })
+    .returning();
+  const companyId = company.id;
+  await db
+    .insert(users)
+    .values(
+      [admin, employee].map((id) => ({ id, username: id, password: randomBytes(32).toString("hex"), active: true }))
+    );
+  await db.insert(userCompanyRoles).values([admin, employee].map((userId) => ({ userId, companyId, role: "Admin" })));
+  const [worker] = await db
+    .insert(factoryWorkers)
+    .values({ companyId, employeeCode: "synthetic", fullName: "Synthetic worker" })
+    .returning();
+  const [shop] = await db
+    .insert(companies)
+    .values({ name: "Synthetic shop", code: admin, companyType: "retail", baseCurrency: "USD" })
+    .returning();
+  const [location] = await db
+    .insert(locations)
+    .values({ companyId: shop.id, code: "Shop", name: "Synthetic" })
+    .returning();
+  const [item] = await db
+    .insert(stockItems)
+    .values({ companyId: shop.id, code: "Test", name: "Synthetic", uom: "EA" })
+    .returning();
+  await db
+    .insert(userCompanyRoles)
+    .values([admin, employee].map((userId) => ({ userId, companyId: shop.id, role: "Admin" })));
+  const deletion = ["phase10.remaining.draft_delete.preview", "phase10.remaining.draft_delete.post"];
+  let enabled = true;
+  const host = createIsolatedHmdHost({
+    ...options,
+    enabled: () => enabled,
+    grants: [
+      { companyId: shop.id, employeeId: admin, operations: deletion, approve: true, manageEnrollment: true },
+      {
+        companyId: shop.id,
+        employeeId: employee,
+        operations: [...deletion, "phase10.remaining.draft_create", "phase10.remaining.pos_draft"],
+      },
+      { companyId, employeeId: admin, operations: [], manageEnrollment: true },
+      { companyId, employeeId: employee, operations: ["phase9.factory.attendance_read"] },
+    ],
+  });
+  const app = express();
+  app.use(
+    session({
+      secret: randomBytes(32).toString("hex"),
+      resave: false,
+      saveUninitialized: false,
+      cookie: { maxAge: 600000 },
+    })
+  );
+  app.get("/fixture/:role", (req, res) => {
+    const id = req.params.role === "admin" ? admin : employee;
+    req.session.userId = id;
+    if (req.params.role !== "master") req.session.hmdPersonalLogin = id;
+    req.session.loginAt = new Date().toISOString();
+    req.session.csrfToken = csrf;
+    res.sendStatus(204);
+  });
+  app.post("/enroll", express.json(), async (req, res) => {
+    try {
+      res.json(await host.administration.setEnrollment(req, employee, true));
+    } catch {
+      res.sendStatus(403);
+    }
+  });
+  app.post("/review", express.json(), async (req, res) => {
+    try {
+      res.json(await host.administration.review(req, req.body.approvalId));
+    } catch {
+      res.sendStatus(403);
+    }
+  });
+  app.post("/decide", express.json(), async (req, res) => {
+    try {
+      res.json(await host.administration.decide(req, req.body));
+    } catch {
+      res.sendStatus(403);
+    }
+  });
+  app.use(host.handler);
+  const staff = request.agent(app),
+    owner = request.agent(app),
+    master = request.agent(app);
+  const headers = { Host: "erp.invalid", Origin: issuer };
+  try {
+    await owner.get("/fixture/admin").expect(204);
+    await staff.get("/fixture/staff").expect(204);
+    await master.get("/fixture/master").expect(204);
+    const enrollment = { employeeId: employee, enabled: true };
+    await owner.post("/enroll").set(headers).send(enrollment).expect(403);
+    await owner.post("/enroll").set(headers).set("x-csrf-token", csrf).send(enrollment).expect(200);
+    const verifier = "v".repeat(43),
+      resource = issuer + "/mcp";
+    const query = {
+      client_id: client.clientId,
+      redirect_uri: redirect,
+      response_type: "code",
+      code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+      code_challenge_method: "S256",
+      state: "synthetic-state",
+      resource,
+      scope: "hmd:access",
+    };
+    const bad = await master.get("/oauth/authorize").set(headers).query(query);
+    expect(bad.status).toBeGreaterThanOrEqual(400);
+    const page = await staff.get("/oauth/authorize").set(headers).query(query).expect(200);
+    const field = (name: string) => page.text.match(new RegExp('name="' + name + '" value="([^"]+)"'))?.[1];
+    const form = { consent_id: field("consent_id"), csrf: field("csrf"), decision: "approve" };
+    const confirmed = await staff.post("/oauth/authorize").set(headers).type("form").send(form).expect(303);
+    expect((await staff.post("/oauth/authorize").set(headers).type("form").send(form)).status).toBeGreaterThanOrEqual(
+      400
+    );
+    const code = new URL(confirmed.headers.location).searchParams.get("code");
+    const exchange = await staff
+      .post("/oauth/token")
+      .set(headers)
+      .type("form")
+      .send({
+        grant_type: "authorization_code",
+        client_id: client.clientId,
+        redirect_uri: redirect,
+        code,
+        code_verifier: verifier,
+        resource,
+      })
+      .expect(200);
+    const version = "2026-07-28",
+      name = "hmd_factory_attendance_read";
+    const call = (name: string, args: object) =>
+      staff
+        .post("/mcp")
+        .set({
+          ...headers,
+          Authorization: "Bearer " + exchange.body.access_token,
+          "mcp-method": "tools/call",
+          "mcp-name": name,
+          "mcp-protocol-version": version,
+          Accept: "application/json, text/event-stream",
+        })
+        .send({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: {
+            name,
+            arguments: args,
+            _meta: {
+              "io.modelcontextprotocol/protocolVersion": version,
+              "io.modelcontextprotocol/clientCapabilities": {},
+            },
+          },
+        });
+    const invoke = (id: number) =>
+      call(name, { companyId: id, input: { workerId: worker.id, date: factoryAttendanceToday() } });
+    const ok = await invoke(companyId).expect(200);
+    expect(ok.body.result.structuredContent).toMatchObject({ data: { workerId: worker.id, companyId } });
+    expect((await invoke(companyId + 1)).body.result?.structuredContent?.data).toBeUndefined();
+    enabled = false;
+    expect((await invoke(companyId)).body.result?.structuredContent?.data).toBeUndefined();
+    enabled = true;
+    const pos = async (key: string, input: object, extra: object = {}) => {
+      const response = await call("hmd_remaining_" + key, { companyId: shop.id, input, ...extra }).expect(200);
+      expect(response.body.result).toMatchObject({ isError: false });
+      return response.body.result.structuredContent;
+    };
+    const locationId = location.id;
+    const created = await pos(
+      "draft_create",
+      {
+        locationId,
+        items: [{ stockItemId: item.id, quantity: "2.000", rate: "7.50", amount: "15.00" }],
+        notes: "Synthetic",
+        total: "15.00",
+        clientReference: employee,
+      },
+      { idempotencyKey: "create" }
+    );
+    const draftId = Number(created.receiptId.split("-").at(-1));
+    const { data } = await pos("pos_draft", { locationId, draftId });
+    const preview = await pos("draft_delete_preview", {
+      locationId,
+      draftId,
+      expectedRevision: data.revision,
+      reason: "Approved cleanup",
+    });
+    const input = { previewId: preview.data.previewId, plan: preview.data.plan };
+    const idempotencyKey = "delete";
+    const { approvalId, fingerprint } = await pos("draft_delete_prepare", input, { idempotencyKey });
+    const browserHeaders = { ...headers, "x-csrf-token": csrf };
+    await staff.post("/review").set(browserHeaders).send({ approvalId }).expect(403);
+    const decision = { approvalId, fingerprint, decision: "approve" };
+    await owner.post("/decide").set(browserHeaders).send(decision).expect(403);
+    await owner.post("/review").set(browserHeaders).send({ approvalId }).expect(200);
+    const second = request.agent(app);
+    await second.get("/fixture/admin").expect(204);
+    await second.post("/decide").set(browserHeaders).send(decision).expect(403);
+    await owner
+      .post("/decide")
+      .set(browserHeaders)
+      .send({ ...decision, fingerprint: "x".repeat(43) })
+      .expect(403);
+    await owner.post("/decide").set(browserHeaders).send(decision).expect(200);
+    await owner.post("/decide").set(browserHeaders).send(decision).expect(403);
+    const committed = await pos("draft_delete_execute", input, { idempotencyKey, approvalId });
+    expect(committed).toMatchObject({ status: "committed", replayed: false });
+    expect(await db.select().from(draftPosSales).where(eq(draftPosSales.id, draftId))).toHaveLength(0);
+    await db.delete(userCompanyRoles).where(eq(userCompanyRoles.userId, employee));
+    expect((await invoke(companyId)).body.result?.structuredContent?.data).toBeUndefined();
+  } finally {
+    await host.close();
+    await db.delete(draftPosSales).where(eq(draftPosSales.userId, employee));
+    await db.delete(stockItems).where(eq(stockItems.id, item.id));
+    await db.delete(locations).where(eq(locations.id, location.id));
+    await db.delete(factoryWorkers).where(eq(factoryWorkers.id, worker.id));
+    await db.delete(userCompanyRoles).where(eq(userCompanyRoles.userId, admin));
+    await db.delete(userCompanyRoles).where(eq(userCompanyRoles.userId, employee));
+    for (const id of [employee, admin]) await db.delete(users).where(eq(users.id, id));
+    await db.delete(companies).where(eq(companies.id, shop.id));
+    await db.delete(companies).where(eq(companies.id, companyId));
+  }
+});

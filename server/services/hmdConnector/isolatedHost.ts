@@ -1,0 +1,140 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { Pool, type PoolClient } from "pg";
+import type { Request, Response } from "express";
+import { createPostgresSecurityStore } from "hmd-system-connector/security/postgres";
+import { createNodeSecurityCrypto } from "hmd-system-connector/security/node-crypto";
+import type { ClientDefinition, SecurityTransaction, SecurityStore } from "hmd-system-connector/security";
+import { createIsolatedMcpHost } from "hmd-system-connector/mcp";
+import { createNodeMcpHandler } from "hmd-system-connector/mcp/node-http";
+import { createNodeMcpWire, digestFileBytes } from "hmd-system-connector/mcp/node-wire";
+import { createIsolatedFileVault, type AttachmentInput } from "hmd-system-connector/mcp/isolated-files";
+import { runWithPinnedDbClient } from "../../lib/pinnedDbClient";
+import { isolatedIdentity, type IsolatedGrant } from "./isolatedIdentity";
+import { isolatedBrowser, personalSession } from "./isolatedBrowser";
+import { isolatedRegistry } from "./isolatedRegistry";
+import { isolatedPolicy } from "./isolatedPolicy";
+
+export interface IsolatedHostConfig {
+  environment: "isolated";
+  productionEnabled: false;
+  issuer: string;
+  clients: readonly ClientDefinition[];
+  grants: readonly IsolatedGrant[];
+
+  enabled: () => boolean;
+}
+
+export function isolatedDatabase() {
+  if (process.env.NODE_ENV !== "test" || !process.env.DATABASE_URL) throw Error("Isolated test database required");
+  const db = new URL(process.env.DATABASE_URL);
+  if (
+    !["postgres:", "postgresql:"].includes(db.protocol) ||
+    !["127.0.0.1", "[::1]", "localhost"].includes(db.hostname) ||
+    db.search ||
+    db.hash ||
+    !/^\/(?:hmd_|erp_test|erp_wallet_test)[a-zA-Z0-9_]*$/.test(db.pathname)
+  )
+    throw Error("Isolated loopback test database required");
+  return db.toString();
+}
+
+// Construct only after ERP session middleware and before any body parser.
+// Never mounts a route or opens a listener. The PostgreSQL schema is installed
+// separately by the disposable database harness.
+export function createIsolatedHmdHost(config: IsolatedHostConfig) {
+  if (config.environment !== "isolated" || config.productionEnabled !== false || typeof config.enabled !== "function")
+    throw Error("Production disabled");
+  const issuer = config.issuer,
+    crypto = createNodeSecurityCrypto(),
+    clock = { now: Date.now };
+  const database = isolatedDatabase();
+  const pool = new Pool({ connectionString: database, max: 6, connectionTimeoutMillis: 5000 });
+  const pgStore = createPostgresSecurityStore<PoolClient>(pool);
+  const current = new AsyncLocalStorage<SecurityTransaction<PoolClient>>();
+  const store: SecurityStore<PoolClient> = {
+    transaction: (work) =>
+      pgStore.transaction((tx) => current.run(tx, () => runWithPinnedDbClient(tx.context, () => work(tx)))),
+  };
+  const isEnabled = config.enabled;
+  const identity = isolatedIdentity(config.grants, () => process.env.NODE_ENV === "test" && isEnabled() === true);
+  const browser = isolatedBrowser(store, crypto, identity, issuer);
+
+  const vault = createIsolatedFileVault({
+    crypto,
+    clock,
+    digestBytes: digestFileBytes,
+    async authorize(actor, companyId) {
+      const tx = current.getStore();
+      if (!tx) return false;
+      const enrollment = await tx.get("enrollment", actor.employeeId);
+      if (enrollment?.enabled !== true) return false;
+      const access = await identity.resolve(tx.context, actor.employeeId, companyId);
+      if (!access || access.hidden.length || access.locationId !== null) return false;
+      const purchase = access.grant.operations.some(
+        (id) => id === "phase6.purchase.preview" || id === "phase6.purchase.linked.preview"
+      );
+      return (
+        purchase &&
+        !access.viewOnly &&
+        access.can("erp.purchase_orders", "view") &&
+        access.can("erp.purchase_orders", "import")
+      );
+    },
+  });
+  const registry = isolatedRegistry(config.grants, crypto, vault);
+  const policy = isolatedPolicy(identity, registry);
+  const host = createIsolatedMcpHost<PoolClient>({
+    environment: "isolated",
+    issuer,
+    version: "0.32.1",
+    tools: registry.tools,
+    wire: createNodeMcpWire(),
+    security: {
+      environment: "isolated",
+      resource: issuer + "/mcp",
+      store,
+      crypto,
+      clock,
+      clients: config.clients,
+      identity: {
+        getEmployee: identity.readEmployee,
+        isConnectorEnabled: () => isEnabled() === true,
+        verifyBrowserProof: browser.verifyBrowserProof,
+      },
+      policy,
+      operations: [],
+      allowSelfApproval: false,
+    },
+    browserFactory: () => browser.consent,
+  });
+  async function file<T>(req: Request, companyId: number, work: (actor: { employeeId: string }) => Promise<T>) {
+    const row = await personalSession(req);
+    if (
+      !row.userId ||
+      req.method !== "POST" ||
+      req.headers.origin !== issuer ||
+      row.csrfToken !== req.headers["x-csrf-token"] ||
+      row.currentCompanyId !== companyId
+    )
+      throw Error("File access denied");
+    const employeeId = row.userId;
+    return store.transaction(async (tx) => {
+      const result = await work({ employeeId });
+      await tx.audit({ event: "browser_file", outcome: "allowed", at: Date.now(), actorId: employeeId, companyId });
+      return result;
+    });
+  }
+  return Object.freeze({
+    productionEnabled: false,
+    toolCount: host.toolCount,
+    handler: createNodeMcpHandler<Request, Response>(host, { resolveBrowserContext: browser.context }),
+    administration: browser.administration(host.admin),
+    upload: (req: Request, companyId: number, input: AttachmentInput) =>
+      file(req, companyId, (actor) => vault.put(actor, companyId, input)),
+    download: (req: Request, companyId: number, id: string) =>
+      file(req, companyId, (actor) => vault.get(actor, companyId, id)),
+    remove: (req: Request, companyId: number, id: string) =>
+      file(req, companyId, (actor) => vault.remove(actor, companyId, id)),
+    close: () => pool.end(),
+  });
+}
