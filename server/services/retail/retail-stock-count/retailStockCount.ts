@@ -10,7 +10,7 @@ import { lockSackPosCompanyTx } from "../retailSackPosStockTx";
  */
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { retailStockCountLines, retailStockCountSessions } from "@shared/schema";
-import { db } from "../../../db";
+import { db,type DbTransaction } from "../../../db";
 import { lockInventoryRow } from "../retailStockLedger";
 import { trackRetailStockValueTx } from "../retailInventoryJournal";
 import {
@@ -57,7 +57,9 @@ export {
  *   `stock_count` movement referencing this session.
  */
 export async function finalizeRetailStockCount(input: CountInput): Promise<RetailStockCountFinalizeResult> {
-  return db.transaction(async (tx) => {
+  return db.transaction((tx)=>finalizeRetailStockCountTx(tx,input));
+}
+export async function finalizeRetailStockCountTx(tx:DbTransaction,input:CountInput):Promise<RetailStockCountFinalizeResult>{
     await lockSackPosCompanyTx(tx, input.companyId);
     const session = await lockSessionRow(tx, input.companyId, input.sessionId);
 
@@ -221,7 +223,6 @@ export async function finalizeRetailStockCount(input: CountInput): Promise<Retai
     });
     await refreshSessionTotals(tx, input.companyId, session.id);
     return result;
-  });
 }
 
 export {

@@ -35,11 +35,24 @@ export function permits(access: Access, rule: Rule, approval: boolean) {
       !can(rule.permission, "approve"))
   )
     return false;
-  // Only the reviewed retail adapters check an assigned location against the request.
+  if (/^phase(9|10)\./.test(rule.id) && !can(rule.permission, "view")) return false;
+  if (
+    rule.features?.length &&
+    /^phase(9|10)\./.test(rule.id) &&
+    (!["Admin", "Developer"].includes(role) || locationId !== null)
+  )
+    return false;
   if (locationId !== null && !rule.id.startsWith("phase10.remaining.")) return false;
   if (rule.id.startsWith("phase10.remaining.")) {
     const draft = rule.id.startsWith("phase10.remaining.draft_") || rule.id === "phase10.remaining.pos_draft";
-    if (access.companyType !== "retail" && !(draft && access.companyType === "erp")) return false;
+    if (rule.resource.startsWith("retail.")) {
+      if (access.companyType !== "retail" && !(draft && access.companyType === "erp")) return false;
+    } else if (
+      locationId !== null ||
+      (rule.resource.startsWith("erp.") && access.companyType !== "erp") ||
+      (rule.resource.startsWith("properties.") && access.companyType !== "properties")
+    )
+      return false;
   }
   if (rule.id.startsWith("phase9.factory.") && !["factory", "factory_v2"].includes(access.companyType)) return false;
   return true;
@@ -57,6 +70,30 @@ export function isolatedPolicy(
     if (!access || !permits(access, rule, approval)) return false;
     const tx = connectorTransaction(client);
     await assertTransactionCompanyScope(tx, intent.companyId);
+    if (/^phase(9|10)\./.test(rule.id) && rule.features?.length) {
+      if (!(await allowErpFeatures(client, access, rule.features))) return false;
+      if (rule.id.startsWith("phase9.")) {
+        const denied = await client.query(
+          "select 1 from factory_user_profiles where company_id=$1 and user_id=$2 and (not has_factory_access or hide_all_costs or cardinality(hidden_cost_fields)>0) for share",
+          [intent.companyId, id]
+        );
+        if (denied.rowCount) return false;
+      }
+      if (rule.features.includes("fld_cost_price")) {
+        const cost = await client.query(
+          "select 1 from user_security_permissions where company_id=$1 and user_id=$2 and permission='inventory.cost.view' for share",
+          [intent.companyId, id]
+        );
+        if (cost.rowCount !== 1) return false;
+      }
+      if (rule.id.includes("permission_revoke") || rule.id.endsWith(".user_permissions")) {
+        const right = await client.query(
+          "select 1 from user_security_permissions where company_id=$1 and user_id=$2 and permission='security.permissions.manage' for share",
+          [intent.companyId, id]
+        );
+        if (right.rowCount !== 1) return false;
+      }
+    }
     if (rule.id.startsWith("phase5.")) return allowErpPage(client, access, intent);
     if (/^phase[678]\./.test(rule.id)) {
       if (
@@ -109,7 +146,7 @@ export function isolatedPolicy(
     // An expired in-memory preview cannot authorize work. After restart, the
     // kernel can still replay the exact committed receipt locked by this same
     // transaction. It checks the fingerprint again before returning the receipt.
-    if (intent.risk !== "sensitive" || !intent.idempotencyKey || !/^phase[678]\./.test(intent.operationId))
+    if (intent.risk !== "sensitive" || !intent.idempotencyKey || !/^phase([6789]|10)\./.test(intent.operationId))
       return false;
     const tx = current();
     if (!tx || tx.context !== client) return false;

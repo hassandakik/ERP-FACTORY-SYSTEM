@@ -1,3 +1,12 @@
+import { pressingModules } from "./modulePressing";
+import { rentModules } from "./moduleRent";
+import { physicalModules, type PhysicalEvidence } from "./modulePhysical";
+import { posModules } from "./modulePos";
+import { retailModules } from "./moduleRetail";
+import { factoryModules } from "./moduleFactory";
+import { dispatchModules } from "./moduleDispatch";
+import { masterModules } from "./moduleMasters";
+import { propertyModules } from "./moduleProperties";
 import { isolatedErpReads } from "./isolatedErpReads";
 import { createPhase6Purchasing } from "hmd-system-connector/purchasing";
 import { createPhase7Inventory } from "hmd-system-connector/inventory";
@@ -43,7 +52,12 @@ export function selectedRules(grants: readonly IsolatedGrant[]) {
     }
   return selected;
 }
-export function isolatedRegistry(grants: readonly IsolatedGrant[], crypto: SecurityCrypto, vault: IsolatedFileVault) {
+export function isolatedRegistry(
+  grants: readonly IsolatedGrant[],
+  crypto: SecurityCrypto,
+  vault: IsolatedFileVault,
+  evidence?: PhysicalEvidence
+) {
   const rules = selectedRules(grants);
   const base = {
     environment: "isolated" as const,
@@ -55,8 +69,21 @@ export function isolatedRegistry(grants: readonly IsolatedGrant[], crypto: Secur
   const pin = { erpCommit };
   const inventory = createHmdInventoryMutationBindings(pin),
     accounting = createHmdAccountingBindings(pin);
-  const factory = createHmdFactoryMutationBindings(pin);
+  const physical = physicalModules(evidence);
+  const factory = [
+    physical.scan,
+    ...pressingModules,
+    ...createHmdFactoryMutationBindings(pin),
+    ...factoryModules,
+    ...dispatchModules,
+  ];
   const remaining = [
+    physical.count,
+    ...rentModules,
+    ...posModules,
+    ...retailModules,
+    ...masterModules,
+    ...propertyModules,
     ...createHmdPosDraftBindings(pin),
     ...createHmdRetailSaleBindings(pin),
     ...createHmdRetailStockCountBindings(pin),

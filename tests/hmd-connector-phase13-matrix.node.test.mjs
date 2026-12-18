@@ -41,7 +41,7 @@ describe("HMD connector Phase 13 matrix contract", () => {
 
   it("builds a serial PG18 plan with explicit evidence claims and a reasoned PG16 skip", () => {
     const plan = buildQualificationPlan(18);
-    assert.equal(plan.filter((entry) => entry.applicable).length, 18);
+    assert.equal(plan.filter((entry) => entry.applicable).length, 19);
     assert.deepEqual(
       plan.filter((entry) => entry.applicable).map((entry) => entry.file),
       [
@@ -63,6 +63,7 @@ describe("HMD connector Phase 13 matrix contract", () => {
         "tests/hmd-connector-financial-report.database.test.ts",
         "tests/hmd-connector-automation-store.database.test.ts",
         "tests/hmd-connector-isolated-host.database.test.ts",
+        "tests/hmd-connector-modules.database.test.ts",
       ]
     );
     for (const entry of plan.filter((candidate) => candidate.applicable)) {

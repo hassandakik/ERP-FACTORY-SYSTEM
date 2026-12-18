@@ -6,7 +6,12 @@ import { quantity, stable } from "./posDraftValues";
 type Actor = { employeeId: string };
 type StockCountRequest = { sessionId: number; locationId: number };
 
-async function output(context: unknown, actor: Actor, companyId: number, request: StockCountRequest) {
+export async function stockCountSnapshot(
+  context: unknown,
+  actor: Actor,
+  companyId: number,
+  request: StockCountRequest
+) {
   if (!(await authorizeRetailStockCountRead(context, actor, companyId, request.locationId))) {
     throw new Error("HMD Retail stock-count access revoked");
   }
@@ -47,7 +52,7 @@ export function createHmdRetailStockCountBindings(input: { erpCommit: string }):
       reviewId: `erp-retail-stock-count-read-${input.erpCommit.slice(0, 12)}`,
       authorize: (context: unknown, actor: Actor, companyId: number, request: StockCountRequest) =>
         authorizeRetailStockCountRead(context, actor, companyId, request.locationId),
-      read: output,
+      read: stockCountSnapshot,
     }),
   ];
 }

@@ -1,6 +1,6 @@
 # HMD connector Phase 13 PostgreSQL matrix
 
-`scripts/hmd-connector-phase13-matrix.mjs` is a development-only qualification runner for the canonical HMD connector bindings. It creates one uniquely named database on an explicitly confirmed loopback PostgreSQL 18 server, applies every registered ERP migration plus the connector-owned isolated security schema, runs the 17 PostgreSQL-backed connector suites serially, records every pass/fail/skip, and force-drops only that generated database in cleanup.
+`scripts/hmd-connector-phase13-matrix.mjs` is a development-only qualification runner for the canonical HMD connector bindings. It creates one uniquely named database on an explicitly confirmed loopback PostgreSQL 18 server, applies every registered ERP migration plus the connector-owned isolated security schema, runs the 19 PostgreSQL-backed connector suites serially, records every pass/fail/skip, and force-drops only that generated database in cleanup.
 
 The runner refuses non-loopback hosts, any admin database other than `postgres`, a missing exact confirmation, PostgreSQL majors other than 18, and dirty ERP or connector checkouts. It never connects to production and does not claim that the whole ERP repository is green.
 

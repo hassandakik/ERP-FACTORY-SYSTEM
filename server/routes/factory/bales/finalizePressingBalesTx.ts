@@ -4,7 +4,11 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { factoryMixBatches, factoryPressingBatches, factoryBales } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { baleCostFromMix, FACTORY_COST_SCALE, mixCostForPressing } from "../../../services/factory/bale-cost-basis/baleCostBasis";
+import {
+  baleCostFromMix,
+  FACTORY_COST_SCALE,
+  mixCostForPressing,
+} from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import type { DbTransaction } from "../../../db";
 import type { validateFinalizeRequest } from "./validateFinalizeRequest";
 
@@ -20,7 +24,7 @@ export async function finalizePressingBalesTx(
     "pressingBatchId" | "companyId" | "mixBatchId" | "scannedBaleIds" | "erpLocationId"
   >,
   tx: DbTransaction,
-  req: Request
+  req: Request | string
 ) {
   const [pressingBatch] = await tx
     .select()
@@ -43,7 +47,13 @@ export async function finalizePressingBalesTx(
   const pendingBales = await tx
     .select()
     .from(factoryBales)
-    .where(and(eq(factoryBales.pressingBatchId, pressingBatchId), eq(factoryBales.status, "PENDING_PRESSING")));
+    .where(
+      and(
+        eq(factoryBales.companyId, companyId),
+        eq(factoryBales.pressingBatchId, pressingBatchId),
+        eq(factoryBales.status, "PENDING_PRESSING")
+      )
+    );
 
   const scannedSet = new Set(scannedBaleIds);
   const pendingBaleIds = new Set(pendingBales.map((b) => b.id));
@@ -73,7 +83,12 @@ export async function finalizePressingBalesTx(
   // (its sources at their USD rates; container cost recalculations and
   // the reviewed re-cost keep it current). A mix with no cost refuses
   // under perpetual inventory and gives unvalued bales before it.
-  const costPerKg = await mixCostForPressing(tx, companyId, req.body.txDate || getClientDate(req), mixBatch);
+  const costPerKg = await mixCostForPressing(
+    tx,
+    companyId,
+    typeof req === "string" ? req : req.body.txDate || getClientDate(req),
+    mixBatch
+  );
 
   const now = new Date();
   const updatedBales = [];

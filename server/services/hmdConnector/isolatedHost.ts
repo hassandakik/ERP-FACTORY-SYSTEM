@@ -1,3 +1,4 @@
+import type { PhysicalEvidence } from "./modulePhysical";
 import { allowErpFeatures } from "./isolatedErpReads";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { Pool, type PoolClient } from "pg";
@@ -21,6 +22,7 @@ export interface IsolatedHostConfig {
   issuer: string;
   clients: readonly ClientDefinition[];
   grants: readonly IsolatedGrant[];
+  physicalEvidence?: PhysicalEvidence;
 
   enabled: () => boolean;
 }
@@ -85,12 +87,12 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
       );
     },
   });
-  const registry = isolatedRegistry(config.grants, crypto, vault);
+  const registry = isolatedRegistry(config.grants, crypto, vault, config.physicalEvidence);
   const policy = isolatedPolicy(identity, registry, crypto, () => current.getStore());
   const host = createIsolatedMcpHost<PoolClient>({
     environment: "isolated",
     issuer,
-    version: "0.32.1",
+    version: "0.33.0",
     tools: registry.tools,
     wire: createNodeMcpWire(),
     security: {

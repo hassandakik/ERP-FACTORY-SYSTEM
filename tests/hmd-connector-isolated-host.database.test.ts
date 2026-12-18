@@ -14,6 +14,8 @@ import {
   draftPosSales,
   userCompanyRoles,
   factoryWorkers,
+  factorySheetsSacks,
+  userSecurityPermissions,
 } from "@shared/schema";
 import { factoryAttendanceToday } from "../server/routes/factory/attendanceEditPolicy";
 import { createIsolatedHmdHost, isolatedDatabase } from "../server/services/hmdConnector/isolatedHost";
@@ -107,7 +109,11 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
           operations: [...deletion, "phase10.remaining.draft_create", "phase10.remaining.pos_draft"],
         },
         { companyId, employeeId: admin, operations: [], manageEnrollment: true },
-        { companyId, employeeId: employee, operations: ["phase9.factory.attendance_read"] },
+        {
+          companyId,
+          employeeId: employee,
+          operations: ["phase9.factory.attendance_read", "phase9.factory.sacks_read", "phase10.remaining.company"],
+        },
       ],
     });
   let host = start();
@@ -255,6 +261,27 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
     expect(denied.body.result?.structuredContent?.receiptId).toBeUndefined();
     expect(await journal("execute", exact, approved)).toMatchObject({ receiptId: posted.receiptId, replayed: true });
     await erp.checkJournal();
+    const details = await call("hmd_remaining_company", { companyId, input: {} });
+    expect(details.body.result.structuredContent.data).toMatchObject({
+      companyId,
+      companyType: "factory",
+      active: true,
+    });
+    const [sack] = await db
+      .insert(factorySheetsSacks)
+      .values({ companyId, name: "Synthetic sack", quantity: "12", unitPrice: "1.20" })
+      .returning();
+    const readStock = () => call("hmd_factory_sacks_read", { companyId, input: { itemId: sack.id } });
+    expect((await readStock()).body.result?.structuredContent?.data).toBeUndefined();
+    await db.insert(userSecurityPermissions).values({ companyId, userId: employee, permission: "inventory.cost.view" });
+    expect((await readStock()).body.result.structuredContent.data).toMatchObject({
+      companyId,
+      itemId: sack.id,
+      pieces: 12,
+      unitPrice: "1.20",
+    });
+    await db.delete(userSecurityPermissions).where(eq(userSecurityPermissions.userId, employee));
+    expect((await readStock()).body.result?.structuredContent?.data).toBeUndefined();
     const invoke = (id: number) =>
       call(name, { companyId: id, input: { workerId: worker.id, date: factoryAttendanceToday() } });
     const ok = await invoke(companyId).expect(200);
@@ -317,6 +344,8 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
     await db.delete(stockItems).where(eq(stockItems.id, item.id));
     await db.delete(locations).where(eq(locations.id, location.id));
     await erp.dispose();
+    await db.delete(userSecurityPermissions).where(eq(userSecurityPermissions.userId, employee));
+    await db.delete(factorySheetsSacks).where(eq(factorySheetsSacks.companyId, companyId));
     await db.delete(factoryWorkers).where(eq(factoryWorkers.id, worker.id));
     await db.delete(userCompanyRoles).where(eq(userCompanyRoles.userId, admin));
     await db.delete(userCompanyRoles).where(eq(userCompanyRoles.userId, employee));

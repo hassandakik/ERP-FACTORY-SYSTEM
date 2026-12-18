@@ -1231,15 +1231,15 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedHost.ts",
-      "blobSha": "82386a7e8718d0d720c04467a9434d1105026858"
+      "blobSha": "aa88b0eef5b118406668cdfc1d8f0332294e7cf0"
     },
     {
       "path": "server/services/hmdConnector/isolatedRegistry.ts",
-      "blobSha": "6cfe01e22caf2c1c177f150353d60fb2f03f0a3b"
+      "blobSha": "f51f77a7cfb3b369d8d1a2075c2a6874ee29f693"
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
-      "blobSha": "4813b72e7676b4ae99a74733dbe3b154303366ef"
+      "blobSha": "6a3b9a753f8d69361f4822bf660cc4f1b662abb2"
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
@@ -1263,11 +1263,91 @@
     },
     {
       "path": "tests/hmd-connector-isolated-host.database.test.ts",
-      "blobSha": "5eeb32c75c2dc12e51422256a33f50c148392f06"
+      "blobSha": "e8ce024f19a3ba4e78f912f4044e6cdf4b7be878"
     },
     {
       "path": "tests/hmd-connector-purchase-import.database.test.ts",
       "blobSha": "30d6e690547cbd1d18c4b3aa1c00dade0be3145f"
+    },
+    {
+      "path": "server/routes/factory/dispatch-batches/generateDispatchInvoiceTx.ts",
+      "blobSha": "e6e568d4483a1a19fc37896cd42613be25e33637"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleDispatch.ts",
+      "blobSha": "6b95733098487f18cedbb3cf54e451aadbcd271d"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleFactory.ts",
+      "blobSha": "b7376560093cd51cdedb9a1a967919c8d93c1a72"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleMasters.ts",
+      "blobSha": "649964ac1af39c8b256fe6f40e6c1ee7f62f5a39"
+    },
+    {
+      "path": "server/services/hmdConnector/modulePhysical.ts",
+      "blobSha": "d2109eced53472a94b59358cdcdf530d4796bcda"
+    },
+    {
+      "path": "server/services/hmdConnector/modulePos.ts",
+      "blobSha": "9bce7389eff8756edd106f8a67bbd62a2647287c"
+    },
+    {
+      "path": "server/services/hmdConnector/modulePosting.ts",
+      "blobSha": "53ea3aea0bfebe01baf28eb2173a6067d8e80522"
+    },
+    {
+      "path": "server/services/hmdConnector/modulePressing.ts",
+      "blobSha": "ef60382b1ddb6af129806f97916c8272832c786a"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleProperties.ts",
+      "blobSha": "803300fb90c65af873f7a84afd36aeb547aeaf9e"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleRent.ts",
+      "blobSha": "b6d58a93aa2e4ae1bf874cd9f2037da8d1a6a9d9"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleRetail.ts",
+      "blobSha": "dca950a3f7428ebd9b6ffbb320a423255684af4d"
+    },
+    {
+      "path": "server/services/hmdConnector/moduleSupport.ts",
+      "blobSha": "68f88392dc00ca9fa6daef05faa43d652111cbee"
+    },
+    {
+      "path": "tests/hmd-connector-modules.database.test.ts",
+      "blobSha": "6138e54398c13e95645c6c719ec79079c572e5af"
+    },
+    {
+      "path": "server/routes/factory/bales/finalizePressingBalesTx.ts",
+      "blobSha": "eab804c5547b1913eab9ce8ac5385d630dc27bd1"
+    },
+    {
+      "path": "server/routes/factory/dispatch-batches/insertDispatchInvoiceOrderTx.ts",
+      "blobSha": "4eb80d56a19bbf1b703051f2e998cd4bde998e94"
+    },
+    {
+      "path": "server/routes/factory/dispatch-batches/invoicing.ts",
+      "blobSha": "062575ea00e934c9162a5fd6b602aa43524a0d22"
+    },
+    {
+      "path": "server/services/hmdConnector/retailStockCountBindings.ts",
+      "blobSha": "960e58281c063c5df8703a0f1f61a5eecb701f00"
+    },
+    {
+      "path": "server/services/rental/rentalPaymentDeletionService.ts",
+      "blobSha": "7ad38094b5fafa39fcdc491fb5470c4559a6acdf"
+    },
+    {
+      "path": "server/services/retail/retail-stock-count/retailStockCount.ts",
+      "blobSha": "a2d5f435aa96b85ead780618624516d78843fbbe"
+    },
+    {
+      "path": "server/services/retail/retail-sale/loadRetailSaleHistory.ts",
+      "blobSha": "0a98b965c14bd09ea4b0673f002bfdfef1968910"
     }
   ]
 }

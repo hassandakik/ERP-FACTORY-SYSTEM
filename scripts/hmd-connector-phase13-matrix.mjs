@@ -31,6 +31,7 @@ const scenarios = Object.freeze([
   ["financial-report", "tests/hmd-connector-financial-report.database.test.ts", ["authorization", "company isolation", "role revocation", "period and currency", "XLSX parity"]],
   ["automation-store", "tests/hmd-connector-automation-store.database.test.ts", ["authorization", "revocation disablement", "durable claims", "replay", "rollback"]],
   ["isolated-host", "tests/hmd-connector-isolated-host.database.test.ts", ["personal consent", "PKCE", "company isolation", "revocation", "scoped reads", "export rights", "journal replay after restart"]],
+  ["isolated-modules", "tests/hmd-connector-modules.database.test.ts", ["module scope", "approved plans", "stock and ledger read-back"]],
 ]);
 
 export function assertDisposableAdminUrl(value, confirmation) {
