@@ -185,7 +185,7 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
           scrollLabel="Condensed factory daybook"
           // Phones restack rows as cards; the Factory phone regression forbids sideways table scroll.
           mobileLayout="cards"
-          wrapperClassName="max-h-[calc(100dvh-220px)]"
+          wrapperClassName="max-h-(--workspace-table-max-height)"
         >
           <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
             <TableRow>

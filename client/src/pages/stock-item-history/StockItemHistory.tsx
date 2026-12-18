@@ -33,7 +33,7 @@ export default function StockItemHistory() {
 
   if (isLoading) {
     return (
-      <CoreErpPage className="container mx-auto space-y-6 p-0 sm:p-4">
+      <CoreErpPage className="w-full min-w-0 max-w-full space-y-6 p-0 sm:p-4">
         <Skeleton className="h-8 w-64 max-w-full" />
         <Skeleton className="h-[400px] w-full" />
       </CoreErpPage>
@@ -42,14 +42,14 @@ export default function StockItemHistory() {
 
   if (isError && !data) {
     return (
-      <CoreErpPage className="container mx-auto p-0 sm:p-4">
+      <CoreErpPage className="w-full min-w-0 max-w-full p-0 sm:p-4">
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
       </CoreErpPage>
     );
   }
 
   return (
-    <CoreErpPage className="container mx-auto p-0 sm:p-4">
+    <CoreErpPage className="w-full min-w-0 max-w-full p-0 sm:p-4">
       <PageHeader
         title="Stock Item Monthly Summary"
         onBack={handleBack}

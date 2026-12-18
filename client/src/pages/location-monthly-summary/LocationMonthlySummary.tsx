@@ -89,7 +89,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto p-6 space-y-4">
+      <div className="w-full min-w-0 max-w-full p-6 space-y-4">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-[400px] w-full" />
       </div>
@@ -98,7 +98,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
 
   if (isError && !data) {
     return (
-      <div className="container mx-auto p-0 sm:p-6">
+      <div className="w-full min-w-0 max-w-full p-0 sm:p-6">
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
       </div>
     );
@@ -117,7 +117,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
     : undefined;
 
   return (
-    <div className="container mx-auto space-y-4 p-0 sm:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:p-6">
       {/* Header */}
       <PageHeader
         title={isAllLocationsMode ? "Item Monthly Summary" : "Stock Movement"}

@@ -17,6 +17,33 @@ function req(
   } as Request;
 }
 
+describe("Pressing Operator backend permissions", () => {
+  it("separates Pressing Scan from Production Targets and other Stock Entry tabs", () => {
+    for (const path of ["/pressing/create-and-print", "/pressing/create-multi", "/stock-entry", "/finalize", "/bales/create-batch"]) {
+      expect(resolveFactoryBackendAccessRequirement(req(path, "POST"))).toEqual({
+        pageKey: "factory/stock-entry",
+        tabs: ["hide_tab_stockentry_entry"],
+      });
+    }
+    expect(resolveFactoryBackendAccessRequirement(req("/stock-entry/production-session"))).toEqual({
+      pageKey: "factory/stock-entry",
+      tabs: ["hide_tab_stockentry_production_targets"],
+    });
+    expect(resolveFactoryBackendAccessRequirement(req("/daily-bale-scans"))).toEqual({
+      pageKey: "factory/stock-entry",
+      tabs: ["hide_tab_stockentry_daily_scan"],
+    });
+    expect(resolveFactoryBackendAccessRequirement(req("/ground-scan-items", "POST"))).toEqual({
+      pageKey: "factory/stock-entry",
+      tabs: ["hide_tab_stockentry_ground_scan"],
+    });
+    expect(resolveFactoryBackendAccessRequirement(req("/bales/stock-entry-history"))).toEqual({
+      pageKey: "factory/stock-entry",
+      tabs: ["hide_tab_stockentry_history"],
+    });
+  });
+});
+
 describe("Cost Center Factory source-owned permissions", () => {
   function owningPages(path: string, method = "GET") {
     return resolveFactoryBackendAccessRequirement(req(path, method))?.alternatives?.map((a) => a.pageKey);

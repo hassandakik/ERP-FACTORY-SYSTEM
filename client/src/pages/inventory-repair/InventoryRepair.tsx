@@ -116,7 +116,7 @@ function InventoryRepairBody() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 sm:p-4 md:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-6 sm:p-4 md:p-6">
       <PageHeader
         title="Inventory Repair Tool"
         subtitle="Recalculates expected inventory by replaying all voucher-backed operations and compares with current stock levels."

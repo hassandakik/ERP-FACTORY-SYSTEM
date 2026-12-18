@@ -74,7 +74,7 @@ export default function POSCustomers() {
   const displayedCustomers = customerHeaders.filteredRows;
 
   return (
-    <div className="container mx-auto p-4 md:p-6 space-y-5">
+    <div className="w-full min-w-0 max-w-full p-4 md:p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageHeader title={t("pos.pOSCustomers.customers")} subtitle="Manage customer accounts" />
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>

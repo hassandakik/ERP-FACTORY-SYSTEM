@@ -118,7 +118,7 @@ export default function StockInSalesReportComparison() {
 
   const itemPagination = { itemPage, itemTotalPages, pagedItemRows, setItemPage };
   return (
-    <div className="container mx-auto space-y-6 p-0 sm:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-6 p-0 sm:p-6">
       <PageHeader
         title="Stock & Sales Comparison"
         subtitle="Compare one location and stock-group selection against another"

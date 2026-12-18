@@ -114,7 +114,7 @@ export default function UnifiedRentalAccounting() {
               </Button>
               {showPayments && (
                 <DataTable
-                  maxHeight="430px"
+                  maxHeight="var(--workspace-table-max-height)"
                   emptyMessage=""
                   rows={detail.data.payments}
                   rowKey={(p) => p.id}

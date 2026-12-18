@@ -1,3 +1,4 @@
+import { shopPaymentState } from "./shopPayment";
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * PaymentForm — extracted sub-component.
@@ -55,6 +56,7 @@ export function PaymentForm({
     currency: contract.currency || "USD",
     exchangeRate: "1",
   });
+  const { outgoing, usesRecordedRate } = shopPaymentState(testIdPrefix, form.currency);
   const [scheduleFuturePayment, setScheduleFuturePayment] = useState(false);
   // Use the new zero-opening Properties cashbox by default; manual selections win.
   const defaultCashboxId =
@@ -67,10 +69,20 @@ export function PaymentForm({
   // Keep the same request ID for a retry of unchanged form data (for example
   // after a lost HTTP response). A changed form produces a new request ID.
   const paymentRequest = useRef<{ fingerprint: string; id: string; onlineAttempted: boolean } | null>(null);
-  const canQueue = Boolean(apiBase === "/api/properties/rental" && selectedCompany?.companyType === "properties" &&
-    selectedCompany.id === contract.companyId && contract.offlineReceiptFingerprint && contract.currency === "USD" &&
-    contract.status === "ACTIVE" && !contract.isInternal && !contract.linkedCompanyId && form.currency === "USD" &&
-    !scheduleFuturePayment && form.cashAccountId && cashAccounts.some(a => String(a.id) === form.cashAccountId && a.code === "PROP-RENT-CASH"));
+  const canQueue = Boolean(
+    apiBase === "/api/properties/rental" &&
+    selectedCompany?.companyType === "properties" &&
+    selectedCompany.id === contract.companyId &&
+    contract.offlineReceiptFingerprint &&
+    contract.currency === "USD" &&
+    contract.status === "ACTIVE" &&
+    !contract.isInternal &&
+    !contract.linkedCompanyId &&
+    form.currency === "USD" &&
+    !scheduleFuturePayment &&
+    form.cashAccountId &&
+    cashAccounts.some((a) => String(a.id) === form.cashAccountId && a.code === "PROP-RENT-CASH")
+  );
 
   const pay = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
@@ -88,16 +100,31 @@ export function PaymentForm({
       const fingerprint = JSON.stringify(payload);
       const id = paymentRequest.current?.fingerprint === fingerprint ? paymentRequest.current.id : crypto.randomUUID();
       if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
-        if (paymentRequest.current?.onlineAttempted) throw new Error("A live payment was already attempted. Reconnect and confirm the original request before saving another receipt.");
+        if (paymentRequest.current?.onlineAttempted)
+          throw new Error(
+            "A live payment was already attempted. Reconnect and confirm the original request before saving another receipt."
+          );
         if (!canQueue || !contract.companyId || !contract.offlineReceiptFingerprint) {
           throw new Error("Prepare this ordinary Properties warehouse lease and its rent cashbox online first.");
         }
         paymentRequest.current = { fingerprint, id, onlineAttempted: false };
-        return captureOfflineWriteForSignedInUser(queryClient.getQueryData([API.auth.me.path]), "POST", "/api/offline/queue/properties-rent-receipt", {
-          companyId: contract.companyId, contractId: contract.id, unitId,
-          cashAccountId: Number(form.cashAccountId), amount: form.amount, paymentDate: form.paymentDate,
-          currency: "USD", notes: form.notes, contractFingerprint: contract.offlineReceiptFingerprint, clientRequestId: id,
-        });
+        return captureOfflineWriteForSignedInUser(
+          queryClient.getQueryData([API.auth.me.path]),
+          "POST",
+          "/api/offline/queue/properties-rent-receipt",
+          {
+            companyId: contract.companyId,
+            contractId: contract.id,
+            unitId,
+            cashAccountId: Number(form.cashAccountId),
+            amount: form.amount,
+            paymentDate: form.paymentDate,
+            currency: "USD",
+            notes: form.notes,
+            contractFingerprint: contract.offlineReceiptFingerprint,
+            clientRequestId: id,
+          }
+        );
       }
       paymentRequest.current = { fingerprint, id, onlineAttempted: true };
       return apiRequest("POST", apiBase + "/payments", { ...payload, clientRequestId: id });
@@ -122,7 +149,7 @@ export function PaymentForm({
     onError: (e: ClientErrorLike) => {
       if ((e as { name?: string }).name === "OfflineQueued") {
         paymentRequest.current = null;
-        setForm(f => ({ ...f, amount: "", notes: "" }));
+        setForm((f) => ({ ...f, amount: "", notes: "" }));
         return;
       }
       if (e._handledGlobally) return;
@@ -143,7 +170,13 @@ export function PaymentForm({
     <div className="space-y-3 pt-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <Label>{apiBase === API.properties.rental.path ? "Received into (Properties account)" : "Account"}</Label>
+          <Label>
+            {apiBase === API.properties.rental.path
+              ? "Received into (Properties account)"
+              : outgoing
+                ? "Pay from"
+                : "Account"}
+          </Label>
           <AccountSearchSelect
             accounts={cashAccounts}
             value={form.cashAccountId}
@@ -184,7 +217,9 @@ export function PaymentForm({
           </Select>
         </div>
         <div>
-          <Label>Amount Received ({form.currency})</Label>
+          <Label>
+            {outgoing ? "Amount Paid" : "Amount Received"} ({form.currency})
+          </Label>
           <NumericInput
             step={form.currency === "CFA" ? "1" : "0.01"}
             value={form.amount}
@@ -192,7 +227,7 @@ export function PaymentForm({
             data-testid={`input-${testIdPrefix}-payment-amount`}
           />
         </div>
-        {form.currency !== "USD" && (
+        {form.currency !== "USD" && !outgoing && (
           <div>
             <Label>Exchange Rate (1 USD = ? {form.currency})</Label>
             <NumericInput
@@ -247,6 +282,13 @@ export function PaymentForm({
         </div>
       )}
 
+      {outgoing && (
+        <p className="text-sm text-muted-foreground">
+          Posting this payment credits the selected cash or bank account. Do not enter rent already paid by voucher.
+          {usesRecordedRate &&
+            " The ERP uses the latest company rate on or before the payment date. A missing rate blocks posting."}
+        </p>
+      )}
       {!form.cashAccountId && (
         <p className="text-xs text-warning-soft-foreground">
           {apiBase === API.properties.rental.path
@@ -254,16 +296,28 @@ export function PaymentForm({
             : "Select a cash/bank account so this payment is posted to the Daybook."}
         </p>
       )}
-      {offline && <p role="status" className="text-sm text-muted-foreground">
-        {canQueue ? "Save a pending rent receipt. The ledger and cashbox will update only after live verification." : "This rental payment needs a live connection."}
-      </p>}
+      {offline && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {canQueue
+            ? "Save a pending rent receipt. The ledger and cashbox will update only after live verification."
+            : "This rental payment needs a live connection."}
+        </p>
+      )}
       <DialogFooter>
         <Button
           onClick={() => pay.mutate()}
           disabled={!form.amount || !form.cashAccountId || pay.isPending || (offline && !canQueue)}
           data-testid={`button-${testIdPrefix}-confirm-payment`}
         >
-          {pay.isPending ? "Recording…" : offline ? "Save pending receipt" : "Confirm Payment"}
+          {pay.isPending
+            ? "Recording…"
+            : offline
+              ? "Save pending receipt"
+              : outgoing
+                ? scheduleFuturePayment
+                  ? "Schedule rent payment"
+                  : "Record rent paid"
+                : "Confirm Payment"}
         </Button>
       </DialogFooter>
     </div>

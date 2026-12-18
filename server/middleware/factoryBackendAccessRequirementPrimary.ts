@@ -21,6 +21,42 @@ import {
 } from "./factoryBackendAccessRequirementHelpers";
 
 export function resolvePrimaryRequirement(req: Request, path: string): FactoryApiAccessRequirement | null {
+  // Pressing operators may create/print pressing batches and perform the
+  // stock-entry workflow, but must not inherit access to scan history,
+  // ground/daily scans, or production target administration.
+  if (
+    hasPrefix(path, "/pressing") ||
+    path === "/stock-entry" ||
+    path === "/finalize" ||
+    path === "/bales/create-batch"
+  ) {
+    return requirement("factory/stock-entry", ["hide_tab_stockentry_entry"]);
+  }
+  if (
+    hasPrefix(path, "/daily-bale-scans") ||
+    hasPrefix(path, "/ground-scan") ||
+    hasPrefix(path, "/ground-scan-items") ||
+    hasPrefix(path, "/bales/stock-entry-history")
+  ) {
+    return requirement("factory/stock-entry", [
+      hasPrefix(path, "/daily-bale-scans")
+        ? "hide_tab_stockentry_daily_scan"
+        : hasPrefix(path, "/ground-scan")
+          ? "hide_tab_stockentry_ground_scan"
+          : "hide_tab_stockentry_history",
+    ]);
+  }
+  if (
+    hasPrefix(path, "/production-planner") ||
+    hasPrefix(path, "/production-position-planner") ||
+    hasPrefix(path, "/production-positions") ||
+    path === "/stock-entry/production-session" ||
+    path === "/stock-entry/end-production" ||
+    ((path === "/staff-tracking" || path === "/staff-tracking/bulk") &&
+      String(req.query.page || req.body?.page || "") === "production")
+  ) {
+    return requirement("factory/stock-entry", ["hide_tab_stockentry_production_targets"]);
+  }
   // Attendance is an active-company exception in factoryRoutes.ts. Keep its
   // authorization tied to the Attendance tabs rather than the admin Settings page.
   if (

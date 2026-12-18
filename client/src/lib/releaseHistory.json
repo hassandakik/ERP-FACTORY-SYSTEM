@@ -1,5 +1,64 @@
 [
   {
+    "version": "3.19.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Prepare restricted HMD connector support for inventory, purchasing and financial reports. Live access remains disabled."
+    ]
+  },
+  {
+    "version": "3.18.4",
+    "date": "2026-12-18",
+    "changes": [
+      "You can now save company edits while keeping an existing Properties parent."
+    ]
+  },
+  {
+    "version": "3.18.3",
+    "date": "2026-12-18",
+    "changes": [
+      "Paid rental guarantees now follow the selected display currency in the shop table and mobile cards."
+    ]
+  },
+  {
+    "version": "3.18.2",
+    "date": "2026-12-18",
+    "changes": [
+      "Use the original USD journals for Mali prepaid rent in Net Position and look up missing CFA rates for other rental balances."
+    ]
+  },
+  {
+    "version": "3.18.1",
+    "date": "2026-12-18",
+    "changes": [
+      "Show settled rent and paid guarantees in Rentals and preserve foreign-currency deposits during balance repair."
+    ]
+  },
+  {
+    "version": "3.18.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Allocate the reviewed Mali rental vouchers at original USD cost and prorate mid-month rentals by actual days at each calendar month-end without another cash entry.",
+      "Show ERP shop rent as outgoing payments, warn about existing vouchers and explain how the ERP selects a dated exchange rate."
+    ]
+  },
+  {
+    "version": "3.17.1",
+    "date": "2026-12-17",
+    "changes": [
+      "ERP, Factory, Retail and Properties workspaces fill available browser space, with responsive tables, panels, dialogs and action controls."
+    ]
+  },
+  {
+    "version": "3.17.0",
+    "date": "2026-12-17",
+    "changes": [
+      "Schedule automatic month-end payroll for every active ERP company using its own timezone; dynamically include newly created ERP companies and retry held or missed payroll through the first seven local days of the next month.",
+      "Calculate contractual monthly ERP Employee salaries without attendance, using company employee groups and approved historical ZMW rates; exclude Factory Worker records and skip employees whose salary is missing, blank or zero without blocking colleagues.",
+      "Add idempotent monthly Journal posting that debits salary expense and credits each salaried employee balance, with transactional balance synchronization and no cash/bank movement; preserve valid direct or indirect expense account classifications and keep posting disabled by default until Phase 5."
+    ]
+  },
+  {
     "version": "3.16.6",
     "date": "2026-12-17",
     "changes": [
@@ -153,11 +212,7 @@
     "version": "3.14.0",
     "date": "2026-12-16",
     "changes": [
-      "Browse 50 products per catalog page and zoom into photos on mobile or desktop.",
-      "Add a development-only HMD connector read for one completed USD Retail sale through the canonical sale-detail and exact return-history services.",
-      "Recheck current membership, Retail company and assigned location, legacy POS page/module, retail.pos:view and explicit inventory.cost.view permission.",
-      "Return only exact sale, refund and restocked-cost facts; exclude customer, operator, notes, tender, images and source identities.",
-      "Extend the isolated PostgreSQL 18 connector matrix with canonical parity, revocation, unsupported-state and unchanged-business-state evidence."
+      "Browse 50 products per catalog page and zoom into photos on mobile or desktop."
     ]
   },
   {
@@ -171,11 +226,7 @@
     "version": "3.13.0",
     "date": "2026-12-16",
     "changes": [
-      "Online Retail adds 24-hour stock holds, a catalog cart and customer checkout; unapproved items are released automatically. Staff WhatsApp notifications are queued for review, and customers verify their phone before reserving stock. Staff can review and approve or release online orders and fulfill approved reservations through linked POS sales.",
-      "Add a development-only HMD connector read for one complete bounded Retail stock-count session through the canonical detail service.",
-      "Recheck active membership, Retail company and assigned location scope, legacy POS page/module access and exact retail.stock_items:view permission.",
-      "Reject incomplete, empty, oversized, canceled and foreign count sessions, and keep all stock-count mutation and export operations unavailable.",
-      "Extend the isolated PostgreSQL 18 connector matrix to cover canonical parity, revocation and unchanged Retail business state."
+      "Online Retail adds 24-hour stock holds, a catalog cart and customer checkout; unapproved items are released automatically. Staff WhatsApp notifications are queued for review, and customers verify their phone before reserving stock. Staff can review and approve or release online orders and fulfill approved reservations through linked POS sales."
     ]
   },
   {
@@ -183,11 +234,7 @@
     "date": "2026-12-16",
     "changes": [
       "Reconcile Lubumbashi profit with Net Position for current balances or selected dates and see the December 9 management opening separately.",
-      "Record current-day freight corrections on eligible locked Lubumbashi orders while preserving the original charges and vouchers.",
-      "Add a development-only HMD connector binding for one reviewed USD ledger-account period report.",
-      "Run the canonical Report Builder source, published template, snapshot, quality gate, encrypted artifact store and authorized XLSX download services end to end.",
-      "Recheck current company membership and reports.builder.use permission for row authorization, generation, download and connector-private file access.",
-      "Keep other account kinds, currencies, dynamic templates, consolidated companies, scheduled or external delivery and production reporting unavailable."
+      "Record current-day freight corrections on eligible locked Lubumbashi orders while preserving the original charges and vouchers."
     ]
   },
   {
@@ -262,13 +309,7 @@
     "date": "2026-12-16",
     "changes": [
       "Compare net sales, selling prices and current stock by company in Location Inventory’s MHD View. Hover or tap an item to see details and prepare named proforma drafts with automatic saving in this browser.",
-      "Review Factory articles and destination prices, apply optional suggestions after incoming stock, and export a proforma workbook.",
-      "Add a development-only HMD connector binding for the first canonical linked Properties-to-ERP destination receipt.",
-      "Bind the exact trade and relationship versions, original purchase identities, destination warehouse and Inventory account, landed item allocation, and balanced Inventory/GIT settlement to approval.",
-      "Recheck current privileged roles in both companies, execute through the existing linked-receipt transaction service, and independently verify receipt, inventory, accounting, provenance and audit evidence.",
-      "Bind optional first-receipt duties, transport and additional local charges to exact destination paid-from accounts, capitalized inventory allocation and separate Payment vouchers, with current-account revalidation and transactional read-back.",
-      "Add a development-only permanent reversal binding for pristine uncharged committed historical direct-GIT receipts, preserving the original voucher and posting exact compensating stock and ledger effects through the canonical correction transaction.",
-      "Keep Excel-linked or charged reversal, suspend/restore/date-corrected permanent reversal, replacement, shortage and unsupported variants unavailable to the connector."
+      "Review Factory articles and destination prices, apply optional suggestions after incoming stock, and export a proforma workbook."
     ]
   },
   {
@@ -372,17 +413,7 @@
       "Refresh affected records and totals in the background when you return to a recent page after an edit.",
       "Esc dismisses one open layer at a time and asks before leaving an editor with unsaved changes.",
       "Limit memory used by recent pages and release abandoned visits when you open a new page after going back.",
-      "Use Esc, page Back, browser Back and supported phone gestures to close open controls first and return to the previous workspace view.",
-      "Add a source-pinned HMD connector binding that delegates report history and row authorization to the canonical Report Builder service.",
-      "Add isolated HMD connector bindings for approved stock transfers, exact stock adjustments and exact adjustment reversals, restricted container-tracking metadata, and same-day Factory attendance through canonical caller-owned transactions.",
-      "Add current-permission, company-scoped HMD inventory and stored offload-charge reads.",
-      "Add approval-bound first container offload and exact offload reversal bindings through the canonical caller-owned ERP lifecycle, with balanced posting, rollback, concurrency and persisted read-back checks.",
-      "Bind explicit ordinary offload charges to pre-existing active company accounts, exact landed valuation and separate balanced vouchers; reverse the exact stock-in and charge-voucher set.",
-      "Add fail-closed HMD accounting reads for canonical posted statement pages, complete trial balance, ordinary USD voucher detail, recorded FX and cash/bank reconciliation state.",
-      "Add approval-bound HMD connector accounting journals, receipts, payments, exact voucher reversals, and cash/bank reconciliation match and void operations through canonical transaction services.",
-      "Add a bounded canonical HMD XLSX purchase import for one ordinary USD purchase order, with current import permission, exact approval, atomic supplier/GIT accounting, replay, concurrency and rollback controls.",
-      "Add a development-only HMD Properties-to-ERP linked purchase binding for existing supplier stock mappings, exact landed/document charges, one destination OTW purchase order, canonical supplier/GIT accounting, replay, concurrency and rollback controls.",
-      "Add company- and location-scoped HMD POS draft create, read, update and approval-controlled delete bindings that remain off-ledger."
+      "Use Esc, page Back, browser Back and supported phone gestures to close open controls first and return to the previous workspace view."
     ]
   },
   {

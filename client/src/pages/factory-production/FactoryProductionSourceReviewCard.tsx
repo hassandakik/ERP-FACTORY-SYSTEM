@@ -225,7 +225,7 @@ export function FactoryProductionSourceReviewCard({
         </div>
         {section === "invoices" ? (
           <DataTable
-            maxHeight="650px"
+            maxHeight="var(--workspace-table-max-height)"
             emptyMessage="No orders match these filters."
             columns={invoiceColumns(voucher)}
             rows={invoices}
@@ -234,7 +234,7 @@ export function FactoryProductionSourceReviewCard({
           />
         ) : (
           <DataTable
-            maxHeight="650px"
+            maxHeight="var(--workspace-table-max-height)"
             emptyMessage="No containers match these filters."
             columns={CONTAINER_COLUMNS}
             rows={containers}

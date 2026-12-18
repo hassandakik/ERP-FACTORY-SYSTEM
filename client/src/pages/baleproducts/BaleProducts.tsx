@@ -126,7 +126,7 @@ export function BaleProductsContent({
   );
 
   return (
-    <div className="container mx-auto max-w-none space-y-5 px-3 py-4 sm:px-6 sm:py-6" data-bale-products-modern="true">
+    <div className="w-full min-w-0 max-w-full space-y-5 px-3 py-4 sm:px-6 sm:py-6" data-bale-products-modern="true">
       <input
         ref={fileInputRef}
         type="file"
