@@ -1,0 +1,33 @@
+name: Automatic release recovery
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: automatic-release-main
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Recover missing release entries
+        run: |
+          node scripts/recover-release-version.mjs
+          node --test tests/ci-release-version.node.test.mjs
+          if git diff --quiet -- client/src/lib/releaseHistory.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client/src/lib/releaseHistory.json
+          git commit -m "Recover missing release versions [skip ci]"
+          git push origin HEAD:main
