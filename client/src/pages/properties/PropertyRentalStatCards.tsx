@@ -32,37 +32,6 @@ export function PropertyRentalStatCards({
   paidValue: string;
   usesRentExpensePaidBasis: boolean;
 }) {
-  function renderOutstandingRent() {
-    return (
-      <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--collect" : undefined}>
-        <CardHeader className="px-3 pt-3 pb-1">
-          {isPropertiesRental && (
-            <span className="properties-rentals-stat-icon" aria-hidden="true">
-              <Wallet className="h-[19px] w-[19px]" />
-            </span>
-          )}
-          <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-            {isPropertiesRental ? "TO COLLECT" : "OUTSTANDING"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="px-3 pb-3">
-          <div
-            className={`text-lg font-bold ${isPropertiesRental ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-            data-testid={`stat-${testIdPrefix}-total-outstanding`}
-          >
-            {summaryMoney(totals.totalOwed)}
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
-            {isPropertiesRental
-              ? "tenants owe you"
-              : testIdPrefix === "erp-rental-shops"
-                ? "rent payable"
-                : "owed by tenants"}
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
   return (
     <div
       className={
@@ -133,7 +102,7 @@ export function PropertyRentalStatCards({
         paidValue={paidValue}
         usesRentExpensePaidBasis={usesRentExpensePaidBasis}
       />
-      {renderOutstandingRent()}
+      {renderOutstandingRent({ isPropertiesRental, testIdPrefix, summaryMoney, totals })}
       <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--owed" : undefined}>
         <CardHeader className="px-3 pt-3 pb-1">
           {isPropertiesRental && (
@@ -192,6 +161,46 @@ function RentPaidStat({
         {usesRentExpensePaidBasis && (
           <p className="text-[11px] text-muted-foreground mt-0.5">Recognized rent · ledger basis, including accruals</p>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function renderOutstandingRent({
+  isPropertiesRental,
+  testIdPrefix,
+  summaryMoney,
+  totals,
+}: Pick<
+  Parameters<typeof PropertyRentalStatCards>[0],
+  "isPropertiesRental" | "testIdPrefix" | "summaryMoney" | "totals"
+>) {
+  return (
+    <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--collect" : undefined}>
+      <CardHeader className="px-3 pt-3 pb-1">
+        {isPropertiesRental && (
+          <span className="properties-rentals-stat-icon" aria-hidden="true">
+            <Wallet className="h-[19px] w-[19px]" />
+          </span>
+        )}
+        <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
+          {isPropertiesRental ? "TO COLLECT" : "OUTSTANDING"}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="px-3 pb-3">
+        <div
+          className={`text-lg font-bold ${isPropertiesRental ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+          data-testid={`stat-${testIdPrefix}-total-outstanding`}
+        >
+          {summaryMoney(totals.totalOwed)}
+        </div>
+        <p className="text-[11px] text-muted-foreground mt-0.5">
+          {isPropertiesRental
+            ? "tenants owe you"
+            : testIdPrefix === "erp-rental-shops"
+              ? "rent payable"
+              : "owed by tenants"}
+        </p>
       </CardContent>
     </Card>
   );

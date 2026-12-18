@@ -31,49 +31,6 @@ export function AgentStatementPanelHeader({
   hasTransactions: boolean;
   handlePrint: UseReactToPrintFn;
 }) {
-  function renderStatementHeading() {
-    return (
-      <div className="min-w-0">
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <h2
-            className={`${phone ? "wrap-break-word text-lg" : "text-2xl"} font-extrabold tracking-tight text-foreground`}
-            data-testid="text-agent-account-name"
-          >
-            {selectedAccount.name}
-          </h2>
-          <Badge
-            variant="info"
-            className="no-default-active-elevate rounded-lg border px-2.5 py-1 text-xs font-bold capitalize"
-          >
-            {selectedAccount.type}
-          </Badge>
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          {selectedAccount.balanceSide?.toLowerCase() === "cr" ? (
-            <TrendingDown className="h-4 w-4 text-destructive-soft-foreground" />
-          ) : (
-            <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
-          )}
-          <span
-            className={`font-mono text-lg font-extrabold tabular-nums ${drCrClass(fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : selectedAccount.balanceSide)}`}
-            data-testid="text-agent-balance"
-          >
-            {fxWallet
-              ? `EUR ${Number(fxWallet.state.eur).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-              : formatAmount(Math.abs(selectedAccount.balance))}
-          </span>
-          <span
-            className={`text-xs font-semibold ${drCrClass(fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : selectedAccount.balanceSide)}`}
-          >
-            {fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : (selectedAccount.balanceSide ?? "")}
-          </span>
-          <span className="text-xs font-medium text-muted-foreground">
-            {fxWallet ? "native EUR balance" : "current balance"}
-          </span>
-        </div>
-      </div>
-    );
-  }
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       {phone && (
@@ -94,7 +51,7 @@ export function AgentStatementPanelHeader({
             <Store className="h-8 w-8" aria-hidden="true" />
           </div>
         )}
-        {renderStatementHeading()}
+        {renderStatementHeading({ phone, selectedAccount, fxWallet, formatAmount })}
       </div>
       {phone ? (
         <ErpMobileActionsMenu
@@ -144,6 +101,55 @@ export function AgentStatementPanelHeader({
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+function renderStatementHeading({
+  phone,
+  selectedAccount,
+  fxWallet,
+  formatAmount,
+}: Pick<Parameters<typeof AgentStatementPanelHeader>[0], "phone" | "selectedAccount" | "fxWallet" | "formatAmount">) {
+  return (
+    <div className="min-w-0">
+      <div className="flex items-center gap-2.5 flex-wrap">
+        <h2
+          className={`${phone ? "wrap-break-word text-lg" : "text-2xl"} font-extrabold tracking-tight text-foreground`}
+          data-testid="text-agent-account-name"
+        >
+          {selectedAccount.name}
+        </h2>
+        <Badge
+          variant="info"
+          className="no-default-active-elevate rounded-lg border px-2.5 py-1 text-xs font-bold capitalize"
+        >
+          {selectedAccount.type}
+        </Badge>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {selectedAccount.balanceSide?.toLowerCase() === "cr" ? (
+          <TrendingDown className="h-4 w-4 text-destructive-soft-foreground" />
+        ) : (
+          <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
+        )}
+        <span
+          className={`font-mono text-lg font-extrabold tabular-nums ${drCrClass(fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : selectedAccount.balanceSide)}`}
+          data-testid="text-agent-balance"
+        >
+          {fxWallet
+            ? `EUR ${Number(fxWallet.state.eur).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+            : formatAmount(Math.abs(selectedAccount.balance))}
+        </span>
+        <span
+          className={`text-xs font-semibold ${drCrClass(fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : selectedAccount.balanceSide)}`}
+        >
+          {fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : (selectedAccount.balanceSide ?? "")}
+        </span>
+        <span className="text-xs font-medium text-muted-foreground">
+          {fxWallet ? "native EUR balance" : "current balance"}
+        </span>
+      </div>
     </div>
   );
 }

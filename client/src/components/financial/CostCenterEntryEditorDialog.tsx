@@ -89,20 +89,6 @@ export function CostCenterEntryEditorDialog({
   source: SourceCostCenterAllocation | undefined;
   valid: boolean;
 }) {
-  function renderEditorActions() {
-    return (
-      <DialogFooter className="gap-2">
-        <Button variant="outline" onClick={onClose} disabled={save.isPending}>
-          Close
-        </Button>
-        {canEdit && (
-          <Button onClick={() => save.mutate()} disabled={!source || !valid || save.isPending || loadingCatalog}>
-            {save.isPending ? "Saving…" : "Save Allocation"}
-          </Button>
-        )}
-      </DialogFooter>
-    );
-  }
   return (
     <Dialog
       open
@@ -274,8 +260,33 @@ export function CostCenterEntryEditorDialog({
             )}
           </div>
         )}
-        {renderEditorActions()}
+        {renderEditorActions({ onClose, save, canEdit, source, valid, loadingCatalog })}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function renderEditorActions({
+  onClose,
+  save,
+  canEdit,
+  source,
+  valid,
+  loadingCatalog,
+}: Pick<
+  Parameters<typeof CostCenterEntryEditorDialog>[0],
+  "onClose" | "save" | "canEdit" | "source" | "valid" | "loadingCatalog"
+>) {
+  return (
+    <DialogFooter className="gap-2">
+      <Button variant="outline" onClick={onClose} disabled={save.isPending}>
+        Close
+      </Button>
+      {canEdit && (
+        <Button onClick={() => save.mutate()} disabled={!source || !valid || save.isPending || loadingCatalog}>
+          {save.isPending ? "Saving…" : "Save Allocation"}
+        </Button>
+      )}
+    </DialogFooter>
   );
 }

@@ -161,18 +161,6 @@ export function FxAgentEurStatement(props: {
               const canDelete =
                 recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null;
               const canReverse = recordChanges.allowed && op.kind === "USD_TO_EUR" && !op.voucherId && !op.deleted;
-              function renderExchangeRateDetails() {
-                return (
-                  <TableCell className="text-xs text-muted-foreground">
-                    {op.detail && <div className="max-w-[380px] break-words">{op.detail}</div>}
-                    <div>
-                      USD/EUR {Number(op.rateUsdPerEur).toFixed(4)}
-                      {op.voucherId ? " · Voucher #" + op.voucherId : ""}
-                    </div>
-                    {op.deleted && <span className="font-semibold">Deleted · Excluded from balances</span>}
-                  </TableCell>
-                );
-              }
               function renderOperationDescription() {
                 return (
                   <TableCell className={"font-medium text-sm " + (op.deleted ? "line-through" : "")}>
@@ -212,7 +200,7 @@ export function FxAgentEurStatement(props: {
                   </TableCell>
                   <TableCell className="whitespace-nowrap font-mono text-xs">{op.date}</TableCell>
                   {renderOperationDescription()}
-                  {renderExchangeRateDetails()}
+                  {renderExchangeRateDetails({ op })}
                   {!hideBalances && (
                     <TableCell className="text-end font-mono whitespace-nowrap">
                       {Number(op.eurIn) > 0 ? format(op.eurIn) : "—"}
@@ -279,4 +267,17 @@ export function FxAgentEurStatement(props: {
 
 function operationKindLabel(kind: string) {
   return kind === "EUR_SETTLEMENT" ? "Payment" : kind === "USD_TO_EUR" ? "Conversion" : "Reversal";
+}
+
+function renderExchangeRateDetails({ op }: { op: EurOperation }) {
+  return (
+    <TableCell className="text-xs text-muted-foreground">
+      {op.detail && <div className="max-w-[380px] break-words">{op.detail}</div>}
+      <div>
+        USD/EUR {Number(op.rateUsdPerEur).toFixed(4)}
+        {op.voucherId ? " · Voucher #" + op.voucherId : ""}
+      </div>
+      {op.deleted && <span className="font-semibold">Deleted · Excluded from balances</span>}
+    </TableCell>
+  );
 }

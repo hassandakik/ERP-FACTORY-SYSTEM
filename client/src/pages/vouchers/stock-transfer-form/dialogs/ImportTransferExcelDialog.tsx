@@ -66,48 +66,6 @@ export function ImportTransferExcelDialog({
   setImportDialogOpen: StockTransferFormModel["setImportDialogOpen"];
   setImportNotes: StockTransferFormModel["setImportNotes"];
 }) {
-  function renderImportActions() {
-    return (
-      <div className="flex gap-2 flex-wrap">
-        <Button
-          onClick={handleImportParse}
-          disabled={!importFile || importParseMutation.isPending}
-          variant="outline"
-          data-testid="button-import-parse"
-        >
-          <FileSpreadsheet className="h-4 w-4 me-2" />
-          {importParseMutation.isPending ? "Parsing..." : "Parse File"}
-        </Button>
-        <Button
-          onClick={handleImportValidate}
-          disabled={!importPreview || !importDestLocation || importValidateMutation.isPending}
-          variant="outline"
-          data-testid="button-import-validate"
-        >
-          {importIsValidated ? (
-            importHasErrors ? (
-              <XCircle className="h-4 w-4 me-2 text-destructive" />
-            ) : (
-              <CheckCircle className="h-4 w-4 me-2 text-success-soft-foreground" />
-            )
-          ) : null}
-          {importValidateMutation.isPending ? "Validating..." : "Validate"}
-        </Button>
-        <Button
-          onClick={handleImportSubmit}
-          disabled={!importIsValidated || importMutation.isPending}
-          data-testid="button-import-submit"
-        >
-          <Upload className="h-4 w-4 me-2" />
-          {importMutation.isPending
-            ? "Importing..."
-            : importHasErrors
-              ? `Import Transfer (${importValidItemsCount} valid)`
-              : "Import Transfer"}
-        </Button>
-      </div>
-    );
-  }
   return (
     <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
       <DialogContent className="w-[95vw] sm:max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -188,7 +146,20 @@ export function ImportTransferExcelDialog({
               data-testid="input-import-notes"
             />
           </div>
-          {renderImportActions()}
+          {renderImportActions({
+            handleImportParse,
+            importFile,
+            importParseMutation,
+            handleImportValidate,
+            importPreview,
+            importDestLocation,
+            importValidateMutation,
+            importIsValidated,
+            importHasErrors,
+            handleImportSubmit,
+            importMutation,
+            importValidItemsCount,
+          })}
           {importValidationResult?.errors && importValidationResult.errors.length > 0 && (
             <div className="p-3 border border-destructive rounded-md bg-destructive/10">
               <p className="font-medium text-destructive mb-2">Validation Errors:</p>
@@ -207,5 +178,75 @@ export function ImportTransferExcelDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function renderImportActions({
+  handleImportParse,
+  importFile,
+  importParseMutation,
+  handleImportValidate,
+  importPreview,
+  importDestLocation,
+  importValidateMutation,
+  importIsValidated,
+  importHasErrors,
+  handleImportSubmit,
+  importMutation,
+  importValidItemsCount,
+}: Pick<
+  Parameters<typeof ImportTransferExcelDialog>[0],
+  | "handleImportParse"
+  | "importFile"
+  | "importParseMutation"
+  | "handleImportValidate"
+  | "importPreview"
+  | "importDestLocation"
+  | "importValidateMutation"
+  | "importIsValidated"
+  | "importHasErrors"
+  | "handleImportSubmit"
+  | "importMutation"
+  | "importValidItemsCount"
+>) {
+  return (
+    <div className="flex gap-2 flex-wrap">
+      <Button
+        onClick={handleImportParse}
+        disabled={!importFile || importParseMutation.isPending}
+        variant="outline"
+        data-testid="button-import-parse"
+      >
+        <FileSpreadsheet className="h-4 w-4 me-2" />
+        {importParseMutation.isPending ? "Parsing..." : "Parse File"}
+      </Button>
+      <Button
+        onClick={handleImportValidate}
+        disabled={!importPreview || !importDestLocation || importValidateMutation.isPending}
+        variant="outline"
+        data-testid="button-import-validate"
+      >
+        {importIsValidated ? (
+          importHasErrors ? (
+            <XCircle className="h-4 w-4 me-2 text-destructive" />
+          ) : (
+            <CheckCircle className="h-4 w-4 me-2 text-success-soft-foreground" />
+          )
+        ) : null}
+        {importValidateMutation.isPending ? "Validating..." : "Validate"}
+      </Button>
+      <Button
+        onClick={handleImportSubmit}
+        disabled={!importIsValidated || importMutation.isPending}
+        data-testid="button-import-submit"
+      >
+        <Upload className="h-4 w-4 me-2" />
+        {importMutation.isPending
+          ? "Importing..."
+          : importHasErrors
+            ? `Import Transfer (${importValidItemsCount} valid)`
+            : "Import Transfer"}
+      </Button>
+    </div>
   );
 }
