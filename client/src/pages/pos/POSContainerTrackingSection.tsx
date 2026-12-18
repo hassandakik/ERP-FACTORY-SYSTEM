@@ -40,6 +40,37 @@ export function POSContainerTrackingSection({
 > & { renderColumnFilter: (field: ColumnKey) => ReactNode }) {
   const { t } = useModuleTranslation(posCatalog);
 
+  function renderDocumentCells(container: PosContainerRow) {
+    return (
+      <>
+        {isColumnVisible("docs") ? (
+          <TableCell className="whitespace-nowrap">
+            {container.docReceived ? (
+              <Badge variant="success" className="hover:bg-success-soft">
+                {t("pos.pOSContainerTrackingSection.received")}
+              </Badge>
+            ) : (
+              <Badge variant="secondary">{t("pos.pOSContainerTrackingSection.pending")}</Badge>
+            )}
+          </TableCell>
+        ) : null}
+        {isColumnVisible("docsSent") ? (
+          <TableCell className="whitespace-nowrap">
+            {container.docsSentDate ? (
+              formatDisplayDate(container.docsSentDate)
+            ) : container.docReceived ? (
+              <Badge variant="warning" className="hover:bg-warning-soft">
+                {t("pos.pOSContainerTrackingSection.notSent")}
+              </Badge>
+            ) : (
+              "—"
+            )}
+          </TableCell>
+        ) : null}
+      </>
+    );
+  }
+
   return (
     <div
       className="pos-container-table hidden min-h-[320px] flex-1 overflow-auto md:block phone-land:hidden"
@@ -141,30 +172,7 @@ export function POSContainerTrackingSection({
                   {isColumnVisible("transporter") ? (
                     <TableCell className="whitespace-nowrap">{container.transporter || "—"}</TableCell>
                   ) : null}
-                  {isColumnVisible("docs") ? (
-                    <TableCell className="whitespace-nowrap">
-                      {container.docReceived ? (
-                        <Badge variant="success" className="hover:bg-success-soft">
-                          {t("pos.pOSContainerTrackingSection.received")}
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary">{t("pos.pOSContainerTrackingSection.pending")}</Badge>
-                      )}
-                    </TableCell>
-                  ) : null}
-                  {isColumnVisible("docsSent") ? (
-                    <TableCell className="whitespace-nowrap">
-                      {container.docsSentDate ? (
-                        formatDisplayDate(container.docsSentDate)
-                      ) : container.docReceived ? (
-                        <Badge variant="warning" className="hover:bg-warning-soft">
-                          {t("pos.pOSContainerTrackingSection.notSent")}
-                        </Badge>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                  ) : null}
+                  {renderDocumentCells(container)}
                 </TableRow>
               ))
             )}

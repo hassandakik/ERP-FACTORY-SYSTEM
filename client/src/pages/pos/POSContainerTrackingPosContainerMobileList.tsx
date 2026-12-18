@@ -30,6 +30,46 @@ export function POSContainerTrackingPosContainerMobileList({
   | "todayISO"
   | "visibleContainers"
 >) {
+  function renderTrackingDetails(container: PosContainerRow) {
+    return (
+      <details className="mt-3 rounded-lg border">
+        <summary className="min-h-11 cursor-pointer px-3 py-3 text-sm font-medium">{dt("moreTrackingDetails")}</summary>
+        <dl className="space-y-2 border-t p-3 text-xs">
+          {isColumnVisible("location") && (
+            <div>
+              <dt className="text-muted-foreground">{dt("location")}</dt>
+              <dd className="break-words font-medium">{container.trackingLocation || "—"}</dd>
+            </div>
+          )}
+          {isColumnVisible("transporter") && (
+            <div>
+              <dt className="text-muted-foreground">{dt("transporter")}</dt>
+              <dd className="break-words font-medium">{container.transporter || "—"}</dd>
+            </div>
+          )}
+          {isColumnVisible("agent") && (
+            <div>
+              <dt className="text-muted-foreground">{dt("agent")}</dt>
+              <dd className="break-words font-medium">{container.agent || "—"}</dd>
+            </div>
+          )}
+          {isColumnVisible("docsSent") && (
+            <div>
+              <dt className="text-muted-foreground">{dt("docsSent")}</dt>
+              <dd className="font-medium">
+                {container.docsSentDate
+                  ? formatDisplayDate(container.docsSentDate)
+                  : container.docReceived
+                    ? dt("notSent")
+                    : "—"}
+              </dd>
+            </div>
+          )}
+        </dl>
+      </details>
+    );
+  }
+
   return (
     <section
       className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-4 max-md:flex-none max-md:overflow-visible md:hidden phone-land:block phone-land:flex-none phone-land:overflow-visible"
@@ -96,43 +136,8 @@ export function POSContainerTrackingPosContainerMobileList({
                 </div>
               )}
             </div>
-            <details className="mt-3 rounded-lg border">
-              <summary className="min-h-11 cursor-pointer px-3 py-3 text-sm font-medium">
-                {dt("moreTrackingDetails")}
-              </summary>
-              <dl className="space-y-2 border-t p-3 text-xs">
-                {isColumnVisible("location") && (
-                  <div>
-                    <dt className="text-muted-foreground">{dt("location")}</dt>
-                    <dd className="break-words font-medium">{container.trackingLocation || "—"}</dd>
-                  </div>
-                )}
-                {isColumnVisible("transporter") && (
-                  <div>
-                    <dt className="text-muted-foreground">{dt("transporter")}</dt>
-                    <dd className="break-words font-medium">{container.transporter || "—"}</dd>
-                  </div>
-                )}
-                {isColumnVisible("agent") && (
-                  <div>
-                    <dt className="text-muted-foreground">{dt("agent")}</dt>
-                    <dd className="break-words font-medium">{container.agent || "—"}</dd>
-                  </div>
-                )}
-                {isColumnVisible("docsSent") && (
-                  <div>
-                    <dt className="text-muted-foreground">{dt("docsSent")}</dt>
-                    <dd className="font-medium">
-                      {container.docsSentDate
-                        ? formatDisplayDate(container.docsSentDate)
-                        : container.docReceived
-                          ? dt("notSent")
-                          : "—"}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </details>
+            {renderTrackingDetails(container)}
+
             {isColumnVisible("portDeparture") && (
               <div className="mt-3">
                 <p className="mb-1 text-xs font-medium text-muted-foreground">{dt("leftPort")}</p>

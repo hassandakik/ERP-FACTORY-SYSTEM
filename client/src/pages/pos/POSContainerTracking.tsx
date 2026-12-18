@@ -65,6 +65,23 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
     toggleColumn(field);
   };
 
+  const exportValues = {
+    container: (container: PosContainerRow) => container.containerNumber,
+    supplier: (container: PosContainerRow) => supplierLabel(container),
+    status: (container: PosContainerRow) => container.status,
+    eta: (container: PosContainerRow) => (container.eta ? formatDisplayDate(container.eta) : null),
+    portDeparture: (container: PosContainerRow) =>
+      container.portDepartureDate ? formatDisplayDate(container.portDepartureDate) : null,
+    daysSinceDeparture: (container: PosContainerRow) => daysSincePortDeparture(container.portDepartureDate, todayISO),
+    truck: (container: PosContainerRow) => container.numberPlate,
+    location: (container: PosContainerRow) => container.trackingLocation,
+    agent: (container: PosContainerRow) => container.agent,
+    transporter: (container: PosContainerRow) => container.transporter,
+    docs: (container: PosContainerRow) => (container.docReceived ? "Received" : "Pending"),
+    docsSent: (container: PosContainerRow) =>
+      container.docsSentDate ? formatDisplayDate(container.docsSentDate) : container.docReceived ? "Not sent" : null,
+  } satisfies Record<ColumnKey, (container: PosContainerRow) => unknown>;
+
   return (
     <div
       className="pos-containers-page flex h-full min-h-0 flex-col gap-3 overflow-hidden p-3 max-md:h-auto max-md:overflow-visible phone-land:h-auto phone-land:overflow-visible sm:p-4"
@@ -106,38 +123,7 @@ export default function POSContainerTracking(props: { posUser?: PosUserContext }
           columns={COLUMN_DEFS.filter((column) => isColumnVisible(column.key)).map((column) => ({
             header: column.label,
             type: column.key === "daysSinceDeparture" ? ("number" as const) : undefined,
-            value: (container: PosContainerRow) => {
-              switch (column.key) {
-                case "container":
-                  return container.containerNumber;
-                case "supplier":
-                  return supplierLabel(container);
-                case "status":
-                  return container.status;
-                case "eta":
-                  return container.eta ? formatDisplayDate(container.eta) : null;
-                case "portDeparture":
-                  return container.portDepartureDate ? formatDisplayDate(container.portDepartureDate) : null;
-                case "daysSinceDeparture":
-                  return daysSincePortDeparture(container.portDepartureDate, todayISO);
-                case "truck":
-                  return container.numberPlate;
-                case "location":
-                  return container.trackingLocation;
-                case "agent":
-                  return container.agent;
-                case "transporter":
-                  return container.transporter;
-                case "docs":
-                  return container.docReceived ? "Received" : "Pending";
-                case "docsSent":
-                  return container.docsSentDate
-                    ? formatDisplayDate(container.docsSentDate)
-                    : container.docReceived
-                      ? "Not sent"
-                      : null;
-              }
-            },
+            value: exportValues[column.key],
           }))}
           disabled={isError || isLoading || visibleContainers.length === 0}
           resource="retail.pos"
