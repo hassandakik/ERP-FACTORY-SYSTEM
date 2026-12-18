@@ -4,8 +4,7 @@ import { renderPage } from "./pageHarness";
 import { FactoryTransportersFilterTable } from "@/pages/factory/transporters/FactoryTransportersFilterTable";
 import { transporterFields, transporterLabels } from "@/pages/factory/transporters/factoryTransporterFilterModel";
 
-const layout=phoneViewport();
-
+const layout = phoneViewport();
 
 describe("modernized transporter directory", () => {
   it.each([false, true])("renders one filter per column and retains all amounts (phone=%s)", async (phone) => {

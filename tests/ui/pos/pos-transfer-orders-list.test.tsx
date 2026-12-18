@@ -8,8 +8,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { DEPOT, KIOSK, MARKET, openTransferOrders, PENDING, transferSummary } from "./posTransferFixtures";
 
-const layout=phoneViewport();
-
+const layout = phoneViewport();
 
 async function keepOnly(
   page: ReturnType<typeof openTransferOrders>,

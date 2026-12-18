@@ -6,8 +6,7 @@ import { matrixActions, ruleKey } from "@/pages/settings/rolePermissionMatrixMod
 import type { AccessDecision, AccessControlResource } from "@shared/accessControlV2";
 import type { RoleRuleKey } from "@/pages/settings/rolePermissionMatrixModel";
 
-const layout=phoneViewport();
-
+const layout = phoneViewport();
 
 afterEach(cleanup);
 
