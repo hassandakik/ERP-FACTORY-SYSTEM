@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calendarShares, maliBookedSchedule, verifyRentSources } from "../server/services/rental/maliBookedSchedule.ts";
+import {
+  bookedRentVoucherNumber,
+  calendarShares,
+  maliBookedSchedule,
+  verifyRentSources,
+} from "../server/services/rental/maliBookedSchedule.ts";
 
 const sample = {
   contract: 1,
@@ -67,4 +72,11 @@ test("sixteenth to fifteenth uses actual days, including leap February", () => {
     { date: "2028-02-29", cents: 14000 },
     { date: "2028-03-31", cents: 15001 },
   ]);
+});
+test("rental protection identities distinguish both halves and separate source lines", () => {
+  const keys = ["source1", "source2", "source1/first", "source1/second", "source1/settle"];
+  const numbers = keys.map((key) => bookedRentVoucherNumber("2026-12-31", key));
+  assert.equal(new Set(numbers).size, keys.length);
+  for (const value of numbers) assert.match(value, /^RENT-20261231-[a-f0-9]{20}$/);
+  assert.equal(numbers[0], bookedRentVoucherNumber("2026-12-31", keys[0]));
 });

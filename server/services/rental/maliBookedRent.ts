@@ -1,3 +1,4 @@
+import { isRentalWorkflowVoucher, voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../db";
 import { propertyPayments } from "@shared/schema";
@@ -9,6 +10,7 @@ import { writeAuditEvent } from "../audit";
 import { RENT_RECOGNITION_HOLD_PREFIX } from "./rentRecognitionHold";
 import {
   calendarShares,
+  bookedRentVoucherNumber,
   verifyRentSources,
   type RentSource,
   maliBookedSchedule,
@@ -56,6 +58,7 @@ async function journal(tx: DbTransaction, date: string, id: string, debit: numbe
     sourceModule: "ERP",
     currency: "USD",
     voucherType: "Journal",
+    voucherNumber: bookedRentVoucherNumber(date, id),
     voucherDate: date,
     description: id,
     actor: { ...actor, reason: "Original USD rent allocation" },
@@ -65,6 +68,10 @@ async function journal(tx: DbTransaction, date: string, id: string, debit: numbe
       { ledgerAccountId: credit, credit: dollars(cents), narration: id },
     ],
   });
+  requireMatch(
+    isRentalWorkflowVoucher(result.voucher) && voucherMutationBlockReason(result.voucher),
+    "rental journal protection"
+  );
   const voucherId = result.voucher.id;
   const proof = await tx.execute(sql`
     SELECT v.id FROM vouchers v JOIN voucher_entries e ON e.voucher_id=v.id AND e.company_id=9

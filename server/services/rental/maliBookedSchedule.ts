@@ -59,3 +59,12 @@ export function calendarShares(m: BookedMonth) {
     { date: new Date(Date.UTC(m.year, m.month + 1, 0)).toISOString().slice(0, 10), cents: m.usd - first },
   ];
 }
+
+// Both generic voucher mutations and standalone reversals use this RENT identity.
+export function bookedRentVoucherNumber(date: string, key: string) {
+  const suffix = createHash("sha256")
+    .update("mali-booked-rent:" + key)
+    .digest("hex")
+    .slice(0, 20);
+  return `RENT-${date.replace(/-/g, "")}-${suffix}`;
+}
