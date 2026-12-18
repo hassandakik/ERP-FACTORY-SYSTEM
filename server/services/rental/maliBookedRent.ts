@@ -8,6 +8,7 @@ import { assertTransactionCompanyScope } from "../security/transactionCompanySco
 import { writeAuditEvent } from "../audit";
 import { RENT_RECOGNITION_HOLD_PREFIX } from "./rentRecognitionHold";
 import {
+  calendarShares,
   verifyRentSources,
   type RentSource,
   maliBookedSchedule,
@@ -123,10 +124,10 @@ async function linkMonth(tx: DbTransaction, s: BookedSource, m: BookedMonth) {
 
 async function recognize(tx: DbTransaction, s: BookedSource, m: BookedMonth, today: string, closed: string | null) {
   const rows = await tx.execute(sql`
-    SELECT l.id,l.accrual_voucher_id FROM property_monthly_ledger l
+    SELECT l.id,l.accrual_voucher_id,l.notes FROM property_monthly_ledger l
     JOIN property_payments p ON p.ledger_row_id=l.id AND p.company_id=9 AND p.module='ERP'
     WHERE l.company_id=9 AND l.module='ERP' AND l.contract_id=${s.contract} AND l.unit_id=${s.unit}
-      AND l.year=${m.year} AND l.month=${m.month} AND l.notes=${marker(s)}
+      AND l.year=${m.year} AND l.month=${m.month} AND (l.notes=${marker(s)} OR starts_with(l.notes,${marker(s) + "/partial/"}))
       AND l.used_prepaid_account AND NOT l.used_advance_account AND l.paid_amount=${s.cfa}
       AND l.expected_amount=${s.cfa} AND p.contract_id=l.contract_id AND p.unit_id=l.unit_id
       AND p.payment_group_id=${group(s)} AND p.voucher_id=${s.voucher} AND p.posting_status='POSTED'
@@ -135,15 +136,42 @@ async function recognize(tx: DbTransaction, s: BookedSource, m: BookedMonth, tod
     FOR UPDATE OF l,p`);
   requireMatch(rows.rows.length === 1, description(s, m));
   const row = rows.rows[0];
-  if (row.accrual_voucher_id !== null || m.end > today) return 0;
-  requireMatch(!closed || m.end > closed, "closed period " + m.end);
-  const late = m.end < s.paid;
-  const id = await journal(tx, m.end, description(s, m), 4921, late ? 4931 : 4920, m.usd);
-  if (late) await journal(tx, s.paid, description(s, m) + "/settle", 4931, 4920, m.usd);
-  const stamp = await tx.execute(sql`UPDATE property_monthly_ledger SET accrual_voucher_id=${id}
-    WHERE company_id=9 AND id=${Number(row.id)} AND accrual_voucher_id IS NULL RETURNING id`);
-  requireMatch(stamp.rows.length === 1, description(s, m));
-  return 1;
+  if (row.accrual_voucher_id !== null) return 0;
+  const shares = calendarShares(m);
+  const first = shares[0];
+  const partial = row.notes !== marker(s);
+  if (partial) {
+    const previous = Number(String(row.notes).slice((marker(s) + "/partial/").length));
+    requireMatch(shares.length === 2 && Number.isSafeInteger(previous) && previous > 0, "invalid partial link");
+    const proof = await tx.execute(sql`
+      SELECT v.id FROM vouchers v JOIN voucher_entries e ON e.company_id=9 AND e.voucher_id=v.id
+      WHERE v.id=${previous} AND v.company_id=9 AND v.voucher_date=${first.date}
+        AND v.description=${description(s, m) + "/" + first.date} AND v.currency='USD'
+        AND v.voucher_type='Journal' AND v.deleted_at IS NULL AND NOT v.optional
+        AND NOT EXISTS (SELECT 1 FROM vouchers r WHERE r.company_id=9 AND r.reversal_of_voucher_id=v.id AND r.deleted_at IS NULL)
+      GROUP BY v.id HAVING count(*)=2 AND
+        count(*) FILTER (WHERE e.ledger_account_id=4921 AND e.debit_amount=${dollars(first.cents)})=1 AND
+        count(*) FILTER (WHERE e.ledger_account_id=4920 AND e.credit_amount=${dollars(first.cents)})=1`);
+    requireMatch(proof.rows.length === 1, "prior recognition changed");
+  }
+  let posted = 0;
+  for (let i = partial ? 1 : 0; i < shares.length; i++) {
+    const { date, cents } = shares[i];
+    if (date > today) break;
+    requireMatch(!closed || date > closed, "closed period " + date);
+    const late = date < s.paid;
+    const key = description(s, m) + "/" + date;
+    const id = await journal(tx, date, key, 4921, late ? 4931 : 4920, cents);
+    if (late) await journal(tx, s.paid, key + "/settle", 4931, 4920, cents);
+    const complete = i === shares.length - 1;
+    const stamp = await tx.execute(sql`UPDATE property_monthly_ledger
+      SET accrual_voucher_id=${complete ? id : null},
+          notes=CASE WHEN ${complete} THEN notes ELSE ${marker(s) + "/partial/" + id} END
+      WHERE company_id=9 AND id=${Number(row.id)} AND accrual_voucher_id IS NULL RETURNING id`);
+    requireMatch(stamp.rows.length === 1, key);
+    posted++;
+  }
+  return posted;
 }
 
 // Only the explicit maintenance command can install the reviewed schedule.

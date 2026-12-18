@@ -1173,5 +1173,15 @@
     "en": "The ERP uses the latest company rate on or before the payment date. A missing rate blocks posting.",
     "ar": "يعتمد النظام آخر سعر صرف للشركة في تاريخ الدفع أو قبله. لا يمكن الترحيل دون سعر صرف.",
     "fr": "Le système utilise le dernier taux de la société à la date du paiement ou avant. Sans taux, la comptabilisation est bloquée."
+  },
+  {
+    "en": "A live payment was already attempted. Reconnect and confirm the original request before saving another receipt.",
+    "ar": "جرت محاولة دفع مباشرة سابقًا. أعد الاتصال وتحقق من الطلب الأصلي قبل حفظ إيصال آخر.",
+    "fr": "Un paiement en ligne a déjà été tenté. Reconnectez-vous et vérifiez la demande initiale avant d’enregistrer un autre reçu."
+  },
+  {
+    "en": "Prepare this ordinary Properties warehouse lease and its rent cashbox online first.",
+    "ar": "جهّز أولاً عقد إيجار المستودع العادي في العقارات وصندوق الإيجار أثناء الاتصال بالإنترنت.",
+    "fr": "Préparez d’abord en ligne le bail standard de cet entrepôt dans Propriétés et sa caisse de loyers."
   }
 ]

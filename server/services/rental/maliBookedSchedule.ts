@@ -44,3 +44,18 @@ export function maliBookedSchedule(sources: RentSource[]) {
 
 export type BookedSource = ReturnType<typeof maliBookedSchedule>[number];
 export type BookedMonth = BookedSource["months"][number];
+
+// Split a contractual month by actual occupied days. The last calendar
+// month receives the exact residual, never a second independently rounded sum.
+export function calendarShares(m: BookedMonth) {
+  const last = new Date(Date.UTC(m.year, m.month, 0));
+  const cutoff = last.toISOString().slice(0, 10);
+  if (m.end === cutoff) return [{ date: cutoff, cents: m.usd }];
+  const days = last.getUTCDate();
+  const tailDays = Number(m.end.slice(8));
+  const first = Math.round((m.usd * (days - tailDays)) / days);
+  return [
+    { date: cutoff, cents: first },
+    { date: new Date(Date.UTC(m.year, m.month + 1, 0)).toISOString().slice(0, 10), cents: m.usd - first },
+  ];
+}

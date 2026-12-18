@@ -292,10 +292,7 @@ export async function rehearseLinkedReceipt(
       receiptId: posted.receiptId,
     });
     const originalCostMemory = planBeforeConsumption.evidence[0].before.costMemory;
-    const [stockBeforeConsumption] = await tx
-      .select()
-      .from(inventory)
-      .where(eq(inventory.id, receivedStock.id));
+    const [stockBeforeConsumption] = await tx.select().from(inventory).where(eq(inventory.id, receivedStock.id));
     const consumedQty = Number(expectedQty) + 2;
     await adjustInventory(tx, locationId, expectedStockItemId, -consumedQty, erp);
     const movement = await postStockMovementTx(

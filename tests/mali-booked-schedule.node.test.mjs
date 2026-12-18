@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { maliBookedSchedule, verifyRentSources } from "../server/services/rental/maliBookedSchedule.ts";
+import { calendarShares, maliBookedSchedule, verifyRentSources } from "../server/services/rental/maliBookedSchedule.ts";
 
 const sample = {
   contract: 1,
@@ -48,4 +48,23 @@ test("completed cycles include prepayment, arrears and mid-month boundaries", ()
 test("unreviewed source rows fail closed", () => {
   assert.throws(() => verifyRentSources(sources), /snapshot changed/);
   assert.throws(() => verifyRentSources([]), /snapshot changed/);
+});
+test("month-end postings span a year boundary and conserve cents", () => {
+  const [a, b] = maliBookedSchedule([{ ...sample, start: "2026-11-15", count: 2, cents: 20000 }])[0].months;
+  assert.deepEqual(calendarShares(a), [
+    { date: "2026-11-30", cents: 5333 },
+    { date: "2026-12-31", cents: 4667 },
+  ]);
+  assert.deepEqual(calendarShares(b), [
+    { date: "2026-12-31", cents: 5484 },
+    { date: "2027-01-31", cents: 4516 },
+  ]);
+  assert.deepEqual(calendarShares(schedule[0].months[0]), [{ date: "2025-12-31", cents: 3334 }]);
+});
+test("sixteenth to fifteenth uses actual days, including leap February", () => {
+  const [a] = maliBookedSchedule([{ ...sample, start: "2028-02-16", count: 1, cents: 29001 }])[0].months;
+  assert.deepEqual(calendarShares(a), [
+    { date: "2028-02-29", cents: 14000 },
+    { date: "2028-03-31", cents: 15001 },
+  ]);
 });
