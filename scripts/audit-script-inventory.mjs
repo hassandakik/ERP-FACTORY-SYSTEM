@@ -130,11 +130,31 @@ function walkTextFiles(root, out = new Map()) {
   return out;
 }
 
+// A script path listed as a file for a formatter or linter to check is not an invocation of that script.
+function withoutFormatterFileLists(text) {
+  const kept = [];
+  let skipping = false;
+  for (const line of text.split("\n")) {
+    if (!skipping && /\b(?:prettier|eslint)\b/.test(line) && /\\\s*$/.test(line)) {
+      skipping = true;
+      kept.push(line);
+      continue;
+    }
+    if (skipping) {
+      skipping = /\\\s*$/.test(line);
+      continue;
+    }
+    kept.push(line);
+  }
+  return kept.join("\n");
+}
+
 function collectSources() {
   const ci = new Map();
   const chains = new Map();
   walkTextFiles(".github/workflows", ci);
   walkTextFiles(".circleci", ci);
+  for (const [file, text] of ci) ci.set(file, withoutFormatterFileLists(text));
   walkTextFiles("scripts", chains);
   walkTextFiles("tests", chains);
   return { ci, chains };

@@ -343,6 +343,8 @@ export const applicationFrenchTranslations = {
     "Mises à jour en direct interrompues. Reconnexion… Les écrans peuvent ne pas montrer les dernières modifications des autres.",
   "document.staleEdit":
     "Quelqu’un d’autre a enregistré ce document après son ouverture. Rechargez-le pour voir ses modifications, puis refaites la vôtre.",
+  "journal.editLoadFailed": "Le journal enregistré n’a pas pu être chargé. Revenez en arrière et rouvrez-le.",
+  "journal.editLoading": "Chargement des lignes du journal enregistré",
   "offlineMode.title": "Mode hors ligne sur cet ordinateur",
   "offlineMode.intro":
     "Les saisies possibles hors ligne sont enregistrées ici, chiffrées, et envoyées au cloud au retour de la connexion. Chacune n'est appliquée qu'une fois ; ce que le cloud conteste attend votre décision.",

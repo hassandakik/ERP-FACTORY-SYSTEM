@@ -303,6 +303,10 @@ describe("Phase 6: physical deletion is atomic and permanent-history safe", () =
   }, 60000);
 
   it("blocks physical deletion of a bale linked to verified customer loading", async () => {
+    // The bulk case above reversed the order's only allocation, so with the
+    // mode ON this receipt would be routed into the same loading again and
+    // the manual link below would duplicate it. Receive ordinary stock.
+    expect((await agent.put("/api/factory/automatic-priority-mode").send({ enabled: false })).status).toBe(200);
     const stock = await agent.post("/api/factory/stock-entry").send({
       erpLocationId: ctx.locationId,
       items: [{ productId, quantity: 1, weightPerBale: "40" }],
@@ -530,17 +534,23 @@ describe("Phase 6 review fixes: every deletion path, live links only", () => {
     );
     expect(secondDelete.status).toBeGreaterThanOrEqual(400);
     expect(await inventoryQty()).toBe(originalQty - 1);
-    const restoreAgain = await agent.post(`/api/factory/bales/${bale.id}/restore-to-stock`)
+    const restoreAgain = await agent
+      .post(`/api/factory/bales/${bale.id}/restore-to-stock`)
       .send({ reason: "Second physical return" });
     expect(restoreAgain.status, JSON.stringify(restoreAgain.body)).toBe(200);
     expect(await inventoryQty()).toBe(originalQty);
-    const { rows: cycles } = await pool.query<{ id: number; reversal_of_movement_id: number | null; quantity_delta: string }>(
+    const { rows: cycles } = await pool.query<{
+      id: number;
+      reversal_of_movement_id: number | null;
+      quantity_delta: string;
+    }>(
       `SELECT id, reversal_of_movement_id, quantity_delta FROM canonical_stock_movements
        WHERE company_id=$1 AND source_id=$2 AND source_type IN ('factory_bale_removal','factory_bale_reentry')
-       ORDER BY id`, [ctx.companyId, String(bale.id)]
+       ORDER BY id`,
+      [ctx.companyId, String(bale.id)]
     );
     expect(cycles).toHaveLength(4);
-    expect(cycles.map(row => Number(row.quantity_delta))).toEqual([-1,1,-1,1]);
+    expect(cycles.map((row) => Number(row.quantity_delta))).toEqual([-1, 1, -1, 1]);
     expect(cycles[1].reversal_of_movement_id).toBe(cycles[0].id);
     expect(cycles[3].reversal_of_movement_id).toBe(cycles[2].id);
     const { rows: deletionHistory } = await pool.query(
@@ -548,7 +558,9 @@ describe("Phase 6 review fixes: every deletion path, live links only", () => {
       [ctx.companyId, bale.id]
     );
     expect(deletionHistory).toHaveLength(2);
-    expect((await agent.post(`/api/factory/bales/${bale.id}/restore-to-stock`).send({reason:"Retry"})).status).toBe(409);
+    expect((await agent.post(`/api/factory/bales/${bale.id}/restore-to-stock`).send({ reason: "Retry" })).status).toBe(
+      409
+    );
     expect(await inventoryQty()).toBe(originalQty);
   }, 60000);
 
@@ -561,14 +573,22 @@ describe("Phase 6 review fixes: every deletion path, live links only", () => {
     );
     const newProductId = product.rows[0].id;
     const seed = await agent.post("/api/factory/stock-entry").send({
-      erpLocationId: ctx.locationId, items: [{ productId: newProductId, quantity: 1, weightPerBale: "40" }],
+      erpLocationId: ctx.locationId,
+      items: [{ productId: newProductId, quantity: 1, weightPerBale: "40" }],
     });
     expect(seed.status, JSON.stringify(seed.body)).toBe(200);
-    const targetQty = async () => Number((await pool.query(
-      "SELECT i.quantity FROM inventory i JOIN stock_items s ON s.id=i.stock_item_id WHERE i.company_id=$1 AND i.location_id=$2 AND s.code=$3",
-      [ctx.companyId, ctx.locationId, newCode]
-    )).rows[0].quantity);
-    const removed = await agent.delete(`/api/lookup/reference/${encodeURIComponent(bale.referenceNumber)}/delete-everywhere`);
+    const targetQty = async () =>
+      Number(
+        (
+          await pool.query(
+            "SELECT i.quantity FROM inventory i JOIN stock_items s ON s.id=i.stock_item_id WHERE i.company_id=$1 AND i.location_id=$2 AND s.code=$3",
+            [ctx.companyId, ctx.locationId, newCode]
+          )
+        ).rows[0].quantity
+      );
+    const removed = await agent.delete(
+      `/api/lookup/reference/${encodeURIComponent(bale.referenceNumber)}/delete-everywhere`
+    );
     expect(removed.status, JSON.stringify(removed.body)).toBe(200);
     const oldQty = await inventoryQty();
     const newQty = await targetQty();
@@ -582,10 +602,15 @@ describe("Phase 6 review fixes: every deletion path, live links only", () => {
        SET production_bale_id=NULL, product_id=EXCLUDED.product_id, article_code=EXCLUDED.article_code`,
       [ctx.companyId, newProductId, ARTICLE, bale.referenceNumber]
     );
-    const changed = await agent.patch(`/api/lookup/reference/${encodeURIComponent(bale.referenceNumber)}/change-product`)
+    const changed = await agent
+      .patch(`/api/lookup/reference/${encodeURIComponent(bale.referenceNumber)}/change-product`)
       .send({ newProductId });
     expect(changed.status, JSON.stringify(changed.body)).toBe(200);
-    expect(changed.body).toMatchObject({ baleId: bale.id, newArticleCode: newCode, newProductName: "Relabelled product" });
+    expect(changed.body).toMatchObject({
+      baleId: bale.id,
+      newArticleCode: newCode,
+      newProductName: "Relabelled product",
+    });
     const lookup = await agent.get(`/api/lookup/reference/${encodeURIComponent(bale.referenceNumber)}`);
     expect(lookup.status, JSON.stringify(lookup.body)).toBe(200);
     expect(lookup.body).toMatchObject({
@@ -597,11 +622,17 @@ describe("Phase 6 review fixes: every deletion path, live links only", () => {
       "SELECT product_id, article_code, bale_code, product_name FROM factory_bales WHERE company_id=$1 AND id=$2",
       [ctx.companyId, bale.id]
     );
-    expect(synced[0]).toMatchObject({ product_id: newProductId, article_code: newCode, bale_code: newCode, product_name: "Relabelled product" });
+    expect(synced[0]).toMatchObject({
+      product_id: newProductId,
+      article_code: newCode,
+      bale_code: newCode,
+      product_name: "Relabelled product",
+    });
     // Changing the product does not silently restore a deleted bale.
     expect(await inventoryQty()).toBe(oldQty);
     expect(await targetQty()).toBe(newQty);
-    const restore = () => agent.post(`/api/factory/bales/${bale.id}/restore-to-stock`).send({ reason: "Verified relabelled bale" });
+    const restore = () =>
+      agent.post(`/api/factory/bales/${bale.id}/restore-to-stock`).send({ reason: "Verified relabelled bale" });
     const restored = await restore();
     expect(restored.status, JSON.stringify(restored.body)).toBe(200);
     expect(restored.body).toMatchObject({ status: "IN_STOCK", reclassified: true });
@@ -611,12 +642,18 @@ describe("Phase 6 review fixes: every deletion path, live links only", () => {
       "SELECT s.code,m.quantity_delta,m.unit_cost,m.reversal_of_movement_id FROM canonical_stock_movements m JOIN stock_items s ON s.id=m.stock_item_id WHERE m.company_id=$1 AND m.source_id=$2 AND m.source_type IN ('factory_bale_reentry','factory_bale_reentry_reclassification') ORDER BY m.id",
       [ctx.companyId, String(bale.id)]
     );
-    expect(rows.map(row => [row.code, Number(row.quantity_delta)])).toEqual([[ARTICLE,1],[ARTICLE,-1],[newCode,1]]);
+    expect(rows.map((row) => [row.code, Number(row.quantity_delta)])).toEqual([
+      [ARTICLE, 1],
+      [ARTICLE, -1],
+      [newCode, 1],
+    ]);
     expect(rows[0].reversal_of_movement_id).toBeTruthy();
-    expect(rows.every(row => row.unit_cost === rows[0].unit_cost)).toBe(true);
+    expect(rows.every((row) => row.unit_cost === rows[0].unit_cost)).toBe(true);
     expect((await restore()).status).toBe(409);
     expect(await targetQty()).toBe(newQty + 1);
-    expect((await agent.delete(`/api/lookup/reference/${encodeURIComponent(bale.referenceNumber)}/delete-everywhere`)).status).toBe(200);
+    expect(
+      (await agent.delete(`/api/lookup/reference/${encodeURIComponent(bale.referenceNumber)}/delete-everywhere`)).status
+    ).toBe(200);
     expect(await targetQty()).toBe(newQty);
     expect((await restore()).status).toBe(200);
     expect(await targetQty()).toBe(newQty + 1);

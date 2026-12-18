@@ -73,9 +73,7 @@ export function FactoryEmployeeAttendanceTabCard({
                     <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-8">#</th>
                     <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Employee</th>
                     <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Department</th>
-                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-44">
-                      Status
-                    </th>
+                    <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-44">Status</th>
                     <th className="text-start px-4 py-3 font-semibold text-muted-foreground">Notes</th>
                   </tr>
                 </thead>

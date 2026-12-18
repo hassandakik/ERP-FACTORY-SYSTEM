@@ -1,10 +1,17 @@
 import { focusScopedTestId } from "@/lib/scopedFocus";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
+import { useCloseLookupOnBlur } from "./useCloseLookupOnBlur";
 
 const focusInput = (id: string) => focusScopedTestId(id, { select: true, delay: 50 });
 
 export function StockTransferDesktopItemCell({ model, index }: { model: StockTransferFormModel; index: number }) {
   const m = model;
+  const closeOnBlur = useCloseLookupOnBlur(m, 200, () => {
+    m.setActiveTransferRow(null);
+    m.setActiveFieldType(null);
+    m.setTransferSearchTerm("");
+    m.setShowItemSidebar(false);
+  });
   const entry = m.transferEntries[index];
 
   const chooseHighlightedItem = () => {
@@ -71,17 +78,7 @@ export function StockTransferDesktopItemCell({ model, index }: { model: StockTra
           else if (m.isPOS && m.posSelectedSourceId) m.setTransferInventorySource(m.posSelectedSourceId);
           else m.setTransferInventorySource(0);
         }}
-        onBlur={() => {
-          const focusId = m.transferFocusIdRef.current;
-          setTimeout(() => {
-            if (m.transferFocusIdRef.current === focusId) {
-              m.setActiveTransferRow(null);
-              m.setActiveFieldType(null);
-              m.setTransferSearchTerm("");
-              m.setShowItemSidebar(false);
-            }
-          }, 200);
-        }}
+        onBlur={closeOnBlur}
         onKeyDown={(event) => {
           const items = m.filteredTransferInventory;
           if (event.key === "ArrowUp" && !event.shiftKey) {

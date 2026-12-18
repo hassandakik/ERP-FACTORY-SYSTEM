@@ -31,9 +31,18 @@ export interface FactoryNetPositionEmployee {
   balance: number; // Cr positive = payroll owed; Dr negative = employee receivable
 }
 
+// This ledger projection includes valid employee openings and surviving
+// posted voucher lines, while excluding deleted vouchers and stale cache.
+function ledgerBalance(amounts: Awaited<ReturnType<typeof loadEmployeeLedgerAmounts>>, employeeId: number) {
+  return toMoney(amounts.get(employeeId)?.currentBalance ?? "0.00")
+    .toDecimalPlaces(2)
+    .toNumber();
+}
+
 export async function loadFactoryNetPositionEmployees(
   companyId: number,
-  scope: FactoryNetPositionAsOf
+  scope: FactoryNetPositionAsOf,
+  loadLedgerAmounts: typeof loadEmployeeLedgerAmounts = loadEmployeeLedgerAmounts
 ): Promise<FactoryNetPositionEmployee[]> {
   if (!scope.isHistorical) {
     const [rows, ledgerAmounts] = await Promise.all([
@@ -54,15 +63,13 @@ export async function loadFactoryNetPositionEmployees(
           )
         )
         .orderBy(employees.firstName, employees.lastName, employees.id),
-      loadEmployeeLedgerAmounts(companyId),
+      loadLedgerAmounts(companyId),
     ]);
     return rows.map((e) => ({
       id: e.id,
       name: [e.firstName, e.lastName].filter(Boolean).join(" ").trim(),
       code: e.code,
-      // This ledger projection includes valid employee openings and surviving
-      // posted voucher lines, while excluding deleted vouchers and stale cache.
-      balance: toMoney(ledgerAmounts.get(e.id)?.currentBalance ?? "0.00").toDecimalPlaces(2).toNumber(),
+      balance: ledgerBalance(ledgerAmounts, e.id),
     }));
   }
 

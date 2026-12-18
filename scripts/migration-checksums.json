@@ -368,6 +368,14 @@
     {
       "id": "0092_periodic_linked_receipt_negative_stock_reversal",
       "checksum": "7095c5b8e236936bef6cda1ddcd1f01bcb1072b0c01a1394eef70a1c57a46f3c"
+    },
+    {
+      "id": "0093_customer_order_bale_unique",
+      "checksum": "d5836140ab1e3a14da38844d6bb301bbb18317140cd8f27862058e2d5d235444"
+    },
+    {
+      "id": "0094_employee_advance_vouchers",
+      "checksum": "ebb02622bb4d8b669dab005a566cba4f762686b30703f44ba696c12fe15b7b51"
     }
   ]
 }

@@ -27,11 +27,13 @@ import { toMoney } from "../../lib/money";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
-// Multipart: multer leaves only the text form fields in req.body.
+// Multipart with only the file part. The company always comes from the
+// session: a companyId form field is refused, because multer parses the form
+// after the request-level company guard has already run.
 const uploadBalePhotoInput = {
   params: z.strictObject({ id: stringParam }),
   query: emptyQuery,
-  body: z.strictObject({ companyId: z.string().optional() }),
+  body: emptyBody,
 } satisfies RequestSchemas;
 
 const deleteBalePhotoInput = {
@@ -46,6 +48,25 @@ type BaleTraceSource = {
   container: { id: number; containerNumber: string | null } | null;
   kgUsed: number;
 };
+
+/**
+ * The session company and the bale a photo is for, when that company owns the
+ * bale. The company never comes from the request body.
+ */
+async function sessionCompanyBale(
+  db: AppDb,
+  req: Request
+): Promise<{ companyId: number; baleId: number } | { status: number; message: string }> {
+  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  if (!companyId) return { status: 400, message: "No company selected" };
+  const baleId = Number(req.params.id);
+  if (!Number.isSafeInteger(baleId) || baleId <= 0) return { status: 400, message: "Invalid bale id" };
+  const [bale] = await db
+    .select({ id: factoryBales.id })
+    .from(factoryBales)
+    .where(and(eq(factoryBales.id, baleId), eq(factoryBales.companyId, companyId)));
+  return bale ? { companyId, baleId } : { status: 404, message: "Bale not found" };
+}
 
 export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   app.get("/api/factory/bales/:id/trace", requireAuth, async (req: Request, res: Response) => {
@@ -174,12 +195,12 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
     validateRequest(uploadBalePhotoInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.body.companyId || req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const scope = await sessionCompanyBale(db, req);
+        if ("status" in scope) return res.status(scope.status).json({ message: scope.message });
 
         if (!req.file) return res.status(400).json({ message: "No photo uploaded" });
 
-        const baleId = parseInt(req.params.id);
+        const { companyId, baleId } = scope;
         const url = `/api/factory/uploads/bale-photos/${req.file.filename}`;
 
         const [photo] = await db

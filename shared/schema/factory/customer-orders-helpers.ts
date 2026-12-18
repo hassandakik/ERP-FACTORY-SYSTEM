@@ -152,9 +152,14 @@ export const customerOrderBales = pgTable(
     baleNameAr: text("bale_name_ar"),
     priceUsed: decimal("price_used", { precision: 20, scale: 2 }).notNull(),
     scannedBy: text("scanned_by"),
+    // Extra copies of a bale on one order that existed before the unique index (migration 0092).
+    legacyDuplicate: boolean("legacy_duplicate").notNull().default(false),
   },
   (t) => ({
     orderIdx: index("customer_order_bales_order_idx").on(t.orderId),
     baleIdx: index("customer_order_bales_bale_idx").on(t.baleId),
+    orderBaleUnique: uniqueIndex("customer_order_bales_order_bale_unique")
+      .on(t.orderId, t.baleId)
+      .where(sql`${t.legacyDuplicate} = false`),
   })
 );

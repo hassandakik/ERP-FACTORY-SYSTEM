@@ -15,6 +15,7 @@ import { eq, and, isNull } from "drizzle-orm";
 import { requireAIActionPermission, logAIAction } from "../../lib/aiActionPermission";
 import { toMoney } from "../../lib/money";
 import { registerChatbotTransactionSearchRoutes } from "./registerChatbotTransactionSearchRoutes";
+import { forwardStockTransfer } from "./forwardStockTransfer";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
@@ -143,21 +144,17 @@ export function registerChatbotTransactionRoutes(app: Express) {
           }
         }
 
-        const resp = await fetch(`http://localhost:${process.env.PORT || 5000}/api/stock-transfers`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Cookie: req.headers.cookie || "" },
-          body: JSON.stringify({
+        const resp = await forwardStockTransfer(req, {
+          sourceLocationId: Number(sourceLocationId),
+          destinationLocationId: Number(destinationLocationId),
+          notes: notes || "",
+          voucherDate: date || new Date().toISOString().split("T")[0],
+          optional: isOptional,
+          items: items.map((i: Record<string, unknown>) => ({
+            stockItemId: Number(i.stockItemId),
+            quantity: String(i.quantity),
             sourceLocationId: Number(sourceLocationId),
-            destinationLocationId: Number(destinationLocationId),
-            notes: notes || "",
-            voucherDate: date || new Date().toISOString().split("T")[0],
-            optional: isOptional,
-            items: items.map((i: Record<string, unknown>) => ({
-              stockItemId: Number(i.stockItemId),
-              quantity: String(i.quantity),
-              sourceLocationId: Number(sourceLocationId),
-            })),
-          }),
+          })),
         });
         const data = await resp.json();
         if (!resp.ok) return res.status(resp.status).json(data);

@@ -1,7 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installPreparationHarness, jsonResponse, type PreparationHarness } from "./offlinePreparationHarness";
-
+import { beforeEach, describe, expect, it } from "vitest";
 import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
+import {
+  offlineReadHeaders,
+  verifiedOfflineWorkspace,
+  type OfflinePreparationWorld,
+} from "./offline/offlinePreparationWorld";
+
+const actor = { companyId: 7, userId: "actor-a" };
+let world: OfflinePreparationWorld;
 
 const months = Array.from({ length: 12 }, (_, index) => ({
   month: index + 1,
@@ -69,51 +75,61 @@ function responseFor(url: string) {
   };
 }
 
-let harness: PreparationHarness;
-
 describe("Account and POS Daybook exact preparation", () => {
-  beforeEach(() => {
-    harness = installPreparationHarness({
+  beforeEach(async () => {
+    world = await verifiedOfflineWorkspace(actor, {
       ledgerMonthly: { accountId: 12, year: 2026 },
       ledgerPeriod: { accountId: 12, year: 2026, month: 12 },
       posDaybook: { locationId: 61, date: "2026-12-11" },
     });
-    harness.transport.mockImplementation(async (url) => jsonResponse(responseFor(String(url))));
+    world.transport.mockImplementation(
+      async (url) =>
+        new Response(JSON.stringify(responseFor(String(url))), { status: 200, headers: offlineReadHeaders(actor) })
+    );
   });
-  afterEach(() => vi.restoreAllMocks());
 
   it("publishes only minimized exact normal-route variants", async () => {
-    await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).resolves.toEqual({
+    await expect(prepareSelectedSingleCaptures(actor)).resolves.toEqual({
       state: "complete",
       ready: ["ledgerMonthly", "ledgerPeriod", "posDaybook"],
     });
-    expect(harness.transport.mock.calls.map(([url]) => url)).toEqual([
+    expect(world.transport.mock.calls.map(([url]) => url)).toEqual([
       "/api/offline-reports/ledger-monthly-summary/12?startDate=2026-01-01&endDate=2026-12-31",
       "/api/offline-reports/ledger-period-summary/12/2026/12?startDate=2026-12-01&endDate=2026-12-31",
       "/api/offline-reports/pos-daybook?date=2026-12-11&locationId=61",
     ]);
-    expect(harness.pageReadContext).toHaveBeenCalledWith(
+    const monthly = await world.page(
+      "/api/reports/ledger-monthly-summary/12?startDate=2026-01-01&endDate=2026-12-31",
+      "/ledger-monthly/12"
+    );
+    const period = await world.page(
+      "/api/reports/ledger-vouchers/12/2026/12?startDate=2026-12-01&endDate=2026-12-31",
+      "/ledger-vouchers/12/2026/12"
+    );
+    // The POS Daybook rows are published under the normal voucher route of that page.
+    const daybook = await world.page(
       "/api/vouchers?startDate=2026-12-11&endDate=2026-12-11&locationId=61",
-      expect.anything(),
-      expect.anything(),
       "/pos-daybook"
     );
-    const published = await Promise.all(
-      harness.publish.mock.calls.map(async ([rows]) => JSON.parse(await rows[0].response.text()))
-    );
-    expect(published[1]).not.toHaveProperty("vouchers");
-    expect(published[2][0]).not.toHaveProperty("id");
+    expect(monthly).toMatchObject({ account: { id: 12 }, grandTotal: { closingBalance: -22 } });
+    expect(period).toMatchObject({ closingBalance: -15 });
+    expect(period).not.toHaveProperty("vouchers");
+    expect(daybook).toEqual([expect.objectContaining({ voucherType: "Sales", locationId: 61 })]);
+    if (!Array.isArray(daybook)) throw new Error("the POS Daybook page is not a row list");
+    expect(daybook[0]).not.toHaveProperty("id");
+    expect(world.publications()).toBe(3);
   });
 
   it("rejects a mismatched POS location before publication", async () => {
-    harness.transport.mockImplementation(async (url) => {
+    world.transport.mockImplementation(async (url) => {
       const body = responseFor(String(url));
       if (String(url).includes("pos-daybook")) (body as { scope: { locationId: number } }).scope.locationId = 62;
-      return jsonResponse(body);
+      return new Response(JSON.stringify(body), { status: 200, headers: offlineReadHeaders(actor) });
     });
-    await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).rejects.toThrow(
-      "OFFLINE_POS_DAYBOOK_CAPTURE_INVALID"
-    );
-    expect(harness.publish).toHaveBeenCalledTimes(2);
+    await expect(prepareSelectedSingleCaptures(actor)).rejects.toThrow("OFFLINE_POS_DAYBOOK_CAPTURE_INVALID");
+    expect(world.publications()).toBe(2);
+    expect(
+      await world.page("/api/vouchers?startDate=2026-12-11&endDate=2026-12-11&locationId=61", "/pos-daybook")
+    ).toBeNull();
   });
 });

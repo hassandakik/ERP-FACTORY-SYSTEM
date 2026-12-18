@@ -68,6 +68,27 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers());
 
+it("renders supplier scores in the shape the score endpoint returns", async () => {
+  installFakeApi()
+    .get("/api/factory/my-access", factoryAccess)
+    .get("/api/factory/suppliers/score", [
+      {
+        supplierId: 7,
+        supplierName: "Coastal Fibre",
+        totalKg: 1250.5,
+        wasteKg: 50,
+        wastePct: 4,
+        avgCostPerKg: 1.2,
+        outputBales: 9,
+        score: 90.5,
+      },
+    ]);
+  mount(<FactorySupplierScoreboard />);
+
+  expect(await screen.findAllByText("Coastal Fibre")).not.toHaveLength(0);
+  expect(screen.getByText("4.0%")).toBeInTheDocument();
+});
+
 async function choosePeriod(user: ReturnType<typeof userEvent.setup>, presetId: string) {
   fireEvent.pointerDown(screen.getByTestId("period-filter-dropdown"), { button: 0, ctrlKey: false });
   await user.click(await screen.findByTestId(presetId));

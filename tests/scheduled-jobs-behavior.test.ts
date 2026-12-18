@@ -139,7 +139,7 @@ it("registers each job once, on its schedule", () => {
       "30 3 * * *",
       "0 9 * * *",
       "0 2 * * *",
-      // Audit S-03 idempotency claim reaper (9323bcbd).
+      // Month-end payroll discovery and calculation (posting stays behind its own flag).
       "*/15 * * * *",
     ].sort()
   );

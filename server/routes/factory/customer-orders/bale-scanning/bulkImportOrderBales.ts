@@ -13,6 +13,7 @@ import { resultRows, firstRow } from "../../../../lib/queryResult";
 import { resolveScannedBalePrice, type ScannedBaleProformaPrice } from "./scannedBalePrice";
 import { bulkImportStep } from "./bulkImportStep";
 import { operationalLocationAllowed } from "@shared/factoryOperationalLocation";
+import { isBaleOnOrderTx } from "./orderBaleMembershipTx";
 
 export async function bulkImportOrderBales(req: Request, res: Response) {
   const bulkImportCounters = await bulkImportStep({ req, res });
@@ -107,7 +108,7 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
 
         if (!bale || !operationalLocationAllowed(locationPolicy, bale.erpLocationId))
           return { kind: "notFound" as const };
-        if (alreadyAddedBaleIds.has(bale.id)) return { kind: "skipDuplicate" as const };
+        if (await isBaleOnOrderTx(tx, orderId, bale.id)) return { kind: "skipDuplicate" as const };
 
         const baleProductForCapacity = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
         const effectiveArticleCode = String(bale.articleCode || baleProductForCapacity?.articleCode || "").trim();
@@ -136,7 +137,6 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
         );
         const bulkCrossOrderRow = firstRow(bulkCrossOrderCheck);
         if (bulkCrossOrderRow) return { kind: "notFound" as const };
-
         let proformaPrice: ScannedBaleProformaPrice | null = null;
         if (order.proformaIdUsed) {
           const [pl] = await tx

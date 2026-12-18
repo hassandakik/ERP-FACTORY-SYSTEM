@@ -308,3 +308,59 @@ describe("deduplicateQueue", () => {
     expect(store.rows.has(oldPatch)).toBe(false);
   });
 });
+
+describe("legacy localStorage queue outcomes", () => {
+  it("stops at a 401 from a legacy item and sends the user to sign in, keeping the item", async () => {
+    const { enqueueRequest, getQueue } = await import("@/lib/offlineQueue");
+    enqueueRequest("/api/factory/waste", "POST", JSON.stringify({ kg: 5 }), "Waste entry");
+    respondWith({ "/api/factory/waste": new Response("", { status: 401 }) });
+
+    const { runSync } = await load();
+    await runSync();
+
+    expect(getQueue()).toHaveLength(1);
+    expect(getQueue()[0]).toMatchObject({ status: "pending" });
+    expect(window.location.href).toBe("/login");
+  });
+
+  it("records the HTTP status when a failed legacy response has no readable body", async () => {
+    const { enqueueRequest, getQueue } = await import("@/lib/offlineQueue");
+    enqueueRequest("/api/factory/waste", "POST", JSON.stringify({ kg: 5 }), "Waste entry");
+    window.fetch = vi.fn(async () => {
+      const consumed = new Response("already read", { status: 500 });
+      await consumed.text();
+      return consumed;
+    });
+
+    const { runSync } = await load();
+    await runSync();
+
+    expect(getQueue()[0]).toMatchObject({ status: "failed", failReason: "HTTP 500" });
+    expect(store.logs.at(-1)?.message).toBe("Sync done: 0 ok, 1 failed");
+  });
+
+  it("marks a legacy item failed with a network error when the request cannot be sent", async () => {
+    const { enqueueRequest, getQueue } = await import("@/lib/offlineQueue");
+    enqueueRequest("/api/factory/waste", "POST", JSON.stringify({ kg: 5 }), "Waste entry");
+    respondWith({ "/api/factory/waste": new TypeError("Failed to fetch") });
+
+    const { runSync } = await load();
+    await runSync();
+
+    expect(getQueue()[0]).toMatchObject({ status: "failed", failReason: "Network error" });
+  });
+});
+
+describe("deduplicateQueue ordering", () => {
+  it("keeps the newest PATCH even when it is listed before an older one", async () => {
+    const older = { id: 3, url: "/api/bales/1", method: "PATCH", description: "old", status: "pending" as const };
+    const newer = { ...older, id: 8, description: "new" };
+    store.rows.set(8, { ...newer, retryCount: 0 });
+    store.rows.set(3, { ...older, retryCount: 0 });
+
+    const { deduplicateQueue } = await load();
+    await deduplicateQueue();
+
+    expect([...store.rows.keys()]).toEqual([8]);
+  });
+});

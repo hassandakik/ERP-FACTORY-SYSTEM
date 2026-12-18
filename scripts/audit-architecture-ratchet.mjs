@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { census } from "./audit-architecture-census.mjs";
 import { readSourceLinePolicy } from "./audit-file-lines.mjs";
 import { git } from "./lib/architecture-history.mjs";
-import { applyExceptions, compareArchitecture, validateExceptions } from "./lib/architecture-ratchet.mjs";
+import { applyExceptions, comparableCensusGaps, compareArchitecture, validateExceptions } from "./lib/architecture-ratchet.mjs";
 import { readRatchet } from "./lib/ratchets.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -45,10 +45,8 @@ try {
   fs.symlinkSync(path.join(root, "node_modules"), path.join(checkout, "node_modules"), "dir");
   const before = census(checkout, policy, { historyLimit: 0 });
   const after = census(root, policy, { historyLimit: 0 });
-  for (const report of [before, after]) {
-    if (report.dirty || report.skipped.length || report.summary.parseErrorFiles) {
-      throw new Error("Incomplete architecture census at " + report.commit);
-    }
+  for (const file of comparableCensusGaps(before, after)) {
+    console.warn("The merge base could not parse " + file + "; it is compared as a new file.");
   }
   const renames = renamesBetween(base);
   const { remaining: findings, unused } = applyExceptions(compareArchitecture(before, after, policy.reviewTargets, { renames }), exceptions);
