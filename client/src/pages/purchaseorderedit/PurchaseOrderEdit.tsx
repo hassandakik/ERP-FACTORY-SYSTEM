@@ -40,6 +40,33 @@ export default function PurchaseOrderEdit() {
 
   const linked = model.po.linkedEdit;
   const historical = linked?.originKind === "historical-po";
+  const resolveModelPoCurrencyZmw = (activeModelPo: NonNullable<typeof model.po>) => activeModelPo.currency === "ZMW" && (
+              <p className="text-sm text-muted-foreground rounded-md border p-3">
+                Original purchase prices and charges are in Kwacha (K). Historical USD inventory and parent-company
+                costs are fixed using{" "}
+                {activeModelPo.historicalExchangeRate ? `K${activeModelPo.historicalExchangeRate} per USD` : "an unresolved rate"}
+                {activeModelPo.historicalRateDate ? ` as of ${activeModelPo.historicalRateDate}` : ""}. To change currency or the
+                rate, reverse and rebook.
+              </p>
+            );
+  const renderOrderActions = () => <CardFooter className="flex flex-col-reverse sm:flex-row justify-between gap-2 flex-wrap">
+    {!linked && (
+      <Button
+        variant="outline"
+        onClick={() => model.syncParentJvMutation.mutate()}
+        disabled={model.syncParentJvMutation.isPending}
+        data-testid="button-sync-parent-jv"
+      >
+        {model.syncParentJvMutation.isPending ? (
+          <Loader2 className="h-4 w-4 animate-spin me-2" />
+        ) : (
+          <RefreshCw className="h-4 w-4 me-2" />
+        )}
+        Sync PO &amp; Parent JV
+      </Button>
+    )}
+    <OrderActions model={model} />
+  </CardFooter>;
   return (
     <div className="space-y-6 sm:p-6">
       <PageHeader
@@ -51,7 +78,6 @@ export default function PurchaseOrderEdit() {
           </span>
         }
       />
-
       <div className="flex flex-col sm:flex-row gap-4 relative" ref={model.containerRef}>
         <Card className={`flex-1 transition-all ${model.showItemSidebar ? "sm:me-[340px]" : ""}`}>
           <CardHeader>
@@ -61,15 +87,7 @@ export default function PurchaseOrderEdit() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {model.po.currency === "ZMW" && (
-              <p className="text-sm text-muted-foreground rounded-md border p-3">
-                Original purchase prices and charges are in Kwacha (K). Historical USD inventory and parent-company
-                costs are fixed using{" "}
-                {model.po.historicalExchangeRate ? `K${model.po.historicalExchangeRate} per USD` : "an unresolved rate"}
-                {model.po.historicalRateDate ? ` as of ${model.po.historicalRateDate}` : ""}. To change currency or the
-                rate, reverse and rebook.
-              </p>
-            )}
+            {resolveModelPoCurrencyZmw(model.po)}
             {linked && (
               <p className="text-sm text-muted-foreground">
                 Saving quantities, rates and supported charges updates both companies together. Replacing a product
@@ -186,26 +204,8 @@ export default function PurchaseOrderEdit() {
               </div>
             )}
           </CardContent>
-          <CardFooter className="flex flex-col-reverse sm:flex-row justify-between gap-2 flex-wrap">
-            {!linked && (
-              <Button
-                variant="outline"
-                onClick={() => model.syncParentJvMutation.mutate()}
-                disabled={model.syncParentJvMutation.isPending}
-                data-testid="button-sync-parent-jv"
-              >
-                {model.syncParentJvMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin me-2" />
-                ) : (
-                  <RefreshCw className="h-4 w-4 me-2" />
-                )}
-                Sync PO &amp; Parent JV
-              </Button>
-            )}
-            <OrderActions model={model} />
-          </CardFooter>
+          {renderOrderActions()}
         </Card>
-
         {model.showItemSidebar && (
           <Card
             className="w-full sm:w-80 shrink-0 sm:absolute sm:end-0 z-10"

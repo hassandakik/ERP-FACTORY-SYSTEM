@@ -60,12 +60,12 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
         for (let i = 0; i < rows.length; i++) {
           const row = rows[i];
           const rowNum = i + 2;
-
           const barcode = row.Barcode || row.barcode || row.Code || row.code;
-          const amounts = importLineAmounts(
+          const resolveAmounts = () => importLineAmounts(
             row.Quantity || row.quantity || row.Qty || row.qty || "0",
             row.Rate || row.rate || row.Price || row.price || "0"
           );
+          const amounts = resolveAmounts();
 
           if (!barcode) {
             continue;

@@ -60,7 +60,6 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
       // cloud (Phase D1); the compatibility route would commit unrecorded.
       return resolveEntryMode(res, next);
     }
-
     const {
       voucherDate,
       entries,
@@ -72,12 +71,12 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
       mainAccountId,
       mainAccountType,
     } = req.body ?? {};
-    if (!voucherDate || !Array.isArray(entries) || entries.length === 0) {
+    const hasMissingRequiredFields = () => !voucherDate || !Array.isArray(entries) || entries.length === 0;
+    if (hasMissingRequiredFields()) {
       res.status(400).json({ message: "Missing required fields" });
       return;
     }
-
-    const built = buildManualJournalPostingRequest({
+    const resolveBuilt = () => buildManualJournalPostingRequest({
       companyId,
       voucherNumber: existing.voucherNumber,
       voucherDate,
@@ -89,6 +88,7 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
       clientRequestId: clientRequestId || `journal-update-${voucherId}-${Date.now()}`,
       actor: getActor(userId, req),
     });
+    const built = resolveBuilt();
 
     // Wave 18 (B): the order-charge sync and the intercompany counterpart run
     // inside this transaction. The counterpart belongs to the other company of

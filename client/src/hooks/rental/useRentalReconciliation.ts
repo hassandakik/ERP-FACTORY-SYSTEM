@@ -174,8 +174,7 @@ export function useRentalReconciliation({
     mixedCurrency,
   });
   const verified = !loading && !unavailable && difference === 0;
-
-  return {
+  const buildRentalReconciliationResult = () => ({
     companyId,
     loading: loading || unavailable,
     verified,
@@ -189,7 +188,8 @@ export function useRentalReconciliation({
     netAdjustment: bridge.netAdjustment,
     reconciled: bridge.reconciledTotal,
     difference,
-  };
+  });
+  return buildRentalReconciliationResult();
 }
 
 function buildUnavailable({

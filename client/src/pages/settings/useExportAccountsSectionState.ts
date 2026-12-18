@@ -127,13 +127,12 @@ export function useExportAccountsSectionState() {
     headerRow.font = { bold: true, size: 11 };
     headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8EAF6" } };
     headerRow.alignment = { horizontal: "center" };
-
     let runningBalance = startBalance;
     for (const txn of txnsChunk) {
       const debit = parseFloat(String(txn.debitAmount || "0"));
       const credit = parseFloat(String(txn.creditAmount || "0"));
       runningBalance += debit - credit;
-      const row = ws.addRow({
+      const buildAddRowInput = () => ({
         date: txn.voucherDate ? new Date(txn.voucherDate).toLocaleDateString("en-GB") : "",
         voucherNo: txn.voucherNumber || "",
         type: txn.voucherType || "",
@@ -142,6 +141,7 @@ export function useExportAccountsSectionState() {
         credit: credit > 0 ? credit : null,
         balance: runningBalance,
       });
+      const row = ws.addRow(buildAddRowInput());
       row.getCell("balance").font = { color: { argb: runningBalance >= 0 ? "FF1B5E20" : "FFB71C1C" } };
     }
 
@@ -214,14 +214,14 @@ export function useExportAccountsSectionState() {
           }
         }
       }
-
       const buf = await wb.xlsx.writeBuffer();
       const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       downloadBlob(blob, exportFileName("account export", "xlsx"));
-      toast({
+      const buildToastInput = () => ({
         title: "Export complete",
         description: `${selectedIds.size} account${selectedIds.size !== 1 ? "s" : ""} exported successfully.`,
       });
+      toast(buildToastInput());
     } catch (err) {
       toast({ title: "Export failed", description: getErrorDetails(err).message, variant: "destructive" });
     } finally {

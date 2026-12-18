@@ -136,14 +136,15 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
   const needsRate = currency !== "USD";
   const validRate = !needsRate || (Number.isFinite(Number(exchangeRate)) && Number(exchangeRate) > 0);
   const resolvedInvoiceReference = resolveRetailSupplierInvoiceReference("", false, importKey);
-  const hasMissingContext =
-    !supplierId ||
+  const resolveHasMissingContext = () => !supplierId ||
     !locationId ||
     !invoiceDate.trim() ||
     !resolvedInvoiceReference ||
     /^SACK-ID-/i.test(sackReference.trim()) ||
     !validRate ||
     Boolean(invoiceFileError);
+  const hasMissingContext =
+    resolveHasMissingContext();
   const readyForPosting =
     rows.length > 0 &&
     !busy &&
@@ -153,7 +154,6 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     !catalogChecking &&
     !catalogFailed &&
     !catalogPreview?.summary.conflicts;
-
   const showSavedPurchase = (result: SupplierPurchaseResult) => {
     setPurchaseResult(result);
     setPostingError("");

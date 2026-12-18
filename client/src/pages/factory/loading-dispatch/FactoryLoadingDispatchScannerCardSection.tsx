@@ -11,7 +11,6 @@ import {
 } from "./useFactoryLoadingDispatchScannerState";
 import { SearchField } from "@/components/ui/search-field";
 import { FactoryLoadingDispatchScannerCardSectionContent } from "./FactoryLoadingDispatchScannerCardSectionContent";
-
 export function FactoryLoadingDispatchScannerCardSection({
   embedded = false,
   active,
@@ -77,6 +76,44 @@ export function FactoryLoadingDispatchScannerCardSection({
   | "visibleCount"
   | "visibleScans"
 > & { embedded?: boolean }) {
+  const renderButton = () => <div className="flex flex-wrap items-center gap-2" data-testid="dispatch-bulk-scan-controls">
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={filtered.length === 0 || correcting || bulkBusy}
+      onClick={() => selectAllFiltered(!allFilteredSelected)}
+      data-testid="button-select-filtered-dispatch-scans"
+    >
+      {selectionLabel(allFilteredSelected)} ({filtered.length})
+    </Button>
+    <span className="text-xs text-muted-foreground">{activeSelection.length} selected</span>
+    {renderSelectionAction(activeSelection, setSelectedIds)}
+    <Button
+      size="sm"
+      variant="destructive"
+      disabled={renderSelectionState(activeSelection, correcting, bulkBusy, pendingCount)}
+      onClick={() => {
+        setBulkReason("");
+        setBulkMode("selected");
+      }}
+      data-testid="button-delete-selected-dispatch-scans"
+    >
+      <Trash2 className="me-1.5 h-4 w-4" /> Delete selected ({activeSelection.length})
+    </Button>
+    <Button
+      size="sm"
+      variant="outline"
+      className="border-destructive-soft-border text-destructive-soft-foreground hover:bg-destructive-soft"
+      disabled={active.length === 0 || correcting || bulkBusy || pendingCount > 0}
+      onClick={() => {
+        setBulkReason("");
+        setBulkMode("all");
+      }}
+      data-testid="button-delete-all-dispatch-scans"
+    >
+      <Trash2 className="me-1.5 h-4 w-4" /> Delete all ({active.length})
+    </Button>
+  </div>;
   return (
     <Card className={containerClass(embedded)}>
       <CardContent className={layoutClass(embedded)}>
@@ -111,44 +148,7 @@ export function FactoryLoadingDispatchScannerCardSection({
           />
         )}
         {canCorrect && active.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2" data-testid="dispatch-bulk-scan-controls">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={filtered.length === 0 || correcting || bulkBusy}
-              onClick={() => selectAllFiltered(!allFilteredSelected)}
-              data-testid="button-select-filtered-dispatch-scans"
-            >
-              {selectionLabel(allFilteredSelected)} ({filtered.length})
-            </Button>
-            <span className="text-xs text-muted-foreground">{activeSelection.length} selected</span>
-            {renderSelectionAction(activeSelection, setSelectedIds)}
-            <Button
-              size="sm"
-              variant="destructive"
-              disabled={renderSelectionState(activeSelection, correcting, bulkBusy, pendingCount)}
-              onClick={() => {
-                setBulkReason("");
-                setBulkMode("selected");
-              }}
-              data-testid="button-delete-selected-dispatch-scans"
-            >
-              <Trash2 className="me-1.5 h-4 w-4" /> Delete selected ({activeSelection.length})
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-destructive-soft-border text-destructive-soft-foreground hover:bg-destructive-soft"
-              disabled={active.length === 0 || correcting || bulkBusy || pendingCount > 0}
-              onClick={() => {
-                setBulkReason("");
-                setBulkMode("all");
-              }}
-              data-testid="button-delete-all-dispatch-scans"
-            >
-              <Trash2 className="me-1.5 h-4 w-4" /> Delete all ({active.length})
-            </Button>
-          </div>
+          renderButton()
         )}
         {renderLoading(isLoading)}
         {renderError(isError, error)}

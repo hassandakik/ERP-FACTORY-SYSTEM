@@ -200,19 +200,21 @@ function summarizeLedgerAccount(
   const openingCurrency = normalizeStoredCurrency(account.openingBalanceCurrency);
   let openingBalanceCurrencyUnresolved = false;
   let unresolvedOpeningBalanceRaw: string | null = null;
-
-  if (!openingRaw.isZero()) {
-    const hasResolvedOpening =
-      openingCurrency && account.openingBalanceNativeAmount != null && account.openingBalanceBaseAmount != null;
-    if (hasResolvedOpening) {
-      native.set(openingCurrency, (native.get(openingCurrency) || new Decimal(0)).plus(openingRaw));
-      const openingBase = amount(account.openingBalanceBaseAmount);
-      historicalBase = historicalBase.plus(account.openingBalanceSide === "Cr" ? openingBase.neg() : openingBase);
-    } else {
-      openingBalanceCurrencyUnresolved = true;
-      unresolvedOpeningBalanceRaw = openingRaw.toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT);
+  const updateNative = () => {
+    if (!openingRaw.isZero()) {
+      const hasResolvedOpening =
+        openingCurrency && account.openingBalanceNativeAmount != null && account.openingBalanceBaseAmount != null;
+      if (hasResolvedOpening) {
+        native.set(openingCurrency, (native.get(openingCurrency) || new Decimal(0)).plus(openingRaw));
+        const openingBase = amount(account.openingBalanceBaseAmount);
+        historicalBase = historicalBase.plus(account.openingBalanceSide === "Cr" ? openingBase.neg() : openingBase);
+      } else {
+        openingBalanceCurrencyUnresolved = true;
+        unresolvedOpeningBalanceRaw = openingRaw.toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT);
+      }
     }
-  }
+  };
+  updateNative();
 
   const nativeBalancesByCurrency: NativeBalancesByCurrency = {};
   for (const [currency, value] of native) {

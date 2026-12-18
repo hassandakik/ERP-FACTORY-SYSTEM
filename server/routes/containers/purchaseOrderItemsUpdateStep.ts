@@ -46,31 +46,31 @@ export async function purchaseOrderItemsUpdateStep({
     if (nativeZmw && !rate) throw new HttpError(409, "Missing original native PO line price");
     const lineTotal = amountInput(quantity).times(amountInput(rate));
     itemsTotal = itemsTotal.plus(lineTotal);
-
-    return {
+    const buildPoIdStock = () => ({
       poId: id,
       stockItemId: (item.stockItemId ?? existingItem?.stockItemId) as number,
       itemName: (item.itemName ?? existingItem?.itemName) as string,
       quantity,
       rate,
       lineTotal: cents(lineTotal),
-    };
+    });
+    return buildPoIdStock();
   });
-
   // Native ZMW is revalued at the ORIGINAL purchase rate, never a current rate.
+  const resolveCharges = () => ({
+    freight: req.body.freight ?? existingPO.nativeFreight,
+    surcharge: req.body.surcharge ?? existingPO.nativeSurcharge,
+    fumigation: req.body.fumigation ?? existingPO.nativeFumigation,
+    documentCharges: req.body.documentCharges ?? existingPO.nativeDocumentCharges,
+    discount: req.body.discount ?? existingPO.nativeDiscount,
+    otherCharges: req.body.otherCharges ?? existingPO.nativeOtherCharges,
+  });
   const nativeCost = nativeZmw
     ? valueZmwPurchaseAtLockedRate({
         date: defined(existingPO.historicalRateDate, "locked native PO rate date"),
         historicalRate: String(existingPO.historicalExchangeRate),
         lines: newItems.map((item) => ({ quantity: item.quantity, rate: item.rate })),
-        charges: {
-          freight: req.body.freight ?? existingPO.nativeFreight,
-          surcharge: req.body.surcharge ?? existingPO.nativeSurcharge,
-          fumigation: req.body.fumigation ?? existingPO.nativeFumigation,
-          documentCharges: req.body.documentCharges ?? existingPO.nativeDocumentCharges,
-          discount: req.body.discount ?? existingPO.nativeDiscount,
-          otherCharges: req.body.otherCharges ?? existingPO.nativeOtherCharges,
-        },
+        charges: resolveCharges(),
       })
     : null;
   const valuedItems = nativeCost

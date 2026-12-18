@@ -98,14 +98,12 @@ export function StockItemAutocomplete({
     searchTerm !== null && searchTerm.length > 0
       ? sortedItems.filter((item) => searchAny(searchTerm, item.name, item.code))
       : sortedItems;
-
   useEffect(() => {
     setSelectedIndex((previous) => {
       if (filteredItems.length === 0) return 0;
       return Math.min(previous, filteredItems.length - 1);
     });
   }, [filteredItems.length]);
-
   const handleSelect = (item: StockItem) => {
     cancelPendingBlur();
     onChange(item.id, item.name);
@@ -113,7 +111,6 @@ export function StockItemAutocomplete({
     setIsOpen(false);
     setSelectedIndex(0);
   };
-
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown") {
       handleItemNavigation(isOpen, filteredItems, e, setSelectedIndex, onArrowDown);
@@ -121,17 +118,22 @@ export function StockItemAutocomplete({
       handleItemSelection(isOpen, filteredItems, e, setSelectedIndex, onArrowUp);
       return;
     }
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-      const navigate = e.key === "ArrowLeft" ? onArrowLeft : onArrowRight;
+    const matchesKeyArrowLeftRight = () => e.key === "ArrowLeft" || e.key === "ArrowRight";
+    if (matchesKeyArrowLeftRight()) {
+      const resolveNavigate = () => e.key === "ArrowLeft" ? onArrowLeft : onArrowRight;
+      const navigate = resolveNavigate();
       if (isOpen || !navigate) return;
       e.preventDefault();
       navigate();
       return;
     }
-    if (e.key === "Enter" || e.key === "Tab") {
-      const fallback = e.key === "Enter" ? onEnter : onTab;
+    const isCommitKey = () => e.key === "Enter" || e.key === "Tab";
+    if (isCommitKey()) {
+      const resolveFallback = () => e.key === "Enter" ? onEnter : onTab;
+      const fallback = resolveFallback();
       const canSelect = e.key === "Enter" || !!searchTerm;
-      if (isOpen && filteredItems.length > 0 && canSelect) {
+      const matchesOpenFilteredItemsCan = () => isOpen && filteredItems.length > 0 && canSelect;
+      if (matchesOpenFilteredItemsCan()) {
         e.preventDefault();
         handleSelect(filteredItems[selectedIndex]);
         return;
@@ -147,9 +149,7 @@ export function StockItemAutocomplete({
       setSelectedIndex(0);
     }
   };
-
   useKeepSelectedOptionVisible(dropdownRef, selectedIndex, isOpen, filteredItems.length);
-
   return (
     <div className="relative">
       <Input

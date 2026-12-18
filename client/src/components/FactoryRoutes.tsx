@@ -127,7 +127,10 @@ export function FactoryRoutes({ user, myAccess, factoryDefaultPage }: FactoryRou
   const isDeveloper = hasRolePermission(user?.role, "system.developer");
   const isAdminOrDev = hasRolePermission(user?.role, "company.admin") || isDeveloper;
   const isAdminOwnerOrDev = canAccessCompany(user, isDeveloper);
-
+  const renderRoute = () => (hasRolePermission(user?.role, "company.admin") || hasRolePermission(user?.role, "company.owner")) &&
+  !myAccess?.hiddenCostFields?.includes("hide_tab_stockentry_production_targets") && (
+    <Route path="/factory/production-bonuses" component={FactoryProductionBonuses} />
+  );
   return (
     <Switch>
       <Route path="/factory/tickets/new">{() => <TicketManagement sourceMode="factory" />}</Route>
@@ -158,10 +161,7 @@ export function FactoryRoutes({ user, myAccess, factoryDefaultPage }: FactoryRou
       <Route path="/factory/finalize">
         <Redirect replace to="/factory/stock-entry" />
       </Route>
-      {(hasRolePermission(user?.role, "company.admin") || hasRolePermission(user?.role, "company.owner")) &&
-        !myAccess?.hiddenCostFields?.includes("hide_tab_stockentry_production_targets") && (
-          <Route path="/factory/production-bonuses" component={FactoryProductionBonuses} />
-        )}
+      {renderRoute()}
       <Route path="/factory/stock-entry" component={BaleStockEntry} />
       <Route path="/factory/bales-history" component={BalesHistory} />
       <Route path="/factory/bales-hub" component={FactoryBalesHub} />

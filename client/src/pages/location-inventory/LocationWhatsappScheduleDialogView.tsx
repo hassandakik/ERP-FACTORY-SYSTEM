@@ -110,6 +110,28 @@ export function LocationWhatsappScheduleDialog({
     ) : (
       "Automatic sending is currently off. You can save the schedule settings now and enable it later."
     );
+  const renderLoader2 = () => <Button
+    onClick={() => saveMutation.mutate()}
+    disabled={saveDisabled || scheduleQuery.isError || !recordChanges.allowed}
+    title={recordChanges.reason ?? undefined}
+    data-testid="button-save-location-stock-schedule"
+  >
+    {saveMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+    Save Schedule
+  </Button>;
+  const renderReleaseDebtEnglish = () => <div className="rounded-md border p-3 space-y-1">
+    <p className="text-xs text-muted-foreground">{releaseDebtEnglish("WhatsApp destination")}</p>
+    <p className="text-sm font-medium">
+      {location.whatsappGroupName ||
+        (location.whatsappGroupChatId ? "Linked WhatsApp group" : "No group linked")}
+    </p>
+    {!whatsappReady && (
+      <p className="text-xs text-warning-soft-foreground">
+        Link and enable a WhatsApp group from the location WhatsApp settings before turning automatic
+        sending on.
+      </p>
+    )}
+  </div>;
   return (
     <>
       <Button
@@ -153,20 +175,7 @@ export function LocationWhatsappScheduleDialog({
             </div>
           ) : (
             <div className="space-y-5 py-2">
-              <div className="rounded-md border p-3 space-y-1">
-                <p className="text-xs text-muted-foreground">{releaseDebtEnglish("WhatsApp destination")}</p>
-                <p className="text-sm font-medium">
-                  {location.whatsappGroupName ||
-                    (location.whatsappGroupChatId ? "Linked WhatsApp group" : "No group linked")}
-                </p>
-                {!whatsappReady && (
-                  <p className="text-xs text-warning-soft-foreground">
-                    Link and enable a WhatsApp group from the location WhatsApp settings before turning automatic
-                    sending on.
-                  </p>
-                )}
-              </div>
-
+              {renderReleaseDebtEnglish()}
               <LocationWhatsappScheduleStatus
                 scheduleQuery={scheduleQuery}
                 operationalStatus={operationalStatus}
@@ -258,20 +267,11 @@ export function LocationWhatsappScheduleDialog({
               </div>
             </div>
           )}
-
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setOpen(false)} disabled={saveMutation.isPending}>
               Cancel
             </Button>
-            <Button
-              onClick={() => saveMutation.mutate()}
-              disabled={saveDisabled || scheduleQuery.isError || !recordChanges.allowed}
-              title={recordChanges.reason ?? undefined}
-              data-testid="button-save-location-stock-schedule"
-            >
-              {saveMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-              Save Schedule
-            </Button>
+            {renderLoader2()}
           </DialogFooter>
         </DialogContent>
       </Dialog>

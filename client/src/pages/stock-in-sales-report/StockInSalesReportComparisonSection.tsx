@@ -70,36 +70,7 @@ export function StockInSalesReportComparisonSection({
     METRICS.map((metric, metricIndex) => ({ row, metric, metricIndex }))
   );
   const { overallRules, periodRules } = useComparisonRules(ready, periodReady, filterScope, periodLines);
-  return (
-    <>
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-lg font-semibold">Overall comparison</h2>
-          <p className="text-xs text-muted-foreground">All metrics use the same date range and active search filter.</p>
-        </div>
-        {overallRules.controls}
-        <DataTable
-          wrapperClassName="rounded-xl"
-          loading={isLoading}
-          emptyMessage={overallRules.noMatches ? "No metrics match the column filters." : undefined}
-          columns={[
-            { id: "metric", header: "Metric", className: "font-medium", cell: (metric) => metric.label },
-            sideColumn<(typeof METRICS)[number]>("a", sideALabel, (metric) =>
-              renderValue(metric.key, metric.kind, summary.sideA[metric.key])
-            ),
-            sideColumn<(typeof METRICS)[number]>("b", sideBLabel, (metric) =>
-              renderValue(metric.key, metric.kind, summary.sideB[metric.key])
-            ),
-            differenceColumn<(typeof METRICS)[number]>((metric) =>
-              renderValue(metric.key, metric.kind, summary.difference[metric.key], true)
-            ),
-          ]}
-          rows={ready ? overallRules.filteredRows : METRICS}
-          rowKey={(metric) => metric.key}
-        />
-      </section>
-
-      <section className="space-y-3">
+  const renderPeriodLine = () => <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold">Period comparison</h2>
@@ -155,7 +126,36 @@ export function StockInSalesReportComparisonSection({
           rows={periodReady ? periodRules.filteredRows : periodLines}
           rowKey={(line) => `${line.row.periodKey}-${line.metric.key}`}
         />
+      </section>;
+  return (
+    <>
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold">Overall comparison</h2>
+          <p className="text-xs text-muted-foreground">All metrics use the same date range and active search filter.</p>
+        </div>
+        {overallRules.controls}
+        <DataTable
+          wrapperClassName="rounded-xl"
+          loading={isLoading}
+          emptyMessage={overallRules.noMatches ? "No metrics match the column filters." : undefined}
+          columns={[
+            { id: "metric", header: "Metric", className: "font-medium", cell: (metric) => metric.label },
+            sideColumn<(typeof METRICS)[number]>("a", sideALabel, (metric) =>
+              renderValue(metric.key, metric.kind, summary.sideA[metric.key])
+            ),
+            sideColumn<(typeof METRICS)[number]>("b", sideBLabel, (metric) =>
+              renderValue(metric.key, metric.kind, summary.sideB[metric.key])
+            ),
+            differenceColumn<(typeof METRICS)[number]>((metric) =>
+              renderValue(metric.key, metric.kind, summary.difference[metric.key], true)
+            ),
+          ]}
+          rows={ready ? overallRules.filteredRows : METRICS}
+          rowKey={(metric) => metric.key}
+        />
       </section>
+      {renderPeriodLine()}
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3">

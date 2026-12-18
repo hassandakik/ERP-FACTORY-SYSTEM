@@ -46,10 +46,10 @@ export async function refreshContainerEta(
   containerId: number,
   opts: { forceRefresh?: boolean; companyId?: number } = {}
 ): Promise<JsonCargoRefreshResult> {
-  const whereClause = opts.companyId
+  const resolveWhereClause = () => opts.companyId
     ? and(eq(containers.id, containerId), eq(containers.companyId, opts.companyId))
     : eq(containers.id, containerId);
-
+  const whereClause = resolveWhereClause();
   const [row] = await db
     .select({
       id: containers.id,
@@ -68,10 +68,10 @@ export async function refreshContainerEta(
   if (!row) {
     throw new Error("Container not found");
   }
-
-  const base = { containerId: row.id, containerNumber: row.containerNumber, oldEta: row.eta ?? null };
-
-  if (INACTIVE_STATUSES.includes((row.status || "").toLowerCase())) {
+  const resolveOldEta = () => row.eta ?? null;
+  const base = { containerId: row.id, containerNumber: row.containerNumber, oldEta: resolveOldEta() };
+  const resolveLowerCase = () => (row.status || "").toLowerCase();
+  if (INACTIVE_STATUSES.includes(resolveLowerCase())) {
     return { ...base, status: "inactive", newEta: base.oldEta, message: friendlyMessage("inactive", null) };
   }
 
@@ -157,7 +157,6 @@ export async function refreshContainerEta(
       .where(eq(containers.id, row.id));
     return { ...base, status: "no_eta", newEta: base.oldEta, message: friendlyMessage("no_eta", null) };
   }
-
   const changed = result.eta !== row.eta;
   await db
     .update(containers)
@@ -169,12 +168,13 @@ export async function refreshContainerEta(
       jsonCargoError: null,
     })
     .where(eq(containers.id, row.id));
-
+  const resolveStatus = () => changed ? "updated" : "unchanged";
+  const resolveMessage = () => friendlyMessage(changed ? "updated" : "unchanged", result.eta);
   return {
     ...base,
-    status: changed ? "updated" : "unchanged",
+    status: resolveStatus(),
     newEta: result.eta,
-    message: friendlyMessage(changed ? "updated" : "unchanged", result.eta),
+    message: resolveMessage(),
   };
 }
 

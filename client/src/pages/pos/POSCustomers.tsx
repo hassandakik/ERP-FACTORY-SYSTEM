@@ -73,6 +73,66 @@ export default function POSCustomers() {
   );
   const displayedCustomers = customerHeaders.filteredRows;
 
+  const renderCustomerBalanceRow = () => isError && customers.length === 0 ? (
+      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-12" />
+    ) : filteredCustomers.length === 0 ? (
+      <EmptyState
+        icon={Users}
+        title={searchQuery ? "No customers found" : "No customers yet"}
+        description={searchQuery ? "Try a different search term" : "Create your first customer to get started"}
+        className="py-12"
+      />
+    ) : (
+      <div className="space-y-2">
+        {customerHeaders.active && (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span>
+              {tNode("pos.pOSCustomers.showingOfCustomersCustomerTotalsRemain", {
+                count: displayedCustomers.length,
+                count2: filteredCustomers.length,
+              })}
+            </span>
+            <button type="button" className="underline" onClick={customerHeaders.clear}>
+              {t("pos.pOSCustomers.clearColumnFilters")}
+            </button>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-1 sm:hidden" aria-label={t("pos.pOSCustomers.posCustomerColumnFilters")}>
+          {customerColumns.fields.map((field) => customerHeaders.render(field, "mobile"))}
+        </div>
+        <div className="border rounded-xl overflow-hidden">
+          <div className="table-responsive">
+            <Table mobileLayout="cards">
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead className="text-xs">
+                    <span className="sm:hidden">{t("pos.pOSCustomers.customerName2")}</span>
+                    <span className="hidden sm:inline">{customerHeaders.render("name", "desktop")}</span>
+                  </TableHead>
+                  <TableHead className="text-xs hidden sm:table-cell">
+                    {customerHeaders.render("phone", "desktop")}
+                  </TableHead>
+                  <TableHead className="text-xs text-end">{t("pos.pOSCustomers.balance")}</TableHead>
+                  <TableHead className="text-xs">{t("pos.pOSCustomers.side")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {displayedCustomers.map((customer) => (
+                  <CustomerBalanceRow key={customer.id} {...{ customer, setStatementCustomer, formatCashAmount }} />
+                ))}
+                {displayedCustomers.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
+                      {t("pos.pOSCustomers.noCustomersMatchTheseColumnRules")}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      </div>
+    );
   return (
     <div className="w-full min-w-0 max-w-full p-4 md:p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -192,73 +252,13 @@ export default function POSCustomers() {
             ) : undefined
           }
         />
-
         {isLoading ? (
           <div className="space-y-2">
             {[...Array(5)].map((_, i) => (
               <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
-        ) : isError && customers.length === 0 ? (
-          <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-12" />
-        ) : filteredCustomers.length === 0 ? (
-          <EmptyState
-            icon={Users}
-            title={searchQuery ? "No customers found" : "No customers yet"}
-            description={searchQuery ? "Try a different search term" : "Create your first customer to get started"}
-            className="py-12"
-          />
-        ) : (
-          <div className="space-y-2">
-            {customerHeaders.active && (
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>
-                  {tNode("pos.pOSCustomers.showingOfCustomersCustomerTotalsRemain", {
-                    count: displayedCustomers.length,
-                    count2: filteredCustomers.length,
-                  })}
-                </span>
-                <button type="button" className="underline" onClick={customerHeaders.clear}>
-                  {t("pos.pOSCustomers.clearColumnFilters")}
-                </button>
-              </div>
-            )}
-            <div className="flex flex-wrap gap-1 sm:hidden" aria-label={t("pos.pOSCustomers.posCustomerColumnFilters")}>
-              {customerColumns.fields.map((field) => customerHeaders.render(field, "mobile"))}
-            </div>
-            <div className="border rounded-xl overflow-hidden">
-              <div className="table-responsive">
-                <Table mobileLayout="cards">
-                  <TableHeader>
-                    <TableRow className="bg-muted/40 hover:bg-muted/40">
-                      <TableHead className="text-xs">
-                        <span className="sm:hidden">{t("pos.pOSCustomers.customerName2")}</span>
-                        <span className="hidden sm:inline">{customerHeaders.render("name", "desktop")}</span>
-                      </TableHead>
-                      <TableHead className="text-xs hidden sm:table-cell">
-                        {customerHeaders.render("phone", "desktop")}
-                      </TableHead>
-                      <TableHead className="text-xs text-end">{t("pos.pOSCustomers.balance")}</TableHead>
-                      <TableHead className="text-xs">{t("pos.pOSCustomers.side")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {displayedCustomers.map((customer) => (
-                      <CustomerBalanceRow key={customer.id} {...{ customer, setStatementCustomer, formatCashAmount }} />
-                    ))}
-                    {displayedCustomers.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
-                          {t("pos.pOSCustomers.noCustomersMatchTheseColumnRules")}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </div>
-          </div>
-        )}
+        ) : renderCustomerBalanceRow()}
       </div>
 
       {/* Customer Statement Dialog */}

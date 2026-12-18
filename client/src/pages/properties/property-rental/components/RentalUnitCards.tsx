@@ -103,6 +103,37 @@ function RentalUnitCard({
   const dimensions = unit.dimensions || unit.size;
 
   const balance = rentalBalance(unit, landlordView, fmtMoneyCurrency);
+  const renderCheckbox = () => selectable || !unit.isShared ? (
+          <>
+            {selectable && (
+              <label className="me-auto flex min-h-10 cursor-pointer items-center gap-2 text-sm">
+                <Checkbox
+                  checked={selected}
+                  onCheckedChange={() => onToggleSelect(contract.id)}
+                  data-testid={`checkbox-unit-${unit.id}`}
+                />
+                <span>Select for payment</span>
+              </label>
+            )}
+            {!unit.isShared && (
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-10 w-10 text-muted-foreground hover:text-destructive"
+                onClick={() => {
+                  if (!deleteDisabledReason) onDelete();
+                }}
+                disabled={!!deleteDisabledReason}
+                title={deleteDisabledReason ?? undefined}
+                aria-label={deleteDisabledReason ?? `Delete unit ${unit.unitNumber}`}
+                data-testid={`button-delete-unit-${unit.id}`}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
+          </>
+        ) : undefined;
   return (
     <ErpMobileRecordCard
       data-testid={`card-unit-${unit.id}`}
@@ -148,42 +179,11 @@ function RentalUnitCard({
       }
       selected={selected}
       actions={
-        selectable || !unit.isShared ? (
-          <>
-            {selectable && (
-              <label className="me-auto flex min-h-10 cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={selected}
-                  onCheckedChange={() => onToggleSelect(contract.id)}
-                  data-testid={`checkbox-unit-${unit.id}`}
-                />
-                <span>Select for payment</span>
-              </label>
-            )}
-            {!unit.isShared && (
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="h-10 w-10 text-muted-foreground hover:text-destructive"
-                onClick={() => {
-                  if (!deleteDisabledReason) onDelete();
-                }}
-                disabled={!!deleteDisabledReason}
-                title={deleteDisabledReason ?? undefined}
-                aria-label={deleteDisabledReason ?? `Delete unit ${unit.unitNumber}`}
-                data-testid={`button-delete-unit-${unit.id}`}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
-          </>
-        ) : undefined
+        renderCheckbox()
       }
     />
   );
 }
-
 type MoneyFormatter = ReturnType<typeof useRentalDisplayMoney>;
 
 function UnitBadges({ unit }: { unit: Unit }) {

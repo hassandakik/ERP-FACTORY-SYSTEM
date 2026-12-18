@@ -116,9 +116,7 @@ export function buildDaybookMobileItems({
       const voucherLocked = isVoucherMutationBlocked(voucher);
       const lockLabel = voucherLockLabel(voucher);
       const vDesc = mobileVoucherDescription(voucher, accountNameCache);
-
-      mobileItems.push(
-        <div
+      const renderMobileIconButton = () => <div
           key={`m-${dvid}`}
           data-history-row={dvid}
           data-testid={`row-voucher-mobile-${voucher.id}`}
@@ -188,7 +186,9 @@ export function buildDaybookMobileItems({
               </div>
             )}
           </div>
-        </div>
+        </div>;
+      mobileItems.push(
+        renderMobileIconButton()
       );
     }
   }

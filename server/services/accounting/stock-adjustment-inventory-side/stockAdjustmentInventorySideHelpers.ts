@@ -80,11 +80,12 @@ export async function derivePlan(client: PoolClient, companyId: number): Promise
   let inventoryAccount: StockAdjustmentInventoryPlan["inventoryAccount"] = { id: null, action: "create" };
   if (existing) {
     inventoryAccount = { id: existing.id, action: "use" };
-    const usable =
-      !existing.deleted &&
+    const resolveUsable = () => !existing.deleted &&
       existing.active !== false &&
       ["Asset", "Current Asset"].includes(existing.account_type ?? "") &&
       existing.name.trim().toLowerCase() !== "credit note - customer return";
+    const usable =
+      resolveUsable();
     if (!usable) {
       blockers.push({
         code: "INVENTORY_ACCOUNT_NEEDS_REVIEW",
@@ -93,7 +94,6 @@ export async function derivePlan(client: PoolClient, companyId: number): Promise
       });
     }
   }
-
   const locked = await lockedThrough(client, companyId);
   const candidates = await client.query<CandidateRow>(
     `SELECT v.id, v.voucher_number, v.voucher_type,
@@ -119,7 +119,6 @@ export async function derivePlan(client: PoolClient, companyId: number): Promise
       ORDER BY v.id`,
     [companyId, STOCK_ADJUSTMENT_TYPES, ADJUSTMENT_CODES]
   );
-
   const vouchers: StockAdjustmentInventoryPlan["vouchers"] = [];
   const skipped: StockAdjustmentInventoryPlan["skipped"] = [];
   let totalDebit = new MoneyDecimal(0);
@@ -127,7 +126,8 @@ export async function derivePlan(client: PoolClient, companyId: number): Promise
   for (const row of candidates.rows) {
     const skip = (reason: StockAdjustmentInventorySkipReason) =>
       skipped.push({ voucherId: row.id, voucherNumber: row.voucher_number, reason });
-    if (locked && (row.voucher_date <= locked || (row.effective_date ?? row.voucher_date) <= locked)) {
+    const matchesLockedVoucherEffective = () => locked && (row.voucher_date <= locked || (row.effective_date ?? row.voucher_date) <= locked);
+    if (matchesLockedVoucherEffective()) {
       skip("PERIOD_CLOSED");
       continue;
     }
@@ -146,6 +146,7 @@ export async function derivePlan(client: PoolClient, companyId: number): Promise
     const amount = net.abs();
     if (net.isPositive()) totalDebit = totalDebit.plus(amount);
     else totalCredit = totalCredit.plus(amount);
+    const resolveSide = () => net.isPositive() ? "debit" : "credit";
     vouchers.push({
       voucherId: row.id,
       voucherNumber: row.voucher_number,
@@ -154,10 +155,9 @@ export async function derivePlan(client: PoolClient, companyId: number): Promise
       effectiveDate: row.effective_date,
       debit: debit.toFixed(2),
       credit: credit.toFixed(2),
-      inventoryLine: { side: net.isPositive() ? "debit" : "credit", amount: amount.toFixed(2) },
+      inventoryLine: { side: resolveSide(), amount: amount.toFixed(2) },
     });
   }
-
   const plan = {
     companyId,
     inventoryAccount,

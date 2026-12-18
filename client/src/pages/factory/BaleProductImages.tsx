@@ -111,13 +111,9 @@ export default function BaleProductImages() {
   );
 
   const filteredProducts = (productsQuery.data ?? []).filter((p) => productMatchesSearch(p, search));
-
   const images = imagesQuery.data ?? [];
   const imageLabel = images.length === 1 ? "image" : "images";
-  return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col md:flex-row" data-testid="bale-product-images-page">
-      {/* ── Left: Product List ─────────────────────────────────── */}
-      <div
+  const renderLoadingState = () => <div
         className={`min-w-0 shrink-0 flex-col md:w-72 md:border-e ${showList ? "flex border-b md:border-b-0" : "hidden md:flex"}`}
       >
         <div className="border-b p-3 sm:p-4">
@@ -160,7 +156,71 @@ export default function BaleProductImages() {
             </div>
           )}
         </div>
-      </div>
+      </div>;
+  const renderCardContent = () => imagesQuery.isError && !imagesQuery.data ? (
+              <ErrorState onAction={() => void imagesQuery.refetch()} actionLabel="Try again" />
+            ) : images.length === 0 ? (
+              <EmptyState title="No images yet. Upload the first one above." />
+            ) : (
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-sm font-medium text-muted-foreground">
+                    {images.length} {imageLabel}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 sm:gap-4 md:grid-cols-4">
+                  {images.map((img) => (
+                    <Card key={img.id} className="group relative overflow-hidden" data-testid={`card-image-${img.id}`}>
+                      <div className="relative aspect-square bg-muted">
+                        <img
+                          src={img.url}
+                          alt={img.fileName ?? "product image"}
+                          className="h-full w-full object-cover"
+                        />
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors md:bg-black/0 md:group-hover:bg-black/40">
+                          <Button
+                            size="icon"
+                            variant="destructive"
+                            className="opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 touch:opacity-100"
+                            onClick={voidAsync(async () => {
+                              const confirmed = await confirmAction({
+                                title: "Delete this image?",
+                                description: img.fileName ?? undefined,
+                                confirmText: "Delete",
+                                tone: "destructive",
+                              });
+                              if (confirmed) deleteMutation.mutate(img.id);
+                            })}
+                            disabled={deleteMutation.isPending}
+                            aria-label={`Delete ${img.fileName ?? "product image"}`}
+                            data-testid={`button-delete-image-${img.id}`}
+                          >
+                            {deleteMutation.isPending && deleteMutation.variables === img.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </div>
+                      </div>
+                      <CardContent className="p-2">
+                        <p
+                          className="truncate text-xs text-muted-foreground"
+                          title={img.fileName ?? undefined}
+                          data-testid={`text-image-filename-${img.id}`}
+                        >
+                          {img.fileName ?? "image"}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            );
+  return (
+    <div className="flex h-full min-h-0 min-w-0 flex-col md:flex-row" data-testid="bale-product-images-page">
+      {/* ── Left: Product List ─────────────────────────────────── */}
+      {renderLoadingState()}
 
       {/* ── Right: Image Manager ───────────────────────────────── */}
       <div className={`min-w-0 flex-1 flex-col overflow-y-auto ${!showList ? "flex" : "hidden md:flex"}`}>
@@ -222,70 +282,10 @@ export default function BaleProductImages() {
               </p>
               <p className="mt-1 text-xs text-muted-foreground">PNG, JPG, WebP — max 10 MB each</p>
             </div>
-
             {/* Image grid */}
             {imagesQuery.isLoading ? (
               <LoadingState />
-            ) : imagesQuery.isError && !imagesQuery.data ? (
-              <ErrorState onAction={() => void imagesQuery.refetch()} actionLabel="Try again" />
-            ) : images.length === 0 ? (
-              <EmptyState title="No images yet. Upload the first one above." />
-            ) : (
-              <div>
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    {images.length} {imageLabel}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 sm:gap-4 md:grid-cols-4">
-                  {images.map((img) => (
-                    <Card key={img.id} className="group relative overflow-hidden" data-testid={`card-image-${img.id}`}>
-                      <div className="relative aspect-square bg-muted">
-                        <img
-                          src={img.url}
-                          alt={img.fileName ?? "product image"}
-                          className="h-full w-full object-cover"
-                        />
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors md:bg-black/0 md:group-hover:bg-black/40">
-                          <Button
-                            size="icon"
-                            variant="destructive"
-                            className="opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 touch:opacity-100"
-                            onClick={voidAsync(async () => {
-                              const confirmed = await confirmAction({
-                                title: "Delete this image?",
-                                description: img.fileName ?? undefined,
-                                confirmText: "Delete",
-                                tone: "destructive",
-                              });
-                              if (confirmed) deleteMutation.mutate(img.id);
-                            })}
-                            disabled={deleteMutation.isPending}
-                            aria-label={`Delete ${img.fileName ?? "product image"}`}
-                            data-testid={`button-delete-image-${img.id}`}
-                          >
-                            {deleteMutation.isPending && deleteMutation.variables === img.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <Trash2 className="h-4 w-4" />
-                            )}
-                          </Button>
-                        </div>
-                      </div>
-                      <CardContent className="p-2">
-                        <p
-                          className="truncate text-xs text-muted-foreground"
-                          title={img.fileName ?? undefined}
-                          data-testid={`text-image-filename-${img.id}`}
-                        >
-                          {img.fileName ?? "image"}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            )}
+            ) : renderCardContent()}
           </div>
         )}
       </div>

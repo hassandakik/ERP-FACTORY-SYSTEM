@@ -54,17 +54,17 @@ export function registerSupplierProfitAddStockItemRoutes(app: Express, requireAu
       const normalizedName = String(name ?? "").trim();
       const supplierId = Number(rawSupplierId);
       const stockGroupId = rawStockGroupId ? Number(rawStockGroupId) : null;
-      if (!normalizedCode || !normalizedName) return res.status(400).json({ message: "Code and name are required" });
-      if (!Number.isInteger(supplierId) || supplierId <= 0)
+      const hasCodeNameAreRequired = () => !normalizedCode || !normalizedName;
+      if (hasCodeNameAreRequired()) return res.status(400).json({ message: "Code and name are required" });
+      const hasSupplierIdRequired = () => !Number.isInteger(supplierId) || supplierId <= 0;
+      if (hasSupplierIdRequired())
         return res.status(400).json({ message: "supplierId required" });
       if (invalidStockGroup(stockGroupId)) {
         return res.status(400).json({ message: "Invalid stockGroupId" });
       }
-
       if (!(await getProfitCheckSupplierScope(supplierId, companyId))) {
         return res.status(404).json({ message: "Supplier not found" });
       }
-
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
@@ -103,6 +103,7 @@ export function registerSupplierProfitAddStockItemRoutes(app: Express, requireAu
         const parsedAvg = Number(avgSellPrice);
         const { hasDubai, hasAvg } = parseCostFlags(parsedDubai, parsedAvg);
         if (hasDubai || hasAvg) {
+          const resolveSupplierIdIdHas = () => [supplierId, item.id, hasDubai ? parsedDubai : null, hasAvg ? parsedAvg : null];
           await client.query(
             `
           INSERT INTO supplier_profit_po_overrides
@@ -114,10 +115,9 @@ export function registerSupplierProfitAddStockItemRoutes(app: Express, requireAu
             avg_price = EXCLUDED.avg_price,
             updated_at = now()
         `,
-            [supplierId, item.id, hasDubai ? parsedDubai : null, hasAvg ? parsedAvg : null]
+            resolveSupplierIdIdHas()
           );
         }
-
         await client.query("COMMIT");
         res.json({ id: item.id, code: item.code, name: item.name, stockGroupId: item.stock_group_id });
       } catch (err: unknown) {

@@ -29,8 +29,8 @@ export async function exportStockTransferOrderWorkbook({
   const { ExcelJS, writeFile } = await import("@/lib/excelHelper");
   const destLocation = locations.find((location) => location.id === destinationLocationId);
   const exportDate = format(transferDate, "M/d/yy");
-  const destName = destLocation?.name || "";
-
+  const resolveDestName = () => destLocation?.name || "";
+  const destName = resolveDestName();
   const locationGroupMap = new Map<number, { locationName: string; items: OrderItem[] }>();
   for (const item of orderItems) {
     let group = locationGroupMap.get(item.sourceLocationId);
@@ -67,13 +67,13 @@ export async function exportStockTransferOrderWorkbook({
     },
   } as ExcelJS.PageSetup;
 
+  const resolveIncludeCostWidth14 = () => includeCost ? [{ width: 14 }, { width: 16 }] : [];
   worksheet.columns = [
     { width: 46 },
     { width: 20 },
     { width: 14 },
-    ...(includeCost ? [{ width: 14 }, { width: 16 }] : []),
+    ...(resolveIncludeCostWidth14()),
   ];
-
   const OLIVE_BG = "FF6B7A2C";
   const COL_HDR_BG = "FFD4E89E";
   const SUB_BG = "FFC6EFCE";
@@ -107,8 +107,8 @@ export async function exportStockTransferOrderWorkbook({
   };
   row1Cell1.alignment = { horizontal: "center", vertical: "middle" };
   row1Cell1.border = thinBorder;
-
-  const row2 = worksheet.addRow(["TRUCK TRIP", "DESTINATION:", destName, ...(includeCost ? ["", ""] : [])]);
+  const resolveTruckTripDestinationDest = () => ["TRUCK TRIP", "DESTINATION:", destName, ...(includeCost ? ["", ""] : [])];
+  const row2 = worksheet.addRow(resolveTruckTripDestinationDest());
   row2.height = 26;
   if (numCols > 3) worksheet.mergeCells("A2:A3");
   const row2Cell1 = row2.getCell(1);
@@ -127,26 +127,26 @@ export async function exportStockTransferOrderWorkbook({
     row2.getCell(4).border = thinBorder;
     row2.getCell(5).border = thinBorder;
   }
-
-  const row3 = worksheet.addRow(["", "DATE :", exportDate, ...(includeCost ? ["", ""] : [])]);
+  const resolveExportIncludeCost = () => ["", "DATE :", exportDate, ...(includeCost ? ["", ""] : [])];
+  const row3 = worksheet.addRow(resolveExportIncludeCost());
   row3.height = 22;
   if (numCols === 3) row3.getCell(1).border = thinBorder;
   styleSubheading(row3, thinBorder, includeCost, numCols, worksheet);
-
-  const columnHeaders = ["ITEM  NAME", "LOCATION", "Quantity", ...(includeCost ? ["Rate", "Amount"] : [])];
+  const resolveIncludeCostRateAmount = () => includeCost ? ["Rate", "Amount"] : [];
+  const columnHeaders = ["ITEM  NAME", "LOCATION", "Quantity", ...(resolveIncludeCostRateAmount())];
   const row4 = worksheet.addRow(columnHeaders);
   styleColumnHeaders(row4, numCols, COL_HDR_BG, BLACK, thinBorder);
 
   for (const group of locationGroups) {
     writeGroupRows(group, includeCost, worksheet, applyBorder, numCols);
-
     const groupQuantity = group.items.reduce((sum, item) => sum + item.quantity, 0);
     const groupAmount = group.items.reduce((sum, item) => sum + item.quantity * item.rate, 0);
+    const resolveIncludeCostGroupAmount = () => includeCost ? ["", groupAmount] : [];
     const subtotalValues: (string | number)[] = [
       `TOTAL ${group.locationName.toUpperCase()}`,
       "",
       groupQuantity,
-      ...(includeCost ? ["", groupAmount] : []),
+      ...(resolveIncludeCostGroupAmount()),
     ];
     const subtotalRow = worksheet.addRow(subtotalValues);
     subtotalRow.height = 24;
@@ -177,10 +177,10 @@ export async function exportStockTransferOrderWorkbook({
       };
     }
   }
-
   const grandQuantity = orderItems.reduce((sum, item) => sum + item.quantity, 0);
   const grandAmount = orderItems.reduce((sum, item) => sum + item.quantity * item.rate, 0);
-  const grandValues: (string | number)[] = ["TOTAL", "", grandQuantity, ...(includeCost ? ["", grandAmount] : [])];
+  const resolveIncludeCostGrandAmount = () => includeCost ? ["", grandAmount] : [];
+  const grandValues: (string | number)[] = ["TOTAL", "", grandQuantity, ...(resolveIncludeCostGrandAmount())];
   const grandRow = worksheet.addRow(grandValues);
   grandRow.height = 26;
   worksheet.mergeCells(`A${grandRow.number}:B${grandRow.number}`);

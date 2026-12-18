@@ -21,9 +21,9 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
   // ── Stock Entry History: PDF Export ──────────────────────────────────────
   app.get("/api/factory/bales/stock-entry-history/export-pdf", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveCompanyId();
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-
       const isPrivileged = readRole(req);
 
       const { startDate, endDate, workerId, productId, locationId, status, search, includeUnassigned } =
@@ -135,7 +135,6 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
         `attachment; filename="stock-entry-history-${effectiveStart}-to-${effectiveEnd}.pdf"`
       );
       doc.pipe(res);
-
       const fmtN = (v: string | number | null | undefined, dec = 3) =>
         Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
       const NAVY = "#1F3864";
@@ -150,32 +149,35 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
           subY + 13
         );
       const { colX, colW, tableTop } = layoutHistoryTable(search, doc, subY, pageW, NAVY);
-
       doc.fillColor("#000000");
       let y = tableTop + 16;
-
       for (const g of groups) {
         // page break check — need room for group row + at least one bale row
         if (y > 780) {
           doc.addPage();
           y = 40;
         }
-
         // group summary row
         doc.rect(40, y, pageW, 14).fill(GROUP_BG);
         doc.fillColor("#000000").font("Helvetica-Bold").fontSize(7.5);
-        doc.text(g.stockEntryDate || "—", colX[0] + 2, y + 3, { width: colW[0] - 4 });
-        doc.text(g.locationName || "—", colX[1] + 2, y + 3, { width: colW[1] - 4 });
-        doc.text(g.workerName || "Unassigned", colX[2] + 2, y + 3, { width: colW[2] - 4 });
-        const prodLabel = [g.productName, g.articleCode ? `(${g.articleCode})` : ""].filter(Boolean).join(" ");
-        doc.text(prodLabel || "—", colX[3] + 2, y + 3, { width: colW[3] - 4 });
-        doc.text(String(g.baleCount || 0), colX[4] + 2, y + 3, { width: colW[4] - 4, align: "right" });
+        const resolveDocStockEntryCol = () => doc.text(g.stockEntryDate || "—", colX[0] + 2, y + 3, { width: colW[0] - 4 });
+        resolveDocStockEntryCol();
+        const resolveDocLocationNameCol = () => doc.text(g.locationName || "—", colX[1] + 2, y + 3, { width: colW[1] - 4 });
+        resolveDocLocationNameCol();
+        const resolveDocWorkerNameUnassigned = () => doc.text(g.workerName || "Unassigned", colX[2] + 2, y + 3, { width: colW[2] - 4 });
+        resolveDocWorkerNameUnassigned();
+        const resolveArticleCode = () => g.articleCode ? `(${g.articleCode})` : "";
+        const prodLabel = [g.productName, resolveArticleCode()].filter(Boolean).join(" ");
+        const resolveDocProdLabelCol = () => doc.text(prodLabel || "—", colX[3] + 2, y + 3, { width: colW[3] - 4 });
+        resolveDocProdLabelCol();
+        const resolveDocBaleCountCol = () => doc.text(String(g.baleCount || 0), colX[4] + 2, y + 3, { width: colW[4] - 4, align: "right" });
+        resolveDocBaleCountCol();
         doc.text(fmtN(g.totalWeight, 3), colX[5] + 2, y + 3, { width: colW[5] - 4, align: "right" });
         doc.text(fmtN(g.avgWeight, 3), colX[6] + 2, y + 3, { width: colW[6] - 4, align: "right" });
         y += 14;
-
         // bale detail rows
-        const bales: StockEntryHistoryBaleRow[] = g.bales || [];
+        const resolveBales = () => g.bales || [];
+        const bales: StockEntryHistoryBaleRow[] = resolveBales();
         for (let bi = 0; bi < bales.length; bi++) {
           if (y > 790) {
             doc.addPage();
@@ -186,27 +188,26 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
             doc.rect(40, y, pageW, 12).fill(STRIPE);
             doc.fillColor("#000000");
           }
-
           // indent indicator stripe on left
           doc.rect(40, y, 3, 12).fill("#9CB2D8");
-
           doc.font("Helvetica").fontSize(7);
           doc.fillColor("#333333");
           // Reference number in mono-style slot (Date col)
-          doc.text(b.referenceNumber || "—", colX[0] + 5, y + 3, { width: colW[0] - 7 });
+          const resolveDocReferenceColWidth = () => doc.text(b.referenceNumber || "—", colX[0] + 5, y + 3, { width: colW[0] - 7 });
+          resolveDocReferenceColWidth();
           // Location (same as group, skip repeat)
           doc.text("", colX[1] + 2, y + 3, { width: colW[1] - 4 });
           // Worker (same as group)
           doc.text("", colX[2] + 2, y + 3, { width: colW[2] - 4 });
           // Status
-          doc.text(b.status || "—", colX[3] + 2, y + 3, { width: colW[3] - 4 });
+          const resolveDocColWidth = () => doc.text(b.status || "—", colX[3] + 2, y + 3, { width: colW[3] - 4 });
+          resolveDocColWidth();
           doc.text("1", colX[4] + 2, y + 3, { width: colW[4] - 4, align: "right" });
           doc.text(fmtN(b.weightKg, 3), colX[5] + 2, y + 3, { width: colW[5] - 4, align: "right" });
           doc.fillColor("#000000");
           y += 12;
         }
       }
-
       // ── Totals footer ─────────────────────────────────────────────────────
       if (y > 770) {
         doc.addPage();
@@ -220,7 +221,6 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
       doc.text("TOTAL", colX[0] + 2, y + 4, { width: 200 });
       doc.text(String(totalBales), colX[4] + 2, y + 4, { width: colW[4] - 4, align: "right" });
       doc.text(fmtN(totalWeight, 3), colX[5] + 2, y + 4, { width: colW[5] - 4, align: "right" });
-
       doc.end();
     } catch (error: unknown) {
       logger.error("Error exporting stock entry history PDF:", { error: error });

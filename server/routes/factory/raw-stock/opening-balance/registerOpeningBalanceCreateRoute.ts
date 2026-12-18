@@ -26,9 +26,9 @@ export function registerOpeningBalanceCreateRoute(app: Express) {
     validateRequest(createOpeningBalanceInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveCompanyId();
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-
         const {
           supplierName,
           supplierId: reqSupplierId,
@@ -41,11 +41,11 @@ export function registerOpeningBalanceCreateRoute(app: Express) {
           commissionCurrencyCode: reqCommCurrency,
           commissionFxRateToUsd: reqCommFxRate,
         } = req.body;
-
         const amounts = openingAmounts(supplierName, receivedKg, costPerKg);
         if ("message" in amounts) return res.status(400).json({ message: amounts.message });
         const { kgInput, rateInput } = amounts;
-        const currencyCode = reqCurrency || "USD";
+        const resolveCurrencyCode = () => reqCurrency || "USD";
+        const currencyCode = resolveCurrencyCode();
         const kgVal = kgInput.toNumber();
         const rateVal = rateInput.toNumber();
         let costPerKgUsd: number;
@@ -55,18 +55,19 @@ export function registerOpeningBalanceCreateRoute(app: Express) {
           if (err instanceof UnresolvedExchangeRateError) return res.status(400).json({ message: err.message });
           throw err;
         }
-        const fxRate = currencyCode === "USD" ? 1 : (parseMoneyInput(reqFxRate)?.toNumber() ?? Number.NaN);
+        const resolveFxRate = () => currencyCode === "USD" ? 1 : (parseMoneyInput(reqFxRate)?.toNumber() ?? Number.NaN);
+        const fxRate = resolveFxRate();
         const totalPayable = kgInput.times(rateInput);
         const totalPayableUsd = kgInput.times(costPerKgUsd);
         const trimmedSupplierName = String(supplierName).trim();
-
         // Commission is a separate new record on this same write — its non-USD rate must be
         // explicitly supplied too, never silently defaulted to 1 like the main container rate.
         const commAmountInput = reqCommAmount ? parseMoneyInput(reqCommAmount) : null;
         const hasCommissionReq = commAmountInput !== null && commAmountInput.gt(0);
         const commCurrencyCode = reqCommCurrency || "USD";
         let commFxRateResolved = 1;
-        if (hasCommissionReq && commCurrencyCode !== "USD") {
+        const hasCommissionErrMessage = () => hasCommissionReq && commCurrencyCode !== "USD";
+        if (hasCommissionErrMessage()) {
           try {
             commFxRateResolved = resolveStoredFxRateOrThrow(commCurrencyCode, reqCommFxRate);
           } catch (err: unknown) {
@@ -75,7 +76,6 @@ export function registerOpeningBalanceCreateRoute(app: Express) {
             throw err;
           }
         }
-
         const result = await db.transaction(async (tx) => {
           // Use supplierId directly if provided, otherwise find-or-create by name
           let existingSupplier:
@@ -157,15 +157,16 @@ export function registerOpeningBalanceCreateRoute(app: Express) {
                 sql`${factoryContainers.containerNumber} LIKE ${"OB-" + year + "-%"}`
               )
             );
-
           let nextNum = 1;
           for (const c of existingOBs) {
             const parts = c.containerNumber.split("-");
-            const num = parseInt(parts[2]) || 0;
+            const resolveNum = () => parseInt(parts[2]) || 0;
+            const num = resolveNum();
             if (num >= nextNum) nextNum = num + 1;
           }
           const containerNumber = `OB-${year}-${String(nextNum).padStart(4, "0")}`;
 
+          const resolveNotes = () => notes || "Opening balance import";
           const [container] = await tx
             .insert(factoryContainers)
             .values({
@@ -183,20 +184,19 @@ export function registerOpeningBalanceCreateRoute(app: Express) {
               fxRateToUsd: String(fxRate),
               ratePerKgUsd: String(costPerKgUsd),
               finalPayableAmountUsd: totalPayableUsd.toString(),
-              notes: notes || "Opening balance import",
+              notes: resolveNotes(),
               status: "OPENING_BALANCE",
             })
             .returning();
-
           // Commission processing — auto-create/reuse "[SupplierName] Commission" sub-account
           const hasCommission = hasCommissionReq;
           const commCurrency = commCurrencyCode;
           const commFxRate = commFxRateResolved;
           const commAmount = hasCommission ? commAmountInput : toMoney(0);
           const commAmountUsd = commCurrency === "USD" ? commAmount : commAmount.times(commFxRate);
-
           let commissionSupplierId: number | null = null;
-          if (hasCommission && existingSupplier) {
+          const matchesHasCommissionExistingSupplier = () => hasCommission && existingSupplier;
+          if (matchesHasCommissionExistingSupplier()) {
             const commName = `${existingSupplier.name} Commission`;
             const [existing] = await tx
               .select()
@@ -230,25 +230,25 @@ export function registerOpeningBalanceCreateRoute(app: Express) {
             newReceivedKg: kgVal,
             newContainerLandedCostPerKgUsd: costPerKgUsd,
           });
-
+          const buildValuesInput = () => ({
+            companyId,
+            containerId: container.id,
+            receivedKg: String(kgVal),
+            costPerKg: String(rateVal),
+            costPerKgUsd: String(costPerKgUsd),
+            ...(hasCommission
+              ? {
+                  commissionAmount: String(commAmount.toNumber()),
+                  commissionCurrencyCode: commCurrency,
+                  commissionFxRateToUsd: String(commFxRate),
+                  commissionAmountUsd: commAmountUsd.toString(),
+                  commissionSupplierId,
+                }
+              : {}),
+          });
           const [rawStock] = await tx
             .insert(factoryRawStock)
-            .values({
-              companyId,
-              containerId: container.id,
-              receivedKg: String(kgVal),
-              costPerKg: String(rateVal),
-              costPerKgUsd: String(costPerKgUsd),
-              ...(hasCommission
-                ? {
-                    commissionAmount: String(commAmount.toNumber()),
-                    commissionCurrencyCode: commCurrency,
-                    commissionFxRateToUsd: String(commFxRate),
-                    commissionAmountUsd: commAmountUsd.toString(),
-                    commissionSupplierId,
-                  }
-                : {}),
-            })
+            .values(buildValuesInput())
             .returning();
           // Wave 14: the commission held on the opening-balance row posts
           // FACTORY-COMM-{container} in this transaction (or stays listed).

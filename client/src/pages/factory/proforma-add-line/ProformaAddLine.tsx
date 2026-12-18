@@ -42,6 +42,69 @@ export default function ProformaAddLine() {
     toggleAutoSave,
   } = useProformaAddLineState();
 
+  const renderViewUsdText = () => <div
+        className={`flex-1 overflow-y-auto px-4 ${selectedItem ? "pb-[calc(11rem+env(safe-area-inset-bottom))]" : "pb-6"}`}
+      >
+        {itemsLoading ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 mt-2">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <Skeleton key={i} className="h-24" />
+            ))}
+          </div>
+        ) : itemsError && allItems.length === 0 ? (
+          <ErrorState onAction={() => void refetchItems()} actionLabel="Try again" className="mt-2" />
+        ) : filtered.length === 0 ? (
+          <EmptyState icon={Search} title="No items found" className="mt-2" />
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 mt-2">
+            {filtered.map((item) => {
+              const added = isAdded(item);
+              const selected = isSelected(item);
+              const effectiveWt = getEffectiveWeight(item);
+              const wt = effectiveWt ? parseFloat(effectiveWt) : null;
+              const wtFromBaleProduct = !item.weightPerBaleKg || parseFloat(item.weightPerBaleKg) === 0;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => !added && handleSelectItem(item)}
+                  disabled={added}
+                  className={`relative text-start rounded-md border p-3 transition-colors flex flex-col gap-1
+                    ${added ? "opacity-50 cursor-default bg-muted" : "cursor-pointer"}
+                    ${selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border bg-card hover-elevate"}
+                  `}
+                  data-testid={`button-item-${item.id}`}
+                >
+                  {added && (
+                    <span className="absolute top-2 end-2 bg-green-500 text-white rounded-full p-0.5">
+                      <Check className="h-3 w-3" />
+                    </span>
+                  )}
+                  {selected && !added && (
+                    <span className="absolute top-2 end-2 bg-primary text-primary-foreground rounded-full p-0.5">
+                      <Check className="h-3 w-3" />
+                    </span>
+                  )}
+                  <p className="text-sm font-medium leading-snug line-clamp-2 pe-5">{item.name}</p>
+                  {item.code && <p className="text-xs font-mono text-muted-foreground">{item.code}</p>}
+                  {wt !== null && (
+                    <p className="text-xs text-muted-foreground mt-auto">
+                      {formatNumber(wt)} kg/bale{wtFromBaleProduct && wt > 0 ? " *" : ""}
+                    </p>
+                  )}
+                  {item.salePrice && parseFloat(item.salePrice) > 0 && (
+                    <ViewUsdText as="p" className="text-xs text-muted-foreground" value={parseFloat(item.salePrice)} />
+                  )}
+                  {item.stockGroup?.name && (
+                    <Badge variant="secondary" className="text-xs mt-1 w-fit no-default-active-elevate">
+                      {item.stockGroup.name}
+                    </Badge>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>;
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
@@ -117,72 +180,9 @@ export default function ProformaAddLine() {
       <div className="px-4 pt-2 pb-1">
         <p className="text-xs text-muted-foreground">{itemCountLabel(itemsLoading, filtered, search)}</p>
       </div>
-
       {/* Items grid — padded at bottom for the sticky bar (literal classes so Tailwind emits them,
           plus the home-indicator inset the bar sits above) */}
-      <div
-        className={`flex-1 overflow-y-auto px-4 ${selectedItem ? "pb-[calc(11rem+env(safe-area-inset-bottom))]" : "pb-6"}`}
-      >
-        {itemsLoading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 mt-2">
-            {Array.from({ length: 12 }).map((_, i) => (
-              <Skeleton key={i} className="h-24" />
-            ))}
-          </div>
-        ) : itemsError && allItems.length === 0 ? (
-          <ErrorState onAction={() => void refetchItems()} actionLabel="Try again" className="mt-2" />
-        ) : filtered.length === 0 ? (
-          <EmptyState icon={Search} title="No items found" className="mt-2" />
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 mt-2">
-            {filtered.map((item) => {
-              const added = isAdded(item);
-              const selected = isSelected(item);
-              const effectiveWt = getEffectiveWeight(item);
-              const wt = effectiveWt ? parseFloat(effectiveWt) : null;
-              const wtFromBaleProduct = !item.weightPerBaleKg || parseFloat(item.weightPerBaleKg) === 0;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => !added && handleSelectItem(item)}
-                  disabled={added}
-                  className={`relative text-start rounded-md border p-3 transition-colors flex flex-col gap-1
-                    ${added ? "opacity-50 cursor-default bg-muted" : "cursor-pointer"}
-                    ${selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border bg-card hover-elevate"}
-                  `}
-                  data-testid={`button-item-${item.id}`}
-                >
-                  {added && (
-                    <span className="absolute top-2 end-2 bg-green-500 text-white rounded-full p-0.5">
-                      <Check className="h-3 w-3" />
-                    </span>
-                  )}
-                  {selected && !added && (
-                    <span className="absolute top-2 end-2 bg-primary text-primary-foreground rounded-full p-0.5">
-                      <Check className="h-3 w-3" />
-                    </span>
-                  )}
-                  <p className="text-sm font-medium leading-snug line-clamp-2 pe-5">{item.name}</p>
-                  {item.code && <p className="text-xs font-mono text-muted-foreground">{item.code}</p>}
-                  {wt !== null && (
-                    <p className="text-xs text-muted-foreground mt-auto">
-                      {formatNumber(wt)} kg/bale{wtFromBaleProduct && wt > 0 ? " *" : ""}
-                    </p>
-                  )}
-                  {item.salePrice && parseFloat(item.salePrice) > 0 && (
-                    <ViewUsdText as="p" className="text-xs text-muted-foreground" value={parseFloat(item.salePrice)} />
-                  )}
-                  {item.stockGroup?.name && (
-                    <Badge variant="secondary" className="text-xs mt-1 w-fit no-default-active-elevate">
-                      {item.stockGroup.name}
-                    </Badge>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {renderViewUsdText()}
 
       {/* Sticky bottom panel when item selected */}
       {selectedItem && (

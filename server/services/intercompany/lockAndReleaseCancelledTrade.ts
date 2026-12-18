@@ -64,13 +64,19 @@ export async function lockAndReleaseCancelledTrade(
   if (oldCancel) return replayedCancellation(fresh, oldCancel, input, fingerprint);
   validateTradeVersion(fresh, input);
   const data = await loadTradeTx(tx, input.tradeId, false);
-  if (data.originKind === "historical-po" && (!historicalCancellationRehearsal || process.env.NODE_ENV !== "test"))
-    rejectEdit(
-      "Historical PO cancellation requires coordinated migration reconciliation",
-      "IC_HISTORICAL_LIFECYCLE_HELD"
-    );
-  if (historicalCancellationRehearsal && data.originKind !== "historical-po")
-    rejectEdit("Historical cancellation requires historical conversion evidence");
+  const applyOriginKindHistoricalPo = () => {
+    if (data.originKind === "historical-po" && (!historicalCancellationRehearsal || process.env.NODE_ENV !== "test"))
+      rejectEdit(
+        "Historical PO cancellation requires coordinated migration reconciliation",
+        "IC_HISTORICAL_LIFECYCLE_HELD"
+      );
+  };
+  applyOriginKindHistoricalPo();
+  const applyHistoricalCancellationRehearsalOrigin = () => {
+    if (historicalCancellationRehearsal && data.originKind !== "historical-po")
+      rejectEdit("Historical cancellation requires historical conversion evidence");
+  };
+  applyHistoricalCancellationRehearsalOrigin();
   requireUnreceived(data);
   const [received] = await tx
     .select({ id: intercompanyDestinationReceipts.id })
@@ -104,12 +110,15 @@ export async function lockAndReleaseCancelledTrade(
           shared.map((s) => s.invoiceId)
         )
       );
-    if (invoices.length !== shared.length || invoices.some((inv) => inv.state !== "confirmed" || inv.version < 2)) {
-      rejectEdit(
-        "The shared invoice requires a completed audited redistribution, preserving its full face amount",
-        "IC_CANCEL_SHARED_CHARGE"
-      );
-    }
+    const applyInvoicesSharedInvState = () => {
+      if (invoices.length !== shared.length || invoices.some((inv) => inv.state !== "confirmed" || inv.version < 2)) {
+        rejectEdit(
+          "The shared invoice requires a completed audited redistribution, preserving its full face amount",
+          "IC_CANCEL_SHARED_CHARGE"
+        );
+      }
+    };
+    applyInvoicesSharedInvState();
   } else if (input.sharedChargeDecision !== "none") {
     rejectEdit("No shared external invoice applies to this container", "IC_CANCEL_SHARED_CHARGE", 422);
   }

@@ -103,11 +103,9 @@ export function registerSupplierBulkFxPrefetchRoutes(app: Express) {
       const paymentsBySupplier: Record<number, number> = {};
       for (const p of allPayments)
         paymentsBySupplier[p.supplierId] = plusMoney(paymentsBySupplier[p.supplierId] || 0, p.amount);
-
       const fxOutBySupplier: Record<number, number> = {};
       for (const f of allFxOut)
         fxOutBySupplier[f.fromSupplierId] = plusMoney(fxOutBySupplier[f.fromSupplierId] || 0, f.fromAmount);
-
       const result: Array<{
         id: number;
         name: string;
@@ -127,13 +125,15 @@ export function registerSupplierBulkFxPrefetchRoutes(app: Express) {
           const commCc = c.commissionCurrencyCode || c.currencyCode || currency;
           return s + (kg * rate + (freightCc === currency ? freight : 0) + (commCc === currency ? commAmt : 0));
         }, 0);
-        const available = Math.max(0, totalValue - (paymentsBySupplier[sup.id] || 0) - (fxOutBySupplier[sup.id] || 0));
+        const resolveAvailable = () => Math.max(0, totalValue - (paymentsBySupplier[sup.id] || 0) - (fxOutBySupplier[sup.id] || 0));
+        const available = resolveAvailable();
         const dates = supContainers.map((c) => c.arrivalDate || c.createdAt).filter(Boolean) as string[];
-        const oldestDate = dates.length ? dates.reduce((a, b) => (new Date(a) < new Date(b) ? a : b)) : null;
-        const newestDate = dates.length ? dates.reduce((a, b) => (new Date(a) > new Date(b) ? a : b)) : null;
+        const resolveOldestDate = () => dates.length ? dates.reduce((a, b) => (new Date(a) < new Date(b) ? a : b)) : null;
+        const oldestDate = resolveOldestDate();
+        const resolveNewestDate = () => dates.length ? dates.reduce((a, b) => (new Date(a) > new Date(b) ? a : b)) : null;
+        const newestDate = resolveNewestDate();
         if (available > 0.001) result.push({ id: sup.id, name: sup.name, available, oldestDate, newestDate });
       }
-
       return res.json({ suppliers: result, cachedAt: Date.now() });
     } catch (err: unknown) {
       return res.status(500).json({ message: getErrorMessage(err) });

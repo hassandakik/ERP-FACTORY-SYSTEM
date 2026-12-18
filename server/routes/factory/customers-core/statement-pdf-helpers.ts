@@ -87,13 +87,13 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
       }
 
       // ── Company name below logo ──
+      const resolveCompanyName = () => company?.name || "";
       doc
         .fillColor("#000000")
         .font("Helvetica-Bold")
         .fontSize(10)
-        .text(company?.name || "", MARGIN, y, { width: CONTENT_W, align: "center", lineBreak: false });
+        .text(resolveCompanyName(), MARGIN, y, { width: CONTENT_W, align: "center", lineBreak: false });
       y += 15;
-
       // ── "Account Statement" banner ──
       doc.rect(MARGIN, y, CONTENT_W, 30).fill("#1F3864");
       doc
@@ -107,9 +107,9 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
       doc.fillColor("#000000").font("Helvetica").fontSize(9).text("Customer:  ", MARGIN, y, { continued: true });
       writeStatementCustomerLegalName({ customer, custHasArabicFont, custHasAr, doc, custShape });
       y += 14;
-
       // ── Period / filter info ──
-      if (dateFromParam || dateToParam || destFilterParam) {
+      const matchesParamDestFilter = () => dateFromParam || dateToParam || destFilterParam;
+      if (matchesParamDestFilter()) {
         const periodParts = statementPeriod(dateFromParam, dateToParam, fmtDate);
         if (destFilterParam) periodParts.push(`Destination: ${destFilterParam.toUpperCase()}`);
         doc
@@ -120,14 +120,14 @@ export function registerFactoryCustomerStatementPdfRoutes(app: Express) {
         y += 12;
       }
       y += 4;
-
       // ── Table header ──
       drawTableHdr();
-
       // ── Balance B/F row (only when date-filtered and there's a prior balance) ──
-      if (dateFromParam && Math.abs(bfRunning) > 0.005) {
+      const matchesParamAbsBfRunning = () => dateFromParam && Math.abs(bfRunning) > 0.005;
+      if (matchesParamAbsBfRunning()) {
         const bfAbs = Math.abs(bfRunning);
-        const bfSide = bfRunning >= 0 ? "Dr" : "Cr";
+        const resolveBfSide = () => bfRunning >= 0 ? "Dr" : "Cr";
+        const bfSide = resolveBfSide();
         const bfRowH = MIN_ROW + ROW_PAD * 2;
         ensureSpace(bfRowH);
         doc.rect(MARGIN, y, CONTENT_W, bfRowH - 1).fill("#EFF3FB");

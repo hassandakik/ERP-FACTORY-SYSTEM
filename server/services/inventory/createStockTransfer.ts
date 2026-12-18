@@ -79,7 +79,8 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
             .where(and(eq(vouchers.id, existingTransfer.voucherId), eq(vouchers.companyId, companyId)))
             .limit(1)
         : [];
-      if (existingTransfer && existingVoucher) {
+      const matchesExistingTransferVoucher = () => existingTransfer && existingVoucher;
+      if (matchesExistingTransferVoucher()) {
         const existingItems = await tx
           .select()
           .from(stockTransferItems)
@@ -97,11 +98,10 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
       );
     }
   }
-
   const normalizedMovementItems = normalizedTransferItems(items, sourceLocationId);
 
   await assertTransferCompanyScopeTx(tx, companyId, Number(destinationLocationId), normalizedMovementItems);
-
+  const resolveNotes = () => typeof notes === "string" ? notes.trim() : "";
   const [newVoucher] = await tx
     .insert(vouchers)
     .values({
@@ -116,7 +116,7 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
       }),
       voucherDate: effectiveDate,
       description:
-        (typeof notes === "string" ? notes.trim() : "") ||
+        (resolveNotes()) ||
         (await stockTransferNarrationTx(
           tx,
           companyId,
@@ -127,17 +127,17 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
       optional: optional === true,
     })
     .returning();
-
+  const buildValuesInput = () => ({
+    voucherId: newVoucher.id,
+    sourceLocationId: resolvedHeaderSourceId == null ? null : Number(resolvedHeaderSourceId),
+    destinationLocationId: Number(destinationLocationId),
+    notes: typeof notes === "string" && notes ? notes : null,
+    inventoryApplied: optional !== true,
+    workflowOrigin: workflowOrigin === "stock_transfer_order" ? "stock_transfer_order" : "stock_transfer",
+  });
   const [transfer] = await tx
     .insert(stockTransferVouchers)
-    .values({
-      voucherId: newVoucher.id,
-      sourceLocationId: resolvedHeaderSourceId == null ? null : Number(resolvedHeaderSourceId),
-      destinationLocationId: Number(destinationLocationId),
-      notes: typeof notes === "string" && notes ? notes : null,
-      inventoryApplied: optional !== true,
-      workflowOrigin: workflowOrigin === "stock_transfer_order" ? "stock_transfer_order" : "stock_transfer",
-    })
+    .values(buildValuesInput())
     .returning();
 
   // Line totals are taken at cents and the voucher total is their sum,
@@ -145,11 +145,11 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
   let totalAmount = new MoneyDecimal(0);
   const transferItems = [];
   const inventoryItems: { sourceLocationId: number; stockItemId: number; quantity: string; rate: string }[] = [];
-
   for (const item of normalizedMovementItems) {
     const quantity = toMoney(item.quantity);
     const sourceInv = await lockInventoryRow(tx, item.sourceLocationId, item.stockItemId);
-    const rateText = sourceInv?.average_rate ?? item.rate ?? "0";
+    const resolveRateText = () => sourceInv?.average_rate ?? item.rate ?? "0";
+    const rateText = resolveRateText();
     const rate = toMoney(String(rateText || "0"));
     const totalItemAmount = quantity.times(rate).toDecimalPlaces(2);
     totalAmount = totalAmount.plus(totalItemAmount);

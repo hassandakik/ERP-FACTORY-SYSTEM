@@ -117,12 +117,12 @@ async function handleGoldenCoastPosDelete(req: Request, res: Response, next: Nex
       .where(eq(salesItems.voucherId, voucherId))
       .limit(1);
     const possibleSourceClientSaleId = String(voucher.clientSaleId ?? "").trim();
-    const sourceSaleCandidate =
-      saleRows.length > 0 &&
+    const resolveSourceSaleCandidate = () => saleRows.length > 0 &&
       possibleSourceClientSaleId.length > 0 &&
       (voucher.voucherType === "Receipt" || voucher.voucherType === "Sales") &&
       !voucher.optional;
-
+    const sourceSaleCandidate =
+      resolveSourceSaleCandidate();
     const currentMarkers = await currentCompanySettlementMarkers(
       companyId,
       sourceSaleCandidate ? possibleSourceClientSaleId : undefined

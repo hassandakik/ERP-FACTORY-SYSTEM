@@ -139,8 +139,8 @@ export async function track(containerNumber: string): Promise<CarrierTrackResult
       signal: AbortSignal.timeout(TIMEOUT_MS),
       redirect: "follow",
     });
-
-    if (res.status === 403 || res.status === 401 || res.status === 429) {
+    const hasBlockedHttp = () => res.status === 403 || res.status === 401 || res.status === 429;
+    if (hasBlockedHttp()) {
       logger.info(`[MaerskPublic] ${containerNumber}: blocked (HTTP ${res.status})`);
       return { ...base, blocked: true, error: `blocked_http_${res.status}` };
     }

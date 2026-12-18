@@ -49,6 +49,19 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
     totalPayable,
   } = useDashboardFinancePanelState(props);
 
+  const renderDashboardFinancePanelContent = () => isLoading ? (
+      <LoadingState className="h-[200px] min-h-0" />
+    ) : props.dashboard.isError || !profitData ? (
+      <p className="py-8 text-center text-sm text-muted-foreground" role="status">
+        Net Position is unavailable. Retry financial data to load the complete breakdown.
+      </p>
+    ) : (
+      <DashboardFinancePanelContent
+        formatAmount={formatAmount}
+        isFactoryMode={isFactoryMode}
+        profitData={profitData}
+      />
+    );
   return (
     <div className={cn("grid gap-4 sm:gap-6", !isFactoryMode ? "grid-cols-1 xl:grid-cols-2" : "grid-cols-1")}>
       {/* ── Net Position Breakdown ── */}
@@ -106,20 +119,7 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
             </div>
           </div>
         )}
-
-        {isLoading ? (
-          <LoadingState className="h-[200px] min-h-0" />
-        ) : props.dashboard.isError || !profitData ? (
-          <p className="py-8 text-center text-sm text-muted-foreground" role="status">
-            Net Position is unavailable. Retry financial data to load the complete breakdown.
-          </p>
-        ) : (
-          <DashboardFinancePanelContent
-            formatAmount={formatAmount}
-            isFactoryMode={isFactoryMode}
-            profitData={profitData}
-          />
-        )}
+        {renderDashboardFinancePanelContent()}
       </Card>
 
       {/* ── Available & To Pay — ERP only ── */}

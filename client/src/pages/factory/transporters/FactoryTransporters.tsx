@@ -44,6 +44,32 @@ export default function FactoryTransporters() {
     );
   }
 
+  const renderFactoryTransportersFilterTable = () => isLoading ? (
+      <div className="p-6 space-y-3">
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-12 w-full" />
+        ))}
+      </div>
+    ) : scopeError || (transportersError && transporters.length === 0) ? (
+      <ErrorState
+        onAction={() => void refetchTransporters()}
+        actionLabel="Try again"
+        className="rounded-none border-0"
+      />
+    ) : transporters.length === 0 ? (
+      <EmptyState
+        icon={TruckIcon}
+        title="No transporters yet"
+        description="Add your first transporter to start tracking charges and payments."
+        className="rounded-none border-0"
+      />
+    ) : (
+      <FactoryTransportersFilterTable
+        rows={headers.filteredRows}
+        renderFilter={headers.render}
+        onSelect={setSelectedId}
+      />
+    );
   return (
     <div className="min-w-0 space-y-4 p-2 sm:p-6">
       {/* Header */}
@@ -92,36 +118,10 @@ export default function FactoryTransporters() {
           </Button>
         </div>
       )}
-
       {/* Transporters list */}
       <Card>
         <CardContent className="p-0">
-          {isLoading ? (
-            <div className="p-6 space-y-3">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          ) : scopeError || (transportersError && transporters.length === 0) ? (
-            <ErrorState
-              onAction={() => void refetchTransporters()}
-              actionLabel="Try again"
-              className="rounded-none border-0"
-            />
-          ) : transporters.length === 0 ? (
-            <EmptyState
-              icon={TruckIcon}
-              title="No transporters yet"
-              description="Add your first transporter to start tracking charges and payments."
-              className="rounded-none border-0"
-            />
-          ) : (
-            <FactoryTransportersFilterTable
-              rows={headers.filteredRows}
-              renderFilter={headers.render}
-              onSelect={setSelectedId}
-            />
-          )}
+          {renderFactoryTransportersFilterTable()}
         </CardContent>
       </Card>
 

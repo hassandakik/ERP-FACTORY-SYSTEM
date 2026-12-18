@@ -58,7 +58,6 @@ export function POSDaybookDialogSection({
   | "whatsappMutation"
 >) {
   const { t } = useModuleTranslation(posCatalog);
-
   const printReceipt = usePrintPosReceipt();
   const [, navigate] = useLocation();
   const isTransfer = Boolean(selectedVoucher && selectedVoucher.voucherType !== "Sales");
@@ -84,39 +83,7 @@ export function POSDaybookDialogSection({
     isPostedSale(selectedVoucher, recordChanges) &&
     (posUser ? Boolean(liveAccess && permission.allowed) : canEditDaybook)
   );
-  return (
-    <Dialog
-      open={Boolean(selectedVoucher)}
-      onOpenChange={(open) => {
-        if (!open) {
-          setSelectedVoucher(null);
-        }
-      }}
-    >
-      <DialogContent className="flex max-h-[85vh] w-[95vw] max-w-4xl flex-col overflow-hidden">
-        <DialogHeader>
-          <DialogTitle>
-            {isTransfer ? posDaybookTransferText.heading : "POS Sale Details"} - {selectedVoucher?.voucherNumber}
-          </DialogTitle>
-        </DialogHeader>
-        <div className="flex-1 overflow-y-auto">
-          {detailsLoading ? (
-            <div className="space-y-2">
-              {[0, 1, 2].map((key) => (
-                <Skeleton key={key} className="h-14 w-full" />
-              ))}
-            </div>
-          ) : voucherDetails && isTransfer ? (
-            <POSDaybookTransferDetails transfer={voucherDetails.transferData} />
-          ) : voucherDetails ? (
-            <PosDaybookSaleDetails voucherDetails={voucherDetails} canSeeProfitCost={canSeeProfitCost} />
-          ) : (
-            <div className="py-8 text-center text-muted-foreground">
-              {t("pos.pOSDaybookDialogSection.saleDetailsCouldNotBeLoaded")}
-            </div>
-          )}
-        </div>
-        <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+  const renderTooltipProvider = () => <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
           <Button variant="outline" onClick={() => setSelectedVoucher(null)}>
             <X className="me-2 h-4 w-4" />
             {t("pos.pOSDaybookDialogSection.close")}
@@ -174,7 +141,40 @@ export function POSDaybookDialogSection({
               </Tooltip>
             </TooltipProvider>
           )}
+        </div>;
+  return (
+    <Dialog
+      open={Boolean(selectedVoucher)}
+      onOpenChange={(open) => {
+        if (!open) {
+          setSelectedVoucher(null);
+        }
+      }}
+    >
+      <DialogContent className="flex max-h-[85vh] w-[95vw] max-w-4xl flex-col overflow-hidden">
+        <DialogHeader>
+          <DialogTitle>
+            {isTransfer ? posDaybookTransferText.heading : "POS Sale Details"} - {selectedVoucher?.voucherNumber}
+          </DialogTitle>
+        </DialogHeader>
+        <div className="flex-1 overflow-y-auto">
+          {detailsLoading ? (
+            <div className="space-y-2">
+              {[0, 1, 2].map((key) => (
+                <Skeleton key={key} className="h-14 w-full" />
+              ))}
+            </div>
+          ) : voucherDetails && isTransfer ? (
+            <POSDaybookTransferDetails transfer={voucherDetails.transferData} />
+          ) : voucherDetails ? (
+            <PosDaybookSaleDetails voucherDetails={voucherDetails} canSeeProfitCost={canSeeProfitCost} />
+          ) : (
+            <div className="py-8 text-center text-muted-foreground">
+              {t("pos.pOSDaybookDialogSection.saleDetailsCouldNotBeLoaded")}
+            </div>
+          )}
         </div>
+        {renderTooltipProvider()}
       </DialogContent>
     </Dialog>
   );

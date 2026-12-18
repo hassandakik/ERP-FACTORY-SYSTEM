@@ -45,7 +45,8 @@ async function logStatusBuilderChanges({
   const oldById = new Map((oldRows || []).map((r) => [r.id, r]));
   const entries: { rowLabel: string; columnLabel: string; oldValue: string; newValue: string }[] = [];
 
-  for (const newRow of newRows || []) {
+  const updateEntries = () => {
+    for (const newRow of newRows || []) {
     const oldRow = newRow.id ? oldById.get(newRow.id) : undefined;
     if (!oldRow) {
       // Brand new row — log it once as a whole, not per cell.
@@ -66,6 +67,8 @@ async function logStatusBuilderChanges({
       }
     }
   }
+  };
+  updateEntries();
   for (const oldRow of oldRows || []) {
     if (!newRows?.some((r) => r.id === oldRow.id)) {
       entries.push({

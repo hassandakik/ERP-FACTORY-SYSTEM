@@ -162,15 +162,14 @@ export async function deletePristineLinkedTrade(tradeId: number, expectedVersion
       validateNormalization(normalization, normalizationVoucherId);
       const voucherIds = [...originalVoucherIds, ...(normalization ? [Number(normalizationVoucherId)] : [])];
       const expectedVoucherIds = linkedPos.map((po) => po.voucherId);
-      if (
-        !sourceAudit ||
+      const matchesSourceAuditLegacyImports = () => !sourceAudit ||
         // Legacy imports: one Purchase per source PO + Sales + Journal + destination.
         // Current imports: one combined source Purchase + destination.
         originalVoucherIds.length !==
           ((importPayload as Record<string, unknown> | null)?.sourcePurchaseVoucherId ? 2 : data.source.length + 3) ||
         expectedVoucherIds.some((id) => id == null || !voucherIds.includes(id)) ||
-        new Set(voucherIds).size !== voucherIds.length
-      ) {
+        new Set(voucherIds).size !== voucherIds.length;
+      if (matchesSourceAuditLegacyImports()) {
         rejectEdit("Cannot verify every original voucher. Nothing was deleted.", "IC_DELETE_VOUCHER_EVIDENCE");
       }
       const posted = await tx

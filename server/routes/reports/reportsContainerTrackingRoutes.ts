@@ -71,12 +71,14 @@ export function registerReportsContainerTrackingRoutes(app: Express) {
                 .filter((lineItem) => lineItem.purchaseOrderId != null)
                 .map((lineItem) => [lineItem.purchaseOrderId, Number(lineItem.count)])
             );
-
-            for (const purchaseOrder of posByContainer) {
-              const containerId = purchaseOrder.containerId as number;
-              containerItemCounts[containerId] =
-                (containerItemCounts[containerId] || 0) + (poCountMap.get(purchaseOrder.poId) || 0);
-            }
+            const processPosByContainer = () => {
+              for (const purchaseOrder of posByContainer) {
+                const containerId = purchaseOrder.containerId as number;
+                containerItemCounts[containerId] =
+                  (containerItemCounts[containerId] || 0) + (poCountMap.get(purchaseOrder.poId) || 0);
+              }
+            };
+            processPosByContainer();
           }
         }
 
@@ -129,15 +131,15 @@ export function registerReportsContainerTrackingRoutes(app: Express) {
               )
             );
 
+          const resolveAgentAccountOpeningBalance = () => agentAccount.openingBalanceSide === "Cr" ? "Cr" : "Dr";
           const balance = signedOpeningBalance(
             agentAccount.openingBalance,
-            agentAccount.openingBalanceSide === "Cr" ? "Cr" : "Dr"
+            resolveAgentAccountOpeningBalance()
           ).plus(debitMinusCredit(entries));
-
-          agentBalances[agent] = plusMoney(agentBalances[agent] || 0, balance);
+          const resolvePlusMoneyAgentBalances = () => plusMoney(agentBalances[agent] || 0, balance);
+          agentBalances[agent] = resolvePlusMoneyAgentBalances();
         }
       }
-
       const byRoute: Record<string, TrackedContainer[]> = {};
       const byAgent: Record<
         string,
@@ -151,55 +153,59 @@ export function registerReportsContainerTrackingRoutes(app: Express) {
       > = {};
       const byLocation: Record<string, { count: number; total: number }> = {};
       let totalAmount = 0;
-
-      for (const container of offloadedContainers) {
-        const agent = container.agent || "Unassigned";
-        if (!byAgent[agent]) {
-          byAgent[agent] = {
-            containers: [],
-            offloadedContainers: [],
-            total: 0,
-            offloadedTotal: 0,
-            balance: agentBalances[agent] || 0,
-          };
-        }
-        byAgent[agent].offloadedContainers.push(container);
-        byAgent[agent].offloadedTotal = plusMoney(byAgent[agent].offloadedTotal, container.dutyFee);
-      }
-
-      for (const container of otwContainers) {
-        const classifyContainer = () => {
-          const hasPlate = container.numberPlate && container.numberPlate.trim() !== "";
-          const route = container.shopName || "Unassigned";
+      const updateOffloadedContainers = () => {
+        for (const container of offloadedContainers) {
           const agent = container.agent || "Unassigned";
-          const location = container.trackingLocation || "Unknown";
-          const amount = toMoney(container.grandTotal);
-
-          if (!byRoute[route]) byRoute[route] = [];
-          byRoute[route].push(container);
-
-          if (hasPlate) {
-            if (!byAgent[agent]) {
-              byAgent[agent] = {
-                containers: [],
-                offloadedContainers: [],
-                total: 0,
-                offloadedTotal: 0,
-                balance: agentBalances[agent] || 0,
-              };
-            }
-            byAgent[agent].containers.push(container);
-            byAgent[agent].total = plusMoney(byAgent[agent].total, amount);
+          if (!byAgent[agent]) {
+            byAgent[agent] = {
+              containers: [],
+              offloadedContainers: [],
+              total: 0,
+              offloadedTotal: 0,
+              balance: agentBalances[agent] || 0,
+            };
           }
+          byAgent[agent].offloadedContainers.push(container);
+          byAgent[agent].offloadedTotal = plusMoney(byAgent[agent].offloadedTotal, container.dutyFee);
+        }
+      };
+      updateOffloadedContainers();
+      const updateContainers = () => {
+        for (const container of otwContainers) {
+          const classifyContainer = () => {
+            const hasPlate = container.numberPlate && container.numberPlate.trim() !== "";
+            const route = container.shopName || "Unassigned";
+            const agent = container.agent || "Unassigned";
+            const location = container.trackingLocation || "Unknown";
+            const amount = toMoney(container.grandTotal);
 
-          if (!byLocation[location]) byLocation[location] = { count: 0, total: 0 };
-          return { location, amount };
-        };
-        const { location, amount } = classifyContainer();
-        byLocation[location].count++;
-        byLocation[location].total = plusMoney(byLocation[location].total, amount);
-        totalAmount = plusMoney(totalAmount, amount);
-      }
+            if (!byRoute[route]) byRoute[route] = [];
+            byRoute[route].push(container);
+
+            if (hasPlate) {
+              if (!byAgent[agent]) {
+                byAgent[agent] = {
+                  containers: [],
+                  offloadedContainers: [],
+                  total: 0,
+                  offloadedTotal: 0,
+                  balance: agentBalances[agent] || 0,
+                };
+              }
+              byAgent[agent].containers.push(container);
+              byAgent[agent].total = plusMoney(byAgent[agent].total, amount);
+            }
+
+            if (!byLocation[location]) byLocation[location] = { count: 0, total: 0 };
+            return { location, amount };
+          };
+          const { location, amount } = classifyContainer();
+          byLocation[location].count++;
+          byLocation[location].total = plusMoney(byLocation[location].total, amount);
+          totalAmount = plusMoney(totalAmount, amount);
+        }
+      };
+      updateContainers();
 
       const byTransporter = groupByTransporter(otwContainers, offloadedContainers);
 

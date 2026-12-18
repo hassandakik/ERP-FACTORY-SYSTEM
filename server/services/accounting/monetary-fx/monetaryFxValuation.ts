@@ -163,7 +163,8 @@ export async function monetaryAccountValuationTx(
   );
   const buckets = new Map<string, { native: Decimal; historical: Decimal; issues: string[] }>();
   for (const a of accounts) openingRow(a, buckets);
-  for (const e of entries) {
+  const updateIssues = () => {
+    for (const e of entries) {
     const basis = entryCurrencyBasis(e);
     if (!basis) {
       const b = buckets.get("UNRESOLVED") ?? {
@@ -187,6 +188,8 @@ export async function monetaryAccountValuationTx(
     b.historical = b.historical.plus(historical);
     buckets.set(code, b);
   }
+  };
+  updateIssues();
   const result: FxAccountBucket[] = [];
   for (const [code, entry] of [...buckets.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     const rate = code === "UNRESOLVED" ? null : await datedMonetaryRateTx(tx, input.companyId, code, date);

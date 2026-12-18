@@ -147,9 +147,7 @@ export function useStockGroupsViewState({
       </DropdownMenuContent>
     </DropdownMenu>
   );
-
-  const groupSearchControls = (
-    <div className="flex items-center gap-2 flex-wrap">
+  const resolveGroupSearchControls = () => <div className="flex items-center gap-2 flex-wrap">
       <SearchField
         placeholder="Search stock groups by name..."
         value={groupSearchTerm}
@@ -190,7 +188,9 @@ export function useStockGroupsViewState({
           data-testid="button-export-filtered-stock-groups"
         />
       )}
-    </div>
+    </div>;
+  const groupSearchControls = (
+    resolveGroupSearchControls()
   );
 
   const emptyMessage =

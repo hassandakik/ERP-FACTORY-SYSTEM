@@ -142,7 +142,7 @@ export async function getFactoryCostingConsistencyReport(companyId: number): Pro
       }
     } catch (error: unknown) {
       calculationErrorCount += 1;
-      batchMismatches.push({
+      const buildBatchMismatchesEntry = () => ({
         batchId: batch.id,
         batchCode: batch.batchCode || `#${batch.id}`,
         status: batch.status,
@@ -154,9 +154,9 @@ export async function getFactoryCostingConsistencyReport(companyId: number): Pro
         expectedTotalCost: "0",
         calculationError: error instanceof Error ? error.message : String(error),
       });
+      batchMismatches.push(buildBatchMismatchesEntry());
     }
   }
-
   const baleMismatches = buildBaleMismatches(baleRows);
 
   return {

@@ -195,43 +195,42 @@ export function useVoucherFxWalletPayment({
     if (fxPaymentRequestRef.current?.fingerprint !== fingerprint) {
       fxPaymentRequestRef.current = { fingerprint, key: crypto.randomUUID() };
     }
+    const buildModeApiRequestInput = (activeFxPaymentRequestRefCurrent: NonNullable<typeof fxPaymentRequestRef.current>) => ({
+      paymentVoucher: true,
+      targetCurrency: fxPayoutCurrency,
+      ...(fxPayoutCurrency === "EUR"
+        ? { eurAmount: amount.toFixed(2) }
+        : { usdAmount: amount.toFixed(2), rateUsdPerEur: fxPaymentRate }),
+      targetKind: beneficiary.accountType,
+      targetId: beneficiary.accountId,
+      date,
+      requestKey: activeFxPaymentRequestRefCurrent.key,
+      narration: formData.notes || "",
+      paymentAccountNarration: formData.paymentAccountNarration || "",
+      beneficiaryNarration: beneficiary.narration || "",
+    });
     const result = await modeApiRequest(
       "POST",
       "/api/factory/fx-agent-wallets/" + selectedFxWallet.wallet.id + "/settle",
-      {
-        paymentVoucher: true,
-        targetCurrency: fxPayoutCurrency,
-        ...(fxPayoutCurrency === "EUR"
-          ? { eurAmount: amount.toFixed(2) }
-          : { usdAmount: amount.toFixed(2), rateUsdPerEur: fxPaymentRate }),
-        targetKind: beneficiary.accountType,
-        targetId: beneficiary.accountId,
-        date,
-        requestKey: fxPaymentRequestRef.current.key,
-        narration: formData.notes || "",
-        paymentAccountNarration: formData.paymentAccountNarration || "",
-        beneficiaryNarration: beneficiary.narration || "",
-      }
+      buildModeApiRequestInput(fxPaymentRequestRef.current)
     );
     return result.json();
   }
-
   /** Asks the user to confirm the wallet payment; false when it must not be posted. */
   async function confirmWalletPayment(validEntries: VoucherFormData["entries"], toast: Toast): Promise<boolean> {
     if (!selectedFxWallet) return false;
     const rate = Number(fxPaymentRate);
     const amount = Number(validEntries[0]?.amount || 0);
     const { directEur, eurAmount } = resolveEuroMode(fxPayoutCurrency, amount, rate);
-    if (
-      isBalancePending(fxSupplierBalanceLoading, eurAmount) ||
+    const matchesBalancePendingFxSupplier = () => isBalancePending(fxSupplierBalanceLoading, eurAmount) ||
       validEntries.length !== 1 ||
       (!directEur && !fxPaymentRate) ||
       !["ledger", "factorySupplier"].includes(validEntries[0].accountType) ||
       (directEur &&
         (validEntries[0].accountType !== "factorySupplier" ||
           fxSupplierEurBalance === null ||
-          (fxSupplierEurBasis !== "native-ledger" && eurAmount > fxSupplierEurBalance)))
-    ) {
+          (fxSupplierEurBasis !== "native-ledger" && eurAmount > fxSupplierEurBalance)));
+    if (matchesBalancePendingFxSupplier()) {
       toast({
         title: "Payment details required",
         description: directEur

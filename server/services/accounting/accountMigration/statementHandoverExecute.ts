@@ -117,14 +117,14 @@ export async function executeStatementHandoverTx(
     );
     pairs.push({ role: "opening", sourceVoucherId: null, reversalVoucherId, mirrorVoucherId });
   }
-
   for (const { voucher, lines } of groupHandoverLines(preview)) {
-    const header = {
+    const resolveHeader = () => ({
       date: String(voucher.voucherDate),
       effectiveDate: voucher.effectiveDate ? String(voucher.effectiveDate) : null,
       currency: voucher.currency || "USD",
       exchangeRate: voucher.exchangeRate ? String(voucher.exchangeRate) : null,
-    };
+    });
+    const header = resolveHeader();
     const original = `${voucher.voucherNumber}${voucher.description ? ` — ${voucher.description}` : ""}`;
     const mirrorVoucherId = await post(
       dest,

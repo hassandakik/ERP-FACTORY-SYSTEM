@@ -71,9 +71,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const allowedRoles = ["Admin", "Developer", "Owner", "ERP Tester", "View Only", "Create Only"];
   const isAllowed = allowedRoles.includes(effectiveRole);
   const isViewOnly = isExistingRecordReadOnlyRole(effectiveRole);
-
-  const { data, isLoading, isError, error, refetch, loadContainerDetail, queryUrl, isFetching } =
-    usePaginatedGITContainers({
+  const buildUsePaginatedGITContainersInput = () => ({
       companyIdentity: allCompanies ? `all:${user?.id ?? "unknown"}` : (selectedCompany?.id ?? "no-company"),
       allCompanies,
       pageSize: CONTAINER_CHUNK_SIZE,
@@ -94,6 +92,8 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
       headerFilters: headerFilterQuery || undefined,
       enabled: !!isAllowed && !!selectedCompany,
     });
+  const { data, isLoading, isError, error, refetch, loadContainerDetail, queryUrl, isFetching } =
+    usePaginatedGITContainers(buildUsePaginatedGITContainersInput());
 
   const allContainers = data?.containers ?? [];
 

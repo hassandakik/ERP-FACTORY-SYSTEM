@@ -45,16 +45,63 @@ export default function PropertiesIntercompanyContainerWorkflow({ containerId }:
     retry: false,
   });
   const { closed, trade } = resolveTradeState(query, containerId, companyId);
-
   useEffect(() => {
     setTab("linked");
   }, [companyId, containerId]);
   useEffect(() => {
     if (closed) setTab("lifecycle");
   }, [closed]);
-
   if (!isProperties) return null;
   const status = trade?.received ? copy.received : trade?.canceled ? copy.canceled : copy.active;
+  const resolveCanReadQueryLoading = () => canRead && !query.isLoading && !query.isError && !trade && (
+      <div className="flex flex-wrap items-center justify-between gap-3" data-testid="properties-no-linked-trade">
+        <p className="text-sm text-muted-foreground">{copy.unlinked}</p>
+      </div>
+    );
+  const renderIntercompanyLifecycle = () => canRead && trade && (
+      <>
+        <div
+          className="grid gap-2 rounded-md border p-3 text-sm sm:grid-cols-3"
+          data-testid="properties-trade-summary"
+        >
+          <div>
+            <span className="text-muted-foreground">{copy.destination}</span>
+            <p className="font-semibold">#{trade.destinationCompanyId}</p>
+          </div>
+          <div>
+            <span className="text-muted-foreground">{copy.landed}</span>
+            <p className="font-semibold">{Number(trade.landedCost).toFixed(2)} USD</p>
+          </div>
+          <div>
+            <span className="text-muted-foreground">{copy.status}</span>
+            <p className="font-semibold">{status}</p>
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground">{closed ? copy.closed : copy.confirm}</p>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="flex h-auto flex-wrap">
+            <TabsTrigger value="linked" disabled={closed} data-testid="tab-properties-linked-po">
+              {copy.linkedTab}
+            </TabsTrigger>
+            <TabsTrigger value="lifecycle" data-testid="tab-properties-receive-cancel">
+              {copy.lifecycleTab}
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="linked">
+            {!closed && (
+              <Suspense fallback={<p className="text-sm text-muted-foreground">{copy.loading}</p>}>
+                <LinkedTradesEditor physicalContainerId={containerId} embedded />
+              </Suspense>
+            )}
+          </TabsContent>
+          <TabsContent value="lifecycle">
+            <Suspense fallback={<p className="text-sm text-muted-foreground">{copy.loading}</p>}>
+              <IntercompanyLifecycle physicalContainerId={containerId} embedded />
+            </Suspense>
+          </TabsContent>
+        </Tabs>
+      </>
+    );
   return (
     <Card data-testid="properties-container-intercompany">
       <CardHeader>
@@ -69,55 +116,8 @@ export default function PropertiesIntercompanyContainerWorkflow({ containerId }:
             {copy.failed}
           </p>
         )}
-        {canRead && !query.isLoading && !query.isError && !trade && (
-          <div className="flex flex-wrap items-center justify-between gap-3" data-testid="properties-no-linked-trade">
-            <p className="text-sm text-muted-foreground">{copy.unlinked}</p>
-          </div>
-        )}
-        {canRead && trade && (
-          <>
-            <div
-              className="grid gap-2 rounded-md border p-3 text-sm sm:grid-cols-3"
-              data-testid="properties-trade-summary"
-            >
-              <div>
-                <span className="text-muted-foreground">{copy.destination}</span>
-                <p className="font-semibold">#{trade.destinationCompanyId}</p>
-              </div>
-              <div>
-                <span className="text-muted-foreground">{copy.landed}</span>
-                <p className="font-semibold">{Number(trade.landedCost).toFixed(2)} USD</p>
-              </div>
-              <div>
-                <span className="text-muted-foreground">{copy.status}</span>
-                <p className="font-semibold">{status}</p>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">{closed ? copy.closed : copy.confirm}</p>
-            <Tabs value={tab} onValueChange={setTab}>
-              <TabsList className="flex h-auto flex-wrap">
-                <TabsTrigger value="linked" disabled={closed} data-testid="tab-properties-linked-po">
-                  {copy.linkedTab}
-                </TabsTrigger>
-                <TabsTrigger value="lifecycle" data-testid="tab-properties-receive-cancel">
-                  {copy.lifecycleTab}
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="linked">
-                {!closed && (
-                  <Suspense fallback={<p className="text-sm text-muted-foreground">{copy.loading}</p>}>
-                    <LinkedTradesEditor physicalContainerId={containerId} embedded />
-                  </Suspense>
-                )}
-              </TabsContent>
-              <TabsContent value="lifecycle">
-                <Suspense fallback={<p className="text-sm text-muted-foreground">{copy.loading}</p>}>
-                  <IntercompanyLifecycle physicalContainerId={containerId} embedded />
-                </Suspense>
-              </TabsContent>
-            </Tabs>
-          </>
-        )}
+        {resolveCanReadQueryLoading()}
+        {renderIntercompanyLifecycle()}
       </CardContent>
     </Card>
   );

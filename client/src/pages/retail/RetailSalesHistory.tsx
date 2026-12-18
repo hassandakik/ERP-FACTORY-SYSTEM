@@ -65,6 +65,22 @@ export default function RetailSalesHistory() {
     </div>
   );
 
+  const renderErrorState = () => historyQuery.isError && !historyQuery.data ? (
+      <ErrorState
+        onAction={() => void historyQuery.refetch()}
+        actionLabel="Try again"
+        className="p-6 2xl:col-span-2"
+      />
+    ) : (
+      (submittedFilters || customer) &&
+      !historyQuery.isLoading &&
+      !sales.length && (
+        <EmptyState
+          title={t("retail.retailSalesHistory.noSalesMatchThoseFilters")}
+          className="p-6 2xl:col-span-2"
+        />
+      )
+    );
   return (
     <div className="flex w-full min-w-0 max-w-full flex-col gap-4 p-3 pb-24 md:p-5 xl:pb-5">
       <RetailNav />
@@ -177,7 +193,6 @@ export default function RetailSalesHistory() {
           ))}
         </div>
       )}
-
       <div className="grid min-w-0 gap-4 2xl:grid-cols-2">
         {(submittedFilters || customer) && historyQuery.isLoading && (
           <LoadingState title="Loading sales history" className="2xl:col-span-2" />
@@ -185,22 +200,7 @@ export default function RetailSalesHistory() {
         {sales.map((sale) => (
           <RetailHistorySaleCard key={sale.id} sale={sale} />
         ))}
-        {historyQuery.isError && !historyQuery.data ? (
-          <ErrorState
-            onAction={() => void historyQuery.refetch()}
-            actionLabel="Try again"
-            className="p-6 2xl:col-span-2"
-          />
-        ) : (
-          (submittedFilters || customer) &&
-          !historyQuery.isLoading &&
-          !sales.length && (
-            <EmptyState
-              title={t("retail.retailSalesHistory.noSalesMatchThoseFilters")}
-              className="p-6 2xl:col-span-2"
-            />
-          )
-        )}
+        {renderErrorState()}
       </div>
       {historyQuery.data && historyQuery.data.totalPages > 1 && (
         <PaginationBar

@@ -71,10 +71,13 @@ export function registerRentalUnitDetailRoutes(
                 eq(propertyContracts.isInternal, true)
               )
             );
-          if (internalContract) {
-            unit = factoryUnit;
-            isShared = true;
-          }
+          const applyInternalContract = () => {
+            if (internalContract) {
+              unit = factoryUnit;
+              isShared = true;
+            }
+          };
+          applyInternalContract();
         }
       }
 
@@ -92,38 +95,41 @@ export function registerRentalUnitDetailRoutes(
             );
           if (sharedContract) {
             const [ownerUnit] = await db.select().from(propertyUnits).where(eq(propertyUnits.id, unitId));
-            if (ownerUnit) {
-              unit = ownerUnit;
-              isShared = true;
-            }
+            const applyOwnerUnit = () => {
+              if (ownerUnit) {
+                unit = ownerUnit;
+                isShared = true;
+              }
+            };
+            applyOwnerUnit();
           }
         } catch (sharedErr: unknown) {
           logger.warn(`${tag} shared-detail skipped:`, { error: getErrorMessage(sharedErr).split("\n")[0] });
         }
       }
       if (!unit) return res.status(404).json({ message: "Unit not found" });
-
+      const resolveSharedModulePropertiesEq = () => and(
+          isShared
+            ? module === "PROPERTIES"
+              ? or(
+                  eq(propertyContracts.linkedCompanyId, companyId),
+                  and(
+                    eq(propertyContracts.companyId, companyId),
+                    eq(propertyContracts.module, "FACTORY"),
+                    eq(propertyContracts.isInternal, true)
+                  )
+                )
+              : eq(propertyContracts.linkedCompanyId, companyId)
+            : eq(propertyContracts.companyId, companyId),
+          ...(isShared ? [] : [eq(propertyContracts.module, module)]),
+          eq(propertyContracts.unitId, unitId),
+          eq(propertyContracts.status, "ACTIVE")
+        );
       const [contract] = await db
         .select()
         .from(propertyContracts)
         .where(
-          and(
-            isShared
-              ? module === "PROPERTIES"
-                ? or(
-                    eq(propertyContracts.linkedCompanyId, companyId),
-                    and(
-                      eq(propertyContracts.companyId, companyId),
-                      eq(propertyContracts.module, "FACTORY"),
-                      eq(propertyContracts.isInternal, true)
-                    )
-                  )
-                : eq(propertyContracts.linkedCompanyId, companyId)
-              : eq(propertyContracts.companyId, companyId),
-            ...(isShared ? [] : [eq(propertyContracts.module, module)]),
-            eq(propertyContracts.unitId, unitId),
-            eq(propertyContracts.status, "ACTIVE")
-          )
+          resolveSharedModulePropertiesEq()
         );
 
       type PropertyPaymentRow = typeof propertyPayments.$inferSelect;
@@ -253,7 +259,6 @@ export function registerRentalUnitDetailRoutes(
           };
         });
       }
-
       const pastContracts = await db
         .select()
         .from(propertyContracts)
@@ -266,11 +271,11 @@ export function registerRentalUnitDetailRoutes(
           )
         )
         .orderBy(desc(propertyContracts.endDate));
-
-      const receiptFingerprint = process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" && module === "PROPERTIES" &&
-        !isShared && companyId === req.session.currentCompanyId && hasRolePermission(req.session.currentRole, "system.admin") && contract
+      const matchesProcessEnvOfflineBrowser = () => process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" && module === "PROPERTIES" &&
+        !isShared && companyId === req.session.currentCompanyId && hasRolePermission(req.session.currentRole, "system.admin") && contract;
+      const receiptFingerprint = matchesProcessEnvOfflineBrowser()
           ? await loadBrowserRentalReceiptFingerprint(db, companyId, contract, unit).catch(() => null) : null;
-      res.json({
+      const buildUnitContractReceiptFingerprintResponse = () => ({
         unit,
         contract: contract ? { ...contract, ...(receiptFingerprint ? { offlineReceiptFingerprint: receiptFingerprint } : {}) } : null,
         ledger,
@@ -280,6 +285,7 @@ export function registerRentalUnitDetailRoutes(
         pastContracts,
         isShared,
       });
+      res.json(buildUnitContractReceiptFingerprintResponse());
     } catch (e: unknown) {
       logger.error(`${tag} detail:`, { error: e });
       res.status(500).json({ message: getErrorMessage(e) });

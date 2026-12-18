@@ -53,6 +53,85 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
     completedGroups,
   } = payroll;
   const recordChanges = useExistingRecordChangeAccess();
+  const renderShieldCheck = () => <div className="flex items-center justify-between flex-wrap gap-3 rounded-xl px-0.5">
+    <p className="text-xs text-muted-foreground">
+      {payrolls?.length || 0} record{payrolls?.length !== 1 ? "s" : ""} · {payrollGroups.length} batch
+      {payrollGroups.length !== 1 ? "es" : ""}
+    </p>
+    <div className="flex gap-2 flex-wrap">
+      {selectedIds.size > 0 && recordChanges.allowed && (
+        <Button variant="outline" onClick={() => setBulkPayOpen(true)} data-testid="button-bulk-pay">
+          <DollarSign className="h-4 w-4 me-2" />
+          Pay {selectedIds.size} Selected
+        </Button>
+      )}
+      {isDeveloper && recordChanges.allowed && (
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={() => {
+            setRepairResult(null);
+            setRepairOpen(true);
+          }}
+          data-testid="button-repair-ledger"
+          title="Repair Ledger — remove stale entries from undone payrolls"
+        >
+          <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+        </Button>
+      )}
+      {!recordChanges.isCreateOnly && (
+        <Button
+          className="rounded-xl bg-blue-600 px-5 font-semibold shadow-sm shadow-blue-500/20 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
+          onClick={() => setRunOpen(true)}
+          data-testid="button-run-payroll"
+        >
+          <Play className="h-4 w-4 me-2" />
+          Run Payroll
+        </Button>
+      )}
+    </div>
+  </div>;
+  const renderChevronRight = () => <div className={activeGroups.length > 0 ? "border-t border-border/60" : ""}>
+    <button
+      className="flex w-full items-center gap-2 px-4 py-3 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+      onClick={() => setShowCompletedBatches((v) => !v)}
+      data-testid="toggle-completed-batches"
+    >
+      {showCompletedBatches ? (
+        <ChevronDown className="h-3.5 w-3.5" />
+      ) : (
+        <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+      )}
+      <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground" />
+      {completedGroups.length} completed batch{completedGroups.length !== 1 ? "es" : ""}
+    </button>
+    {showCompletedBatches && (
+      <div className="divide-y divide-border/60 bg-muted/15">
+        {completedGroups.map((group) => (
+          <BatchRow
+            key={group.key}
+            group={group}
+            expanded={expandedGroups}
+            toggleGroup={toggleGroup}
+            selectedIds={selectedIds}
+            setSelectedIds={setSelectedIds}
+            setPayTargetId={setPayTargetId}
+            setPayCashAccountId={setPayCashAccountId}
+            setPayOpen={setPayOpen}
+            setFixAcctTargetId={setFixAcctTargetId}
+            setFixAcctCashId={setFixAcctCashId}
+            setFixAcctOpen={setFixAcctOpen}
+            setUndoTargetId={setUndoTargetId}
+            setDeleteTargetId={setDeleteTargetId}
+            setDeleteBatchGroup={setDeleteBatchGroup}
+            formatDisplayDate={formatDisplayDate}
+            condensed
+            isDeveloper={isDeveloper}
+          />
+        ))}
+      </div>
+    )}
+  </div>;
   return (
     <>
       {/* Presentation-only metrics: all values still come from the existing payroll model. */}
@@ -151,46 +230,8 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
           </>
         )}
       </div>
-
       {/* Filter / actions row */}
-      <div className="flex items-center justify-between flex-wrap gap-3 rounded-xl px-0.5">
-        <p className="text-xs text-muted-foreground">
-          {payrolls?.length || 0} record{payrolls?.length !== 1 ? "s" : ""} · {payrollGroups.length} batch
-          {payrollGroups.length !== 1 ? "es" : ""}
-        </p>
-        <div className="flex gap-2 flex-wrap">
-          {selectedIds.size > 0 && recordChanges.allowed && (
-            <Button variant="outline" onClick={() => setBulkPayOpen(true)} data-testid="button-bulk-pay">
-              <DollarSign className="h-4 w-4 me-2" />
-              Pay {selectedIds.size} Selected
-            </Button>
-          )}
-          {isDeveloper && recordChanges.allowed && (
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={() => {
-                setRepairResult(null);
-                setRepairOpen(true);
-              }}
-              data-testid="button-repair-ledger"
-              title="Repair Ledger — remove stale entries from undone payrolls"
-            >
-              <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-            </Button>
-          )}
-          {!recordChanges.isCreateOnly && (
-            <Button
-              className="rounded-xl bg-blue-600 px-5 font-semibold shadow-sm shadow-blue-500/20 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
-              onClick={() => setRunOpen(true)}
-              data-testid="button-run-payroll"
-            >
-              <Play className="h-4 w-4 me-2" />
-              Run Payroll
-            </Button>
-          )}
-        </div>
-      </div>
+      {renderShieldCheck()}
 
       {/* Records list */}
       <div className="overflow-hidden rounded-2xl border border-border/70 bg-card/75 shadow-sm dark:border-white/10 dark:bg-slate-950/30">
@@ -238,50 +279,9 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                 />
               ))}
             </div>
-
             {/* ── Completed batches (all paid) ── */}
             {completedGroups.length > 0 && (
-              <div className={activeGroups.length > 0 ? "border-t border-border/60" : ""}>
-                <button
-                  className="flex w-full items-center gap-2 px-4 py-3 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
-                  onClick={() => setShowCompletedBatches((v) => !v)}
-                  data-testid="toggle-completed-batches"
-                >
-                  {showCompletedBatches ? (
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
-                  )}
-                  <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground" />
-                  {completedGroups.length} completed batch{completedGroups.length !== 1 ? "es" : ""}
-                </button>
-                {showCompletedBatches && (
-                  <div className="divide-y divide-border/60 bg-muted/15">
-                    {completedGroups.map((group) => (
-                      <BatchRow
-                        key={group.key}
-                        group={group}
-                        expanded={expandedGroups}
-                        toggleGroup={toggleGroup}
-                        selectedIds={selectedIds}
-                        setSelectedIds={setSelectedIds}
-                        setPayTargetId={setPayTargetId}
-                        setPayCashAccountId={setPayCashAccountId}
-                        setPayOpen={setPayOpen}
-                        setFixAcctTargetId={setFixAcctTargetId}
-                        setFixAcctCashId={setFixAcctCashId}
-                        setFixAcctOpen={setFixAcctOpen}
-                        setUndoTargetId={setUndoTargetId}
-                        setDeleteTargetId={setDeleteTargetId}
-                        setDeleteBatchGroup={setDeleteBatchGroup}
-                        formatDisplayDate={formatDisplayDate}
-                        condensed
-                        isDeveloper={isDeveloper}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
+              renderChevronRight()
             )}
           </div>
         )}

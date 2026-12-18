@@ -80,8 +80,8 @@ export default function FactoryInvoiceLoadingScan() {
       </div>
     );
   }
-
-  if (isError || (!isLoading && !summary)) {
+  const matchesLoadingSummary = () => isError || (!isLoading && !summary);
+  if (matchesLoadingSummary()) {
     const msg = getMessage(error);
     return (
       <div className="flex flex-col items-center justify-center h-full p-6 gap-3">
@@ -126,6 +126,13 @@ export default function FactoryInvoiceLoadingScan() {
           </Button>
         </CardContent>
       </Card>
+    );
+  const renderEmptyState = () => summary.sessions.length === 0 && !showStartForm && !activeSessionId && (
+      <EmptyState
+        icon={Package}
+        title="No loading sessions yet for this invoice."
+        action={renderLoadingAction(isFullyLoaded, setShowStartForm)}
+      />
     );
   return (
     <div
@@ -217,14 +224,7 @@ export default function FactoryInvoiceLoadingScan() {
           onResumeSession={setActiveSessionId}
         />
       )}
-
-      {summary.sessions.length === 0 && !showStartForm && !activeSessionId && (
-        <EmptyState
-          icon={Package}
-          title="No loading sessions yet for this invoice."
-          action={renderLoadingAction(isFullyLoaded, setShowStartForm)}
-        />
-      )}
+      {renderEmptyState()}
 
       <CompleteSessionDialog
         open={completeDialogOpen}

@@ -40,14 +40,14 @@ export async function collectLocationMonthVoucherRows({
     const loc = await storage.getLocationById(locId);
     if (loc) locationMap[locId] = loc.name;
   }
-
   for (const item of transferItems) {
     const qty = toMoney(item.quantity).toNumber();
     const rate = toMoney(item.rate).toNumber();
     const val = toMoney(item.totalAmount).toNumber();
-    const sourceName = item.sourceLocationId ? locationMap[item.sourceLocationId] || "Unknown" : "Unknown";
-    const destName = locationMap[item.destinationLocationId] || "Unknown";
-
+    const resolveSourceName = () => item.sourceLocationId ? locationMap[item.sourceLocationId] || "Unknown" : "Unknown";
+    const sourceName = resolveSourceName();
+    const resolveDestName = () => locationMap[item.destinationLocationId] || "Unknown";
+    const destName = resolveDestName();
     // Transfer OUT from this location
     if (item.sourceLocationId === locationId) {
       transactions.push({
@@ -157,14 +157,14 @@ export async function collectLocationMonthVoucherRows({
       )
     )
     .orderBy(vouchers.voucherDate);
-
   for (const item of salesData) {
     const qty = toMoney(item.quantity);
     const storedCostValue = toMoney(item.totalCost);
     const storedCostRate = toMoney(item.costPrice);
-    const inventoryValue = storedCostValue.gt(0) ? storedCostValue : storedCostRate.times(qty);
-    const inventoryRate = qty.gt(0) ? inventoryValue.div(qty) : storedCostRate;
-
+    const resolveInventoryValue = () => storedCostValue.gt(0) ? storedCostValue : storedCostRate.times(qty);
+    const inventoryValue = resolveInventoryValue();
+    const resolveInventoryRate = () => qty.gt(0) ? inventoryValue.div(qty) : storedCostRate;
+    const inventoryRate = resolveInventoryRate();
     transactions.push({
       date: item.voucherDate,
       particulars: "Cash",

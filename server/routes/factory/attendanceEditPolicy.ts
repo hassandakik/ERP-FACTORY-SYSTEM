@@ -79,11 +79,11 @@ export async function requireAttendanceEditApproval(
   }
   const olderDates = [...new Set(dates.filter((date) => (date as string) < today) as string[])];
   if (!olderDates.length) return null;
-
   // Trust the server-authenticated identity, NOT a role supplied in the request.
   // Company-scoped Admins and Developers may edit earlier attendance directly.
   // Owners may edit historical Sunday records only, without step-up approval.
-  const requesterId = String(req.session.userId || req.user?.id || "");
+  const resolveSessionUserIdId = () => req.session.userId || req.user?.id || "";
+  const requesterId = String(resolveSessionUserIdId());
   if (requesterId) {
     const [requester] = await db
       .select({ id: users.id, username: users.username, active: users.active, role: userCompanyRoles.role })
@@ -94,12 +94,11 @@ export async function requireAttendanceEditApproval(
       )
       .where(eq(users.id, requesterId))
       .limit(1);
-    if (
-      requester?.active &&
+    const matchesRequesterActiveHasRole = () => requester?.active &&
       (hasRolePermission(requester.role, "system.admin") ||
         (hasRolePermission(requester.role, "company.owner") &&
-          olderDates.every((date) => new Date(`${date}T00:00:00.000Z`).getUTCDay() === 0)))
-    ) {
+          olderDates.every((date) => new Date(`${date}T00:00:00.000Z`).getUTCDay() === 0)));
+    if (matchesRequesterActiveHasRole()) {
       return { id: requester.id, username: requester.username, authorizationMethod: "authenticated_role" };
     }
   }

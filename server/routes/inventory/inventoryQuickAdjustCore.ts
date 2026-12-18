@@ -90,7 +90,6 @@ export async function applyQuickAdjustmentCoreTx(
   if (newQuantity < 0 && !input.allowNegative) {
     throw new QuickAdjustmentNegativeStockError(normalizedQuantity, currentQuantity);
   }
-
   const preAdjustmentRate = existingInventory ? toMoney(existingInventory.averageRate).toNumber() : 0;
   const adjustment = await adjustInventory(tx, location.id, stockItem.id, adjustedQuantity, companyId);
   const movementUnitCost =
@@ -132,6 +131,15 @@ export async function applyQuickAdjustmentCoreTx(
     locationId: location.id,
   });
   // The audit is written with the movement: both commit or neither does.
+  const resolveChanges = () => ({
+        item: { old: stockItem.code, new: stockItem.code },
+        location: { new: location.name },
+        adjustmentType: { new: input.direction === "add" ? "Add Stock" : "Subtract Stock" },
+        quantity: { old: String(adjustment.previousQuantity), new: String(adjustment.newQuantity) },
+        adjustment: { new: `${input.direction === "add" ? "+" : "-"}${Math.abs(adjustedQuantity)}` },
+        valueDelta: { new: adjustment.valueDelta },
+        ...(journal ? { journal: { new: journal.voucherNumber } } : {}),
+      });
   await writeAuditEvent(
     {
       ...input.actor,
@@ -140,15 +148,7 @@ export async function applyQuickAdjustmentCoreTx(
       tableName: "inventory",
       recordId: stockItem.id,
       recordIdentifier: `${stockItem.code} @ ${location.name}`,
-      changes: {
-        item: { old: stockItem.code, new: stockItem.code },
-        location: { new: location.name },
-        adjustmentType: { new: input.direction === "add" ? "Add Stock" : "Subtract Stock" },
-        quantity: { old: String(adjustment.previousQuantity), new: String(adjustment.newQuantity) },
-        adjustment: { new: `${input.direction === "add" ? "+" : "-"}${Math.abs(adjustedQuantity)}` },
-        valueDelta: { new: adjustment.valueDelta },
-        ...(journal ? { journal: { new: journal.voucherNumber } } : {}),
-      },
+      changes: resolveChanges(),
     },
     tx
   );

@@ -54,36 +54,42 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
               issues.push("No stock item assigned");
               invalidLineItems++;
             }
-
-            if (isNaN(quantityParsed) || item.quantity === "" || item.quantity === null) {
-              issues.push("Blank or invalid quantity");
-              blankQuantities++;
-            } else if (quantityParsed <= 0) {
-              issues.push("Zero or negative quantity");
-            } else {
-              totalQuantity += quantityParsed;
-            }
-
+            const updateIssues = () => {
+              if (isNaN(quantityParsed) || item.quantity === "" || item.quantity === null) {
+                issues.push("Blank or invalid quantity");
+                blankQuantities++;
+              } else if (quantityParsed <= 0) {
+                issues.push("Zero or negative quantity");
+              } else {
+                totalQuantity += quantityParsed;
+              }
+            };
+            updateIssues();
             // Track for duplicate detection
-            if (item.stockItemId && item.stockItemId !== 0) {
+            const updateIds = () => {
+              if (item.stockItemId && item.stockItemId !== 0) {
               const key = `${po.id}-${item.stockItemId}`;
               const ids = duplicateCheck.get(key);
               if (ids) ids.push(item.id);
               else duplicateCheck.set(key, [item.id]);
             }
+            };
+            updateIds();
 
             // Get stock item details
             let stockItemCode: string | null = null;
             let stockItemName: string | null = null;
             if (item.stockItemId) {
               const stockItem = await storage.getStockItemById(item.stockItemId);
-              if (stockItem) {
-                stockItemCode = stockItem.code;
-                stockItemName = stockItem.name;
-              }
+              const applyStock = () => {
+                if (stockItem) {
+                  stockItemCode = stockItem.code;
+                  stockItemName = stockItem.name;
+                }
+              };
+              applyStock();
             }
-
-            lineItemDetails.push({
+            const buildLineDetailsEntry = () => ({
               poId: po.id,
               poNumber: po.poNumber || `PO-${po.id}`,
               lineItemId: item.id,
@@ -96,6 +102,7 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
               isValid: issues.length === 0,
               issues,
             });
+            lineItemDetails.push(buildLineDetailsEntry());
           }
         }
 

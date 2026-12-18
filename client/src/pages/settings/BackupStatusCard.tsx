@@ -58,10 +58,7 @@ export function BackupStatusCard({
     if (latestStatus === "failed") return <ShieldAlert className="h-4 w-4 text-destructive" />;
     return <ShieldCheck className="h-4 w-4 text-muted-foreground" />;
   };
-
-  return (
-    <Card data-testid="card-backup-status">
-      <CardHeader className="pb-3">
+  const renderCardDescription = () => <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <CardTitle className="text-base flex items-center gap-2">
             {headerIcon()}
@@ -102,7 +99,10 @@ export function BackupStatusCard({
                 ? "Latest export activity"
                 : "No exports have run yet"}
         </CardDescription>
-      </CardHeader>
+      </CardHeader>;
+  return (
+    <Card data-testid="card-backup-status">
+      {renderCardDescription()}
       <CardContent className="space-y-4">
         {/* Configuration issues */}
         {status.issues.length > 0 && (

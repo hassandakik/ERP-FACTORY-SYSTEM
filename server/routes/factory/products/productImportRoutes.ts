@@ -92,8 +92,8 @@ function registerBaleExcelImportRoute(app: Express) {
         let totalBalesNeeded = 0;
 
         logBatch(rows);
-
-        for (const row of rows) {
+        const updateSkippedDetails = () => {
+          for (const row of rows) {
           const articleCode = readArticleCode(row);
           if (!articleCode) {
             skippedRows++;
@@ -129,6 +129,8 @@ function registerBaleExcelImportRoute(app: Express) {
           rowGroups.push({ product, qty, weight, prodDate });
           totalBalesNeeded += qty;
         }
+        };
+        updateSkippedDetails();
 
         if (rowGroups.length === 0) {
           return res.json({ totalBalesCreated: 0, skippedRows, skippedDetails: skippedDetails.slice(0, 20) });

@@ -21,7 +21,6 @@ export async function buildVoucherAndStockDrafts(params: {
   // Ask the AI to extract a voucher draft if the message contains creation intent.
   // We do a lightweight structured extraction call only when keywords are found.
   let voucherDraft = undefined;
-
   // Gate on the classified intent, not the raw regex — RE_VOUCHER's generic
   // "transfer ... <digit>" heuristic can match stock-transfer requests too
   // (e.g. "optional stock transfer draft for 410 bales..."). classifyChatIntent
@@ -31,7 +30,8 @@ export async function buildVoucherAndStockDrafts(params: {
   // as create_voucher. Running it unconditionally let a stray voucher
   // extraction call hijack stock-transfer requests before the deterministic
   // multi-source stock-transfer hard-route further down ever got a chance.
-  if (intent === "create_voucher" && RE_VOUCHER.test(userMessage)) {
+  const hasUserMessage = () => intent === "create_voucher" && RE_VOUCHER.test(userMessage);
+  if (hasUserMessage()) {
     try {
       const accts = await db
         .select({
@@ -125,7 +125,6 @@ Respond with ONLY valid JSON (no markdown):
 {"date":"YYYY-MM-DD","locationId":NUMBER,"locationName":"...","locationCandidates":[{"id":NUMBER,"name":"..."}],"notes":"...","optional":false,"items":[{"type":"PRODUCE"|"CONSUME","stockItemId":NUMBER,"stockItemName":"...","quantity":NUMBER,"rate":0,"candidates":[{"id":NUMBER,"name":"...","code":"..."}]}]}
 
 If intent is unclear, respond with exactly: null`;
-
       const adjResult = await callAIWithFallback(
         selectedProvider,
         adjPrompt,
@@ -136,9 +135,11 @@ If intent is unclear, respond with exactly: null`;
         .trim()
         .replace(/```json\n?|```/g, "")
         .trim();
-      if (rawAdj !== "null" && rawAdj.startsWith("{")) {
+      const matchesRawAdjStarts = () => rawAdj !== "null" && rawAdj.startsWith("{");
+      if (matchesRawAdjStarts()) {
         const parsedAdj = JSON.parse(rawAdj);
-        if (parsedAdj && parsedAdj.locationId && parsedAdj.items && parsedAdj.items.length > 0) {
+        const matchesParsedAdjLocationId = () => parsedAdj && parsedAdj.locationId && parsedAdj.items && parsedAdj.items.length > 0;
+        if (matchesParsedAdjLocationId()) {
           // Auto-fill rates from inventory averageRate
           const itemIds = parsedAdj.items.map((i: { stockItemId?: number }) => i.stockItemId).filter(Boolean);
           if (itemIds.length > 0) {
@@ -162,7 +163,6 @@ If intent is unclear, respond with exactly: null`;
       // Extraction failed silently
     }
   }
-
   return { voucherDraft, stockAdjustmentDraft };
 }
 

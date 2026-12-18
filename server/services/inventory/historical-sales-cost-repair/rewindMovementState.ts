@@ -73,28 +73,30 @@ export function rewindMovementState({
   let reversed = reverseHistoricalSalesRepairMovement(stateAfter, movement, {
     priorCostMemoryRate: priorCostMemoryRateHints.get(movement.movementId) ?? null,
   });
-
   // V49 measurement: a legacy sale whose own inverse has several exact
   // pre-issue rates is priced on the primary choice (rate unchanged across
   // the issue); count them so the residual uncertainty is reported.
-  if (movement.sale && reversed.reversible && usesLegacySale(movement)) {
-    const primaryBefore = reversed.stateBefore;
-    const alternatives = historicalIssueInverseCandidates(stateAfter, movement).filter(
-      (candidate) => !historicalInventoryStatesEqual(candidate, primaryBefore)
-    );
-    if (alternatives.length > 0) {
-      const spread = Decimal.max(
-        ...alternatives.map((candidate) =>
-          repairRate(candidate.averageRate).minus(repairRate(primaryBefore.averageRate)).abs()
-        )
+  const updateChecks = () => {
+    if (movement.sale && reversed.reversible && usesLegacySale(movement)) {
+      const primaryBefore = reversed.stateBefore;
+      const alternatives = historicalIssueInverseCandidates(stateAfter, movement).filter(
+        (candidate) => !historicalInventoryStatesEqual(candidate, primaryBefore)
       );
-      recordAmbiguity(legacyInverseAmbiguity, key, spread);
-      // V50 strict proof: the sale's own cost is not uniquely determined.
-      if (!forwardResetProvenSaleIds.has(movement.sale.salesItemId)) {
-        checks.push(legacyInverseNotUniqueBlock(companyId, movement, primaryBefore, alternatives, "checkpoint rewind"));
+      if (alternatives.length > 0) {
+        const spread = Decimal.max(
+          ...alternatives.map((candidate) =>
+            repairRate(candidate.averageRate).minus(repairRate(primaryBefore.averageRate)).abs()
+          )
+        );
+        recordAmbiguity(legacyInverseAmbiguity, key, spread);
+        // V50 strict proof: the sale's own cost is not uniquely determined.
+        if (!forwardResetProvenSaleIds.has(movement.sale.salesItemId)) {
+          checks.push(legacyInverseNotUniqueBlock(companyId, movement, primaryBefore, alternatives, "checkpoint rewind"));
+        }
       }
     }
-  }
+  };
+  updateChecks();
 
   // V45: advance and branch the alternates, then let recorded evidence
   // prune them or replace a contradicted primary.
@@ -113,10 +115,13 @@ export function rewindMovementState({
       finishedAlternates
     );
     if (branchable) {
-      for (const candidate of historicalIssueInverseCandidates(stateAfter, movement)) {
-        if (reversed.reversible && historicalInventoryStatesEqual(candidate, reversed.stateBefore)) continue;
-        next.push({ state: candidate, history: withSale(primaryHistory, candidate) });
-      }
+      const updateNext = () => {
+        for (const candidate of historicalIssueInverseCandidates(stateAfter, movement)) {
+          if (reversed.reversible && historicalInventoryStatesEqual(candidate, reversed.stateBefore)) continue;
+          next.push({ state: candidate, history: withSale(primaryHistory, candidate) });
+        }
+      };
+      updateNext();
     }
     for (const alternate of currentAlternates) {
       const befores = reverseAlternate(alternate, movement, priorCostMemoryRateHints, finished, branchable);
@@ -140,15 +145,17 @@ export function rewindMovementState({
         detail: `At ${movement.movementId} the ${promotedBy} contradicts the primary rewind; an alternate exact inverse that agrees replaces it`,
       });
     }
-
     const primaryNow = primaryHistoryByKey.get(key) ?? primaryHistory;
     const deduped = compareSignatures(reversed, branchSignature, withSale, primaryNow, surviving);
-    if (deduped.length > REWIND_BRANCH_LIMIT) {
-      branchOverflowKeys.add(key);
-      rewindAlternates.set(key, []);
-    } else {
-      rewindAlternates.set(key, deduped);
-    }
+    const updateBranchOverflowKeys = () => {
+      if (deduped.length > REWIND_BRANCH_LIMIT) {
+        branchOverflowKeys.add(key);
+        rewindAlternates.set(key, []);
+      } else {
+        rewindAlternates.set(key, deduped);
+      }
+    };
+    updateBranchOverflowKeys();
     finishedAlternates.set(key, finished);
   }
   const alternateCount = rewindAlternates.get(key)?.length ?? 0;

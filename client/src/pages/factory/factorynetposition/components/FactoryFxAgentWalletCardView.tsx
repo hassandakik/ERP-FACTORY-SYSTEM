@@ -52,8 +52,61 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
     visibleWallets,
     write,
   } = useFactoryFxAgentWalletCardState(props);
-
   if (error) return <p className="text-sm text-destructive">FX agent account data could not be loaded.</p>;
+  const renderButton = () => active.hasOperations ? (
+      <p className="text-sm text-destructive">
+        FX conversions or payouts already exist. Review the ledger changes before any new operation; an
+        existing wallet with movements cannot be reset.
+      </p>
+    ) : (
+      <>
+        <p className="text-sm text-muted-foreground">
+          This wallet has no FX transactions. If the posted ledger is still entirely USD, you can restart
+          the wallet from today's posted USD balance. This does not change vouchers, and the previous
+          baseline remains in the audit history. Older dates use the ordinary posted ledger balance.
+        </p>
+        {canEdit && (
+          <>
+            <Input
+              placeholder="Reason for resetting the unused USD baseline (required)"
+              aria-label="Reason for FX wallet baseline reset"
+              maxLength={500}
+              value={rebaselineReason}
+              onChange={(e) => setRebaselineReason(e.target.value)}
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={write.isPending || !rebaselineReason.trim() || Number(active.ledgerBookUsd) <= 0}
+              onClick={voidAsync(async () => {
+                if (
+                  await confirmAction({
+                    title: "Reset this unused FX wallet?",
+                    description:
+                      "It will be reset to the current posted ledger balance. Its activation date will become today. Existing vouchers are unchanged.",
+                    details: [{ label: "Ledger balance (USD)", value: fmt(active.ledgerBookUsd) }],
+                    confirmText: "Reset wallet",
+                    tone: "warning",
+                  })
+                ) {
+                  write.mutate({
+                    path: "/api/factory/fx-agent-wallets/" + active.wallet.id + "/rebaseline",
+                    body: {
+                      expectedOpeningUsd: active.state.usd,
+                      expectedLedgerBookUsd: active.ledgerBookUsd,
+                      confirmUsdSource: true,
+                      reason: rebaselineReason.trim(),
+                    },
+                  });
+                }
+              })}
+            >
+              Reconcile unused USD wallet
+            </Button>
+          </>
+        )}
+      </>
+    );
   return (
     <Card data-testid="factory-fx-agent-wallets">
       <CardHeader className="pb-3">
@@ -116,60 +169,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
                   <strong>USD {fmt(active.ledgerBookUsd)}</strong>. Difference:{" "}
                   <strong>USD {fmt(active.bookDifferenceUsd)}</strong>.
                 </p>
-                {active.hasOperations ? (
-                  <p className="text-sm text-destructive">
-                    FX conversions or payouts already exist. Review the ledger changes before any new operation; an
-                    existing wallet with movements cannot be reset.
-                  </p>
-                ) : (
-                  <>
-                    <p className="text-sm text-muted-foreground">
-                      This wallet has no FX transactions. If the posted ledger is still entirely USD, you can restart
-                      the wallet from today's posted USD balance. This does not change vouchers, and the previous
-                      baseline remains in the audit history. Older dates use the ordinary posted ledger balance.
-                    </p>
-                    {canEdit && (
-                      <>
-                        <Input
-                          placeholder="Reason for resetting the unused USD baseline (required)"
-                          aria-label="Reason for FX wallet baseline reset"
-                          maxLength={500}
-                          value={rebaselineReason}
-                          onChange={(e) => setRebaselineReason(e.target.value)}
-                        />
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={write.isPending || !rebaselineReason.trim() || Number(active.ledgerBookUsd) <= 0}
-                          onClick={voidAsync(async () => {
-                            if (
-                              await confirmAction({
-                                title: "Reset this unused FX wallet?",
-                                description:
-                                  "It will be reset to the current posted ledger balance. Its activation date will become today. Existing vouchers are unchanged.",
-                                details: [{ label: "Ledger balance (USD)", value: fmt(active.ledgerBookUsd) }],
-                                confirmText: "Reset wallet",
-                                tone: "warning",
-                              })
-                            ) {
-                              write.mutate({
-                                path: "/api/factory/fx-agent-wallets/" + active.wallet.id + "/rebaseline",
-                                body: {
-                                  expectedOpeningUsd: active.state.usd,
-                                  expectedLedgerBookUsd: active.ledgerBookUsd,
-                                  confirmUsdSource: true,
-                                  reason: rebaselineReason.trim(),
-                                },
-                              });
-                            }
-                          })}
-                        >
-                          Reconcile unused USD wallet
-                        </Button>
-                      </>
-                    )}
-                  </>
-                )}
+                {renderButton()}
               </section>
             )}
             {canEdit && active?.synchronized && (

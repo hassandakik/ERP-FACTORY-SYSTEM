@@ -56,40 +56,40 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
     validateRequest(savePriorityScanConfigInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveCompanyId();
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-
         await disableStalePriorityScanConfigs(companyId);
 
         const orderId = parseId(req.params.id);
         if (orderId === null) return res.status(400).json({ message: "Invalid loading id" });
-
         // An existing legacy priority may be moved without recoloring it.
         // Every create, re-enable or color edit still requires an approved color.
-        const moveOnly = req.body?.color === undefined && req.body?.enabled === true;
+        const resolveMoveOnly = () => req.body?.color === undefined && req.body?.enabled === true;
+        const moveOnly = resolveMoveOnly();
         const normalizedRequestedColor = moveOnly ? null : normalizeColor(req.body?.color);
-        if (!moveOnly && !normalizedRequestedColor) {
+        const hasPriorityColorMustBe = () => !moveOnly && !normalizedRequestedColor;
+        if (hasPriorityColorMustBe()) {
           return res.status(400).json({ message: "Priority color must be one of the 11 approved HEX colors." });
         }
-
         const canManagePriority = canManagePriorityPosition(req);
-        if (moveOnly && !canManagePriority) {
+        const hasPriorityPositionAdminOnly = () => moveOnly && !canManagePriority;
+        if (hasPriorityPositionAdminOnly()) {
           return res.status(403).json({ code: "PRIORITY_POSITION_ADMIN_ONLY", message: "Access denied" });
         }
         if (!canManagePriority && req.body?.priority !== undefined) {
           return res.status(403).json({ code: "PRIORITY_POSITION_ADMIN_ONLY", message: "Access denied" });
         }
-
         const requestedPriority = canManagePriority ? parsePriority(req.body?.priority) : null;
-        if (canManagePriority && requestedPriority === null) {
+        const hasPriorityMustBeWhole = () => canManagePriority && requestedPriority === null;
+        if (hasPriorityMustBeWhole()) {
           return res.status(400).json({ message: "Priority must be a whole number between 1 and 10000." });
         }
-
-        if (req.body?.enabled !== undefined && typeof req.body.enabled !== "boolean") {
+        const hasEnabledMustBe = () => req.body?.enabled !== undefined && typeof req.body.enabled !== "boolean";
+        if (hasEnabledMustBe()) {
           return res.status(400).json({ message: "enabled must be true or false." });
         }
         const enabled = req.body?.enabled !== false;
-
         const { actorId, actorName } = readScanActor(req);
 
         const saved = await db.transaction(async (tx) => {
@@ -128,14 +128,14 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
               proformaId: order.proformaIdUsed,
               currentOrderId: orderId,
             });
-            if (snapshot && snapshot.requestedTotalQty > 0 && snapshot.remainingTotalQty <= 0) {
+            const matchesSnapshotRequestedTotalQty = () => snapshot && snapshot.requestedTotalQty > 0 && snapshot.remainingTotalQty <= 0;
+            if (matchesSnapshotRequestedTotalQty()) {
               throw new PriorityScanConfigError(
                 409,
                 "This loading already satisfies its linked proforma and does not need Priority Scan."
               );
             }
           }
-
           const existing = await tx
             .select({
               id: customerOrderPriorityScanConfigs.id,
@@ -181,24 +181,24 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
             existing: existing[0],
             remainingActiveCount: remainingActiveIds.length,
           });
-
           // Temporarily keep the target disabled while the active queue is rewritten.
           // This releases the partial unique indexes so moving #2 to #1 can be done
           // atomically without transient duplicate-priority failures.
+          const buildValuesInput = () => ({
+            companyId,
+            orderId,
+            color: normalizedColor.color,
+            colorKey: normalizedColor.colorKey,
+            priority: effectivePriority,
+            enabled: false,
+            createdBy: existing[0]?.createdBy ?? actorId,
+            createdByName: existing[0]?.createdByName ?? actorName,
+            updatedBy: actorId,
+            updatedByName: actorName,
+          });
           const [target] = await tx
             .insert(customerOrderPriorityScanConfigs)
-            .values({
-              companyId,
-              orderId,
-              color: normalizedColor.color,
-              colorKey: normalizedColor.colorKey,
-              priority: effectivePriority,
-              enabled: false,
-              createdBy: existing[0]?.createdBy ?? actorId,
-              createdByName: existing[0]?.createdByName ?? actorName,
-              updatedBy: actorId,
-              updatedByName: actorName,
-            })
+            .values(buildValuesInput())
             .onConflictDoUpdate({
               target: [customerOrderPriorityScanConfigs.companyId, customerOrderPriorityScanConfigs.orderId],
               set: {

@@ -72,7 +72,8 @@ export async function finalizeCombinedInvoiceTx(
     FROM customer_orders
     WHERE company_id=${s.companyId} AND id=${s.orderId} FOR UPDATE
   `);
-  if(!order || order.deletedAt)raise("COMBINED_INVOICE_ORDER_INACTIVE","Original loading is unavailable");
+  const matchesDeletedAt = () => !order || order.deletedAt;
+  if(matchesDeletedAt())raise("COMBINED_INVOICE_ORDER_INACTIVE","Original loading is unavailable");
   // Lock all physical trucks in deterministic order, exactly as in Phase 7.
   await tx.execute(sql`
     SELECT id FROM factory_loading_dispatches
@@ -87,7 +88,6 @@ export async function finalizeCombinedInvoiceTx(
     WHERE company_id=${s.companyId} AND order_id=${s.orderId} FOR UPDATE
   `);
   if(consolidation?.status==="FINALIZED"){
-
     return replayInvoice(order,consolidation,expectedFingerprint,s);
   }
   checkSignedDraft(consolidation,expectedFingerprint);
@@ -106,7 +106,8 @@ export async function finalizeCombinedInvoiceTx(
       AND voucher_number=${"INV-GL-"+s.companyId+"-"+s.orderId}
       AND deleted_at IS NULL AND COALESCE(optional,FALSE)=FALSE LIMIT 1
   `);
-  if(prior || priorLegacyJournal){
+  const matchesPriorLegacyJournal = () => prior || priorLegacyJournal;
+  if(matchesPriorLegacyJournal()){
     raise("COMBINED_INVOICE_ALREADY_BILLED","Existing invoice receivable or legacy journal found; resolve before consolidating");
   }
   // Lock actual bales and ensure no earlier SOLD/DELETED stock offload. Only

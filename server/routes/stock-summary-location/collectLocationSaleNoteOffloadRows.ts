@@ -93,13 +93,12 @@ export async function collectLocationSaleNoteOffloadRows({
       )
     )
     .orderBy(vouchers.voucherDate);
-
   for (const n of rangeNotes) {
     const qty = Math.abs(finite(n.quantity));
     const rate = Math.max(finite(n.inventoryCost), 0);
     const value = qty * rate;
     const isCredit = n.noteType === "Credit Note";
-    txns.push({
+    const buildTxnsEntry = () => ({
       date: n.voucherDate,
       particulars: n.voucherNumber || n.noteType || "Credit/Debit Note",
       vchType: isCredit ? "Credit Note" : "Debit Note",
@@ -111,6 +110,7 @@ export async function collectLocationSaleNoteOffloadRows({
       outwardRate: isCredit ? 0 : rate,
       outwardValue: isCredit ? 0 : value,
     });
+    txns.push(buildTxnsEntry());
   }
 
   // Container Offloads

@@ -115,9 +115,9 @@ export function registerStockTransferImportTemplateRoutes(app: Express) {
         for (let i = 0; i < rows.length; i++) {
           const row = rows[i];
           const rowNum = i + 2;
-
           // Expected columns: Source Location, Barcode, Quantity
-          const sourceLocation = row["Source Location"] || row.SourceLocation || row.sourceLocation || row.source || "";
+          const resolveSourceLocation = () => row["Source Location"] || row.SourceLocation || row.sourceLocation || row.source || "";
+          const sourceLocation = resolveSourceLocation();
           const barcode = row.Barcode || row.barcode || row.Code || row.code;
           const quantity = rowQuantity(row);
 

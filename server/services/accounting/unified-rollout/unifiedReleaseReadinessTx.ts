@@ -173,6 +173,14 @@ export async function unifiedReleaseReadinessTx(tx: DbTransaction, companyId: nu
     notes: v.notes,
     revoked: !!v.revoked_at,
   }));
+  const resolvePilotOperational = () => METADATA_ENTRY_REFERENCES_COMPATIBLE &&
+    blockers.length === 0 &&
+    policy.releaseMode === "METADATA_PILOT" &&
+    !!sha &&
+    policy.releaseSha === sha &&
+    !!technical &&
+    technical.reviewer_id !== policy.updatedBy &&
+    ["TECHNICAL", "SECURITY", "FINANCE"].every((k) => seen.has(k as ReviewKind));
   return {
     companyId,
     businessDate: date,
@@ -214,19 +222,11 @@ export async function unifiedReleaseReadinessTx(tx: DbTransaction, companyId: nu
     warnings,
     eligibleForExternalReview: !blockers.length,
     pilotOperational:
-      METADATA_ENTRY_REFERENCES_COMPATIBLE &&
-      blockers.length === 0 &&
-      policy.releaseMode === "METADATA_PILOT" &&
-      !!sha &&
-      policy.releaseSha === sha &&
-      !!technical &&
-      technical.reviewer_id !== policy.updatedBy &&
-      ["TECHNICAL", "SECURITY", "FINANCE"].every((k) => seen.has(k as ReviewKind)),
+      resolvePilotOperational(),
     certified: false as const,
     status: "PROVISIONAL_NOT_CERTIFIED" as const,
   };
 }
-
 function readProtectionState(tx: DbTransaction) {
   return tx.execute(sql`
    SELECT names.name,

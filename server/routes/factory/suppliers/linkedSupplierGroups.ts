@@ -76,56 +76,58 @@ export async function buildLinkedSupplierGroups(
     const linkedFxTransfers = allFxTransfers.filter(
       (t) => t.fromSupplierId === linked.id || t.toSupplierId === linked.id
     );
-
     const linkedByCurrency: Record<string, { containers: unknown[]; totalValue: Decimal; totalCommission: Decimal }> =
       {};
-    for (const c of linkedContainers) {
-      const freight = toMoney(c.freight);
-      const { freightSameCcy, cc, freightCc } = resolveFreightCurrency(c);
-      // Only include freight in this currency's value when it shares the container's currency
-      const { value, totalComm } = calculateContainerValue(c, freightSameCcy, freight, commissions);
-      const commCc = c.commissionCurrencyCode || "USD";
-      if (!linkedByCurrency[cc])
-        linkedByCurrency[cc] = {
-          containers: [],
-          totalValue: new MoneyDecimal(0),
-          totalCommission: new MoneyDecimal(0),
-        };
-      linkedByCurrency[cc].containers.push({
-        id: c.id,
-        containerNumber: c.containerNumber,
-        date: c.arrivalDate || c.createdAt,
-        freight: freight.toFixed(2),
-        freightCurrencyCode: freightCc,
-        value: value.toFixed(2),
-        currencyCode: cc,
-        fxRateToUsd: (() => {
-          const { fxRate, looksSet } = resolveStoredFxRate(cc, c.fxRateToUsd, c.fxRateConfirmed);
-          return looksSet ? String(fxRate) : "unresolved";
-        })(),
-        status: c.status,
-        commissionAmount: c.commissionAmount || "0",
-        commissionCurrencyCode: commCc,
-        commissionSupplierId: c.commissionSupplierId || null,
-        commissionNotes: c.commissionNotes || null,
-        notes: c.notes,
-      });
-      linkedByCurrency[cc].totalValue = linkedByCurrency[cc].totalValue.plus(value);
-      // Cross-currency freight (e.g. USD freight on an AUD container) belongs to the
-      // child supplier's own statement — NOT to the broker's linked-supplier view.
-      // Once the child transfers it via an FX transfer, it settles on the child's
-      // statement and disappears. The broker does not need to track it here.
-      // Commission goes into its own currency bucket
-      if (totalComm.gt(0)) {
-        if (!linkedByCurrency[commCc])
-          linkedByCurrency[commCc] = {
+    const updateContainers = () => {
+      for (const c of linkedContainers) {
+        const freight = toMoney(c.freight);
+        const { freightSameCcy, cc, freightCc } = resolveFreightCurrency(c);
+        // Only include freight in this currency's value when it shares the container's currency
+        const { value, totalComm } = calculateContainerValue(c, freightSameCcy, freight, commissions);
+        const commCc = c.commissionCurrencyCode || "USD";
+        if (!linkedByCurrency[cc])
+          linkedByCurrency[cc] = {
             containers: [],
             totalValue: new MoneyDecimal(0),
             totalCommission: new MoneyDecimal(0),
           };
-        linkedByCurrency[commCc].totalCommission = linkedByCurrency[commCc].totalCommission.plus(totalComm);
+        linkedByCurrency[cc].containers.push({
+          id: c.id,
+          containerNumber: c.containerNumber,
+          date: c.arrivalDate || c.createdAt,
+          freight: freight.toFixed(2),
+          freightCurrencyCode: freightCc,
+          value: value.toFixed(2),
+          currencyCode: cc,
+          fxRateToUsd: (() => {
+            const { fxRate, looksSet } = resolveStoredFxRate(cc, c.fxRateToUsd, c.fxRateConfirmed);
+            return looksSet ? String(fxRate) : "unresolved";
+          })(),
+          status: c.status,
+          commissionAmount: c.commissionAmount || "0",
+          commissionCurrencyCode: commCc,
+          commissionSupplierId: c.commissionSupplierId || null,
+          commissionNotes: c.commissionNotes || null,
+          notes: c.notes,
+        });
+        linkedByCurrency[cc].totalValue = linkedByCurrency[cc].totalValue.plus(value);
+        // Cross-currency freight (e.g. USD freight on an AUD container) belongs to the
+        // child supplier's own statement — NOT to the broker's linked-supplier view.
+        // Once the child transfers it via an FX transfer, it settles on the child's
+        // statement and disappears. The broker does not need to track it here.
+        // Commission goes into its own currency bucket
+        if (totalComm.gt(0)) {
+          if (!linkedByCurrency[commCc])
+            linkedByCurrency[commCc] = {
+              containers: [],
+              totalValue: new MoneyDecimal(0),
+              totalCommission: new MoneyDecimal(0),
+            };
+          linkedByCurrency[commCc].totalCommission = linkedByCurrency[commCc].totalCommission.plus(totalComm);
+        }
       }
-    }
+    };
+    updateContainers();
 
     const linkedPaidByCurrency: Record<string, Decimal> = {};
     const addPaid = (cc: string, amount: Decimal) => {

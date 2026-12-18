@@ -28,7 +28,6 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
 
       let startDate: string;
       let endDate: string;
-
       if (req.query.startDate !== undefined || req.query.endDate !== undefined) {
         const dates = requestedDates(req);
         if (!dates) return res.status(400).json({ message: "Invalid date format, use YYYY-MM-DD" });
@@ -37,14 +36,15 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
       } else {
         const requestedYear = req.query.year;
         const requestedMonth = req.query.month;
-        if (
-          (requestedYear !== undefined && (typeof requestedYear !== "string" || !/^\d{4}$/.test(requestedYear))) ||
-          (requestedMonth !== undefined && (typeof requestedMonth !== "string" || !/^\d{1,2}$/.test(requestedMonth)))
-        ) {
+        const hasInvalidYearMonth = () => (requestedYear !== undefined && (typeof requestedYear !== "string" || !/^\d{4}$/.test(requestedYear))) ||
+        (requestedMonth !== undefined && (typeof requestedMonth !== "string" || !/^\d{1,2}$/.test(requestedMonth)));
+        if (hasInvalidYearMonth()) {
           return res.status(400).json({ message: "Invalid year or month" });
         }
-        const year = requestedYear === undefined ? new Date().getFullYear() : Number(requestedYear);
-        const month = requestedMonth === undefined ? new Date().getMonth() + 1 : Number(requestedMonth);
+        const resolveYear = () => requestedYear === undefined ? new Date().getFullYear() : Number(requestedYear);
+        const year = resolveYear();
+        const resolveMonth = () => requestedMonth === undefined ? new Date().getMonth() + 1 : Number(requestedMonth);
+        const month = resolveMonth();
         if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
           return res.status(400).json({ message: "Invalid year or month" });
         }
@@ -52,7 +52,6 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
         startDate = `${year}-${String(month).padStart(2, "0")}-01`;
         endDate = `${year}-${String(month).padStart(2, "0")}-${String(daysInMonth).padStart(2, "0")}`;
       }
-
       const workersAttendanceReport = await buildWorkersAttendanceReport(
         startDate,
         endDate,
@@ -81,10 +80,9 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
         }
         totalPresent += presentCount;
         totalAbsent += absentCount;
-
         const recordedCount = presentCount + absentCount;
         const attendancePct = recordedCount > 0 ? Math.round((presentCount / recordedCount) * 100) : null;
-        const salary = reconcileAttendanceReportSalary({
+        const buildReconcileAttendanceReportSalaryInput = () => ({
           startDate,
           endDate,
           salaryType: w.salaryType ?? "Monthly",
@@ -93,6 +91,7 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
           attendance,
           payrolls: payrollByWorker.get(w.id) ?? [],
         });
+        const salary = reconcileAttendanceReportSalary(buildReconcileAttendanceReportSalaryInput());
 
         return {
           id: w.id,

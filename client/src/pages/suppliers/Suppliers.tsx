@@ -106,6 +106,39 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
     </>
   );
 
+  const renderSuppliersContent = () => isError && suppliers.length === 0 ? (
+      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-16" />
+    ) : suppliers.length === 0 ? (
+      <EmptyState
+        icon={Truck}
+        title="No suppliers found"
+        description={
+          isProperties
+            ? "Use Add Supplier above to create your first supplier"
+            : "Create suppliers in the Master Data page"
+        }
+        className="py-16"
+      />
+    ) : sortedSuppliers.length === 0 || supplierRules.noMatches ? (
+      <div className="border rounded-xl bg-muted/20 flex flex-col items-center justify-center py-12 gap-3 text-center">
+        <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+          <Search className="w-5 h-5 text-muted-foreground" />
+        </div>
+        <div>
+          <p className="text-sm font-medium">No results</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Try adjusting your search or filter</p>
+        </div>
+      </div>
+    ) : (
+      <SuppliersContent
+        formatAmount={formatAmount}
+        handleSupplierClick={handleSupplierClick}
+        isProperties={isProperties}
+        navigate={navigate}
+        recordChanges={recordChanges}
+        sortedSuppliers={shownSuppliers}
+      />
+    );
   return (
     <div className="space-y-5 py-3 sm:p-6">
       {embedded ? (
@@ -157,44 +190,11 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
           ) : undefined
         }
       />
-
       {/* Supplier list */}
       {!isLoading && supplierRules.controls}
       {isLoading ? (
         renderSuppliersDiv()
-      ) : isError && suppliers.length === 0 ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-16" />
-      ) : suppliers.length === 0 ? (
-        <EmptyState
-          icon={Truck}
-          title="No suppliers found"
-          description={
-            isProperties
-              ? "Use Add Supplier above to create your first supplier"
-              : "Create suppliers in the Master Data page"
-          }
-          className="py-16"
-        />
-      ) : sortedSuppliers.length === 0 || supplierRules.noMatches ? (
-        <div className="border rounded-xl bg-muted/20 flex flex-col items-center justify-center py-12 gap-3 text-center">
-          <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-            <Search className="w-5 h-5 text-muted-foreground" />
-          </div>
-          <div>
-            <p className="text-sm font-medium">No results</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Try adjusting your search or filter</p>
-          </div>
-        </div>
-      ) : (
-        <SuppliersContent
-          formatAmount={formatAmount}
-          handleSupplierClick={handleSupplierClick}
-          isProperties={isProperties}
-          navigate={navigate}
-          recordChanges={recordChanges}
-          sortedSuppliers={shownSuppliers}
-        />
-      )}
+      ) : renderSuppliersContent()}
 
       {/* Supplier Details Dialog */}
       <SupplierDetailDialog

@@ -135,7 +135,6 @@ export async function previewStatementHandoverTx(tx: DbTransaction, input: State
     : { rows: [{ n: 0 }] };
 
   const { balance, kind, partyId } = await verifiedBalance(tx, input, customer, live);
-
   const [destLedgers, destCustomers] = await Promise.all([
     tx
       .select({ code: ledgerAccounts.code, name: ledgerAccounts.name })
@@ -152,7 +151,7 @@ export async function previewStatementHandoverTx(tx: DbTransaction, input: State
     getPartyBalance(tx, { companyId: sourceCompanyId, kind: "ledger", id: clearing.sourceAccountId }),
     getPartyBalance(tx, { companyId: destinationCompanyId, kind: "ledger", id: clearing.destinationAccountId }),
   ]);
-  const data = {
+  const resolveData = () => ({
     version: 1 as const,
     sourceCompanyId,
     sourceCompanyName: source.name,
@@ -221,7 +220,8 @@ export async function previewStatementHandoverTx(tx: DbTransaction, input: State
         ],
       }))
     ),
-  };
+  });
+  const data = resolveData();
   return { data, digest: handoverDigest(data), lines: live };
 }
 

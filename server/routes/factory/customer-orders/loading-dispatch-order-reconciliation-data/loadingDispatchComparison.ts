@@ -95,14 +95,16 @@ export function compareFactoryLoadingDispatch(input: {
   accumulateActualBales(loadedMap, group, scopedByBale);
 
   accumulateExpectedBales(byTrip, scopedPlannedBales, loadedMap, group, scopedPlannedArticles);
-
   // Exact assigned references must override a superficial article-level
   // quantity match: 6 different scanned bales cannot satisfy 6 planned IDs.
   const exactMissingByArticle = new Map<string, number>();
-  for (const bale of missingBales) {
-    const k = articleKey(bale.articleCode);
-    exactMissingByArticle.set(k, (exactMissingByArticle.get(k) ?? 0) + 1);
-  }
+  const updateExactMissingByArticle = () => {
+    for (const bale of missingBales) {
+      const k = articleKey(bale.articleCode);
+      exactMissingByArticle.set(k, (exactMissingByArticle.get(k) ?? 0) + 1);
+    }
+  };
+  updateExactMissingByArticle();
   const unexpectedByArticle = new Map<string, number>();
   for (const bale of unexpectedBales) {
     const k = articleKey(bale.articleCode);
@@ -112,7 +114,8 @@ export function compareFactoryLoadingDispatch(input: {
   const articles: ComparisonArticleRow[] = [...groups.values()]
     .filter((g) => !byTrip || g.scannedQty > 0 || g.plannedQty !== null)
     .map((g) => {
-      const expectedQty = !byTrip ? g.loadedQty : !hasTripPlan ? null : (g.plannedQty ?? 0);
+      const resolveHasTripPlanPlanned = () => !hasTripPlan ? null : (g.plannedQty ?? 0);
+      const expectedQty = !byTrip ? g.loadedQty : resolveHasTripPlanPlanned();
       // A trip without a plan has no meaningful missing/extra count for
       // individual article types: 0 expected would incorrectly mean "extra".
       const missingQty =
@@ -131,6 +134,11 @@ export function compareFactoryLoadingDispatch(input: {
             : Math.max(0, g.scannedQty - g.matchedQty);
       const matchedQty = expectedQty === null ? g.matchedQty : Math.max(0, expectedQty - (missingQty ?? 0));
       const status = articleStatus(expectedQty, missingQty, extraQty);
+      const resolveExpectedWeightKg = () => byTrip
+        ? g.hasExactPlan && g.exactPlannedQty === expectedQty
+          ? roundKg(g.plannedWeightKg)
+          : null
+        : roundKg(g.loadedWeightKg);
       return {
         articleCode: g.articleCode,
         productName: g.productName,
@@ -139,11 +147,7 @@ export function compareFactoryLoadingDispatch(input: {
         matchedQty,
         missingQty,
         extraQty,
-        expectedWeightKg: byTrip
-          ? g.hasExactPlan && g.exactPlannedQty === expectedQty
-            ? roundKg(g.plannedWeightKg)
-            : null
-          : roundKg(g.loadedWeightKg),
+        expectedWeightKg: resolveExpectedWeightKg(),
         scannedWeightKg: roundKg(g.scannedWeightKg),
         priorityRank: g.priorityRank,
         status,
@@ -196,35 +200,35 @@ export function compareFactoryLoadingDispatch(input: {
   unexpectedBales.sort(byReference);
   crossTripBales.sort(byReference);
   duplicateBales.sort(byReference);
-
+  const resolveSummary = () => ({
+    loadedBales: loadedMap.size,
+    loadedWeightKg: roundKg([...loadedMap.values()].reduce((sum, b) => sum + weight(b.weightKg), 0)),
+    expectedBales: expectedBalesCount,
+    expectedWeightKg,
+    weightDifferenceKg: expectedWeightKg === null ? null : roundKg(expectedWeightKg - verifiedWeightKg),
+    verifiedBales,
+    verifiedWeightKg,
+    matchedBales,
+    missingBales: missingQtyTotal,
+    unexpectedBales: unexpectedBales.length,
+    exactMissingBales: missingBales.length,
+    crossTripMisplacedBales: crossTripBales.length,
+    duplicateBales: duplicateBales.length,
+    progressPercent:
+      expectedBalesCount === null
+        ? null
+        : expectedBalesCount === 0
+          ? verifiedBales === 0
+            ? 100
+            : 0
+          : Math.min(100, Math.round((100 * matchedBales) / expectedBalesCount)),
+  });
   return {
     scope: byTrip ? "trip" : "overall",
     dispatch: trip,
     planSource,
     hasTripPlan,
-    summary: {
-      loadedBales: loadedMap.size,
-      loadedWeightKg: roundKg([...loadedMap.values()].reduce((sum, b) => sum + weight(b.weightKg), 0)),
-      expectedBales: expectedBalesCount,
-      expectedWeightKg,
-      weightDifferenceKg: expectedWeightKg === null ? null : roundKg(expectedWeightKg - verifiedWeightKg),
-      verifiedBales,
-      verifiedWeightKg,
-      matchedBales,
-      missingBales: missingQtyTotal,
-      unexpectedBales: unexpectedBales.length,
-      exactMissingBales: missingBales.length,
-      crossTripMisplacedBales: crossTripBales.length,
-      duplicateBales: duplicateBales.length,
-      progressPercent:
-        expectedBalesCount === null
-          ? null
-          : expectedBalesCount === 0
-            ? verifiedBales === 0
-              ? 100
-              : 0
-            : Math.min(100, Math.round((100 * matchedBales) / expectedBalesCount)),
-    },
+    summary: resolveSummary(),
     articles,
     missingBales,
     unexpectedBales,

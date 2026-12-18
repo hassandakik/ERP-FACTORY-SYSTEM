@@ -68,27 +68,27 @@ export async function buildSmartTransferTargetBalancedPreview(
     0,
     options
   );
-  if (autoTarget || full.lines.length === 0) return full;
-
+  const matchesAutoTarget = () => autoTarget || full.lines.length === 0;
+  if (matchesAutoTarget()) return full;
   const requestedTarget = wholeNonNegative(targetQuantity);
   if (requestedTarget >= full.achievedQuantity) {
     const shortfallQuantity = Math.max(0, requestedTarget - full.achievedQuantity);
+    const resolveWarnings = () => shortfallQuantity > 0
+          ? [
+              ...full.warnings,
+              `The manual target exceeds the full Phase 3 calculated demand pool by ${shortfallQuantity} unit(s); the generator did not invent extra demand.`,
+            ]
+          : full.warnings;
     return {
       ...full,
       targetQuantity: requestedTarget,
       shortfallQuantity,
       shortfall: shortfallQuantity > 0,
       warnings:
-        shortfallQuantity > 0
-          ? [
-              ...full.warnings,
-              `The manual target exceeds the full Phase 3 calculated demand pool by ${shortfallQuantity} unit(s); the generator did not invent extra demand.`,
-            ]
-          : full.warnings,
+        resolveWarnings(),
       summary: `Phase 3 evaluated the full candidate pool and produced ${full.achievedQuantity} of ${requestedTarget} manually requested unit(s).`,
     };
   }
-
   const linesByItem = groupTransferLines(full);
 
   const itemShareCap =
@@ -105,20 +105,20 @@ export async function buildSmartTransferTargetBalancedPreview(
       : Math.ceil((requestedTarget * full.businessRules.maxStockGroupSharePct) / 100);
 
   const { items, categoryTargetShare, groupTargetShare } = buildTargetItems(linesByItem, itemShareCap, full);
-
   const categoryCaps = new Map<number, number>();
   const groupCaps = new Map<number, number>();
   const categoryTargets = new Map<number, number>();
   const groupTargets = new Map<number, number>();
   for (const key of categoryKeys) {
     categoryCaps.set(key, categoryShareCap);
-    categoryTargets.set(key, Math.round(requestedTarget * (categoryTargetShare.get(key) ?? 0)));
+    const resolveCategoryTargetsKeyRound = () => categoryTargets.set(key, Math.round(requestedTarget * (categoryTargetShare.get(key) ?? 0)));
+    resolveCategoryTargetsKeyRound();
   }
   for (const key of groupKeys) {
     groupCaps.set(key, groupShareCap);
-    groupTargets.set(key, Math.round(requestedTarget * (groupTargetShare.get(key) ?? 0)));
+    const resolveGroupTargetsKeyRound = () => groupTargets.set(key, Math.round(requestedTarget * (groupTargetShare.get(key) ?? 0)));
+    resolveGroupTargetsKeyRound();
   }
-
   let allocations = allocateTarget({
     items,
     requested: requestedTarget,

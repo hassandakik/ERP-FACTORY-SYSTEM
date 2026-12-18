@@ -144,69 +144,71 @@ export async function deriveBackfillReversalPlanBody(
     group.push(row);
     byVoucher.set(row.voucher_id, group);
   }
-
   const vouchers: BackfillReversalPlan["vouchers"] = [];
   const alreadyReversed: BackfillReversalPlan["alreadyReversed"] = [];
   const skipped: BackfillReversalPlan["skipped"] = [];
   let inventoryDebit = ZERO;
   let inventoryCredit = ZERO;
   let lineCount = 0;
-  for (const [voucherId, group] of byVoucher) {
-    const head = group[0];
-    if (head.reversal_id !== null) {
-      alreadyReversed.push({
+  const updateAlreadyReversed = () => {
+    for (const [voucherId, group] of byVoucher) {
+      const head = group[0];
+      if (head.reversal_id !== null) {
+        alreadyReversed.push({
+          voucherId,
+          voucherNumber: head.voucher_number,
+          reversalVoucherId: Number(head.reversal_id),
+          lines: group.length,
+        });
+        continue;
+      }
+      if (group.some((row) => row.is_foreign)) {
+        skipped.push({ voucherId, voucherNumber: head.voucher_number, reason: "NON_USD_VOUCHER" });
+        continue;
+      }
+      const journal: BackfillReversalPlan["vouchers"][number]["journal"] = [];
+      let net = ZERO;
+      for (const row of group) {
+        // The reversal swaps the backfill line's sides.
+        const debit = toMoney(row.credit).toDecimalPlaces(2);
+        const credit = toMoney(row.debit).toDecimalPlaces(2);
+        journal.push({
+          account: "INVENTORY",
+          ledgerAccountId: row.inventory_account_id,
+          entryId: row.entry_id,
+          debit: money(debit),
+          credit: money(credit),
+        });
+        inventoryDebit = inventoryDebit.plus(debit);
+        inventoryCredit = inventoryCredit.plus(credit);
+        net = net.plus(debit).minus(credit);
+      }
+      if (!net.isZero()) {
+        journal.push({
+          account: offset,
+          ledgerAccountId: offsetAccount.id,
+          entryId: null,
+          debit: money(net.isNegative() ? net.negated() : ZERO),
+          credit: money(net.isPositive() ? net : ZERO),
+        });
+      }
+      lineCount += group.length;
+      vouchers.push({
         voucherId,
         voucherNumber: head.voucher_number,
-        reversalVoucherId: Number(head.reversal_id),
-        lines: group.length,
-      });
-      continue;
-    }
-    if (group.some((row) => row.is_foreign)) {
-      skipped.push({ voucherId, voucherNumber: head.voucher_number, reason: "NON_USD_VOUCHER" });
-      continue;
-    }
-    const journal: BackfillReversalPlan["vouchers"][number]["journal"] = [];
-    let net = ZERO;
-    for (const row of group) {
-      // The reversal swaps the backfill line's sides.
-      const debit = toMoney(row.credit).toDecimalPlaces(2);
-      const credit = toMoney(row.debit).toDecimalPlaces(2);
-      journal.push({
-        account: "INVENTORY",
-        ledgerAccountId: row.inventory_account_id,
-        entryId: row.entry_id,
-        debit: money(debit),
-        credit: money(credit),
-      });
-      inventoryDebit = inventoryDebit.plus(debit);
-      inventoryCredit = inventoryCredit.plus(credit);
-      net = net.plus(debit).minus(credit);
-    }
-    if (!net.isZero()) {
-      journal.push({
-        account: offset,
-        ledgerAccountId: offsetAccount.id,
-        entryId: null,
-        debit: money(net.isNegative() ? net.negated() : ZERO),
-        credit: money(net.isPositive() ? net : ZERO),
+        voucherType: head.voucher_type,
+        voucherDate: head.voucher_date,
+        reversalVoucherNumber: stockAdjustmentBackfillReversalNumber(voucherId),
+        backfillLines: group.map((row) => ({
+          entryId: row.entry_id,
+          debit: money(toMoney(row.debit)),
+          credit: money(toMoney(row.credit)),
+        })),
+        journal,
       });
     }
-    lineCount += group.length;
-    vouchers.push({
-      voucherId,
-      voucherNumber: head.voucher_number,
-      voucherType: head.voucher_type,
-      voucherDate: head.voucher_date,
-      reversalVoucherNumber: stockAdjustmentBackfillReversalNumber(voucherId),
-      backfillLines: group.map((row) => ({
-        entryId: row.entry_id,
-        debit: money(toMoney(row.debit)),
-        credit: money(toMoney(row.credit)),
-      })),
-      journal,
-    });
-  }
+  };
+  updateAlreadyReversed();
 
   const blockers: BackfillReversalBlocker[] = [];
   checkPartnerEligibility(supplierPartner, allowNonSupplierPartner, blockers, reason, offsetDeleted);

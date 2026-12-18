@@ -210,7 +210,6 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
         } finally {
           client.release();
         }
-
         res.json({
           success: true,
           containersRestored: snapshot.containers.length,
@@ -222,7 +221,8 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
         });
       } catch (err: unknown) {
         logger.error("[recalc undo] error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to undo recalculation" });
+        const buildMessageMessageErrFailedResponse = () => ({ message: getErrorMessage(err) || "Failed to undo recalculation" });
+        res.status(500).json(buildMessageMessageErrFailedResponse());
       }
     }
   );

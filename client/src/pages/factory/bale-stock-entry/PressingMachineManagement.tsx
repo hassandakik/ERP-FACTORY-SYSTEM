@@ -139,6 +139,30 @@ export default function PressingMachineManagement({ active }: { active: boolean 
         <PressingHourlyTargets active={active} companyId={companyId} />
       </div>
     ) : null);
+  const renderButton = () => canScan && !assignment && !access.isLoading && !access.isError && (
+      <div className="rounded-md border p-3 text-sm">
+        {activationError ? (
+          <>
+            <p role="alert" className="text-destructive">
+              {activationError}
+            </p>
+            <Button
+              size="sm"
+              className="mt-2"
+              variant="outline"
+              onClick={() => {
+                activating.current = null;
+                void activate();
+              }}
+            >
+              Retry access setup
+            </Button>
+          </>
+        ) : (
+          "Preparing your pressing scanner…"
+        )}
+      </div>
+    );
   return (
     <div className="min-w-0 space-y-5" data-testid="pressing-machine-management">
       <div className="flex flex-wrap items-center gap-3">
@@ -152,37 +176,13 @@ export default function PressingMachineManagement({ active }: { active: boolean 
           </Badge>
         )}
       </div>
-
       {access.isLoading && <p className="text-sm">Checking pressing access…</p>}
       {access.isError && (
         <p className="text-sm text-destructive" role="alert">
           {problem(access.error)}
         </p>
       )}
-      {canScan && !assignment && !access.isLoading && !access.isError && (
-        <div className="rounded-md border p-3 text-sm">
-          {activationError ? (
-            <>
-              <p role="alert" className="text-destructive">
-                {activationError}
-              </p>
-              <Button
-                size="sm"
-                className="mt-2"
-                variant="outline"
-                onClick={() => {
-                  activating.current = null;
-                  void activate();
-                }}
-              >
-                Retry access setup
-              </Button>
-            </>
-          ) : (
-            "Preparing your pressing scanner…"
-          )}
-        </div>
-      )}
+      {renderButton()}
 
       {viewOnly && (
         <div

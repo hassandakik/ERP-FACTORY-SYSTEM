@@ -212,7 +212,10 @@ export async function importCompanyMasterDataTx({
         .insert(locations)
         .values(rec as typeof locations.$inferInsert)
         .returning({ id: locations.id });
-      if (inserted && oldId != null) remap["locations"].set(oldId, inserted.id);
+      const applyInsertedOldId = () => {
+        if (inserted && oldId != null) remap["locations"].set(oldId, inserted.id);
+      };
+      applyInsertedOldId();
     }
     summary["locations"] = t.locations.length;
     importContext.totalRecords += t.locations.length;

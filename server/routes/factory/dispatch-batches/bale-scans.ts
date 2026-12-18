@@ -155,12 +155,12 @@ export function registerDispatchBaleScanRoutes(app: Express) {
             WHERE batch_id = ${batch.id} AND company_id = ${companyId}
               AND article_code = ${bale.articleCode} AND removed_at IS NULL
           `);
-            scannedQtyForArticle = parseInt(firstRow<{ cnt: string | null }>(qtyRows)?.cnt || "0");
+            const resolveIntFirstCntQty = () => parseInt(firstRow<{ cnt: string | null }>(qtyRows)?.cnt || "0");
+            scannedQtyForArticle = resolveIntFirstCntQty();
             if (scannedQtyForArticle >= proformaQtyForArticle) {
               overageWarning = true;
             }
           }
-
           // 8. Calculate amount (priceMode is on the batch, not the bale)
           const amount = batch.priceMode === "PER_KG" ? lineAmount(priceUsed, bale.weightKg).toFixed(2) : priceUsed;
 
@@ -169,24 +169,24 @@ export function registerDispatchBaleScanRoutes(app: Express) {
           UPDATE factory_bales SET status = 'RESERVED_FOR_DISPATCH', updated_at = now()
           WHERE id = ${bale.id}
         `);
-
           // 10. Insert scan record
+          const buildValuesInput = () => ({
+            companyId,
+            batchId: batch.id,
+            truckRideId: rideId,
+            baleId: bale.id,
+            baleReference: bale.referenceNumber,
+            articleCode: bale.articleCode || null,
+            productName: bale.productName || null,
+            weightKg: String(bale.weightKg || "0"),
+            priceUsed,
+            amount: String(amount),
+            scannedBy: getUsername(req),
+            scannedAt: new Date(),
+          });
           const [scan] = await tx
             .insert(customerDispatchBaleScans)
-            .values({
-              companyId,
-              batchId: batch.id,
-              truckRideId: rideId,
-              baleId: bale.id,
-              baleReference: bale.referenceNumber,
-              articleCode: bale.articleCode || null,
-              productName: bale.productName || null,
-              weightKg: String(bale.weightKg || "0"),
-              priceUsed,
-              amount: String(amount),
-              scannedBy: getUsername(req),
-              scannedAt: new Date(),
-            })
+            .values(buildValuesInput())
             .returning();
 
           // 11. Set ride to LOADING if it was DRAFT, stamp loadedAt
@@ -196,8 +196,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
               .set({ status: "LOADING", loadedAt: new Date(), updatedAt: new Date() })
               .where(eq(customerDispatchTruckRides.id, rideId));
           }
-
-          return {
+          const buildScanBale = () => ({
             scan,
             bale: {
               id: bale.id,
@@ -212,7 +211,8 @@ export function registerDispatchBaleScanRoutes(app: Express) {
             message: overageWarning
               ? `Bale scanned. WARNING: ${bale.articleCode} now exceeds proforma quantity (${proformaQtyForArticle}).`
               : "Bale scanned successfully.",
-          };
+          });
+          return buildScanBale();
         });
 
         res.status(201).json(result);

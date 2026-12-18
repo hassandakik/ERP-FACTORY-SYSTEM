@@ -43,6 +43,28 @@ export default function BalanceRepair() {
   const busy = ["scanning", "applying", "undoing"].includes(phase);
   const total = scan?.totalDiscrepancies ?? 0;
 
+  const renderCardContent = () => <CardContent className="flex flex-wrap gap-3">
+    <Button variant="outline" onClick={voidAsync(runScan)} disabled={busy} data-testid="button-scan-balances">
+      {phase === "scanning" ? (
+        <Loader2 className="me-2 h-4 w-4 animate-spin" />
+      ) : (
+        <ScanSearch className="me-2 h-4 w-4" />
+      )}
+      Scan for Issues
+    </Button>
+    {phase === "scanned" && total > 0 && (
+      <Button onClick={voidAsync(applyFixes)} disabled={busy} data-testid="button-apply-fixes">
+        {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Wrench className="me-2 h-4 w-4" />}
+        Apply {total} Fix{total !== 1 ? "es" : ""}
+      </Button>
+    )}
+    {phase === "applied" && undoRun && (
+      <Button variant="outline" onClick={voidAsync(undoFixes)} disabled={busy} data-testid="button-undo-repair">
+        {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Undo2 className="me-2 h-4 w-4" />}
+        Undo Repair
+      </Button>
+    )}
+  </CardContent>;
   return (
     <div className="p-4 md:p-6 w-full min-w-0 max-w-full space-y-6">
       <PageHeader
@@ -59,7 +81,6 @@ export default function BalanceRepair() {
           Scan first to preview, then apply to fix.
         </AlertDescription>
       </Alert>
-
       {/* Actions */}
       <Card>
         <CardHeader>
@@ -68,28 +89,7 @@ export default function BalanceRepair() {
             Scan first to preview all issues, then apply fixes in one click. An undo snapshot is saved automatically.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
-          <Button variant="outline" onClick={voidAsync(runScan)} disabled={busy} data-testid="button-scan-balances">
-            {phase === "scanning" ? (
-              <Loader2 className="me-2 h-4 w-4 animate-spin" />
-            ) : (
-              <ScanSearch className="me-2 h-4 w-4" />
-            )}
-            Scan for Issues
-          </Button>
-          {phase === "scanned" && total > 0 && (
-            <Button onClick={voidAsync(applyFixes)} disabled={busy} data-testid="button-apply-fixes">
-              {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Wrench className="me-2 h-4 w-4" />}
-              Apply {total} Fix{total !== 1 ? "es" : ""}
-            </Button>
-          )}
-          {phase === "applied" && undoRun && (
-            <Button variant="outline" onClick={voidAsync(undoFixes)} disabled={busy} data-testid="button-undo-repair">
-              {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Undo2 className="me-2 h-4 w-4" />}
-              Undo Repair
-            </Button>
-          )}
-        </CardContent>
+        {renderCardContent()}
       </Card>
 
       {/* Applied summary */}

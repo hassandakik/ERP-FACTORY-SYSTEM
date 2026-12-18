@@ -76,23 +76,22 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
         if (isOrderUnavailable()) {
           return { kind: "notFound" as const };
         }
-
         // Try referenceNumber first, then fall back to baleCode
+        const resolveEqFactoryBalesCompany = () => and(
+            eq(factoryBales.companyId, companyId),
+            eq(factoryBales.referenceNumber, refNum),
+            locationPolicy.restricted ? eq(factoryBales.erpLocationId, parsedLocationId) : undefined,
+            eq(factoryBales.status, "IN_STOCK")
+          );
         let [bale] = await tx
           .select()
           .from(factoryBales)
           .where(
-            and(
-              eq(factoryBales.companyId, companyId),
-              eq(factoryBales.referenceNumber, refNum),
-              locationPolicy.restricted ? eq(factoryBales.erpLocationId, parsedLocationId) : undefined,
-              eq(factoryBales.status, "IN_STOCK")
-            )
+            resolveEqFactoryBalesCompany()
           )
           .for("update");
-
         if (!bale) {
-          [bale] = await tx
+          const resolveSelectFactoryBalesWhere = () => tx
             .select()
             .from(factoryBales)
             .where(
@@ -102,7 +101,8 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
                 locationPolicy.restricted ? eq(factoryBales.erpLocationId, parsedLocationId) : undefined,
                 eq(factoryBales.status, "IN_STOCK")
               )
-            )
+            );
+          [bale] = await resolveSelectFactoryBalesWhere()
             .for("update");
         }
 
@@ -148,7 +148,8 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
                 sql`LOWER(TRIM(${customerProformaLines.articleCode})) = ${normalizeLoadingArticleCode(effectiveArticleCode)}`
               )
             );
-          proformaPrice = pl ?? null;
+          const resolvePl = () => pl ?? null;
+          proformaPrice = resolvePl();
         }
         let containerPrice: string | undefined;
         if (order.proformaIdUsed && effectiveArticleCode) {
@@ -156,19 +157,18 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
           // Container-local agreed price wins over the reusable proforma.
           containerPrice = extra?.price;
         }
-
         const priceUsed = resolveScannedBalePrice({
           weightKg: bale.weightKg,
           containerPrice,
           proformaPrice,
           sellingPrice,
         });
-
+        const resolveLocationId = () => bale.erpLocationId ?? parsedLocationId;
         await tx.insert(customerOrderBales).values({
           orderId,
           baleId: bale.id,
           baleReference: bale.referenceNumber,
-          locationId: bale.erpLocationId ?? parsedLocationId,
+          locationId: resolveLocationId(),
           weight: bale.weightKg,
           articleCode,
           baleName,

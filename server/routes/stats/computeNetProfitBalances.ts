@@ -63,7 +63,7 @@ export async function computeNetProfitBalances({
     for (const line of lines) {
       const key = partyCategoryKey(line, side);
       categoryTotals[key] = round2(plusMoney(categoryTotals[key] || 0, line.value));
-      (side === "asset" ? forUsAccounts : onUsAccounts).push({
+      const resolveSideAssetUsAccounts = () => (side === "asset" ? forUsAccounts : onUsAccounts).push({
         ...(line.id !== undefined ? { id: line.id } : {}),
         ...(line.bankAccountId !== undefined ? { bankAccountId: line.bankAccountId } : {}),
         // The owner identity of the party row. The current-rate monetary
@@ -77,11 +77,11 @@ export async function computeNetProfitBalances({
         value: line.value,
         category: line.category,
       });
+      resolveSideAssetUsAccounts();
     }
   }
   snp1.forUsTotal = round2(plusMoney(snp1.forUsTotal, parties.forUsTotal));
   snp1.onUsTotal = round2(plusMoney(snp1.onUsTotal, parties.onUsTotal));
-
   // Stock OTW — historical as of toDate (containers that were in transit on that date).
   // SP (supplier_partner) companies track OTW via the sp_goods_otw ledger account instead
   // of the containers table, so skip the container-based calculation to avoid double-counting.

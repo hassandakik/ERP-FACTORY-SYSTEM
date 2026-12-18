@@ -92,6 +92,43 @@ export function CreateProformaV5StockToolbar({
   | "zeroItemCount"
   | "showNegativeOnly"
 >) {
+  const renderBookmarkCheck = () => <Button
+          size="sm"
+          variant={(appliedPrice as string) === "customer" ? "secondary" : "outline"}
+          onClick={() => {
+            if (!customerPriceListQuery.data?.length) {
+              return;
+            }
+            const priceMap = new Map(customerPriceListQuery.data.map((r) => [r.article_code, r.price_per_bale]));
+            setSellingPrices((prev) => {
+              const next = { ...prev };
+              for (const row of articleRows) {
+                const agreed = priceMap.get(row.articleCode);
+                if (agreed && parseFloat(agreed) > 0) next[row.articleCode] = agreed;
+              }
+              return next;
+            });
+            setAppliedPrice("customer" as React.SetStateAction<"sell" | "prod" | null>);
+          }}
+          disabled={!destination.trim() || !customerPriceListQuery.data?.length}
+          data-testid="button-v5-apply-customer-price"
+          title={
+            customerPriceListQuery.data?.length
+              ? `Apply ${customerPriceListQuery.data.length} agreed price(s) for ${destination}`
+              : "No agreed prices saved for this destination yet"
+          }
+          className={cn(
+            "h-9 rounded-full px-4 text-xs font-semibold",
+            (appliedPrice as string) === "customer" && "ring-2 ring-violet-500/40"
+          )}
+        >
+          {(appliedPrice as string) === "customer" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
+          <BookmarkCheck className="h-3.5 w-3.5 me-1.5" />
+          Agreed Prices
+          {customerPriceListQuery.data && customerPriceListQuery.data.length > 0 && (
+            <span className="ms-1 text-[11px] opacity-70">({customerPriceListQuery.data.length})</span>
+          )}
+        </Button>;
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
       <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -151,45 +188,8 @@ export function CreateProformaV5StockToolbar({
         {appliedPrice === "sell" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
         Sell Price
       </Button>
-
       {customerId && (
-        <Button
-          size="sm"
-          variant={(appliedPrice as string) === "customer" ? "secondary" : "outline"}
-          onClick={() => {
-            if (!customerPriceListQuery.data?.length) {
-              return;
-            }
-            const priceMap = new Map(customerPriceListQuery.data.map((r) => [r.article_code, r.price_per_bale]));
-            setSellingPrices((prev) => {
-              const next = { ...prev };
-              for (const row of articleRows) {
-                const agreed = priceMap.get(row.articleCode);
-                if (agreed && parseFloat(agreed) > 0) next[row.articleCode] = agreed;
-              }
-              return next;
-            });
-            setAppliedPrice("customer" as React.SetStateAction<"sell" | "prod" | null>);
-          }}
-          disabled={!destination.trim() || !customerPriceListQuery.data?.length}
-          data-testid="button-v5-apply-customer-price"
-          title={
-            customerPriceListQuery.data?.length
-              ? `Apply ${customerPriceListQuery.data.length} agreed price(s) for ${destination}`
-              : "No agreed prices saved for this destination yet"
-          }
-          className={cn(
-            "h-9 rounded-full px-4 text-xs font-semibold",
-            (appliedPrice as string) === "customer" && "ring-2 ring-violet-500/40"
-          )}
-        >
-          {(appliedPrice as string) === "customer" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
-          <BookmarkCheck className="h-3.5 w-3.5 me-1.5" />
-          Agreed Prices
-          {customerPriceListQuery.data && customerPriceListQuery.data.length > 0 && (
-            <span className="ms-1 text-[11px] opacity-70">({customerPriceListQuery.data.length})</span>
-          )}
-        </Button>
+        renderBookmarkCheck()
       )}
 
       {draftStatus === "saved" && renderCreateProformaV5StockToolbarSpan()}

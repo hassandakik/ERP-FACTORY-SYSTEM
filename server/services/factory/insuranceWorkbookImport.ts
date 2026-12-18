@@ -255,8 +255,7 @@ export function parseInsuranceWorkbook(workbook: ExcelWorkbook, defaultYear?: nu
         preview.errors.push({ sheetName, row: rowNumber, message: "Date of Birth is invalid." });
         return;
       }
-
-      preview.rows.push({
+      const buildPreviewRowsEntry = () => ({
         sheetName,
         monthStart: parsedMonth,
         name,
@@ -269,6 +268,7 @@ export function parseInsuranceWorkbook(workbook: ExcelWorkbook, defaultYear?: nu
         dob,
         notes: cellText(findValue(sourceRow, ["notes", "note"])) || undefined,
       });
+      preview.rows.push(buildPreviewRowsEntry());
       validRows += 1;
     });
 

@@ -26,9 +26,9 @@ export function registerStockItemMergeRoutes(app: Express) {
 
       const keptId = parseInt(req.params.id);
       const duplicateId = parseInt(req.query.duplicateId as string);
-      if (isNaN(keptId) || isNaN(duplicateId)) return res.status(400).json({ message: "Invalid item IDs" });
+      const hasInvalidIDs = () => isNaN(keptId) || isNaN(duplicateId);
+      if (hasInvalidIDs()) return res.status(400).json({ message: "Invalid item IDs" });
       if (keptId === duplicateId) return res.status(400).json({ message: "Cannot merge an item into itself" });
-
       const [keptItem] = await db
         .select()
         .from(stockItems)
@@ -71,14 +71,13 @@ export function registerStockItemMergeRoutes(app: Express) {
 
       const keptMap = new Map(keptInv.map((r) => [r.locationId, r]));
       const dupMap = new Map(dupInv.map((r) => [r.locationId, r]));
-
       const impactLocations = [];
       for (const [locId, dupRow] of dupMap) {
         const keptRow = keptMap.get(locId);
         // The preview adds exactly, as the merge itself does below.
         const combinedQty = addInventoryValues(keptRow?.quantity, dupRow.quantity);
         const combinedValue = addInventoryValues(keptRow?.totalValue, dupRow.totalValue);
-        impactLocations.push({
+        const buildImpactLocationsEntry = () => ({
           locationId: locId,
           locationName: locationNameMap.get(locId) ?? `Location ${locId}`,
           keptQty: previewNumber(keptRow?.quantity),
@@ -92,12 +91,14 @@ export function registerStockItemMergeRoutes(app: Express) {
           combinedRate: combinedQty.greaterThan(0) ? combinedValue.dividedBy(combinedQty).toNumber() : 0,
           action: keptRow ? "combine" : "reassign",
         });
+        impactLocations.push(buildImpactLocationsEntry());
       }
       for (const [locId, r] of keptMap) {
         if (!dupMap.has(locId)) {
+          const resolveLocationName = () => locationNameMap.get(locId) ?? `Location ${locId}`;
           impactLocations.push({
             locationId: locId,
-            locationName: locationNameMap.get(locId) ?? `Location ${locId}`,
+            locationName: resolveLocationName(),
             keptQty: previewNumber(r.quantity),
             keptValue: previewNumber(r.totalValue),
             keptRate: previewNumber(r.averageRate),
@@ -111,7 +112,6 @@ export function registerStockItemMergeRoutes(app: Express) {
           });
         }
       }
-
       const totalValueBefore = addInventoryValues(...[...keptInv, ...dupInv].map((row) => row.totalValue)).toNumber();
       const totalValueAfter = addInventoryValues(...impactLocations.map((l) => l.combinedValue)).toNumber();
 

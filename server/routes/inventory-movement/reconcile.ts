@@ -39,8 +39,8 @@ export function registerInventoryReconcileRoutes(app: Express) {
             message: `Negative inventory: ${qty} units`,
           });
         }
-
-        if (qty > 0 && differenceExact.abs().gt("0.02")) {
+        const hasMismatchStoredTotalExpected = () => qty > 0 && differenceExact.abs().gt("0.02");
+        if (hasMismatchStoredTotalExpected()) {
           issues.push({
             type: "value_mismatch",
             severity: "error",
@@ -65,8 +65,8 @@ export function registerInventoryReconcileRoutes(app: Express) {
             message: `Negative average rate: ${rate}`,
           });
         }
-
-        if (qty === 0 && totalValue !== 0) {
+        const hasZeroQuantityButNon = () => qty === 0 && totalValue !== 0;
+        if (hasZeroQuantityButNon()) {
           issues.push({
             type: "zero_qty_nonzero_value",
             severity: "warning",

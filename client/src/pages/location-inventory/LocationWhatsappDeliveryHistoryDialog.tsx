@@ -17,6 +17,29 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
   const { setOpen, open, retryingId, recordChanges, historyQuery, retryMutation, handleRetry, summary, deliveries } =
     useLocationWhatsappDeliveryHistoryDialogState({ location, companyId, canSendWithCost });
 
+  const renderReleaseDebtEnglish = () => <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-md border p-3">
+                    <p className="text-xs text-muted-foreground">{releaseDebtEnglish("Last successful send")}</p>
+                    <p className="text-sm font-medium mt-1">{formatDateTime(summary?.lastSentAt ?? null)}</p>
+                    {summary?.lastSentAt && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {summary.lastSentSource ? sourceLabel(summary.lastSentSource) : ""}
+                        {summary.lastSentIncludeCost == null
+                          ? ""
+                          : ` · ${summary.lastSentIncludeCost ? "WITH COST" : "WITHOUT COST"}`}
+                      </p>
+                    )}
+                  </div>
+                  <div className="rounded-md border p-3">
+                    <p className="text-xs text-muted-foreground">{releaseDebtEnglish("Latest attempt")}</p>
+                    <p className="text-sm font-medium mt-1">
+                      {summary?.latestStatus
+                        ? statusPresentation(summary.latestStatus).label
+                        : releaseDebtEnglish("No attempts yet")}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">{formatDateTime(summary?.latestAt ?? null)}</p>
+                  </div>
+                </div>;
   return (
     <>
       <Button
@@ -59,7 +82,6 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
               </Button>
             </div>
           </DialogHeader>
-
           <div className="overflow-y-auto px-4 sm:px-5 py-4 space-y-4">
             {historyQuery.isLoading ? (
               <div className="py-12 flex items-center justify-center text-muted-foreground">
@@ -80,30 +102,7 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
               </div>
             ) : (
               <>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-md border p-3">
-                    <p className="text-xs text-muted-foreground">{releaseDebtEnglish("Last successful send")}</p>
-                    <p className="text-sm font-medium mt-1">{formatDateTime(summary?.lastSentAt ?? null)}</p>
-                    {summary?.lastSentAt && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {summary.lastSentSource ? sourceLabel(summary.lastSentSource) : ""}
-                        {summary.lastSentIncludeCost == null
-                          ? ""
-                          : ` · ${summary.lastSentIncludeCost ? "WITH COST" : "WITHOUT COST"}`}
-                      </p>
-                    )}
-                  </div>
-                  <div className="rounded-md border p-3">
-                    <p className="text-xs text-muted-foreground">{releaseDebtEnglish("Latest attempt")}</p>
-                    <p className="text-sm font-medium mt-1">
-                      {summary?.latestStatus
-                        ? statusPresentation(summary.latestStatus).label
-                        : releaseDebtEnglish("No attempts yet")}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">{formatDateTime(summary?.latestAt ?? null)}</p>
-                  </div>
-                </div>
-
+                {renderReleaseDebtEnglish()}
                 {deliveries.length === 0 ? (
                   <div className="rounded-md border border-dashed py-12 text-center text-sm text-muted-foreground">
                     {releaseDebtEnglish("No WhatsApp stock reports have been attempted for this location yet.")}
@@ -114,13 +113,7 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
                       const status = statusPresentation(delivery.status);
                       const StatusIcon = status.Icon;
                       const costRetryRestricted = delivery.includeCost && !canSendWithCost;
-                      return (
-                        <div
-                          key={delivery.id}
-                          className="rounded-lg border p-3 sm:p-4 space-y-3"
-                          data-testid={`location-stock-delivery-${delivery.id}`}
-                        >
-                          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                      const renderStatusIcon = () => <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span
@@ -171,7 +164,14 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
                                 Retry
                               </Button>
                             )}
-                          </div>
+                          </div>;
+                      return (
+                        <div
+                          key={delivery.id}
+                          className="rounded-lg border p-3 sm:p-4 space-y-3"
+                          data-testid={`location-stock-delivery-${delivery.id}`}
+                        >
+                          {renderStatusIcon()}
 
                           <div className="grid gap-x-4 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
                             <div>

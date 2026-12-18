@@ -48,14 +48,15 @@ export function registerSupplierProfitReconciliationRoutes(app: Express) {
       client.release();
     }
   });
-
   app.get("/api/supplier-profit-reconciliation/report", requireAuth, requireNonPOS, requirePermission("mod_analytics"), requirePageAccess("page_sales_report"), async (req, res) => {
     res.set("Cache-Control", "no-store");
     const companyId = req.session.currentCompanyId;
     if (!companyId) return res.status(400).json({ message: "No company selected" });
     const supplierId = positiveId(req.query.supplierId);
-    const groupId = req.query.groupId === undefined || req.query.groupId === "" ? null : positiveId(req.query.groupId);
-    if (!supplierId || (req.query.groupId && !groupId)) {
+    const resolveGroupId = () => req.query.groupId === undefined || req.query.groupId === "" ? null : positiveId(req.query.groupId);
+    const groupId = resolveGroupId();
+    const hasChooseValidSupplierStock = () => !supplierId || (req.query.groupId && !groupId);
+    if (hasChooseValidSupplierStock()) {
       return res.status(400).json({ message: "Choose a valid supplier and stock group" });
     }
     const from = req.query.startDate === undefined || req.query.startDate === "" ? null : req.query.startDate;
@@ -64,12 +65,13 @@ export function registerSupplierProfitReconciliationRoutes(app: Express) {
       return res.status(400).json({ message: "Invalid date range" });
     }
     const grouping = req.query.grouping === "monthly" || req.query.grouping === "yearly" ? req.query.grouping : "daily";
+    const resolveBucketSql = () => grouping === "yearly"
+      ? "TO_CHAR(v.voucher_date::date, 'YYYY')"
+      : grouping === "monthly"
+        ? "TO_CHAR(v.voucher_date::date, 'YYYY-MM')"
+        : "TO_CHAR(v.voucher_date::date, 'YYYY-MM-DD')";
     const bucketSql =
-      grouping === "yearly"
-        ? "TO_CHAR(v.voucher_date::date, 'YYYY')"
-        : grouping === "monthly"
-          ? "TO_CHAR(v.voucher_date::date, 'YYYY-MM')"
-          : "TO_CHAR(v.voucher_date::date, 'YYYY-MM-DD')";
+      resolveBucketSql();
     const params = [companyId, supplierId, groupId, from, to];
     const client = await pool.connect();
     try {

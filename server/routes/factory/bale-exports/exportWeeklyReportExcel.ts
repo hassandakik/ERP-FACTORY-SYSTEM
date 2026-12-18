@@ -100,22 +100,20 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
           );
         })
         .sort((a, b) => (catBalMap.get(a)?.name || "").localeCompare(catBalMap.get(b)?.name || ""));
-
       let weekTotalBalance = 0,
         weekTotalStockIn = 0,
         weekTotalTotal = 0,
         weekTotalRemains = 0;
       const weekTotalByDay = weekDaysMoSa.map(() => 0);
-
       for (const ck of activeCats) {
         const info = defined(catBalMap.get(ck), "category balance");
-        const openBal = opening.get(ck) || 0;
+        const resolveOpenBal = () => opening.get(ck) || 0;
+        const openBal = resolveOpenBal();
         const stockIn = sMap.get(ck) || 0;
         const dayVals = weekDaysMoSa.map((d) => consumptionByDate.get(d)?.get(ck) || 0);
         // Use authoritative weekConsumption (includes all 7 days) for TOTAL and REMAINS
         const total = defined(weekConsumption.get(wk), "week consumption").get(ck) || 0;
         const remains = openBal + stockIn - total;
-
         weekTotalBalance += openBal;
         weekTotalStockIn += stockIn;
         weekTotalTotal += total;
@@ -123,14 +121,16 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
         dayVals.forEach((v, i) => {
           weekTotalByDay[i] += v;
         });
-
         const dataRow = sh.getRow(row);
+        const resolveStockRound = () => stockIn > 0.5 ? Math.round(stockIn) : null;
+        const resolveRoundTotal = () => Math.round(total) > 0 ? Math.round(total) : null;
+        const resolveRoundOpenBal = () => Math.round(openBal) || 0;
         const vals: (string | number | null)[] = [
           info.name,
-          Math.round(openBal) || 0,
-          stockIn > 0.5 ? Math.round(stockIn) : null,
+          resolveRoundOpenBal(),
+          resolveStockRound(),
           ...dayVals.map((v) => (v > 0.5 ? Math.round(v) : null)),
-          Math.round(total) > 0 ? Math.round(total) : null,
+          resolveRoundTotal(),
           Math.round(remains),
         ];
         vals.forEach((v, ci) => {
@@ -152,15 +152,16 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
         dataRow.height = 16;
         row++;
       }
-
       // ── Totals row ──
       const totRow = sh.getRow(row);
+      const resolveWeekTotalStockRound = () => weekTotalStockIn > 0.5 ? Math.round(weekTotalStockIn) : null;
+      const resolveRoundWeekTotal = () => Math.round(weekTotalTotal) > 0 ? Math.round(weekTotalTotal) : null;
       const totVals: (string | number | null)[] = [
         "TOTAL",
         Math.round(weekTotalBalance),
-        weekTotalStockIn > 0.5 ? Math.round(weekTotalStockIn) : null,
+        resolveWeekTotalStockRound(),
         ...weekTotalByDay.map((v) => (Math.round(v) > 0 ? Math.round(v) : null)),
-        Math.round(weekTotalTotal) > 0 ? Math.round(weekTotalTotal) : null,
+        resolveRoundWeekTotal(),
         Math.round(weekTotalRemains),
       ];
       totVals.forEach((v, ci) => {
@@ -178,7 +179,6 @@ export async function exportWeeklyReportExcel(req: Request, res: Response) {
       });
       totRow.height = 18;
       row++;
-
       row++; // blank gap between weeks
     }
 

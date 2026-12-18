@@ -117,8 +117,9 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
       if (!req.file) return res.status(400).json({ message: "No Excel file uploaded" });
       try {
         const workbook = await readUploadedWorkbook(req.file.buffer, { cellDates: true, file: req.file });
+        const resolveWorkbookSheetNamesFind = () => workbook.SheetNames.find((s) => s.toLowerCase() === "containers") || workbook.SheetNames[0];
         const sheet = workbook.sheets.get(
-          workbook.SheetNames.find((s) => s.toLowerCase() === "containers") || workbook.SheetNames[0]
+          resolveWorkbookSheetNamesFind()
         );
         if (!sheet) return res.status(400).json({ message: "No worksheet found" });
         const source = sheetRowsAsObjects(sheet, { defval: "" });
@@ -130,13 +131,15 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
           notFound = 0;
         const errors: string[] = [];
         const undoChanges: Array<{ id: number; containerNumber: string; prevData: Record<string, unknown> }> = [];
-
         for (let index = 0; index < source.length; index++) {
           const normalized: Record<string, unknown> = {};
-          for (const [header, value] of Object.entries(source[index])) {
-            const field = aliases[normalizeHeader(header)];
-            if (field) normalized[field] = value;
-          }
+          const processObjectentriessourceindex = () => {
+            for (const [header, value] of Object.entries(source[index])) {
+              const field = aliases[normalizeHeader(header)];
+              if (field) normalized[field] = value;
+            }
+          };
+          processObjectentriessourceindex();
           const number = str(normalized.containerNumber).toUpperCase();
           if (isTemplateNumber(number)) {
             skipped++;
@@ -155,18 +158,22 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
               continue;
             }
             const validated = updateContainerTrackingSchema.safeParse(patch);
-            if (!validated.success) throw new Error("Invalid tracking data");
+            const validateValidatedSuccess = () => {
+              if (!validated.success) throw new Error("Invalid tracking data");
+            };
+            validateValidatedSuccess();
             const fields = Object.keys(patch) as Array<keyof typeof SP_IMPORT_COLUMNS>;
             const prior = firstRow<Record<string, unknown>>(
               await db.execute(sql`
               SELECT * FROM sp_container_git_tracking WHERE container_id = ${id} AND company_id = ${companyId} LIMIT 1
             `)
             );
-            const before: Record<string, unknown> = prior
+            const resolveBefore = () => prior
               ? Object.fromEntries(
                   fields.map((field) => [SP_IMPORT_COLUMNS[field], prior[SP_IMPORT_COLUMNS[field]] ?? null])
                 )
               : { __spTrackingNotExisting: true };
+            const before: Record<string, unknown> = resolveBefore();
             const assignments = fields.map(
               (field) => sql`${sql.identifier(SP_IMPORT_COLUMNS[field])} = ${patch[field] as string | boolean | null}`
             );
@@ -180,16 +187,21 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
             updated++;
           } catch (error) {
             skipped++;
+            const resolveInstanceofMessageInvalidTracking = () => error instanceof Error ? error.message : "Invalid tracking data";
             errors.push(
-              `Row ${index + 2} (${number}): ${error instanceof Error ? error.message : "Invalid tracking data"}`
+              `Row ${index + 2} (${number}): ${resolveInstanceofMessageInvalidTracking()}`
             );
           }
         }
-        const importId = undoChanges.length ? randomUUID() : null;
-        if (importId) {
-          pruneImportUndoStore();
-          importUndoStore.set(importId, { companyId, createdAt: Date.now(), changes: undoChanges });
-        }
+        const resolveImportId = () => undoChanges.length ? randomUUID() : null;
+        const importId = resolveImportId();
+        const updateImportUndoStore = () => {
+          if (importId) {
+            pruneImportUndoStore();
+            importUndoStore.set(importId, { companyId, createdAt: Date.now(), changes: undoChanges });
+          }
+        };
+        updateImportUndoStore();
         return res.json({ updated, skipped, notFound, errors, importId });
       } catch (error) {
         if (error instanceof HttpError) return res.status(error.statusCode).json({ message: error.message });

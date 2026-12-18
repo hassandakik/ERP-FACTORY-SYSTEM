@@ -108,19 +108,19 @@ export function registerWorkerAdvanceBulkRoutes(app: Express) {
               .from(factoryWorkers)
               .where(and(eq(factoryWorkers.id, workerId), eq(factoryWorkers.companyId, companyId)));
             if (!worker) continue;
-
+            const buildValuesInput = () => ({
+              companyId,
+              workerId,
+              advanceDate: advDate,
+              amount: amount.toFixed(2),
+              remainingBalance: amount.toFixed(2),
+              cashAccountId,
+              notes: notes || null,
+              repaymentType,
+            });
             const [advance] = await tx
               .insert(factoryWorkerAdvances)
-              .values({
-                companyId,
-                workerId,
-                advanceDate: advDate,
-                amount: amount.toFixed(2),
-                remainingBalance: amount.toFixed(2),
-                cashAccountId,
-                notes: notes || null,
-                repaymentType,
-              })
+              .values(buildValuesInput())
               .returning();
 
             if (cashAccountId && advancesAccountId) {
@@ -141,8 +141,7 @@ export function registerWorkerAdvanceBulkRoutes(app: Express) {
                 source: { type: "worker-advance", id: advance.id },
               });
             }
-
-            await writeDaybookEntry(tx, {
+            const buildWriteDaybookEntryInput = () => ({
               companyId,
               txDate: advDate,
               txType: "ADVANCE_GIVEN",
@@ -153,6 +152,7 @@ export function registerWorkerAdvanceBulkRoutes(app: Express) {
               amountUsd: amount.toNumber(),
               createdBy: req.session.userId ?? undefined,
             });
+            await writeDaybookEntry(tx, buildWriteDaybookEntryInput());
 
             created.push({ ...advance, workerName: worker.fullName });
           }

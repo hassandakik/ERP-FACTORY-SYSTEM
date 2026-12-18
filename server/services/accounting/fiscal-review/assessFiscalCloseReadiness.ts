@@ -19,7 +19,6 @@ import {
   type Row,
   type ClosureRow,
 } from "./fiscalReviewShared";
-
 export async function assessFiscalCloseReadiness(
   input: {
     companyId: number;
@@ -54,12 +53,11 @@ export async function assessFiscalCloseReadiness(
  LIMIT 1
  `)
   )[0];
-  if (
-    !retained ||
+  const matchesToLowerCase = () => !retained ||
     String(retained.account_type).trim().toLowerCase() !== "equity" ||
     !!retained.deleted_at ||
-    retained.active === false
-  )
+    retained.active === false;
+  if (matchesToLowerCase())
     blockers.push("Select an active Equity/Retained Earnings ledger account owned by this company");
   const closures = resultRows<ClosureRow>(
     await tx.execute(sql`
@@ -71,7 +69,8 @@ export async function assessFiscalCloseReadiness(
   );
   const last = closures[0]?.period_end_date ?? null;
   const next = last ? new Date(new Date(last + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10) : null;
-  if (last && (start !== next || end <= last))
+  const matchesLastStartNextEnd = () => last && (start !== next || end <= last);
+  if (matchesLastStartNextEnd())
     blockers.push(`Periods must be contiguous after last close ${last}; required next start ${next}`);
   if (closures.some((c) => c.period_end_date === end))
     blockers.push("A closed period with this ending date already exists");

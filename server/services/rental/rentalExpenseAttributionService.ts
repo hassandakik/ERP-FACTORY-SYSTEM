@@ -132,15 +132,14 @@ export async function linkRentalExpenseTx(
   `)
   )[0];
   if (previous) {
-    if (
-      previous.voided_at ||
+    const hasRentalRequestConflict = () => previous.voided_at ||
       Number(previous.contract_id) !== input.contractId ||
       Number(previous.voucher_id) !== input.voucherId ||
       previous.module !== input.module ||
       previous.category !== input.category ||
       !money(previous.allocated_usd).eq(amount) ||
-      (previous.note ?? null) !== (input.note ?? null)
-    )
+      (previous.note ?? null) !== (input.note ?? null);
+    if (hasRentalRequestConflict())
       throw new RentalAccountingError(
         "RENTAL_REQUEST_CONFLICT",
         "The request ID already belongs to a different or cancelled attribution",

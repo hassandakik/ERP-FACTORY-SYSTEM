@@ -78,6 +78,9 @@ export function PreviewModal({
   if (!preview) return null;
   const { file, type, blobUrl, text, rows, loading, error } = preview;
 
+  const resolveLoadingCsvExcelRows = () => !loading && !error && (type === "csv" || type === "excel") && (!rows || rows.length === 0) && (
+      <p className="text-muted-foreground text-sm">No data to preview.</p>
+    );
   return (
     <Dialog
       open
@@ -137,9 +140,7 @@ export function PreviewModal({
               </MobileCardsTable>
             </div>
           )}
-          {!loading && !error && (type === "csv" || type === "excel") && (!rows || rows.length === 0) && (
-            <p className="text-muted-foreground text-sm">No data to preview.</p>
-          )}
+          {resolveLoadingCsvExcelRows()}
           {renderTextPreview(loading, error, type, text)}
           {!loading && !error && type === "unsupported" && (
             <div className="flex flex-col items-center justify-center h-40 gap-3 text-muted-foreground">
@@ -156,7 +157,6 @@ export function PreviewModal({
     </Dialog>
   );
 }
-
 export { FileIcon, formatSize, visibleName, getPreviewType };
 
 function renderTextPreview(loading: boolean, error: boolean | undefined, type: PreviewType, text: string | undefined) {

@@ -15,8 +15,8 @@ import type { Request, Response } from "express";
 export async function productionValueReportStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
-
-  const currentRole = String(req.session.currentRole ?? req.user?.role ?? "").toLowerCase();
+  const resolveSessionRoleUserRole = () => String(req.session.currentRole ?? req.user?.role ?? "");
+  const currentRole = resolveSessionRoleUserRole().toLowerCase();
   const isPrivileged = ["admin", "owner", "developer"].includes(currentRole);
   const reportView = String(req.query.view ?? "");
   const valuationMode: "selling" | "cost" = req.query.valuationMode === "selling" ? "selling" : "cost";

@@ -78,6 +78,17 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
   } = useProductionBonusCheckoutPanelState(props);
 
   if (!canUse) return null;
+  const resolveManualModeLoadingGroups = () => !manualMode && !isLoading && groups.length > 0 && payableGroups.length === 0 && (
+      <div
+        role="status"
+        className="rounded-lg border border-warning-soft-border bg-amber-500/[0.07] px-4 py-3 text-sm text-foreground"
+      >
+        <strong>No payable daily bonuses in this date range.</strong>{" "}
+        {includesWeeklyBonuses
+          ? "The amounts marked Bonus projected are weekly-flat estimates, not payable daily bonuses. Complete and approve the week, then use Weekly Bonus Review & Pay below to select workers."
+          : "Only bonuses with positive, approved or pending extra-bale amounts can be selected. Check rates, targets, and approval status."}
+      </div>
+    );
   return (
     <Card data-testid="production-bonus-checkout" className="overflow-hidden border-border/70 shadow-xs">
       <CardContent className="space-y-5 p-4 sm:p-5">
@@ -154,18 +165,7 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
           showAll={showAll}
           t={t}
         />
-
-        {!manualMode && !isLoading && groups.length > 0 && payableGroups.length === 0 && (
-          <div
-            role="status"
-            className="rounded-lg border border-warning-soft-border bg-amber-500/[0.07] px-4 py-3 text-sm text-foreground"
-          >
-            <strong>No payable daily bonuses in this date range.</strong>{" "}
-            {includesWeeklyBonuses
-              ? "The amounts marked Bonus projected are weekly-flat estimates, not payable daily bonuses. Complete and approve the week, then use Weekly Bonus Review & Pay below to select workers."
-              : "Only bonuses with positive, approved or pending extra-bale amounts can be selected. Check rates, targets, and approval status."}
-          </div>
-        )}
+        {resolveManualModeLoadingGroups()}
         <ProductionBonusCheckoutSheet
           from={from}
           to={to}

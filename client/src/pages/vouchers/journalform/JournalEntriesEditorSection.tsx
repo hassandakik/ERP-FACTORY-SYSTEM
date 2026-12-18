@@ -135,7 +135,8 @@ export function JournalEntriesEditorSection({
                                     return;
                                   }
                                 }
-                                if (event.key === "ArrowRight" || (event.key === "Tab" && !event.shiftKey)) {
+                                const applyEventKeyArrowRight = () => {
+                                  if (event.key === "ArrowRight" || (event.key === "Tab" && !event.shiftKey)) {
                                   event.preventDefault();
                                   focusInput(`[data-testid="input-journal-amount-${index}"]`, true);
                                 } else if (event.key === "ArrowUp" && index > 0) {
@@ -148,6 +149,8 @@ export function JournalEntriesEditorSection({
                                   event.preventDefault();
                                   focusInput(`[data-testid="input-journal-type-${index}"]`);
                                 }
+                                };
+                                applyEventKeyArrowRight();
                               }}
                             />
                             {entry?.accountId > 0 && (

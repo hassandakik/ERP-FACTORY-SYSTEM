@@ -132,7 +132,7 @@ export async function invoicesTx(
       "Finalized invoice is missing a live accounting voucher",
       "COGS or Finished Goods credit differs from recorded bale cost",
     ];
-    return {
+    const buildOrderIdInvoice = () => ({
       orderId: Number(r.id),
       invoiceNumber: r.invoice_number,
       containerNumber: r.container_number,
@@ -151,7 +151,8 @@ export async function invoicesTx(
       bales: Number(r.bales),
       issues,
       severity: severity(issues, critical),
-    };
+    });
+    return buildOrderIdInvoice();
   });
 }
 

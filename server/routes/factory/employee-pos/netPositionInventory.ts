@@ -145,20 +145,21 @@ export async function computeNetPositionInventory(ctx: NetPositionInventoryConte
   const legacyRates = missingSupplierRateIds.length
     ? await getLockedSupplierRatesReadOnlyBulk(db, ctx.companyId, missingSupplierRateIds)
     : new Map<number, number>();
-
   let rawTotal: Decimal = ZERO;
   for (const [key, stock] of supMap.entries()) {
-    const supplierId = key.startsWith("s") ? Number(key.slice(1)) : null;
+    const resolveSupplierId = () => key.startsWith("s") ? Number(key.slice(1)) : null;
+    const supplierId = resolveSupplierId();
+    const resolveLockedRate = () => supplierId !== null
+      ? toMoney(ctx.supplierLockedRateMapNp.get(supplierId) ?? legacyRates.get(supplierId) ?? 0)
+      : null;
     const lockedRate =
-      supplierId !== null
-        ? toMoney(ctx.supplierLockedRateMapNp.get(supplierId) ?? legacyRates.get(supplierId) ?? 0)
-        : null;
+      resolveLockedRate();
+    const resolveRowValue = () => lockedRate !== null ? toMoney(stock.recv.minus(stock.used).toFixed(3)).times(lockedRate) : stock.remValUsd;
     const rowValue =
-      lockedRate !== null ? toMoney(stock.recv.minus(stock.used).toFixed(3)).times(lockedRate) : stock.remValUsd;
+      resolveRowValue();
     rawTotal = rawTotal.plus(rowValue.toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_UP));
   }
   const rawMaterialStockValue = rawTotal.toNumber();
-
   // ── 3b. Factory Stock OTW — containers in transit (PENDING / IN_TRANSIT / ARRIVED) ──
   // Per-currency goods+freight+commission+other charges, converted to USD using the
   // user-configured manual FX rates loaded above (ctx.getConfigFx / ctx.configFxRates — set in
@@ -172,12 +173,10 @@ export async function computeNetPositionInventory(ctx: NetPositionInventoryConte
       ZERO
     )
   );
-
   // Authoritative Production Overview → Balance on Table (historical as-of,
   // excludes REPACKED bales, uses the cumulative 10dp batch rate).
   const balanceSnapshot = await getFactoryBalanceOnTableSnapshot(ctx.companyId, ctx.asOf);
   const balanceOnTableValue = balanceSnapshot.value;
-
   // Legacy selling-price valuation field, retained for existing consumers.
   // Factory Net Position itself always shows the COST Balance on Table.
   const baleSellingResult = await db.execute(sql`
@@ -188,13 +187,15 @@ export async function computeNetPositionInventory(ctx: NetPositionInventoryConte
       AND b.status NOT IN ('DELETED', 'REMOVED', 'REPACKED')
       AND COALESCE(DATE(b.stock_entry_date), DATE(b.created_at)) <= ${ctx.asOf}
   `);
-  const totalSellingValue = col((resultRows(baleSellingResult)[0] ?? {}).total_selling_value);
+  const resolveResultRowsBaleSelling = () => resultRows(baleSellingResult)[0] ?? {};
+  const totalSellingValue = col((resolveResultRowsBaleSelling()).total_selling_value);
   const baleWeightKg = toMoney(balanceSnapshot.baleWeightKg);
-  const blendedSellingPerKg = baleWeightKg.gt(0) ? totalSellingValue.div(baleWeightKg) : ZERO;
-  const balanceOnTableSellingValue = blendedSellingPerKg.gt(0)
+  const resolveBlendedSellingPerKg = () => baleWeightKg.gt(0) ? totalSellingValue.div(baleWeightKg) : ZERO;
+  const blendedSellingPerKg = resolveBlendedSellingPerKg();
+  const resolveBalanceOnTableSellingValue = () => blendedSellingPerKg.gt(0)
     ? cents(toMoney(balanceSnapshot.weightKg).times(blendedSellingPerKg))
     : balanceOnTableValue;
-
+  const balanceOnTableSellingValue = resolveBalanceOnTableSellingValue();
   return {
     inventorySellValue,
     inventorySellingValue,
@@ -206,7 +207,6 @@ export async function computeNetPositionInventory(ctx: NetPositionInventoryConte
     reservedBaleCost,
   };
 }
-
 function createTransitBuckets(ctx: NetPositionInventoryContext) {
   const otwStatuses = new Set(["PENDING", "IN_TRANSIT", "ARRIVED"]);
   const otwCurrBuckets: Record<string, Decimal> = {};

@@ -121,30 +121,32 @@ export function registerFactoryLoadingDispatchAllocationRoutes(app: Express) {
           // Active scans are physical facts, never discarded by plan editing.
           const selfScans = s.scans.filter((r) => str(r.dispatchId) === String(dispatchId));
           const counts = indexSelfScans(selfScans, loadedById, requested, otherOccupied, chosen);
-
           if (plan.autoAssignBales) {
-            for (const line of plan.lines) {
-              let needed = line.expectedQty - (counts.get(line.articleCode) ?? 0);
-              for (const candidate of overview.candidates) {
-                if (needed <= 0) break;
-                if (
-                  candidate.articleCode !== line.articleCode ||
-                  chosen.has(candidate.baleId) ||
-                  candidate.assignedElsewhere
-                )
-                  continue;
-                chosen.add(candidate.baleId);
-                needed--;
+            const updateChosen = () => {
+              for (const line of plan.lines) {
+                let needed = line.expectedQty - (counts.get(line.articleCode) ?? 0);
+                for (const candidate of overview.candidates) {
+                  if (needed <= 0) break;
+                  if (
+                    candidate.articleCode !== line.articleCode ||
+                    chosen.has(candidate.baleId) ||
+                    candidate.assignedElsewhere
+                  )
+                    continue;
+                  chosen.add(candidate.baleId);
+                  needed--;
+                }
+                if (needed > 0)
+                  fail(
+                    409,
+                    "EXACT_BALES_UNAVAILABLE",
+                    "Not enough free exact bale references for " +
+                      line.articleCode +
+                      ". Reduce the target, or save article targets without auto-assignment."
+                  );
               }
-              if (needed > 0)
-                fail(
-                  409,
-                  "EXACT_BALES_UNAVAILABLE",
-                  "Not enough free exact bale references for " +
-                    line.articleCode +
-                    ". Reduce the target, or save article targets without auto-assignment."
-                );
-            }
+            };
+            updateChosen();
           }
 
           const actor = String(state.userId);

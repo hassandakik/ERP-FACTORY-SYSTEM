@@ -68,7 +68,10 @@ export async function prepareContainerCreate(
       .select({ parentId: factorySuppliers.parentId })
       .from(factorySuppliers)
       .where(and(eq(factorySuppliers.id, parsed.supplierId), eq(factorySuppliers.companyId, companyId)));
-    if (sup?.parentId) values.commissionSupplierId = sup.parentId;
+    const applySupParentId = () => {
+      if (sup?.parentId) values.commissionSupplierId = sup.parentId;
+    };
+    applySupParentId();
   }
 
   // Guard: verify the commission supplier actually exists in factory_suppliers.
@@ -81,15 +84,18 @@ export async function prepareContainerCreate(
       .select({ id: factorySuppliers.id })
       .from(factorySuppliers)
       .where(and(eq(factorySuppliers.id, values.commissionSupplierId), eq(factorySuppliers.companyId, companyId)));
-    if (!commSupExists) {
-      logger.warn("commissionSupplierId not found in factory_suppliers — clearing to avoid FK violation", {
-        module: "factoryContainers",
-        action: "create",
-        commissionSupplierId: values.commissionSupplierId,
-      });
-      values.commissionSupplierId = null;
-      values.commissionAccountId = null;
-    }
+    const applyCommSupExists = () => {
+      if (!commSupExists) {
+        logger.warn("commissionSupplierId not found in factory_suppliers — clearing to avoid FK violation", {
+          module: "factoryContainers",
+          action: "create",
+          commissionSupplierId: values.commissionSupplierId,
+        });
+        values.commissionSupplierId = null;
+        values.commissionAccountId = null;
+      }
+    };
+    applyCommSupExists();
   }
 
   // Auto-create commission ledger account for the broker if commission amount > 0

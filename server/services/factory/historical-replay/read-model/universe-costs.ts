@@ -124,8 +124,7 @@ export async function loadContainerUniverse(
       : row.offloaded_at
         ? String(row.offloaded_at).slice(0, 10)
         : null;
-
-    result.push({
+    const buildResultEntry = () => ({
       container,
       supplierName: row.supplier_name ?? null,
       activeRawStock: activeRawStock.get(row.id) ?? null,
@@ -136,6 +135,7 @@ export async function loadContainerUniverse(
       scanReason,
       offloadDate,
     });
+    result.push(buildResultEntry());
   }
   return result;
 }

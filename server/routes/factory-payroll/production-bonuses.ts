@@ -198,7 +198,6 @@ export function registerFactoryProductionBonusRoutes(app: Express, requireAuth: 
           WHERE id = ${id} AND company_id = ${companyId}
         `);
           await rebuildPayrollGenVoucher(tx, Number(companyId), String(payroll.periodStart), String(payroll.periodEnd));
-
           const decisionResult = {
             details: await getProductionBonusDetailsForPayroll(tx, id),
             otherBonus,
@@ -206,8 +205,7 @@ export function registerFactoryProductionBonusRoutes(app: Express, requireAuth: 
             netSalary,
             affected: requested.length,
           };
-          await logAudit(
-            {
+          const buildLogAuditInput = (): Parameters<typeof logAudit>[0] => ({
               userId: getSessionUserId(req),
               username: req.session.username || getSessionUserId(req),
               companyId: Number(companyId),
@@ -220,21 +218,23 @@ export function registerFactoryProductionBonusRoutes(app: Express, requireAuth: 
                 affectedAllocations: { old: 0, new: decisionResult.affected },
                 totalApprovedProductionBonus: { old: null, new: decisionResult.details.totals.approved },
               },
-            },
+            });
+          await logAudit(
+            buildLogAuditInput(),
             tx
           );
 
           return decisionResult;
         });
-
         res.json(result);
       } catch (error: unknown) {
         const message = getErrorMessage(error);
+        const resolveOnlyBeChangedWhile = () => /only be changed while payroll is DRAFT/i.test(message)
+          ? 409
+          : 400;
         const status = /not found/i.test(message)
           ? 404
-          : /only be changed while payroll is DRAFT/i.test(message)
-            ? 409
-            : 400;
+          : resolveOnlyBeChangedWhile();
         res.status(status).json({ message });
       }
     }

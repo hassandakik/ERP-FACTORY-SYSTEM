@@ -92,9 +92,9 @@ export async function buildExactHistoricalReplayScopeInternalFinal(params: {
         { code: "HISTORICAL_REPLAY_SCOPE_VIOLATION" }
       );
     }
-
     const additions: BatchCorrection[] = [];
-    for (const row of rows.rows) {
+    const updateCorrectedSourceCosts = () => {
+      for (const row of rows.rows) {
       const sources = base._sourceInfos.filter((source) => source.batchId === row.id);
       if (sources.length === 0) {
         throw Object.assign(
@@ -129,6 +129,8 @@ export async function buildExactHistoricalReplayScopeInternalFinal(params: {
         correctedSourceCosts,
       });
     }
+    };
+    updateCorrectedSourceCosts();
 
     base._batchCorrections = [...base._batchCorrections, ...additions].sort(
       (left, right) => left.batchId - right.batchId

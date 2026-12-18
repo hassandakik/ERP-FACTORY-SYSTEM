@@ -109,7 +109,7 @@ export function registerOrderDetailRoutes(app: Express) {
           };
         });
         const planKind = await getLoadingPlanKind(db, companyId, id);
-        const proformaLines = usesLiveMasterProforma(order.status, planKind)
+        const resolveProformaLines = () => usesLiveMasterProforma(order.status, planKind)
           ? originalProformaLines
           : mergeNewProformaArticles(
               savedProformaLines,
@@ -117,9 +117,10 @@ export function registerOrderDetailRoutes(app: Express) {
               planKind === "continuation" && !["VERIFIED", "FINALIZED", "CANCELLED"].includes(order.status),
               order.createdAt as Date | string | null
             );
+        const proformaLines = resolveProformaLines();
         const capacity = await loadCapacity(continuationProforma, companyId, orderProformaId, id);
-        const remainingAllocations = capacity ? allocateRemainingProformaLines(proformaLines, capacity) : [];
-
+        const resolveRemainingAllocations = () => capacity ? allocateRemainingProformaLines(proformaLines, capacity) : [];
+        const remainingAllocations = resolveRemainingAllocations();
         proformaRemainingLines = remainingAllocations.map(({ line, remainingQty }) => ({
           id: line.id,
           articleCode: line.articleCode,
@@ -130,7 +131,6 @@ export function registerOrderDetailRoutes(app: Express) {
           pricePerKg: line.pricePerKg,
         }));
       }
-
       // customer_order_lines has no known schema drift — Drizzle is fine here
       const lines = await db.select().from(customerOrderLines).where(eq(customerOrderLines.orderId, id));
 
@@ -163,14 +163,13 @@ export function registerOrderDetailRoutes(app: Express) {
         ledgerAccountId: c.ledger_account_id ?? null,
         voucherId: c.voucher_id ?? null,
       }));
-
       const canViewPostedCharges =
         reportAccess.visibility.totals && ["Admin", "Owner", "Developer"].includes(reportAccess.context.role);
       const postedDispatchCharges =
         order.status === "FINALIZED" && canViewPostedCharges
           ? await readFinalizedDispatchInvoiceCharges(db, companyId, id)
           : [];
-      res.json({
+      const buildMaskReportFieldsOrderResponse = () => ({
         ...maskReportFields(order, reportAccess.visibility.totals, [
           "subtotalBales",
           "freightAmount",
@@ -197,6 +196,7 @@ export function registerOrderDetailRoutes(app: Express) {
             }
           : {}),
       });
+      res.json(buildMaskReportFieldsOrderResponse());
     } catch (error: unknown) {
       logger.error("Error fetching customer order:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

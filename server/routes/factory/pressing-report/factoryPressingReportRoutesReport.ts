@@ -54,13 +54,13 @@ export async function report(ctx: QueryCtx, filters: PressingReportFilters, comp
   const countSql = detailed
     ? "SELECT COUNT(*)::integer AS total" + from
     : "SELECT COUNT(*)::integer AS total FROM (SELECT 1" + from + group + ") t";
-  const pageArgs = [
+  const resolvePageArgs = () => [
     ...args,
     complete ? COMPLETE_HISTORY_ROW_LIMIT + 1 : filters.limit,
     complete ? 0 : (filters.page - 1) * filters.limit,
   ];
+  const pageArgs = resolvePageArgs();
   const sqlPage = selectSql + " LIMIT $" + (args.length + 1) + " OFFSET $" + (args.length + 2);
-
   // Production KPIs count only non-voided records even when the history
   // filter displays voided audit rows.
   const sumConditions = conditions(ctx, filters);

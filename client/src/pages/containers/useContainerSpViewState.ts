@@ -84,39 +84,46 @@ export function useContainerSpViewState({
               }
             };
             addNativeLines();
-            if (canExportCosts) {
-              const addInvoiceCharges = () => {
-                for (const charge of spContainerInvoiceChargeLines(native)) {
+            const updateDetailRows = () => {
+              if (canExportCosts) {
+                const addInvoiceCharges = () => {
+                  for (const charge of spContainerInvoiceChargeLines(native)) {
+                    detailRows.push({
+                      Container: native.containerNumber || "",
+                      Invoice: native.invoiceNumber || "",
+                      Supplier: native.supplierName || "",
+                      "Item Name": charge.description,
+                      Quantity: 1,
+                      "Rate (USD)": charge.amountUsd,
+                      "Total (USD)": charge.amountUsd,
+                    });
+                  }
                   detailRows.push({
                     Container: native.containerNumber || "",
                     Invoice: native.invoiceNumber || "",
                     Supplier: native.supplierName || "",
-                    "Item Name": charge.description,
-                    Quantity: 1,
-                    "Rate (USD)": charge.amountUsd,
-                    "Total (USD)": charge.amountUsd,
+                    "Item Name": "Recorded Invoice Total",
+                    Quantity: Number(native.totalQty || 0),
+                    "Rate (USD)": 0,
+                    "Total (USD)": Number(native.invoiceTotalUsd || 0),
                   });
-                }
-                detailRows.push({
-                  Container: native.containerNumber || "",
-                  Invoice: native.invoiceNumber || "",
-                  Supplier: native.supplierName || "",
-                  "Item Name": "Recorded Invoice Total",
-                  Quantity: Number(native.totalQty || 0),
-                  "Rate (USD)": 0,
-                  "Total (USD)": Number(native.invoiceTotalUsd || 0),
-                });
-              };
-              addInvoiceCharges();
-            }
+                };
+                addInvoiceCharges();
+              }
+            };
+            updateDetailRows();
           } else {
             assertCompanyReadSnapshot(companyScope);
+            const resolveCompanyScopeId = () => companyScope.companyId !== null ? `?companyId=${companyScope.companyId}` : "";
             const url =
               "/api/containers/" +
               c.id +
-              (companyScope.companyId !== null ? `?companyId=${companyScope.companyId}` : "");
+              (resolveCompanyScopeId());
             const response = await fetch(url, { credentials: "include" });
-            if (!response.ok) throw new Error(`Cannot export ERP container ${c.displayName}`);
+            const validateResponseOk = () => {
+              if (!response.ok) throw new Error(`Cannot export ERP container ${c.displayName}`);
+            };
+            validateResponseOk();
             const detail = (await response.json()) as {
               pos?: { items?: { itemName?: string; quantity?: string; rate?: string; lineTotal?: string }[] }[];
             };
@@ -142,7 +149,7 @@ export function useContainerSpViewState({
         appendDetailRows(detailRows, outputSheets, canExportCosts);
       }
       assertCompanyReadSnapshot(companyScope);
-      await exportOperationalWorkbook({
+      const buildExportOperationalWorkbookInput = () => ({
         title: full ? "Containers — Full Details" : "Containers",
         fileName: full ? "containers_full_export.xlsx" : "containers.xlsx",
         filters: [
@@ -151,6 +158,7 @@ export function useContainerSpViewState({
         ],
         sheets: outputSheets,
       });
+      await exportOperationalWorkbook(buildExportOperationalWorkbookInput());
     } catch (error) {
       toast({
         title: "Export failed",

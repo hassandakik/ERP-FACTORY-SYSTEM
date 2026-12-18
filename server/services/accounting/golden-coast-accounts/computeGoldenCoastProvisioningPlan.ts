@@ -81,20 +81,22 @@ export function computeGoldenCoastProvisioningPlan(input: {
     );
     let match = canonical.find(isLive) ?? canonical[0] ?? null;
     let adopted = false;
-
     if (!match) {
-      for (const legacySubType of definition.legacySubTypes) {
-        const legacy = pickForSubType(accounts, legacySubType).filter((account) => !claimedAccountIds.has(account.id));
-        const candidate = legacy.find(isLive) ?? legacy[0] ?? null;
-        if (candidate) {
-          match = candidate;
-          adopted = true;
-          break;
+      const processDefinitionlegacySubTypes = () => {
+        for (const legacySubType of definition.legacySubTypes) {
+          const legacy = pickForSubType(accounts, legacySubType).filter((account) => !claimedAccountIds.has(account.id));
+          const candidate = legacy.find(isLive) ?? legacy[0] ?? null;
+          if (candidate) {
+            match = candidate;
+            adopted = true;
+            break;
+          }
         }
-      }
+      };
+      processDefinitionlegacySubTypes();
     }
-
-    if (match) {
+    const updateClaimedAccountIds = () => {
+      if (match) {
       const resolved = match;
       claimedAccountIds.add(resolved.id);
       claimedNames.add(resolved.name);
@@ -126,6 +128,8 @@ export function computeGoldenCoastProvisioningPlan(input: {
 
       item.action = adopted ? "adopt" : item.repairs.length > 0 ? "repair" : "none";
     }
+    };
+    updateClaimedAccountIds();
 
     if (item.accountId === null) {
       // Nothing existing to adopt: make sure the name we plan to insert cannot

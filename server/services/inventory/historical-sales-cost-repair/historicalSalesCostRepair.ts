@@ -235,8 +235,7 @@ export async function applyHistoricalSalesCostRepair(input: {
     );
 
     await client.query("COMMIT");
-
-    logger.info("Historical sales cost repair applied", {
+    const buildInfoInput = () => ({
       module: "historical-sales-cost-repair",
       action: "apply",
       runId: input.runId,
@@ -244,12 +243,13 @@ export async function applyHistoricalSalesCostRepair(input: {
       appliedRows: updated.rowCount ?? 0,
       appliedBy: input.appliedBy,
     });
-
-    return {
+    logger.info("Historical sales cost repair applied", buildInfoInput());
+    const buildHistoricalSalesCostRepairResult = () => ({
       runId: input.runId,
       appliedRows: updated.rowCount ?? 0,
       auditHash: input.auditHash,
-    };
+    });
+    return buildHistoricalSalesCostRepairResult();
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);
     throw error;

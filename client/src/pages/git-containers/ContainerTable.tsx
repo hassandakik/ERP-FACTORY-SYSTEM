@@ -97,6 +97,17 @@ export function ContainerTable({
                     const canEditRow = canEditTrackedContainer(c, sessionCompanyId, readOnly);
                     // Use the same server-enriched date as the header filter.
                     const maxOffDate = c.maxOffloadDate;
+                    const renderInlineDateCell = () => colVis.borderDate && (
+                        <TableCell className="h-10">
+                          {canEditRow ? (
+                            <InlineDateCell id={c.id} field="borderDate" value={c.borderDate} />
+                          ) : (
+                            fmtDate(c.borderDate)
+                          )}
+                        </TableCell>
+                      );
+                    const resolveColVisSupplierRender = () => colVis.supplier && renderSupplierCell(c);
+                    const resolveColVisShopName = () => colVis.shopName && renderShopCell(c, canEditRow);
                     return (
                       <TableRow
                         key={c.id}
@@ -113,7 +124,7 @@ export function ContainerTable({
                         <TableCell className="font-mono font-bold text-[11px] h-10">
                           {renderContainerLink(propertiesMode, sessionCompanyId, onOpenDrawer, c)}
                         </TableCell>
-                        {colVis.supplier && renderSupplierCell(c)}
+                        {resolveColVisSupplierRender()}
                         {colVis.company && (
                           <TableCell className="font-medium h-10">
                             <span className="truncate block max-w-[110px]" title={c.companyName}>
@@ -121,20 +132,12 @@ export function ContainerTable({
                             </span>
                           </TableCell>
                         )}
-                        {colVis.shopName && renderShopCell(c, canEditRow)}
+                        {resolveColVisShopName()}
                         {colVis.eta && renderEtaCell(canEditRow, c)}
                         <ContainerCostCells c={c} colVis={colVis} />
                         {colVis.truckNo && <ContainerTruckNoCell canEditRow={canEditRow} c={c} />}
                         {colVis.location && <ContainerTrackingLocationCell c={c} canEditRow={canEditRow} />}
-                        {colVis.borderDate && (
-                          <TableCell className="h-10">
-                            {canEditRow ? (
-                              <InlineDateCell id={c.id} field="borderDate" value={c.borderDate} />
-                            ) : (
-                              fmtDate(c.borderDate)
-                            )}
-                          </TableCell>
-                        )}
+                        {renderInlineDateCell()}
                         {colVis.maxOffload && (
                           <TableCell className="h-10 font-medium">{renderOffloadDeadline(maxOffDate, c)}</TableCell>
                         )}

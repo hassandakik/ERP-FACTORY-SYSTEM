@@ -106,18 +106,18 @@ export async function applyPaymentReceiptEditTx(
   if (existingVoucher.companyId !== companyId) {
     throw new Error("Access denied: Voucher belongs to a different company");
   }
-
   const blockedVoucherReason = voucherMutationBlockReason(existingVoucher);
   if (blockedVoucherReason) {
     throw new Error(blockedVoucherReason);
   }
   // Phase 22 (B), PE9/G4: open-period edit, audited below; closed period → 409.
-  const editContext = await assertVoucherEditableTx(tx, voucherId, {
+  const buildAssertVoucherEditableTxInput = () => ({
     companyId: existingVoucher.companyId,
     newVoucherDate: voucherDate,
     newEffectiveDate: effectiveDate || null,
     versionCheck: input.versionCheck,
   });
+  const editContext = await assertVoucherEditableTx(tx, voucherId, buildAssertVoucherEditableTxInput());
 
   // Recheck the immutable FX header under the write transaction; a
   // second editor must not be able to alter it between read and save.
@@ -127,25 +127,25 @@ export async function applyPaymentReceiptEditTx(
   if (existingVoucher.currency === "ZMW") {
     await assertResolvedZmwVoucherEntriesTx(tx, existingVoucher.companyId, oldEntries);
   }
-
   // A manual edit is a new posting decision. Never permit a stale client
   // to replace a payment/receipt with a chart-of-accounts group header.
+  const resolvePaymentAccountLedgerId = () => paymentAccountType === "ledger" ? [Number(paymentAccountId)] : [];
   await assertPostingLedgerLeavesTx(tx, existingVoucher.companyId, [
-    ...(paymentAccountType === "ledger" ? [Number(paymentAccountId)] : []),
+    ...(resolvePaymentAccountLedgerId()),
     ...entries.filter((entry) => entry.accountType === "ledger").map((entry) => Number(entry.accountId)),
   ]);
-
   // Update voucher — store historical base (USD) total
+  const buildSetInput = () => ({
+    voucherType,
+    voucherDate,
+    description: notes || null,
+    totalAmount: pBaseTotal.toFixed(6),
+    optional: optional ?? false,
+    effectiveDate: effectiveDate || null,
+  });
   const [updatedVoucher] = await tx
     .update(vouchers)
-    .set({
-      voucherType,
-      voucherDate,
-      description: notes || null,
-      totalAmount: pBaseTotal.toFixed(6),
-      optional: optional ?? false,
-      effectiveDate: effectiveDate || null,
-    })
+    .set(buildSetInput())
     .where(eq(vouchers.id, voucherId))
     .returning();
 
@@ -154,15 +154,15 @@ export async function applyPaymentReceiptEditTx(
   // Create new entries with dual-currency normalization.
   for (const entry of entries) {
     const amount: string = entry.amount;
-    const narration = notes || null;
-
+    const resolveNarration = () => notes || null;
+    const narration = resolveNarration();
     // Determine account field for entry account
     const entryAccountField = getEntryAccountField(entry);
-
     // Determine account field for payment account
-    const paymentAccountField = isVoucherAccountType(paymentAccountType)
+    const resolvePaymentAccountField = () => isVoucherAccountType(paymentAccountType)
       ? voucherEntryAccountLink(paymentAccountType, paymentAccountId)
       : {};
+    const paymentAccountField = resolvePaymentAccountField();
 
     const isLiabilityPaymentAccount = resolveIsLiabilityPaymentAccount(paymentAccountType);
 
@@ -235,14 +235,14 @@ export async function applyPaymentReceiptEditTx(
   const insertedEntries = await replaceVoucherEntriesTx(tx, voucherId, voucherEntriesToCreate);
   // Phase 22 A (D3): the rounding remainder of an engine voucher's new lines.
   await rebalanceVoucherRoundingTx(tx, { companyId: existingVoucher.companyId, voucherId });
-
   // An edited duty/transport/office charge voucher re-prices the offloaded bales.
-  await syncContainerChargeVoucherEditTx(tx, {
+  const buildSyncContainerChargeVoucherEditTxInput = () => ({
     companyId: existingVoucher.companyId,
     voucherNumber: existingVoucher.voucherNumber,
     oldTotal: existingVoucher.optional ? 0 : existingVoucher.totalAmount,
     newTotal: updatedVoucher.optional ? 0 : updatedVoucher.totalAmount,
   });
+  await syncContainerChargeVoucherEditTx(tx, buildSyncContainerChargeVoucherEditTxInput());
 
   // Wave 12: employee balances move in this transaction, and the edit is
   // audited with the full before/after snapshot before it commits.

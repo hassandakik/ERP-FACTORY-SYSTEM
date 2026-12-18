@@ -83,7 +83,6 @@ export async function buildOrderVerificationProformaPlan(
           planKind === "continuation" && !["VERIFIED", "FINALIZED", "CANCELLED"].includes(order.status),
           order.createdAt
         );
-
     // Isolated per-container supplements are additive to the reusable
     // proforma/continuation plan, never edits to customer_proforma_lines.
     const extraPlanResult = await db.execute(sql`
@@ -93,31 +92,37 @@ export async function buildOrderVerificationProformaPlan(
           WHERE company_id = ${companyId} AND order_id = ${orderId}
         `);
     const extraPlanLines = resultRows<RawProformaLineRow>(extraPlanResult);
-    for (const pl of [...planLines, ...extraPlanLines]) {
-      const articleCode = articleCodeForLine(pl);
-      if (!articleCode) continue;
-      const pMode = resolvePricingMode(pl);
-      const pkgRate = toMoney(pl.price_per_kg ?? pl.pricePerKg).toNumber();
-      const previous = proformaByArticle[articleCode];
-      if (previous) {
-        // The supplemental quantity adds to the master request, but this
-        // container uses its captured agreed price for the whole article.
-        addExpectedQuantity(previous, pl, extraPlanLines, pMode, pkgRate);
-      } else {
-        proformaByArticle[articleCode] = {
-          articleCode,
-          productName: pl.product_name ?? pl.productName ?? articleCode,
-          expectedQty: Number(pl.quantity ?? 0),
-          pricePerBale: pl.price_per_bale ?? pl.pricePerBale ?? "0",
-          pricingMode: pMode,
-          pricePerKg: pkgRate,
+    const processPlanLinesextraPlanLines = () => {
+      for (const pl of [...planLines, ...extraPlanLines]) {
+        const articleCode = articleCodeForLine(pl);
+        if (!articleCode) continue;
+        const pMode = resolvePricingMode(pl);
+        const pkgRate = toMoney(pl.price_per_kg ?? pl.pricePerKg).toNumber();
+        const previous = proformaByArticle[articleCode];
+        const applyPrevious = () => {
+          if (previous) {
+            // The supplemental quantity adds to the master request, but this
+            // container uses its captured agreed price for the whole article.
+            addExpectedQuantity(previous, pl, extraPlanLines, pMode, pkgRate);
+          } else {
+            proformaByArticle[articleCode] = {
+              articleCode,
+              productName: pl.product_name ?? pl.productName ?? articleCode,
+              expectedQty: Number(pl.quantity ?? 0),
+              pricePerBale: pl.price_per_bale ?? pl.pricePerBale ?? "0",
+              pricingMode: pMode,
+              pricePerKg: pkgRate,
+            };
+          }
         };
+        applyPrevious();
+        if (loadedByArticle[articleCode]) {
+          loadedByArticle[articleCode].pricingMode = pMode;
+          loadedByArticle[articleCode].pricePerKg = pkgRate;
+        }
       }
-      if (loadedByArticle[articleCode]) {
-        loadedByArticle[articleCode].pricingMode = pMode;
-        loadedByArticle[articleCode].pricePerKg = pkgRate;
-      }
-    }
+    };
+    processPlanLinesextraPlanLines();
   }
 
   // Look up authoritative product names from factoryBaleProducts.

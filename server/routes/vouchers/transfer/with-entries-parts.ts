@@ -93,11 +93,11 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
             const originalLines = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, id));
             await assertResolvedZmwVoucherEntriesTx(tx, existingVoucher.companyId, originalLines);
           }
-
+          const resolveDescription = () => voucher.description !== undefined ? voucher.description || null : existingVoucher.description;
           const voucherUpdates: VoucherUpdate = {
             voucherType: voucher.voucherType,
             voucherDate: voucher.voucherDate,
-            description: voucher.description !== undefined ? voucher.description || null : existingVoucher.description,
+            description: resolveDescription(),
             optional: voucher.optional ?? false,
             totalAmount: newTotal,
           };
@@ -142,17 +142,17 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
 
           for (const [index, entry] of entries.entries()) {
             const dualCurrencyFields = replacementCurrencyFields(entry, editVoucherCurrency, editVoucherRate);
-
+            const buildValuesInput = () => ({
+              voucherId: id,
+              ...targets[index],
+              debitAmount: entry.debitAmount || "0",
+              creditAmount: entry.creditAmount || "0",
+              narration: entry.narration || null,
+              ...dualCurrencyFields,
+            });
             const [createdEntry] = await tx
               .insert(voucherEntries)
-              .values({
-                voucherId: id,
-                ...targets[index],
-                debitAmount: entry.debitAmount || "0",
-                creditAmount: entry.creditAmount || "0",
-                narration: entry.narration || null,
-                ...dualCurrencyFields,
-              })
+              .values(buildValuesInput())
               .returning();
             createdEntries.push(createdEntry);
           }

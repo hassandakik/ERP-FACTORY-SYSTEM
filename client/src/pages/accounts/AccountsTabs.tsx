@@ -47,33 +47,7 @@ export function AccountsTabs({
   | "visibleFilteredAccounts"
 >) {
   const onEdit = canChangeExistingRecords ? model.openEditAccountDialog : undefined;
-  return (
-    <Tabs
-      value={activeAccountTab}
-      onValueChange={(value) => setRequestedAccountTab(value as "view" | "find")}
-      className="space-y-5"
-    >
-      {renderAccountsSections(phoneStatementOpen, showViewAccounts, showFindVoucher)}
-
-      {showViewAccounts && (
-        <TabsContent value="view" className="space-y-4">
-          {!selectedAccount ? (
-            <div className="space-y-4">
-              <ZambiaCashCurrencyTransfer />
-              {/* Search — command-palette style */}
-              <SearchField
-                value={model.searchTerm}
-                onValueChange={model.setSearchTerm}
-                placeholder="Search accounts by name or code…"
-                className="h-12 rounded-2xl border-border bg-white/90 text-sm shadow-sm transition-colors focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:bg-card dark:focus-visible:border-blue-500"
-                data-testid="input-accounts-search"
-                clearTestId="button-accounts-search-clear"
-              />
-
-              <AccountLoadError model={model} />
-              {model.accountsLoading ? (
-                <LoadingState title="Loading accounts…" />
-              ) : model.accountsError && model.allAccounts.length === 0 ? null : model.searchTerm &&
+  const renderAccountSearchResults = () => model.accountsError && model.allAccounts.length === 0 ? null : model.searchTerm &&
                 !displayLayout?.nodes?.length ? (
                 <AccountSearchResults model={presentedSearchModel} />
               ) : (
@@ -96,7 +70,33 @@ export function AccountsTabs({
                   isSavingOrder={accountOrder.isSaving}
                   filterScope={`${model.selectedCompany?.id ?? "none"}:${model.currentUser?.role ?? "viewer"}:${model.appMode}`}
                 />
-              )}
+              );
+  return (
+    <Tabs
+      value={activeAccountTab}
+      onValueChange={(value) => setRequestedAccountTab(value as "view" | "find")}
+      className="space-y-5"
+    >
+      {renderAccountsSections(phoneStatementOpen, showViewAccounts, showFindVoucher)}
+
+      {showViewAccounts && (
+        <TabsContent value="view" className="space-y-4">
+          {!selectedAccount ? (
+            <div className="space-y-4">
+              <ZambiaCashCurrencyTransfer />
+              {/* Search — command-palette style */}
+              <SearchField
+                value={model.searchTerm}
+                onValueChange={model.setSearchTerm}
+                placeholder="Search accounts by name or code…"
+                className="h-12 rounded-2xl border-border bg-white/90 text-sm shadow-sm transition-colors focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:bg-card dark:focus-visible:border-blue-500"
+                data-testid="input-accounts-search"
+                clearTestId="button-accounts-search-clear"
+              />
+              <AccountLoadError model={model} />
+              {model.accountsLoading ? (
+                <LoadingState title="Loading accounts…" />
+              ) : renderAccountSearchResults()}
             </div>
           ) : (
             <>

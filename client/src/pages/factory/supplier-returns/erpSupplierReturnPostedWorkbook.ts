@@ -67,7 +67,6 @@ export function buildPostedSupplierReturnWorkbook(
   source.getRow(1).font = { bold: true };
   source.views = [{ state: "frozen", ySplit: 1 }];
   source.autoFilter = { from: "A1", to: "O1" };
-
   let totalQuantity = new Decimal(0);
   let totalSupplier = new Decimal(0);
   let totalInventory = new Decimal(0);
@@ -82,7 +81,7 @@ export function buildPostedSupplierReturnWorkbook(
     totalQuantity = totalQuantity.plus(qty);
     totalSupplier = totalSupplier.plus(supplier);
     totalInventory = totalInventory.plus(inventory);
-    source.addRow({
+    const buildAddRowInput = () => ({
       line: item.id,
       code: safeText(item.articleCode),
       name: safeText(item.itemName),
@@ -99,6 +98,7 @@ export function buildPostedSupplierReturnWorkbook(
       voucher: safeText(item.voucherNumber),
       voucherId: item.voucherId ?? "",
     });
+    source.addRow(buildAddRowInput());
   }
   source.addRow({
     code: copy.total,

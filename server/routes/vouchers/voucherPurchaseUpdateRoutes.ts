@@ -91,7 +91,6 @@ export function registerVoucherPurchaseUpdateRoutes(app: Express) {
               .from(stockAdjustmentItems)
               .where(eq(stockAdjustmentItems.adjustmentId, adjustmentVoucher.id))
           : [];
-
         const parsedLocationId = parseInt(locationId);
         const adjustmentType = existingVoucher.voucherType as "Consumption" | "Production" | "Mixed";
         const normalizedItems = items.map((item) => ({
@@ -99,11 +98,12 @@ export function registerVoucherPurchaseUpdateRoutes(app: Express) {
           quantity: String(item.quantity),
           rate: String(item.rate),
         }));
+        const resolveVoucher = () => voucherDate !== undefined ? { voucherDate } : {};
+        const resolveDescription = () => description !== undefined ? { description } : {};
         const voucherHeader = {
-          ...(voucherDate !== undefined ? { voucherDate } : {}),
-          ...(description !== undefined ? { description } : {}),
+          ...(resolveVoucher()),
+          ...(resolveDescription()),
         };
-
         // Phase 21 (B): the edit audit is written on the adjustment's transaction.
         const writeAdjustmentAuditTx = async (
           tx: DbTransaction,
@@ -151,30 +151,30 @@ export function registerVoucherPurchaseUpdateRoutes(app: Express) {
             tx
           );
         };
-
+        const resolveStorageUpdateStockAdjustment = () => storage.updateStockAdjustment(
+            adjustmentVoucher.id,
+            parsedLocationId,
+            adjustmentVoucher.adjustmentType,
+            description || "",
+            normalizedItems,
+            voucherHeader,
+            writeAdjustmentAuditTx
+          );
+        const resolveStorageCreateStockAdjustment = () => storage.createStockAdjustment(
+            id,
+            parsedLocationId,
+            adjustmentType,
+            description || "",
+            normalizedItems,
+            undefined,
+            voucherHeader,
+            adjustmentType.toLowerCase(),
+            writeAdjustmentAuditTx
+          );
         const result = adjustmentVoucher
-          ? await storage.updateStockAdjustment(
-              adjustmentVoucher.id,
-              parsedLocationId,
-              adjustmentVoucher.adjustmentType,
-              description || "",
-              normalizedItems,
-              voucherHeader,
-              writeAdjustmentAuditTx
-            )
-          : await storage.createStockAdjustment(
-              id,
-              parsedLocationId,
-              adjustmentType,
-              description || "",
-              normalizedItems,
-              undefined,
-              voucherHeader,
-              adjustmentType.toLowerCase(),
-              writeAdjustmentAuditTx
-            );
+          ? await resolveStorageUpdateStockAdjustment()
+          : await resolveStorageCreateStockAdjustment();
         const updated = result.voucher;
-
         res.json(updated);
       } catch (error: unknown) {
         res.status(errorStatus(error)).json({ message: getErrorMessage(error) });

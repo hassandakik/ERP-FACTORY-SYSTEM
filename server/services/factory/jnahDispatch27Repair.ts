@@ -185,7 +185,6 @@ async function inspectOrApply(apply: boolean) {
         );
         check(original, "original Factory voucher posting does not match");
         if (!apply) return buildStatusFields();
-
         const siblingBefore = await siblingSnapshot(tx);
         const evidenceBefore = await preservedFactoryEvidence(tx);
         const financial = await readFinancial(tx, scope);
@@ -228,13 +227,14 @@ async function inspectOrApply(apply: boolean) {
           chargeFingerprint: tripChargeFingerprint(charges),
           postingDate: target.postingDate,
         });
+        const resolveOutRevisionReplayedGoods = () => out.revision === 2 &&
+          !out.replayed &&
+          out.goodsSubtotal === "4088.00" &&
+          out.billableChargesTotal === "758.85" &&
+          out.discountTotal === "0.00" &&
+          out.customerTotal === "4846.85";
         check(
-          out.revision === 2 &&
-            !out.replayed &&
-            out.goodsSubtotal === "4088.00" &&
-            out.billableChargesTotal === "758.85" &&
-            out.discountTotal === "0.00" &&
-            out.customerTotal === "4846.85" &&
+          resolveOutRevisionReplayedGoods() &&
             (await factoryBalance(tx)) === toBalance &&
             (await siblingSnapshot(tx)) === siblingBefore &&
             (await preservedFactoryEvidence(tx)) === evidenceBefore,

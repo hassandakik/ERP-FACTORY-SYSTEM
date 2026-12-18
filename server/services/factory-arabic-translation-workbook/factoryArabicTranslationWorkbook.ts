@@ -114,9 +114,9 @@ export function previewArabicTranslationImport(
   const codeCounts = new Map<string, number>();
   for (const sourceRow of rows) {
     const code = normalizeFactoryArticleCode(sourceRow.articleCode);
-    if (code) codeCounts.set(code, (codeCounts.get(code) ?? 0) + 1);
+    const resolveCodeCounts = () => codeCounts.set(code, (codeCounts.get(code) ?? 0) + 1);
+    if (code) resolveCodeCounts();
   }
-
   const categoryTargets = new Map<number, Set<string>>();
   for (const sourceRow of rows) {
     const code = normalizeFactoryArticleCode(sourceRow.articleCode);
@@ -127,14 +127,14 @@ export function previewArabicTranslationImport(
     if (!categoryId) continue;
     const target = selectedValue(product.categoryNameAr, sourceRow.categoryNameAr, mode);
     if (!target) continue;
-    const targets = categoryTargets.get(categoryId) ?? new Set<string>();
+    const resolveTargets = () => categoryTargets.get(categoryId) ?? new Set<string>();
+    const targets = resolveTargets();
     targets.add(target);
     categoryTargets.set(categoryId, targets);
   }
   const conflictingCategoryIds = new Set(
     [...categoryTargets].filter(([, targets]) => targets.size > 1).map(([categoryId]) => categoryId)
   );
-
   const previewRows: TranslationPreviewRow[] = rows.map((sourceRow) => {
     const row: TranslationWorkbookRow = {
       rowNumber: sourceRow.rowNumber,
@@ -211,8 +211,7 @@ export function previewArabicTranslationImport(
   const ambiguousArticleCodes = uniqueSorted(
     previewRows.filter((row) => row.status === "ambiguous").map((row) => row.articleCode)
   );
-
-  return {
+  const buildPreviewArabicTranslationImportResult = () => ({
     totalRows: rows.length,
     matchedProducts: matchedProductIds.size,
     unchangedRows: previewRows.filter((row) => row.status === "unchanged").length,
@@ -226,7 +225,8 @@ export function previewArabicTranslationImport(
     categoryConflicts: conflictingCategoryIds.size,
     blocked: duplicateArticleCodes.length > 0 || conflictingCategoryIds.size > 0 || ambiguousArticleCodes.length > 0,
     rows: previewRows,
-  };
+  });
+  return buildPreviewArabicTranslationImportResult();
 }
 
 export async function createArabicTranslationErrorWorkbook(preview: TranslationPreview): Promise<Buffer> {

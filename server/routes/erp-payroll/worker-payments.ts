@@ -141,26 +141,26 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
         if (!req.session.currentCompanyId) {
           return res.status(400).json({ message: "No company selected" });
         }
-
         const { payments, paymentAccountType, paymentAccountId, bankAccountId, date, notes } = req.body;
-
         // Support both old (bankAccountId) and new (paymentAccountType/paymentAccountId) parameters
-        const accountType = paymentAccountType || "bank";
-        const accountId = paymentAccountId || bankAccountId;
-
-        if (!payments || !Array.isArray(payments) || payments.length === 0) {
+        const resolveAccountType = () => paymentAccountType || "bank";
+        const accountType = resolveAccountType();
+        const resolveAccountId = () => paymentAccountId || bankAccountId;
+        const accountId = resolveAccountId();
+        const hasPaymentsProvided = () => !payments || !Array.isArray(payments) || payments.length === 0;
+        if (hasPaymentsProvided()) {
           return res.status(400).json({ message: "No payments provided" });
         }
-
-        if (!accountId || !date) {
+        const hasPaymentAccountAreRequired = () => !accountId || !date;
+        if (hasPaymentAccountAreRequired()) {
           return res.status(400).json({ message: "Payment account and date are required" });
         }
-
         // Validate all payment amounts (exact cents, as the voucher stores them)
         const parsedPayments: { employeeId: number; amount: Decimal; useNativeSalary: boolean }[] = [];
         for (const payment of payments) {
           const parsed = parseMoneyInput(payment.amount);
-          if (!parsed || parsed.lte(0)) {
+          const hasAllPaymentAmountsMust = () => !parsed || parsed.lte(0);
+          if (hasAllPaymentAmountsMust()) {
             return res.status(400).json({
               message: "All payment amounts must be positive numbers",
             });
@@ -254,14 +254,14 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
           });
           return created;
         });
-
         res.json({
           voucher,
           paymentsProcessed: payments.length,
           totalAmount: moneyString(totalAmount),
         });
       } catch (error: unknown) {
-        res.status(error instanceof ZambiaVoucherRateError ? 409 : 500).json({ message: getErrorMessage(error) });
+        const resolveInstanceofZambiaVoucherRate = () => error instanceof ZambiaVoucherRateError ? 409 : 500;
+        res.status(resolveInstanceofZambiaVoucherRate()).json({ message: getErrorMessage(error) });
       }
     }
   );

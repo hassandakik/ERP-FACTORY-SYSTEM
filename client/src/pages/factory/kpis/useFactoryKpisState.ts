@@ -133,21 +133,8 @@ export function useFactoryKpisState() {
     },
     enabled: showMixes && Boolean(selectedCompany?.id),
   });
-
   // The open tab's table, exactly as shown, for the Export menu.
-  const exportSheet: RowsExportSheet<unknown> | null =
-    activeTab === "daily"
-      ? {
-          name: "Daily Production",
-          rows: dailyQuery.data ?? [],
-          columns: [
-            { header: "Date", value: (row: DailyProduction) => (row.date ? formatDisplayDate(row.date) : "—") },
-            { header: "Bales Produced", value: (row: DailyProduction) => row.balesProduced, type: "number" },
-            { header: "KG Pressed", value: (row: DailyProduction) => row.kgPressed, type: "number" },
-            { header: "Waste KG", value: (row: DailyProduction) => row.wasteKg, type: "number" },
-          ],
-        }
-      : activeTab === "workers"
+  const buildPerformanceSheet = (): RowsExportSheet<unknown> | null => activeTab === "workers"
         ? {
             name: "Worker Performance",
             rows: (workersQuery.data ?? []).map((worker, idx) => ({ ...worker, rank: idx + 1 })),
@@ -171,6 +158,19 @@ export function useFactoryKpisState() {
               ],
             }
           : null;
+  const exportSheet: RowsExportSheet<unknown> | null =
+    activeTab === "daily"
+      ? {
+          name: "Daily Production",
+          rows: dailyQuery.data ?? [],
+          columns: [
+            { header: "Date", value: (row: DailyProduction) => (row.date ? formatDisplayDate(row.date) : "—") },
+            { header: "Bales Produced", value: (row: DailyProduction) => row.balesProduced, type: "number" },
+            { header: "KG Pressed", value: (row: DailyProduction) => row.kgPressed, type: "number" },
+            { header: "Waste KG", value: (row: DailyProduction) => row.wasteKg, type: "number" },
+          ],
+        }
+      : buildPerformanceSheet();
   return {
     formatDisplayDate,
     from,

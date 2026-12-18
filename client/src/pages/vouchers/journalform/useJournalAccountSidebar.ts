@@ -228,13 +228,13 @@ export function useJournalAccountSidebar({
       };
     });
     if (formEntries.some((entry) => entry.accountId > 0 && entry.accountName === "")) return;
-
-    journalForm.reset({
+    const buildResetInput = () => ({
       voucherDate: parseDateLocal(voucherToEdit.voucherDate),
       entries: formEntries.length ? formEntries : emptyJournal().entries,
       notes: voucherToEdit.description ?? voucherToEdit.notes ?? "",
       optional: voucherToEdit.optional || false,
     });
+    journalForm.reset(buildResetInput());
     setJournalEffectiveDate(voucherToEdit.effectiveDate || "");
     hydratedVoucherIdRef.current = voucherToEdit.id;
     rememberHydratedVoucherVersion(voucherToEdit);

@@ -47,12 +47,12 @@ export async function postSupplierPartnerJournals(
     .filter((line) => line.amount.greaterThan(0));
   const totalAgentAmount = sumMoney(validAgentLines.map((line) => line.amount));
   const totalOtw = amount(container.grandTotal).toDecimalPlaces(2);
-
   const otw = await getSpAccount(tx, container.companyId, "sp_goods_otw");
   const otwClearing = await getSpAccount(tx, container.companyId, "sp_otw_clearing");
   const stock = await getSpAccount(tx, container.companyId, "sp_stock");
   const costClearing = await getSpAccount(tx, container.companyId, "sp_cost_clearing");
-  if (!otw || !otwClearing || !stock || !costClearing) {
+  const hasSpOtwStockCost = () => !otw || !otwClearing || !stock || !costClearing;
+  if (hasSpOtwStockCost()) {
     throw new ContainerOffloadLifecycleError(
       "SP OTW, Stock, or Cost Clearing accounts are not configured. Run SP Setup first.",
       400,

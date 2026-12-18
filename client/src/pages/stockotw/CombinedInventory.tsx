@@ -80,6 +80,45 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
     );
   }
 
+  const renderExportButton = () => <div className="flex flex-wrap gap-2 items-center">
+    <SearchField
+      value={search}
+      onValueChange={setSearch}
+      placeholder={isDrillMode ? "Search items in this group..." : "Search stock items..."}
+      wrapperClassName="flex-1 min-w-[200px]"
+      data-testid="input-search-combined"
+    />
+    {!isDrillMode && (
+      <div className="flex gap-1">
+        <Button
+          size="sm"
+          variant={viewMode === "groups" ? "default" : "outline"}
+          onClick={() => {
+            setViewMode("groups");
+            setSelectedGroupId(undefined);
+          }}
+          data-testid="button-view-groups"
+        >
+          <FolderOpen className="h-3.5 w-3.5 me-1.5" />
+          By Group
+        </Button>
+        <Button
+          size="sm"
+          variant={viewMode === "all" ? "default" : "outline"}
+          onClick={() => setViewMode("all")}
+          data-testid="button-view-all"
+        >
+          <List className="h-3.5 w-3.5 me-1.5" />
+          View All
+        </Button>
+      </div>
+    )}
+    <label className="flex items-center gap-2 cursor-pointer select-none" data-testid="toggle-include-zero">
+      <Checkbox checked={includeZero} onCheckedChange={(v) => setIncludeZero(!!v)} id="include-zero" />
+      <span className="text-sm text-muted-foreground">Include zero stock</span>
+    </label>
+    {isDrillMode && <ExportButton size="sm" onClick={voidAsync(handleExport)} data-testid="button-export-excel" />}
+  </div>;
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Header */}
@@ -128,47 +167,8 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
 
       {/* Stats bar */}
       {renderStatItems({ totals, isLoadingOtw, loadedOtwCount, otwContainers, costFieldsAllowed, formatAmount })}
-
       {/* Filter row */}
-      <div className="flex flex-wrap gap-2 items-center">
-        <SearchField
-          value={search}
-          onValueChange={setSearch}
-          placeholder={isDrillMode ? "Search items in this group..." : "Search stock items..."}
-          wrapperClassName="flex-1 min-w-[200px]"
-          data-testid="input-search-combined"
-        />
-        {!isDrillMode && (
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant={viewMode === "groups" ? "default" : "outline"}
-              onClick={() => {
-                setViewMode("groups");
-                setSelectedGroupId(undefined);
-              }}
-              data-testid="button-view-groups"
-            >
-              <FolderOpen className="h-3.5 w-3.5 me-1.5" />
-              By Group
-            </Button>
-            <Button
-              size="sm"
-              variant={viewMode === "all" ? "default" : "outline"}
-              onClick={() => setViewMode("all")}
-              data-testid="button-view-all"
-            >
-              <List className="h-3.5 w-3.5 me-1.5" />
-              View All
-            </Button>
-          </div>
-        )}
-        <label className="flex items-center gap-2 cursor-pointer select-none" data-testid="toggle-include-zero">
-          <Checkbox checked={includeZero} onCheckedChange={(v) => setIncludeZero(!!v)} id="include-zero" />
-          <span className="text-sm text-muted-foreground">Include zero stock</span>
-        </label>
-        {isDrillMode && <ExportButton size="sm" onClick={voidAsync(handleExport)} data-testid="button-export-excel" />}
-      </div>
+      {renderExportButton()}
 
       {/* Partial-load notice — only shown when total rows exceed the first page */}
       {inventoryTotalPages > 1 && (

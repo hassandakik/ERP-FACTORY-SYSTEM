@@ -7,7 +7,6 @@ import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementS
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 import { labelled } from "../shared/factoryA11yProps";
 import { voidAsync } from "@/lib/voidAsync";
-
 export function FactoryCustomerPriceListTab({
   addPriceDestination,
   deletePriceMutation,
@@ -40,6 +39,48 @@ export function FactoryCustomerPriceListTab({
   | "selectPriceDestination"
   | "setNewDestination"
 >) {
+  const renderDownload = () => <div className="flex flex-wrap items-center gap-2">
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={voidAsync(handlePriceListTemplateDownload)}
+      data-testid="button-download-pricelist-template"
+    >
+      <Download className="h-4 w-4 me-2" /> Download Template
+    </Button>
+    {recordChanges.allowed && (
+      <>
+        <input
+          type="file"
+          accept=".xlsx,.xls,.csv"
+          ref={fileInputRef}
+          onChange={handleExcelUpload}
+          className="hidden"
+          {...labelled("Upload Excel", "input-upload-pricelist")}
+        />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={!priceDestination || savePricesMutation.isPending || deletePriceMutation.isPending}
+          data-testid="button-upload-excel-pricelist"
+        >
+          <Upload className="h-4 w-4 me-2" /> Upload Excel
+        </Button>
+      </>
+    )}
+    {recordChanges.allowed && hasPriceEdits && (
+      <Button
+        size="sm"
+        onClick={handleSavePrices}
+        disabled={!priceDestination || savePricesMutation.isPending || deletePriceMutation.isPending}
+        data-testid="button-save-pricelist"
+      >
+        <Save className="h-4 w-4 me-2" />
+        {savePricesMutation.isPending ? "Saving…" : "Save"}
+      </Button>
+    )}
+  </div>;
   return (
     <div className="mb-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -49,48 +90,7 @@ export function FactoryCustomerPriceListTab({
             New proformas use only agreed prices for their own customer and destination.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={voidAsync(handlePriceListTemplateDownload)}
-            data-testid="button-download-pricelist-template"
-          >
-            <Download className="h-4 w-4 me-2" /> Download Template
-          </Button>
-          {recordChanges.allowed && (
-            <>
-              <input
-                type="file"
-                accept=".xlsx,.xls,.csv"
-                ref={fileInputRef}
-                onChange={handleExcelUpload}
-                className="hidden"
-                {...labelled("Upload Excel", "input-upload-pricelist")}
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={!priceDestination || savePricesMutation.isPending || deletePriceMutation.isPending}
-                data-testid="button-upload-excel-pricelist"
-              >
-                <Upload className="h-4 w-4 me-2" /> Upload Excel
-              </Button>
-            </>
-          )}
-          {recordChanges.allowed && hasPriceEdits && (
-            <Button
-              size="sm"
-              onClick={handleSavePrices}
-              disabled={!priceDestination || savePricesMutation.isPending || deletePriceMutation.isPending}
-              data-testid="button-save-pricelist"
-            >
-              <Save className="h-4 w-4 me-2" />
-              {savePricesMutation.isPending ? "Saving…" : "Save"}
-            </Button>
-          )}
-        </div>
+        {renderDownload()}
       </div>
       <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-muted/20 p-3">
         <div className="min-w-[200px] flex-1 sm:max-w-[320px]">

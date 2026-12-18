@@ -172,11 +172,14 @@ async function loadLedgerLineParticulars(lines: LedgerLineSource[], accountId: n
   const supplierIds = new Set<number>();
   const locationIds = new Set<number>();
   const contraVoucherIds = new Set<number>();
-  for (const line of lines) {
-    if (line.supplierId) supplierIds.add(line.supplierId);
-    else if (line.locationId) locationIds.add(line.locationId);
-    else if (!line.narration) contraVoucherIds.add(line.voucherId);
-  }
+  const updateSupplierIds = () => {
+    for (const line of lines) {
+      if (line.supplierId) supplierIds.add(line.supplierId);
+      else if (line.locationId) locationIds.add(line.locationId);
+      else if (!line.narration) contraVoucherIds.add(line.voucherId);
+    }
+  };
+  updateSupplierIds();
   const supplierNames = new Map<number, string | null>();
   const locationNames = new Map<number, string>();
   const contraNames = new Map<number, string>();

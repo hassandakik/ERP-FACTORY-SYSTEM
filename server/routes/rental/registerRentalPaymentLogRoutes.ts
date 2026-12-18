@@ -62,13 +62,13 @@ export function registerRentalPaymentLogRoutes(
           .select({ code: companies.code, type: companies.companyType, currency: companies.baseCurrency })
           .from(companies)
           .where(eq(companies.id, companyId));
-        if (company?.code !== "HP" || company.type !== "properties" || company.currency !== "USD") {
+        const hasWarehouseBalanceSummaryUnavailable = () => company?.code !== "HP" || company.type !== "properties" || company.currency !== "USD";
+        if (hasWarehouseBalanceSummaryUnavailable()) {
           return res.status(404).json({ message: "Warehouse balance summary is unavailable." });
         }
         res.setHeader("Cache-Control", "no-store");
         return res.json(await readPropertiesRentCashBalance(companyId));
       }
-
       const statusFilter = req.query.status as string | undefined;
       // This is exclusively a read-side reporting view. Payments are still posted,
       // owned, and deleted using their original module, company, and vouchers.

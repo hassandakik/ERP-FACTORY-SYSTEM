@@ -57,7 +57,10 @@ export function registerLedgerAccountReadRoutes(app: Express) {
           isNull(ledgerAccounts.deletedAt),
           eq(ledgerAccounts.accountType, accountType.trim()),
         ];
-        if (includeHidden !== "true") conditions.push(eq(ledgerAccounts.isHidden, false));
+        const updateConditions = () => {
+          if (includeHidden !== "true") conditions.push(eq(ledgerAccounts.isHidden, false));
+        };
+        updateConditions();
         accounts = await db
           .select()
           .from(ledgerAccounts)

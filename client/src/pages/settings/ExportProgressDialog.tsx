@@ -62,7 +62,12 @@ export function ExportProgressDialog({
   const isDone = job?.status === "done";
   const isError = job?.status === "error";
   const isRunning = !job || job.status === "running";
-
+  const renderCheckCircle2 = () => <DialogTitle className="flex items-center gap-2">
+    {isRunning && <Loader2 className="h-4 w-4 animate-spin text-blue-500" />}
+    {isDone && <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />}
+    {isError && <XCircle className="h-4 w-4 text-destructive" />}
+    {isRunning ? "Exporting..." : isDone ? "Export Succeeded" : "Export Failed"}
+  </DialogTitle>;
   return (
     <Dialog
       open={open}
@@ -72,12 +77,7 @@ export function ExportProgressDialog({
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {isRunning && <Loader2 className="h-4 w-4 animate-spin text-blue-500" />}
-            {isDone && <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />}
-            {isError && <XCircle className="h-4 w-4 text-destructive" />}
-            {isRunning ? "Exporting..." : isDone ? "Export Succeeded" : "Export Failed"}
-          </DialogTitle>
+          {renderCheckCircle2()}
         </DialogHeader>
         <div
           ref={scrollRef}

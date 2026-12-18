@@ -108,6 +108,24 @@ export function PropertiesProductionCutoverPanel({
       return;
     commit.mutate({ body: reviewedBody, baselineDigest: otw.baselineDigest });
   };
+  const renderButton = () => approval?.enabled ? (
+      <>
+        {!ready && <p className="text-sm">Complete the current full-group review before proceeding.</p>}
+        <Button
+          type="button"
+          variant="destructive"
+          disabled={!reviewedBody || !scopeMatches || attemptBlocked || status.isFetching || commit.isPending}
+          onClick={start}
+        >
+          Transfer all 122 OTW containers
+        </Button>
+      </>
+    ) : (
+      <p className="text-sm">
+        Production transfer is not available on this database. Use the configured production service, not the isolated
+        test service.
+      </p>
+    );
   return (
     <section className="space-y-3 rounded-md border p-4" data-testid="properties-production-cutover">
       <h3 className="font-semibold">3B. Production OTW transfer</h3>
@@ -148,24 +166,7 @@ export function PropertiesProductionCutoverPanel({
           Production transfer committed, receipt #{result.id}. Group Net Position:{" "}
           {result.payload.groupNetPosition.after.netPosition}.
         </p>
-      ) : approval?.enabled ? (
-        <>
-          {!ready && <p className="text-sm">Complete the current full-group review before proceeding.</p>}
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={!reviewedBody || !scopeMatches || attemptBlocked || status.isFetching || commit.isPending}
-            onClick={start}
-          >
-            Transfer all 122 OTW containers
-          </Button>
-        </>
-      ) : (
-        <p className="text-sm">
-          Production transfer is not available on this database. Use the configured production service, not the isolated
-          test service.
-        </p>
-      )}
+      ) : renderButton()}
       {commit.error && (
         <p role="alert">
           {rejectedBaseline
@@ -176,7 +177,6 @@ export function PropertiesProductionCutoverPanel({
     </section>
   );
 }
-
 function isAttemptBlocked(
   attempted: boolean,
   rejectedBaseline: string | null,

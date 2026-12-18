@@ -200,7 +200,6 @@ export function useRentalPaymentsLogState({
       setDeleteTarget(null);
     },
   });
-
   // Keep recorded billing allocations visible, but do NOT count them as cash.
   // All amounts come from the visible records and are accumulated in cents.
   const paymentTotals = receiptTotals(filtered);
@@ -229,12 +228,13 @@ export function useRentalPaymentsLogState({
   const SectionIcon = RENTAL_SECTION_DEFINITIONS.payments.icon;
   // Full-history export is available only to the verified historical reporting company.
   const copyIsFull = isFullHistory;
-  const copyAllowed =
-    !isLoading &&
+  const resolveCopyAllowed = () => !isLoading &&
     !paymentsError &&
     filtered.length > 0 &&
     clipboardIsUsd &&
     (!isFullHistory || (reconciliationReady && fullHistoryIsUsd));
+  const copyAllowed =
+    resolveCopyAllowed();
   const header = (
     <PaymentsLogHeader
       isPropertiesPayments={isPropertiesPayments}

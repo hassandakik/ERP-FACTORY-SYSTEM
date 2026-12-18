@@ -24,7 +24,8 @@ export function registerVoucherCreateRoutes(app: Express) {
     try {
       const isPOS = hasRolePermission(req.user?.role, "pos.terminal");
       const voucherType = req.body.voucherType;
-      if (isPOS && voucherType !== "StockTransfer" && voucherType !== "Stock Transfer" && voucherType !== "Transfer") {
+      const hasPosRouteForbidden = () => isPOS && voucherType !== "StockTransfer" && voucherType !== "Stock Transfer" && voucherType !== "Transfer";
+      if (hasPosRouteForbidden()) {
         return res.status(403).json(apiError("POS_ROUTE_FORBIDDEN"));
       }
       // Wave 12: stock adjustment types come only from POST /api/stock-adjustments.
@@ -50,7 +51,6 @@ export function registerVoucherCreateRoutes(app: Express) {
       if (missingVoucherField) {
         return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: missingVoucherField[0] });
       }
-
       // The body used to be spread straight into the insert, so a caller could
       // set any column (deleted_at, shift_id, source_module, ...). Only the
       // header fields the voucher forms send are accepted, and the company is

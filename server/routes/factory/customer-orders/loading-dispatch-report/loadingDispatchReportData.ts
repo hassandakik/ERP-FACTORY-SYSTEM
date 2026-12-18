@@ -160,11 +160,11 @@ export async function loadFactoryDispatchReport(input: {
     let frozenScans: ComparisonScan[] | null = null;
     let manifestAvailable = true;
     let archivedLoading: Raw | null = null;
-
     if (input.closureId !== undefined && !selected) {
       throw new DispatchReportError(400, "CLOSURE_REQUIRES_TRIP", "A historical closure must specify its truck");
     }
-    if (selected && (str(selected.status) === "CLOSED" || input.closureId !== undefined)) {
+    const matchesClosureId = () => selected && (str(selected.status) === "CLOSED" || input.closureId !== undefined);
+    if (matchesClosureId()) {
       const closeRows = results(
         await tx.execute(sql`
         SELECT id, revision, close_fingerprint AS "fingerprint",

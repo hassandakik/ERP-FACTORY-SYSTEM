@@ -51,8 +51,9 @@ export function useNormalIntercompanyVoucher(options: {
     ["ledger", "bank"].includes(paymentAccountType);
   // Only a single supplier line can represent an actual paired cash transfer.
   // Mixed supplier/expense vouchers always use the ordinary local posting path.
+  const resolveCanChoosePairedTransfer = () => enabled && voucherType === "Payment" && localSupplierEligible && selectedKeys.length === 1;
   const canChoosePairedTransfer =
-    enabled && voucherType === "Payment" && localSupplierEligible && selectedKeys.length === 1;
+    resolveCanChoosePairedTransfer();
   useEffect(() => setPairSupplierTransfer(false), [signature, paymentAccountType, paymentAccountId]);
   const localSupplierVoucher = localSupplierEligible && !(canChoosePairedTransfer && pairSupplierTransfer);
   const shouldCheck = getShouldCheck(enabled, localSupplierVoucher, companyId, paymentAccountId, accountKeys);
@@ -83,8 +84,8 @@ export function useNormalIntercompanyVoucher(options: {
     // A verified match is rechecked on posting by the server; avoid needless UI refetch churn.
     staleTime: 15_000,
   });
-  const localReceiptId =
-    localPreview && shouldCheck && previewQuery.data?.matched === false ? previewQuery.data.localReceiptId : undefined;
+  const getLocalReceiptId = () => localPreview && shouldCheck && previewQuery.data?.matched === false ? previewQuery.data.localReceiptId : undefined;
+  const localReceiptId = getLocalReceiptId();
   const match = previewQuery.data?.matched ? previewQuery.data : null;
   const pairKey = match?.match.relationshipId ?? null;
   useEffect(() => {
@@ -95,7 +96,6 @@ export function useNormalIntercompanyVoucher(options: {
     setConfirmed(false);
     setAllocations({});
   }, [companyId, voucherType, pairKey]);
-
   const optionsForOtherCompany = match?.counterpartCashAccounts ?? [];
   const defaultCounterpart =
     optionsForOtherCompany.length === 1 ? `${optionsForOtherCompany[0].type}:${optionsForOtherCompany[0].id}` : "";
@@ -105,14 +105,14 @@ export function useNormalIntercompanyVoucher(options: {
     const amount = allocations[po.tradeId]?.trim();
     return amount ? [{ tradeId: po.tradeId, expectedVersion: po.version, amount }] : [];
   });
-
   const buildMirror = (): IntercompanyVoucherMirror | undefined => {
     if (!enabled || localSupplierVoucher) return undefined;
     if (shouldCheck && previewQuery.isError) {
       // Preserve the server's actual reason (for example missing finance access).
       throw new Error(previewQuery.error.message || copy.linkedCheckFailed);
     }
-    if (shouldCheck && (!previewQuery.data || previewQuery.isFetching)) {
+    const matchesShouldCheckPreviewQuery = () => shouldCheck && (!previewQuery.data || previewQuery.isFetching);
+    if (matchesShouldCheckPreviewQuery()) {
       throw new Error(copy.linkedChecking);
     }
     if (!match) {
@@ -120,7 +120,8 @@ export function useNormalIntercompanyVoucher(options: {
         throw new Error("No paired relationship was found. Use local supplier voucher instead.");
       return undefined;
     }
-    if (!selectedCash || !reference.trim() || !evidence.trim() || !confirmed) {
+    const missingProof = () => !reference.trim() || !evidence.trim() || !confirmed;
+    if (!selectedCash || missingProof()) {
       throw new Error(
         "Choose the linked company's bank/cash account, add actual transfer proof and confirm both movements."
       );
@@ -138,7 +139,6 @@ export function useNormalIntercompanyVoucher(options: {
       allocations: allocationRows,
     };
   };
-
   const Details = () => {
     if (!enabled || !shouldCheck) return null;
     if (previewQuery.isPending || previewQuery.isFetching) {
@@ -224,8 +224,7 @@ export function useNormalIntercompanyVoucher(options: {
       </div>
     );
   };
-
-  const localSupplierChoice = localSupplierEligible ? (
+  const resolveLocalSupplierChoice = () => localSupplierEligible ? (
     <div
       className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground"
       data-testid="erp-supplier-voucher-scope"
@@ -247,7 +246,8 @@ export function useNormalIntercompanyVoucher(options: {
       )}
     </div>
   ) : null;
-  return {
+  const localSupplierChoice = resolveLocalSupplierChoice();
+  const buildNormalIntercompanyVoucherResult = () => ({
     match,
     previewQuery,
     buildMirror,
@@ -269,5 +269,6 @@ export function useNormalIntercompanyVoucher(options: {
         {Details()}
       </>
     ),
-  };
+  });
+  return buildNormalIntercompanyVoucherResult();
 }

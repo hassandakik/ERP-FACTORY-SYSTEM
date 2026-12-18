@@ -104,12 +104,15 @@ export function ChatMessageList({
         ))}
       </div>
     );
+  const renderChatEmptyState = () => history.length === 0 && !isPending && (
+      <ChatEmptyState displaySuggestions={displaySuggestions} handleSuggestionClick={handleSuggestionClick} />
+    );
+  const renderAccountQueryResultCard = () => accountQueryResult && !isPending && (
+      <AccountQueryResultCard result={accountQueryResult} onDismiss={() => setAccountQueryResult(null)} />
+    );
   return (
     <ScrollArea ref={scrollAreaRef as React.RefObject<HTMLDivElement>} className="flex-1 px-4 py-3">
-      {history.length === 0 && !isPending && (
-        <ChatEmptyState displaySuggestions={displaySuggestions} handleSuggestionClick={handleSuggestionClick} />
-      )}
-
+      {renderChatEmptyState()}
       <div className="space-y-5">
         {history.map((msg) => (
           <ChatMessageBubble
@@ -173,10 +176,7 @@ export function ChatMessageList({
             isSubmitting={priceUpdateSubmitting}
           />
         )}
-
-        {accountQueryResult && !isPending && (
-          <AccountQueryResultCard result={accountQueryResult} onDismiss={() => setAccountQueryResult(null)} />
-        )}
+        {renderAccountQueryResultCard()}
 
         {poDraft && (
           <POImportDraftCard

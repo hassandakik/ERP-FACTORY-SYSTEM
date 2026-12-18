@@ -20,11 +20,10 @@ export function registerFactoryWorkerLifecycleRoutes(app: Express, requireAuth: 
     validateRequest(updateFactoryWorkerInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.body.companyId || getFactoryCompanyId(req);
+        const resolveCompanyId = () => req.body.companyId || getFactoryCompanyId(req);
+        const companyId = resolveCompanyId();
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-
         const id = parseId(req.params.id);
-
         if (id === null) return res.status(400).json({ message: "Invalid id" });
         const [previousWorker] = await db
           .select()
@@ -41,7 +40,8 @@ export function registerFactoryWorkerLifecycleRoutes(app: Express, requireAuth: 
           "workPermitExpiry",
           "residentialPermitExpiry",
         ]) {
-          if (updateData[f] === "" || updateData[f] === undefined) updateData[f] = null;
+          const matchesUpdateData = () => updateData[f] === "" || updateData[f] === undefined;
+          if (matchesUpdateData()) updateData[f] = null;
         }
         for (const f of [
           "baseSalary",
@@ -55,21 +55,20 @@ export function registerFactoryWorkerLifecycleRoutes(app: Express, requireAuth: 
           if (updateData[f] === "" || updateData[f] === undefined) updateData[f] = "0";
         }
         if (updateData.transportAllowance === "") updateData.transportAllowance = null;
-        if (updateData.numberOfChildren === "" || updateData.numberOfChildren === undefined)
+        const matchesUpdateChildren = () => updateData.numberOfChildren === "" || updateData.numberOfChildren === undefined;
+        if (matchesUpdateChildren())
           updateData.numberOfChildren = 0;
         const [updated] = await db
           .update(factoryWorkers)
           .set({ ...updateData, updatedAt: new Date() })
           .where(and(eq(factoryWorkers.id, id), eq(factoryWorkers.companyId, companyId)))
           .returning();
-
         if (!updated) return res.status(404).json({ message: "Worker not found" });
         if (!updated.active) {
           await removeFactoryWorkerFromCategories(db, companyId, updated.id);
         }
-
         const today = getClientDate(req);
-        await writeDaybookEntry(db, {
+        const buildWriteDaybookEntryInput = () => ({
           companyId,
           txDate: today,
           txType: "WORKER_EDITED",
@@ -78,6 +77,7 @@ export function registerFactoryWorkerLifecycleRoutes(app: Express, requireAuth: 
           description: `Worker updated: ${updated.fullName}`,
           createdBy: req.session.userId ?? undefined,
         });
+        await writeDaybookEntry(db, buildWriteDaybookEntryInput());
 
         res.json(updated);
       } catch (error: unknown) {

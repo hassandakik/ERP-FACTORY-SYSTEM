@@ -114,8 +114,10 @@ export async function applyHistoricalSalesCostPartialWithClient(
         FOR UPDATE OF si`,
       [input.runId]
     );
-    if ((locked.rowCount ?? 0) !== targetRows) {
-      throw hscrError(`HSCR_PARTIAL_TARGET_ROWS_MISSING:${locked.rowCount ?? 0}/${targetRows}`);
+    const resolveLockedCount = () => locked.rowCount ?? 0;
+    if ((resolveLockedCount()) !== targetRows) {
+      const resolveHscrHscrPartialTarget = () => hscrError(`HSCR_PARTIAL_TARGET_ROWS_MISSING:${locked.rowCount ?? 0}/${targetRows}`);
+      throw resolveHscrHscrPartialTarget();
     }
     const drift = await liveTargetDrift(client, input.runId);
     if (drift.count !== 0) {
@@ -123,10 +125,8 @@ export async function applyHistoricalSalesCostPartialWithClient(
     }
     const nonTargetDriftBefore = await nonTargetDriftCount(client, input.runId);
     if (nonTargetDriftBefore !== 0) throw hscrError(`HSCR_PARTIAL_NON_TARGET_ROWS_CHANGED:${nonTargetDriftBefore}`);
-
     const inventoryBefore = await inventoryEvidenceFingerprint(client, companyIds);
     const recon = await reconciliation(client, input.runId);
-
     const record = await client.query<{ id: number }>(
       `INSERT INTO historical_sales_cost_repair_partial_applies
        (run_id,audit_hash,algorithm_version,target_hash,target_rows,status,applied_by,report)
@@ -159,8 +159,8 @@ export async function applyHistoricalSalesCostPartialWithClient(
         WHERE r.run_id=$1 AND r.status='ready'`,
       [input.runId, input.appliedBy, HISTORICAL_SALES_COST_PARTIAL_APPLY_LOG_MODE, partialApplyId, input.auditHash]
     );
-    if ((logged.rowCount ?? 0) !== targetRows) throw hscrError("HSCR_PARTIAL_SNAPSHOT_COUNT_MISMATCH");
-
+    const resolveLoggedCount = () => logged.rowCount ?? 0;
+    if ((resolveLoggedCount()) !== targetRows) throw hscrError("HSCR_PARTIAL_SNAPSHOT_COUNT_MISMATCH");
     const updated = await client.query(
       `UPDATE sales_items si
           SET cost_price=l.after_cost_price,
@@ -174,10 +174,10 @@ export async function applyHistoricalSalesCostPartialWithClient(
           AND si.profit=l.before_profit`,
       [partialApplyId]
     );
-    if ((updated.rowCount ?? 0) !== targetRows) {
+    const resolveUpdatedCount = () => updated.rowCount ?? 0;
+    if ((resolveUpdatedCount()) !== targetRows) {
       throw hscrError(`HSCR_PARTIAL_UPDATE_COUNT_MISMATCH:${updated.rowCount ?? 0}/${targetRows}`);
     }
-
     const post = await client.query<{ mismatched: number; rows: number; cogs: string; profit: string }>(
       `SELECT (COUNT(*) FILTER (
                 WHERE si.id IS NULL

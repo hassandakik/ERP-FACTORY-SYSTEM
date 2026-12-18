@@ -46,9 +46,9 @@ export function useStockEntryTabSubmission({
   | "tr"
 >) {
   const totalKg = cart.reduce((sum, item) => sum + item.qty * item.weightPerBaleKg, 0);
-
   const handleConfirmClick = () => {
-    if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
+    const matchesIsKnownOffline = () => OFFLINE_MODE_ENABLED && isKnownOffline();
+    if (matchesIsKnownOffline()) {
       toast({ title: "Connection required to post production", description: "Save an offline draft. Restore it and review live costs, worker assignments and labels when connected." });
       return;
     }
@@ -72,7 +72,8 @@ export function useStockEntryTabSubmission({
       });
       return;
     }
-    if (cart.some((item) => !!item.finalizedBy) && productionPositionsLoading) {
+    const matchesCartFinalizedProductionPositions = () => cart.some((item) => !!item.finalizedBy) && productionPositionsLoading;
+    if (matchesCartFinalizedProductionPositions()) {
       toast({
         title: "Production positions are still loading",
         description: "The worker-to-position assignments must be loaded before Stock Entry can be saved.",
@@ -85,7 +86,8 @@ export function useStockEntryTabSubmission({
       const eligible = eligibleProductionPositions(productionPositions, item.finalizedBy);
       const selectedId = productionPositionByProduct[item.productId] ?? null;
       const selectedIsValid = selectedId != null && eligible.some((position) => position.id === selectedId);
-      if (eligible.length > 1 && !selectedIsValid) {
+      const matchesSelectedIsValid = () => eligible.length > 1 && !selectedIsValid;
+      if (matchesSelectedIsValid()) {
         toast({
           title: "Production Position required",
           description: `${item.product.name} is assigned to a worker who belongs to multiple production positions. Choose the correct position first.`,
@@ -104,11 +106,9 @@ export function useStockEntryTabSubmission({
     }
     setConfirmDialogOpen(true);
   };
-
   const [designPickerOpen, setDesignPickerOpen] = useState(false);
   const [pendingPrintLabels, setPendingPrintLabels] = useState<LabelData[] | null>(null);
   const preOpenedWindowsRef = useRef<{ a4: Window | null; sticker: Window | null } | null>(null);
-
   const stockEntryMutation = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async () => {

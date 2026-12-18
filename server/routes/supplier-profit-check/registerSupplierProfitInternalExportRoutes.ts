@@ -107,16 +107,16 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, require
         const header = sheet.addRow(headers);
         header.eachCell(applyHeader);
         header.height = 28;
-
         let orderedItemCount = 0;
         let totalQtyOrdered = 0;
         let totalLandingCostSum = 0;
         let totalEstimatedSales = 0;
         let totalEstimatedProfit = 0;
-
         for (const raw of rows) {
-          const qty = Math.max(0, numberOrNull(raw.qty) ?? 0);
-          const effectiveSell = numberOrNull(raw.effectiveSellPrice ?? raw.avgSellingPrice);
+          const resolveRawQty = () => numberOrNull(raw.qty) ?? 0;
+          const qty = Math.max(0, resolveRawQty());
+          const resolveRawEffectiveSellPrice = () => raw.effectiveSellPrice ?? raw.avgSellingPrice;
+          const effectiveSell = numberOrNull(resolveRawEffectiveSellPrice());
           const effectivePo = numberOrNull(raw.effectivePoPrice ?? raw.poPrice);
           const extraPerBale = Math.max(0, numberOrNull(raw.extraCostPerBale) ?? 0);
           const computeProfitMetrics = () => {

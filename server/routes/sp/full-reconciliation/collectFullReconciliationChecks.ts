@@ -31,8 +31,8 @@ export async function collectFullReconciliationChecks(
   }: ReconciliationEvidence
 ) {
   const migration = await loadMigrationEvidence(companyId);
-
-  const stockRow = resultRows(stock)[0] ?? {};
+  const resolveStockRow = () => resultRows(stock)[0] ?? {};
+  const stockRow = resolveStockRow();
   const inventoryRow = resultRows(inventory)[0] ?? {};
   const otwRow = resultRows(otw)[0] ?? {};
   const otwAssetRow = resultRows(otwAsset)[0] ?? {};
@@ -70,6 +70,16 @@ export async function collectFullReconciliationChecks(
   const parentChargeTotal = num(parentRow.charge_total);
   const parentPostedTotal = num(parentPostedRow.posted_total);
 
+  const resolveKeyContainerCostsDatabase = () => ({
+    key: "container_costs",
+    databaseValue: recordedOffloadCost,
+    reportValue: recomputedOffloadCost,
+    pass:
+      close(recordedOffloadCost, recomputedOffloadCost, { absolute: 0.01, relative: 0.001 }) &&
+      num(containerRow.status_mismatches) === 0,
+    basis:
+      "sp_offloads recorded final cost vs container lines at the invoice discount plus landed charges; also fails when an offloaded container is not marked offloaded",
+  });
   const surfaces: Surface[] = [
     {
       key: "stock_on_hand",
@@ -155,16 +165,7 @@ export async function collectFullReconciliationChecks(
       pass: close(openingValue, num(openingVoucherRow.voucher_total)),
       basis: "sp_stock_movements source_type 'opening' value vs posted SP-OPNSTK voucher totals",
     },
-    {
-      key: "container_costs",
-      databaseValue: recordedOffloadCost,
-      reportValue: recomputedOffloadCost,
-      pass:
-        close(recordedOffloadCost, recomputedOffloadCost, { absolute: 0.01, relative: 0.001 }) &&
-        num(containerRow.status_mismatches) === 0,
-      basis:
-        "sp_offloads recorded final cost vs container lines at the invoice discount plus landed charges; also fails when an offloaded container is not marked offloaded",
-    },
+    resolveKeyContainerCostsDatabase(),
     {
       key: "prepaid_balances",
       databaseValue: prepaidPaid - prepaidUsed,
@@ -192,10 +193,9 @@ export async function collectFullReconciliationChecks(
       detail: migration.detail,
     },
   ];
-
   const mismatchCount = surfaces.filter((surface) => !surface.pass).length;
   const unavailableCount = surfaces.filter((surface) => surface.evidenceStatus === "UNAVAILABLE").length;
-  return {
+  const buildFullReconciliationChecksResult = () => ({
     status: unavailableCount > 0 ? "NOT_VERIFIED" : mismatchCount === 0 ? "PASS" : "FAIL",
     companyId,
     generatedAt: new Date().toISOString(),
@@ -216,9 +216,9 @@ export async function collectFullReconciliationChecks(
       supplierCount: num(statementRow.supplier_count),
       migrationEvidence: migration.status,
     },
-  };
+  });
+  return buildFullReconciliationChecksResult();
 }
-
 function reconciliationPassed(
   prepaidPaid: number,
   prepaidPostedPaid: number,

@@ -38,6 +38,10 @@ export default function Settings() {
     activeSectionLabel,
   } = useSettingsState();
 
+  const renderPosSetupHub = () => activeSection === "pos-setup" && canAccessSystemTools && appMode !== "factory" && (
+      <PosSetupHub userRole={effectiveRole} />
+    );
+  const renderRecurringJournalsTab = () => activeSection === "recurring-journals" && canAccessSystemTools && <RecurringJournalsTab />;
   return (
     <div className="flex flex-col sm:h-full">
       <div className="shrink-0 sm:px-6 sm:pt-4">
@@ -87,7 +91,6 @@ export default function Settings() {
             ))}
           </div>
         </nav>
-
         <div className="flex-1 sm:overflow-y-auto py-3 sm:p-6">
           {activeSection === "companies" && <CompaniesTab />}
           {renderAppearance(activeSection, isDeveloperMode)}
@@ -108,13 +111,11 @@ export default function Settings() {
           {activeSection === "users-permissions" && <UsersPermissionsHub userRole={effectiveRole} appMode={appMode} />}
           {renderSessions(activeSection, canAccessSystemTools, isDeveloperMode)}
           {renderSupplierTracking(activeSection, isDeveloperMode, showSupplierTrackingDefaults)}
-          {activeSection === "recurring-journals" && canAccessSystemTools && <RecurringJournalsTab />}
+          {renderRecurringJournalsTab()}
           {renderScheduledMessages(activeSection, canAccessSystemTools)}
           {activeSection === "edit-log" && <EditLogTab selectedCompany={selectedCompany} />}
           {activeSection === "data-tools" && isDeveloperMode && <DataToolsTab />}
-          {activeSection === "pos-setup" && canAccessSystemTools && appMode !== "factory" && (
-            <PosSetupHub userRole={effectiveRole} />
-          )}
+          {renderPosSetupHub()}
           <FactorySettingsSections {...{ activeSection, canAccessAdminSections, appMode, canManageCompanyTimezone }} />
           {activeSection === "files-export" && <FileStorageAndExport />}
           {activeSection === "export-center" && <ExportCenter />}
@@ -135,7 +136,6 @@ export default function Settings() {
     </div>
   );
 }
-
 function renderSupplierTracking(
   activeSection: string,
   isDeveloperMode: boolean,

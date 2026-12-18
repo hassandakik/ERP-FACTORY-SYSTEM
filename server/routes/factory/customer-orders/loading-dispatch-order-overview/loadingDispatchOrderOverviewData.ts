@@ -35,7 +35,6 @@ export async function loadFactoryDispatchOrderOverviewTx(
   `
   );
   if (!order) return null;
-
   const [schema] = await rows(
     tx,
     sql`
@@ -46,7 +45,6 @@ export async function loadFactoryDispatchOrderOverviewTx(
   `
   );
   const schemaReady = financialSchemaReady(schema);
-
   const physical = await rows(
     tx,
     sql`
@@ -193,28 +191,31 @@ export async function loadFactoryDispatchOrderOverviewTx(
       "The Phase 7/8 TablePlus sign-off columns are not installed yet. Approval and final invoice details are unavailable."
     );
   }
-  if (consolidated) {
-    const details = readConsolidatedDetails(consolidated);
-    const finalized = consolidated.status === "FINALIZED";
-    summary.signed = Boolean(consolidated.signedAt);
-    summary.finalized = finalized;
-    summary.invoiceConsistent =
-      finalized && order.status === "FINALIZED" && str(consolidated.invoiceNumber) === str(order.invoiceNumber);
-    invoice = {
-      status: str(consolidated.status),
-      invoiceNumber: txt(consolidated.invoiceNumber),
-      signedAt: stamp(consolidated.signedAt),
-      signedBy: txt(consolidated.signedBy),
-      finalizedAt: stamp(consolidated.finalizedAt),
-      includedPostingIds: Array.isArray(consolidated.postingIds) ? consolidated.postingIds.map(String) : [],
-      finalizationVoucherIds: Array.isArray(details.voucherIds) ? details.voucherIds.map(String) : [],
-    };
-    if (finalized && !summary.invoiceConsistent) {
-      notices.push(
-        "The signed combined invoice does not match the original order's invoice identity. Accounting review is required."
-      );
+  const updateNotices = () => {
+    if (consolidated) {
+      const details = readConsolidatedDetails(consolidated);
+      const finalized = consolidated.status === "FINALIZED";
+      summary.signed = Boolean(consolidated.signedAt);
+      summary.finalized = finalized;
+      summary.invoiceConsistent =
+        finalized && order.status === "FINALIZED" && str(consolidated.invoiceNumber) === str(order.invoiceNumber);
+      invoice = {
+        status: str(consolidated.status),
+        invoiceNumber: txt(consolidated.invoiceNumber),
+        signedAt: stamp(consolidated.signedAt),
+        signedBy: txt(consolidated.signedBy),
+        finalizedAt: stamp(consolidated.finalizedAt),
+        includedPostingIds: Array.isArray(consolidated.postingIds) ? consolidated.postingIds.map(String) : [],
+        finalizationVoucherIds: Array.isArray(details.voucherIds) ? details.voucherIds.map(String) : [],
+      };
+      if (finalized && !summary.invoiceConsistent) {
+        notices.push(
+          "The signed combined invoice does not match the original order's invoice identity. Accounting review is required."
+        );
+      }
     }
-  }
+  };
+  updateNotices();
   for (const trip of trips) trip.financialStatus = "UNPOSTED";
   // Only cancelled trips with completed reversals belong solely to history;
   // preserve warnings for missing physical trips or other financial statuses.
@@ -261,14 +262,17 @@ export async function loadFactoryDispatchOrderOverviewTx(
     trip.erpContainerNumber = txt(row.erpContainerNumber);
     trip.supplierCode = txt(row.supplierCode);
     trip.erpImportStatus = row.exportedAt ? "NOT_TRACKED_MANUAL" : "NOT_EXPORTED";
-    if (["POSTED", "CONSOLIDATED"].includes(trip.financialStatus)) {
-      postedRows.push(row);
-      trip.goodsSubtotal = amount(row.goods);
-      trip.billableCharges = amount(row.billable);
-      trip.discounts = amount(row.discounts);
-      trip.customerTotal = amount(row.total);
-      if (!trip.postingId) notices.push("A financial trip has no signed POST record.");
-    }
+    const updatePostedRows = () => {
+      if (["POSTED", "CONSOLIDATED"].includes(trip.financialStatus)) {
+        postedRows.push(row);
+        trip.goodsSubtotal = amount(row.goods);
+        trip.billableCharges = amount(row.billable);
+        trip.discounts = amount(row.discounts);
+        trip.customerTotal = amount(row.total);
+        if (!trip.postingId) notices.push("A financial trip has no signed POST record.");
+      }
+    };
+    updatePostedRows();
   }
   summary.generatedPoFiles = trips.filter((t) => t.exportedAt !== null).length;
   summary.goodsSubtotal = moneySum(postedRows.map((r) => r.goods));

@@ -231,8 +231,7 @@ export async function generateFactoryPayrollBatch(
         });
         toSettle = toSettle.minus(repayment);
       }
-
-      await writeDaybookEntry(tx, {
+      const buildWriteDaybookEntryInput = () => ({
         companyId,
         txDate: input.txDate,
         txType: "PAYROLL_GENERATED",
@@ -243,6 +242,7 @@ export async function generateFactoryPayrollBatch(
         amountUsd: finalNetSalary,
         createdBy: input.createdBy ?? null,
       });
+      await writeDaybookEntry(tx, buildWriteDaybookEntryInput());
 
       createdPayrolls.push(finalRecord ?? record);
     }

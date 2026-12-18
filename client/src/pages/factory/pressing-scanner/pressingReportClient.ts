@@ -137,7 +137,6 @@ export async function fetchCompletePressingReport(
     throw new Error("Incomplete pressing report");
   return { ...metadata, rows: items };
 }
-
 export { pressingCell, pressingDisplayDateTime } from "./pressingReportCells";
 export const PRESSING_EXPORT_LIMIT = 30000;
 export async function exportPressingReport(
@@ -158,7 +157,8 @@ export async function exportPressingReport(
         " at once."
     );
   }
-  if (first.mode !== filters.mode || !Number.isSafeInteger(first.total) || first.total < 0)
+  const hasInvalidPressingExportSnapshot = () => first.mode !== filters.mode || !Number.isSafeInteger(first.total) || first.total < 0;
+  if (hasInvalidPressingExportSnapshot())
     throw new Error("Invalid pressing export snapshot");
   const all: Array<PressingDetailRow | PressingCondensedRow> = [];
   const seen = new Set<string>();
@@ -168,13 +168,12 @@ export async function exportPressingReport(
     onProgress?.("Downloading page " + page + " of " + pages);
     const result = await fetchPressingReport({ ...filters, asOf: first.asOf, page, limit: 250 });
     assertCompanyReadSnapshot(scope);
-    if (
-      result.asOf !== first.asOf ||
+    const hasPressingRecordsChangedDuring = () => result.asOf !== first.asOf ||
       result.total !== first.total ||
       result.mode !== first.mode ||
       result.page !== page ||
-      result.limit !== 250
-    )
+      result.limit !== 250;
+    if (hasPressingRecordsChangedDuring())
       throw new Error("Pressing records changed during export; refresh and try again.");
     appendUniqueHistoryRows(all, seen, result.rows, pressingRowKey);
   }

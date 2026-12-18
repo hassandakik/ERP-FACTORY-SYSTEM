@@ -74,6 +74,19 @@ export function CreateProformaV5DrawerSectionContent({
         const shortBy = Math.abs(balance);
         const hasError = !!errors[`qty_${row.articleCode}`];
 
+        const renderAlertTriangle = () => <td
+              className={cn(
+                "border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
+                row.freeToPromise < 0
+                  ? "text-destructive"
+                  : row.freeToPromise === 0
+                    ? "text-muted-foreground"
+                    : "text-success-soft-foreground"
+              )}
+            >
+              {row.freeToPromise < 0 && <AlertTriangle className="inline h-3 w-3 me-0.5 mb-0.5" />}
+              {row.freeToPromise > 0 ? `+${row.freeToPromise}` : row.freeToPromise}
+            </td>;
         return (
           <tr
             key={row.articleCode}
@@ -97,23 +110,10 @@ export function CreateProformaV5DrawerSectionContent({
             <td className="border-e px-3 py-2.5 font-mono text-xs text-muted-foreground" title={row.articleCode}>
               {row.articleCode}
             </td>
-
             <td className="border-e px-2 py-2.5 text-center font-mono text-xs font-semibold tabular-nums">
               {formatQuantity(row.currentStock ?? 0)}
             </td>
-            <td
-              className={cn(
-                "border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
-                row.freeToPromise < 0
-                  ? "text-destructive"
-                  : row.freeToPromise === 0
-                    ? "text-muted-foreground"
-                    : "text-success-soft-foreground"
-              )}
-            >
-              {row.freeToPromise < 0 && <AlertTriangle className="inline h-3 w-3 me-0.5 mb-0.5" />}
-              {row.freeToPromise > 0 ? `+${row.freeToPromise}` : row.freeToPromise}
-            </td>
+            {renderAlertTriangle()}
 
             <td className="border-e px-2 py-2.5">
               <div className="flex flex-col gap-0.5 items-center">

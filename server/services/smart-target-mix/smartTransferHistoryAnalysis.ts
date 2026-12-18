@@ -182,24 +182,25 @@ async function analyzeLastTwoMultiSourceTransfersStep3(
       const total90DaySales = itemSales.reduce((sum, s) => sum + s.quantity, 0);
       const latestWindowSales = itemSales.filter((s) => s.voucherDate >= latestWindowStart);
       const salesAfterNewerTransfer = latestWindowSales.reduce((sum, s) => sum + s.quantity, 0);
-      const currentDestinationQty = suppDestQtyById.get(stockItemId) ?? 0;
-
+      const resolveCurrentDestinationQty = () => suppDestQtyById.get(stockItemId) ?? 0;
+      const currentDestinationQty = resolveCurrentDestinationQty();
       // Use the 90-day window for averageSalesPerDay; latest window for latestSalesPerDay
       const averageSalesPerDay = total90DaySales / 90;
       const latestSalesPerDay = salesAfterNewerTransfer / Math.max(1, suppLatestWindowDays);
-      const rateForCoverage = latestSalesPerDay > 0 ? latestSalesPerDay : averageSalesPerDay;
+      const resolveRateForCoverage = () => latestSalesPerDay > 0 ? latestSalesPerDay : averageSalesPerDay;
+      const rateForCoverage = resolveRateForCoverage();
       const estimatedDaysOfStockRemaining = rateForCoverage > 0 ? currentDestinationQty / rateForCoverage : null;
-
       // Classify based on sales rate alone (no transfer baseline):
       // Use daily rate tiers to assign a reasonable classification.
       const classification = salesRateTier(rateForCoverage);
       if (!classification) continue;
-
       // If destination already has lots of stock, call it overstocked and skip
-      if (estimatedDaysOfStockRemaining !== null && estimatedDaysOfStockRemaining > 60) {
+      const matchesEstimatedDaysOfStockRemaining = () => estimatedDaysOfStockRemaining !== null && estimatedDaysOfStockRemaining > 60;
+      if (matchesEstimatedDaysOfStockRemaining()) {
         continue;
       }
 
+      const resolveEstimatedDaysOfStockRemaining = () => estimatedDaysOfStockRemaining === null ? null : roundNumber(estimatedDaysOfStockRemaining, 1);
       itemPerformance.push({
         stockItemId,
         stockItemName: meta.name,
@@ -219,7 +220,7 @@ async function analyzeLastTwoMultiSourceTransfersStep3(
         latestSalesPerDay: roundNumber(latestSalesPerDay, 3),
         currentDestinationQty: roundNumber(currentDestinationQty, 3),
         estimatedDaysOfStockRemaining:
-          estimatedDaysOfStockRemaining === null ? null : roundNumber(estimatedDaysOfStockRemaining, 1),
+          resolveEstimatedDaysOfStockRemaining(),
         daysToSellOlderTransfer: null,
         daysToSellNewerTransfer: null,
         classification,
@@ -228,7 +229,6 @@ async function analyzeLastTwoMultiSourceTransfersStep3(
       });
     }
   }
-
   const priority: Record<TransferPerformanceClassification, number> = {
     strong_seller: 0,
     good_seller: 1,

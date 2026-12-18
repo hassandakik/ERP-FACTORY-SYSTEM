@@ -218,7 +218,7 @@ export async function recalculateOrderTotalsForScannedArticle(
   await syncLoadingStartedDaybookTotal(dbConn, orderId);
 
   const row: OrderTotalsRow = resultRows<OrderTotalsRow>(result)[0] || {};
-
+  const resolveBaleName = () => String(row.line_bale_name || row.line_article_code || normalizedArticleCode);
   return {
     line:
       row.line_id == null
@@ -227,7 +227,7 @@ export async function recalculateOrderTotalsForScannedArticle(
             id: Number(row.line_id),
             orderId: Number(row.line_order_id),
             articleCode: String(row.line_article_code || normalizedArticleCode),
-            baleName: String(row.line_bale_name || row.line_article_code || normalizedArticleCode),
+            baleName: resolveBaleName(),
             baleNameAr: row.line_bale_name_ar == null ? null : String(row.line_bale_name_ar),
             qty: Number(row.line_qty || 0),
             weightPerBale: String(row.line_weight_per_bale ?? "0"),

@@ -36,10 +36,11 @@ export async function loadRawStockSupplierMap(req: Request, res: Response) {
   // code) about what a supplier's rate is.
   const supplierLockedRateMap = new Map<number, Decimal>();
   for (const s of supplierRows) {
-    supplierCategoryMap.set(s.id, {
+    const buildSetInput = () => ({
       categoryId: s.supplierCategoryId ?? null,
       categoryName: s.categoryName ?? null,
     });
+    supplierCategoryMap.set(s.id, buildSetInput());
     const persisted = s.currentRawMaterialCostPerKgUsd;
     if (persisted !== null && persisted !== undefined) {
       supplierLockedRateMap.set(s.id, amountOrZero(persisted));
@@ -54,7 +55,6 @@ export async function loadRawStockSupplierMap(req: Request, res: Response) {
       }
     }
   }
-
   const results = await db
     .select({
       id: factoryRawStock.id,
@@ -93,7 +93,6 @@ export async function loadRawStockSupplierMap(req: Request, res: Response) {
     const received = amountOrZero(r.receivedKg);
     const used = amountOrZero(r.usedKg);
     const costPerKg = amountOrZero(r.costPerKg);
-
     const storedCostPerKgUsd = amountOrZero(r.costPerKgUsd);
     const costPerKgUsd = storedCostPerKgUsd.isZero() ? costPerKg : storedCostPerKgUsd;
     // Each raw-stock row is one specific container/source with its own cost/kg and its
@@ -112,35 +111,38 @@ export async function loadRawStockSupplierMap(req: Request, res: Response) {
     // RECEIVED. It should only move when a new container/receipt is added, never when
     // existing stock is consumed in a mix batch — so it's tracked independently of usage.
     const existing = supplierMap.get(key);
-    if (existing) {
-      accumulatePreviousCost(existing, received, costPerKg, costPerKgUsd, used);
-      existing._remainingValueLocal = existing._remainingValueLocal.plus(rowRemainingValueLocal);
-      existing._remainingValueUsd = existing._remainingValueUsd.plus(rowRemainingValueUsd);
-      if (new Date(r.offloadedAt) > new Date(existing.lastOffloaded as string)) {
-        existing.lastOffloaded = r.offloadedAt;
+    const updateSupplierMap = () => {
+      if (existing) {
+        accumulatePreviousCost(existing, received, costPerKg, costPerKgUsd, used);
+        existing._remainingValueLocal = existing._remainingValueLocal.plus(rowRemainingValueLocal);
+        existing._remainingValueUsd = existing._remainingValueUsd.plus(rowRemainingValueUsd);
+        if (new Date(r.offloadedAt) > new Date(existing.lastOffloaded as string)) {
+          existing.lastOffloaded = r.offloadedAt;
+        }
+        // If any container for this supplier is not OB, show as Container
+        if (!isOB) existing.sourceType = "CONTAINER";
+      } else {
+        const catInfo = r.supplierId
+          ? supplierCategoryMap.get(r.supplierId) || { categoryId: null, categoryName: null }
+          : { categoryId: null, categoryName: null };
+        supplierMap.set(key, {
+          supplierName: r.supplierName || "Unknown",
+          supplierId: r.supplierId,
+          categoryId: catInfo.categoryId,
+          categoryName: catInfo.categoryName,
+          sourceType: isOB ? "OPENING_BALANCE" : "CONTAINER",
+          currencyCode: r.currencyCode || "USD",
+          _totalReceived: received,
+          _totalUsed: used,
+          _avgCostPerKg: costPerKg,
+          _avgCostPerKgUsd: costPerKgUsd,
+          _remainingValueLocal: rowRemainingValueLocal,
+          _remainingValueUsd: rowRemainingValueUsd,
+          lastOffloaded: r.offloadedAt,
+        });
       }
-      // If any container for this supplier is not OB, show as Container
-      if (!isOB) existing.sourceType = "CONTAINER";
-    } else {
-      const catInfo = r.supplierId
-        ? supplierCategoryMap.get(r.supplierId) || { categoryId: null, categoryName: null }
-        : { categoryId: null, categoryName: null };
-      supplierMap.set(key, {
-        supplierName: r.supplierName || "Unknown",
-        supplierId: r.supplierId,
-        categoryId: catInfo.categoryId,
-        categoryName: catInfo.categoryName,
-        sourceType: isOB ? "OPENING_BALANCE" : "CONTAINER",
-        currencyCode: r.currencyCode || "USD",
-        _totalReceived: received,
-        _totalUsed: used,
-        _avgCostPerKg: costPerKg,
-        _avgCostPerKgUsd: costPerKgUsd,
-        _remainingValueLocal: rowRemainingValueLocal,
-        _remainingValueUsd: rowRemainingValueUsd,
-        lastOffloaded: r.offloadedAt,
-      });
-    }
+    };
+    updateSupplierMap();
   }
   return { done: false as const, companyId, supplierCategoryMap, supplierLockedRateMap, results, supplierMap };
 }

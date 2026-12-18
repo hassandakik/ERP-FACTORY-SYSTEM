@@ -153,26 +153,26 @@ export async function runChatWithProviders({
         stockTransferResponseOverride
       ),
     });
-
     logger.info(`[ChatService] Total chat time: ${Date.now() - chatStart}ms`);
+    const buildApplyChatAccessToResultInput = () => ({
+      response: finalResponse,
+      suggestions,
+      provider: usedProvider,
+      voucherDraft,
+      stockAdjustmentDraft,
+      stockTransferDraft,
+      stockTransferDrafts: stockTransferDrafts && stockTransferDrafts.length > 0 ? stockTransferDrafts : undefined,
+      voucherSearchResults,
+      stockItemDraft,
+      priceUpdateDraft,
+      accountQueryResult,
+      verifyContainerDraft,
+      dataQueryResult,
+      filePatchDrafts: filePatchDrafts && filePatchDrafts.length > 0 ? filePatchDrafts : undefined,
+      readFiles: codeReadFiles.length > 0 ? codeReadFiles : undefined,
+    });
     return applyChatAccessToResult(
-      {
-        response: finalResponse,
-        suggestions,
-        provider: usedProvider,
-        voucherDraft,
-        stockAdjustmentDraft,
-        stockTransferDraft,
-        stockTransferDrafts: stockTransferDrafts && stockTransferDrafts.length > 0 ? stockTransferDrafts : undefined,
-        voucherSearchResults,
-        stockItemDraft,
-        priceUpdateDraft,
-        accountQueryResult,
-        verifyContainerDraft,
-        dataQueryResult,
-        filePatchDrafts: filePatchDrafts && filePatchDrafts.length > 0 ? filePatchDrafts : undefined,
-        readFiles: codeReadFiles.length > 0 ? codeReadFiles : undefined,
-      },
+      buildApplyChatAccessToResultInput(),
       access
     );
   } catch (error: unknown) {

@@ -40,17 +40,18 @@ export async function rebuildPurchaseOrderVoucherEntries(
   let mainCrEntryId: number | null = null;
   const toDeleteIds: number[] = [];
   const freightCrCandidatesPatch: number[] = [];
-
   for (const entry of existingEntries) {
     const acctId = entry.ledgerAccountId as number | null;
     const isDebit = isDebitOnly(entry);
     const isCredit = isCreditOnly(entry);
-
-    if (isCredit && acctId === newFreightParentAccountId) {
+    const matchesCreditAcctIdFreight = () => isCredit && acctId === newFreightParentAccountId;
+    const matchesDebitPurchasesEntryId = () => isDebit && purchasesEntryId === null;
+    const matchesCreditMainCrEntry = () => isCredit && mainCrEntryId === null;
+    if (matchesCreditAcctIdFreight()) {
       freightCrCandidatesPatch.push(entry.id);
-    } else if (isDebit && purchasesEntryId === null) {
+    } else if (matchesDebitPurchasesEntryId()) {
       purchasesEntryId = entry.id; // first DR = purchases
-    } else if (isCredit && mainCrEntryId === null) {
+    } else if (matchesCreditMainCrEntry()) {
       mainCrEntryId = entry.id; // first non-freight CR = supplier payable
     } else {
       toDeleteIds.push(entry.id); // extras — delete
@@ -58,7 +59,6 @@ export async function rebuildPurchaseOrderVoucherEntries(
   }
   const freightCrEntryId: number | null = freightCrCandidatesPatch[0] ?? null;
   toDeleteIds.push(...freightCrCandidatesPatch.slice(1));
-
   if (toDeleteIds.length > 0) {
     await tx.delete(voucherEntries).where(inArray(voucherEntries.id, toDeleteIds));
   }

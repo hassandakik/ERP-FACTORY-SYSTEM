@@ -64,8 +64,8 @@ export async function loadOrderVerificationContext(req: Request, res: Response) 
   // rows are unavailable (e.g. after a partial bale-row migration or cleanup).
   let dataSource: "bale_rows" | "order_lines" = "bale_rows";
   const syntheticBalesFromLines: typeof orderBales = [];
-
-  if (orderBales.length === 0 && order.totalQtyBales > 0) {
+  const matchesOrderBalesTotalQty = () => orderBales.length === 0 && order.totalQtyBales > 0;
+  if (matchesOrderBalesTotalQty()) {
     const rawLinesResult = await db.execute(sql`SELECT * FROM customer_order_lines WHERE order_id = ${orderId}`);
     const linesRows = resultRows<RawOrderLineRow>(rawLinesResult);
     const hasLines = linesRows.some((r) => (r.qty ?? 0) > 0);
@@ -105,10 +105,9 @@ export async function loadOrderVerificationContext(req: Request, res: Response) 
     const baleName = b.bale_name;
     const priceUsed = b.price_used;
     const weight = b.weight;
-
     const code = articleCode || "UNKNOWN";
     if (!loadedByArticle[code]) {
-      loadedByArticle[code] = {
+      const resolveArticleCodeCodeProduct = () => ({
         articleCode: code,
         productName: baleName || code,
         qty: 0,
@@ -116,7 +115,8 @@ export async function loadOrderVerificationContext(req: Request, res: Response) 
         totalPrice: 0,
         pricingMode: "per_bale",
         pricePerKg: 0,
-      };
+      });
+      loadedByArticle[code] = resolveArticleCodeCodeProduct();
     }
     loadedByArticle[code].qty += 1;
     loadedByArticle[code].totalWeight = plusMoney(loadedByArticle[code].totalWeight, weight);

@@ -199,16 +199,16 @@ export function useStockOTWContentState({
   const totalQuantity = filteredItems.reduce((sum, item) => sum + item.totalQuantity, 0);
   const totalValue = filteredItems.reduce((sum, item) => sum + item.totalCost, 0);
   const uniqueItemCount = filteredItems.length;
-
   const containerGrandTotal =
     otwContainers.reduce((sum, c) => sum + parseFloat(c.grandTotal || "0"), 0) +
     spOtwContainers.reduce((sum, c) => sum + parseFloat(c.invoiceTotalUsd || "0"), 0);
-  const isFiltered =
-    columnRules.active ||
+  const resolveIsFiltered = () => columnRules.active ||
     searchTerm.trim() !== "" ||
     selectedGrade !== "all" ||
     selectedCategory.length > 0 ||
     selectedSupplier.length > 0;
+  const isFiltered =
+    resolveIsFiltered();
   const displayTotal = isFiltered ? totalValue : containerGrandTotal;
 
   const hasActiveFilters = hasStockOtwFilters(searchTerm, selectedGrade, selectedCategory, selectedSupplier);

@@ -31,7 +31,10 @@ export async function createStockAdjustmentTx(
     // Locking the voucher row serialises everyone who wants to adjust it, so the
     // duplicate check below cannot be overtaken between reading and inserting.
     const [voucher] = await tx.select().from(schema.vouchers).where(eq(schema.vouchers.id, voucherId)).for("update");
-    if (!voucher) throw new Error(`Voucher ${voucherId} not found`);
+    const validateVoucher = () => {
+      if (!voucher) throw new Error(`Voucher ${voucherId} not found`);
+    };
+    validateVoucher();
     const isOptional = voucher.optional;
 
     const [duplicate] = await tx
@@ -39,7 +42,10 @@ export async function createStockAdjustmentTx(
       .from(schema.stockAdjustmentVouchers)
       .where(eq(schema.stockAdjustmentVouchers.voucherId, voucherId))
       .limit(1);
-    if (duplicate) throw new DuplicateStockAdjustmentError(voucherId);
+    const validateDuplicate = () => {
+      if (duplicate) throw new DuplicateStockAdjustmentError(voucherId);
+    };
+    validateDuplicate();
 
     const [adjustment] = await tx
       .insert(schema.stockAdjustmentVouchers)
@@ -47,7 +53,10 @@ export async function createStockAdjustmentTx(
       .returning();
 
     const [location] = await tx.select().from(schema.locations).where(eq(schema.locations.id, locationId));
-    if (!location) throw new Error(`Location ${locationId} not found`);
+    const validateLocation = () => {
+      if (!location) throw new Error(`Location ${locationId} not found`);
+    };
+    validateLocation();
 
     // Production and consumption both post to STOCK_ADJUSTMENT.
     let adjustmentAccountId: number | null = null;
@@ -68,7 +77,6 @@ export async function createStockAdjustmentTx(
       const isProduction = isProductionAdjustment(adjustmentType, quantity);
       let actualRate = rate;
       let actualTotalAmount = multiplyInventoryValues(absoluteQuantity, rate);
-
       let valueMoved: Decimal | null = null;
       if (!isOptional) {
         // Wave 11: every line moves stock through adjustInventory, so value is
@@ -81,11 +89,12 @@ export async function createStockAdjustmentTx(
           ({ rate: actualRate, incomingRate } = await adjustmentIssueCost(tx, item.stockItemId, currentInventory));
           actualTotalAmount = multiplyInventoryValues(absoluteQuantity, actualRate);
         }
+        const resolveProductionAbsoluteQuantityNegated = () => isProduction ? absoluteQuantity.toNumber() : absoluteQuantity.negated().toNumber();
         const moved = await adjustInventory(
           tx,
           locationId,
           item.stockItemId,
-          isProduction ? absoluteQuantity.toNumber() : absoluteQuantity.negated().toNumber(),
+          resolveProductionAbsoluteQuantityNegated(),
           location.companyId,
           incomingRate,
           "Stock Adjustment",
@@ -96,10 +105,12 @@ export async function createStockAdjustmentTx(
         // The voucher's STOCK_ADJUSTMENT lines keep the document value
         // (quantity × rate); syncStockAdjustmentInventoryTx posts Inventory at
         // the recorded value_moved and any difference to INVENTORY_ADJUSTMENT.
-        if (isProduction) totalProductionValue = addInventoryValues(totalProductionValue, actualTotalAmount);
-        else totalConsumptionValue = addInventoryValues(totalConsumptionValue, actualTotalAmount);
+        const applyProduction = () => {
+          if (isProduction) totalProductionValue = addInventoryValues(totalProductionValue, actualTotalAmount);
+          else totalConsumptionValue = addInventoryValues(totalConsumptionValue, actualTotalAmount);
+        };
+        applyProduction();
       }
-
       // Canonical evidence for the applied adjustment, on the same transaction
       // that just moved the inventory above. The rate is the one the adjustment
       // actually resolved — a consumption line takes the location's current
@@ -110,9 +121,7 @@ export async function createStockAdjustmentTx(
       // the canonical boundary rejects a zero quantity precisely because it is
       // not a movement.
       if (!isOptional && !absoluteQuantity.isZero()) {
-        await postStockMovementTx(
-          tx,
-          {
+        const buildPostStockMovementTxInput = (): Parameters<typeof postStockMovementTx>[1] => ({
             companyId: voucher.companyId,
             stockItemId: item.stockItemId,
             kind: isProduction ? "receipt" : "issue",
@@ -129,7 +138,10 @@ export async function createStockAdjustmentTx(
             // The journal records what the adjustment did; it does not add a
             // negative-stock rule the adjustment does not itself enforce.
             allowNegativeStock: true,
-          },
+          });
+        await postStockMovementTx(
+          tx,
+          buildPostStockMovementTxInput(),
           canonicalStockMovementAdapter
         );
       }
@@ -161,8 +173,10 @@ export async function createStockAdjustmentTx(
     const [updatedVoucher] = await getUpdateSchema(tx, headerTotal, locationId, voucherHeader)
       .where(eq(schema.vouchers.id, voucherId))
       .returning();
-
-    if (!updatedVoucher) throw new Error(`Voucher ${voucherId} not found`);
+    const validateUpdatedVoucher = () => {
+      if (!updatedVoucher) throw new Error(`Voucher ${voucherId} not found`);
+    };
+    validateUpdatedVoucher();
 
     // Perpetual inventory (wave 8.3): the voucher carries the inventory side of the adjustment.
     await syncStockAdjustmentInventoryTx(tx, voucher.companyId, voucherId);

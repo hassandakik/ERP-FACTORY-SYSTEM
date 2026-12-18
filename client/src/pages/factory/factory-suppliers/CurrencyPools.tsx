@@ -98,18 +98,19 @@ export function CurrencyPools({
                   const isOverpaid = netPay < -0.005;
                   const { ccPrefix, autoSettledFreight } = summarizeFreight(group);
                   const isAutoSettled = autoSettledFreight > 0.005 && Math.abs(netPay) <= 0.005;
+                  const renderTableCell = () => <TableCell className="font-semibold">
+                    <Badge variant="outline">{group.currencyCode}</Badge>
+                    {isCommissionOnly && <span className="ms-2 text-xs text-muted-foreground">Commission</span>}
+                    {isCrossFreightPool && hasCommission && !isAutoSettled && (
+                      <span className="ms-2 text-xs text-muted-foreground">Freight + Commission</span>
+                    )}
+                    {isAutoSettled && (
+                      <span className="ms-2 text-xs text-muted-foreground">Freight · In broker pool</span>
+                    )}
+                  </TableCell>;
                   return (
                     <TableRow key={group.currencyCode}>
-                      <TableCell className="font-semibold">
-                        <Badge variant="outline">{group.currencyCode}</Badge>
-                        {isCommissionOnly && <span className="ms-2 text-xs text-muted-foreground">Commission</span>}
-                        {isCrossFreightPool && hasCommission && !isAutoSettled && (
-                          <span className="ms-2 text-xs text-muted-foreground">Freight + Commission</span>
-                        )}
-                        {isAutoSettled && (
-                          <span className="ms-2 text-xs text-muted-foreground">Freight · In broker pool</span>
-                        )}
-                      </TableCell>
+                      {renderTableCell()}
                       <TableCell className="text-end text-sm tabular-nums">
                         {isCrossFreightPool ? "—" : group.containers.length}
                       </TableCell>
@@ -199,7 +200,7 @@ export function CurrencyPools({
                                   };
                                   sourceType = hasCommission ? "both" : "supplier";
                                 } else {
-                                  form = {
+                                  const resolveSupplierIdStatementSup = () => ({
                                     fromSupplierId: statementSupplierId,
                                     toSupplierId: toSupId,
                                     selectedCurrency: group.currencyCode,
@@ -211,7 +212,8 @@ export function CurrencyPools({
                                     date: today,
                                     effectiveDate: "",
                                     notes: "",
-                                  };
+                                  });
+                                  form = resolveSupplierIdStatementSup();
                                   sourceType = hasBalance ? "supplier" : "commission";
                                 }
                                 setFxConversionForm(form);

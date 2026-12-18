@@ -41,10 +41,10 @@ export async function refreshFactoryContainerEta(
   containerId: number,
   opts: { forceRefresh?: boolean; companyId?: number } = {}
 ): Promise<JsonCargoRefreshResult> {
-  const whereClause = opts.companyId
+  const resolveWhereClause = () => opts.companyId
     ? and(eq(factoryContainers.id, containerId), eq(factoryContainers.companyId, opts.companyId))
     : eq(factoryContainers.id, containerId);
-
+  const whereClause = resolveWhereClause();
   const [row] = await db
     .select({
       id: factoryContainers.id,
@@ -63,10 +63,10 @@ export async function refreshFactoryContainerEta(
   if (!row) {
     throw new Error("Container not found");
   }
-
-  const base = { containerId: row.id, containerNumber: row.containerNumber, oldEta: row.arrivalDate ?? null };
-
-  if (INACTIVE_STATUSES.includes((row.status || "").toLowerCase())) {
+  const resolveOldEta = () => row.arrivalDate ?? null;
+  const base = { containerId: row.id, containerNumber: row.containerNumber, oldEta: resolveOldEta() };
+  const resolveLowerCase = () => (row.status || "").toLowerCase();
+  if (INACTIVE_STATUSES.includes(resolveLowerCase())) {
     return { ...base, status: "inactive", newEta: base.oldEta, message: friendlyMessage("inactive", null) };
   }
 
@@ -155,7 +155,6 @@ export async function refreshFactoryContainerEta(
       .where(eq(factoryContainers.id, row.id));
     return { ...base, status: "no_eta", newEta: base.oldEta, message: friendlyMessage("no_eta", null) };
   }
-
   const changed = result.eta !== row.arrivalDate;
   await db
     .update(factoryContainers)
@@ -166,12 +165,13 @@ export async function refreshFactoryContainerEta(
       jsonCargoError: null,
     })
     .where(eq(factoryContainers.id, row.id));
-
+  const resolveStatus = () => changed ? "updated" : "unchanged";
+  const resolveMessage = () => friendlyMessage(changed ? "updated" : "unchanged", result.eta);
   return {
     ...base,
-    status: changed ? "updated" : "unchanged",
+    status: resolveStatus(),
     newEta: result.eta,
-    message: friendlyMessage(changed ? "updated" : "unchanged", result.eta),
+    message: resolveMessage(),
   };
 }
 

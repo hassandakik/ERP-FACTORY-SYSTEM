@@ -89,6 +89,10 @@ export function ContainerImportView({
         </div>
       </>
     );
+  const renderTd = (activeC: NonNullable<typeof c>) => <td className="px-3 py-2 text-end font-mono font-medium">
+    {currencySymbol(activeC.freightCurrencyCode || activeC.currencyCode || "USD")}
+    {formatNumber(freight)}
+  </td>;
   return (
     <>
       <DialogHeader>
@@ -98,7 +102,6 @@ export function ContainerImportView({
       <div className="space-y-4">
         {/* Supplier card */}
         <div className="rounded-md border p-4 space-y-2">{rowClass()}</div>
-
         {/* Cost breakdown table */}
         {c && (
           <div className="rounded-md border overflow-x-auto">
@@ -139,10 +142,7 @@ export function ContainerImportView({
                     <td className="px-3 py-2 font-medium">Freight</td>
                     <td className="px-3 py-2 text-end text-muted-foreground">—</td>
                     <td className="px-3 py-2 text-end text-muted-foreground">—</td>
-                    <td className="px-3 py-2 text-end font-mono font-medium">
-                      {currencySymbol(c.freightCurrencyCode || c.currencyCode || "USD")}
-                      {formatNumber(freight)}
-                    </td>
+                    {renderTd(c)}
                   </tr>
                 )}
                 {/* Commission row */}

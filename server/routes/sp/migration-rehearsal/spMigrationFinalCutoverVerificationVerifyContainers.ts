@@ -73,7 +73,10 @@ export async function verifyContainers(
       );
       continue;
     }
-    if (!target.supplier_id) unresolvedSupplier++;
+    const applyTargetSupplierId = () => {
+      if (!target.supplier_id) unresolvedSupplier++;
+    };
+    applyTargetSupplierId();
 
     const po = posByContainer.get(sourceContainerId) ?? null;
     const assessExpectedStatus = () => {
@@ -98,25 +101,29 @@ export async function verifyContainers(
         `Container ${sourceContainer.container_number}: target header/status differs from the source.`
       );
     }
-
     const sourceLines = await getSourceContainerLines(sourceContainer, po);
     const targetLineIds = defined(targetLinesByContainer.get(targetContainerId), "target container line ids");
     const untracked = targetLineIds.filter((id: number) => !trackedIds.has(id));
-    if (untracked.length) untrackedTargetLines += untracked.length;
+    const applyUntracked = () => {
+      if (untracked.length) untrackedTargetLines += untracked.length;
+    };
+    applyUntracked();
     if (sourceLines.rows.length !== targetLineIds.length) {
       lineDrift++;
       mismatchMessages.push(
         `Container ${sourceContainer.container_number}: source has ${sourceLines.rows.length} line(s), target has ${targetLineIds.length}.`
       );
     }
-
     const voucherId = pn(target.goods_otw_voucher_id);
-    if (expectedStatus === "open") {
-      if (!voucherId) otwStateDrift++;
-      else if (!activeVoucherIds.has(voucherId)) otwStateDrift++;
-    } else if (voucherId) {
-      if (activeVoucherIds.has(voucherId)) otwStateDrift++;
-    }
+    const applyExpectedOpen = () => {
+      if (expectedStatus === "open") {
+        if (!voucherId) otwStateDrift++;
+        else if (!activeVoucherIds.has(voucherId)) otwStateDrift++;
+      } else if (voucherId) {
+        if (activeVoucherIds.has(voucherId)) otwStateDrift++;
+      }
+    };
+    applyExpectedOpen();
   }
 
   collectSupplierBlockers(unresolvedSupplier, blockers, untrackedTargetLines);

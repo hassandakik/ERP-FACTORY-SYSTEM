@@ -90,6 +90,37 @@ export default function UnifiedAccountingRollout() {
     setTab,
     tab,
   } = useUnifiedAccountingRolloutState();
+  const renderUnifiedAccountingRolloutCardSection = () => tab === "release" && !readiness.isError && d && (
+      <TabsContent value="release">
+        {policy.isLoading ? (
+          <LoadingState title="Loading release policy" />
+        ) : policy.isError ? (
+          <ErrorState
+            title="Could not load release policy"
+            description={policy.error.message}
+            actionLabel="Retry"
+            onAction={() => void policy.refetch()}
+          />
+        ) : selectedPolicy ? (
+          <UnifiedAccountingRolloutCardSection
+            changeMode={changeMode}
+            confirmation={confirmation}
+            launchReady={launchReady}
+            policyReason={policyReason}
+            selectedMode={selectedMode}
+            selectedPolicy={selectedPolicy}
+            setConfirmation={setConfirmation}
+            setPolicyReason={setPolicyReason}
+          />
+        ) : (
+          <ErrorState
+            title="Release policy unavailable for this company"
+            actionLabel="Retry"
+            onAction={() => void policy.refetch()}
+          />
+        )}
+      </TabsContent>
+    );
   return (
     <Tabs
       value={tab}
@@ -218,37 +249,7 @@ export default function UnifiedAccountingRollout() {
           </Card>
         </TabsContent>
       )}
-      {tab === "release" && !readiness.isError && d && (
-        <TabsContent value="release">
-          {policy.isLoading ? (
-            <LoadingState title="Loading release policy" />
-          ) : policy.isError ? (
-            <ErrorState
-              title="Could not load release policy"
-              description={policy.error.message}
-              actionLabel="Retry"
-              onAction={() => void policy.refetch()}
-            />
-          ) : selectedPolicy ? (
-            <UnifiedAccountingRolloutCardSection
-              changeMode={changeMode}
-              confirmation={confirmation}
-              launchReady={launchReady}
-              policyReason={policyReason}
-              selectedMode={selectedMode}
-              selectedPolicy={selectedPolicy}
-              setConfirmation={setConfirmation}
-              setPolicyReason={setPolicyReason}
-            />
-          ) : (
-            <ErrorState
-              title="Release policy unavailable for this company"
-              actionLabel="Retry"
-              onAction={() => void policy.refetch()}
-            />
-          )}
-        </TabsContent>
-      )}
+      {renderUnifiedAccountingRolloutCardSection()}
       {tab === "phases" && !readiness.isError && d && (
         <TabsContent value="phases">
           <PhaseCatalogCard phaseCatalog={d.phaseCatalog} pageForPhase={pageForPhase} go={go} />
@@ -257,7 +258,6 @@ export default function UnifiedAccountingRollout() {
     </Tabs>
   );
 }
-
 function missingRolloutEvidence(
   d: Readiness,
   hasReview: (kind: Kind) => boolean | undefined,

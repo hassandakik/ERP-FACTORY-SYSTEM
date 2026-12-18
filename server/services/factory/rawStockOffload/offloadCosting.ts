@@ -36,16 +36,18 @@ export async function computeOffloadCosting(ctx: OffloadCostingContext): Promise
     reqOtherChargesSupplierId,
     reqOtherChargesAccountId,
   } = ctx;
-
   const commissionResult = await offloadCommission(ctx);
   if (!commissionResult.ok) return commissionResult;
   const { commTotalVal, commCurrencyForUsd, commFxRateForUsd, commInsertValues } = commissionResult;
-  const freightCcy = reqFreightCurrencyCode || currencyCode;
+  const resolveFreightCcy = () => reqFreightCurrencyCode || currencyCode;
+  const freightCcy = resolveFreightCcy();
   const freight = chargeAmount(freightCcy, reqFreightFxRate || fxRate, freightVal, "Freight");
   if (!freight.ok) return freight;
   const { fxRate: freightFxRateVal, usd: freightUsd } = freight;
-  const ocCcy = reqOtherChargesCurrencyCode || currencyCode;
-  const other = chargeAmount(ocCcy, reqOtherChargesFxRate || fxRate, otherChargesVal, "Other charges");
+  const resolveOcCcy = () => reqOtherChargesCurrencyCode || currencyCode;
+  const ocCcy = resolveOcCcy();
+  const resolveOther = () => chargeAmount(ocCcy, reqOtherChargesFxRate || fxRate, otherChargesVal, "Other charges");
+  const other = resolveOther();
   if (!other.ok) return other;
   const { fxRate: ocFxRateVal, usd: ocUsd } = other;
   // ── Build container snapshot for the shared landed-cost helper ────────────
@@ -75,7 +77,6 @@ export async function computeOffloadCosting(ctx: OffloadCostingContext): Promise
     otherCharges: "0",
     commissionAmount: "0",
   };
-
   // The charge/commission arguments here are three- and four-field literals
   // holding just the amount, currency and FX state, passed against the helper's
   // structural `ChargeMoneyFields` parameter type (full $inferSelect rows also
@@ -100,7 +101,6 @@ export async function computeOffloadCosting(ctx: OffloadCostingContext): Promise
           },
         ]
       : [];
-
   // Additional charges: confirmed when an explicit rate was supplied for a
   // non-container-currency charge; same-ccy charges need no separate rate.
   const addlForHelper: { amount: string; currencyCode: string; fxRateToUsd: string; fxRateConfirmed: boolean }[] =
@@ -149,10 +149,10 @@ export async function computeOffloadCosting(ctx: OffloadCostingContext): Promise
   const dCostPerKgUsd = new Decimal(helperResult.costPerKgUsd);
   const finalPayableAmount = new Decimal(helperResult.fullCost).toDecimalPlaces(6).toFixed(6);
   const finalPayableAmountUsd = new Decimal(helperResult.fullCostUsd).toDecimalPlaces(6).toFixed(6);
-  const newStatus = dReceivedKg.lt(new Decimal(declaredKg).minus(new Decimal("0.001")))
+  const resolveNewStatus = () => dReceivedKg.lt(new Decimal(declaredKg).minus(new Decimal("0.001")))
     ? "PARTIALLY_RECEIVED"
     : "OFFLOADED";
-
+  const newStatus = resolveNewStatus();
   // ── Pre-fetch ledger accounts BEFORE opening the transaction ──────────────
   // getOrCreateLedgerAccount uses the raw db connection and must not run inside
   // a transaction (it performs its own upsert). We resolve all IDs here so the

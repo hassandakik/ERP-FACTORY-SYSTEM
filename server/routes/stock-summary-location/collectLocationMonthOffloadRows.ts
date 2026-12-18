@@ -95,8 +95,8 @@ export async function collectLocationMonthOffloadRows({
     const qty = toMoney(item.quantity);
     const landedValue = toMoney(item.lineTotal).plus(toMoney(item.additionalCostPerBale).times(qty));
     // A zero quantity has no rate; NaN serialises as null, as the float division did.
-    const landedRate = qty.isZero() ? Number.NaN : landedValue.div(qty).toNumber();
-
+    const resolveLandedRate = () => qty.isZero() ? Number.NaN : landedValue.div(qty).toNumber();
+    const landedRate = resolveLandedRate();
     const offloadDateStr =
       item.offloadedAt instanceof Date
         ? item.offloadedAt.toISOString().split("T")[0]
@@ -146,11 +146,11 @@ export async function collectLocationMonthOffloadRows({
 
   let openingQty = historicalOpeningQty.toDecimalPlaces(3, MoneyDecimal.ROUND_HALF_CEIL);
   let openingValue = historicalOpeningValue;
+  const resolveOpeningRate = () => openingQty.gt(0) && openingValue.gt(0)
+    ? openingValue.div(openingQty)
+    : MoneyDecimal.max(historicalOpeningStoredRate, 0);
   let openingRate =
-    openingQty.gt(0) && openingValue.gt(0)
-      ? openingValue.div(openingQty)
-      : MoneyDecimal.max(historicalOpeningStoredRate, 0);
-
+    resolveOpeningRate();
   // Handle edge cases: if opening is negative, something is wrong
   if (openingQty.lt(0)) {
     // Negative opening means more was sold than could have existed
@@ -169,20 +169,21 @@ export async function collectLocationMonthOffloadRows({
     openingValue,
     monthStartStr
   );
-
   // Calculate running balance for each transaction using weighted average cost
   for (const t of transactions) {
     const outwardQty = toMoney(t.outwardQty);
-    const currentAvgRate = runningQty.gt(0) ? runningValue.div(runningQty) : new MoneyDecimal(0);
+    const resolveCurrentAvgRate = () => runningQty.gt(0) ? runningValue.div(runningQty) : new MoneyDecimal(0);
+    const currentAvgRate = resolveCurrentAvgRate();
     runningQty = runningQty.plus(toMoney(t.inwardQty)).minus(outwardQty);
-    const storedOutwardCost = outwardQty.gt(0) ? MoneyDecimal.max(toMoney(t.outwardValue), 0) : new MoneyDecimal(0);
+    const resolveStoredOutwardCost = () => outwardQty.gt(0) ? MoneyDecimal.max(toMoney(t.outwardValue), 0) : new MoneyDecimal(0);
+    const storedOutwardCost = resolveStoredOutwardCost();
     const actualOutwardCost = outwardCost(outwardQty, storedOutwardCost, currentAvgRate);
     runningValue = runningValue.plus(toMoney(t.inwardValue)).minus(actualOutwardCost);
-    const avgClosingRate = runningQty.gt(0) ? runningValue.div(runningQty) : new MoneyDecimal(0);
-
-    const displayOutwardRate = outwardQty.isZero() ? 0 : actualOutwardCost.div(outwardQty).toNumber();
+    const resolveAvgClosingRate = () => runningQty.gt(0) ? runningValue.div(runningQty) : new MoneyDecimal(0);
+    const avgClosingRate = resolveAvgClosingRate();
+    const resolveDisplayOutwardRate = () => outwardQty.isZero() ? 0 : actualOutwardCost.div(outwardQty).toNumber();
+    const displayOutwardRate = resolveDisplayOutwardRate();
     const displayOutwardValue = outwardQty.isZero() ? 0 : actualOutwardCost.toNumber();
-
     transactionsWithBalance.push({
       ...t,
       outwardRate: displayOutwardRate,
@@ -192,7 +193,6 @@ export async function collectLocationMonthOffloadRows({
       closingValue: runningValue.toNumber(),
     });
   }
-
   // Re-anchor the month close to the same historical inventory snapshot used
   // by the monthly summary so both views show identical quantity/value.
   const closingHistory = await calculateHistoricalLocationInventory(locationId, companyId, monthEndStr);

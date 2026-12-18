@@ -125,8 +125,7 @@ export async function consumeMixBatchSourcesTx(
   const settled = await mixCost.settle(tx, companyId, batchDate || getClientDate(req));
   const dTotalWeightKg = settled.totalWeight;
   const dTotalCost = settled.totalCost;
-
-  const [mixBatch] = await tx
+  const resolveInsertFactoryMixBatches = () => tx
     .insert(factoryMixBatches)
     .values({
       companyId,
@@ -141,9 +140,9 @@ export async function consumeMixBatchSourcesTx(
       operatorUser: operatorUser || null,
       batchDate: batchDate || null,
       status: "COMPLETED",
-    })
+    });
+  const [mixBatch] = await resolveInsertFactoryMixBatches()
     .returning();
-
   for (const sr of sourceRecords) {
     const resolveInventorySupplierId = () => (sr.sourceBatchId != null ? null : (sr.supplierId ?? null));
     const getSourceId = () => sr.supplierId || sr.containerId || sr.sourceBatchId || null;
@@ -157,7 +156,7 @@ export async function consumeMixBatchSourcesTx(
               ? "SUPPLIER_FIFO"
               : "SUPPLIER"
             : "CONTAINER_DIRECT";
-    await tx.insert(factoryMixBatchSources).values({
+    const buildValuesInput = () => ({
       mixBatchId: mixBatch.id,
       containerId: sr.containerId || null,
       supplierId: sr.supplierId || null,
@@ -173,6 +172,7 @@ export async function consumeMixBatchSourcesTx(
         : null,
       inventorySupplierId: resolveInventorySupplierId(),
     });
+    await tx.insert(factoryMixBatchSources).values(buildValuesInput());
   }
 
   // Perpetual inventory: the mix took raw material at the supplier's rate,

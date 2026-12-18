@@ -61,7 +61,32 @@ export function registerFactoryProductionValueReportRoutes(app: Express) {
         kgDiff,
         safeSupplierMixBreakdown,
       } = reportSummary;
-
+      const resolveRawMaterial = () => ({
+        totalBatches: correctedBatchRows.length,
+        totalWeightKg: totalMixWeightKg,
+        onTableKg: periodOnTableKg,
+        totalCost: hideReportCosts ? 0 : totalMixCost,
+        blendedCostPerKg: hideReportCosts ? 0 : blendedCostPerKg,
+        batches: safeBatchRows,
+      });
+      const resolveProduction = () => ({
+        totalBales: totalBales,
+        totalWeightKg: totalBaleWeightKg,
+        totalValue: hideReportCosts ? 0 : totalProductionValue,
+        byProduct: safeProductRows,
+        byCategory: safeCategoryRows,
+        linkedBatches: linkedBatchWeights(linkedBatchRows),
+      });
+      const resolveWipersGarbage = () => ({
+        totalWipersQty: totalWipersQty,
+        totalWipersKg: totalWipersKg,
+        totalGarbageQty: totalGarbageQty,
+        totalGarbageKg: totalGarbageKg,
+        totalWeightKg: totalWgWeightKg,
+        totalValue: hideReportCosts ? 0 : totalWgValue,
+        rows: safeWgRows,
+        products: safeWgProductRows,
+      });
       res.json({
         ...(await runningTableBalanceField(req.query.view, hideReportCosts, reportInputs.companyId, to)),
         from: getFrom(from),
@@ -72,32 +97,9 @@ export function registerFactoryProductionValueReportRoutes(app: Express) {
         // production (selling) value of what was produced — never the bales'
         // cost, which is factory_bales.total_cost (USD material cost).
         valueBasis: "selling-value-catalogue-price-per-bale",
-        production: {
-          totalBales: totalBales,
-          totalWeightKg: totalBaleWeightKg,
-          totalValue: hideReportCosts ? 0 : totalProductionValue,
-          byProduct: safeProductRows,
-          byCategory: safeCategoryRows,
-          linkedBatches: linkedBatchWeights(linkedBatchRows),
-        },
-        wipersGarbage: {
-          totalWipersQty: totalWipersQty,
-          totalWipersKg: totalWipersKg,
-          totalGarbageQty: totalGarbageQty,
-          totalGarbageKg: totalGarbageKg,
-          totalWeightKg: totalWgWeightKg,
-          totalValue: hideReportCosts ? 0 : totalWgValue,
-          rows: safeWgRows,
-          products: safeWgProductRows,
-        },
-        rawMaterial: {
-          totalBatches: correctedBatchRows.length,
-          totalWeightKg: totalMixWeightKg,
-          onTableKg: periodOnTableKg,
-          totalCost: hideReportCosts ? 0 : totalMixCost,
-          blendedCostPerKg: hideReportCosts ? 0 : blendedCostPerKg,
-          batches: safeBatchRows,
-        },
+        production: resolveProduction(),
+        wipersGarbage: resolveWipersGarbage(),
+        rawMaterial: resolveRawMaterial(),
         // Original overall as-of balance: unchanged and independent of the start filter.
         balanceOnTable: getBalanceOnTable(balanceWeightKg, hideReportCosts, balanceCostPerKg, balanceValue),
         // Selected period's net physical movement, not today's ACTIVE-only

@@ -104,7 +104,6 @@ export function registerFactoryDispatchCombinedInvoiceRoutes(app: Express): void
       return errorResult(res, error);
     }
   });
-
   app.post(base + "/finalize", requireAuth, access, validateRequest(finalizeCombinedInvoiceInput), async (req, res) => {
     try {
       const s = await scope(req);
@@ -115,14 +114,15 @@ export function registerFactoryDispatchCombinedInvoiceRoutes(app: Express): void
         });
       }
       const data = req.body;
-      if (
-        !data ||
+      const resolveConfirmDuplicateReceivableTrip = () => !data ||
         typeof data !== "object" ||
         Array.isArray(data) ||
         data.confirm !== true ||
         data.confirmNoDuplicateReceivable !== true ||
         data.confirmTripChargesReviewed !== true ||
-        typeof data.expectedFingerprint !== "string" ||
+        typeof data.expectedFingerprint !== "string";
+      if (
+        resolveConfirmDuplicateReceivableTrip() ||
         !/^[0-9a-f]{64}$/.test(data.expectedFingerprint) ||
         typeof data.reason !== "string" ||
         data.reason.trim().length < 10 ||

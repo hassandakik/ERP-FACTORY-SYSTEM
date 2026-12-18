@@ -53,9 +53,12 @@ export function registerProductExcelImportRoute(app: Express) {
           .select()
           .from(factoryCategories)
           .where(eq(factoryCategories.companyId, companyId));
-        for (const cat of existingCategories) {
-          categoryCache.set(cat.name.toLowerCase(), cat.id);
-        }
+        const updateCategoryCache = () => {
+          for (const cat of existingCategories) {
+            categoryCache.set(cat.name.toLowerCase(), cat.id);
+          }
+        };
+        updateCategoryCache();
 
         for (const row of rows) {
           const sourceOnly = isProductSourceOnlyRow(row, sourceHeader !== undefined);
@@ -68,15 +71,17 @@ export function registerProductExcelImportRoute(app: Express) {
 
           const source = readProductSource(row);
           // A Source-only update must never create products or change names, prices, or stock.
-
           if (sourceOnly) {
             const result = await updateProductSource(companyId, articleCode, source);
-            if (result === "blank") skippedBlankSources++;
-            else if (result === "unknown") skippedUnknownSourceCodes++;
-            else {
-              updated++;
-              sourcesUpdated++;
-            }
+            const applyResultBlank = () => {
+              if (result === "blank") skippedBlankSources++;
+              else if (result === "unknown") skippedUnknownSourceCodes++;
+              else {
+                updated++;
+                sourcesUpdated++;
+              }
+            };
+            applyResultBlank();
             continue;
           }
           const details = readProductDetails(row, articleCode);
@@ -93,16 +98,23 @@ export function registerProductExcelImportRoute(app: Express) {
               categoriesCreated++;
             }
           }
-
           const priceUpdated = hasPositivePrice(details);
           const result = await saveImportedProduct({ companyId, articleCode, categoryId, source, details });
-          if (result === "created") created++;
-          else updated++;
-          if (priceUpdated) pricesUpdated++;
-          if (source !== undefined) sourcesUpdated++;
+          const applyResultCreated = () => {
+            if (result === "created") created++;
+            else updated++;
+          };
+          applyResultCreated();
+          const applyPriceUpdated = () => {
+            if (priceUpdated) pricesUpdated++;
+          };
+          applyPriceUpdated();
+          const applySource = () => {
+            if (source !== undefined) sourcesUpdated++;
+          };
+          applySource();
         }
-
-        res.json({
+        const buildCreatedUpdatedCategoriesCreatedResponse = () => ({
           created,
           updated,
           categoriesCreated,
@@ -116,6 +128,7 @@ export function registerProductExcelImportRoute(app: Express) {
             ...(sourceHeader !== undefined ? { source: String(sourceHeader) } : {}),
           },
         });
+        res.json(buildCreatedUpdatedCategoriesCreatedResponse());
       } catch (innerError: unknown) {
         logger.error("Error processing Excel import:", { error: innerError });
         res.status(errorStatus(innerError)).json({ message: getErrorMessage(innerError) });

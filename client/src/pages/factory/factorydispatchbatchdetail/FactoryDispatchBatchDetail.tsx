@@ -95,14 +95,11 @@ export default function FactoryDispatchBatchDetail() {
               {bd.showBales ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </span>
           </button>
-
           {bd.showBales && <FactoryDispatchBatchDetailSection auditScans={bd.auditScans} batchId={bd.batchId} />}
         </CardContent>
       </Card>
     );
-  return (
-    <div className="flex flex-col h-full">
-      <PageHeader
+  const renderExternalLink = () => <PageHeader
         title={
           <span className="flex items-center gap-2">
             <span className="font-mono">{view.batch.batchNumber}</span>
@@ -144,7 +141,10 @@ export default function FactoryDispatchBatchDetail() {
             </Button>
           )}
         </div>
-      </PageHeader>
+      </PageHeader>;
+  return (
+    <div className="flex flex-col h-full">
+      {renderExternalLink()}
 
       <FactoryDispatchBatchDetailBody bd={bd} view={view} batchId={bd.batchId} />
 

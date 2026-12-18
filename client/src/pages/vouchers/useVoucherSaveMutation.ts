@@ -108,15 +108,14 @@ export function useVoucherSaveMutation({
   return useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: VoucherSubmission) => {
-      if (
-        OFFLINE_MODE_ENABLED &&
+      const hasReconnectEditVoucherSave = () => OFFLINE_MODE_ENABLED &&
         isKnownOffline() &&
         (voucherIdToEdit ||
           isWalletPayment ||
           formData.intercompanyMirror ||
           formData.localReceiptId ||
-          formData.localSupplierVoucher)
-      ) {
+          formData.localSupplierVoucher);
+      if (hasReconnectEditVoucherSave()) {
         throw new Error("Reconnect to edit a voucher or save a linked payment.");
       }
       const isFxEurDraft = isWalletPayment && formData.optional;
@@ -140,7 +139,7 @@ export function useVoucherSaveMutation({
       const autoDesc = formData.notes?.trim()
         ? formData.notes.trim()
         : `${voucherType} (${formData.paymentAccountName || "—"})`;
-      const payload = {
+      const resolvePayload = () => ({
         voucherType,
         voucherDate: format(formData.voucherDate, "yyyy-MM-dd"),
         paymentAccountType: formData.paymentAccountType,
@@ -155,7 +154,8 @@ export function useVoucherSaveMutation({
         currency: isFxEurDraft ? "EUR" : paymentPostingCurrency,
         exchangeRate: isFxEurDraft ? draftRate : paymentPostingRate ? paymentPostingRate.toString() : undefined,
         effectiveDate: voucherEffectiveDate || null,
-      };
+      });
+      const payload = resolvePayload();
       if (formData.intercompanyMirror || formData.localReceiptId) {
         if (isEditMode)
           throw new Error("Paired vouchers must be reversed together; they cannot be edited individually.");
@@ -163,9 +163,10 @@ export function useVoucherSaveMutation({
         // stable request identity across an uncertain network outcome, and let
         // the server's existing paired-payment idempotency reject duplicates.
         const endpoint = "/api/vouchers/payment-receipt";
+        const resolveFormLocalReceiptId = () => formData.localReceiptId ? { localReceiptId: formData.localReceiptId } : {};
         const mirroredPayload = attachAccountingRequestIdentity("POST", endpoint, {
           ...payload,
-          ...(formData.localReceiptId ? { localReceiptId: formData.localReceiptId } : {}),
+          ...(resolveFormLocalReceiptId()),
           intercompanyMirror: formData.intercompanyMirror,
         });
         const res = await apiRequestPrivileged("POST", endpoint, mirroredPayload);
@@ -186,12 +187,13 @@ export function useVoucherSaveMutation({
     onSuccess: async (data) => {
       const isEditMode = !!voucherIdToEdit;
       const mirrored = (data as { intercompanyMirrored?: boolean; paymentId?: number }).intercompanyMirrored === true;
-      toast({
+      const buildToastInput = () => ({
         title: mirrored ? "Intercompany vouchers posted together" : "Saved",
         description: mirrored
           ? "Both the linked company Receipt and Payment were committed; no second standalone voucher was created."
           : `${activeTab === "payment" ? "Payment" : "Receipt"} voucher ${isEditMode ? "updated" : "created"} successfully`,
       });
+      toast(buildToastInput());
       if (mirrored) {
         for (const family of [
           API.vouchers.root.path,

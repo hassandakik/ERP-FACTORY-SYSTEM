@@ -187,14 +187,14 @@ export async function createMixBatchCostTx(
     const expectedUnitCost = decimal(component.expectedUnitCostPerKg, "component.expectedUnitCostPerKg", {
       allowZero: true,
     });
-
     if (!availableQuantity.isZero() && !totalCost.div(availableQuantity).eq(unitCost)) {
       throw new MixBatchCostingValidationError(
         "MIX_BATCH_SUPPLIER_STATE_INCONSISTENT",
         `Supplier ${component.supplierId} quantity, total cost, and unit cost are inconsistent`
       );
     }
-    if (availableQuantity.isZero() && (!totalCost.isZero() || !unitCost.isZero())) {
+    const hasMixBatchSupplierState = () => availableQuantity.isZero() && (!totalCost.isZero() || !unitCost.isZero());
+    if (hasMixBatchSupplierState()) {
       throw new MixBatchCostingValidationError(
         "MIX_BATCH_SUPPLIER_STATE_INCONSISTENT",
         `Supplier ${component.supplierId} has cost without quantity`

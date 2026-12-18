@@ -97,22 +97,22 @@ export function registerDispatchBatchCreateAndDetailRoutes(app: Express) {
             sql`UPDATE customer_dispatch_batch_sequences SET next_number = ${nextNum + 1} WHERE company_id = ${companyId}`
           );
           const batchNumber = `DB-${String(nextNum).padStart(6, "0")}`;
-
+          const buildValuesInput = () => ({
+            companyId,
+            customerId,
+            proformaId: proformaId || null,
+            batchNumber,
+            batchDate,
+            status: "DRAFT",
+            currency: currency || "USD",
+            priceMode: priceMode || "PER_BALE",
+            destination: destination || null,
+            notes: notes || null,
+            createdBy: getUsername(req),
+          });
           const [batch] = await tx
             .insert(customerDispatchBatches)
-            .values({
-              companyId,
-              customerId,
-              proformaId: proformaId || null,
-              batchNumber,
-              batchDate,
-              status: "DRAFT",
-              currency: currency || "USD",
-              priceMode: priceMode || "PER_BALE",
-              destination: destination || null,
-              notes: notes || null,
-              createdBy: getUsername(req),
-            })
+            .values(buildValuesInput())
             .returning();
 
           return {
@@ -216,8 +216,7 @@ export function registerDispatchBatchCreateAndDetailRoutes(app: Express) {
           .where(eq(customerOrders.id, batch.finalOrderId));
         finalInvoice = inv || null;
       }
-
-      res.json({
+      const buildBatchCustomerNameLegalResponse = () => ({
         batch,
         customerName: customer?.legalName || null,
         proforma,
@@ -233,6 +232,7 @@ export function registerDispatchBatchCreateAndDetailRoutes(app: Express) {
         articleTotals: resultRows(articleTotals),
         finalInvoice,
       });
+      res.json(buildBatchCustomerNameLegalResponse());
     } catch (err: unknown) {
       res.status(500).json({ message: getErrorMessage(err) });
     }

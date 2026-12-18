@@ -34,6 +34,28 @@ export default function ItemMarketAnalysis() {
 
   const isExportUnavailable = () =>
     m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch;
+  const renderErpPendingButton = () => <div className="flex items-center gap-2 border-b px-4 py-3">
+    <BarChart3 className="h-4 w-4 text-muted-foreground" />
+    <div className="font-medium">Item performance</div>
+    <div className="ms-auto hidden text-xs text-muted-foreground lg:block">
+      {m.multiCompany
+        ? "Items are matched by code · expand Companies to compare each company"
+        : "Historical item performance for this company"}
+    </div>
+    <ErpPendingButton
+      variant="outline"
+      size="sm"
+      className="ms-auto shrink-0 lg:ms-0"
+      onClick={voidAsync(m.handleExportExcel)}
+      disabled={m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch}
+      pending={m.isExporting}
+      pendingLabel="Exporting..."
+      data-testid="button-item-market-export-excel-table"
+    >
+      {!m.isExporting && <Download className="me-2 h-4 w-4" />}
+      Export Excel
+    </ErpPendingButton>
+  </div>;
   return (
     <div className="w-full min-w-0 max-w-full space-y-5 p-0 sm:p-6">
       <PageHeader
@@ -151,30 +173,8 @@ export default function ItemMarketAnalysis() {
           {m.error?.message || "Failed to load item market analysis."}
         </div>
       )}
-
       <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="flex items-center gap-2 border-b px-4 py-3">
-          <BarChart3 className="h-4 w-4 text-muted-foreground" />
-          <div className="font-medium">Item performance</div>
-          <div className="ms-auto hidden text-xs text-muted-foreground lg:block">
-            {m.multiCompany
-              ? "Items are matched by code · expand Companies to compare each company"
-              : "Historical item performance for this company"}
-          </div>
-          <ErpPendingButton
-            variant="outline"
-            size="sm"
-            className="ms-auto shrink-0 lg:ms-0"
-            onClick={voidAsync(m.handleExportExcel)}
-            disabled={m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch}
-            pending={m.isExporting}
-            pendingLabel="Exporting..."
-            data-testid="button-item-market-export-excel-table"
-          >
-            {!m.isExporting && <Download className="me-2 h-4 w-4" />}
-            Export Excel
-          </ErpPendingButton>
-        </div>
+        {renderErpPendingButton()}
         {m.columnRules.controls && <div className="space-y-2 px-4 pt-3">{m.columnRules.controls}</div>}
         <ItemMarketAnalysisTable m={m} />
         {!m.isLoading && m.visibleRowCount < m.totalVisibleSourceRows && (

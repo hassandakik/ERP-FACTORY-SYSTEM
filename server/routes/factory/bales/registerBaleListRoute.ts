@@ -106,11 +106,11 @@ export function registerBaleListRoute(app: Express) {
 
       const productMap = new Map(products.map((p) => [p.id, p]));
       const batchMap = new Map(batches.map((b) => [b.id, b]));
-
       const baleIds = bales.map((b) => b.id).filter(Boolean);
       const lastPrintMap = new Map<number, string>();
       // In lite mode skip the print-history lookup; in full mode guard against huge IN-clauses.
-      if (!lite && baleIds.length > 0 && baleIds.length <= 500) {
+      const matchesBaleIds = () => !lite && baleIds.length > 0 && baleIds.length <= 500;
+      if (matchesBaleIds()) {
         const printRows = await db
           .select({
             productionBaleId: baleLabelPrints.productionBaleId,
@@ -119,9 +119,12 @@ export function registerBaleListRoute(app: Express) {
           .from(baleLabelPrints)
           .where(inArray(baleLabelPrints.productionBaleId, baleIds))
           .groupBy(baleLabelPrints.productionBaleId);
-        for (const row of printRows) {
-          if (row.productionBaleId) lastPrintMap.set(row.productionBaleId, row.lastPrintedAt);
-        }
+        const updateLastPrintMap = () => {
+          for (const row of printRows) {
+            if (row.productionBaleId) lastPrintMap.set(row.productionBaleId, row.lastPrintedAt);
+          }
+        };
+        updateLastPrintMap();
       }
 
       const appendBaleRows = () => {

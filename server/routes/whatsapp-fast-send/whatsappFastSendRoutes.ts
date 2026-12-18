@@ -95,9 +95,9 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
       res.status(400).json({ message: "No company selected" });
       return;
     }
-
     const voucherId = Number(req.body?.voucherId);
-    if (!Number.isInteger(voucherId) || voucherId <= 0) {
+    const hasInvalidVoucherId = () => !Number.isInteger(voucherId) || voucherId <= 0;
+    if (hasInvalidVoucherId()) {
       res.status(400).json({ message: "Invalid voucherId" });
       return;
     }
@@ -126,12 +126,12 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
         .from(posShifts)
         .where(eq(posShifts.id, posScope.shiftId))
         .limit(1);
-      if (!shift || shift.userId !== posScope.userId) {
+      const hasAccessDenied = () => !shift || shift.userId !== posScope.userId;
+      if (hasAccessDenied()) {
         res.status(403).json({ message: "Access denied" });
         return;
       }
     }
-
     const requestedLocationId = Number(req.body?.locationId);
     const locationId = selectLocation(requestedLocationId, voucher);
     if (!locationId) {
@@ -148,11 +148,11 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
       res.status(404).json({ message: "Location not found" });
       return;
     }
-    if (!req.body?.dryRun && !location.whatsappGroupChatId) {
+    const hasWhatsAppGroupConfigured = () => !req.body?.dryRun && !location.whatsappGroupChatId;
+    if (hasWhatsAppGroupConfigured()) {
       res.status(400).json({ message: "No WhatsApp group configured for this location" });
       return;
     }
-
     const erpVis = await getErpExportVisibility(req);
     const { hideProfitCols, compactMode } = visibilityFlags(erpVis);
     const whatsappMode = true;
@@ -165,14 +165,14 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
       compactMode,
       whatsappMode,
     });
-
     const { pdfSize, pdfProblem } = measurePdf(pdfBuffer, pageCount, itemCount);
-    if (pdfProblem || !pdfBuffer) {
+    const matchesPdfProblemBuffer = () => pdfProblem || !pdfBuffer;
+    if (matchesPdfProblemBuffer()) {
       res.status(500).json({ message: pdfProblem });
       return;
     }
-
-    const dateStr = (voucher.voucherDate ?? getClientDate(req)).replace(/[^0-9-]/g, "");
+    const resolveVoucherClient = () => voucher.voucherDate ?? getClientDate(req);
+    const dateStr = (resolveVoucherClient()).replace(/[^0-9-]/g, "");
     let customerName: string | null = null;
     if (voucher.isCreditSale) {
       const [customerEntry] = await db

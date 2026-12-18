@@ -79,15 +79,15 @@ export async function exportStockOtwExcel({
 
   // ── Stats row ──────────────────────────────────────────────────────────
   ws.getRow(3).height = 8;
-
   const statsRow = ws.getRow(4);
   statsRow.height = 20;
-  const statsText = [
+  const resolveOtwContainerCountContainer = () => [
     `${otwContainerCount} container${otwContainerCount !== 1 ? "s" : ""} OTW`,
     `${filteredItems.length} unique item${filteredItems.length !== 1 ? "s" : ""}`,
     `Total qty: ${Math.round(totalQuantity).toLocaleString()}`,
     ...(canExportCosts ? [`Total value: ${formatAmount(displayTotal)}`] : []),
-  ].join("     |     ");
+  ];
+  const statsText = resolveOtwContainerCountContainer().join("     |     ");
   ws.mergeCells(4, 1, 4, COLS);
   const statsCell = ws.getCell("A4");
   statsCell.value = statsText;
@@ -120,11 +120,10 @@ export async function exportStockOtwExcel({
 
   for (const item of filteredItems) {
     const uniqueSuppliers = Array.from(new Set(item.containers.map((c) => c.supplierName)));
-
     // Summary row
     const sRow = ws.getRow(rowIdx++);
     sRow.height = 20;
-    const sCells = [
+    const resolveSCells = () => [
       item.stockItemName,
       item.gradeName ?? "",
       item.categoryName ?? "",
@@ -133,6 +132,7 @@ export async function exportStockOtwExcel({
       item.totalQuantity,
       ...(canExportCosts ? [null, project(item.totalCost)] : []),
     ];
+    const sCells = resolveSCells();
     sCells.forEach((v, i) => {
       const cell = sRow.getCell(i + 1);
       cell.value = v;

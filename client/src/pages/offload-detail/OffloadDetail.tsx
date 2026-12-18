@@ -50,22 +50,22 @@ export default function OffloadDetail() {
     return { anyVoucherUpdated, storedTransferCharges };
   };
   const { anyVoucherUpdated, storedTransferCharges } = summarizeVoucherCharges();
-
+  const renderLinkedReceiptCorrectionControls = () => <PageHeader
+    title={isLoading ? <Skeleton className="h-7 w-40" /> : offload?.containerNumber}
+    onBack={handleBack}
+    backButtonTestId="button-back-offload"
+    meta={<OffloadDetailStatusBadges offload={offload} anyVoucherUpdated={anyVoucherUpdated} />}
+  >
+    {offload && recordChanges.allowed && <ClosedOffloadCostCorrection offload={offload} />}
+    {offload && !offload.linkedReceipt && !offload.managementCostCorrection && recordChanges.allowed && (
+      <OffloadDetailSuspendToggle offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
+    )}
+    {offload?.linkedReceipt && recordChanges.allowed && <LinkedReceiptCorrectionControls offload={offload} />}
+    <OffloadStockExport {...{ offload, sortedItems, itemsTotal, copy }} />
+  </PageHeader>;
   return (
     <div className="w-full space-y-6 sm:p-8">
-      <PageHeader
-        title={isLoading ? <Skeleton className="h-7 w-40" /> : offload?.containerNumber}
-        onBack={handleBack}
-        backButtonTestId="button-back-offload"
-        meta={<OffloadDetailStatusBadges offload={offload} anyVoucherUpdated={anyVoucherUpdated} />}
-      >
-        {offload && recordChanges.allowed && <ClosedOffloadCostCorrection offload={offload} />}
-        {offload && !offload.linkedReceipt && !offload.managementCostCorrection && recordChanges.allowed && (
-          <OffloadDetailSuspendToggle offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
-        )}
-        {offload?.linkedReceipt && recordChanges.allowed && <LinkedReceiptCorrectionControls offload={offload} />}
-        <OffloadStockExport {...{ offload, sortedItems, itemsTotal, copy }} />
-      </PageHeader>
+      {renderLinkedReceiptCorrectionControls()}
 
       {isLoading ? (
         <div className="space-y-3">

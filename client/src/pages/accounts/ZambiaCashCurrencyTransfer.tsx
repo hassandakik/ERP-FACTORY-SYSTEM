@@ -143,6 +143,13 @@ export function ZambiaCashCurrencyTransfer() {
   });
 
   if (!enabled || !canPost) return null;
+  const renderButton = () => <Button
+    disabled={!valid || mutate.isPending}
+    onClick={() => mutate.mutate()}
+    data-testid="button-post-zambia-cash-transfer"
+  >
+    {mutate.isPending ? "Posting transfer…" : "Post Currency Transfer"}
+  </Button>;
   return (
     <Card data-testid="zambia-cash-currency-transfer">
       <CardHeader>
@@ -243,18 +250,11 @@ export function ZambiaCashCurrencyTransfer() {
         {validAmount && available < numberAmount && (
           <p className="text-sm text-destructive">Insufficient native {fromCurrency} funds in the source account.</p>
         )}
-        <Button
-          disabled={!valid || mutate.isPending}
-          onClick={() => mutate.mutate()}
-          data-testid="button-post-zambia-cash-transfer"
-        >
-          {mutate.isPending ? "Posting transfer…" : "Post Currency Transfer"}
-        </Button>
+        {renderButton()}
       </CardContent>
     </Card>
   );
 }
-
 function SourceCurrencySelect({ value, onChange }: { value: Currency; onChange: (v: Currency) => void }) {
   return (
     <div className="space-y-1">

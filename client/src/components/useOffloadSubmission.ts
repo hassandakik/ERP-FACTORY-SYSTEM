@@ -115,7 +115,7 @@ export function useOffloadSubmission(
     containerData.container.companyId === captureCompanyReadSnapshot().companyId &&
     receivingFingerprint && /^[a-f0-9]{64}$/.test(receivingFingerprint) &&
     hasRolePermission(user?.currentRole ?? user?.role, "system.admin"));
-  const reviewDraft = useOffloadReviewDraft({
+  const buildUseOffloadReviewDraftInput = (): Parameters<typeof useOffloadReviewDraft>[0] => ({
     open, containerId, eligible: recordChanges.allowed && !isSpCompany && !linkedTrade &&
       containerData?.container?.id === containerId && containerData?.container?.status === "OTW",
     values: { locationId, offloadDate, duties, dutiesAccountId, transportFees, transportAccountId, additionalCharges },
@@ -127,7 +127,7 @@ export function useOffloadSubmission(
     },
     toast,
   });
-
+  const reviewDraft = useOffloadReviewDraft(buildUseOffloadReviewDraftInput());
   const offloadMutation = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async () => {

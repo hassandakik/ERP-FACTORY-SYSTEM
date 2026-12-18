@@ -40,10 +40,10 @@ export function registerBaleLookupArticleRoutes(app: Express) {
       const requestedId = req.query.factoryProductId;
       const explicitSelection = requestedId !== undefined;
       const productId = typeof requestedId === "string" ? Number(requestedId) : NaN;
-      if (explicitSelection && !validProductId(productId)) {
+      const hasInvalidProductSelection = () => explicitSelection && !validProductId(productId);
+      if (hasInvalidProductSelection()) {
         return res.status(400).json({ message: "Invalid product selection" });
       }
-
       // Keep existing exact article-code lookup precedence.
       const [erpProduct, labelPrints, articleMatches] = await Promise.all([
         explicitSelection ? Promise.resolve(undefined) : storage.getBaleProductByArticleCode(search, companyId),
@@ -59,12 +59,13 @@ export function registerBaleLookupArticleRoutes(app: Express) {
           ),
       ]);
       let factoryProductRows = articleMatches;
-      if (explicitSelection && factoryProductRows.length !== 1) {
+      const hasProductFoundCompany = () => explicitSelection && factoryProductRows.length !== 1;
+      if (hasProductFoundCompany()) {
         return res.status(404).json({ message: "Product not found in this company" });
       }
-
       let nameLookup = explicitSelection;
-      if (!explicitSelection && !erpProduct && !factoryProductRows.length && !labelPrints.length) {
+      const matchesExplicitSelectionErpProduct = () => !explicitSelection && !erpProduct && !factoryProductRows.length && !labelPrints.length;
+      if (matchesExplicitSelectionErpProduct()) {
         const exactNames = await db
           .select(productSelection)
           .from(factoryBaleProducts)
@@ -84,7 +85,6 @@ export function registerBaleLookupArticleRoutes(app: Express) {
         }
         nameLookup = factoryProductRows.length === 1;
       }
-
       const { articleCode, displayProduct, prints } = await resolveProductLabels(
         { nameLookup, search, companyId },
         factoryProductRows[0],
@@ -94,8 +94,8 @@ export function registerBaleLookupArticleRoutes(app: Express) {
       const factoryProductIds = factoryProductRows.map((p) => p.id);
 
       const allEntries = await articleEntries(companyId, articleCode, factoryProductIds, prints);
-
-      res.json({ product: displayProduct || null, labelPrints: allEntries });
+      const buildProductDisplayProductLabelResponse = () => ({ product: displayProduct || null, labelPrints: allEntries });
+      res.json(buildProductDisplayProductLabelResponse());
     } catch (error: unknown) {
       logger.error("Error looking up article:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

@@ -103,48 +103,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
   const skipped = results?.filter((r) => r.status === "skipped").length ?? 0;
   const errored = results?.filter((r) => r.status === "error").length ?? 0;
 
-  const bulkContent = (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={voidAsync(downloadTemplate)}
-          data-testid="button-bulk-merge-template"
-        >
-          <FileDown className="h-4 w-4 me-2" />
-          Download Template
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => fileInputRef.current?.click()}
-          data-testid="button-bulk-merge-upload"
-        >
-          <Upload className="h-4 w-4 me-2" />
-          Upload Excel File
-        </Button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".xlsx,.xls"
-          className="hidden"
-          onChange={voidAsync(handleFileChange)}
-          data-testid="input-bulk-merge-file"
-        />
-      </div>
-
-      {fileName && <p className="text-sm text-muted-foreground">File: {fileName}</p>}
-
-      {parseError && (
-        <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>{parseError}</AlertDescription>
-        </Alert>
-      )}
-
-      {parsedRows.length > 0 && !results && (
-        <div className="space-y-3">
+  const renderTableHeader = () => <div className="space-y-3">
           <p className="text-sm font-medium">
             {parsedRows.length} pair{parsedRows.length !== 1 ? "s" : ""} ready to merge
           </p>
@@ -184,7 +143,48 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
               Clear
             </Button>
           </div>
-        </div>
+        </div>;
+  const bulkContent = (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={voidAsync(downloadTemplate)}
+          data-testid="button-bulk-merge-template"
+        >
+          <FileDown className="h-4 w-4 me-2" />
+          Download Template
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => fileInputRef.current?.click()}
+          data-testid="button-bulk-merge-upload"
+        >
+          <Upload className="h-4 w-4 me-2" />
+          Upload Excel File
+        </Button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".xlsx,.xls"
+          className="hidden"
+          onChange={voidAsync(handleFileChange)}
+          data-testid="input-bulk-merge-file"
+        />
+      </div>
+
+      {fileName && <p className="text-sm text-muted-foreground">File: {fileName}</p>}
+
+      {parseError && (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription>{parseError}</AlertDescription>
+        </Alert>
+      )}
+      {parsedRows.length > 0 && !results && (
+        renderTableHeader()
       )}
 
       {results && (

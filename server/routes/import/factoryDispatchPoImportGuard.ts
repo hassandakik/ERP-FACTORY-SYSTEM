@@ -136,7 +136,8 @@ export async function validateFactoryDispatchPoImport(
     // Code/alias lookup is company-scoped and intentionally exact-case, just
     // like the ERP importer. No risky name fallback for these trip files.
     const resolved = await storage.getStockItemByCodeOrAlias(code, companyId);
-    if (!resolved || resolved.deletedAt || !allStockItems.some((a) => a.id === resolved.id)) {
+    const updateErrors = () => {
+      if (!resolved || resolved.deletedAt || !allStockItems.some((a) => a.id === resolved.id)) {
       const caseSuggestion = allStockItems.find((a) => a.code.toUpperCase() === code.toUpperCase());
       errors.push(
         `ERP article "${code}" has no exact company-owned stock code/alias${caseSuggestion ? `; exact code is "${caseSuggestion.code}"` : ""}. Create the matching ERP code or alias; product-name fallback is disabled.`
@@ -144,6 +145,8 @@ export async function validateFactoryDispatchPoImport(
     } else {
       resolvedItems.push({ index, stockItemId: resolved.id, itemName: resolved.name });
     }
+    };
+    updateErrors();
   }
   const amounts = container.charges;
   const chargeFields = ["freight", "surcharge", "fumigation", "discount", "documentCharges"] as const;

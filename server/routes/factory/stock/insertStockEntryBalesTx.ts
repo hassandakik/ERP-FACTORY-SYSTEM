@@ -90,10 +90,10 @@ export async function insertStockEntryBalesTx(
   const now = new Date();
   let baleIndex = 0;
   let totalWeight: Decimal = new MoneyDecimal(0);
-
   const productIds: number[] = [];
   for (const item of items) {
-    if (item.productId && !productIds.includes(item.productId)) productIds.push(item.productId);
+    const matchesProductIdIdsIncludes = () => item.productId && !productIds.includes(item.productId);
+    if (matchesProductIdIdsIncludes()) productIds.push(item.productId);
   }
   const factoryProducts =
     productIds.length > 0
@@ -138,7 +138,6 @@ export async function insertStockEntryBalesTx(
   const baleValues: (typeof factoryBales.$inferInsert)[] = [];
   const baleProductRefs: (typeof factoryBaleProducts.$inferSelect)[] = [];
   const baleAttributionRefs: Awaited<ReturnType<typeof resolveStockEntryProductionAttributions>>[number][] = [];
-
   for (const [itemIndex, item] of items.entries()) {
     const resolveEntryTerms = () => {
       const qty = parseInt(item.quantity || item.qty || "1");
@@ -150,18 +149,19 @@ export async function insertStockEntryBalesTx(
       return { product, weight, qty };
     };
     const { product, weight, qty } = resolveEntryTerms();
-    const categoryName: string | null = product.categoryId ? categoryMap.get(product.categoryId)?.name || null : null;
+    const resolveCategoryName = () => product.categoryId ? categoryMap.get(product.categoryId)?.name || null : null;
+    const categoryName: string | null = resolveCategoryName();
     const attribution = productionAttributions[itemIndex];
     // production_price is per bale (as the production value report, the
     // daybook and order profit read it), not per kg.
+    const resolveBaleCost = () => mixCostPerKg !== null
+      ? baleCostFromMix(weight, mixCostPerKg)
+      : stockEntryBaleCost(product.productionPrice, weight, product.articleCode);
     const baleCost =
-      mixCostPerKg !== null
-        ? baleCostFromMix(weight, mixCostPerKg)
-        : stockEntryBaleCost(product.productionPrice, weight, product.articleCode);
-
+      resolveBaleCost();
     for (let i = 0; i < qty; i++) {
       const refNum = `REF${String(nextNumber + baleIndex).padStart(6, "0")}`;
-      baleValues.push({
+      const buildBaleValuesEntry = () => ({
         companyId,
         mixBatchId: mixBatchId || null,
         productId: item.productId,
@@ -181,13 +181,13 @@ export async function insertStockEntryBalesTx(
         workerName: attribution.workerName,
         stockEntryDate: effectiveDateStr,
       });
+      baleValues.push(buildBaleValuesEntry());
       baleProductRefs.push(product);
       baleAttributionRefs.push(attribution);
       totalWeight = totalWeight.plus(weight);
       baleIndex++;
     }
   }
-
   // ── Single bulk INSERT for all bales ──
   const insertedBales = await tx.insert(factoryBales).values(baleValues).returning();
   return {

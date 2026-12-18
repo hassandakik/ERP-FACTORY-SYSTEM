@@ -148,32 +148,35 @@ export function assessManualFxCorrection(input: {
   // Reject a duplicate matching correction even if one journal is valid.
   const candidates = automaticFxVouchers.filter((v) => !v.deleted && !v.optional);
   const matching: FxRepairAuditVoucher[] = [];
-  for (const voucher of candidates) {
-    // Only a journal posted after the exact reversal can certify recovery.
-    // An earlier FX journal is historical exposure, not this correction.
-    if (voucher.id <= reversal.id || voucher.sourceType !== "fx-unrealized-revaluation") continue;
-    const baseLines = voucher.lines.filter((line) => line.rateConvention === "BASE_ONLY_REVALUATION");
-    if (baseLines.length !== originalByTarget.size) continue;
-    if (
-      baseLines.some(
-        (line) =>
-          line.currency === null ||
-          line.currency.toUpperCase() === "USD" ||
-          money(line.nativeDebit ?? "0")
-            .abs()
-            .gt(0) ||
-          money(line.nativeCredit ?? "0")
-            .abs()
-            .gt(0)
+  const updateMatching = () => {
+    for (const voucher of candidates) {
+      // Only a journal posted after the exact reversal can certify recovery.
+      // An earlier FX journal is historical exposure, not this correction.
+      if (voucher.id <= reversal.id || voucher.sourceType !== "fx-unrealized-revaluation") continue;
+      const baseLines = voucher.lines.filter((line) => line.rateConvention === "BASE_ONLY_REVALUATION");
+      if (baseLines.length !== originalByTarget.size) continue;
+      if (
+        baseLines.some(
+          (line) =>
+            line.currency === null ||
+            line.currency.toUpperCase() === "USD" ||
+            money(line.nativeDebit ?? "0")
+              .abs()
+              .gt(0) ||
+            money(line.nativeCredit ?? "0")
+              .abs()
+              .gt(0)
+        )
       )
-    )
-      continue;
-    const byTarget = aggregate(baseLines, () => true);
-    if (!sameAdjustments(originalByTarget, byTarget)) continue;
-    const offset = voucher.lines.filter(isFxCounter);
-    if (hasInvalidOffset(offset, originalLoss, voucher, baseLines)) continue;
-    matching.push(voucher);
-  }
+        continue;
+      const byTarget = aggregate(baseLines, () => true);
+      if (!sameAdjustments(originalByTarget, byTarget)) continue;
+      const offset = voucher.lines.filter(isFxCounter);
+      if (hasInvalidOffset(offset, originalLoss, voucher, baseLines)) continue;
+      matching.push(voucher);
+    }
+  };
+  updateMatching();
   if (matching.length > 1) {
     blockers.push("DUPLICATE_MATCHING_FX_JOURNALS");
     return base;

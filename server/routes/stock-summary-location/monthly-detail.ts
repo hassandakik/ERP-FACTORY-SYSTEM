@@ -33,8 +33,8 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
       const month = parseInt(req.query.month as string);
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      if (!year || !month || month < 1 || month > 12) return res.status(400).json({ message: "Invalid year/month" });
-
+      const hasInvalidYearMonth = () => !year || !month || month < 1 || month > 12;
+      if (hasInvalidYearMonth()) return res.status(400).json({ message: "Invalid year/month" });
       const inTx = [];
       const outTx = [];
 
@@ -119,17 +119,17 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
       for (const r of transferRows) {
         const qty = toMoney(r.qty);
         const val = toMoney(r.totalAmount);
+        const resolveRate = () => qty.greaterThan(0) ? val.dividedBy(qty).toNumber() : 0;
         const entry = {
           date: r.date,
           reference: r.ref,
           qty: qty.toNumber(),
-          rate: qty.greaterThan(0) ? val.dividedBy(qty).toNumber() : 0,
+          rate: resolveRate(),
           value: val.toNumber(),
         };
         if (r.srcLoc === locationId) outTx.push({ ...entry, type: "Transfer Out" });
         if (r.dstLoc === locationId) inTx.push({ ...entry, type: "Transfer In" });
       }
-
       // ── Stock Adjustments ────────────────────────────────────────────────────
       const adjRows = await db
         .select({
@@ -157,18 +157,19 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
         const signedQty = toMoney(r.qty);
         const qty = signedQty.abs();
         const val = toMoney(r.totalAmount).abs();
-        const entry = {
+        const resolveEntry = () => ({
           date: r.date,
           reference: r.ref,
           qty: qty.toNumber(),
           rate: qty.greaterThan(0) ? val.dividedBy(qty).toNumber() : 0,
           value: val.toNumber(),
-        };
-        if (r.adjustmentType === "Production" || signedQty.greaterThan(0))
+        });
+        const entry = resolveEntry();
+        const matchesAdjustmentProductionSignedQty = () => r.adjustmentType === "Production" || signedQty.greaterThan(0);
+        if (matchesAdjustmentProductionSignedQty())
           inTx.push({ ...entry, type: `Adjustment (${r.adjustmentType})` });
         else outTx.push({ ...entry, type: `Adjustment (${r.adjustmentType})` });
       }
-
       // ── Credit / Debit Notes ─────────────────────────────────────────────────
       const noteRows = await db
         .select({
@@ -203,7 +204,6 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
         if (r.noteType === "Credit Note") inTx.push({ ...entry, type: "Credit Note" });
         else outTx.push({ ...entry, type: "Debit Note" });
       }
-
       const byDate = (
         a: { type: string; date: string; reference: string; qty: number; rate: number; value: number },
         b: { type: string; date: string; reference: string; qty: number; rate: number; value: number }

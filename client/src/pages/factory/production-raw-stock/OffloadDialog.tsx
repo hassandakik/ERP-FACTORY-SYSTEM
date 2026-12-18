@@ -76,6 +76,23 @@ export function OffloadDialog({
         {fields.containerCommissionCcy}.
       </div>
     );
+  const renderButton = () => <Button
+    onClick={() => wrapAdminAction(handleSubmit, "Offload Container")}
+    disabled={
+      offloadMutation.isPending ||
+      !fields.selectedContainerId ||
+      // Only block while the commission FX rate is actively fetching.
+      // If the fetch completed but returned no rate, the server will
+      // validate and return an actionable error — do not silently lock
+      // the button with no user-visible explanation.
+      (fields.commissionFromContainer &&
+        fields.containerCommissionCcy !== "USD" &&
+        fields.containerCommissionCcy !== fields.currencyCode &&
+        fields.commissionFxRateLoading)
+    }
+  >
+    {offloadMutation.isPending ? "Offloading..." : "Confirm Offload"}
+  </Button>;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -258,28 +275,11 @@ export function OffloadDialog({
               </span>
             </div>
           )}
-
           <div className="flex justify-end gap-2 pt-4">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button
-              onClick={() => wrapAdminAction(handleSubmit, "Offload Container")}
-              disabled={
-                offloadMutation.isPending ||
-                !fields.selectedContainerId ||
-                // Only block while the commission FX rate is actively fetching.
-                // If the fetch completed but returned no rate, the server will
-                // validate and return an actionable error — do not silently lock
-                // the button with no user-visible explanation.
-                (fields.commissionFromContainer &&
-                  fields.containerCommissionCcy !== "USD" &&
-                  fields.containerCommissionCcy !== fields.currencyCode &&
-                  fields.commissionFxRateLoading)
-              }
-            >
-              {offloadMutation.isPending ? "Offloading..." : "Confirm Offload"}
-            </Button>
+            {renderButton()}
           </div>
         </div>
       </DialogContent>

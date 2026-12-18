@@ -18,7 +18,6 @@ export type Assignment = {
   machineActive: boolean;
   assignedAt: string;
 };
-
 export function PressingMachineScanControls({
   fullControls,
   scanMode,
@@ -63,57 +62,58 @@ export function PressingMachineScanControls({
     retryNow: () => Promise<void>;
   };
 }) {
+  const renderScanLine = () => <div className="flex flex-col gap-2 sm:flex-row">
+    {fullControls && (
+      <>
+        <div className="relative min-w-0 flex-1">
+          <ScanLine className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            ref={inputRef}
+            autoComplete="off"
+            data-testid="input-pressing-scan"
+            className="h-11 rounded-lg border-border/80 bg-background/80 ps-10 font-mono shadow-inner focus-visible:ring-blue-500/40"
+            placeholder="Scan bale or priority product barcode..."
+            value={barcode}
+            onChange={(e) => setBarcode(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void scanOne(barcode);
+              }
+            }}
+            disabled={!assignment || !active || submitting}
+          />
+        </div>
+        <Button
+          data-testid="button-pressing-scan"
+          className="h-11 rounded-lg bg-blue-600 px-5 font-semibold text-white shadow-sm hover:bg-blue-500 "
+          disabled={!barcode.trim() || !assignment || submitting}
+          onClick={() => void scanOne(barcode)}
+        >
+          <ScanLine className="me-2 h-4 w-4" />
+          {submitting ? "Saving…" : "Scan"}
+        </Button>
+      </>
+    )}
+    <Button
+      data-testid="button-pressing-camera"
+      className={
+        fullControls
+          ? "h-11 rounded-lg border-blue-500/50 bg-blue-500/10 px-5 font-semibold text-blue-600 hover:bg-blue-500/20 dark:text-blue-200"
+          : "h-12 w-full sm:w-auto"
+      }
+      variant={showCamera ? "destructive" : "outline"}
+      onClick={() => setShowCamera((v) => !v)}
+      disabled={!assignment}
+    >
+      <Camera className="me-2 h-4 w-4" />
+      {showCamera ? "Close Camera" : "Open Camera"}
+    </Button>
+  </div>;
   return (
     <>
       {renderFullControls(fullControls, scanMode, setScanMode, inputRef, t)}
-      <div className="flex flex-col gap-2 sm:flex-row">
-        {fullControls && (
-          <>
-            <div className="relative min-w-0 flex-1">
-              <ScanLine className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                ref={inputRef}
-                autoComplete="off"
-                data-testid="input-pressing-scan"
-                className="h-11 rounded-lg border-border/80 bg-background/80 ps-10 font-mono shadow-inner focus-visible:ring-blue-500/40"
-                placeholder="Scan bale or priority product barcode..."
-                value={barcode}
-                onChange={(e) => setBarcode(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void scanOne(barcode);
-                  }
-                }}
-                disabled={!assignment || !active || submitting}
-              />
-            </div>
-            <Button
-              data-testid="button-pressing-scan"
-              className="h-11 rounded-lg bg-blue-600 px-5 font-semibold text-white shadow-sm hover:bg-blue-500 "
-              disabled={!barcode.trim() || !assignment || submitting}
-              onClick={() => void scanOne(barcode)}
-            >
-              <ScanLine className="me-2 h-4 w-4" />
-              {submitting ? "Saving…" : "Scan"}
-            </Button>
-          </>
-        )}
-        <Button
-          data-testid="button-pressing-camera"
-          className={
-            fullControls
-              ? "h-11 rounded-lg border-blue-500/50 bg-blue-500/10 px-5 font-semibold text-blue-600 hover:bg-blue-500/20 dark:text-blue-200"
-              : "h-12 w-full sm:w-auto"
-          }
-          variant={showCamera ? "destructive" : "outline"}
-          onClick={() => setShowCamera((v) => !v)}
-          disabled={!assignment}
-        >
-          <Camera className="me-2 h-4 w-4" />
-          {showCamera ? "Close Camera" : "Open Camera"}
-        </Button>
-      </div>
+      {renderScanLine()}
       {renderLastControl(fullControls, last)}
       {fullControls && outstanding > 0 && (
         <p className="text-sm text-warning-soft-foreground" role="status">

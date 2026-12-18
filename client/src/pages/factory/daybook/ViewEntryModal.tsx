@@ -148,10 +148,29 @@ export function ViewEntryModal({
       />
     );
   }
-
   // ── COMMISSION enriched view ───────────────────────────────────────────────
   if (isCommission) {
     const c = metaContainerDetail;
+    const renderOpenContainerButton = () => <div className="space-y-4">
+      <div className="rounded-md border p-4 space-y-2">
+        {!c && metaContainerId ? (
+          <LoadingState title="Loading container details…" className="min-h-0 border-0 bg-transparent p-0 sm:p-0" />
+        ) : c ? (
+          <div className="flex items-start justify-between gap-2 flex-wrap">
+            <div>
+              <p className="font-semibold text-base">{c.containerNumber}</p>
+              {c.supplierName && <p className="text-xs text-muted-foreground">Supplier: {c.supplierName}</p>}
+            </div>
+            <OpenContainerButton containerId={metaContainerId} onClose={onClose} onNavigate={onNavigate} />
+          </div>
+        ) : null}
+      </div>
+      <div className="rounded-md border px-4 py-3 space-y-1">
+        <p className="text-xs text-muted-foreground">Commission Amount</p>
+        <DaybookEntryAmount entry={entry} />
+        {entry.description && <p className="text-sm text-muted-foreground mt-1">{entry.description}</p>}
+      </div>
+    </div>;
     return (
       <>
         <DialogHeader>
@@ -163,26 +182,7 @@ export function ViewEntryModal({
           </div>
           <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="rounded-md border p-4 space-y-2">
-            {!c && metaContainerId ? (
-              <LoadingState title="Loading container details…" className="min-h-0 border-0 bg-transparent p-0 sm:p-0" />
-            ) : c ? (
-              <div className="flex items-start justify-between gap-2 flex-wrap">
-                <div>
-                  <p className="font-semibold text-base">{c.containerNumber}</p>
-                  {c.supplierName && <p className="text-xs text-muted-foreground">Supplier: {c.supplierName}</p>}
-                </div>
-                <OpenContainerButton containerId={metaContainerId} onClose={onClose} onNavigate={onNavigate} />
-              </div>
-            ) : null}
-          </div>
-          <div className="rounded-md border px-4 py-3 space-y-1">
-            <p className="text-xs text-muted-foreground">Commission Amount</p>
-            <DaybookEntryAmount entry={entry} />
-            {entry.description && <p className="text-sm text-muted-foreground mt-1">{entry.description}</p>}
-          </div>
-        </div>
+        {renderOpenContainerButton()}
       </>
     );
   }

@@ -68,67 +68,73 @@ export function classifyHistoricalMixBatch(
   let currentEstimate = ZERO;
   let currentEstimateAvailable = true;
   const adjustmentBySupplier = indexSupplierAdjustments(adjustments, sources, issues);
-  for (const source of sources) {
-    const weight = dec(source.weight_kg);
-    const rate = dec(source.cost_per_kg);
-    const total = dec(source.total_cost);
-    const local: HistoricalMixIssue[] = [];
-    sourceWeight = sourceWeight.plus(weight);
-    sourceTotal = sourceTotal.plus(total);
-    checkSourceWeight(weight, local, source, rate, total);
-    checkSourceSupplier(source, local, companyId);
-    checkSourceBatch(source, local, companyId);
-    const { priorAdjustments, unclassified, isSupplierPriced, currentRate } = resolveBatchDate(
-      batch,
-      source,
-      local,
-      adjustmentBySupplier
-    );
-    if (isSupplierPriced) {
-      if (currentRate === null || currentRate.lte(0)) {
-        currentEstimateAvailable = false;
-        addIssue(
-          local,
-          "CURRENT_SUPPLIER_RATE_MISSING",
-          "informational",
-          "Current supplier rate is missing; this does not invalidate the recorded historical value.",
-          source.id
-        );
-      } else {
-        currentEstimate = currentEstimate.plus(weight.times(currentRate));
-        if (currentRate.minus(rate).abs().gt(RATE_TOLERANCE)) {
-          addIssue(
-            local,
-            "CURRENT_SUPPLIER_RATE_CHANGED",
-            "informational",
-            "Current rate differs from recorded source rate. This is NOT proof of incorrect historical cost.",
-            source.id
-          );
+  const updateIssues = () => {
+    for (const source of sources) {
+      const weight = dec(source.weight_kg);
+      const rate = dec(source.cost_per_kg);
+      const total = dec(source.total_cost);
+      const local: HistoricalMixIssue[] = [];
+      sourceWeight = sourceWeight.plus(weight);
+      sourceTotal = sourceTotal.plus(total);
+      checkSourceWeight(weight, local, source, rate, total);
+      checkSourceSupplier(source, local, companyId);
+      checkSourceBatch(source, local, companyId);
+      const { priorAdjustments, unclassified, isSupplierPriced, currentRate } = resolveBatchDate(
+        batch,
+        source,
+        local,
+        adjustmentBySupplier
+      );
+      const applySupplierPriced = () => {
+        if (isSupplierPriced) {
+          if (currentRate === null || currentRate.lte(0)) {
+            currentEstimateAvailable = false;
+            addIssue(
+              local,
+              "CURRENT_SUPPLIER_RATE_MISSING",
+              "informational",
+              "Current supplier rate is missing; this does not invalidate the recorded historical value.",
+              source.id
+            );
+          } else {
+            currentEstimate = currentEstimate.plus(weight.times(currentRate));
+            if (currentRate.minus(rate).abs().gt(RATE_TOLERANCE)) {
+              addIssue(
+                local,
+                "CURRENT_SUPPLIER_RATE_CHANGED",
+                "informational",
+                "Current rate differs from recorded source rate. This is NOT proof of incorrect historical cost.",
+                source.id
+              );
+            }
+          }
+        } else {
+          currentEstimate = currentEstimate.plus(total);
         }
-      }
-    } else {
-      currentEstimate = currentEstimate.plus(total);
+      };
+      applySupplierPriced();
+      issues.push(...local);
+      recorded.push({
+        sourceId: source.id,
+        supplierId: source.supplier_id,
+        supplierName: source.supplier_name,
+        inventorySupplierId: source.inventory_supplier_id,
+        containerId: source.container_id,
+        containerNumber: source.container_number,
+        sourceBatchId: source.source_batch_id,
+        sourceBatchCode: source.upstream_batch_code,
+        weightKg: fixed(weight, 3),
+        recordedRateUsdPerKg: fixed(rate),
+        recordedTotalUsd: fixed(total),
+        currentSupplierRateUsdPerKg: currentRate === null ? null : fixed(currentRate),
+        priorAdjustmentCount: priorAdjustments.length,
+        unclassifiedPriorAdjustmentCount: unclassified.length,
+        rateProvenance: rate.lte(0) ? "RECORDED_ZERO" : source.id > 0 ? "RECORDED_SNAPSHOT" : "NO_SOURCE_RATE",
+        issues: local,
+      });
     }
-    issues.push(...local);
-    recorded.push({
-      sourceId: source.id,
-      supplierId: source.supplier_id,
-      supplierName: source.supplier_name,
-      inventorySupplierId: source.inventory_supplier_id,
-      containerId: source.container_id,
-      containerNumber: source.container_number,
-      sourceBatchId: source.source_batch_id,
-      sourceBatchCode: source.upstream_batch_code,
-      weightKg: fixed(weight, 3),
-      recordedRateUsdPerKg: fixed(rate),
-      recordedTotalUsd: fixed(total),
-      currentSupplierRateUsdPerKg: currentRate === null ? null : fixed(currentRate),
-      priorAdjustmentCount: priorAdjustments.length,
-      unclassifiedPriorAdjustmentCount: unclassified.length,
-      rateProvenance: rate.lte(0) ? "RECORDED_ZERO" : source.id > 0 ? "RECORDED_SNAPSHOT" : "NO_SOURCE_RATE",
-      issues: local,
-    });
-  }
+  };
+  updateIssues();
   if (recordedWeight.minus(sourceWeight).abs().gt(KG_TOLERANCE)) {
     addIssue(
       issues,

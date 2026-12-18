@@ -80,7 +80,8 @@ export async function updateIntercompanyPaymentReceiptAccounts(params: {
       .from(vouchers)
       .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
       .for("update");
-    if (!lockedVoucher || lockedVoucher.deletedAt) {
+    const hasVoucherFound = () => !lockedVoucher || lockedVoucher.deletedAt;
+    if (hasVoucherFound()) {
       throw new PostingValidationError("VOUCHER_NOT_FOUND", "Voucher not found");
     }
     const [transfer] = await tx
@@ -101,7 +102,6 @@ export async function updateIntercompanyPaymentReceiptAccounts(params: {
       .from(voucherEntries)
       .where(eq(voucherEntries.voucherId, voucherId))
       .orderBy(voucherEntries.id);
-
     const { cashLine, contraLine } = linkedSides(oldEntries, lockedVoucher, body, refuse);
     const { cashAccountId, contraAccountId } = replacementIds(body, refuse);
     const changes = [
@@ -115,7 +115,8 @@ export async function updateIntercompanyPaymentReceiptAccounts(params: {
     // Recheck both new accounts against the active company's account catalog.
     for (const { newId } of changes) {
       const [account] = await tx.select().from(ledgerAccounts).where(eq(ledgerAccounts.id, newId)).limit(1);
-      if (!account || account.companyId !== companyId || !account.active || account.deletedAt) {
+      const hasPostingTargetInvalid = () => !account || account.companyId !== companyId || !account.active || account.deletedAt;
+      if (hasPostingTargetInvalid()) {
         throw new PostingValidationError(
           "POSTING_TARGET_INVALID",
           "Replacement account must be an active ledger account in this company"
@@ -149,10 +150,11 @@ export async function updateIntercompanyPaymentReceiptAccounts(params: {
           .where(eq(interCompanyTransfers.id, transfer.id));
       }
     }
+    const resolveActor = () => ({ userId: params.userId ?? null, username: params.username || "unknown", companyId });
     const audited = await recordVoucherEditAuditTx(tx, {
       voucherId,
       before: editContext.before,
-      actor: { userId: params.userId ?? null, username: params.username || "unknown", companyId },
+      actor: resolveActor(),
       reason: "Intercompany transfer voucher account correction",
       extra: { intercompanyTransferId: { new: transfer.id }, accountOnly: { new: true } },
     });

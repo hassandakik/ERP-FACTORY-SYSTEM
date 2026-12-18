@@ -78,11 +78,14 @@ export async function containerHelpersStep({
             )
           )
           .limit(1);
-        if (sameValueSiblings.length) {
+        const validateSameSiblings = () => {
+          if (sameValueSiblings.length) {
           throw new Error(
             `Ambiguous unnamed parent journal for PO ${nums[0]}: another PO has the same supplier, date and amount.`
           );
         }
+        };
+        validateSameSiblings();
 
         const candidates = await tx
           .select({
@@ -118,13 +121,19 @@ export async function containerHelpersStep({
           }
         };
         await verifyJournalCandidates();
-        if (candidates.length >= 20 || verified.length > 1) {
+        const validateCandidates20Verified = () => {
+          if (candidates.length >= 20 || verified.length > 1) {
           throw new Error(`Ambiguous unnamed parent journals for PO ${nums[0]}; manual reconciliation required.`);
         }
-        if (verified.length === 1) {
-          parentVoucher = verified[0];
-          recoveredUnnamedLegacy = true;
-        }
+        };
+        validateCandidates20Verified();
+        const applyVerified = () => {
+          if (verified.length === 1) {
+            parentVoucher = verified[0];
+            recoveredUnnamedLegacy = true;
+          }
+        };
+        applyVerified();
       }
     }
   }

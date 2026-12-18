@@ -124,7 +124,6 @@ export function CustomerLoadingProductList({
         weightFilter={weightFilter}
         weights={weights}
       />
-
       <div className="max-h-[62vh] overflow-auto max-sm:max-h-none max-sm:overflow-visible bg-white dark:bg-[hsl(var(--factory-hue)_45%_13%)]">
         <MobileCardsTable className="w-full min-w-[1280px] border-collapse text-sm">
           <CustomerLoadingSection
@@ -139,6 +138,16 @@ export function CustomerLoadingProductList({
               const selected = selectedProductIds.has(product.id);
               const rawPrice = draftPrices[product.id] ?? product.sellingPrice ?? "0";
               const availableStock = resolveAvailableStock(product, availableStockByCode);
+              const resolveColumnVisibleProductTd = () => isColumnVisible("product") && (
+                  <td className="px-4 py-3 font-semibold text-foreground">
+                    {mhd.nameFor(product.articleCode || product.code, product.name)}
+                  </td>
+                );
+              const resolveColumnVisibleWeightTd = () => isColumnVisible("weight") && (
+                    <td className="px-4 py-3 text-end tabular-nums">
+                      {product.weightPerBaleKg ? `${formatNumber(Number(product.weightPerBaleKg), 2)} kg` : "—"}
+                    </td>
+                  );
               return (
                 <tr
                   key={product.id}
@@ -153,11 +162,7 @@ export function CustomerLoadingProductList({
                     />
                   </td>
                   {renderArticleCode(isColumnVisible, product)}
-                  {isColumnVisible("product") && (
-                    <td className="px-4 py-3 font-semibold text-foreground">
-                      {mhd.nameFor(product.articleCode || product.code, product.name)}
-                    </td>
-                  )}
+                  {resolveColumnVisibleProductTd()}
                   {renderArabicName(isColumnVisible, product)}
                   {isColumnVisible("category") && (
                     <td className="px-4 py-3">
@@ -166,11 +171,7 @@ export function CustomerLoadingProductList({
                       </span>
                     </td>
                   )}
-                  {isColumnVisible("weight") && (
-                    <td className="px-4 py-3 text-end tabular-nums">
-                      {product.weightPerBaleKg ? `${formatNumber(Number(product.weightPerBaleKg), 2)} kg` : "—"}
-                    </td>
-                  )}
+                  {resolveColumnVisibleWeightTd()}
                   {isColumnVisible("sellPrice") && (
                     <td className="px-4 py-2 text-end">
                       {selected ? (

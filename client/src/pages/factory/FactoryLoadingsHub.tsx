@@ -64,6 +64,12 @@ export default function FactoryLoadingsHub() {
     setActiveTab(value);
   }
 
+  const renderFactoryContainerLoadingScan = () => <div className="flex-1 overflow-auto min-h-0">
+    {visibleTabs.length === 0 && <RestrictedTabsState />}
+    {loadingSelected && showPending && <FactoryPendingLoadings allowNewLoading={showLoadings} />}
+    {effectiveActiveTab === "loadings" && showLoadings && !showPending && <FactoryContainerLoadingScan embedded />}
+    {effectiveActiveTab === "priority" && showPriority && <FactoryPriorityScan />}
+  </div>;
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div className="border-b bg-background shrink-0">
@@ -98,13 +104,7 @@ export default function FactoryLoadingsHub() {
           )}
         </TabsList>
       </div>
-
-      <div className="flex-1 overflow-auto min-h-0">
-        {visibleTabs.length === 0 && <RestrictedTabsState />}
-        {loadingSelected && showPending && <FactoryPendingLoadings allowNewLoading={showLoadings} />}
-        {effectiveActiveTab === "loadings" && showLoadings && !showPending && <FactoryContainerLoadingScan embedded />}
-        {effectiveActiveTab === "priority" && showPriority && <FactoryPriorityScan />}
-      </div>
+      {renderFactoryContainerLoadingScan()}
     </div>
   );
 }

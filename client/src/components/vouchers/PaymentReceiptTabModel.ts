@@ -185,25 +185,25 @@ export function usePaymentReceiptTabModel({
       fxEurRequired > Number(fxWallet?.state.eur)
     );
   }
-
   // Same conditions as before the shared action bar; only where they are evaluated moved.
-  const saveDisabled =
-    missingPaymentInput(paymentAccountId, total, fxWalletsLoading, isFxPayment, fxUnsupportedEntries) ||
+  const resolveSaveDisabled = () => missingPaymentInput(paymentAccountId, total, fxWalletsLoading, isFxPayment, fxUnsupportedEntries) ||
     invalidDraftRate(fxOptionalDraft, fxWallet) ||
     (isFxPayment && !fxOptionalDraft && unavailableWallet());
+  const saveDisabled =
+    resolveSaveDisabled();
   // An FX wallet payment pays out in the payout currency, so its total says which one.
   const totalLabel = total > 0 ? (isFxPayment ? `${fxPayoutCurrency} ${total.toFixed(2)}` : formatAmount(total)) : "—";
-
   // Projected balance after save.
   // Payment edit: undo the original deduction, apply the new one.
   // Receipt edit: undo the original addition, apply the new one.
-  const projected = isPayment
+  const resolveProjected = () => isPayment
     ? isEditMode
       ? accountBalance + originalTotal - total
       : accountBalance - total
     : isEditMode
       ? accountBalance - originalTotal + total
       : accountBalance + total;
+  const projected = resolveProjected();
 
   // How much of the source account this voucher consumes, purely as a visual cue.
   // Capped at 100% so a voucher larger than the balance simply fills the bar.

@@ -59,6 +59,36 @@ export function FactoryEmployeeAdvancesTabSection({
     "Advance column filters"
   );
   const shown = isError ? advances : rules.filteredRows;
+  const renderEmployeeAdvanceRow = () =>
+    isError && !advancesData ? (
+      <TableRow>
+        <TableCell colSpan={7}>
+          <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="border-0" />
+        </TableCell>
+      </TableRow>
+    ) : shown.length === 0 ? (
+      <TableRow>
+        <TableCell colSpan={7}>
+          <div className="flex flex-col items-center gap-2 py-10 text-center">
+            <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+              <Banknote className="h-5 w-5 text-muted-foreground" />
+            </div>
+            <p className="text-sm font-medium">
+              {rules.active ? "No advances match the column filters" : "No advances found"}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {statusFilter !== "all" || empFilter !== "all"
+                ? "Try adjusting your filters"
+                : "Add an advance to get started"}
+            </p>
+          </div>
+        </TableCell>
+      </TableRow>
+    ) : (
+      shown.map((adv) => (
+        <EmployeeAdvanceRow key={adv.id} {...{ adv, recordChanges, setRepayOpen, setRepayForm, setDeleteConfirm }} />
+      ))
+    );
   return (
     <div className="border rounded-xl overflow-x-auto">
       <div className="px-3 pt-2">{rules.controls}</div>
@@ -75,68 +105,36 @@ export function FactoryEmployeeAdvancesTabSection({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {isLoading ? (
-            [...Array(4)].map((_, i) => (
-              <TableRow key={i}>
-                <TableCell>
-                  <Skeleton className="h-4 w-28" />
-                </TableCell>
-                <TableCell>
-                  <Skeleton className="h-4 w-20" />
-                </TableCell>
-                <TableCell>
-                  <Skeleton className="h-4 w-16 ms-auto" />
-                </TableCell>
-                <TableCell>
-                  <Skeleton className="h-4 w-16 ms-auto" />
-                </TableCell>
-                <TableCell>
-                  <Skeleton className="h-5 w-16 rounded-full" />
-                </TableCell>
-                <TableCell>
-                  <Skeleton className="h-4 w-24" />
-                </TableCell>
-                <TableCell></TableCell>
-              </TableRow>
-            ))
-          ) : isError && !advancesData ? (
-            <TableRow>
-              <TableCell colSpan={7}>
-                <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="border-0" />
-              </TableCell>
-            </TableRow>
-          ) : shown.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={7}>
-                <div className="flex flex-col items-center gap-2 py-10 text-center">
-                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                    <Banknote className="h-5 w-5 text-muted-foreground" />
-                  </div>
-                  <p className="text-sm font-medium">
-                    {rules.active ? "No advances match the column filters" : "No advances found"}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {statusFilter !== "all" || empFilter !== "all"
-                      ? "Try adjusting your filters"
-                      : "Add an advance to get started"}
-                  </p>
-                </div>
-              </TableCell>
-            </TableRow>
-          ) : (
-            shown.map((adv) => (
-              <EmployeeAdvanceRow
-                key={adv.id}
-                {...{ adv, recordChanges, setRepayOpen, setRepayForm, setDeleteConfirm }}
-              />
-            ))
-          )}
+          {isLoading
+            ? [...Array(4)].map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell>
+                    <Skeleton className="h-4 w-28" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-20" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-16 ms-auto" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-16 ms-auto" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-24" />
+                  </TableCell>
+                  <TableCell></TableCell>
+                </TableRow>
+              ))
+            : renderEmployeeAdvanceRow()}
         </TableBody>
       </Table>
     </div>
   );
 }
-
 function EmployeeAdvanceRow({
   adv,
   recordChanges,

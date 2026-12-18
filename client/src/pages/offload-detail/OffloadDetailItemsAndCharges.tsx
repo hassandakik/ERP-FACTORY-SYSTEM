@@ -66,6 +66,28 @@ export function OffloadDetailItemsAndCharges({
     `offload-detail:${offload.companyId}:${offload.id}`,
     "offload-detail-items"
   );
+  const renderChargeRow = () => (displayOfficeCharges > 0 || storedOfficeCharges > 0) && (
+    <ChargeRow
+      label="Office Charges"
+      original={storedOfficeCharges}
+      live={live?.hasVouchers ? live.officeCharges : undefined}
+      indent
+    />
+  );
+  const renderBadge = () => displayAddlCharges > 0 && !live?.localRows && (
+      <tr className="border-b">
+        <td className="p-3 ps-5 flex items-center gap-1">
+          Additional Charges
+          {live?.hasVouchers && (
+            <Badge variant="outline" className="text-[11px] px-1 py-0 gap-0.5">
+              <Zap className="w-2.5 h-2.5" />
+              live
+            </Badge>
+          )}
+        </td>
+        <td className="p-3 text-end font-mono">{formatAmount(displayAddlCharges)}</td>
+      </tr>
+    );
   return (
     <>
       {offload.items.length > 0 && (
@@ -144,7 +166,6 @@ export function OffloadDetailItemsAndCharges({
           </div>
         </div>
       )}
-
       {/* Unified Import Charges — all PO freight + landing charges in one table */}
       <div>
         <div className="flex items-center gap-2 mb-2">
@@ -175,14 +196,7 @@ export function OffloadDetailItemsAndCharges({
                 </td>
               </tr>
               {renderDutyCharge(displayDuties, storedDuties, live)}
-              {(displayOfficeCharges > 0 || storedOfficeCharges > 0) && (
-                <ChargeRow
-                  label="Office Charges"
-                  original={storedOfficeCharges}
-                  live={live?.hasVouchers ? live.officeCharges : undefined}
-                  indent
-                />
-              )}
+              {renderChargeRow()}
               {(displayTransferCharges > 0 || storedTransferCharges > 0) && (
                 <ChargeRow
                   label="Transfer Charges"
@@ -210,20 +224,7 @@ export function OffloadDetailItemsAndCharges({
               {live?.localRows?.map((row) => (
                 <ChargeRow key={row.id} label={row.chargeType} original={Number(row.amount)} indent />
               ))}
-              {displayAddlCharges > 0 && !live?.localRows && (
-                <tr className="border-b">
-                  <td className="p-3 ps-5 flex items-center gap-1">
-                    Additional Charges
-                    {live?.hasVouchers && (
-                      <Badge variant="outline" className="text-[11px] px-1 py-0 gap-0.5">
-                        <Zap className="w-2.5 h-2.5" />
-                        live
-                      </Badge>
-                    )}
-                  </td>
-                  <td className="p-3 text-end font-mono">{formatAmount(displayAddlCharges)}</td>
-                </tr>
-              )}
+              {renderBadge()}
               {/* ── Grand Total + Cost/Bale ── */}
               <tr className="bg-muted/30 font-semibold border-t-2">
                 <td className="p-3">Total Charges</td>
@@ -247,7 +248,6 @@ export function OffloadDetailItemsAndCharges({
           </MobileCardsTable>
         </div>
       </div>
-
       <OffloadGrandSummary {...{ offload, copy, itemsTotal, navigate }} />
     </>
   );

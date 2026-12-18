@@ -181,9 +181,10 @@ export async function buildPaymentReceiptPostingRequest(
       paymentTarget,
       contraTarget
     );
+    const resolvePaymentIsDebit = () => (voucherType === "Payment" && liabilityPaymentAccount) || (voucherType === "Receipt" && !liabilityPaymentAccount);
     const paymentIsDebit =
-      (voucherType === "Payment" && liabilityPaymentAccount) || (voucherType === "Receipt" && !liabilityPaymentAccount);
-
+      resolvePaymentIsDebit();
+    const resolveNarration = () => paymentIsDebit ? paymentNarration : contraNarration;
     normalizedEntries.push(
       normalizeLeg({
         currency,
@@ -191,7 +192,7 @@ export async function buildPaymentReceiptPostingRequest(
         amount,
         side: "DR",
         target: drTarget,
-        narration: paymentIsDebit ? paymentNarration : contraNarration,
+        narration: resolveNarration(),
       }),
       normalizeLeg({
         currency,
@@ -203,7 +204,6 @@ export async function buildPaymentReceiptPostingRequest(
       })
     );
   }
-
   let aggregate;
   try {
     aggregate = normalizeVoucherEntryAmounts({
@@ -229,12 +229,12 @@ export async function buildPaymentReceiptPostingRequest(
     (sum, entry) => sum.plus(new Decimal(entry.debitAmount ?? "0")),
     new Decimal(0)
   );
-
   const clientRequestId = resolveManualJournalClientRequestId(input.clientRequestId);
+  const resolveVoucherExchangeRate = () => input.exchangeRate === null || input.exchangeRate === undefined || input.exchangeRate === ""
+    ? null
+    : String(input.exchangeRate);
   const voucherExchangeRate =
-    input.exchangeRate === null || input.exchangeRate === undefined || input.exchangeRate === ""
-      ? null
-      : String(input.exchangeRate);
+    resolveVoucherExchangeRate();
   const payloadFingerprint = fingerprint({
     companyId: input.companyId,
     voucherType,

@@ -26,9 +26,9 @@ export async function parseBulkFxSettlementRequest(req: Request, res: Response) 
   const brokerId = parseId(req.params.brokerId);
   if (brokerId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };
   if (isNaN(brokerId)) return { done: true as const, value: res.status(400).json({ message: "Invalid broker ID" }) };
-
   const { fromCurrencyCode, totalAmount, fxRateToUsd, date, notes, order = "oldest", dryRun = false } = req.body;
-  if (!fromCurrencyCode || !totalAmount || !fxRateToUsd)
+  const hasCurrencyCodeTotalAmount = () => !fromCurrencyCode || !totalAmount || !fxRateToUsd;
+  if (hasCurrencyCodeTotalAmount())
     return {
       done: true as const,
       value: res.status(400).json({ message: "fromCurrencyCode, totalAmount, and fxRateToUsd are required" }),

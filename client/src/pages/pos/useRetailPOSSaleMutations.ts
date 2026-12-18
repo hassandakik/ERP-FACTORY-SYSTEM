@@ -65,7 +65,6 @@ export function useRetailPOSSaleMutations({
     "preview" | "previewQuery" | "previewSignature" | "checkoutItems" | "refreshRetailPos"
   >) {
   const { t } = useModuleTranslation(posCatalog);
-
   const saleMutation = useMutation({
     // The approval token can be passed explicitly so the retry right after a manager
     // approves uses the fresh token instead of the state value from this render.
@@ -88,9 +87,9 @@ export function useRetailPOSSaleMutations({
       if (!saleAttemptRef.current || saleAttemptRef.current.fingerprint !== fingerprint) {
         saleAttemptRef.current = { fingerprint, key: makeKey("retail-sale") };
       }
-      const response = await apiRequest("POST", "/api/pos/retail/sales", {
+      const buildApiRequestInput = (activeSaleAttemptRefCurrent: NonNullable<typeof saleAttemptRef.current>) => ({
         locationId: selectedLocation.id,
-        idempotencyKey: saleAttemptRef.current.key,
+        idempotencyKey: activeSaleAttemptRefCurrent.key,
         notes: notes.trim() || undefined,
         customerId: customer?.id ?? null,
         customerName: customer?.legalName ?? null,
@@ -99,6 +98,7 @@ export function useRetailPOSSaleMutations({
         orderDiscount: orderDiscount.payload ?? undefined,
         approvalToken: options?.approvalToken ?? approvalToken ?? undefined,
       });
+      const response = await apiRequest("POST", "/api/pos/retail/sales", buildApiRequestInput(saleAttemptRef.current));
       return (await response.json()) as { replayed: boolean; sale: RetailSale };
     },
     onSuccess: async (data) => {

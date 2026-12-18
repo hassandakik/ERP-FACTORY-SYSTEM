@@ -154,7 +154,6 @@ export async function unifiedAccountingDashboardTx(
           (factoryCode ? stock.unvalued.length === 0 : valuation.excluded.anomalousRows === 0);
         return { unitemizedHistoricalErpMovements, comparable };
       }
-
       const { unitemizedHistoricalErpMovements, comparable } = assessHistoricalMovements();
       const valuationReason = () => {
         if (operationalCostUsd === null)
@@ -165,11 +164,12 @@ export async function unifiedAccountingDashboardTx(
           return "Factory cost is current only; cannot compare against historical posted GL";
         return describeValuation(factoryCode, stock, valuation, unitemizedHistoricalErpMovements);
       };
+      const resolveDifferenceUsd = () => comparable ? fmt(book.minus(D(operationalCostUsd))) : null;
       glToOperationalAtCost.push({
         accountCode,
         bookedGlUsd: fmt(book),
         operationalCostUsd,
-        differenceUsd: comparable ? fmt(book.minus(D(operationalCostUsd))) : null,
+        differenceUsd: resolveDifferenceUsd(),
         comparable,
         reason: valuationReason(),
       });
@@ -191,15 +191,15 @@ export async function unifiedAccountingDashboardTx(
       stockCostComplete && erpStock && factoryStock ? fmt(D(erpStock.costUsd).plus(D(factoryStock.totalUsd))) : null;
     return { stockCostComplete, managementCandidate };
   }
-
   const { stockCostComplete, managementCandidate } = assessStockCost();
-  const managementCandidateBasis = !input.includeOperational
+  const resolveManagementCandidateBasis = () => !input.includeOperational
     ? ("NOT_LOADED" as const)
     : asOfDate < businessDate
       ? ("WITHHELD_MIXED_DATES" as const)
       : !stockCostComplete
         ? ("WITHHELD_INCOMPLETE_COST" as const)
         : ("CURRENT_COST_MEMO" as const);
+  const managementCandidateBasis = resolveManagementCandidateBasis();
   const classAssets = breakdown(position.assets);
   const classLiabilities = breakdown(position.liabilities);
   return {

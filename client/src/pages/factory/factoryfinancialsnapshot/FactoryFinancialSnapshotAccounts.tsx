@@ -12,19 +12,7 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
   // Local aliases keep TypeScript's narrowing of computed through allLoading.
   const { computed } = m;
   const allLoading = m.isLoading || !computed;
-  return (
-    <div>
-      <SectionHeader title="Accounts & Finance" color="var(--factory-color-500)" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {/* ── Cash & Bank (manual pinned) ── */}
-        {allLoading ? (
-          <KpiCard icon={Wallet} title="Cash & Bank" value="—" color="green" loading />
-        ) : (
-          <FactoryFinancialSnapshotCashBankCard m={m} computed={computed} />
-        )}
-
-        {/* ── Agent Accounts (manual) ── */}
-        {allLoading ? (
+  const renderAgentAccounts = () => allLoading ? (
           <KpiCard icon={UserRound} title="Agent Accounts" value="—" color="amber" loading />
         ) : (
           <Card data-testid="kpi-card-agents">
@@ -77,7 +65,19 @@ export function FactoryFinancialSnapshotAccounts({ m }: { m: FactoryFinancialSna
               <AgentAccounts m={m} computed={computed} />
             </CardContent>
           </Card>
+        );
+  return (
+    <div>
+      <SectionHeader title="Accounts & Finance" color="var(--factory-color-500)" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {/* ── Cash & Bank (manual pinned) ── */}
+        {allLoading ? (
+          <KpiCard icon={Wallet} title="Cash & Bank" value="—" color="green" loading />
+        ) : (
+          <FactoryFinancialSnapshotCashBankCard m={m} computed={computed} />
         )}
+        {/* ── Agent Accounts (manual) ── */}
+        {renderAgentAccounts()}
 
         {/* ── Freight / Embassy / Shipping (manual) ── */}
         {allLoading ? (

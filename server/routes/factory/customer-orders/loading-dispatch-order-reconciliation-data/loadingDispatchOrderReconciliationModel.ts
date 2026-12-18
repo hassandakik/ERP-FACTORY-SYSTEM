@@ -32,7 +32,6 @@ export type {
   OrderReconciliationTrip,
 } from "./dispatchReconciliationEvidence";
 export { OrderReconciliationError } from "./dispatchReconciliationEvidence";
-
 export function calculateOrderDispatchReconciliation(input: OrderReconciliationInput): OrderReconciliationResult {
   const { issues, warnings } = initializeOrderReview(input);
   const { tripMap, loaded } = indexPhysicalDispatches(input, issues);
@@ -43,7 +42,8 @@ export function calculateOrderDispatchReconciliation(input: OrderReconciliationI
   if (scanned.size === 0) issues.add("No physically scanned bales on any trip");
   const financialMap = new Map<string, OrderFinancialTripEvidence>();
   for (const f of input.financials) {
-    if (financialMap.has(f.dispatchId) || !tripMap.has(f.dispatchId))
+    const matchesFinancialHasDispatchId = () => financialMap.has(f.dispatchId) || !tripMap.has(f.dispatchId);
+    if (matchesFinancialHasDispatchId())
       issues.add("Unexpected or repeated financial trip record");
     financialMap.set(f.dispatchId, f);
   }
@@ -57,13 +57,17 @@ export function calculateOrderDispatchReconciliation(input: OrderReconciliationI
     const { financialBales, signedMap } = indexSignedBales(f, postingIds, issues, billedBaleIds, scansForTrip);
     compareSignedScans(scansForTrip, signedMap, loaded, issues);
     checkGoodsSubtotal(f, financialBales, issues);
+    const resolveErpPoFileStatus = () => f?.exportedAt ? "GENERATED_NOT_CONFIRMED_IMPORTED" : "NOT_GENERATED";
+    const resolveFinancialStatus = () => f?.status ?? "MISSING";
+    const resolveFinancialId = () => f?.financialId ?? null;
+    const resolvePostingId = () => f?.postingId ?? null;
     tr.push({
       dispatchId: trip.id,
       dispatchNumber: trip.dispatchNumber,
       physicalStatus: trip.status,
-      financialStatus: f?.status ?? "MISSING",
-      financialId: f?.financialId ?? null,
-      postingId: f?.postingId ?? null,
+      financialStatus: resolveFinancialStatus(),
+      financialId: resolveFinancialId(),
+      postingId: resolvePostingId(),
       revision: f?.revision ?? 0,
       physicallyScannedBales: scansForTrip.length,
       postedBales: financialBales.length,
@@ -71,7 +75,7 @@ export function calculateOrderDispatchReconciliation(input: OrderReconciliationI
       billableChargesTotal: f?.billableChargesTotal ?? "0.00",
       discountTotal: f?.discountTotal ?? "0.00",
       customerTotal: f?.customerTotal ?? "0.00",
-      erpPoFileStatus: f?.exportedAt ? "GENERATED_NOT_CONFIRMED_IMPORTED" : "NOT_GENERATED",
+      erpPoFileStatus: resolveErpPoFileStatus(),
       exportedPoNumber: f?.exportedPoNumber ?? null,
     });
   }

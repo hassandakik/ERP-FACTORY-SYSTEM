@@ -80,7 +80,22 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
       <Pencil className="h-3 w-3 text-warning-soft-foreground" />
     </Button>
   );
-
+  const renderButton = () => showAmounts && isAdminOrOwner && isVoucherBacked && VOIDABLE_TX_TYPES.includes(entry.txType) && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-6 w-6"
+              title="Delete voucher and reverse accounting"
+              aria-label="Delete voucher and reverse accounting"
+              onClick={(e) => {
+                e.stopPropagation();
+                model.setVoidEntry(entry);
+              }}
+              data-testid={`button-void-voucher-${entry.id}`}
+            >
+              <Trash2 className="h-3 w-3" />
+            </Button>
+          );
   return (
     <TableRow
       data-testid={`row-expanded-${entry.id}`}
@@ -126,22 +141,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
               <ExternalLink className="h-3 w-3" />
             </Button>
           )}
-          {showAmounts && isAdminOrOwner && isVoucherBacked && VOIDABLE_TX_TYPES.includes(entry.txType) && (
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-6 w-6"
-              title="Delete voucher and reverse accounting"
-              aria-label="Delete voucher and reverse accounting"
-              onClick={(e) => {
-                e.stopPropagation();
-                model.setVoidEntry(entry);
-              }}
-              data-testid={`button-void-voucher-${entry.id}`}
-            >
-              <Trash2 className="h-3 w-3" />
-            </Button>
-          )}
+          {renderButton()}
           {/* Source-backed bonus rows use the reversal transaction, never hard delete.
           All other non-voucher rows retain their existing admin delete flow. */}
           {canShowAmounts(showAmounts, isAdminOrOwner, entry, isVoucherBacked) && (

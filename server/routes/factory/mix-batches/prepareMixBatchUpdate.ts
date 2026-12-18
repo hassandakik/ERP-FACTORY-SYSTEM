@@ -62,8 +62,8 @@ export async function prepareMixBatchUpdate(req: Request, res: Response) {
       return { done: true as const, value: res.json({ ...preview, previewOnly: true, batchCode: existing.batchCode }) };
     }
   }
-
-  if (!hasSourceUpdate || identicalSources) {
+  const hasMixBatchFound = () => !hasSourceUpdate || identicalSources;
+  if (hasMixBatchFound()) {
     const [batch] = await db
       .select()
       .from(factoryMixBatches)
@@ -109,13 +109,13 @@ export async function prepareMixBatchUpdate(req: Request, res: Response) {
     });
     return { done: true as const, value: res.json(updated) };
   }
-
   // Every real source edit requires a reviewed hash; validation is
   // repeated under transaction locks before any quantity changes.
   const sourceInputs = defined(parsedSources, "parsed mix-batch sources");
   const weightOf = (source: { weightKg: string }) => toMoney(source.weightKg);
   const ZERO = new MoneyDecimal(0);
-  if (req.body.confirmSourceEdit !== true || typeof req.body.sourceEditReviewHash !== "string") {
+  const hasMixEditReviewRequired = () => req.body.confirmSourceEdit !== true || typeof req.body.sourceEditReviewHash !== "string";
+  if (hasMixEditReviewRequired()) {
     return {
       done: true as const,
       value: res.status(409).json({

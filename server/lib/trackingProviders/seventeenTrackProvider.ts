@@ -239,12 +239,12 @@ export async function track(containerNumber: string, carrierCode?: number): Prom
     };
     return resolveEta();
   } catch (err: unknown) {
-    return emptyResult(containerNumber, {
+    const buildEmptyResultInput = () => ({
       error: getErrorMessage(err) ?? "Unknown error",
     });
+    return emptyResult(containerNumber, buildEmptyResultInput());
   }
 }
-
 function parseTrackingEvents(trackInfo: T17TrackInfo) {
   const latestDescription = trackInfo.latest_event?.description ?? null;
 

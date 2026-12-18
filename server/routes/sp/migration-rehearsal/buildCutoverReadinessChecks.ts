@@ -157,7 +157,6 @@ export async function buildCutoverReadinessChecks(
       count: targetLiveCount,
     });
   }
-
   const posRoleResult = await db.execute(sql`
     SELECT id, user_id, assigned_location_id, cash_account_id
     FROM user_company_roles
@@ -165,13 +164,15 @@ export async function buildCutoverReadinessChecks(
   `);
   const unmappablePosUsers: string[] = [];
   for (const role of resultRows(posRoleResult)) {
+    const resolveRoleAssignedLocationId = () => role.assigned_location_id ? pn(role.assigned_location_id) : null;
     const location = await resolveTargetLocation(
       sourceId,
       targetId,
-      role.assigned_location_id ? pn(role.assigned_location_id) : null
+      resolveRoleAssignedLocationId()
     );
+    const resolveRoleCashAccountId = () => role.cash_account_id ? pn(role.cash_account_id) : null;
     const cashAccount = await resolveTargetLedgerAccount(
-      role.cash_account_id ? pn(role.cash_account_id) : null,
+      resolveRoleCashAccountId(),
       targetId
     );
     if (!location || !cashAccount) unmappablePosUsers.push(String(role.user_id));
@@ -183,7 +184,6 @@ export async function buildCutoverReadinessChecks(
       count: unmappablePosUsers.length,
     });
   }
-
   return {
     salesDeltaCount,
     containerDeltaCount,

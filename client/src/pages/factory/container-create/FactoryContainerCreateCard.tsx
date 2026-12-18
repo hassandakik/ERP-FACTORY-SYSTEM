@@ -45,6 +45,18 @@ export function FactoryContainerCreateCard({
   | "setTotalKg"
   | "totalKg"
 >) {
+  const renderCommissionFxRateLoading = () => <div className="text-xs text-muted-foreground -mt-1">
+            {commissionFxRateLoading
+              ? `Fetching ${commissionCcy}/USD rate…`
+              : parseFloat(commissionFxRate) > 0
+                ? `1 ${commissionCcy} = ${parseFloat(commissionFxRate)
+                    .toFixed(8)
+                    .replace(
+                      /\.?0+$/,
+                      ""
+                    )} USD${commissionCcy === currency.toUpperCase() ? " (using container rate)" : commissionFxRateDate ? ` · ${commissionFxRateDate}` : ""}`
+                : `No ${commissionCcy}/USD rate available — container creation blocked until resolved.`}
+          </div>;
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -132,20 +144,8 @@ export function FactoryContainerCreateCard({
             </Select>
           </div>
         </div>
-
         {commissionAmt2 > 0 && commissionCcy !== "USD" && (
-          <div className="text-xs text-muted-foreground -mt-1">
-            {commissionFxRateLoading
-              ? `Fetching ${commissionCcy}/USD rate…`
-              : parseFloat(commissionFxRate) > 0
-                ? `1 ${commissionCcy} = ${parseFloat(commissionFxRate)
-                    .toFixed(8)
-                    .replace(
-                      /\.?0+$/,
-                      ""
-                    )} USD${commissionCcy === currency.toUpperCase() ? " (using container rate)" : commissionFxRateDate ? ` · ${commissionFxRateDate}` : ""}`
-                : `No ${commissionCcy}/USD rate available — container creation blocked until resolved.`}
-          </div>
+          renderCommissionFxRateLoading()
         )}
 
         <div>

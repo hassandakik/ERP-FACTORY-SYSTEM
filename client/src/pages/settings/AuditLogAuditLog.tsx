@@ -81,60 +81,7 @@ export function AuditLog({
   );
   const { handleReset, isPermissionError, isCompanyError } = statusState;
 
-  return (
-    <div className="space-y-4">
-      {renderAuditHeading(showHeading, context, selectedCompany)}
-
-      {(() => {
-        return renderAuditLogFilters(
-          {
-            erpPhone,
-            filterSearch,
-            handleSearchChange,
-            filterAction,
-            setFilterAction,
-            filterModule,
-            setFilterModule,
-            filterDateFrom,
-            setFilterDateFrom,
-            filterDateTo,
-            setFilterDateTo,
-            refetch,
-            isFetching,
-            activityLoading,
-            knownModules,
-            isDirty,
-            handleReset,
-          },
-          defaultActions
-        );
-      })()}
-
-      {selectedCompany && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-          <span>
-            <span className="font-medium text-foreground">{selectedCompany.name}</span>
-            {selectedCompany.code ? ` · ${selectedCompany.code}` : ""}
-          </span>
-          {total !== null && !activityLoading && (
-            <span className="tabular-nums">
-              {total === 0
-                ? "No results"
-                : `${total.toLocaleString()} activit${total === 1 ? "y" : "ies"}${
-                    totalPages > 1 ? ` · Page ${page} of ${totalPages}` : ""
-                  }`}
-            </span>
-          )}
-        </div>
-      )}
-
-      {activityLoading ? (
-        <div className="space-y-2">
-          {[1, 2, 3, 4, 5].map((item) => (
-            <Skeleton key={item} className="h-12 w-full" />
-          ))}
-        </div>
-      ) : error ? (
+  const renderAuditLogDayCards = () => error ? (
         isPermissionError ? (
           <div className="flex flex-col items-center gap-3 p-8 text-muted-foreground border rounded-md bg-muted/20">
             <p className="text-sm font-medium">You do not have permission to view activity history.</p>
@@ -201,7 +148,60 @@ export function AuditLog({
             </TableBody>
           </Table>
         </div>
+      );
+  return (
+    <div className="space-y-4">
+      {renderAuditHeading(showHeading, context, selectedCompany)}
+
+      {(() => {
+        return renderAuditLogFilters(
+          {
+            erpPhone,
+            filterSearch,
+            handleSearchChange,
+            filterAction,
+            setFilterAction,
+            filterModule,
+            setFilterModule,
+            filterDateFrom,
+            setFilterDateFrom,
+            filterDateTo,
+            setFilterDateTo,
+            refetch,
+            isFetching,
+            activityLoading,
+            knownModules,
+            isDirty,
+            handleReset,
+          },
+          defaultActions
+        );
+      })()}
+
+      {selectedCompany && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+          <span>
+            <span className="font-medium text-foreground">{selectedCompany.name}</span>
+            {selectedCompany.code ? ` · ${selectedCompany.code}` : ""}
+          </span>
+          {total !== null && !activityLoading && (
+            <span className="tabular-nums">
+              {total === 0
+                ? "No results"
+                : `${total.toLocaleString()} activit${total === 1 ? "y" : "ies"}${
+                    totalPages > 1 ? ` · Page ${page} of ${totalPages}` : ""
+                  }`}
+            </span>
+          )}
+        </div>
       )}
+      {activityLoading ? (
+        <div className="space-y-2">
+          {[1, 2, 3, 4, 5].map((item) => (
+            <Skeleton key={item} className="h-12 w-full" />
+          ))}
+        </div>
+      ) : renderAuditLogDayCards()}
       {!activityLoading && !error && (
         <PaginationBar
           page={page}

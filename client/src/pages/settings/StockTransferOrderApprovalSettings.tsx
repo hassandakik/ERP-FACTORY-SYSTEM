@@ -31,7 +31,6 @@ export type StockTransferOrderWaSettings = {
   groups: Array<{ id: number; name: string; chatId: string }>;
   destinations: Array<{ id: number; name: string; chatId: string | null; enabled: boolean }>;
 };
-
 /** Saves one destination's WhatsApp recipient and refreshes the approval settings. */
 function useSaveDestinationRecipient(
   destination: StockTransferOrderWaSettings["destinations"][number],
@@ -59,7 +58,6 @@ function useSaveDestinationRecipient(
       }),
   });
 }
-
 function DestinationRecipient({
   destination,
   groups,
@@ -75,7 +73,6 @@ function DestinationRecipient({
     setChatId(destination.chatId || "");
     setEnabled(destination.enabled);
   }, [destination.id, destination.chatId, destination.enabled]);
-
   const save = useSaveDestinationRecipient(destination, chatId, enabled);
   return (
     <div className="rounded-lg border p-3 space-y-2" data-testid={"sto-wa-destination-" + destination.id}>
@@ -128,26 +125,25 @@ function DestinationRecipient({
     </div>
   );
 }
-
 export function StockTransferOrderApprovalSettings() {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const [enabled, setEnabled] = useState(false);
   const [group, setGroup] = useState("");
   const [phone, setPhone] = useState("");
-
   const settings = useQuery<StockTransferOrderWaSettings>({
     queryKey: [endpoint, selectedCompany?.id],
     queryFn: async () => (await apiRequest("GET", endpoint)).json(),
     enabled: !!selectedCompany?.id,
   });
-  const mainConnection = useQuery<{ state: string }>({
+  const buildUseQueryInput = () => ({
     queryKey: ["/api/whatsapp/instance-state/main", selectedCompany?.id],
     queryFn: async () => (await apiRequest("GET", "/api/whatsapp/instance-state/main")).json(),
     enabled: !!selectedCompany?.id && !!settings.data?.connected,
     staleTime: 15_000,
     retry: false,
   });
+  const mainConnection = useQuery<{ state: string }>(buildUseQueryInput());
   const webhookReadiness = useQuery<WebhookReadiness>({
     queryKey: ["/api/stock-transfer-order/wa-approval/webhook-readiness", selectedCompany?.id],
     queryFn: async () => (await apiRequest("GET", "/api/stock-transfer-order/wa-approval/webhook-readiness")).json(),
@@ -160,7 +156,6 @@ export function StockTransferOrderApprovalSettings() {
     setGroup(settings.data.settings.approvalGroupChatId || "");
     setPhone(settings.data.settings.authorizedPhoneE164 || "");
   }, [settings.data]);
-
   const save = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("PUT", endpoint, {
@@ -181,6 +176,21 @@ export function StockTransferOrderApprovalSettings() {
         variant: "destructive",
       }),
   });
+  const renderLoader2 = () => <Button
+    disabled={!settings.data?.canConfigure || save.isPending || (enabled && (!group || !phone.trim()))}
+    onClick={() => save.mutate()}
+    data-testid="sto-wa-save-settings"
+  >
+    {save.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}
+    Save approval settings
+  </Button>;
+  const resolveVariant = () => settings.data?.connected ? "secondary" : "outline";
+  const resolveSettingsConnectedMainCredentials = () => settings.data?.connected ? "Main credentials saved" : "Main WhatsApp not configured";
+  const resolveSettingsWebhookConfiguredErp = () => settings.data?.webhookConfigured ? "ERP webhook token saved" : "ERP webhook token missing";
+  const resolveSettingsDeliveryEnabledFinal = () => settings.data?.deliveryEnabled ? "Final Excel delivery worker enabled" : "Final Excel delivery paused";
+  const resolveSettingsExecutionEnabledAutomatic = () => settings.data?.executionEnabled
+    ? "Automatic batch approval processor enabled"
+    : "Automatic batch approval processor paused";
   return (
     <Card data-testid="stock-transfer-order-wa-approval-settings">
       <CardHeader className="space-y-1">
@@ -200,21 +210,19 @@ export function StockTransferOrderApprovalSettings() {
           <p className="text-sm text-muted-foreground">Loading approval settings…</p>
         ) : (
           <>
-            <Badge variant={settings.data?.connected ? "secondary" : "outline"}>
-              {settings.data?.connected ? "Main credentials saved" : "Main WhatsApp not configured"}
+            <Badge variant={resolveVariant()}>
+              {resolveSettingsConnectedMainCredentials()}
             </Badge>
             {settings.data?.connected && <MainConnectionStatus mainConnection={mainConnection} />}
             <Badge variant={settings.data?.webhookConfigured ? "secondary" : "outline"}>
-              {settings.data?.webhookConfigured ? "ERP webhook token saved" : "ERP webhook token missing"}
+              {resolveSettingsWebhookConfiguredErp()}
             </Badge>
             <WebhookReadinessPanel webhookReadiness={webhookReadiness} canConfigure={!!settings.data?.canConfigure} />
             <Badge variant={settings.data?.executionEnabled ? "secondary" : "outline"}>
-              {settings.data?.executionEnabled
-                ? "Automatic batch approval processor enabled"
-                : "Automatic batch approval processor paused"}
+              {resolveSettingsExecutionEnabledAutomatic()}
             </Badge>
             <Badge variant={settings.data?.deliveryEnabled ? "secondary" : "outline"}>
-              {settings.data?.deliveryEnabled ? "Final Excel delivery worker enabled" : "Final Excel delivery paused"}
+              {resolveSettingsDeliveryEnabledFinal()}
             </Badge>
             {!settings.data?.webhookConfigured && (
               <p className="text-xs text-warning-soft-foreground">
@@ -257,14 +265,7 @@ export function StockTransferOrderApprovalSettings() {
                 data-testid="sto-wa-authorized-phone"
               />
             </div>
-            <Button
-              disabled={!settings.data?.canConfigure || save.isPending || (enabled && (!group || !phone.trim()))}
-              onClick={() => save.mutate()}
-              data-testid="sto-wa-save-settings"
-            >
-              {save.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}
-              Save approval settings
-            </Button>
+            {renderLoader2()}
             <div className="space-y-2">
               <h4 className="font-medium text-sm">Destination WhatsApp recipients</h4>
               <p className="text-xs text-muted-foreground">
@@ -279,7 +280,6 @@ export function StockTransferOrderApprovalSettings() {
     </Card>
   );
 }
-
 function notificationDestinations(
   settings: import("@tanstack/react-query").UseQueryResult<StockTransferOrderWaSettings, Error>
 ) {

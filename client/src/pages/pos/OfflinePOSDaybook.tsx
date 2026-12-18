@@ -17,7 +17,6 @@ type Saved = { key: string; startDate: string; endDate: string; locationId: numb
 const day = /^\d{4}-\d{2}-\d{2}$/;
 const finiteText = (value: unknown) =>
   typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value));
-
 function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
   if (
     read.page !== "/pos-daybook" ||
@@ -29,20 +28,20 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
     return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    if (
-      url.origin !== "https://offline.invalid" ||
+    const matchesUrlOriginHttpsOffline = () => url.origin !== "https://offline.invalid" ||
       url.pathname !== "/api/vouchers" ||
       url.hash ||
       [...url.searchParams.keys()].some((key) => !["startDate", "endDate", "locationId"].includes(key)) ||
       url.searchParams.getAll("startDate").length !== 1 ||
       url.searchParams.getAll("endDate").length !== 1 ||
-      url.searchParams.getAll("locationId").length !== 1
-    )
+      url.searchParams.getAll("locationId").length !== 1;
+    if (matchesUrlOriginHttpsOffline())
       return null;
     const startDate = url.searchParams.get("startDate") ?? "";
     const endDate = url.searchParams.get("endDate") ?? "";
     const locationId = Number(url.searchParams.get("locationId"));
-    if (!day.test(startDate) || !day.test(endDate) || startDate > endDate || !Number.isSafeInteger(locationId) || locationId <= 0) return null;
+    const matchesDayStartEndSafe = () => !day.test(startDate) || !day.test(endDate) || startDate > endDate || !Number.isSafeInteger(locationId) || locationId <= 0;
+    if (matchesDayStartEndSafe()) return null;
     const body = JSON.parse(read.body) as unknown;
     if (
       !Array.isArray(body) ||
@@ -50,14 +49,15 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
       !body.every((value) => {
         if (!value || typeof value !== "object" || Array.isArray(value)) return false;
         const row = value as Record<string, unknown>;
+        const resolveSalesStockTransferIncludes = () => ["Sales", "Stock Transfer", "StockTransfer", "Transfer"].includes(String(row.voucherType)) &&
+        typeof row.voucherDate === "string" &&
+        day.test(row.voucherDate) &&
+        row.voucherDate >= startDate &&
+        row.voucherDate <= endDate &&
+        row.optional === false &&
+        finiteText(row.totalAmount);
         return (
-          ["Sales", "Stock Transfer", "StockTransfer", "Transfer"].includes(String(row.voucherType)) &&
-          typeof row.voucherDate === "string" &&
-          day.test(row.voucherDate) &&
-          row.voucherDate >= startDate &&
-          row.voucherDate <= endDate &&
-          row.optional === false &&
-          finiteText(row.totalAmount) &&
+          resolveSalesStockTransferIncludes() &&
           (row.currency === null || typeof row.currency === "string") &&
           (row.nativeZmwTotal === null || row.nativeZmwTotal === undefined || finiteText(row.nativeZmwTotal)) &&
           row.locationId === locationId &&

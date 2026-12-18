@@ -163,12 +163,12 @@ export function registerFactoryAttendanceRoutes(app: Express, requireAuth: Reque
       }
       doc.fontSize(18).font("Helvetica-Bold").text("Attendance Report", { align: "center" });
       doc.moveDown(0.3);
+      const resolveShiftShift = () => `Date: ${date}${shift ? `   Shift: ${shift}` : ""}`;
       doc
         .fontSize(11)
         .font("Helvetica")
-        .text(`Date: ${date}${shift ? `   Shift: ${shift}` : ""}`, { align: "center" });
+        .text(resolveShiftShift(), { align: "center" });
       doc.moveDown(0.8);
-
       // Summary
       doc.fontSize(10).font("Helvetica-Bold");
       const summaryY = doc.y;
@@ -202,24 +202,24 @@ export function registerFactoryAttendanceRoutes(app: Express, requireAuth: Reque
         if (i % 2 === 1) {
           doc.rect(40, y - 2, 515, 16).fill("#f9fafb");
         }
-
+        const resolveStatusColor = () => row.status === "Present"
+          ? "#15803d"
+          : row.status === "Absent"
+            ? "#b91c1c"
+            : row.status === "Late"
+              ? "#b45309"
+              : "#374151";
         const statusColor =
-          row.status === "Present"
-            ? "#15803d"
-            : row.status === "Absent"
-              ? "#b91c1c"
-              : row.status === "Late"
-                ? "#b45309"
-                : "#374151";
-
-        doc.fillColor("#111827").text(row.fullName || "", colX[0], y, { width: colW[0] });
-        doc.text(row.employeeCode || "—", colX[1], y, { width: colW[1] });
-        doc.text(row.department || "—", colX[2], y, { width: colW[2] });
+          resolveStatusColor();
+        const resolveDocFillColor111827 = () => doc.fillColor("#111827").text(row.fullName || "", colX[0], y, { width: colW[0] });
+        resolveDocFillColor111827();
+        const resolveDocEmployeeCodeCol = () => doc.text(row.employeeCode || "—", colX[1], y, { width: colW[1] });
+        resolveDocEmployeeCodeCol();
+        const resolveDocDepartmentColWidth = () => doc.text(row.department || "—", colX[2], y, { width: colW[2] });
+        resolveDocDepartmentColWidth();
         doc.fillColor(statusColor).text(row.status, colX[3], y, { width: colW[3] });
         doc.fillColor("#111827");
-
         doc.moveDown(0.4);
-
         // New page if needed
         if (doc.y > 750) {
           doc.addPage();

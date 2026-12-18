@@ -80,6 +80,62 @@ export default function Dashboard() {
         testId="kpi-total-income"
       />
     );
+  const resolveValue = () => isLoading ? "Loading..." : isError || !profitData ? "Unavailable" : formatAmount(profitData.netPosition);
+  const renderDropdownMenuSeparator = () => !isFactoryMode ? (
+      <>
+        <DropdownMenuItem onClick={() => go("/vouchers?type=payment")} data-testid="quick-action-payment">
+          <ReceiptText className="h-4 w-4 me-2" />
+          New Payment
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => go("/vouchers?type=receipt")} data-testid="quick-action-receipt">
+          <ArrowDownLeft className="h-4 w-4 me-2" />
+          New Receipt
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => go("/vouchers?type=journal")} data-testid="quick-action-journal">
+          <BookOpen className="h-4 w-4 me-2" />
+          New Journal
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {!isProperties && (
+          <DropdownMenuItem onClick={() => setLocation("/sales-report")} data-testid="quick-action-reports">
+            <BarChart2 className="h-4 w-4 me-2" />
+            Sales Report
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          onClick={() => setLocation(isProperties ? "/properties/stock" : "/location-inventory")}
+          data-testid="quick-action-inventory"
+        >
+          <Boxes className="h-4 w-4 me-2" />
+          Inventory
+        </DropdownMenuItem>
+      </>
+    ) : (
+      <>
+        <DropdownMenuItem
+          onClick={() => setLocation("/factory/press-bale")}
+          data-testid="quick-action-press-bale"
+        >
+          <Factory className="h-4 w-4 me-2" />
+          Press Bale
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => setLocation("/factory/stock-adjustment")}
+          data-testid="quick-action-stock-adj"
+        >
+          <Scale className="h-4 w-4 me-2" />
+          Stock Adjustment
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={() => setLocation("/factory/location-inventory")}
+          data-testid="quick-action-factory-inventory"
+        >
+          <Boxes className="h-4 w-4 me-2" />
+          Inventory
+        </DropdownMenuItem>
+      </>
+    );
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* ── Page header ── */}
@@ -111,7 +167,6 @@ export default function Dashboard() {
           })}
         </p>
       </div>
-
       {/* ── Quick Actions dropdown ── */}
       {!isViewer && (
         <div className="flex gap-2">
@@ -124,61 +179,7 @@ export default function Dashboard() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              {!isFactoryMode ? (
-                <>
-                  <DropdownMenuItem onClick={() => go("/vouchers?type=payment")} data-testid="quick-action-payment">
-                    <ReceiptText className="h-4 w-4 me-2" />
-                    New Payment
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => go("/vouchers?type=receipt")} data-testid="quick-action-receipt">
-                    <ArrowDownLeft className="h-4 w-4 me-2" />
-                    New Receipt
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => go("/vouchers?type=journal")} data-testid="quick-action-journal">
-                    <BookOpen className="h-4 w-4 me-2" />
-                    New Journal
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  {!isProperties && (
-                    <DropdownMenuItem onClick={() => setLocation("/sales-report")} data-testid="quick-action-reports">
-                      <BarChart2 className="h-4 w-4 me-2" />
-                      Sales Report
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem
-                    onClick={() => setLocation(isProperties ? "/properties/stock" : "/location-inventory")}
-                    data-testid="quick-action-inventory"
-                  >
-                    <Boxes className="h-4 w-4 me-2" />
-                    Inventory
-                  </DropdownMenuItem>
-                </>
-              ) : (
-                <>
-                  <DropdownMenuItem
-                    onClick={() => setLocation("/factory/press-bale")}
-                    data-testid="quick-action-press-bale"
-                  >
-                    <Factory className="h-4 w-4 me-2" />
-                    Press Bale
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => setLocation("/factory/stock-adjustment")}
-                    data-testid="quick-action-stock-adj"
-                  >
-                    <Scale className="h-4 w-4 me-2" />
-                    Stock Adjustment
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    onClick={() => setLocation("/factory/location-inventory")}
-                    data-testid="quick-action-factory-inventory"
-                  >
-                    <Boxes className="h-4 w-4 me-2" />
-                    Inventory
-                  </DropdownMenuItem>
-                </>
-              )}
+              {renderDropdownMenuSeparator()}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -189,7 +190,7 @@ export default function Dashboard() {
         <DashboardKPICard
           title="Net Position"
           value={
-            isLoading ? "Loading..." : isError || !profitData ? "Unavailable" : formatAmount(profitData.netPosition)
+            resolveValue()
           }
           change={
             isError ? "Financial summary incomplete" : profitData?.netPositionLabel || "What we have minus what we owe"
@@ -212,7 +213,6 @@ export default function Dashboard() {
         />
         {renderImportCycleBalance(importCycleIsError, importCycleIsLoading, formatAmount, setImportCycleExpanded)}
       </div>
-
       {/* ── Import Cycle Breakdown (expandable, only when imbalanced) ── */}
       {importCycleData && importCycleExpanded && (
         <DashboardCycleBreakdownPanel

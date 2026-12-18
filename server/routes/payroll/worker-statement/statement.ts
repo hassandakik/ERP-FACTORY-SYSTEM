@@ -82,9 +82,8 @@ export function registerWorkerStatementReadRoutes(app: Express) {
         runningBalance?: number;
       };
       const entries: WorkerStatementEntry[] = [];
-
       for (const adv of advances) {
-        entries.push({
+        const buildEntriesEntry = () => ({
           entryId: adv.id,
           voucherId: adv.id,
           date: adv.advanceDate,
@@ -97,6 +96,7 @@ export function registerWorkerStatementReadRoutes(app: Express) {
           voucherDescription: adv.notes || "Advance payment",
           currency: "USD",
         });
+        entries.push(buildEntriesEntry());
       }
 
       const receipts = await loadWorkerAdvanceReceipts(companyId, workerId, startDate, endDate);

@@ -23,41 +23,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
   const liabilityTotal = calculateNetAccountTotal(liabilityAccounts);
   const cashTotal = calculateNetAccountTotal(cashAccounts);
   const loansBanksTotal = calculateNetAccountTotal(loansBanksAccounts);
-  return (
-    <>
-      {activeSection === "assets" && (
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-primary">
-                  <Package className="h-4 w-4" />
-                </div>
-                <h4 className="font-semibold text-base">Asset Accounts</h4>
-              </div>
-              <div className="text-end">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total</p>
-                <p
-                  className={`text-2xl font-bold font-mono tabular-nums ${assetTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
-                >
-                  {formatSignedSmartCurrency(assetTotal)}
-                </p>
-              </div>
-            </div>
-            {accountsLoading ? (
-              <div className="space-y-3">
-                {[1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-14 w-full" />
-                ))}
-              </div>
-            ) : (
-              renderAssets(assetAccounts, renderHierarchicalAccounts, assetTotal)
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {activeSection === "liabilities" && (
+  const renderCardContent = () => activeSection === "liabilities" && (
         <Card>
           <CardContent className="p-6">
             <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
@@ -109,28 +75,8 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
             )}
           </CardContent>
         </Card>
-      )}
-
-      {activeSection === "cash" && (
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-success-soft text-success-soft-foreground">
-                  <Wallet className="h-4 w-4" />
-                </div>
-                <h4 className="font-semibold text-base">Cash Accounts</h4>
-              </div>
-              <div className="text-end">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total Cash</p>
-                <p
-                  className={`text-2xl font-bold font-mono tabular-nums ${cashTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
-                >
-                  {formatSignedSmartCurrency(cashTotal)}
-                </p>
-              </div>
-            </div>
-            {accountsLoading ? (
+      );
+  const renderTableHeader = () => accountsLoading ? (
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
                   <Skeleton key={i} className="h-14 w-full" />
@@ -160,7 +106,61 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                   </TableFooter>
                 </Table>
               </div>
+            );
+  return (
+    <>
+      {activeSection === "assets" && (
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
+              <div className="flex items-center gap-3">
+                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-primary">
+                  <Package className="h-4 w-4" />
+                </div>
+                <h4 className="font-semibold text-base">Asset Accounts</h4>
+              </div>
+              <div className="text-end">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total</p>
+                <p
+                  className={`text-2xl font-bold font-mono tabular-nums ${assetTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
+                >
+                  {formatSignedSmartCurrency(assetTotal)}
+                </p>
+              </div>
+            </div>
+            {accountsLoading ? (
+              <div className="space-y-3">
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-14 w-full" />
+                ))}
+              </div>
+            ) : (
+              renderAssets(assetAccounts, renderHierarchicalAccounts, assetTotal)
             )}
+          </CardContent>
+        </Card>
+      )}
+      {renderCardContent()}
+      {activeSection === "cash" && (
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
+              <div className="flex items-center gap-3">
+                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-success-soft text-success-soft-foreground">
+                  <Wallet className="h-4 w-4" />
+                </div>
+                <h4 className="font-semibold text-base">Cash Accounts</h4>
+              </div>
+              <div className="text-end">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total Cash</p>
+                <p
+                  className={`text-2xl font-bold font-mono tabular-nums ${cashTotal < 0 ? "text-destructive-soft-foreground" : ""}`}
+                >
+                  {formatSignedSmartCurrency(cashTotal)}
+                </p>
+              </div>
+            </div>
+            {renderTableHeader()}
           </CardContent>
         </Card>
       )}

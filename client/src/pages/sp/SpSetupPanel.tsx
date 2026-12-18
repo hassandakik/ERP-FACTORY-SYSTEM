@@ -36,69 +36,69 @@ export default function SpSetupPanel() {
   const goldenCoastRoles: GoldenCoastRoleStatus[] = goldenCoast?.roles ?? [];
   const phase13 = goldenCoast?.phase13;
   const goldenCoastReady = goldenCoast?.isConfigured === true && phase13?.isConfigured === true;
+  const renderCardDescription = () => <Card>
+    <CardHeader>
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <CardTitle className="text-base">Chart of Accounts</CardTitle>
+          <CardDescription className="text-xs mt-1">
+            {requiredAccountCount} accounts required for the complete SP accounting flow
+          </CardDescription>
+        </div>
+        {status?.isConfigured ? (
+          <Badge variant="success">
+            <CheckCircle2 className="h-3 w-3 me-1" /> Configured
+          </Badge>
+        ) : (
+          <Badge variant="warning">
+            <AlertCircle className="h-3 w-3 me-1" /> Not set up
+          </Badge>
+        )}
+      </div>
+    </CardHeader>
+    <CardContent className="space-y-4">
+      {renderAccountStatus(status)}
 
+      {status?.locations && status.locations.length > 0 && (
+        <div className="text-sm">
+          <span className="text-muted-foreground">Warehouse: </span>
+          <span className="font-medium">{status.locations[0].name}</span>
+        </div>
+      )}
+
+      {status?.bankAccounts?.length === 0 && (
+        <div className="flex items-start gap-2 text-sm text-warning-soft-foreground bg-warning-soft rounded-md p-3">
+          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+          <span>
+            No bank accounts found. Add at least one bank account for prepaid payments and sales receipts.
+          </span>
+        </div>
+      )}
+
+      {renderMissingLinks(supplierLinkGapCount)}
+
+      <Button
+        onClick={voidAsync(async () => {
+          const payload = await requestSetupConfirmation(
+            status?.isConfigured ? "Repair and re-run Supplier Partner setup" : "Initialize Supplier Partner setup"
+          );
+          if (payload) setupMutation.mutate(payload);
+        })}
+        disabled={setupMutation.isPending}
+        data-testid="button-sp-setup"
+      >
+        {setupMutation.isPending ? (
+          <Loader2 className="h-4 w-4 me-2 animate-spin" />
+        ) : (
+          <Zap className="h-4 w-4 me-2" />
+        )}
+        {status?.isConfigured ? "Repair & Re-run Setup" : "Initialize Setup"}
+      </Button>
+    </CardContent>
+  </Card>;
   return (
     <div className="max-w-2xl space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <CardTitle className="text-base">Chart of Accounts</CardTitle>
-              <CardDescription className="text-xs mt-1">
-                {requiredAccountCount} accounts required for the complete SP accounting flow
-              </CardDescription>
-            </div>
-            {status?.isConfigured ? (
-              <Badge variant="success">
-                <CheckCircle2 className="h-3 w-3 me-1" /> Configured
-              </Badge>
-            ) : (
-              <Badge variant="warning">
-                <AlertCircle className="h-3 w-3 me-1" /> Not set up
-              </Badge>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {renderAccountStatus(status)}
-
-          {status?.locations && status.locations.length > 0 && (
-            <div className="text-sm">
-              <span className="text-muted-foreground">Warehouse: </span>
-              <span className="font-medium">{status.locations[0].name}</span>
-            </div>
-          )}
-
-          {status?.bankAccounts?.length === 0 && (
-            <div className="flex items-start gap-2 text-sm text-warning-soft-foreground bg-warning-soft rounded-md p-3">
-              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>
-                No bank accounts found. Add at least one bank account for prepaid payments and sales receipts.
-              </span>
-            </div>
-          )}
-
-          {renderMissingLinks(supplierLinkGapCount)}
-
-          <Button
-            onClick={voidAsync(async () => {
-              const payload = await requestSetupConfirmation(
-                status?.isConfigured ? "Repair and re-run Supplier Partner setup" : "Initialize Supplier Partner setup"
-              );
-              if (payload) setupMutation.mutate(payload);
-            })}
-            disabled={setupMutation.isPending}
-            data-testid="button-sp-setup"
-          >
-            {setupMutation.isPending ? (
-              <Loader2 className="h-4 w-4 me-2 animate-spin" />
-            ) : (
-              <Zap className="h-4 w-4 me-2" />
-            )}
-            {status?.isConfigured ? "Repair & Re-run Setup" : "Initialize Setup"}
-          </Button>
-        </CardContent>
-      </Card>
+      {renderCardDescription()}
 
       <Card>
         <CardHeader>

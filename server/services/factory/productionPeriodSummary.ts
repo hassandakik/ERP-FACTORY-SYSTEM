@@ -42,37 +42,43 @@ export function aggregateProductionPeriodDays(
 ): Map<number, ProductionPeriodWorker> {
   const workers = new Map<number, ProductionPeriodWorker>();
   const latest = new Map<number, string>();
-  for (const day of days) {
-    if (!isProductionWorkday(day.date)) continue;
-    let worker = workers.get(day.workerId);
-    if (!worker) {
-      worker = {
-        workerId: day.workerId,
-        targetBales: null,
-        absentTargetBales: 0,
-        producedBales: 0,
-        category: "",
-        status: "Present",
-        absentDays: 0,
-        days: 0,
-        missingTargetDays: 0,
+  const updateWorkers = () => {
+    for (const day of days) {
+      if (!isProductionWorkday(day.date)) continue;
+      let worker = workers.get(day.workerId);
+      if (!worker) {
+        worker = {
+          workerId: day.workerId,
+          targetBales: null,
+          absentTargetBales: 0,
+          producedBales: 0,
+          category: "",
+          status: "Present",
+          absentDays: 0,
+          days: 0,
+          missingTargetDays: 0,
+        };
+        workers.set(day.workerId, worker);
+      }
+      if (day.target === null) worker.missingTargetDays++;
+      const applyDayTarget = () => {
+        if (day.target !== null) {
+          worker.targetBales = (worker.targetBales ?? 0) + day.target;
+          if (day.status === "Absent") worker.absentTargetBales += day.target;
+        }
       };
-      workers.set(day.workerId, worker);
+      applyDayTarget();
+      if (day.status === "Absent") worker.absentDays++;
+      worker.days++;
+      const previousDate = latest.get(day.workerId);
+      if (previousDate === undefined || day.date >= previousDate) {
+        worker.category = day.category;
+        worker.status = day.status;
+        latest.set(day.workerId, day.date);
+      }
     }
-    if (day.target === null) worker.missingTargetDays++;
-    if (day.target !== null) {
-      worker.targetBales = (worker.targetBales ?? 0) + day.target;
-      if (day.status === "Absent") worker.absentTargetBales += day.target;
-    }
-    if (day.status === "Absent") worker.absentDays++;
-    worker.days++;
-    const previousDate = latest.get(day.workerId);
-    if (previousDate === undefined || day.date >= previousDate) {
-      worker.category = day.category;
-      worker.status = day.status;
-      latest.set(day.workerId, day.date);
-    }
-  }
+  };
+  updateWorkers();
   for (const row of credited) {
     if (!isProductionWorkday(row.date)) continue;
     const worker = workers.get(row.workerId);

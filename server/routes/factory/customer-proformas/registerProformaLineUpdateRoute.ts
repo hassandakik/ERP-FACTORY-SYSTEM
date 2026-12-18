@@ -60,11 +60,10 @@ export function registerProformaLineUpdateRoute(app: Express) {
 
         // A blank or decimal-zero price must use this proforma's agreement or
         // selling price before it can become another unpriced loaded article.
-        if (
-          req.body.pricePerBale !== undefined ||
+        const hasProformaFound = () => req.body.pricePerBale !== undefined ||
           req.body.pricingMode !== undefined ||
-          req.body.pricePerKg !== undefined
-        ) {
+          req.body.pricePerKg !== undefined;
+        if (hasProformaFound()) {
           const [proforma] = await db
             .select()
             .from(customerProformas)

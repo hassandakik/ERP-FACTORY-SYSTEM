@@ -63,12 +63,12 @@ export function computeBatchCorrections(
       blockedIds.add(batchId);
       continue;
     }
-
     let totalCost = new Decimal(0);
     let totalWeight = new Decimal(0);
     let blocked = false;
     const correctedSourceCosts = new Map<number, number>();
-    for (const source of sources) {
+    const updateBlockedIds = () => {
+      for (const source of sources) {
       const weight = new Decimal(source.weightKg);
       if (weight.lte(0)) {
         blockedIds.add(batchId);
@@ -123,6 +123,8 @@ export function computeBatchCorrections(
       totalCost = totalCost.plus(weight.times(correctedCost));
       totalWeight = totalWeight.plus(weight);
     }
+    };
+    updateBlockedIds();
 
     if (blocked) continue;
     const checkExpectedCost = () => {

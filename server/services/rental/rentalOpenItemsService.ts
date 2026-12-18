@@ -82,15 +82,13 @@ function openItemsBillingTerms(contract: ContractRow, start: string): RentalBill
     startDate: start,
   });
 }
-
 export async function loadRentalOpenItemsTx(tx: DbTransaction, input: RentalOpenItemsInput) {
-  if (
-    !Number.isSafeInteger(input.companyId) ||
+  const hasRentalOpenItemsInvalid = () => !Number.isSafeInteger(input.companyId) ||
     input.companyId <= 0 ||
     !Number.isSafeInteger(input.contractId) ||
     input.contractId <= 0 ||
-    !["ERP", "FACTORY", "PROPERTIES"].includes(input.module)
-  )
+    !["ERP", "FACTORY", "PROPERTIES"].includes(input.module);
+  if (hasRentalOpenItemsInvalid())
     throw new OpenItemError("RENTAL_OPEN_ITEMS_INVALID", "Invalid company, module or contract", 400);
   const date = new Date(input.asOfDate + "T00:00:00.000Z");
   if (
@@ -101,7 +99,8 @@ export async function loadRentalOpenItemsTx(tx: DbTransaction, input: RentalOpen
     throw new OpenItemError("RENTAL_OPEN_ITEMS_DATE_INVALID", "Invalid as-of date", 400);
   await assertTransactionCompanyScope(tx, input.companyId);
   const contract = await loadOpenItemsContractTx(tx, input);
-  const until = contract.end_date && contract.end_date < input.asOfDate ? contract.end_date : input.asOfDate;
+  const resolveUntil = () => contract.end_date && contract.end_date < input.asOfDate ? contract.end_date : input.asOfDate;
+  const until = resolveUntil();
   const start = String(contract.start_date).slice(0, 10);
   const terms = openItemsBillingTerms(contract, start);
   const billingDay = getRentalBillingDay(start, input.contractId, terms);

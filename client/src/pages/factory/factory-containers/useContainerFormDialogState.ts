@@ -40,7 +40,6 @@ export function useContainerFormDialogState({
     setOtherChargeLines,
     resetForm,
   } = containerFormDialogFormState;
-
   const containerFormDialogCreation = useContainerFormDialogCreation(
     { setFormData, currency, formData, fxRateSource, fxRate, otherChargeLines, toast, resetForm },
     editingContainer,
@@ -49,16 +48,17 @@ export function useContainerFormDialogState({
   );
   const { activeSuppliers, filteredSupplierList, selectedSupplier, brokerMismatch, createMutation } =
     containerFormDialogCreation;
-
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: FormData }) => {
       const freightAmt = parseFloat(data.freight || "0");
       const freightPaidBy = data.freightPaidBy || "supplier";
+      const resolveSupplierId = () => data.supplierId ? parseInt(data.supplierId) : null;
+      const resolveFxRateToUsd = () => fxRateSource === "manual" ? fxRate : undefined;
       const payload = {
         ...data,
-        supplierId: data.supplierId ? parseInt(data.supplierId) : null,
+        supplierId: resolveSupplierId(),
         currencyCode: currency,
-        fxRateToUsd: fxRateSource === "manual" ? fxRate : undefined,
+        fxRateToUsd: resolveFxRateToUsd(),
         fxRateSource,
         commissionAmount: data.commissionAmount || "0",
         commissionCurrencyCode: data.commissionCurrencyCode || currency,
@@ -129,12 +129,11 @@ export function useContainerFormDialogState({
       initializeContainerForm();
       // A change to goods/FX can post or reprice a liability. Record any
       // suggested auto rate for the document date before that server write.
-      if (
-        fxRateSource === "auto" &&
+      const matchesFxRateSourceAuto = () => fxRateSource === "auto" &&
         ["supplierId", "totalKg", "ratePerKg", "currencyCode", "fxRateSource"].some(
           (field) => (payload as Record<string, unknown>)[field] !== undefined
-        )
-      ) {
+        );
+      if (matchesFxRateSourceAuto()) {
         await ensureDatedAutoFxRate(currency, data.arrivalDate);
       }
       const validCharges = otherChargeLines

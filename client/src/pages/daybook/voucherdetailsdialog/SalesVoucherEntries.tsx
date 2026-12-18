@@ -61,7 +61,17 @@ export function SalesVoucherEntries({
   );
   const totalHassansProfit = filteredItems.reduce((s, e) => s + parseFloat(e.hassansProfit || "0"), 0);
   const totalHassansPercentage = totalHassansPrice > 0 ? (totalHassansProfit / totalHassansPrice) * 100 : 0;
-
+  const renderTableHead = () => <TableRow>
+    <TableHead>Item Name</TableHead>
+    <TableHead className="text-end">Qty</TableHead>
+    {!isPOSUser && <TableHead className="text-end">Price</TableHead>}
+    {!isPOSUser && <TableHead className="text-end">Cost</TableHead>}
+    {!isPOSUser && <TableHead className="text-end">Total</TableHead>}
+    {!isPOSUser && <TableHead className="text-end">Profit</TableHead>}
+    {hasHassans && <TableHead className="text-end">Hassan's Price</TableHead>}
+    {hasHassans && <TableHead className="text-end">Hassan's Profit</TableHead>}
+    {hasHassans && <TableHead className="text-end">Hassan's %</TableHead>}
+  </TableRow>;
   return (
     <div>
       {/* Payment account card */}
@@ -75,17 +85,7 @@ export function SalesVoucherEntries({
       {/* Items table */}
       <Table mobileLayout="cards">
         <TableHeader className="sticky top-0 z-30 bg-background">
-          <TableRow>
-            <TableHead>Item Name</TableHead>
-            <TableHead className="text-end">Qty</TableHead>
-            {!isPOSUser && <TableHead className="text-end">Price</TableHead>}
-            {!isPOSUser && <TableHead className="text-end">Cost</TableHead>}
-            {!isPOSUser && <TableHead className="text-end">Total</TableHead>}
-            {!isPOSUser && <TableHead className="text-end">Profit</TableHead>}
-            {hasHassans && <TableHead className="text-end">Hassan's Price</TableHead>}
-            {hasHassans && <TableHead className="text-end">Hassan's Profit</TableHead>}
-            {hasHassans && <TableHead className="text-end">Hassan's %</TableHead>}
-          </TableRow>
+          {renderTableHead()}
         </TableHeader>
         <TableBody>
           {filteredItems.length === 0 && (
@@ -97,9 +97,15 @@ export function SalesVoucherEntries({
           )}
           {filteredItems.map((entry, idx) => {
             const isSelected = selectedDialogRow === idx;
-            const profit = parseFloat(entry.profit || "0");
+            const resolveEntryProfit = () => entry.profit || "0";
+            const profit = parseFloat(resolveEntryProfit());
             const pColor = profitColor(profit);
             const costPerUnit = entry.costPrice != null ? parseFloat(entry.costPrice) : null;
+            const renderTableCell = () => !isPOSUser && (
+                <TableCell className="text-end font-mono">
+                  {entry.rate != null ? formatAmount(entry.rate) : "-"}
+                </TableCell>
+              );
             return (
               <TableRow
                 key={entry.id}
@@ -109,11 +115,7 @@ export function SalesVoucherEntries({
               >
                 <TableCell className="font-medium">{entry.stockItemName || entry.accountName}</TableCell>
                 <TableCell className="text-end font-mono">{parseFloat(entry.quantity || "0")}</TableCell>
-                {!isPOSUser && (
-                  <TableCell className="text-end font-mono">
-                    {entry.rate != null ? formatAmount(entry.rate) : "-"}
-                  </TableCell>
-                )}
+                {renderTableCell()}
                 {!isPOSUser && (
                   <TableCell className="text-end font-mono text-muted-foreground">
                     {costPerUnit != null ? formatAmount(costPerUnit) : "-"}

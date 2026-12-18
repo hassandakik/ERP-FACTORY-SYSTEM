@@ -93,7 +93,6 @@ export function usePropertyRentalOverview(
     Number.isFinite(rentExpenseSummary.grandTotal.closingBalance)
       ? -rentExpenseSummary.grandTotal.closingBalance
       : null;
-
   // Contracts carry their own recorded currency. Never label an unconverted
   // mixture as USD merely because the historical summary defaulted to dollars.
   const { currentBalance, scopedSnapshot, contractTotalsAreUsd } = useRentalBalance(
@@ -128,7 +127,7 @@ export function usePropertyRentalOverview(
       : 0
     : totals.totalGuarantee;
   const paidLabel = showHistoricalPaid ? "RENT + CASH BALANCES" : "TOTAL PAID";
-  const paidFigure = rentalReportingFigure(
+  const resolvePaidFigure = () => rentalReportingFigure(
     showHistoricalPaid
       ? rentAndCashReady
         ? summaryPaid
@@ -145,6 +144,7 @@ export function usePropertyRentalOverview(
         : "contract-paid",
     usesRentExpensePaidBasis ? rentalBusinessDay : null
   );
+  const paidFigure = resolvePaidFigure();
   return {
     grouped,
     totals,

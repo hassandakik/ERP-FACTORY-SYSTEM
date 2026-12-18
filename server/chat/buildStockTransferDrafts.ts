@@ -126,26 +126,27 @@ If intent is unclear or this is not a stock transfer request, respond with exact
         };
         await populateTransferStock();
       }
-
       // ── Anti-hallucination guard: never let the assistant claim a draft
       // was prepared unless one was actually built above. ────────────────
-      if (!stockTransferResponseOverride) {
-        if (isPendingDraft(stockTransferDraft)) {
-          stockTransferResponseOverride =
-            stockTransferDraft.analysisSummary ||
-            "That location name matches more than one location. Please tell me exactly which one you mean.";
-        } else if (!stockTransferDraft && (!stockTransferDrafts || stockTransferDrafts.length === 0)) {
-          stockTransferResponseOverride =
-            "I wasn't able to build a stock transfer draft from that — please tell me the exact source location, destination location, and which item(s)/quantities (or a total target quantity) to move.";
+      const applyStockTransferResponseOverride = () => {
+        if (!stockTransferResponseOverride) {
+          if (isPendingDraft(stockTransferDraft)) {
+            stockTransferResponseOverride =
+              stockTransferDraft.analysisSummary ||
+              "That location name matches more than one location. Please tell me exactly which one you mean.";
+          } else if (!stockTransferDraft && (!stockTransferDrafts || stockTransferDrafts.length === 0)) {
+            stockTransferResponseOverride =
+              "I wasn't able to build a stock transfer draft from that — please tell me the exact source location, destination location, and which item(s)/quantities (or a total target quantity) to move.";
+          }
         }
-      }
+      };
+      applyStockTransferResponseOverride();
     } catch {
       // Extraction failed silently
-      if (
-        !stockTransferResponseOverride &&
+      const matchesStockTransferResponseOverride = () => !stockTransferResponseOverride &&
         !stockTransferDraft &&
-        (!stockTransferDrafts || stockTransferDrafts.length === 0)
-      ) {
+        (!stockTransferDrafts || stockTransferDrafts.length === 0);
+      if (matchesStockTransferResponseOverride()) {
         stockTransferResponseOverride =
           "I wasn't able to build a stock transfer draft from that — please tell me the exact source location, destination location, and which item(s)/quantities (or a total target quantity) to move.";
       }

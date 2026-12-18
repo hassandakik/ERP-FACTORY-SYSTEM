@@ -97,6 +97,35 @@ export function ContainerDetailDialog({
   const { legacyOtherAmt, legacyOtherAccName } = resolveOtherCharges(vc, ledgerAccounts);
   const fxRate = parseFloat(vc.fxRateToUsd || "1");
 
+  const resolveCommAmtClassName = () => commAmt > 0 && (
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Commission</p>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+          <span className="text-muted-foreground">Amount</span>
+          <span className="font-mono text-end">
+            {commCcy} {formatNumber(commAmt)}
+          </span>
+          {brokerName && (
+            <>
+              <span className="text-muted-foreground">Broker</span>
+              <span className="text-end">{brokerName}</span>
+            </>
+          )}
+          {commAccName && (
+            <>
+              <span className="text-muted-foreground">Account</span>
+              <span className="text-end truncate">{commAccName}</span>
+            </>
+          )}
+          {vc.commissionNotes && (
+            <>
+              <span className="text-muted-foreground">Notes</span>
+              <span className="text-end">{vc.commissionNotes}</span>
+            </>
+          )}
+        </div>
+      </div>
+    );
   return (
     <Dialog
       open={!!container}
@@ -208,37 +237,8 @@ export function ContainerDetailDialog({
               <Separator />
             </>
           )}
-          {commAmt > 0 && (
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Commission</p>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                <span className="text-muted-foreground">Amount</span>
-                <span className="font-mono text-end">
-                  {commCcy} {formatNumber(commAmt)}
-                </span>
-                {brokerName && (
-                  <>
-                    <span className="text-muted-foreground">Broker</span>
-                    <span className="text-end">{brokerName}</span>
-                  </>
-                )}
-                {commAccName && (
-                  <>
-                    <span className="text-muted-foreground">Account</span>
-                    <span className="text-end truncate">{commAccName}</span>
-                  </>
-                )}
-                {vc.commissionNotes && (
-                  <>
-                    <span className="text-muted-foreground">Notes</span>
-                    <span className="text-end">{vc.commissionNotes}</span>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
+          {resolveCommAmtClassName()}
         </div>
-
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             Close

@@ -151,6 +151,7 @@ export function buildWeeklyBonusPaymentsWorkbook(
     const categories = (item.snapshot?.categories ?? [])
       .map((c) => c.categoryLabel + " (" + c.creditedBales + ")")
       .join(", ");
+    const resolvePaymentDecisionApprovedUnpaid = () => item.paymentStatus ?? (item.decisionStatus === "approved" ? "UNPAID" : "NOT PAYABLE");
     row(detail, [
       item.weekStart,
       item.weekEnd,
@@ -162,7 +163,7 @@ export function buildWeeklyBonusPaymentsWorkbook(
       categories,
       money(item.approvedAmount),
       item.decisionStatus,
-      item.paymentStatus ?? (item.decisionStatus === "approved" ? "UNPAID" : "NOT PAYABLE"),
+      resolvePaymentDecisionApprovedUnpaid(),
       item.paymentDate,
       item.cashAccountName,
       item.voucherId,
@@ -177,7 +178,6 @@ export function buildWeeklyBonusPaymentsWorkbook(
     18,
     "Every row is one immutable reviewed worker/week, even when workers switched categories. A REVERSED payment is not a fresh entitlement."
   );
-
   const totals = setup(book, "Worker Totals", "WEEKLY BONUSES | WORKER TOTALS", subtitle, {
     headers: [
       "Worker",

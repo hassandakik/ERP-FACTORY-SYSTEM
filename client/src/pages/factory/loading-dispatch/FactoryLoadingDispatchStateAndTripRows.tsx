@@ -67,7 +67,7 @@ export function useFactoryLoadingDispatchState() {
   });
   // An inactive detail observer must not replace the list query's fetch function.
   // In overview mode there is no detail URL, so give it a separate disabled key.
-  const selectedQuery = useQuery<DispatchTrip>({
+  const buildUseQueryInput = (): import("@tanstack/react-query").UseQueryOptions<DispatchTrip> => ({
     queryKey: selectedUrl
       ? companyQueryKey(selectedUrl, companyId)
       : companyQueryKey(listUrl, companyId, "no-selected-dispatch"),
@@ -75,7 +75,7 @@ export function useFactoryLoadingDispatchState() {
     enabled: validOrder && validDispatch && Boolean(selectedUrl) && Boolean(companyId),
     refetchInterval: selectedUrl ? 15000 : false,
   });
-
+  const selectedQuery = useQuery<DispatchTrip>(buildUseQueryInput());
   const { canViewFinancialDashboard, canDeleteDispatch, canEdit } = resolveDispatchRole(user);
   const canCreate = canEdit && activeOrderStatuses.has(orderQuery.data?.status ?? "");
 

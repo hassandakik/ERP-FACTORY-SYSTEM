@@ -143,7 +143,6 @@ export async function rawMaterialAt(companyId: number, scope: FactoryNetPosition
   // and expose the explicit reconstruction limitation.
   const fallbackKeys = new Set(receipts.filter((r) => r.fallback).map((r) => r.key));
   const datedAdjustments = adjustments.filter((r) => !(r.type === "DEDUCT" && fallbackKeys.has(r.key)));
-
   const events: Event[] = [
     ...receipts.map((r) => ({
       key: r.key,
@@ -186,18 +185,21 @@ export async function rawMaterialAt(companyId: number, scope: FactoryNetPosition
     ? await loadFactoryRowsKnownAt("factory_suppliers", companyId, scope, supplierIds)
     : null;
   let supplierRatesReconstructed = false;
-  if (supplierHistory?.ready) {
-    supplierRatesReconstructed = true;
-    lockedRates.clear();
-    for (const id of supplierIds) {
-      const record = supplierHistory.rows.get(id);
-      if (!record) throw new Error("HISTORICAL_RAW_SUPPLIER_STATE_MISSING");
-      const rate = record.current_raw_material_cost_per_kg_usd;
-      if (rate !== null && rate !== undefined && toMoney(rate as string | number).gt(0)) {
-        lockedRates.set(id, toMoney(rate as string | number).toNumber());
+  const updateLockedRates = () => {
+    if (supplierHistory?.ready) {
+      supplierRatesReconstructed = true;
+      lockedRates.clear();
+      for (const id of supplierIds) {
+        const record = supplierHistory.rows.get(id);
+        if (!record) throw new Error("HISTORICAL_RAW_SUPPLIER_STATE_MISSING");
+        const rate = record.current_raw_material_cost_per_kg_usd;
+        if (rate !== null && rate !== undefined && toMoney(rate as string | number).gt(0)) {
+          lockedRates.set(id, toMoney(rate as string | number).toNumber());
+        }
       }
     }
-  }
+  };
+  updateLockedRates();
   const legacyIds = supplierRatesReconstructed ? [] : supplierIds.filter((id) => !lockedRates.has(id));
   if (legacyIds.length) {
     for (const [id, rate] of await getLockedSupplierRatesReadOnlyBulk(db, companyId, legacyIds))

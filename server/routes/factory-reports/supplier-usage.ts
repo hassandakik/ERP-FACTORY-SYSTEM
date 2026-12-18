@@ -85,9 +85,9 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
 
         for (const [sid, sContainers] of Array.from(supplierGroups.entries())) {
           const supplier = supplierMap.get(sid);
-          const supplierName = supplier ? supplier.name : `Unknown (ID: ${sid})`;
+          const resolveSupplierName = () => supplier ? supplier.name : `Unknown (ID: ${sid})`;
+          const supplierName = resolveSupplierName();
           const sContainerIds = sContainers.map((c) => c.id);
-
           const sRawStock = relevantRawStock.filter((rs) => sContainerIds.includes(rs.containerId));
 
           const { openingReceived, openingUsed, periodPurchased, costsPerKg } = receivedStock(
@@ -174,15 +174,15 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
             hideAllCosts
           );
         }
-
         const today = getClientDate(req);
-        await writeDaybookEntry(db, {
+        const buildWriteDaybookEntryInput = () => ({
           companyId,
           txDate: today,
           txType: "REPORT_GENERATED",
           description: `Supplier Usage Report (${format.toUpperCase()}) – ${startDate} to ${endDate}${supplierId ? ` – ${supplierMap.get(supplierId)?.name || `Supplier #${supplierId}`}` : " – All Suppliers"}`,
           metaJson: JSON.stringify({ format, startDate, endDate, supplierId: supplierId || null }),
         });
+        await writeDaybookEntry(db, buildWriteDaybookEntryInput());
       } catch (error: unknown) {
         logger.error("Error generating supplier usage report:", { error: error });
         res.status(500).json({ message: getErrorMessage(error) });

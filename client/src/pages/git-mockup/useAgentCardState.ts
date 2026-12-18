@@ -198,12 +198,12 @@ export function useAgentCardState({
     fuzzy: { label: "Fuzzy match", cls: "bg-warning-soft text-amber-200 border-warning-soft-border" },
     unmapped: { label: "No mapping", cls: "bg-muted text-slate-200 border-slate-400/30" },
   }[matchConfidence];
-
   // These cards are projections of the existing duty allocation state, not new calculations.
   const displayBalance = hasAdjustments ? adjustedBalance : ledgerBalance;
   const containerCount = clearedRows.length + partialRows.length + openRows.length + activePreviewRows.length;
   const upcomingDuty = remainingTransitRows.reduce((sum, row) => sum + row.dutyFee, 0);
-  const balanceKind = displayBalance === null ? "" : displayBalance > 0 ? "Dr" : displayBalance < 0 ? "Cr" : "";
+  const resolveDisplayBalanceDrCr = (activeDisplayBalance: NonNullable<typeof displayBalance>) => activeDisplayBalance > 0 ? "Dr" : activeDisplayBalance < 0 ? "Cr" : "";
+  const balanceKind = displayBalance === null ? "" : resolveDisplayBalanceDrCr(displayBalance);
   return {
     activePreviewRows,
     adjustedBalance,

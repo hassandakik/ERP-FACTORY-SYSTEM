@@ -66,22 +66,7 @@ export function createFactoryLocationProductRowRenderer(
           {formatAmount((prod.baleCount - (prod.loadingCount ?? 0)) * parseFloat(prod.sellingPrice || "0"))}
         </td>
       );
-    return (
-      <tr
-        key={prod.productId}
-        className={`inventory-product-row border-t h-12 ${proformaMode && isSelected ? "bg-primary/5" : ""}`}
-        data-testid={`row-product${testIdSuffix}-${prod.productId}`}
-      >
-        {proformaMode && (
-          <td className="px-2 text-center">
-            <Checkbox
-              {...labelledCheck(isSelected, nameFor(prod.articleCode, prod.productName))}
-              onCheckedChange={() => toggleSelection(prod)}
-              data-testid={`checkbox-product${testIdSuffix}-${prod.productId}`}
-            />
-          </td>
-        )}
-        <td className="px-3">
+    const renderBadge = () => <td className="px-3">
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               onClick={() =>
@@ -99,7 +84,23 @@ export function createFactoryLocationProductRowRenderer(
             )}
           </div>
           {prod.articleCode && <div className="text-xs text-muted-foreground font-mono mt-0.5">{prod.articleCode}</div>}
-        </td>
+        </td>;
+    return (
+      <tr
+        key={prod.productId}
+        className={`inventory-product-row border-t h-12 ${proformaMode && isSelected ? "bg-primary/5" : ""}`}
+        data-testid={`row-product${testIdSuffix}-${prod.productId}`}
+      >
+        {proformaMode && (
+          <td className="px-2 text-center">
+            <Checkbox
+              {...labelledCheck(isSelected, nameFor(prod.articleCode, prod.productName))}
+              onCheckedChange={() => toggleSelection(prod)}
+              data-testid={`checkbox-product${testIdSuffix}-${prod.productId}`}
+            />
+          </td>
+        )}
+        {renderBadge()}
         {col("category") && (
           <td className="px-3">
             <Badge
@@ -128,7 +129,6 @@ export function createFactoryLocationProductRowRenderer(
           <td className="text-end px-3 font-mono">{formatAmount(parseFloat(prod.sellingPrice || "0"))}</td>
         )}
         {renderSellingColumn()}
-
         {col("total_kg") && <td className="text-end px-3 font-mono">{fmt(prod.totalWeight)}</td>}
         {!proformaMode && col("actions") && (
           <ProductRowActions

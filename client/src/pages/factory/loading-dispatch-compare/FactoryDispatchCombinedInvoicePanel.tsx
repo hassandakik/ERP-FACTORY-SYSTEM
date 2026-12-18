@@ -95,6 +95,12 @@ export default function FactoryDispatchCombinedInvoicePanel({
       toast({title:"Combined invoice not finalized",description:errorText(error),variant:"destructive"});
     },
   });
+  const renderLoader2 = () => <Button disabled={!canFinalize||mutation.isPending||!checkCharges||!checkNoDouble||
+    reason.trim().length<10||reason.trim().length>1000}
+    onClick={()=>mutation.mutate()} data-testid="button-confirm-combined-invoice">
+    {mutation.isPending&&<Loader2 className="me-2 h-4 w-4 animate-spin"/>}
+    Confirm final invoice
+  </Button>;
   return (
     <>
       <Card className="border-indigo-200 dark:border-indigo-800/50" data-testid="combined-dispatch-invoice-panel">
@@ -208,12 +214,7 @@ export default function FactoryDispatchCombinedInvoicePanel({
           </div>
           <DialogFooter>
             <Button variant="outline" disabled={mutation.isPending} onClick={()=>setDialog(false)}>Cancel</Button>
-            <Button disabled={!canFinalize||mutation.isPending||!checkCharges||!checkNoDouble||
-              reason.trim().length<10||reason.trim().length>1000}
-              onClick={()=>mutation.mutate()} data-testid="button-confirm-combined-invoice">
-              {mutation.isPending&&<Loader2 className="me-2 h-4 w-4 animate-spin"/>}
-              Confirm final invoice
-            </Button>
+            {renderLoader2()}
           </DialogFooter>
           {mutation.isError&&<p className="text-xs text-destructive">{errorText(mutation.error)}</p>}
         </DialogContent>
@@ -221,7 +222,6 @@ export default function FactoryDispatchCombinedInvoicePanel({
     </>
   );
 }
-
 function netTripCharges(value: InvoicePreview) {
   return Number(value.tripBillableCharges ?? 0) - Number(value.tripDiscounts ?? 0);
 }

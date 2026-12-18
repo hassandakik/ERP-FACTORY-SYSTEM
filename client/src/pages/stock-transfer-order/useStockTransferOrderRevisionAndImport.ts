@@ -117,8 +117,7 @@ export function useStockTransferOrderRevisionAndImport({
       const currentQuantity = current?.quantity ?? 0;
       const delta = currentQuantity - originalQuantity;
       if (Math.abs(delta) < 0.001) continue;
-
-      result.push({
+      const buildResultEntry = () => ({
         stockItemId: current?.stockItemId ?? original?.stockItemId ?? 0,
         stockItemName: current?.stockItemName || original?.name || "",
         sourceLocationId: current?.sourceLocationId ?? original?.sourceLocationId ?? null,
@@ -127,6 +126,7 @@ export function useStockTransferOrderRevisionAndImport({
         delta,
         newQuantity: currentQuantity,
       });
+      result.push(buildResultEntry());
     }
 
     return result;

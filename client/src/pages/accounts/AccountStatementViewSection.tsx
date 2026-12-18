@@ -100,6 +100,35 @@ export function AccountStatementViewSection({
   | "showWhatsApp"
   | "waRule"
 >) {
+  const renderMessageCircle = () => showWhatsApp && (
+            <>
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={openWaRuleDialog}
+                title="Configure WhatsApp rule"
+                data-testid="button-wa-rule"
+              >
+                <MessageCircle className={`h-4 w-4 ${waRule?.enabled ? "text-success-soft-foreground" : ""}`} />
+              </Button>
+              {!isEurTab && waRule?.enabled && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  disabled={sendWaStatementMutation.isPending}
+                  onClick={sendWaStatement}
+                  title="Send statement via WhatsApp"
+                  data-testid="button-wa-send"
+                >
+                  {sendWaStatementMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4 text-success-soft-foreground" />
+                  )}
+                </Button>
+              )}
+            </>
+          );
   return (
     <div className="account-ledger-desktop-header">
       <nav className="account-ledger-breadcrumb" aria-label="Breadcrumb">
@@ -131,35 +160,7 @@ export function AccountStatementViewSection({
           )}
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          {showWhatsApp && (
-            <>
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={openWaRuleDialog}
-                title="Configure WhatsApp rule"
-                data-testid="button-wa-rule"
-              >
-                <MessageCircle className={`h-4 w-4 ${waRule?.enabled ? "text-success-soft-foreground" : ""}`} />
-              </Button>
-              {!isEurTab && waRule?.enabled && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  disabled={sendWaStatementMutation.isPending}
-                  onClick={sendWaStatement}
-                  title="Send statement via WhatsApp"
-                  data-testid="button-wa-send"
-                >
-                  {sendWaStatementMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4 text-success-soft-foreground" />
-                  )}
-                </Button>
-              )}
-            </>
-          )}
+          {renderMessageCircle()}
           {appMode === "properties" && selectedAccount.type === "ledger" && canChangeExistingRecords && !isEurTab && (
             <PropertiesWhatsAppStatement
               key={selectedAccount.accountId}
@@ -203,7 +204,6 @@ export function AccountStatementViewSection({
           </Button>
         </div>
       </div>
-
       {/* Ledger heading + filters */}
       <div className="account-ledger-heading-row">
         <div className="account-ledger-heading-title">

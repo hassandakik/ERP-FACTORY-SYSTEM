@@ -33,6 +33,22 @@ export function TabTruckLocation() {
     );
   }
 
+  const renderButton = () => m.hasData && (m.isPhone || m.columnMenus.active) && (
+      <div className="flex flex-wrap items-center gap-1 print:hidden" aria-label="Truck report column controls">
+        {m.isPhone &&
+          truckHeaderFields.map((field) => <span key={field}>{m.columnMenus.render(field, "mobile")}</span>)}
+        {m.columnMenus.active && (
+          <>
+            <Button type="button" size="sm" variant="ghost" onClick={m.columnMenus.clear}>
+              Clear column filters
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              Column sorting stays within each shop and supplier group.
+            </span>
+          </>
+        )}
+      </div>
+    );
   return (
     <div className="space-y-4 pb-5">
       {containerError}
@@ -175,23 +191,7 @@ export function TabTruckLocation() {
         </span>
         {m.truckView === "all" && <span>All containers · With and without trucks</span>}
       </div>
-
-      {m.hasData && (m.isPhone || m.columnMenus.active) && (
-        <div className="flex flex-wrap items-center gap-1 print:hidden" aria-label="Truck report column controls">
-          {m.isPhone &&
-            truckHeaderFields.map((field) => <span key={field}>{m.columnMenus.render(field, "mobile")}</span>)}
-          {m.columnMenus.active && (
-            <>
-              <Button type="button" size="sm" variant="ghost" onClick={m.columnMenus.clear}>
-                Clear column filters
-              </Button>
-              <span className="text-xs text-muted-foreground">
-                Column sorting stays within each shop and supplier group.
-              </span>
-            </>
-          )}
-        </div>
-      )}
+      {renderButton()}
 
       <TruckLocations m={m} />
 

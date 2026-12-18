@@ -161,47 +161,51 @@ export async function computeNetPositionSupplierBalances(
 
   // Track which broker entries have already been added (avoid duplicates)
   const processedBrokers = new Set<number>();
-
   for (const s of suppliersList) {
     // Linked suppliers: their balances are rolled into their parent broker — skip individually
     if (linkedSupplierParent.has(s.id)) continue;
-
     // Brokers: use buildBrokerStatement (same function as Suppliers page) for exact parity
     if (brokerIds.has(s.id) && !processedBrokers.has(s.id)) {
       processedBrokers.add(s.id);
       const stmt = await buildBrokerStatement(s.id, ctx.companyId, true, { asOf: ctx.asOf, knownAt: ctx.knownAt });
       if (!stmt) continue;
       let brokerUsd = new MoneyDecimal(0);
-      for (const ledger of stmt.currencyLedgers) {
-        const cc = ledger.currencyCode as string;
-        const bal = toMoney(ledger.netBalance);
-        brokerUsd = addBrokerBalance(brokerUsd, cc, bal, ctx);
-      }
+      const processStmtcurrencyLedgers = () => {
+        for (const ledger of stmt.currencyLedgers) {
+          const cc = ledger.currencyCode as string;
+          const bal = toMoney(ledger.netBalance);
+          brokerUsd = addBrokerBalance(brokerUsd, cc, bal, ctx);
+        }
+      };
+      processStmtcurrencyLedgers();
       const rounded = ctx.round2(brokerUsd.toNumber());
-      if (Math.abs(rounded) > 0.01) {
-        const fxBasisAdjustmentUsd =
-          rounded > 0 && !ctx.knownAt
-            ? supplierOpenPayableFxBasisAdjustment({
-                pools: stmt.currencyLedgers.map((ledger) => ({
-                  currencyCode: String(ledger.currencyCode),
-                  balance: String(ledger.netBalance),
-                })),
-                containers: allContainersF.filter(
-                  (c) => c.supplierId === s.id || linkedSupplierParent.get(c.supplierId ?? -1) === s.id
-                ),
-                getConfigFx: ctx.getConfigFx,
-                round2: ctx.round2,
-              })
-            : 0;
-        supplierItems.push({
-          supplierId: s.id,
-          name: s.name,
-          balanceUsd: rounded,
-          ...adjustRoundedBalance(fxBasisAdjustmentUsd, rounded),
-        });
-        if (rounded > 0) totalSupplierLiabilities += rounded;
-        else totalSupplierOverpayments += Math.abs(rounded);
-      }
+      const updateSupplierItems = () => {
+        if (Math.abs(rounded) > 0.01) {
+          const fxBasisAdjustmentUsd =
+            rounded > 0 && !ctx.knownAt
+              ? supplierOpenPayableFxBasisAdjustment({
+                  pools: stmt.currencyLedgers.map((ledger) => ({
+                    currencyCode: String(ledger.currencyCode),
+                    balance: String(ledger.netBalance),
+                  })),
+                  containers: allContainersF.filter(
+                    (c) => c.supplierId === s.id || linkedSupplierParent.get(c.supplierId ?? -1) === s.id
+                  ),
+                  getConfigFx: ctx.getConfigFx,
+                  round2: ctx.round2,
+                })
+              : 0;
+          supplierItems.push({
+            supplierId: s.id,
+            name: s.name,
+            balanceUsd: rounded,
+            ...adjustRoundedBalance(fxBasisAdjustmentUsd, rounded),
+          });
+          if (rounded > 0) totalSupplierLiabilities += rounded;
+          else totalSupplierOverpayments += Math.abs(rounded);
+        }
+      };
+      updateSupplierItems();
       continue;
     }
 
@@ -215,25 +219,28 @@ export async function computeNetPositionSupplierBalances(
         )
         .toNumber()
     );
-
     if (Math.abs(balance) > 0.01) {
+      const resolveFxBasisAdjustmentUsd = () => balance > 0 && !ctx.knownAt
+        ? supplierOpenPayableFxBasisAdjustment({
+            pools,
+            containers: allContainersF.filter((c) => c.supplierId === s.id),
+            getConfigFx: ctx.getConfigFx,
+            round2: ctx.round2,
+          })
+        : 0;
       const fxBasisAdjustmentUsd =
-        balance > 0 && !ctx.knownAt
-          ? supplierOpenPayableFxBasisAdjustment({
-              pools,
-              containers: allContainersF.filter((c) => c.supplierId === s.id),
-              getConfigFx: ctx.getConfigFx,
-              round2: ctx.round2,
-            })
-          : 0;
+        resolveFxBasisAdjustmentUsd();
       supplierItems.push({
         supplierId: s.id,
         name: s.name,
         balanceUsd: balance,
         ...adjustSupplierBalance(fxBasisAdjustmentUsd, balance),
       });
-      if (balance > 0) totalSupplierLiabilities += balance;
-      else totalSupplierOverpayments += Math.abs(balance);
+      const applyBalance = () => {
+        if (balance > 0) totalSupplierLiabilities += balance;
+        else totalSupplierOverpayments += Math.abs(balance);
+      };
+      applyBalance();
     }
   }
 

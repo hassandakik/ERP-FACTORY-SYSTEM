@@ -71,15 +71,7 @@ export function FactoryBaleProductHistory() {
     "In Stock": m.balesIn,
     Out: m.balesOut,
   }));
-
-  return (
-    <div className="w-full min-w-0 max-w-full p-3 sm:p-6 space-y-4 sm:space-y-6">
-      <div className="flex w-full items-start gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate(backPath)} {...BACK_BUTTON}>
-          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" />
-        </Button>
-        <div className="min-w-0 flex-1">
-          <PageHeader
+  const renderRowsExportMenu = () => <PageHeader
             title={mhd.nameFor(product?.articleCode, product?.name || "Bale Product History")}
             subtitle={`${product?.articleCode || ""} · ${year}`}
           >
@@ -109,7 +101,15 @@ export function FactoryBaleProductHistory() {
               }
               resource="factory.bales"
             />
-          </PageHeader>
+          </PageHeader>;
+  return (
+    <div className="w-full min-w-0 max-w-full p-3 sm:p-6 space-y-4 sm:space-y-6">
+      <div className="flex w-full items-start gap-4">
+        <Button variant="ghost" size="icon" onClick={() => navigate(backPath)} {...BACK_BUTTON}>
+          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" />
+        </Button>
+        <div className="min-w-0 flex-1">
+          {renderRowsExportMenu()}
         </div>
       </div>
 

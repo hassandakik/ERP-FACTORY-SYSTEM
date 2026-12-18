@@ -63,60 +63,7 @@ function UnitActionDialog({
   const contract = detail?.contract ?? unit.contract;
   const isShared = unit.isShared || detail?.isShared;
 
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" data-testid={`dialog-${testIdPrefix}-actions`}>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 flex-wrap">
-            <Badge variant="outline">{unit.unitNumber}</Badge>
-            {contract && <span className="text-base font-normal text-muted-foreground">— {contract.tenantName}</span>}
-            {!contract && <Badge variant="secondary">Vacant</Badge>}
-            {renderLeaseBadge(unit, isShared)}
-          </DialogTitle>
-        </DialogHeader>
-
-        {isLoading ? (
-          <LoadingState className="p-6" />
-        ) : !contract ? (
-          isShared ? (
-            <div className="p-6 text-center text-muted-foreground text-sm">This is a read-only shared unit.</div>
-          ) : (
-            <Tabs defaultValue="contract" className="w-full">
-              <TabsList aria-label="Rental unit actions">
-                <TabsTrigger
-                  value="info"
-                  disabled={!recordChanges.allowed}
-                  title={recordChangeReason}
-                  data-testid={`tab-${testIdPrefix}-unit-info`}
-                >
-                  <UserCog className="h-4 w-4 me-1" />
-                  Edit Info
-                </TabsTrigger>
-                <TabsTrigger value="contract" data-testid={`tab-${testIdPrefix}-new-contract`}>
-                  <Plus className="h-4 w-4 me-1" />
-                  New Contract
-                </TabsTrigger>
-                <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
-                  Documents
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="documents">
-                <RentalUnitDocuments
-                  key={`${selectedCompany?.id}-${apiBase}-${unit.id}`}
-                  apiBase={apiBase}
-                  unitId={unit.id}
-                  companyId={selectedCompany?.id}
-                />
-              </TabsContent>
-              <TabsContent value="info">
-                <VacantUnitInfoForm unit={unit} testIdPrefix={testIdPrefix} />
-              </TabsContent>
-              <TabsContent value="contract">
-                <StartContractForm unitId={unit.id} testIdPrefix={testIdPrefix} onClose={onClose} unitType={unitType} />
-              </TabsContent>
-            </Tabs>
-          )
-        ) : unit.isInternalLeaseProjection ? (
+  const renderUnitContractActionTabs = (contract: Contract) => unit.isInternalLeaseProjection ? (
           renderReferenceLease(unit, detail, contract)
         ) : isShared ? (
           <Tabs defaultValue={contractTabDefault} className="w-full">
@@ -170,7 +117,60 @@ function UnitActionDialog({
             recordChangesAllowed={recordChanges.allowed}
             recordChangeReason={recordChangeReason}
           />
-        )}
+        );
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" data-testid={`dialog-${testIdPrefix}-actions`}>
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 flex-wrap">
+            <Badge variant="outline">{unit.unitNumber}</Badge>
+            {contract && <span className="text-base font-normal text-muted-foreground">— {contract.tenantName}</span>}
+            {!contract && <Badge variant="secondary">Vacant</Badge>}
+            {renderLeaseBadge(unit, isShared)}
+          </DialogTitle>
+        </DialogHeader>
+        {isLoading ? (
+          <LoadingState className="p-6" />
+        ) : !contract ? (
+          isShared ? (
+            <div className="p-6 text-center text-muted-foreground text-sm">This is a read-only shared unit.</div>
+          ) : (
+            <Tabs defaultValue="contract" className="w-full">
+              <TabsList aria-label="Rental unit actions">
+                <TabsTrigger
+                  value="info"
+                  disabled={!recordChanges.allowed}
+                  title={recordChangeReason}
+                  data-testid={`tab-${testIdPrefix}-unit-info`}
+                >
+                  <UserCog className="h-4 w-4 me-1" />
+                  Edit Info
+                </TabsTrigger>
+                <TabsTrigger value="contract" data-testid={`tab-${testIdPrefix}-new-contract`}>
+                  <Plus className="h-4 w-4 me-1" />
+                  New Contract
+                </TabsTrigger>
+                <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
+                  Documents
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="documents">
+                <RentalUnitDocuments
+                  key={`${selectedCompany?.id}-${apiBase}-${unit.id}`}
+                  apiBase={apiBase}
+                  unitId={unit.id}
+                  companyId={selectedCompany?.id}
+                />
+              </TabsContent>
+              <TabsContent value="info">
+                <VacantUnitInfoForm unit={unit} testIdPrefix={testIdPrefix} />
+              </TabsContent>
+              <TabsContent value="contract">
+                <StartContractForm unitId={unit.id} testIdPrefix={testIdPrefix} onClose={onClose} unitType={unitType} />
+              </TabsContent>
+            </Tabs>
+          )
+        ) : renderUnitContractActionTabs(contract)}
       </DialogContent>
     </Dialog>
   );

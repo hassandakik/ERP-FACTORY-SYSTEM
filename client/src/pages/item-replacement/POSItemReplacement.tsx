@@ -45,6 +45,35 @@ export default function POSItemReplacement() {
     visibleLocations,
   } = usePOSItemReplacementState();
 
+  const renderCardContent = () => <CardContent className="p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div>
+      <p className="font-medium text-sm">
+        Replace {displayQty(totalReplaceQty)} qty from {sourceItem?.name} →{" "}
+        {replacementItem?.name || "choose correct item"}
+      </p>
+      <p className="text-xs text-muted-foreground mt-1">
+        {selectedReplacements.length} sale line{selectedReplacements.length === 1 ? "" : "s"} across{" "}
+        {affectedVoucherCount} POS sale{affectedVoucherCount === 1 ? "" : "s"}. Original sale prices stay
+        unchanged.
+      </p>
+    </div>
+    {recordChanges.allowed && (
+      <Button
+        type="button"
+        onClick={() => replacementMutation.mutate()}
+        disabled={!canSubmit}
+        data-testid="button-apply-pos-item-replacements"
+        className="min-w-[210px]"
+      >
+        {replacementMutation.isPending ? (
+          <Loader2 className="h-4 w-4 me-2 animate-spin" />
+        ) : (
+          <Replace className="h-4 w-4 me-2" />
+        )}
+        Apply {selectedReplacements.length} replacement{selectedReplacements.length === 1 ? "" : "s"}
+      </Button>
+    )}
+  </CardContent>;
   return (
     <div className="p-3 sm:p-6 space-y-4 sm:space-y-6 max-w-[1500px] mx-auto">
       <PageHeader
@@ -187,38 +216,9 @@ export default function POSItemReplacement() {
         sourceItem={sourceItem}
         updateQty={updateQty}
       />
-
       {selectedReplacements.length > 0 && (
         <Card className="sticky bottom-3 shadow-lg border-primary/30">
-          <CardContent className="p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div>
-              <p className="font-medium text-sm">
-                Replace {displayQty(totalReplaceQty)} qty from {sourceItem?.name} →{" "}
-                {replacementItem?.name || "choose correct item"}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {selectedReplacements.length} sale line{selectedReplacements.length === 1 ? "" : "s"} across{" "}
-                {affectedVoucherCount} POS sale{affectedVoucherCount === 1 ? "" : "s"}. Original sale prices stay
-                unchanged.
-              </p>
-            </div>
-            {recordChanges.allowed && (
-              <Button
-                type="button"
-                onClick={() => replacementMutation.mutate()}
-                disabled={!canSubmit}
-                data-testid="button-apply-pos-item-replacements"
-                className="min-w-[210px]"
-              >
-                {replacementMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                ) : (
-                  <Replace className="h-4 w-4 me-2" />
-                )}
-                Apply {selectedReplacements.length} replacement{selectedReplacements.length === 1 ? "" : "s"}
-              </Button>
-            )}
-          </CardContent>
+          {renderCardContent()}
         </Card>
       )}
     </div>

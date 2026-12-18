@@ -107,6 +107,58 @@ export function RetailStockCountSessionCard({
     "retail-stock-count-lines"
   );
   const displayedLines = readOnly ? lineHeaders.filteredRows : displaySource;
+  const renderCardContent = () => <CardContent className="space-y-3">
+        {readOnly && (
+          <>
+            {lineHeaders.active && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span>
+                  {tNode("retail.retailStockCountSessionCard.showingOfFinalizedCountLinesSession", {
+                    count: displayedLines.length,
+                    count2: displaySource.length,
+                  })}
+                </span>
+                <button type="button" className="underline" onClick={lineHeaders.clear}>
+                  {t("retail.retailStockCountSessionCard.clearColumnFilters")}
+                </button>
+              </div>
+            )}
+            <div
+              className="flex flex-wrap gap-1 md:hidden"
+              aria-label={t("retail.retailStockCountSessionCard.finalizedStockCountLineFilters")}
+            >
+              {readOnlyLineColumns.fields.map((field) => lineHeaders.render(field, "mobile"))}
+            </div>
+          </>
+        )}
+        <DataTable
+          columns={countLineColumns({
+            header: (field) => (readOnly ? lineHeaders.render(field, "desktop") : readOnlyLineColumns.labels[field]),
+            canCount,
+            canChangeRecount: canRecount(canChangeCounts, session),
+            lineMutation,
+          })}
+          rows={displayedLines}
+          rowKey={(line) => line.id}
+          rowProps={() => ({ "data-testid": "stock-count-line" })}
+          emptyMessage={isReadOnly(readOnly)}
+        />
+        {readOnly && !lines.length && (
+          <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+            {t("retail.retailStockCountSessionCard.noLinesYetSendTheDraft")}
+          </div>
+        )}
+        {session.status === "finalized" && (
+          <div className="rounded-lg border bg-muted/30 p-3 text-sm" data-testid="stock-count-finalized">
+            {t("retail.retailStockCountSessionCard.finalized")}{" "}
+            {session.finalizedAt ? new Date(session.finalizedAt).toLocaleString() : ""}{" "}
+            {tNode("retail.retailStockCountSessionCard.movementsWrittenToTheLedger", {
+              movementCount: session.movementCount ?? session.countedLineCount,
+            })}
+            {session.varianceLineCount ? ` · ${session.varianceLineCount} variance lines` : ""}.
+          </div>
+        )}
+      </CardContent>;
   return (
     <Card>
       <CardHeader className="space-y-3 pb-3">
@@ -203,62 +255,10 @@ export function RetailStockCountSessionCard({
           />
         )}
       </CardHeader>
-      <CardContent className="space-y-3">
-        {readOnly && (
-          <>
-            {lineHeaders.active && (
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>
-                  {tNode("retail.retailStockCountSessionCard.showingOfFinalizedCountLinesSession", {
-                    count: displayedLines.length,
-                    count2: displaySource.length,
-                  })}
-                </span>
-                <button type="button" className="underline" onClick={lineHeaders.clear}>
-                  {t("retail.retailStockCountSessionCard.clearColumnFilters")}
-                </button>
-              </div>
-            )}
-            <div
-              className="flex flex-wrap gap-1 md:hidden"
-              aria-label={t("retail.retailStockCountSessionCard.finalizedStockCountLineFilters")}
-            >
-              {readOnlyLineColumns.fields.map((field) => lineHeaders.render(field, "mobile"))}
-            </div>
-          </>
-        )}
-        <DataTable
-          columns={countLineColumns({
-            header: (field) => (readOnly ? lineHeaders.render(field, "desktop") : readOnlyLineColumns.labels[field]),
-            canCount,
-            canChangeRecount: canRecount(canChangeCounts, session),
-            lineMutation,
-          })}
-          rows={displayedLines}
-          rowKey={(line) => line.id}
-          rowProps={() => ({ "data-testid": "stock-count-line" })}
-          emptyMessage={isReadOnly(readOnly)}
-        />
-        {readOnly && !lines.length && (
-          <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-            {t("retail.retailStockCountSessionCard.noLinesYetSendTheDraft")}
-          </div>
-        )}
-        {session.status === "finalized" && (
-          <div className="rounded-lg border bg-muted/30 p-3 text-sm" data-testid="stock-count-finalized">
-            {t("retail.retailStockCountSessionCard.finalized")}{" "}
-            {session.finalizedAt ? new Date(session.finalizedAt).toLocaleString() : ""}{" "}
-            {tNode("retail.retailStockCountSessionCard.movementsWrittenToTheLedger", {
-              movementCount: session.movementCount ?? session.countedLineCount,
-            })}
-            {session.varianceLineCount ? ` · ${session.varianceLineCount} variance lines` : ""}.
-          </div>
-        )}
-      </CardContent>
+      {renderCardContent()}
     </Card>
   );
 }
-
 function canRecount(canChangeCounts: boolean, session: RetailStockCountSession) {
   return canChangeCounts && session.status !== "finalized" && session.status !== "canceled";
 }

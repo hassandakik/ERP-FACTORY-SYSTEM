@@ -125,13 +125,13 @@ export function useFactoryPendingInvoicesState() {
   const allOrders = [...pendingOrders, ...verifiedOrders, ...finalizedOrders];
   const isLoading = pendingLoading || verifiedLoading || finalizedLoading;
   const hasLoadError = pendingError || verifiedError || finalizedError;
-
+  const resolveFilteredOrders = () => statusFilter === "ALL"
+    ? allOrders
+    : statusFilter === "PENDING_VERIFIED"
+      ? allOrders.filter((o) => o.status === "PENDING_VERIFICATION" || o.status === "VERIFIED")
+      : allOrders.filter((o) => o.status === statusFilter);
   const filteredOrders =
-    statusFilter === "ALL"
-      ? allOrders
-      : statusFilter === "PENDING_VERIFIED"
-        ? allOrders.filter((o) => o.status === "PENDING_VERIFICATION" || o.status === "VERIFIED")
-        : allOrders.filter((o) => o.status === statusFilter);
+    resolveFilteredOrders();
 
   const ready = listComplete && !isLoading && !hasLoadError;
   const columnRules = usePendingInvoiceColumnRules(filteredOrders, statusFilter, ready);

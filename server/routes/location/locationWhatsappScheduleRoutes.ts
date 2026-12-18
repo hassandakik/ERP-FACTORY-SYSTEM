@@ -142,18 +142,18 @@ export function registerLocationWhatsappScheduleRoutes(app: Express) {
         const location = await storage.getLocationById(locationId);
         if (!location) return res.status(404).json({ message: "Location not found" });
         if (location.companyId !== companyId) return res.status(403).json({ message: "Access denied" });
-
         const enabled = parseBoolean(req.body?.enabled);
+        const resolveFrequency = () => req.body?.frequency === "selected_days" ? "selected_days" : req.body?.frequency === "daily" ? "daily" : null;
         const frequency =
-          req.body?.frequency === "selected_days" ? "selected_days" : req.body?.frequency === "daily" ? "daily" : null;
+          resolveFrequency();
         if (!frequency) return res.status(400).json({ message: "Frequency must be daily or selected_days" });
         const daysOfWeek = normalizeDays(req.body?.daysOfWeek, frequency);
         if (!daysOfWeek) return res.status(400).json({ message: "Select at least one day for this schedule" });
         const sendTime = normalizeSendTime(req.body?.sendTime);
         if (!sendTime) return res.status(400).json({ message: "Invalid send time. Use HH:mm" });
         const timezone = typeof req.body?.timezone === "string" ? req.body.timezone.trim() : "";
-        if (!timezone || !isValidTimezone(timezone)) return res.status(400).json({ message: "Invalid IANA timezone" });
-
+        const hasInvalidIanaTimezone = () => !timezone || !isValidTimezone(timezone);
+        if (hasInvalidIanaTimezone()) return res.status(400).json({ message: "Invalid IANA timezone" });
         const includeCost = parseBoolean(req.body?.includeCost);
         const includeZeroStock = parseBoolean(req.body?.includeZeroStock);
         const includeNegativeStock = parseBoolean(req.body?.includeNegativeStock, true);

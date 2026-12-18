@@ -15,15 +15,15 @@ function uniquePositiveIds(values: unknown[]): number[] {
 async function guardSpOffload(req: Request, res: Response, next: NextFunction): Promise<void> {
   const companyId = await requireSpCompany(req, res);
   if (!companyId) return;
-
   const containerId = Number(req.body?.containerId);
-  if (!Number.isInteger(containerId) || containerId <= 0) {
+  const hasContainerIdRequired = () => !Number.isInteger(containerId) || containerId <= 0;
+  if (hasContainerIdRequired()) {
     res.status(400).json({ message: "containerId is required" });
     return;
   }
-
   const locationId = Number(req.body?.locationId);
-  if (!Number.isInteger(locationId) || locationId <= 0) {
+  const hasLocationIdRequired = () => !Number.isInteger(locationId) || locationId <= 0;
+  if (hasLocationIdRequired()) {
     res.status(400).json({ message: "locationId is required" });
     return;
   }
@@ -141,7 +141,6 @@ async function guardSpOffload(req: Request, res: Response, next: NextFunction): 
         return;
       }
     }
-
     const parentAgentIds = uniquePositiveIds(
       requestedCharges
         .filter((charge: Record<string, unknown>) => charge?.chargeType === "parent_agent")
@@ -152,7 +151,8 @@ async function guardSpOffload(req: Request, res: Response, next: NextFunction): 
         "SELECT parent_company_id FROM companies WHERE id = $1 LIMIT 1",
         [companyId]
       );
-      const parentCompanyId = Number(parentCompany.rows[0]?.parent_company_id ?? 1);
+      const resolveParentCompanyRowsCompany = () => parentCompany.rows[0]?.parent_company_id ?? 1;
+      const parentCompanyId = Number(resolveParentCompanyRowsCompany());
       const parentLedgers = await client.query<{ id: number }>(
         `SELECT id
          FROM ledger_accounts

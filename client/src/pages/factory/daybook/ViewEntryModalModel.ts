@@ -112,15 +112,10 @@ export function useViewEntryModalModel({
     queryKey: [`/api/factory/containers/${entry.referenceId}`],
     enabled: isOtherCharge && !!entry.referenceId,
   });
-
   // Current posted account balances, shared with ERP Daybook's book-balance basis. Company and voucher IDs are
   // in the query identity so switching companies or vouchers never displays a balance from another selection.
   const isBalanceVoucher = FACTORY_BALANCE_VOUCHER_TYPES.has(entry.txType);
-  const {
-    data: currentBalances,
-    isPending: currentBalancesPending,
-    isFetching: currentBalancesFetching,
-  } = useQuery<FactoryVoucherCurrentBalances>({
+  const buildUseQueryInput = (): import("@tanstack/react-query").UseQueryOptions<FactoryVoucherCurrentBalances> => ({
     queryKey: companyDataKey(
       `/api/factory/daybook/voucher-balances/${entry.referenceId}`,
       selectedCompany?.id,
@@ -144,6 +139,11 @@ export function useViewEntryModalModel({
     refetchOnWindowFocus: false,
     retry: false,
   });
+  const {
+    data: currentBalances,
+    isPending: currentBalancesPending,
+    isFetching: currentBalancesFetching,
+  } = useQuery<FactoryVoucherCurrentBalances>(buildUseQueryInput());
   const sourceBalance = currentBalances?.sourceBalance ?? null;
   const { balancesLoading, entryBalances } = resolveEntryBalances(
     currentBalances,

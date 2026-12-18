@@ -85,9 +85,9 @@ export async function buildExactInventoryPlan(sourceId: number, targetId: number
       });
     }
   }
-
   const plannedByTargetKey = new Map<string, InventoryPlanEntry>();
-  for (const sourceRow of sourceRows) {
+  const updateBlockers = () => {
+    for (const sourceRow of sourceRows) {
     const sourceStockItemId = pn(sourceRow.stock_item_id);
     const targetStockItemId = stockItemMap.get(sourceStockItemId);
     const sourceLocationId = sourceRow.location_id ? pn(sourceRow.location_id) : null;
@@ -135,11 +135,13 @@ export async function buildExactInventoryPlan(sourceId: number, targetId: number
       changed: false,
     });
   }
+  };
+  updateBlockers();
 
   const targetRows = await loadTargetInventoryRows(targetId, Array.from(new Set(Array.from(stockItemMap.values()))));
   const { targetByKey, entries } = indexCutoverTargets(targetRows, blockers, plannedByTargetKey);
-
-  for (const [targetKey, target] of targetByKey.entries()) {
+  const updateEntries = () => {
+    for (const [targetKey, target] of targetByKey.entries()) {
     if (plannedByTargetKey.has(targetKey)) continue;
     const beforeQuantity = pn(target.quantity);
     const beforeAverageRate = pn(target.average_rate);
@@ -163,6 +165,8 @@ export async function buildExactInventoryPlan(sourceId: number, targetId: number
       changed: numbersDiffer(beforeQuantity, 0, 0.0001) || numbersDiffer(beforeTotalValue, 0, 0.01),
     });
   }
+  };
+  updateEntries();
 
   return {
     entries,

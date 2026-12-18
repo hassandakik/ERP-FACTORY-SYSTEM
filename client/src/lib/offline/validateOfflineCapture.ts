@@ -7,284 +7,257 @@ import {
 } from "./reportCaptureValidation";
 import type { Spec } from "./offlineCaptureSpecs";
 
+import { assertStockQueryPageCapture, assertLocationStockMovementsCapture } from "./stockCaptureValidation";
+
+type CaptureValidator = (value: unknown, spec: Spec, companyId: number) => void;
+const validators = new Map<string, CaptureValidator>([
+  ["combined", assertCombinedCapture],
+  ["netPosition", assertNetPositionCapture],
+  ["netProfit", assertNetProfitCapture],
+  ["supplierProfit", assertSupplierProfitCapture],
+  ["offloadSearch", assertOffloadSearchCapture],
+  ["salesComparison", assertSalesComparisonCapture],
+  ["salesSummary", assertSalesSummaryCapture],
+  ["transferHistory", assertTransferHistoryCapture],
+  ["stockInSales", assertStockInSalesCapture],
+  ["itemMarket", assertItemMarketCapture],
+  ["stockQueryPage", assertStockQueryPageCapture],
+  ["locationStockMovements", assertLocationStockMovementsCapture],
+  ["ledgerMonthly", assertLedgerMonthlyCapture],
+  ["ledgerPeriod", assertLedgerPeriodCapture],
+  ["posDaybook", assertPosDaybookCapture],
+]);
+
 export function assertCompleteCapture(value: unknown, spec: Spec, response: Response, companyId: number) {
-  if (spec.shape === "combined") return assertCombinedCapture(value, spec, companyId);
-  if (spec.shape === "netPosition") return assertNetPositionCapture(value, spec, companyId);
-  if (spec.shape === "netProfit") return assertNetProfitCapture(value, spec, companyId);
-  if (spec.shape === "supplierProfit") return assertSupplierProfitCapture(value, spec, companyId);
-  if (spec.shape === "offloadSearch") return assertOffloadSearchCapture(value, spec, companyId);
-  if (spec.shape === "salesComparison") {
-    const record = value as Record<string, unknown>;
-    const url = new URL(spec.url, "https://offline.invalid");
-    const codes = url.searchParams.get("companyFilter")?.split(",") ?? [];
-    if (
-      !record ||
-      record.basisVersion !== "sales-comparison-exact-v1" ||
-      record.complete !== true ||
-      !Array.isArray(record.companyCodes) ||
-      JSON.stringify(record.companyCodes) !== JSON.stringify(codes) ||
-      !Array.isArray(record.companyIds) ||
-      record.companyIds.length !== codes.length ||
-      !Array.isArray(record.companies) ||
-      record.companies.length !== codes.length ||
-      !Array.isArray(record.rows) ||
-      record.rows.length > spec.maxRows ||
-      record.startDate !== url.searchParams.get("startDate") ||
-      record.endDate !== url.searchParams.get("endDate")
-    )
-      throw new Error("OFFLINE_SALES_COMPARISON_CAPTURE_INVALID");
-    return;
-  }
-  if (spec.shape === "salesSummary") {
-    const record = value as Record<string, unknown>;
-    const url = new URL(spec.url, "https://offline.invalid");
-    const scope = record.scope as Record<string, unknown> | null;
-    const ids = (key: string) => url.searchParams.get(key)?.split(",").map(Number) ?? [];
-    if (
-      !record ||
-      record.basisVersion !== "sales-summary-exact-v1" ||
-      record.companyId !== companyId ||
-      record.complete !== true ||
-      typeof record.capturedAt !== "string" ||
-      !Number.isFinite(Date.parse(record.capturedAt)) ||
-      !scope ||
-      scope.startDate !== url.searchParams.get("startDate") ||
-      scope.endDate !== url.searchParams.get("endDate") ||
-      scope.grouping !== url.searchParams.get("grouping") ||
-      scope.mergeView !== (url.searchParams.get("mergeView") === "true") ||
-      scope.profitFilter !== url.searchParams.get("profitFilter") ||
-      scope.search !== (url.searchParams.get("search") ?? "") ||
-      JSON.stringify(scope.locationIds) !== JSON.stringify(ids("locationIds")) ||
-      JSON.stringify(scope.stockGroupIds) !== JSON.stringify(ids("stockGroupIds")) ||
-      !Array.isArray(record.groups) ||
-      record.groups.length > spec.maxRows ||
-      !record.totals ||
-      typeof record.totals !== "object"
-    )
-      throw new Error("OFFLINE_SALES_SUMMARY_CAPTURE_INVALID");
-    return;
-  }
-  if (spec.shape === "transferHistory") {
-    const url = new URL(spec.url, "https://offline.invalid");
-    const startDate = url.searchParams.get("startDate") ?? "";
-    const endDate = url.searchParams.get("endDate") ?? "";
-    const rows = value as Array<Record<string, unknown>>;
-    if (
-      !Array.isArray(rows) ||
-      rows.length > spec.maxRows ||
-      rows.some(
-        (row) =>
-          !row ||
-          typeof row !== "object" ||
-          typeof row.voucherNumber !== "string" ||
-          typeof row.voucherDate !== "string" ||
-          row.voucherDate < startDate ||
-          row.voucherDate > endDate ||
-          ![true, false, null].includes(row.inventoryApplied as boolean | null) ||
-          typeof row.sourceLocationName !== "string" ||
-          typeof row.destinationLocationName !== "string" ||
-          !Number.isSafeInteger(row.itemCount) ||
-          Number(row.itemCount) < 0 ||
-          !Array.isArray(row.stockItemNames) ||
-          row.stockItemNames.length > 1_000 ||
-          row.stockItemNames.some((name) => typeof name !== "string") ||
-          typeof row.createdAt !== "string" ||
-          !Number.isFinite(Date.parse(row.createdAt))
-      )
-    )
-      throw new Error("OFFLINE_TRANSFERHISTORY_CAPTURE_INVALID");
-    return;
-  }
-  if (spec.shape === "stockInSales") {
-    const record = value as Record<string, unknown>;
-    const url = new URL(spec.url, "https://offline.invalid");
-    const numeric = (candidate: unknown) => typeof candidate === "number" && Number.isFinite(candidate);
-    const metricKeys = [
-      "openingStockQty",
-      "stockInQty",
-      "stockOutQty",
-      "closingStockQty",
-      "closingStockValue",
-      "totalSales",
-      "costProfit",
-    ];
-    const validMetrics = (candidate: unknown) =>
-      !!candidate &&
-      typeof candidate === "object" &&
-      metricKeys.every((key) => numeric((candidate as Record<string, unknown>)[key]));
-    if (
-      !record ||
-      !Array.isArray(record.rows) ||
-      record.rows.length > spec.maxRows ||
-      record.rowCount !== record.rows.length ||
-      !validMetrics(record.summary) ||
-      record.rows.some((candidate) => {
-        const row = candidate as Record<string, unknown>;
-        return (
-          !row ||
-          typeof row !== "object" ||
-          typeof row.periodKey !== "string" ||
-          typeof row.periodStart !== "string" ||
-          typeof row.periodEnd !== "string" ||
-          row.periodStart < (url.searchParams.get("startDate") ?? "") ||
-          row.periodEnd > (url.searchParams.get("endDate") ?? "") ||
-          !validMetrics(row)
-        );
-      })
-    )
-      throw new Error("OFFLINE_STOCK_IN_SALES_CAPTURE_INVALID");
-    return;
-  }
-  if (spec.shape === "itemMarket") {
-    const record = value as Record<string, unknown>;
-    const rows = record?.rows as Array<Record<string, unknown>> | undefined;
-    const summaries = record?.companySummaries as Array<Record<string, unknown>> | undefined;
-    if (
-      !record ||
-      !Array.isArray(rows) ||
-      rows.length > spec.maxRows ||
-      !Array.isArray(summaries) ||
-      rows.some((row) => row.companyId !== companyId) ||
-      summaries.length !== 1 ||
-      summaries[0]?.companyId !== companyId ||
-      !record.summary ||
-      typeof record.summary !== "object"
-    )
-      throw new Error("OFFLINE_ITEM_MARKET_CAPTURE_INVALID");
-    return;
-  }
-  if (spec.shape === "stockQueryPage") {
-    const record = value as Record<string, unknown>;
-    const scope = record?.scope as Record<string, unknown> | undefined;
-    const url = new URL(spec.url, "https://offline.invalid");
-    if (
-      !record ||
-      record.basisVersion !== "offline-stock-query-page-v1" ||
-      record.companyId !== companyId ||
-      record.completePage !== true ||
-      !scope ||
-      scope.page !== Number(url.searchParams.get("page")) ||
-      scope.pageSize !== Number(url.searchParams.get("pageSize")) ||
-      scope.search !== (url.searchParams.get("search") ?? "") ||
-      record.page !== scope.page ||
-      record.pageSize !== scope.pageSize ||
-      !Array.isArray(record.data) ||
-      record.data.length > spec.maxRows ||
-      !Number.isSafeInteger(record.total) ||
-      Number(record.total) < record.data.length ||
-      !Number.isSafeInteger(record.totalPages) ||
-      record.totalPages !== Math.ceil(Number(record.total) / Number(record.pageSize)) ||
-      Number(record.page) > Math.max(1, Number(record.totalPages))
-    )
-      throw new Error("OFFLINE_STOCK_QUERY_PAGE_CAPTURE_INVALID");
-    return;
-  }
-  if (spec.shape === "locationStockMovements") {
-    const record = value as Record<string, unknown>;
-    const scope = record?.scope as Record<string, unknown> | undefined;
-    const match = spec.sourceUrl?.match(
-      /^\/api\/offline-reports\/location-stock-movements\/(\d+)\/stock-items\/(\d+)\/vouchers\/(\d{4})\/(\d{1,2})$/
-    );
-    const data = record.data as Record<string, unknown> | undefined;
-    const stockItem = data?.stockItem as Record<string, unknown> | undefined;
-    const location = data?.location as Record<string, unknown> | undefined;
-    if (
-      !record ||
-      record.basisVersion !== "offline-location-stock-movements-v1" ||
-      record.companyId !== companyId ||
-      record.complete !== true ||
-      !match ||
-      !scope ||
-      scope.locationId !== Number(match[1]) ||
-      scope.stockItemId !== Number(match[2]) ||
-      scope.year !== Number(match[3]) ||
-      scope.month !== Number(match[4]) ||
-      !data ||
-      stockItem?.id !== scope.stockItemId ||
-      location?.id !== scope.locationId ||
-      data.year !== scope.year ||
-      data.month !== scope.month ||
-      !Array.isArray(data.transactions) ||
-      data.transactions.length > spec.maxRows
-    )
-      throw new Error("OFFLINE_LOCATION_STOCK_MOVEMENTS_CAPTURE_INVALID");
-    return;
-  }
-  if (spec.shape === "ledgerMonthly") {
-    const record = value as Record<string, unknown>;
-    const scope = record.scope as Record<string, unknown> | null;
-    const data = record.data as Record<string, unknown> | null;
-    const url = new URL(spec.url, "https://offline.invalid");
-    if (
-      !record ||
-      record.basisVersion !== "offline-ledger-monthly-v1" ||
-      record.companyId !== companyId ||
-      record.complete !== true ||
-      typeof record.capturedAt !== "string" ||
-      !Number.isFinite(Date.parse(record.capturedAt)) ||
-      !scope ||
-      !data ||
-      scope.accountId !== Number(url.pathname.split("/").at(-1)) ||
-      scope.startDate !== url.searchParams.get("startDate") ||
-      scope.endDate !== url.searchParams.get("endDate") ||
-      !Array.isArray(data.months) ||
-      data.months.length !== 12
-    )
-      throw new Error("OFFLINE_LEDGER_MONTHLY_CAPTURE_INVALID");
-    return;
-  }
-  if (spec.shape === "ledgerPeriod") {
-    const record = value as Record<string, unknown>;
-    const scope = record.scope as Record<string, unknown> | null;
-    const data = record.data as Record<string, unknown> | null;
-    const url = new URL(spec.url, "https://offline.invalid");
-    if (
-      !record ||
-      record.basisVersion !== "offline-ledger-period-v1" ||
-      record.companyId !== companyId ||
-      record.complete !== true ||
-      typeof record.capturedAt !== "string" ||
-      !Number.isFinite(Date.parse(record.capturedAt)) ||
-      !scope ||
-      !data ||
-      scope.startDate !== url.searchParams.get("startDate") ||
-      scope.endDate !== url.searchParams.get("endDate") ||
-      data.companyId !== companyId ||
-      Array.isArray((data as Record<string, unknown>).vouchers)
-    )
-      throw new Error("OFFLINE_LEDGER_PERIOD_CAPTURE_INVALID");
-    return;
-  }
-  if (spec.shape === "posDaybook") {
-    const record = value as Record<string, unknown>;
-    const scope = record.scope as Record<string, unknown> | null;
-    const url = new URL(spec.sourceUrl ?? spec.url, "https://offline.invalid");
-    if (
-      !record ||
-      record.basisVersion !== "offline-pos-daybook-v1" ||
-      record.companyId !== companyId ||
-      record.complete !== true ||
-      typeof record.capturedAt !== "string" ||
-      !Number.isFinite(Date.parse(record.capturedAt)) ||
-      !scope ||
-      scope.date !== url.searchParams.get("date") ||
-      scope.locationId !== Number(url.searchParams.get("locationId")) ||
-      !Array.isArray(record.rows) ||
-      record.rows.length > spec.maxRows ||
-      record.rows.some(
-        (value) =>
-          !value ||
-          typeof value !== "object" ||
-          (value as Record<string, unknown>).locationId !== scope.locationId ||
-          (value as Record<string, unknown>).voucherDate !== scope.date
-      )
-    )
-      throw new Error("OFFLINE_POS_DAYBOOK_CAPTURE_INVALID");
-    return;
-  }
+  const validate = spec.shape && validators.get(spec.shape);
+  if (validate) return validate(value, spec, companyId);
   if (!Array.isArray(value) || value.length > spec.maxRows)
     throw new Error(`OFFLINE_${spec.key.toUpperCase()}_CAPTURE_INVALID`);
   const pages = Number(response.headers.get("X-Total-Pages") ?? "1");
   const total = Number(response.headers.get("X-Total-Count") ?? value.length);
   if (pages !== 1 || total !== value.length) throw new Error(`OFFLINE_${spec.key.toUpperCase()}_CAPTURE_INCOMPLETE`);
+}
+
+function assertSalesComparisonCapture(value: unknown, spec: Spec) {
+  const record = value as Record<string, unknown>;
+  const url = new URL(spec.url, "https://offline.invalid");
+  const codes = url.searchParams.get("companyFilter")?.split(",") ?? [];
+  const hasMismatchedCompanies = () =>
+    !Array.isArray(record.companyCodes) ||
+    JSON.stringify(record.companyCodes) !== JSON.stringify(codes) ||
+    !Array.isArray(record.companyIds) ||
+    record.companyIds.length !== codes.length ||
+    !Array.isArray(record.companies) ||
+    record.companies.length !== codes.length;
+  if (
+    !record ||
+    record.basisVersion !== "sales-comparison-exact-v1" ||
+    record.complete !== true ||
+    hasMismatchedCompanies() ||
+    !Array.isArray(record.rows) ||
+    record.rows.length > spec.maxRows ||
+    record.startDate !== url.searchParams.get("startDate") ||
+    record.endDate !== url.searchParams.get("endDate")
+  )
+    throw new Error("OFFLINE_SALES_COMPARISON_CAPTURE_INVALID");
+}
+
+function assertSalesSummaryCapture(value: unknown, spec: Spec, companyId: number) {
+  const record = value as Record<string, unknown>;
+  const url = new URL(spec.url, "https://offline.invalid");
+  const scope = record.scope as Record<string, unknown> | null;
+  const ids = (key: string) => url.searchParams.get(key)?.split(",").map(Number) ?? [];
+  const hasMismatchedSalesScope = () =>
+    !scope ||
+    scope.startDate !== url.searchParams.get("startDate") ||
+    scope.endDate !== url.searchParams.get("endDate") ||
+    scope.grouping !== url.searchParams.get("grouping") ||
+    scope.mergeView !== (url.searchParams.get("mergeView") === "true") ||
+    scope.profitFilter !== url.searchParams.get("profitFilter") ||
+    scope.search !== (url.searchParams.get("search") ?? "") ||
+    JSON.stringify(scope.locationIds) !== JSON.stringify(ids("locationIds")) ||
+    JSON.stringify(scope.stockGroupIds) !== JSON.stringify(ids("stockGroupIds"));
+  const hasInvalidSummaryMetadata = () =>
+    !record ||
+    record.basisVersion !== "sales-summary-exact-v1" ||
+    record.companyId !== companyId ||
+    record.complete !== true ||
+    typeof record.capturedAt !== "string" ||
+    !Number.isFinite(Date.parse(record.capturedAt));
+  if (
+    hasInvalidSummaryMetadata() ||
+    hasMismatchedSalesScope() ||
+    !Array.isArray(record.groups) ||
+    record.groups.length > spec.maxRows ||
+    !record.totals ||
+    typeof record.totals !== "object"
+  )
+    throw new Error("OFFLINE_SALES_SUMMARY_CAPTURE_INVALID");
+}
+
+function assertTransferHistoryCapture(value: unknown, spec: Spec) {
+  const url = new URL(spec.url, "https://offline.invalid");
+  const startDate = url.searchParams.get("startDate") ?? "";
+  const endDate = url.searchParams.get("endDate") ?? "";
+  const rows = value as Array<Record<string, unknown>>;
+  if (
+    !Array.isArray(rows) ||
+    rows.length > spec.maxRows ||
+    rows.some(
+      (row) =>
+        !row ||
+        typeof row !== "object" ||
+        typeof row.voucherNumber !== "string" ||
+        typeof row.voucherDate !== "string" ||
+        row.voucherDate < startDate ||
+        row.voucherDate > endDate ||
+        ![true, false, null].includes(row.inventoryApplied as boolean | null) ||
+        typeof row.sourceLocationName !== "string" ||
+        typeof row.destinationLocationName !== "string" ||
+        !Number.isSafeInteger(row.itemCount) ||
+        Number(row.itemCount) < 0 ||
+        !Array.isArray(row.stockItemNames) ||
+        row.stockItemNames.length > 1_000 ||
+        row.stockItemNames.some((name) => typeof name !== "string") ||
+        typeof row.createdAt !== "string" ||
+        !Number.isFinite(Date.parse(row.createdAt))
+    )
+  )
+    throw new Error("OFFLINE_TRANSFERHISTORY_CAPTURE_INVALID");
+}
+
+function assertStockInSalesCapture(value: unknown, spec: Spec) {
+  const record = value as Record<string, unknown>;
+  const url = new URL(spec.url, "https://offline.invalid");
+  const numeric = (candidate: unknown) => typeof candidate === "number" && Number.isFinite(candidate);
+  const metricKeys = [
+    "openingStockQty",
+    "stockInQty",
+    "stockOutQty",
+    "closingStockQty",
+    "closingStockValue",
+    "totalSales",
+    "costProfit",
+  ];
+  const validMetrics = (candidate: unknown) =>
+    !!candidate &&
+    typeof candidate === "object" &&
+    metricKeys.every((key) => numeric((candidate as Record<string, unknown>)[key]));
+  if (
+    !record ||
+    !Array.isArray(record.rows) ||
+    record.rows.length > spec.maxRows ||
+    record.rowCount !== record.rows.length ||
+    !validMetrics(record.summary) ||
+    record.rows.some((candidate) => {
+      const row = candidate as Record<string, unknown>;
+      return (
+        !row ||
+        typeof row !== "object" ||
+        typeof row.periodKey !== "string" ||
+        typeof row.periodStart !== "string" ||
+        typeof row.periodEnd !== "string" ||
+        row.periodStart < (url.searchParams.get("startDate") ?? "") ||
+        row.periodEnd > (url.searchParams.get("endDate") ?? "") ||
+        !validMetrics(row)
+      );
+    })
+  )
+    throw new Error("OFFLINE_STOCK_IN_SALES_CAPTURE_INVALID");
+}
+
+function assertItemMarketCapture(value: unknown, spec: Spec, companyId: number) {
+  const record = value as Record<string, unknown>;
+  const rows = record?.rows as Array<Record<string, unknown>> | undefined;
+  const summaries = record?.companySummaries as Array<Record<string, unknown>> | undefined;
+  if (
+    !record ||
+    !Array.isArray(rows) ||
+    rows.length > spec.maxRows ||
+    !Array.isArray(summaries) ||
+    rows.some((row) => row.companyId !== companyId) ||
+    summaries.length !== 1 ||
+    summaries[0]?.companyId !== companyId ||
+    !record.summary ||
+    typeof record.summary !== "object"
+  )
+    throw new Error("OFFLINE_ITEM_MARKET_CAPTURE_INVALID");
+}
+
+function assertLedgerMonthlyCapture(value: unknown, spec: Spec, companyId: number) {
+  const record = value as Record<string, unknown>;
+  const scope = record.scope as Record<string, unknown> | null;
+  const data = record.data as Record<string, unknown> | null;
+  const url = new URL(spec.url, "https://offline.invalid");
+  const hasInvalidCaptureMetadata = () =>
+    !record ||
+    record.basisVersion !== "offline-ledger-monthly-v1" ||
+    record.companyId !== companyId ||
+    record.complete !== true ||
+    typeof record.capturedAt !== "string" ||
+    !Number.isFinite(Date.parse(record.capturedAt));
+  if (
+    hasInvalidCaptureMetadata() ||
+    !scope ||
+    !data ||
+    scope.accountId !== Number(url.pathname.split("/").at(-1)) ||
+    scope.startDate !== url.searchParams.get("startDate") ||
+    scope.endDate !== url.searchParams.get("endDate") ||
+    !Array.isArray(data.months) ||
+    data.months.length !== 12
+  )
+    throw new Error("OFFLINE_LEDGER_MONTHLY_CAPTURE_INVALID");
+}
+
+function assertLedgerPeriodCapture(value: unknown, spec: Spec, companyId: number) {
+  const record = value as Record<string, unknown>;
+  const scope = record.scope as Record<string, unknown> | null;
+  const data = record.data as Record<string, unknown> | null;
+  const url = new URL(spec.url, "https://offline.invalid");
+  const hasInvalidCaptureMetadata = () =>
+    !record ||
+    record.basisVersion !== "offline-ledger-period-v1" ||
+    record.companyId !== companyId ||
+    record.complete !== true ||
+    typeof record.capturedAt !== "string" ||
+    !Number.isFinite(Date.parse(record.capturedAt));
+  if (
+    hasInvalidCaptureMetadata() ||
+    !scope ||
+    !data ||
+    scope.startDate !== url.searchParams.get("startDate") ||
+    scope.endDate !== url.searchParams.get("endDate") ||
+    data.companyId !== companyId ||
+    Array.isArray((data as Record<string, unknown>).vouchers)
+  )
+    throw new Error("OFFLINE_LEDGER_PERIOD_CAPTURE_INVALID");
+}
+
+function assertPosDaybookCapture(value: unknown, spec: Spec, companyId: number) {
+  const record = value as Record<string, unknown>;
+  const scope = record.scope as Record<string, unknown> | null;
+  const url = new URL(spec.sourceUrl ?? spec.url, "https://offline.invalid");
+  const hasInvalidCaptureMetadata = () =>
+    !record ||
+    record.basisVersion !== "offline-pos-daybook-v1" ||
+    record.companyId !== companyId ||
+    record.complete !== true ||
+    typeof record.capturedAt !== "string" ||
+    !Number.isFinite(Date.parse(record.capturedAt));
+  if (
+    hasInvalidCaptureMetadata() ||
+    !scope ||
+    scope.date !== url.searchParams.get("date") ||
+    scope.locationId !== Number(url.searchParams.get("locationId")) ||
+    !Array.isArray(record.rows) ||
+    record.rows.length > spec.maxRows ||
+    record.rows.some(
+      (value) =>
+        !value ||
+        typeof value !== "object" ||
+        (value as Record<string, unknown>).locationId !== scope.locationId ||
+        (value as Record<string, unknown>).voucherDate !== scope.date
+    )
+  )
+    throw new Error("OFFLINE_POS_DAYBOOK_CAPTURE_INVALID");
 }

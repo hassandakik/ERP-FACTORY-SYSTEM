@@ -86,11 +86,8 @@ export async function upsertRecurringJournalFromVoucher(
       input.descriptionTemplate !== undefined
         ? String(input.descriptionTemplate || "").trim() || null
         : deriveRecurringDescriptionTemplate(voucher.description, voucher.voucherDate);
-
     if (existing) {
-      const [updated] = await tx
-        .update(recurringJournals)
-        .set({
+      const buildSetInput = () => ({
           name: voucher.description || `Recurring ${voucher.voucherNumber}`,
           descriptionTemplate,
           timezone: timeZone,
@@ -99,7 +96,10 @@ export async function upsertRecurringJournalFromVoucher(
           entryTemplate,
           endDate,
           updatedAt: new Date(),
-        })
+        });
+      const [updated] = await tx
+        .update(recurringJournals)
+        .set(buildSetInput())
         .where(eq(recurringJournals.id, existing.id))
         .returning();
       return updated;

@@ -70,7 +70,6 @@ export function planRetailSupplierCatalog(rows: RetailSupplierCatalogInput, exis
   const variantsBySku = new Map<string, Variant>();
   const variantsByBarcode = new Map<string, Variant>();
   const variantsByProduct = new Map<number, Map<string, Variant>>();
-
   for (const entry of existing) {
     if (!products.has(entry.productId)) {
       const product: Product = {
@@ -85,22 +84,25 @@ export function planRetailSupplierCatalog(rows: RetailSupplierCatalogInput, exis
       productsByIdentity.set(key, [...(productsByIdentity.get(key) ?? []), product]);
       productsByCode.set(normalize(product.code), product);
     }
-    if (entry.variantId && !variants.has(entry.variantId)) {
-      const variant: Variant = {
-        id: entry.variantId,
-        productId: entry.productId,
-        color: entry.color || "Default",
-        size: entry.size || "One Size",
-        sku: entry.sku ?? "",
-        barcode: entry.barcode ?? "",
-      };
-      variants.set(variant.id, variant);
-      if (variant.sku) variantsBySku.set(normalize(variant.sku), variant);
-      if (variant.barcode) variantsByBarcode.set(normalize(variant.barcode), variant);
-      const siblings = variantsByProduct.get(variant.productId) ?? new Map();
-      siblings.set(normVariant(variant.color, variant.size), variant);
-      variantsByProduct.set(variant.productId, siblings);
-    }
+    const updateVariants = () => {
+      if (entry.variantId && !variants.has(entry.variantId)) {
+        const variant: Variant = {
+          id: entry.variantId,
+          productId: entry.productId,
+          color: entry.color || "Default",
+          size: entry.size || "One Size",
+          sku: entry.sku ?? "",
+          barcode: entry.barcode ?? "",
+        };
+        variants.set(variant.id, variant);
+        if (variant.sku) variantsBySku.set(normalize(variant.sku), variant);
+        if (variant.barcode) variantsByBarcode.set(normalize(variant.barcode), variant);
+        const siblings = variantsByProduct.get(variant.productId) ?? new Map();
+        siblings.set(normVariant(variant.color, variant.size), variant);
+        variantsByProduct.set(variant.productId, siblings);
+      }
+    };
+    updateVariants();
   }
   const uploadKeys = new Set<string>();
   const uploadSkus = new Set<string>();
@@ -119,10 +121,13 @@ export function planRetailSupplierCatalog(rows: RetailSupplierCatalogInput, exis
     const barcodeKey = normalize(row.barcode || "");
     if (uploadKeys.has(identityKey)) errors.push("Duplicate brand/item/color/size within spreadsheet");
     uploadKeys.add(identityKey);
-    if (skuKey) {
-      if (uploadSkus.has(skuKey)) errors.push("Duplicate SKU within spreadsheet");
-      uploadSkus.add(skuKey);
-    }
+    const updateErrors = () => {
+      if (skuKey) {
+        if (uploadSkus.has(skuKey)) errors.push("Duplicate SKU within spreadsheet");
+        uploadSkus.add(skuKey);
+      }
+    };
+    updateErrors();
     if (barcodeKey) {
       if (uploadBarcodes.has(barcodeKey)) errors.push("Duplicate barcode within spreadsheet");
       uploadBarcodes.add(barcodeKey);
@@ -136,9 +141,12 @@ export function planRetailSupplierCatalog(rows: RetailSupplierCatalogInput, exis
     validateVariantIdentity(variant, identifiedVariant, errors);
     validateVariantFields(variant, skuKey, errors, barcodeKey, usedExistingVariantIds);
 
-    if (product && product.category && normalize(product.category) !== normalize(row.category)) {
+    const updateWarnings = () => {
+      if (product && product.category && normalize(product.category) !== normalize(row.category)) {
       warnings.push(`Existing category is "${product.category}"; it will be preserved`);
     }
+    };
+    updateWarnings();
 
     if (!product) {
       resolveProductCode(row, productsByCode, errors, newCodeOwners, identity);

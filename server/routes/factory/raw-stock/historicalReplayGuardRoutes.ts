@@ -65,7 +65,6 @@ export function registerHistoricalReplayPhase6GuardRoutes(app: Express): void {
       });
     }
   });
-
   app.patch(
     ADJUSTMENT_CLASSIFICATION_PATH,
     requireAuth,
@@ -77,7 +76,8 @@ export function registerHistoricalReplayPhase6GuardRoutes(app: Express): void {
       const adjustmentId = Number(req.params.id);
       const valuationBasis = String(req.body?.valuationBasis || "").toUpperCase();
       const basisEvidence = typeof req.body?.basisEvidence === "string" ? req.body.basisEvidence.trim() : "";
-      if (basisEvidence.length < 20 || basisEvidence.length > 1000) {
+      const hasHistoricalAdjustmentEvidenceRequired = () => basisEvidence.length < 20 || basisEvidence.length > 1000;
+      if (hasHistoricalAdjustmentEvidenceRequired()) {
         return res.status(400).json({
           code: "HISTORICAL_ADJUSTMENT_EVIDENCE_REQUIRED",
           message:
@@ -135,20 +135,13 @@ export function registerHistoricalReplayPhase6GuardRoutes(app: Express): void {
             message: "A valued transfer or opening balance must have a positive USD cost per kg.",
           });
         }
-
         await client.query(
           `UPDATE factory_raw_material_adjustments
            SET valuation_basis = $1
            WHERE id = $2 AND company_id = $3`,
           [valuationBasis, adjustmentId, companyId]
         );
-        await client.query(
-          `INSERT INTO audit_log
-             (user_id, username, company_id, action, table_name, record_id,
-              record_identifier, changes, created_at)
-           VALUES ($1, $2, $3, 'historical_replay_adjustment_classified',
-                   'factory_raw_material_adjustments', $4, $5, $6::jsonb, NOW())`,
-          [
+        const resolveSessionUserIdUsername = () => [
             String(req.session.userId ?? ""),
             req.session.username ?? null,
             companyId,
@@ -161,7 +154,14 @@ export function registerHistoricalReplayPhase6GuardRoutes(app: Express): void {
               currencyCode: row.currency_code || "USD",
               costPerKg: row.cost_per_kg,
             }),
-          ]
+          ];
+        await client.query(
+          `INSERT INTO audit_log
+             (user_id, username, company_id, action, table_name, record_id,
+              record_identifier, changes, created_at)
+           VALUES ($1, $2, $3, 'historical_replay_adjustment_classified',
+                   'factory_raw_material_adjustments', $4, $5, $6::jsonb, NOW())`,
+          resolveSessionUserIdUsername()
         );
         await client.query("COMMIT");
         return res.json({ success: true, adjustmentId, valuationBasis });

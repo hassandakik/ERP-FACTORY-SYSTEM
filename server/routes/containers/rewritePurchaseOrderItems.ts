@@ -73,10 +73,12 @@ export async function rewritePurchaseOrderItems({
     .where(and(eq(purchaseOrders.id, id), eq(purchaseOrders.companyId, existingPO.companyId)))
     .limit(1)
     .for("update");
-
-  if (!lockedPO || lockedPO.containerId !== existingPO.containerId) {
-    throw new HttpError(409, "Purchase order changed concurrently. Reload and try again.");
-  }
+  const validateLockedPoContainerId = () => {
+    if (!lockedPO || lockedPO.containerId !== existingPO.containerId) {
+      throw new HttpError(409, "Purchase order changed concurrently. Reload and try again.");
+    }
+  };
+  validateLockedPoContainerId();
 
   // The route performs a fast user-facing check before entering the transaction.
   // Re-check here after the container lock so an offload that won the race cannot
@@ -150,37 +152,37 @@ export async function rewritePurchaseOrderItems({
   // Update PO with new items total and charges
   // Check if any charge field was explicitly provided in the request
   const chargesWereEdited = detectChargeChanges(req);
-
+  const buildSetInput = () => ({
+    itemsTotal: cents(itemsTotal),
+    ...(nativeCost
+      ? {
+          nativeLineCount: nativeCost.nativeLineCount,
+          nativeItemsTotal: nativeCost.nativeItemsTotal,
+          nativeFreight: nativeCost.nativeFreight,
+          nativeSurcharge: nativeCost.nativeSurcharge,
+          nativeFumigation: nativeCost.nativeFumigation,
+          nativeDocumentCharges: nativeCost.nativeDocumentCharges,
+          nativeDiscount: nativeCost.nativeDiscount,
+          nativeOtherCharges: nativeCost.nativeOtherCharges,
+        }
+      : {}),
+    freight: cents(freight),
+    surcharge: cents(surcharge),
+    fumigation: cents(fumigation),
+    documentCharges: cents(documentCharges),
+    discount: cents(discount),
+    otherCharges: cents(otherCharges),
+    chargesEdited: chargesWereEdited ? true : existingPO.chargesEdited,
+    poNumber: req.body.poNumber || existingPO.poNumber,
+    currency: req.body.currency || existingPO.currency,
+    status: req.body.status || existingPO.status,
+    ...freightPayer(req),
+    ...ownAccount(req),
+    ...parentAccount(req),
+  });
   await tx
     .update(purchaseOrders)
-    .set({
-      itemsTotal: cents(itemsTotal),
-      ...(nativeCost
-        ? {
-            nativeLineCount: nativeCost.nativeLineCount,
-            nativeItemsTotal: nativeCost.nativeItemsTotal,
-            nativeFreight: nativeCost.nativeFreight,
-            nativeSurcharge: nativeCost.nativeSurcharge,
-            nativeFumigation: nativeCost.nativeFumigation,
-            nativeDocumentCharges: nativeCost.nativeDocumentCharges,
-            nativeDiscount: nativeCost.nativeDiscount,
-            nativeOtherCharges: nativeCost.nativeOtherCharges,
-          }
-        : {}),
-      freight: cents(freight),
-      surcharge: cents(surcharge),
-      fumigation: cents(fumigation),
-      documentCharges: cents(documentCharges),
-      discount: cents(discount),
-      otherCharges: cents(otherCharges),
-      chargesEdited: chargesWereEdited ? true : existingPO.chargesEdited,
-      poNumber: req.body.poNumber || existingPO.poNumber,
-      currency: req.body.currency || existingPO.currency,
-      status: req.body.status || existingPO.status,
-      ...freightPayer(req),
-      ...ownAccount(req),
-      ...parentAccount(req),
-    })
+    .set(buildSetInput())
     .where(eq(purchaseOrders.id, id));
 
   // Also update container's totals if applicable
@@ -194,19 +196,21 @@ export async function rewritePurchaseOrderItems({
       );
     let totalItemsCost = new MoneyDecimal(0);
     let totalCharges = new MoneyDecimal(0);
-
-    for (const po of containerPOs) {
-      if (po.id === id) {
-        // Use the new values for this PO
-        totalItemsCost = totalItemsCost.plus(itemsTotal);
-        totalCharges = totalCharges.plus(freight).plus(nonFreightCharges);
-      } else {
-        totalItemsCost = totalItemsCost.plus(toMoney(po.itemsTotal));
-        totalCharges = totalCharges
-          .plus(sumMoney([po.freight, po.surcharge, po.fumigation, po.documentCharges, po.otherCharges]))
-          .minus(toMoney(po.discount));
+    const processContainerPOs = () => {
+      for (const po of containerPOs) {
+        if (po.id === id) {
+          // Use the new values for this PO
+          totalItemsCost = totalItemsCost.plus(itemsTotal);
+          totalCharges = totalCharges.plus(freight).plus(nonFreightCharges);
+        } else {
+          totalItemsCost = totalItemsCost.plus(toMoney(po.itemsTotal));
+          totalCharges = totalCharges
+            .plus(sumMoney([po.freight, po.surcharge, po.fumigation, po.documentCharges, po.otherCharges]))
+            .minus(toMoney(po.discount));
+        }
       }
-    }
+    };
+    processContainerPOs();
 
     // Update container totals
     const chargesTotal = totalCharges;
@@ -248,8 +252,8 @@ export async function rewritePurchaseOrderItems({
         .where(and(eq(vouchers.id, existingPO.voucherId), eq(vouchers.companyId, existingPO.companyId)))
         .limit(1)
     : [];
-  const hasRetiredPurchaseVoucher = !!existingPO.voucherId && retiredVoucher(linkedVoucher);
-
+  const resolveHasRetiredPurchaseVoucher = () => !!existingPO.voucherId && retiredVoucher(linkedVoucher);
+  const hasRetiredPurchaseVoucher = resolveHasRetiredPurchaseVoucher();
   return {
     chargesWereEdited,
     poGrandTotalExact,

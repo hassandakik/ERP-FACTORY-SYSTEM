@@ -117,7 +117,8 @@ export function usePosKeyboardNavigation({
     // From the sale-line Item field, Right Arrow opens the actual inventory
     // search in the sidebar. Previously it showed "Invalid item" and trapped
     // cashiers in the grid even while matching products were visible.
-    if (isItemNameField && e.key === "ArrowRight" && hasUnselectedItem) {
+    const matchesNameFieldKeyArrow = () => isItemNameField && e.key === "ArrowRight" && hasUnselectedItem;
+    if (matchesNameFieldKeyArrow()) {
       e.preventDefault();
       focusInventoryPicker?.();
       return;

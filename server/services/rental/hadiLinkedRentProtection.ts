@@ -226,13 +226,12 @@ export async function getHadiLinkedRentControl(companyId: number, asOf: string):
       })
       .from(ledgerAccounts)
       .where(and(eq(ledgerAccounts.id, HADI_LINKED_RENT.payableLedgerId), eq(ledgerAccounts.companyId, companyId)));
-    if (
-      !control ||
+    const hasHadiRentPayableControl = () => !control ||
       control.name !== "Accrued Rent Payable" ||
       control.accountType !== "Liability" ||
       !control.active ||
-      control.deletedAt
-    ) {
+      control.deletedAt;
+    if (hasHadiRentPayableControl()) {
       throw new Error("HADI_RENT_PAYABLE_CONTROL_CHANGED");
     }
 

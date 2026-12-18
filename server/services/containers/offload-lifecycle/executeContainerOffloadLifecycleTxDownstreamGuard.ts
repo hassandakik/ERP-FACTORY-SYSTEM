@@ -118,7 +118,8 @@ export async function executeContainerOffloadLifecycleTxDownstreamGuard(
           )
           .limit(1),
       ]);
-      if (salesAfterReceipt.length || transfersAfterReceipt.length || canonicalAfterReceipt.length) {
+      const matchesSalesAfterReceiptTransfers = () => salesAfterReceipt.length || transfersAfterReceipt.length || canonicalAfterReceipt.length;
+      if (matchesSalesAfterReceiptTransfers()) {
         throw new ContainerOffloadLifecycleError(
           basisChanged
             ? "Stock from this container has sale, transfer, or adjustment history. Offload costs cannot be rewritten without an audited inventory-and-COGS correction."
@@ -129,7 +130,6 @@ export async function executeContainerOffloadLifecycleTxDownstreamGuard(
       }
     }
   }
-
   if (requestsCorrection && !OFFLOAD_COST_CORRECTION_ROLES.has(String(input.actorRole ?? ""))) {
     throw new ContainerOffloadLifecycleError(
       OFFLOAD_COST_CORRECTION_FORBIDDEN_MESSAGE,

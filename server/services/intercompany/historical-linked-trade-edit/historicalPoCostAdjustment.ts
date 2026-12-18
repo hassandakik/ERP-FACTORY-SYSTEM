@@ -97,14 +97,13 @@ export async function prepareHistoricalCostAdjustment(
   validateHistoricalOrigin(data);
   const source = data.source[0].po,
     destination = data.destination.po;
-  if (
-    source.freightPaidBy !== "supplier" ||
+  const hasLinkedResalePayerFields = () => source.freightPaidBy !== "supplier" ||
     destination.freightPaidBy !== "supplier" ||
     source.freightOwnAccountId ||
     source.freightParentAccountId ||
     destination.freightOwnAccountId ||
-    destination.freightParentAccountId
-  )
+    destination.freightParentAccountId;
+  if (hasLinkedResalePayerFields())
     throw new Error("Linked resale payer fields do not match immutable conversion");
   const before = storedCharges(source),
     other = storedCharges(destination);

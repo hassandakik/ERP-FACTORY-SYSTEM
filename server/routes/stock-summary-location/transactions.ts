@@ -24,8 +24,8 @@ export function registerLocationStockTransactionRoutes(app: Express) {
       const openingQty = finite(openingRow?.quantity);
       const openingValue = Math.max(finite(openingRow?.totalValue), 0);
       const storedOpeningRate = Math.max(finite(openingRow?.averageRate), 0);
-      const openingRate = openingQty > 0 && openingValue > 0 ? openingValue / openingQty : storedOpeningRate;
-
+      const resolveOpeningRate = () => openingQty > 0 && openingValue > 0 ? openingValue / openingQty : storedOpeningRate;
+      const openingRate = resolveOpeningRate();
       const locationTransferAdjustmentRowsResult = await collectLocationTransferAdjustmentRows({
         stockItemId,
         companyId,
@@ -57,29 +57,30 @@ export function registerLocationStockTransactionRoutes(app: Express) {
       let runValue = openingQty > 0 ? openingValue : 0;
       let rateMemory = openingRate;
       const out: TxOut[] = [];
-
       appendOpeningBalance(runQty, runValue, rateMemory, out, startDate);
-
       // Follow the same asset-value boundary as Inventory: total value is never
       // allowed to become negative. average rate is non-negative cost memory.
       for (const t of txns) {
-        const currentRate = runQty > 0 && runValue > 0 ? runValue / runQty : rateMemory;
+        const resolveCurrentRate = () => runQty > 0 && runValue > 0 ? runValue / runQty : rateMemory;
+        const currentRate = resolveCurrentRate();
         const storedOutwardValue = Math.max(t.outwardValue, 0);
-        const calculatedOutwardValue = t.outwardQty > 0 ? t.outwardQty * Math.max(currentRate, 0) : 0;
-        const outwardValue = storedOutwardValue > 0 ? storedOutwardValue : calculatedOutwardValue;
-        const outwardRate = t.outwardQty > 0 ? outwardValue / t.outwardQty : 0;
-
+        const resolveCalculatedOutwardValue = () => t.outwardQty > 0 ? t.outwardQty * Math.max(currentRate, 0) : 0;
+        const calculatedOutwardValue = resolveCalculatedOutwardValue();
+        const resolveOutwardValue = () => storedOutwardValue > 0 ? storedOutwardValue : calculatedOutwardValue;
+        const outwardValue = resolveOutwardValue();
+        const resolveOutwardRate = () => t.outwardQty > 0 ? outwardValue / t.outwardQty : 0;
+        const outwardRate = resolveOutwardRate();
         const nextQty = runQty + t.inwardQty - t.outwardQty;
         const unboundedValue = runValue + Math.max(t.inwardValue, 0) - outwardValue;
-        const nextValue = nextQty > 0 ? Math.max(unboundedValue, 0) : 0;
-
+        const resolveNextValue = () => nextQty > 0 ? Math.max(unboundedValue, 0) : 0;
+        const nextValue = resolveNextValue();
         runQty = nextQty;
         runValue = nextValue;
         if (runQty > 0 && runValue > 0) rateMemory = runValue / runQty;
         else if (t.inwardRate > 0) rateMemory = Math.max(t.inwardRate, 0);
         else if (outwardRate > 0) rateMemory = Math.max(outwardRate, 0);
-
-        const closingRate = runQty > 0 && runValue > 0 ? runValue / runQty : Math.max(rateMemory, 0);
+        const resolveClosingRate = () => runQty > 0 && runValue > 0 ? runValue / runQty : Math.max(rateMemory, 0);
+        const closingRate = resolveClosingRate();
         out.push({
           ...t,
           outwardRate,
@@ -89,7 +90,6 @@ export function registerLocationStockTransactionRoutes(app: Express) {
           closingValue: runValue,
         });
       }
-
       // Re-anchor the period close to the exact Inventory snapshot. This is what
       // the Inventory page uses, so both the Closing KPI and the last Closing
       // columns now agree with Inventory instead of exposing voucher drift.

@@ -12,6 +12,35 @@ export function DashboardFinancePanelContent({
 }: Pick<ReturnType<typeof useDashboardFinancePanelState>, "formatAmount" | "isFactoryMode" | "profitData">) {
   const { selectedCompany } = useCompany();
   const reportsBalanceSheetPosition = showsErpPositionComparison(selectedCompany);
+  const renderAssets = () => <div className="space-y-1.5 text-sm">
+    <div className="flex justify-between gap-2">
+      <span className="text-muted-foreground">Assets</span>
+      <span className="font-mono text-chart-2">{formatAmount(profitData?.forUsTotal ?? 0)}</span>
+    </div>
+    <div className="flex justify-between gap-2">
+      <span className="text-muted-foreground">− Liabilities</span>
+      <span className="font-mono text-destructive">{formatAmount(profitData?.onUsTotal ?? 0)}</span>
+    </div>
+    {!isFactoryMode && !reportsBalanceSheetPosition && (
+      <div className="flex justify-between gap-2">
+        <span className="text-muted-foreground">− Expenses</span>
+        <span className="font-mono text-warning-soft-foreground">
+          {formatAmount(profitData?.expensesTotal ?? 0)}
+        </span>
+      </div>
+    )}
+    <div className="border-t pt-3 mt-2 flex justify-between items-baseline">
+      <span className="font-semibold">=</span>
+      <span
+        className={cn(
+          "text-2xl font-bold font-mono",
+          (profitData?.netPosition ?? 0) >= 0 ? "text-chart-2" : "text-destructive"
+        )}
+      >
+        {formatAmount(profitData?.netPosition ?? 0)}
+      </span>
+    </div>
+  </div>;
   return (
     <div className={cn("grid gap-3", isFactoryMode ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2")}>
       {/* What We Have */}
@@ -56,7 +85,6 @@ export function DashboardFinancePanelContent({
 
       {/* What We Spent — ERP only */}
       {isFactoryModeSelected(isFactoryMode, profitData, formatAmount)}
-
       {/* Net Position result */}
       <div
         className={cn(
@@ -67,35 +95,7 @@ export function DashboardFinancePanelContent({
         )}
       >
         <h4 className="text-sm font-semibold mb-3">Net Position</h4>
-        <div className="space-y-1.5 text-sm">
-          <div className="flex justify-between gap-2">
-            <span className="text-muted-foreground">Assets</span>
-            <span className="font-mono text-chart-2">{formatAmount(profitData?.forUsTotal ?? 0)}</span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-muted-foreground">− Liabilities</span>
-            <span className="font-mono text-destructive">{formatAmount(profitData?.onUsTotal ?? 0)}</span>
-          </div>
-          {!isFactoryMode && !reportsBalanceSheetPosition && (
-            <div className="flex justify-between gap-2">
-              <span className="text-muted-foreground">− Expenses</span>
-              <span className="font-mono text-warning-soft-foreground">
-                {formatAmount(profitData?.expensesTotal ?? 0)}
-              </span>
-            </div>
-          )}
-          <div className="border-t pt-3 mt-2 flex justify-between items-baseline">
-            <span className="font-semibold">=</span>
-            <span
-              className={cn(
-                "text-2xl font-bold font-mono",
-                (profitData?.netPosition ?? 0) >= 0 ? "text-chart-2" : "text-destructive"
-              )}
-            >
-              {formatAmount(profitData?.netPosition ?? 0)}
-            </span>
-          </div>
-        </div>
+        {renderAssets()}
         {profitData?.netPositionLabel && (
           <p
             className={cn(

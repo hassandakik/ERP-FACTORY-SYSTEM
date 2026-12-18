@@ -61,10 +61,10 @@ export async function buildVoucherStockAndPriceDrafts(params: {
           .from(schema.locationPriceGroups)
           .where(eq(schema.locationPriceGroups.companyId, companyId));
         for (const r of fRows) {
-          followerCounts.set(r.masterLocationId, (followerCounts.get(r.masterLocationId) ?? 0) + 1);
+          const resolveFollowerCountsMasterLocation = () => followerCounts.set(r.masterLocationId, (followerCounts.get(r.masterLocationId) ?? 0) + 1);
+          resolveFollowerCountsMasterLocation();
         }
       }
-
       const pricePrompt = `You are a price update extraction assistant.
 User message: "${userMessage}"
 Stock items (id:name:code): ${items.map((i) => `${i.id}:${i.name}:${i.code}`).join(" | ")}
@@ -90,7 +90,6 @@ Respond with ONLY valid JSON (no markdown):
 {"stockItemId":NUMBER,"stockItemName":"...","stockItemCode":"...","locationId":NUMBER_OR_NULL,"locationName":"...","newPrice":NUMBER,"itemCandidates":[...],"locationCandidates":[...]}
 
 If intent is not a price update, respond with exactly: null`;
-
       const priceResult = await callAIWithFallback(selectedProvider, pricePrompt, [], "Extract price update details");
       const rawPrice = priceResult.response
         .trim()
@@ -98,10 +97,12 @@ If intent is not a price update, respond with exactly: null`;
         .trim();
       if (isObjectCandidate(rawPrice)) {
         const parsedPrice = JSON.parse(rawPrice);
-        if (parsedPrice && parsedPrice.stockItemId && parsedPrice.newPrice > 0) {
+        const matchesParsedPriceStockId = () => parsedPrice && parsedPrice.stockItemId && parsedPrice.newPrice > 0;
+        if (matchesParsedPriceStockId()) {
+          const resolveFollowerCount = () => parsedPrice.locationId ? (followerCounts.get(parsedPrice.locationId) ?? 0) : 0;
           priceUpdateDraft = {
             ...parsedPrice,
-            followerCount: parsedPrice.locationId ? (followerCounts.get(parsedPrice.locationId) ?? 0) : 0,
+            followerCount: resolveFollowerCount(),
             allLocations: masterLocations.map((l) => ({ id: l.id, name: l.name })),
           };
         }
@@ -112,7 +113,6 @@ If intent is not a price update, respond with exactly: null`;
   }
   return { userMessage, companyId, selectedProvider, voucherSearchResults, stockItemDraft, priceUpdateDraft };
 }
-
 async function searchVouchers(userMessage: string, companyId: number, selectedProvider: AIProvider) {
   // ── Voucher search by description ─────────────────────────────────
   let voucherSearchResults:

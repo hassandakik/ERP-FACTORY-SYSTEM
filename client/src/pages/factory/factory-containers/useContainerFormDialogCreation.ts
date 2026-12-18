@@ -44,12 +44,14 @@ export function useContainerFormDialogCreation(
     formData.commissionSupplierId &&
     selectedSupplier.parentId !== parseInt(formData.commissionSupplierId)
   );
-
   const createMutation = useMutation({
     mutationFn: async (data: FormData) => {
       if (fxRateSource === "auto") await ensureDatedAutoFxRate(currency, data.arrivalDate);
       const freightAmt = parseFloat(data.freight || "0");
       const freightPaidBy = data.freightPaidBy || "supplier";
+      const resolveFreightOwnAccountId = () => freightAmt > 0 && freightPaidBy === "own" && data.freightOwnAccountId
+        ? parseInt(data.freightOwnAccountId)
+        : null;
       const payload = {
         ...data,
         supplierId: data.supplierId ? parseInt(data.supplierId) : null,
@@ -67,9 +69,7 @@ export function useContainerFormDialogCreation(
         // Always send payer fields explicitly — never rely on spread alone
         freightPaidBy,
         freightOwnAccountId:
-          freightAmt > 0 && freightPaidBy === "own" && data.freightOwnAccountId
-            ? parseInt(data.freightOwnAccountId)
-            : null,
+          resolveFreightOwnAccountId(),
         freightSupplierId: getFreightSupplierId(freightAmt, freightPaidBy, data),
         otherCharges: "0",
         otherChargesAccountId: null,

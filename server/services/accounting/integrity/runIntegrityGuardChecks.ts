@@ -45,13 +45,14 @@ export async function runIntegrityGuardChecks(
      ORDER BY id
   `);
   const inventoryByCode = inventoryCandidates.find((account) => account.code === "INVENTORY");
-  const inventoryConflicts = inventoryByCode
+  const resolveInventoryConflicts = () => inventoryByCode
     ? inventoryByCode.deleted
       ? [{ ...inventoryByCode, reason: "deleted" }]
       : classifyAccountType(inventoryByCode.account_type, inventoryByCode.sub_type) !== "asset"
         ? [{ ...inventoryByCode, reason: "not_asset" }]
         : []
     : inventoryCandidates.map((account) => ({ ...account, reason: "name_taken" }));
+  const inventoryConflicts = resolveInventoryConflicts();
   checks.push(
     check(
       "inventory_control_account_conflict",
@@ -70,7 +71,6 @@ export async function runIntegrityGuardChecks(
       "The company has no Equity account, so capital and retained earnings cannot be shown."
     )
   );
-
   // 9. Database guards installed (ensureLedgerIntegrityGuard / ensureClosedPeriodGuard).
   const guards = await rows<{ name: string }>(sql`
     SELECT tgname AS name FROM pg_trigger

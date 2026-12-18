@@ -66,16 +66,7 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
     () => (canShowRestrictions ? countActivePermissions(role.role, allPermissions) : 0),
     [role.role, allPermissions, canShowRestrictions]
   );
-
-  return (
-    <div
-      className={`min-w-0 rounded-xl border bg-card transition-colors ${isEditing ? "border-primary/50 bg-accent/30" : ""}`}
-      data-testid={`role-item-${role.id}`}
-    >
-      {/* Main row */}
-      <div className="flex flex-wrap items-start gap-3 p-3">
-        <div className="min-w-0 flex-1 basis-44 space-y-2">
-          <div className="flex items-center gap-2 flex-wrap">
+  const renderBadge = () => <div className="flex items-center gap-2 flex-wrap">
             <span className="break-words text-sm font-semibold">{companyName}</span>
             <Badge variant="outline" className={`text-xs ${getRoleBadgeClass(role.role)}`}>
               {role.role}
@@ -91,7 +82,16 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
                 Custom · {customCount} {hasRolePermission(role.role, "company.normal_user") ? "granted" : "restricted"}
               </Badge>
             )}
-          </div>
+          </div>;
+  return (
+    <div
+      className={`min-w-0 rounded-xl border bg-card transition-colors ${isEditing ? "border-primary/50 bg-accent/30" : ""}`}
+      data-testid={`role-item-${role.id}`}
+    >
+      {/* Main row */}
+      <div className="flex flex-wrap items-start gap-3 p-3">
+        <div className="min-w-0 flex-1 basis-44 space-y-2">
+          {renderBadge()}
 
           {(isPOS || role.daybookEditDays > 0 || role.canSellNegativeStock) && (
             <div className="flex items-center gap-3 flex-wrap">

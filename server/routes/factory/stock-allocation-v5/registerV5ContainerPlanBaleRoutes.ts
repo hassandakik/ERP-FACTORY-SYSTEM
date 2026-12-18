@@ -165,9 +165,9 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
         } else {
           const rows = await lookupBales(client, companyId, baleIds, baleCodes);
           requested = requestedFromLookup(rows, baleIds, baleCodes);
-          assignedVia = baleCodes.length > 0 && baleIds.length === 0 ? "SCAN" : "MANUAL";
+          const resolveBaleCodesIdsScan = () => baleCodes.length > 0 && baleIds.length === 0 ? "SCAN" : "MANUAL";
+          assignedVia = resolveBaleCodesIdsScan();
         }
-
         // Serialize assignment against missing-stock marking and recovery.
         const requestedIds = [...new Set(requested.flatMap((item) => (item.bale ? [item.bale.id] : [])))].sort(
           (a, b) => a - b

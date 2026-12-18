@@ -58,9 +58,9 @@ export function useSalesReportDetailModel() {
   };
 
   useEscapeToParent("/sales-report");
-
   const params = new URLSearchParams(window.location.search);
-  const startDate = params.get("startDate") || "";
+  const resolveStartDate = () => params.get("startDate") || "";
+  const startDate = resolveStartDate();
   const endDate = params.get("endDate") || "";
   const displayDate = params.get("displayDate") || startDate;
   const locationId = params.get("locationId") || "";
@@ -108,7 +108,6 @@ export function useSalesReportDetailModel() {
   const items = showZmw ? baseItems.map((item) => projectSalesReportItemToZmw(item, rate)) : baseItems;
   const hasUnverifiedZmw =
     showZmw && baseItems.some((item) => item.voucherCurrency === "ZMW" && item.nativeZmwVerified !== true);
-
   // Credit and search scope come from the report row that opened this page.
   const scopedItems = items.filter((item) => {
     if (isCreditSaleParam === "true" && !item.isCreditSale) return false;
@@ -116,15 +115,16 @@ export function useSalesReportDetailModel() {
     return !searchTerm || searchAny(searchTerm, item.stockItemName, item.locationName);
   });
   const lineColumns = useMemo(() => salesReportDetailColumns(allCompanies), [allCompanies]);
+  const resolveSalesReportDetailSelected = () => `sales-report-detail:${selectedCompany?.id ?? "none"}:${apiUrl}:${isCreditSaleParam ?? ""}:${searchTerm}`;
+  const resolvePendingScopedItems = () => isPending ? [] : scopedItems;
   const lineRules = useToolbarColumnRules(
-    isPending ? [] : scopedItems,
+    resolvePendingScopedItems(),
     lineColumns,
-    `sales-report-detail:${selectedCompany?.id ?? "none"}:${apiUrl}:${isCreditSaleParam ?? ""}:${searchTerm}`,
+    resolveSalesReportDetailSelected(),
     "sales-report-lines",
     "Sale line column filters"
   );
   const ruledItems = isPending ? scopedItems : lineRules.filteredRows;
-
   // Apply the P/L filter to the column-filtered lines
   const filteredItems = ruledItems.filter((item) => {
     if (plFilter === "all") return true;

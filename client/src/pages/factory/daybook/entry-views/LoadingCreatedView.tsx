@@ -52,39 +52,21 @@ export function LoadingCreatedView({
   const subtotalBales = lo ? n(lo.subtotalBales) : 0;
   const freightAmount = lo ? n(lo.freightAmount) : 0;
 
-  return (
-    <>
-      <DialogHeader>
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <DialogTitle>Loading Started</DialogTitle>
-          <Badge variant={badgeVariant} className={badgeClass}>
-            Loading Started
-          </Badge>
-        </div>
-        <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
-      </DialogHeader>
-
-      <div className="space-y-4">
-        {!lo ? (
-          <p className="text-sm text-muted-foreground">Loading order details…</p>
-        ) : (
-          <>
-            {/* Customer + status card */}
-            <div className="rounded-md border p-4 space-y-2">
+  const renderButton = (activeLo: NonNullable<typeof lo>) => <div className="rounded-md border p-4 space-y-2">
               <div className="flex items-start justify-between gap-2 flex-wrap">
                 <div>
-                  <p className="font-semibold text-base">{lo.customerName || `Customer #${lo.customerId}`}</p>
-                  {lo.customerCode && <p className="text-xs text-muted-foreground font-mono">{lo.customerCode}</p>}
-                  {lo.destination && (
-                    <p className="text-xs text-muted-foreground mt-0.5">Destination: {lo.destination}</p>
+                  <p className="font-semibold text-base">{activeLo.customerName || `Customer #${activeLo.customerId}`}</p>
+                  {activeLo.customerCode && <p className="text-xs text-muted-foreground font-mono">{activeLo.customerCode}</p>}
+                  {activeLo.destination && (
+                    <p className="text-xs text-muted-foreground mt-0.5">Destination: {activeLo.destination}</p>
                   )}
-                  {lo.containerNotes && (
-                    <p className="text-xs text-muted-foreground mt-0.5 italic">{lo.containerNotes}</p>
+                  {activeLo.containerNotes && (
+                    <p className="text-xs text-muted-foreground mt-0.5 italic">{activeLo.containerNotes}</p>
                   )}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <Badge variant="secondary" className="text-xs">
-                    {lo.status}
+                    {activeLo.status}
                   </Badge>
                   <Button
                     size="sm"
@@ -99,17 +81,35 @@ export function LoadingCreatedView({
                   </Button>
                 </div>
               </div>
-              {lo.proformaName && (
+              {activeLo.proformaName && (
                 <p className="text-xs text-muted-foreground">
-                  Proforma: <span className="font-medium text-foreground">{lo.proformaName}</span>
+                  Proforma: <span className="font-medium text-foreground">{activeLo.proformaName}</span>
                 </p>
               )}
-              {lo.loadingStartedAt && (
+              {activeLo.loadingStartedAt && (
                 <p className="text-xs text-muted-foreground">
-                  Loading started: {formatDisplayDate(lo.loadingStartedAt)}
+                  Loading started: {formatDisplayDate(activeLo.loadingStartedAt)}
                 </p>
               )}
-            </div>
+            </div>;
+  return (
+    <>
+      <DialogHeader>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <DialogTitle>Loading Started</DialogTitle>
+          <Badge variant={badgeVariant} className={badgeClass}>
+            Loading Started
+          </Badge>
+        </div>
+        <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
+      </DialogHeader>
+      <div className="space-y-4">
+        {!lo ? (
+          <p className="text-sm text-muted-foreground">Loading order details…</p>
+        ) : (
+          <>
+            {/* Customer + status card */}
+            {renderButton(lo)}
 
             {/* Stats grid */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

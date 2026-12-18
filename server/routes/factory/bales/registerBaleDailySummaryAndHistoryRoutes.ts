@@ -63,14 +63,14 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
       const today = getClientDate(req);
       const effectiveStart = startDate || today;
       const effectiveEnd = endDate || today;
-
       // Pagination — page ≥ 1, limit 1–250 (default 100)
-      const rawPage = parseInt(String(req.query.page ?? ""), 10);
-      const rawLimit = parseInt(String(req.query.limit ?? ""), 10);
+      const resolveQueryPage = () => String(req.query.page ?? "");
+      const rawPage = parseInt(resolveQueryPage(), 10);
+      const resolveQueryLimit = () => String(req.query.limit ?? "");
+      const rawLimit = parseInt(resolveQueryLimit(), 10);
       const page = pageNumber(rawPage);
       const limit = pageLimit(rawLimit);
       const offset = (page - 1) * limit;
-
       const workerFilter = workerId ? sql`AND fb.finalized_by = ${parseInt(workerId)}` : sql``;
       const productFilter = productId ? sql`AND fb.product_id = ${parseInt(productId)}` : sql``;
       const locationFilter = locationId ? sql`AND fb.erp_location_id = ${parseInt(locationId)}` : sql``;
@@ -139,7 +139,6 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
           hasPreviousPage: page > 1 && totalPages > 0,
         };
       }
-
       // Lite mode: omit per-bale JSON_AGG — returns a summary-only payload (~95% smaller).
       // The condensed view uses this for the initial page load; bale details are fetched on demand.
       if (lite === "1") {
@@ -167,13 +166,14 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
           `),
           db.execute(countQuery),
         ]);
-        const total = parseInt(String(countResult.rows[0]?.total ?? "0"), 10);
+        const resolveCountResultRowsTotal = () => String(countResult.rows[0]?.total ?? "0");
+        const total = parseInt(resolveCountResultRowsTotal(), 10);
         const totalBales = parseInt(String(countResult.rows[0]?.total_bales ?? "0"), 10);
-        const totalWeight = toMoney(String(countResult.rows[0]?.total_weight ?? "0")).toNumber();
+        const resolveMoneyCountResultRows = () => toMoney(String(countResult.rows[0]?.total_weight ?? "0"));
+        const totalWeight = resolveMoneyCountResultRows().toNumber();
         const items = liteResult.rows.map((r) => ({ ...r, bales: [] }));
         return res.json(buildPaginatedResponse(items, total, totalBales, totalWeight));
       }
-
       const [dataResult, countResult] = await Promise.all([
         db.execute(sql`
           SELECT

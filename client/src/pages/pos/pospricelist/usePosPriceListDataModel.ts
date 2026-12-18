@@ -170,13 +170,13 @@ export function usePosPriceListDataModel({ posUser }: { posUser: POSPriceListPro
     const nextPrice = isAllMode ? masterPriceFor(nextItem, current.locationId) : nextItem.sellingPrice;
     editCell(nextItem.stockItemId, current.locationId, nextPrice);
   };
-
   const navigateHorizontal = (direction: "left" | "right") => {
     const current = editingItemRef.current;
     if (!current) return;
     if (!isAllMode) {
       // Single-location mode: left/right behaves like up/down
-      navigateEdit(direction === "left" ? "up" : "down");
+      const resolveDirectionLeftUpDown = () => direction === "left" ? "up" : "down";
+      navigateEdit(resolveDirectionLeftUpDown());
       return;
     }
     const items = displayedItems;

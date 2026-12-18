@@ -145,35 +145,37 @@ export function buildMonthlyProductionExcelWorkbook(
     cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: PALETTE.white } };
     cell.alignment = { horizontal: col < monthStartColumn ? "left" : "right", vertical: "middle", indent: 1 };
   });
-
-  for (let i = 0; i < rows.length; i += 1) {
-    const dataRow = worksheet.getRow(firstDataRow + i);
-    dataRow.height = 21;
-    const base = i % 2 === 0 ? PALETTE.white : PALETTE.stripe;
-    dataRow.eachCell({ includeEmpty: true }, (cell, col) => {
-      cell.font = { name: "Aptos", size: 10, color: { argb: PALETTE.title } };
-      cell.fill = background(base);
-      cell.border = { bottom: { style: "hair", color: { argb: PALETTE.border } } };
-      cell.alignment = { vertical: "middle", horizontal: col >= monthStartColumn ? "right" : "left", indent: 1 };
-      if (col >= monthStartColumn) cell.numFmt = "#,##0";
-    });
-    for (let monthIndex = 0; monthIndex < months.length; monthIndex += 1) {
-      const cell = dataRow.getCell(monthStartColumn + monthIndex);
-      const tone = productionMonthTone(rows[i].values, monthIndex);
-      if (tone === "highest") {
-        cell.fill = background(PALETTE.emeraldFill);
-        cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: PALETTE.emeraldText } };
-      } else if (tone === "lowest") {
-        cell.fill = background(PALETTE.redFill);
-        cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: PALETTE.redText } };
+  const resolveRowsWorksheetFirstHeight = () => {
+    for (let i = 0; i < rows.length; i += 1) {
+      const dataRow = worksheet.getRow(firstDataRow + i);
+      dataRow.height = 21;
+      const base = i % 2 === 0 ? PALETTE.white : PALETTE.stripe;
+      dataRow.eachCell({ includeEmpty: true }, (cell, col) => {
+        cell.font = { name: "Aptos", size: 10, color: { argb: PALETTE.title } };
+        cell.fill = background(base);
+        cell.border = { bottom: { style: "hair", color: { argb: PALETTE.border } } };
+        cell.alignment = { vertical: "middle", horizontal: col >= monthStartColumn ? "right" : "left", indent: 1 };
+        if (col >= monthStartColumn) cell.numFmt = "#,##0";
+      });
+      for (let monthIndex = 0; monthIndex < months.length; monthIndex += 1) {
+        const cell = dataRow.getCell(monthStartColumn + monthIndex);
+        const tone = productionMonthTone(rows[i].values, monthIndex);
+        if (tone === "highest") {
+          cell.fill = background(PALETTE.emeraldFill);
+          cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: PALETTE.emeraldText } };
+        } else if (tone === "lowest") {
+          cell.fill = background(PALETTE.redFill);
+          cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: PALETTE.redText } };
+        }
       }
+      const totalCell = dataRow.getCell(totalColumn);
+      totalCell.fill = background(PALETTE.totalFill);
+      totalCell.font = { name: "Aptos", size: 10, bold: true, color: { argb: PALETTE.totalText } };
+      const itemTotal = rows[i].values.reduce((sum, count) => sum + count, 0);
+      totalCell.value = itemTotal;
     }
-    const totalCell = dataRow.getCell(totalColumn);
-    totalCell.fill = background(PALETTE.totalFill);
-    totalCell.font = { name: "Aptos", size: 10, bold: true, color: { argb: PALETTE.totalText } };
-    const itemTotal = rows[i].values.reduce((sum, count) => sum + count, 0);
-    totalCell.value = itemTotal;
-  }
+  };
+  resolveRowsWorksheetFirstHeight();
 
   const totalRow = worksheet.getRow(totalRowNumber);
   totalRow.height = 30;
@@ -220,29 +222,31 @@ export function buildMonthlyProductionExcelWorkbook(
     footer: 0.2,
   };
   worksheet.headerFooter.oddFooter = "&LBusiness OS Factory&CPage &P of &N&RPrinted &D";
-
   // Build the other three worksheets first to resolve exact internal anchor rows.
   const anchors = buildProductionDrilldownSheets(workbook, rows, months, monthLabels, bales);
-  for (const [index, product] of rows.entries()) {
-    const matrixRow = worksheet.getRow(firstDataRow + index);
-    for (const [monthIndex, month] of months.entries()) {
-      const count = product.values[monthIndex];
-      if (count <= 0) continue;
-      const anchor = anchors.get(matrixPeriodKey(product.productId, month));
-      if (anchor == null) throw new Error("Monthly worker breakdown is missing.");
-      const cell = matrixRow.getCell(monthStartColumn + monthIndex);
-      cell.value = numericSheetLink("Worker Breakdown", anchor, count);
-      cell.font = { ...cell.font, underline: true };
+  const validateIndexProductRowsEntries = () => {
+    for (const [index, product] of rows.entries()) {
+      const matrixRow = worksheet.getRow(firstDataRow + index);
+      for (const [monthIndex, month] of months.entries()) {
+        const count = product.values[monthIndex];
+        if (count <= 0) continue;
+        const anchor = anchors.get(matrixPeriodKey(product.productId, month));
+        if (anchor == null) throw new Error("Monthly worker breakdown is missing.");
+        const cell = matrixRow.getCell(monthStartColumn + monthIndex);
+        cell.value = numericSheetLink("Worker Breakdown", anchor, count);
+        cell.font = { ...cell.font, underline: true };
+      }
+      const itemTotal = product.values.reduce((sum, count) => sum + count, 0);
+      if (itemTotal > 0) {
+        const anchor = anchors.get(matrixPeriodKey(product.productId, "ALL"));
+        if (anchor == null) throw new Error("Item worker breakdown is missing.");
+        const cell = matrixRow.getCell(totalColumn);
+        cell.value = numericSheetLink("Worker Breakdown", anchor, itemTotal);
+        cell.font = { ...cell.font, underline: true };
+      }
     }
-    const itemTotal = product.values.reduce((sum, count) => sum + count, 0);
-    if (itemTotal > 0) {
-      const anchor = anchors.get(matrixPeriodKey(product.productId, "ALL"));
-      if (anchor == null) throw new Error("Item worker breakdown is missing.");
-      const cell = matrixRow.getCell(totalColumn);
-      cell.value = numericSheetLink("Worker Breakdown", anchor, itemTotal);
-      cell.font = { ...cell.font, underline: true };
-    }
-  }
+  };
+  validateIndexProductRowsEntries();
   styleSpecializedWorkbook(workbook, {
     appearance: options.appearance,
     expectedSheetNames: ["Monthly Production", "Worker Breakdown", "Daily Summary", "Bale References"],

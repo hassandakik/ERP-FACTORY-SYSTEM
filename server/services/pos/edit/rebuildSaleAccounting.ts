@@ -91,8 +91,7 @@ export async function rebuildSaleAccountingEntries(
       customerId: paymentEntry.customerId,
     };
   }
-
-  const lines = posSaleLines({
+  const buildPosSaleLinesInput = () => ({
     grandTotal,
     nativeZmwTotal: params.nativeZmwTotal,
     payment,
@@ -122,6 +121,7 @@ export async function rebuildSaleAccountingEntries(
     currency: params.currency || "USD",
     exchangeRate: params.exchangeRate || null,
   });
+  const lines = posSaleLines(buildPosSaleLinesInput());
 
   // The posting engine's entry writer replaces the sale's old lines with these
   // (unchanged lines keep their rows).

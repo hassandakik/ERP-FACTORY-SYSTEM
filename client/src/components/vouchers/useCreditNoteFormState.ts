@@ -102,17 +102,17 @@ export function useCreditNoteFormState(editVoucherId: CreditNoteTabProps["editVo
   });
   const savedNoteRate = Number(editData?.voucher?.exchangeRate);
   const datedNoteRate = Number(datedZmwRate?.rate);
+  const resolveEditModeFiniteSaved = () => isEditMode
+    ? Number.isFinite(savedNoteRate) && savedNoteRate > 0
+      ? savedNoteRate
+      : null
+    : !isFetchingNoteRate && datedZmwRate && Number.isFinite(datedNoteRate) && datedNoteRate > 0
+      ? datedNoteRate
+      : null;
   const noteRate =
     noteCurrency === "ZMW"
-      ? isEditMode
-        ? Number.isFinite(savedNoteRate) && savedNoteRate > 0
-          ? savedNoteRate
-          : null
-        : !isFetchingNoteRate && datedZmwRate && Number.isFinite(datedNoteRate) && datedNoteRate > 0
-          ? datedNoteRate
-          : null
+      ? resolveEditModeFiniteSaved()
       : null;
-
   useEffect(() => {
     if (editData && editVoucherId && !isEditMode) {
       setIsEditMode(true);

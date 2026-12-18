@@ -34,7 +34,26 @@ export function RunRow({ run }: { run: BackupRun }) {
 
   const isFailed = run.status === "failed" || run.status === "partial_failed";
   const isRunning = run.status === "running";
-
+  const renderDownload = () => <div className="flex items-center gap-2">
+    {run.zipSizeBytes && (
+      <span className="text-muted-foreground flex items-center gap-1">
+        <Download className="h-3 w-3" />
+        {fmtBytes(run.zipSizeBytes)}
+      </span>
+    )}
+    {run.status === "success" && <Badge variant="success">Success</Badge>}
+    {run.status === "partial_failed" && <Badge variant="warning">Partial Fail</Badge>}
+    {run.status === "failed" && (
+      <Badge variant="destructive" className="border-0">
+        Failed
+      </Badge>
+    )}
+    {isRunning && (
+      <Badge variant="secondary" className="animate-pulse">
+        Running
+      </Badge>
+    )}
+  </div>;
   return (
     <div className="flex flex-col gap-2 p-3 rounded-md border bg-card/50 text-xs" data-testid={`run-row-${run.id}`}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -44,26 +63,7 @@ export function RunRow({ run }: { run: BackupRun }) {
           </Badge>
           <span className="font-medium text-muted-foreground">{fmtTime(run.startedAt)}</span>
         </div>
-        <div className="flex items-center gap-2">
-          {run.zipSizeBytes && (
-            <span className="text-muted-foreground flex items-center gap-1">
-              <Download className="h-3 w-3" />
-              {fmtBytes(run.zipSizeBytes)}
-            </span>
-          )}
-          {run.status === "success" && <Badge variant="success">Success</Badge>}
-          {run.status === "partial_failed" && <Badge variant="warning">Partial Fail</Badge>}
-          {run.status === "failed" && (
-            <Badge variant="destructive" className="border-0">
-              Failed
-            </Badge>
-          )}
-          {isRunning && (
-            <Badge variant="secondary" className="animate-pulse">
-              Running
-            </Badge>
-          )}
-        </div>
+        {renderDownload()}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-muted-foreground">

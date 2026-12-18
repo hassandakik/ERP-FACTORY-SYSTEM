@@ -11,15 +11,15 @@ import { check, money, cents, lockRemovalReceipt, type RetailPurchaseRemoval } f
 export type { RetailPurchaseRemoval } from "./retailRemovalReceipt";
 type Actor = { userId: string; username?: string | null };
 type Entry = typeof voucherEntries.$inferSelect;
-
 /** Validate both native and base amounts; do not accept unrelated posting targets. */
 function matchesSide(entry: Entry, side: "debit" | "credit", native: Decimal, base: Decimal, currency: string) {
   const dr = side === "debit";
-  return (
-    entry.transactionCurrency === currency &&
+  const resolveEntryTransactionCurrencyCurrency = () => entry.transactionCurrency === currency &&
     money(dr ? entry.transactionDebitAmount : entry.transactionCreditAmount).eq(native) &&
     money(dr ? entry.transactionCreditAmount : entry.transactionDebitAmount).isZero() &&
-    money(dr ? entry.baseDebitAmount : entry.baseCreditAmount).eq(base) &&
+    money(dr ? entry.baseDebitAmount : entry.baseCreditAmount).eq(base);
+  return (
+    resolveEntryTransactionCurrencyCurrency() &&
     money(dr ? entry.baseCreditAmount : entry.baseDebitAmount).isZero() &&
     money(dr ? entry.debitAmount : entry.creditAmount).eq(cents(base)) &&
     money(dr ? entry.creditAmount : entry.debitAmount).isZero() &&

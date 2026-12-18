@@ -38,25 +38,25 @@ export function OffloadDialog({
   linkedTrade,
 }: OffloadDialogProps) {
   const m = useOffloadDialogModel({ open, onOpenChange, containerId, containerNumber, totalBales, linkedTrade });
-
   // ── Render ────────────────────────────────────────────────────────────────
+  const renderDialogDescription = () => <DialogHeader className="pb-2">
+    <DialogTitle className="text-lg">
+      {m.correcting ? "Correct linked offload" : "Offload Container"} {containerNumber}
+    </DialogTitle>
+    <DialogDescription className="text-sm leading-relaxed">
+      {m.correcting
+        ? "Correct the original receipt with exact compensating entries. A replacement records the revised receipt without deleting the original history."
+        : m.linkedTrade
+          ? "Receive the confirmed purchase into the selected ERP warehouse. Offloading confirms receipt and automatically records any stock shortage settlement. The original purchase and intercompany balances stay intact."
+          : m.isSpCompany
+            ? "Set the offload date, enter any landed charges, and choose a destination location."
+            : "Enter charges, select accounts, and choose a destination. The total cost per bale will be recalculated automatically."}
+    </DialogDescription>
+  </DialogHeader>;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="pb-2">
-          <DialogTitle className="text-lg">
-            {m.correcting ? "Correct linked offload" : "Offload Container"} {containerNumber}
-          </DialogTitle>
-          <DialogDescription className="text-sm leading-relaxed">
-            {m.correcting
-              ? "Correct the original receipt with exact compensating entries. A replacement records the revised receipt without deleting the original history."
-              : m.linkedTrade
-                ? "Receive the confirmed purchase into the selected ERP warehouse. Offloading confirms receipt and automatically records any stock shortage settlement. The original purchase and intercompany balances stay intact."
-                : m.isSpCompany
-                  ? "Set the offload date, enter any landed charges, and choose a destination location."
-                  : "Enter charges, select accounts, and choose a destination. The total cost per bale will be recalculated automatically."}
-          </DialogDescription>
-        </DialogHeader>
+        {renderDialogDescription()}
 
         <form onSubmit={m.handleSubmit} className="space-y-5" noValidate>
           {m.correcting && <OffloadCorrectionFields m={m} />}

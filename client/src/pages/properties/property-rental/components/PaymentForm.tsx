@@ -15,7 +15,6 @@ import type { CashAccount, Contract, LedgerRow } from "../types";
 import { CURRENCIES, MONTH_NAMES, fmtMoneyCurrency } from "../utils";
 import { AccountSearchSelect } from "./AccountSearchSelect";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-
 import { useRentalPayment } from "./useRentalPayment";
 export function PaymentForm({
   contract,
@@ -45,10 +44,22 @@ export function PaymentForm({
     allocations,
     isMultiMonth,
   } = useRentalPayment({ contract, cashAccounts: fallbackAccounts, testIdPrefix, unitId, ledger });
-  return (
-    <div className="space-y-3 pt-3">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
+  const renderButton = () => <Button
+          onClick={() => pay.mutate()}
+          disabled={!form.amount || !form.cashAccountId || pay.isPending || (offline && !canQueue)}
+          data-testid={`button-${testIdPrefix}-confirm-payment`}
+        >
+          {pay.isPending
+            ? "Recording…"
+            : offline
+              ? "Save pending receipt"
+              : outgoing
+                ? scheduleFuturePayment
+                  ? "Schedule rent payment"
+                  : "Record rent paid"
+                : "Confirm Payment"}
+        </Button>;
+  const renderAccountSearchSelect = () => <div>
           <Label>
             {apiBase === API.properties.rental.path
               ? "Received into (Properties account)"
@@ -63,7 +74,11 @@ export function PaymentForm({
             placeholder={apiBase === API.properties.rental.path ? "Select account…" : "Choose cash/bank account…"}
             testId={`select-${testIdPrefix}-cash-box`}
           />
-        </div>
+        </div>;
+  return (
+    <div className="space-y-3 pt-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {renderAccountSearchSelect()}
         <div>
           <Label>Payment Date</Label>
           <Input
@@ -183,26 +198,11 @@ export function PaymentForm({
         </p>
       )}
       <DialogFooter>
-        <Button
-          onClick={() => pay.mutate()}
-          disabled={!form.amount || !form.cashAccountId || pay.isPending || (offline && !canQueue)}
-          data-testid={`button-${testIdPrefix}-confirm-payment`}
-        >
-          {pay.isPending
-            ? "Recording…"
-            : offline
-              ? "Save pending receipt"
-              : outgoing
-                ? scheduleFuturePayment
-                  ? "Schedule rent payment"
-                  : "Record rent paid"
-                : "Confirm Payment"}
-        </Button>
+        {renderButton()}
       </DialogFooter>
     </div>
   );
 }
-
 function renderCurrency(testIdPrefix: string) {
   return (
     <SelectTrigger

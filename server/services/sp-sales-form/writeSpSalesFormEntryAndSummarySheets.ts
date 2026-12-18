@@ -148,9 +148,9 @@ export function writeSpSalesFormEntryAndSummarySheets({
       qtyCell.value = null;
       priceCell.value = null;
       profitCell.value = null;
-
       const ds = daySalesMap?.get(dates[d]);
-      if (ds && ds.qty > 0) {
+      const applyDsQty = () => {
+        if (ds && ds.qty > 0) {
         totalSoldInRange += ds.qty;
         const avgPrice = ds.totalSales / ds.qty;
         const deductionPerBag = ds.totalDeduction / ds.qty;
@@ -167,18 +167,22 @@ export function writeSpSalesFormEntryAndSummarySheets({
           result: r2(netProfitPB),
         } as ExcelJS.CellFormulaValue;
       }
+      };
+      applyDsQty();
       // No-sale day: all three cells remain null (already cleared above).
     }
-
     // ── Clear stale data beyond export range (date section only) ─────────────
     // Stop at E_TEMPLATE_MAX_DAYS — fixed Closing Stock columns (62, 63) follow
     // immediately and must NOT be overwritten here.
-    for (let d = effectiveDayCount; d < E_TEMPLATE_MAX_DAYS; d++) {
-      const baseCol = E_DATE_START + d * 3;
-      row.getCell(baseCol).value = null; // qty
-      row.getCell(baseCol + 1).value = null; // price
-      row.getCell(baseCol + 2).value = null; // profit
-    }
+    const resolveEffectiveDayCountTemplate = () => {
+      for (let d = effectiveDayCount; d < E_TEMPLATE_MAX_DAYS; d++) {
+        const baseCol = E_DATE_START + d * 3;
+        row.getCell(baseCol).value = null; // qty
+        row.getCell(baseCol + 1).value = null; // price
+        row.getCell(baseCol + 2).value = null; // profit
+      }
+    };
+    resolveEffectiveDayCountTemplate();
 
     // ── Closing Stock: compute and write directly ─────────────────────────────
     // closingQty = openingQty − total qty sold within the selected date range.
@@ -204,7 +208,10 @@ export function writeSpSalesFormEntryAndSummarySheets({
   // ── 4. Summary-Itemwise: B1 = toDate (VLOOKUP reference) ─────────────────
   if (summaryIWs) {
     const b1 = summaryIWs.getRow(1).getCell(2);
-    if (!isFormula(b1)) b1.value = toUtcDate(toDate);
+    const applyFormulaB1 = () => {
+      if (!isFormula(b1)) b1.value = toUtcDate(toDate);
+    };
+    applyFormulaB1();
     summaryIWs.getRow(1).commit();
   }
 

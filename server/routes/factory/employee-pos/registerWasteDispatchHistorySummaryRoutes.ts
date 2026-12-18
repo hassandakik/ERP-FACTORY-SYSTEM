@@ -40,10 +40,10 @@ export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
     try {
       const companyId = getCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-
       const startDate = String(req.query.startDate || "");
       const endDate = String(req.query.endDate || "");
-      if ((startDate && !validHistoryDate(startDate)) || (endDate && !validHistoryDate(endDate))) {
+      const hasInvalidHistoryUseYyyy = () => (startDate && !validHistoryDate(startDate)) || (endDate && !validHistoryDate(endDate));
+      if (hasInvalidHistoryUseYyyy()) {
         return res.status(400).json({ message: "Invalid history date. Use YYYY-MM-DD." });
       }
       if (startDate && endDate && startDate > endDate) {
@@ -94,7 +94,11 @@ export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
       const aggregateRows = (Array.isArray(totalsRaw) ? totalsRaw : resultRows(totalsRaw)) as Record<string, unknown>[];
       const aggregate = aggregateRows[0];
       const total = Number(aggregate?.total || 0);
-
+      const resolveTotals = () => ({
+        bales: Number(aggregate?.bales || 0),
+        weightKg: Number(aggregate?.weightKg || 0),
+        amount: Number(aggregate?.amount || 0),
+      });
       res.json({
         items: rows.map((row) => ({
           ...row,
@@ -109,11 +113,7 @@ export function registerWasteDispatchHistorySummaryRoutes(app: Express) {
           total,
           totalPages: Math.max(1, Math.ceil(total / limit)),
         },
-        totals: {
-          bales: Number(aggregate?.bales || 0),
-          weightKg: Number(aggregate?.weightKg || 0),
-          amount: Number(aggregate?.amount || 0),
-        },
+        totals: resolveTotals(),
       });
     } catch (error: unknown) {
       logger.error("Error fetching optimized waste dispatch history", { error: getErrorMessage(error) });

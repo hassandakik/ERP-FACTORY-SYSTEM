@@ -61,6 +61,38 @@ function CombinedStockViewScoped({
     JSON.stringify([allStockGroupFilter, allStockLocationFilter, allStockCategoryFilter])
   );
 
+  const renderCombinedStockViewContent = () => allInventoryLoading ? (
+      <div className="p-4 space-y-2">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <Skeleton key={i} className="h-9 w-full" />
+        ))}
+      </div>
+    ) : filteredCombinedRows.length === 0 ? (
+      <EmptyState
+        icon={Package}
+        title={allInventoryData.length === 0 ? "No stock found" : "No matching items"}
+        description={
+          allInventoryData.length === 0
+            ? "Stock has not been recorded across any location yet."
+            : "Try adjusting your search to see other items."
+        }
+      />
+    ) : (
+      <div className="w-full overflow-x-auto" ref={allStockTableRef as React.RefObject<HTMLDivElement>}>
+        <CombinedStockViewContent
+          allStockGroupFilter={allStockGroupFilter}
+          allStockSelectedRowIndex={filtersActive ? -1 : allStockSelectedRowIndex}
+          filteredCombinedRows={filteredCombinedRows}
+          formatAmount={formatAmount}
+          mobileCards={mobileCards}
+          renderColumnHeader={(field) => menu(field, "table")}
+          sortActive={sortActive}
+          openMovement={openMovement}
+          uniqueCategories={uniqueCategories}
+          visibleLocations={visibleLocations}
+        />
+      </div>
+    );
   return (
     <div className="space-y-4">
       {!allInventoryLoading && filteredCombinedRows.length > 0 && (
@@ -180,39 +212,7 @@ function CombinedStockViewScoped({
             disabled={allInventoryLoading}
           />
         </div>
-
-        {allInventoryLoading ? (
-          <div className="p-4 space-y-2">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Skeleton key={i} className="h-9 w-full" />
-            ))}
-          </div>
-        ) : filteredCombinedRows.length === 0 ? (
-          <EmptyState
-            icon={Package}
-            title={allInventoryData.length === 0 ? "No stock found" : "No matching items"}
-            description={
-              allInventoryData.length === 0
-                ? "Stock has not been recorded across any location yet."
-                : "Try adjusting your search to see other items."
-            }
-          />
-        ) : (
-          <div className="w-full overflow-x-auto" ref={allStockTableRef as React.RefObject<HTMLDivElement>}>
-            <CombinedStockViewContent
-              allStockGroupFilter={allStockGroupFilter}
-              allStockSelectedRowIndex={filtersActive ? -1 : allStockSelectedRowIndex}
-              filteredCombinedRows={filteredCombinedRows}
-              formatAmount={formatAmount}
-              mobileCards={mobileCards}
-              renderColumnHeader={(field) => menu(field, "table")}
-              sortActive={sortActive}
-              openMovement={openMovement}
-              uniqueCategories={uniqueCategories}
-              visibleLocations={visibleLocations}
-            />
-          </div>
-        )}
+        {renderCombinedStockViewContent()}
       </Card>
     </div>
   );

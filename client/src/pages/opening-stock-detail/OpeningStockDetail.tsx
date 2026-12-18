@@ -89,39 +89,7 @@ export default function OpeningStockDetail() {
     ) : (
       <EmptyState title="No items in this stock group." className="m-4" />
     );
-  return (
-    <div className="space-y-6 sm:p-6">
-      <PageHeader
-        title="Stock Group Summary"
-        icon={<Package className="h-5 w-5" />}
-        onBack={() => navigate("/opening-stock")}
-        meta={
-          <span>
-            {data?.stockGroup?.name || groupName} - {selectedCompany?.name}
-          </span>
-        }
-      >
-        {renderRowsExportMenu(data, groupName, openingRate, closingRate)}
-      </PageHeader>
-
-      {allItems.length > 0 && (
-        <ColumnFilterToolbar testId="opening-stock-items-filters" label="Opening stock item column filters">
-          {openingClosingColumns.fields.map((field) => (
-            <span key={field}>{items.render(field, "desktop")}</span>
-          ))}
-        </ColumnFilterToolbar>
-      )}
-      {items.active && (
-        <FilteredNote
-          shown={items.filteredRows.length}
-          total={allItems.length}
-          clear={items.clear}
-          testId="opening-stock-items-filtered"
-        />
-      )}
-
-      {isPhone ? (
-        <div className="space-y-3" data-testid="opening-stock-detail-phone">
+  const renderErpMobileSummaryGrid = () => <div className="space-y-3" data-testid="opening-stock-detail-phone">
           {data?.grandTotal && (
             <ErpMobileSummaryGrid
               items={[
@@ -170,7 +138,39 @@ export default function OpeningStockDetail() {
               ))}
             </ErpMobileRecordList>
           )}
-        </div>
+        </div>;
+  return (
+    <div className="space-y-6 sm:p-6">
+      <PageHeader
+        title="Stock Group Summary"
+        icon={<Package className="h-5 w-5" />}
+        onBack={() => navigate("/opening-stock")}
+        meta={
+          <span>
+            {data?.stockGroup?.name || groupName} - {selectedCompany?.name}
+          </span>
+        }
+      >
+        {renderRowsExportMenu(data, groupName, openingRate, closingRate)}
+      </PageHeader>
+
+      {allItems.length > 0 && (
+        <ColumnFilterToolbar testId="opening-stock-items-filters" label="Opening stock item column filters">
+          {openingClosingColumns.fields.map((field) => (
+            <span key={field}>{items.render(field, "desktop")}</span>
+          ))}
+        </ColumnFilterToolbar>
+      )}
+      {items.active && (
+        <FilteredNote
+          shown={items.filteredRows.length}
+          total={allItems.length}
+          clear={items.clear}
+          testId="opening-stock-items-filtered"
+        />
+      )}
+      {isPhone ? (
+        renderErpMobileSummaryGrid()
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">

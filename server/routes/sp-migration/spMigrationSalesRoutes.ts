@@ -130,12 +130,12 @@ export function registerSpMigrationSalesRoutes(app: Express) {
         const ourAcctId = bySubType.get("gc_our_profit_share");
         const supAcctId = bySubType.get("gc_supplier_profit_share");
         const clrAcctId = bySubType.get("gc_accumulated_profit_clearing");
-        if (!ourAcctId || !supAcctId || !clrAcctId) {
+        const hasGcProfitShareAccounts = () => !ourAcctId || !supAcctId || !clrAcctId;
+        if (hasGcProfitShareAccounts()) {
           return res.status(400).json({
             message: "GC profit-share accounts not found in target company. Run the account creation step first.",
           });
         }
-
         const runId = await logTarget(targetId, req, targetComp);
 
         const { profitCents, ourShare, supplierShare } = splitProfitCents(profit, ourPct, manualSplit);

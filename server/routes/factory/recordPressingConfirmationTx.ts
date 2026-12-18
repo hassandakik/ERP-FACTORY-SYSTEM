@@ -50,7 +50,8 @@ export async function recordPressingConfirmationTx(
       )
     )
     .for("update");
-  if (session && (session.machineId !== machine.id || session.assignmentId !== assignment.id)) {
+  const matchesSessionMachineIdId = () => session && (session.machineId !== machine.id || session.assignmentId !== assignment.id);
+  if (matchesSessionMachineIdId()) {
     throw new ConfirmationError(409, "PRESSING_SESSION_STALE", "Operator session is for another machine");
   }
   // Convert any legacy shift-based session to the simplified user-only
@@ -75,7 +76,6 @@ export async function recordPressingConfirmationTx(
       })
       .returning();
   }
-
   // The database's partial unique company+bale index is the final
   // concurrency boundary across every machine, operator and calendar day.
   // ON CONFLICT DO NOTHING avoids aborting the transaction so we can
@@ -117,13 +117,12 @@ export async function recordPressingConfirmationTx(
         )
       )
       .limit(1);
-    if (
-      byRequest &&
+    const matchesRequestUserIdReference = () => byRequest &&
       byRequest.userId === userId &&
       byRequest.referenceNumber === reference &&
       byRequest.machineId === machine.id &&
-      byRequest.assignmentId === assignment.id
-    ) {
+      byRequest.assignmentId === assignment.id;
+    if (matchesRequestUserIdReference()) {
       if (byRequest.voidedAt)
         throw new ConfirmationError(
           409,
@@ -149,18 +148,19 @@ export async function recordPressingConfirmationTx(
         .from(factoryUserProfiles)
         .where(and(eq(factoryUserProfiles.companyId, companyId), eq(factoryUserProfiles.userId, other.userId)))
         .limit(1);
+      const resolvePrevious = () => ({
+        confirmedAt: other.confirmedAt.toISOString(),
+        machineName: other.machineNameSnapshot,
+        operatorUserId: other.userId,
+        operatorName: otherProfile?.displayName?.trim() || "Display name not set",
+        referenceNumber: other.referenceNumber,
+      });
       throw new ConfirmationError(
         409,
         "PRESSING_ALREADY_CONFIRMED",
         "Already confirmed on " + other.machineNameSnapshot + " at " + other.confirmedAt.toISOString(),
         {
-          previous: {
-            confirmedAt: other.confirmedAt.toISOString(),
-            machineName: other.machineNameSnapshot,
-            operatorUserId: other.userId,
-            operatorName: otherProfile?.displayName?.trim() || "Display name not set",
-            referenceNumber: other.referenceNumber,
-          },
+          previous: resolvePrevious(),
         }
       );
     }
@@ -206,7 +206,6 @@ export async function recordPressingConfirmationTx(
   }
   return { done: false as const, created };
 }
-
 type PressingConfirmationInput = {
   parsed: ConfirmInput;
   tx: DbTransaction;

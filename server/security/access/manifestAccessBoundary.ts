@@ -126,11 +126,10 @@ async function enforceCompanyRoles(
           .filter((entry) => hasRolePermission(entry.role, "system.admin") && entry.assignedLocationId == null)
           .map((entry) => entry.companyId)
       );
-      if (
-        context.assignedLocationId != null ||
+      const hasGlobalExportAdminScope = () => context.assignedLocationId != null ||
         !companies.length ||
-        !companies.every((company) => authorized.has(company.id))
-      ) {
+        !companies.every((company) => authorized.has(company.id));
+      if (hasGlobalExportAdminScope()) {
         logDenial(req, access, context, "operational_permission_denied", "GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED");
         res.status(403).json({
           code: "GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED",

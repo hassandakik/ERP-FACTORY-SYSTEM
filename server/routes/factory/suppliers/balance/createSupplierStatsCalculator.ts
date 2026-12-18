@@ -223,25 +223,24 @@ export function createSupplierStatsCalculator({
       : [];
 
     const approxFxRate = weightedContainerFxRate(payableContainers);
-
     // Cross-currency freight that auto-flows into the broker pool for linked suppliers.
     // e.g. USD freight on an AUD container for a supplier whose parent is a broker.
     // This amount is "auto-settled" from the supplier's perspective — the broker absorbs it.
+    const resolveAutoSettledFreightUsd = () => s.parentId !== null && s.parentId !== undefined
+      ? sumMoney(
+          payableContainers
+            .filter(
+              (c) =>
+                isSupplierPaidFreight(c) &&
+                (c.freightCurrencyCode || c.currencyCode || "USD") === "USD" &&
+                (c.currencyCode || "USD") !== "USD"
+            )
+            .map((c) => c.freight)
+        )
+      : ZERO;
     const autoSettledFreightUsd =
-      s.parentId !== null && s.parentId !== undefined
-        ? sumMoney(
-            payableContainers
-              .filter(
-                (c) =>
-                  isSupplierPaidFreight(c) &&
-                  (c.freightCurrencyCode || c.currencyCode || "USD") === "USD" &&
-                  (c.currencyCode || "USD") !== "USD"
-              )
-              .map((c) => c.freight)
-          )
-        : ZERO;
-
-    return {
+      resolveAutoSettledFreightUsd();
+    const buildStatsResult = () => ({
       totalContainers,
       totalKg,
       commissionValue,
@@ -257,7 +256,8 @@ export function createSupplierStatsCalculator({
       approxFxRate,
       autoSettledFreightUsd,
       fxUnresolved: fxUnresolved || voucherFxUnresolvedSuppliers.has(s.id),
-    };
+    });
+    return buildStatsResult();
   };
   return { computeStats };
 }

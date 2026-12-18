@@ -31,6 +31,48 @@ const DISMISS_BUTTON = {
 export default function FactoryPendingLoadings({ allowNewLoading = true }: { allowNewLoading?: boolean } = {}) {
   const model = useFactoryPendingLoadingsState();
 
+  const renderFactoryPendingLoadingsListPendingLoadings = () => model.isLoading ? (
+      <div className="space-y-3">
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-28 w-full rounded-2xl" />
+        ))}
+      </div>
+    ) : model.loadsError && model.loads.length === 0 ? (
+      <ErrorState onAction={() => void model.refetchLoads()} actionLabel="Try again" />
+    ) : model.loads.length === 0 && model.undoItems.length === 0 ? (
+      <div
+        className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-background/70 py-16 text-center text-muted-foreground"
+        data-testid="text-no-loads"
+      >
+        <Truck className="mb-4 h-14 w-14 opacity-30" />
+        <p className="text-lg font-semibold">No pending loads</p>
+        <p className="mt-1 max-w-md text-sm">All container loadings are either complete or not yet started.</p>
+      </div>
+    ) : model.visibleLoads.length === 0 ? (
+      <div className="rounded-2xl border border-dashed border-border bg-background/70 px-6 py-12 text-center">
+        <Search className="mx-auto mb-3 h-9 w-9 text-muted-foreground/60" />
+        <p className="font-semibold">No matching pending loads</p>
+        <p className="mt-1 text-sm text-muted-foreground">Try a different customer or search term.</p>
+        <Button
+          variant="outline"
+          className="mt-4 rounded-xl"
+          onClick={() => {
+            model.setCustomerFilter("all");
+            model.setSearchTerm("");
+            model.columnRules.clear();
+          }}
+        >
+          Clear filters
+        </Button>
+      </div>
+    ) : (
+      <FactoryPendingLoadingsListPendingLoadings
+        collapsedCustomers={model.collapsedCustomers}
+        groups={model.groups}
+        renderLoadCard={model.renderLoadCard}
+        toggleCustomer={model.toggleCustomer}
+      />
+    );
   return (
     <div className="flex h-full flex-col gap-4 bg-background px-3 py-4 sm:px-5">
       {/* Undo banners */}
@@ -116,7 +158,6 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
         groups={model.exportGroups}
         formatDate={model.formatDate}
       />
-
       {!model.isLoading && !model.loadsError && !model.listComplete && (
         <p role="status" className="text-sm text-warning-soft-foreground">
           The complete loading list could not be confirmed. Totals cover loaded orders only; column filters are
@@ -124,48 +165,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
         </p>
       )}
       {!model.isLoading && !model.loadsError && model.columnRules.controls}
-      {model.isLoading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-28 w-full rounded-2xl" />
-          ))}
-        </div>
-      ) : model.loadsError && model.loads.length === 0 ? (
-        <ErrorState onAction={() => void model.refetchLoads()} actionLabel="Try again" />
-      ) : model.loads.length === 0 && model.undoItems.length === 0 ? (
-        <div
-          className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-background/70 py-16 text-center text-muted-foreground"
-          data-testid="text-no-loads"
-        >
-          <Truck className="mb-4 h-14 w-14 opacity-30" />
-          <p className="text-lg font-semibold">No pending loads</p>
-          <p className="mt-1 max-w-md text-sm">All container loadings are either complete or not yet started.</p>
-        </div>
-      ) : model.visibleLoads.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-background/70 px-6 py-12 text-center">
-          <Search className="mx-auto mb-3 h-9 w-9 text-muted-foreground/60" />
-          <p className="font-semibold">No matching pending loads</p>
-          <p className="mt-1 text-sm text-muted-foreground">Try a different customer or search term.</p>
-          <Button
-            variant="outline"
-            className="mt-4 rounded-xl"
-            onClick={() => {
-              model.setCustomerFilter("all");
-              model.setSearchTerm("");
-              model.columnRules.clear();
-            }}
-          >
-            Clear filters
-          </Button>
-        </div>
-      ) : (
-        <FactoryPendingLoadingsListPendingLoadings
-          collapsedCustomers={model.collapsedCustomers}
-          groups={model.groups}
-          renderLoadCard={model.renderLoadCard}
-          toggleCustomer={model.toggleCustomer}
-        />
-      )}
+      {renderFactoryPendingLoadingsListPendingLoadings()}
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog

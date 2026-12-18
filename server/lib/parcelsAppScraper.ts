@@ -199,10 +199,10 @@ export async function scrapeTracking(containerNumber: string): Promise<ScraperRe
       waitUntil: "networkidle2",
       timeout: NAV_TIMEOUT_MS,
     });
-
     // Wait up to DATA_WAIT_MS for data to arrive after navigation
     const deadline = Date.now() + DATA_WAIT_MS;
-    while (!capturedData && !isBlocked && Date.now() < deadline) {
+    const resolveCapturedBlockedNowDeadline = () => !capturedData && !isBlocked && Date.now() < deadline;
+    while (resolveCapturedBlockedNowDeadline()) {
       await new Promise((r) => setTimeout(r, 1_000));
     }
 
@@ -224,7 +224,6 @@ export async function scrapeTracking(containerNumber: string): Promise<ScraperRe
         error: "reCaptcha detected automation — stealth plugin bypassed",
       };
     }
-
     if (!capturedData) {
       return {
         success: false,
@@ -233,14 +232,14 @@ export async function scrapeTracking(containerNumber: string): Promise<ScraperRe
         error: "No tracking data received from ParcelsApp page",
       };
     }
-
     const data = capturedData as { shipments?: ParcelsAppShipment[]; parcels?: ParcelsAppShipment[] };
-    const all: ParcelsAppShipment[] = data.shipments ?? data.parcels ?? [];
-    const shipment =
-      all.find((s: ParcelsAppShipment) => s.trackingId === containerNumber || s.id === containerNumber) ??
+    const resolveAll = () => data.shipments ?? data.parcels ?? [];
+    const all: ParcelsAppShipment[] = resolveAll();
+    const resolveShipment = () => all.find((s: ParcelsAppShipment) => s.trackingId === containerNumber || s.id === containerNumber) ??
       all[0] ??
       null;
-
+    const shipment =
+      resolveShipment();
     return {
       success: !!shipment,
       shipment,
@@ -259,11 +258,12 @@ export async function scrapeTracking(containerNumber: string): Promise<ScraperRe
     }
     release?.();
     scheduleBrowserIdleShutdown();
-    return {
+    const buildScrapeTrackingResult = () => ({
       success: false,
       shipment: null,
       blocked: false,
       error: `Scraper error: ${getErrorMessage(err) ?? "Unknown"}`,
-    };
+    });
+    return buildScrapeTrackingResult();
   }
 }

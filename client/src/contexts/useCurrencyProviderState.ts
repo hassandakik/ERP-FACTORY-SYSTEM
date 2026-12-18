@@ -78,15 +78,15 @@ export function useCurrencyProviderState() {
     displayCurrency === "CFA" || baseCurrency === "CFA"
       ? legacyCfaCurrencyPreference(userPrefs?.preferredCurrency)
       : null;
+  const resolveSelectedCurrency = () => activeChoiceScope && choice?.scope === activeChoiceScope && allowed(choice.currency)
+    ? choice.currency
+    : allowed(savedChoice)
+      ? savedChoice
+      : allowed(legacyPreference)
+        ? legacyPreference
+        : defaultCurrency;
   const selectedCurrency: Currency =
-    activeChoiceScope && choice?.scope === activeChoiceScope && allowed(choice.currency)
-      ? choice.currency
-      : allowed(savedChoice)
-        ? savedChoice
-        : allowed(legacyPreference)
-          ? legacyPreference
-          : defaultCurrency;
-
+    resolveSelectedCurrency();
   // A change in another browser tab updates this tab without changing the
   // active company or cross-loading stale preferences into the next company.
   const [storageRevision, setStorageRevision] = useState(0);

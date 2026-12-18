@@ -145,7 +145,6 @@ export function DubaiPriceValue({ row, model }: { row: ComputedRow; model: Profi
     </div>
   );
 }
-
 /**
  * Phone card for one item: selling price, Dubai price, landing cost, profit and status up front,
  * the secondary figures (extra/bale, inventory cost, Hassan price/profit, stock, sales, quantity
@@ -156,7 +155,6 @@ export function ProfitCard({ row, model }: { row: ComputedRow; model: ProfitMode
   const visibility = model.colVisibility;
   const isLosing = row.computedStatus === "losing";
   const { fields, details } = profitCardFields(row, model, formatDisplayUsd);
-
   return (
     <ErpMobileRecordCard
       data-testid={`row-item-${row.stockItemId}`}
@@ -192,7 +190,6 @@ export function ProfitCard({ row, model }: { row: ComputedRow; model: ProfitMode
     </ErpMobileRecordCard>
   );
 }
-
 function profitCardFields(
   row: ComputedRow,
   model: ProfitModel,
@@ -201,9 +198,10 @@ function profitCardFields(
   const visibility = model.colVisibility;
   const fields: ErpMobileRecordField[] = [];
   const details: ErpMobileRecordField[] = [];
+  const resolveLabel = () => (model.sellPriceSource === "location_group" ? "Group Sell" : "Selling Price");
   if (visibility.avgSell)
     fields.push({
-      label: model.sellPriceSource === "location_group" ? "Group Sell" : "Selling Price",
+      label: resolveLabel(),
       value: <AverageSellValue row={row} model={model} />,
       className: "[&_input]:h-10 [&_input]:w-full [&_input]:text-sm [&>dd>div]:items-stretch",
     });
@@ -213,47 +211,44 @@ function profitCardFields(
       value: <DubaiPriceValue row={row} model={model} />,
       className: "[&_input]:h-10 [&_input]:w-full [&_input]:text-sm [&>dd>div]:items-stretch",
     });
+  const resolveValue = () =>
+    row.landingCost != null ? (
+      <span className="text-blue-600 dark:text-blue-400 tabular-nums">{formatDisplayUsd(row.landingCost, 2)}</span>
+    ) : (
+      "—"
+    );
   if (visibility.landingCost)
     fields.push({
       label: "Landing Cost",
-      value:
-        row.landingCost != null ? (
-          <span className="text-blue-600 dark:text-blue-400 tabular-nums">{formatDisplayUsd(row.landingCost, 2)}</span>
-        ) : (
-          "—"
-        ),
+      value: resolveValue(),
       numeric: true,
     });
   if (visibility.costProfit)
     fields.push({ label: "Cost Profit", value: <ProfitCell value={row.costProfit} pct={row.costProfitPct} /> });
-
-  if (visibility.extraPerBale)
-    details.push({
-      label: "Extra / Bale",
-      value: model.extraCostPerBale > 0 ? formatDisplayUsd(model.extraCostPerBale, 2) : "—",
-      numeric: true,
-    });
+  const buildDetailsEntry = () => ({
+    label: "Extra / Bale",
+    value: model.extraCostPerBale > 0 ? formatDisplayUsd(model.extraCostPerBale, 2) : "—",
+    numeric: true,
+  });
+  if (visibility.extraPerBale) details.push(buildDetailsEntry());
   if (visibility.inventoryAvgCost)
     details.push({
       label: "Inv. Avg Cost",
       value: formatDisplayUsd(row.inventoryAvgCost, 2),
       numeric: true,
     });
-  if (visibility.hassanPrice)
+  const resolveDetailsLabelHassanPrice = () =>
     details.push({
       label: "Hassan Price",
       value: row.configPrice > 0 ? formatDisplayUsd(row.configPrice, 2) : "—",
       numeric: true,
     });
+  if (visibility.hassanPrice) resolveDetailsLabelHassanPrice();
+  const resolvePct = () => (row.configPrice > 0 ? (row.hassanProfit / row.configPrice) * 100 : null);
   if (visibility.hassanProfit)
     details.push({
       label: "Hassan Profit",
-      value: (
-        <ProfitCell
-          value={row.hassanProfit}
-          pct={row.configPrice > 0 ? (row.hassanProfit / row.configPrice) * 100 : null}
-        />
-      ),
+      value: <ProfitCell value={row.hassanProfit} pct={resolvePct()} />,
     });
   if (visibility.currentStock)
     details.push({
@@ -267,6 +262,5 @@ function profitCardFields(
       value: row.salesQty > 0 ? row.salesQty.toLocaleString("en-US") : "—",
       numeric: true,
     });
-
   return { fields, details };
 }

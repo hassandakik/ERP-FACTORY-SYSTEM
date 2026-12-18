@@ -118,14 +118,14 @@ export function registerContainerLoadedItemSummaryRoutes(app: Express, requireAu
               const item = data[i];
               const values = columns.map((c) => item[c.key]);
               const dataRow = sheet.addRow(values);
-              const rowBg = statusColorFn ? statusColorFn(item) : i % 2 !== 0 ? sc.summaryBg : null;
+              const resolveScSummaryBg = () => i % 2 !== 0 ? sc.summaryBg : null;
+              const rowBg = statusColorFn ? statusColorFn(item) : resolveScSummaryBg();
               dataRow.eachCell((cell: ExcelJS.Cell) => {
                 cell.border = sThin;
                 cell.alignment = { vertical: "middle" };
                 if (rowBg) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rowBg } };
               });
             }
-
             sheet.addRow([]);
             const totalValues = columns.map((c, i) => {
               if (i === 0) return "TOTAL";

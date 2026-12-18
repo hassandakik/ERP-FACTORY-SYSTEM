@@ -101,6 +101,37 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
           ? "text-destructive-soft-foreground"
           : ""
       : "";
+  const renderTrendingUp = () => !m.costsHidden && (m.profitA != null || m.profitB != null) && (
+      <>
+        <StatCard
+          title={m.labelA + " — Production Profit"}
+          value={m.profitA != null ? fmtMoney(m.profitA) : "—"}
+          sub={fmtDateRange(m.rangeA[0], m.rangeA[1])}
+          tone="amber"
+          accent={firstProfitColor()}
+          valueClass={renderFirstProfit()}
+          icon={<Coins className="h-5 w-5" />}
+        />
+        <StatCard
+          title={m.labelB + " — Production Profit"}
+          value={m.profitB != null ? fmtMoney(m.profitB) : "—"}
+          sub={fmtDateRange(m.rangeB[0], m.rangeB[1])}
+          tone="violet"
+          accent={secondProfitColor()}
+          valueClass={renderSecondProfit()}
+          icon={<Coins className="h-5 w-5" />}
+        />
+        <StatCard
+          title="Profit Difference"
+          value={m.profitDiff != null ? fmtMoney(m.profitDiff) : "—"}
+          sub={m.labelA + " vs " + m.labelB + compareProfits()}
+          tone="teal"
+          accent={profitDeltaColor()}
+          valueClass={renderProfitDifference()}
+          icon={<TrendingUp className="h-5 w-5" />}
+        />
+      </>
+    );
   return (
     <div className="flex min-w-0 flex-col gap-4 p-3 sm:p-4 lg:p-5" data-testid="production-comparison-dashboard">
       {/* Header + preset buttons */}
@@ -176,7 +207,6 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
               tone="violet"
             />
           </div>
-
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
             <StatCard
               title="Bale Difference"
@@ -206,37 +236,7 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
               icon={<Scale className="h-5 w-5" />}
               valueClass={renderWeightDifference()}
             />
-            {!m.costsHidden && (m.profitA != null || m.profitB != null) && (
-              <>
-                <StatCard
-                  title={m.labelA + " — Production Profit"}
-                  value={m.profitA != null ? fmtMoney(m.profitA) : "—"}
-                  sub={fmtDateRange(m.rangeA[0], m.rangeA[1])}
-                  tone="amber"
-                  accent={firstProfitColor()}
-                  valueClass={renderFirstProfit()}
-                  icon={<Coins className="h-5 w-5" />}
-                />
-                <StatCard
-                  title={m.labelB + " — Production Profit"}
-                  value={m.profitB != null ? fmtMoney(m.profitB) : "—"}
-                  sub={fmtDateRange(m.rangeB[0], m.rangeB[1])}
-                  tone="violet"
-                  accent={secondProfitColor()}
-                  valueClass={renderSecondProfit()}
-                  icon={<Coins className="h-5 w-5" />}
-                />
-                <StatCard
-                  title="Profit Difference"
-                  value={m.profitDiff != null ? fmtMoney(m.profitDiff) : "—"}
-                  sub={m.labelA + " vs " + m.labelB + compareProfits()}
-                  tone="teal"
-                  accent={profitDeltaColor()}
-                  valueClass={renderProfitDifference()}
-                  icon={<TrendingUp className="h-5 w-5" />}
-                />
-              </>
-            )}
+            {renderTrendingUp()}
           </div>
           {/* Existing batch metrics remain available and keep the same filters. */}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-border/60 bg-muted/25 px-4 py-3 text-xs text-muted-foreground">

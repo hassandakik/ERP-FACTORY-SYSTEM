@@ -33,14 +33,15 @@ export async function updateOpeningBalanceRawStock(req: Request, res: Response) 
       commissionNotes,
       commissionFxRateToUsd,
     } = req.body;
-
     // A non-numeric value used to pass these checks (NaN <= 0 is false) and was stored as NaN.
     const kgInput = receivedKg !== undefined ? parseMoneyInput(receivedKg) : undefined;
-    if (kgInput !== undefined && (kgInput === null || kgInput.lte(0))) {
+    const hasReceivedKgMustBe = () => kgInput !== undefined && (kgInput === null || kgInput.lte(0));
+    if (hasReceivedKgMustBe()) {
       return res.status(400).json({ message: "Received KG must be positive" });
     }
     const costInput = costPerKg !== undefined ? parseMoneyInput(costPerKg) : undefined;
-    if (costInput !== undefined && (costInput === null || costInput.lt(0))) {
+    const hasCostPerKgMust = () => costInput !== undefined && (costInput === null || costInput.lt(0));
+    if (hasCostPerKgMust()) {
       return res.status(400).json({ message: "Cost per KG must be non-negative" });
     }
     const fxInput = fxRateToUsd !== undefined ? parseMoneyInput(fxRateToUsd) : undefined;
@@ -50,7 +51,6 @@ export async function updateOpeningBalanceRawStock(req: Request, res: Response) 
     const commission = parseCommission(commissionAmount, commissionFxRateToUsd);
     if ("message" in commission) return res.status(400).json({ message: commission.message });
     const { commissionInput, commissionFxInput } = commission;
-
     const [rawStockRow] = await db
       .select({ id: factoryRawStock.id, containerId: factoryRawStock.containerId })
       .from(factoryRawStock)

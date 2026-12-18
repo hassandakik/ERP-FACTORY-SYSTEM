@@ -94,12 +94,13 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     contractTotalsAvailable
       ? formatMoneyDisplay(amount, { currency: localCurrencyView ? currencyState.selectedCurrency : "USD" })
       : "Currency conversion unavailable — see contracts";
+  const resolvePaidValue = () => localCurrencyView && !showHistoricalPaid && !usesRentExpensePaidBasis
+    ? summaryMoney(totals.totalPaid)
+    : paidFigure.amount === null
+      ? includeHistoricalPayments(showHistoricalPaid, usesRentExpensePaidBasis)
+      : formatMoneyDisplay(paidFigure.amount, { currency: paidFigure.currency });
   const paidValue =
-    localCurrencyView && !showHistoricalPaid && !usesRentExpensePaidBasis
-      ? summaryMoney(totals.totalPaid)
-      : paidFigure.amount === null
-        ? includeHistoricalPayments(showHistoricalPaid, usesRentExpensePaidBasis)
-        : formatMoneyDisplay(paidFigure.amount, { currency: paidFigure.currency });
+    resolvePaidValue();
   const guaranteeValue = showHistoricalPaid
     ? guaranteeReady
       ? formatMoneyDisplay(summaryGuarantee, { currency: "USD" })
@@ -110,7 +111,6 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     contractTotalsAreUsd,
     nativeTotals.totalGuarantee
   );
-
   const runMonthly = useMutation({
     mutationFn: () => apiRequest("POST", apiBase + "/run-monthly"),
     onSuccess: () => {
@@ -173,6 +173,14 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   const openUnit = units.find((u) => u.id === openUnitId) ?? null;
   const confirmDeleteUnit = confirmDeleteUnitId ? (units.find((u) => u.id === confirmDeleteUnitId) ?? null) : null;
 
+  const buildUsePropertyRentalUnitSelectionInput = () => ({
+    units,
+    groups: allGroups,
+    scope: JSON.stringify([selectedCompany?.id, rentalModule, unitType]),
+    // Properties, Factory and ERP: GET {apiBase}/units is the complete company directory.
+    canFilter: Boolean(selectedCompany?.id) && unitsQuery.isSuccess && Array.isArray(units),
+    testIdPrefix,
+  });
   const {
     grouped,
     unitHeaderFilters,
@@ -184,15 +192,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     selectedUnits,
     toggleSelect,
     toggleSelectAll,
-  } = usePropertyRentalUnitSelection({
-    units,
-    groups: allGroups,
-    scope: JSON.stringify([selectedCompany?.id, rentalModule, unitType]),
-    // Properties, Factory and ERP: GET {apiBase}/units is the complete company directory.
-    canFilter: Boolean(selectedCompany?.id) && unitsQuery.isSuccess && Array.isArray(units),
-    testIdPrefix,
-  });
-
+  } = usePropertyRentalUnitSelection(buildUsePropertyRentalUnitSelectionInput());
   const showGroupUnitCount = rentalModule === "FACTORY" && unitType === "SHOP";
   const isPhoneLayout = useErpPhoneLayout();
   // Phones in every mode: cards instead of the twelve-column table, and one primary action plus

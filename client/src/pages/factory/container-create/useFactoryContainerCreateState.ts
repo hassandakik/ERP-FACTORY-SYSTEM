@@ -213,11 +213,11 @@ export function useFactoryContainerCreateState() {
     commissionCcy !== "USD" &&
     commissionCcy !== currency.toUpperCase() &&
     (commissionFxRateLoading || !(parseFloat(commissionFxRate) > 0));
-
+  const resolveCurrencyUsdFxRate = () => currency !== "USD" && (fxRateLoading || !(parseFloat(fxRate) > 0));
   const canSubmit =
     !!formData.containerNumber &&
     !createMutation.isPending &&
-    !(currency !== "USD" && (fxRateLoading || !(parseFloat(fxRate) > 0))) &&
+    !(resolveCurrencyUsdFxRate()) &&
     !commissionFxUnresolved;
   return {
     canSubmit,

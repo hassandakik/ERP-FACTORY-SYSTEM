@@ -80,6 +80,20 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
     typeFilter,
   } = useFactorySheetsAndSacksState(props);
 
+  const renderItemFormDialog = () => <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">Loading editor...</div>}>
+    {(showAddDialog || editItem) && (
+      <ItemFormDialog
+        open={showAddDialog || !!editItem}
+        onClose={() => {
+          setShowAddDialog(false);
+          setEditItem(null);
+        }}
+        existing={editItem}
+      />
+    )}
+    {deductItem && <DeductDialog open={!!deductItem} onClose={() => setDeductItem(null)} item={deductItem} />}
+    {restockItem && <RestockDialog open={!!restockItem} onClose={() => setRestockItem(null)} item={restockItem} />}
+  </Suspense>;
   return (
     <div className="space-y-5 p-4 sm:p-6">
       {/* Visual refresh: existing stock KPIs, permissions and mutations stay unchanged. */}
@@ -230,22 +244,8 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
           </Suspense>
         </>
       )}
-
       {/* Dialogs */}
-      <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">Loading editor...</div>}>
-        {(showAddDialog || editItem) && (
-          <ItemFormDialog
-            open={showAddDialog || !!editItem}
-            onClose={() => {
-              setShowAddDialog(false);
-              setEditItem(null);
-            }}
-            existing={editItem}
-          />
-        )}
-        {deductItem && <DeductDialog open={!!deductItem} onClose={() => setDeductItem(null)} item={deductItem} />}
-        {restockItem && <RestockDialog open={!!restockItem} onClose={() => setRestockItem(null)} item={restockItem} />}
-      </Suspense>
+      {renderItemFormDialog()}
 
       <AlertDialog open={!!deleteItem} onOpenChange={(v) => !v && setDeleteItem(null)}>
         <AlertDialogContent>

@@ -115,6 +115,23 @@ export default function PropertyRentalPage(props: Props) {
 
   const unitsState = buildEmptyState();
 
+  const renderPropertyRentalUnitsTable = () => (unitsState || grouped.length > 0) &&
+  (phoneCards ? (
+    unitsState || (
+      <RentalUnitCards
+        landlordView={isPropertiesRental}
+        grouped={grouped}
+        selectedContractIds={selectedContractIds}
+        onToggleSelect={(contractId) => toggleSelect(contractId)}
+        onOpenUnit={setOpenUnitId}
+        onDeleteUnit={setConfirmDeleteUnitId}
+        onRenameGroup={isPropertiesRental ? openRenameGroup : undefined}
+        canRenameGroup={(groupUnits) => !!editableUnitInGroup(groupUnits)}
+      />
+    )
+  ) : (
+    <PropertyRentalUnitsTable m={m} unitsState={unitsState} />
+  ));
   return (
     <ApiBaseCtx.Provider value={apiBase}>
       <div
@@ -203,29 +220,12 @@ export default function PropertyRentalPage(props: Props) {
               usesRentExpensePaidBasis={usesRentExpensePaidBasis}
             />
           ))}
-
         <PropertyRentalUnitFiltersBar
           filters={unitHeaderFilters}
           count={units.length}
           compact={phoneCards || grouped.length === 0}
         />
-        {(unitsState || grouped.length > 0) &&
-          (phoneCards ? (
-            unitsState || (
-              <RentalUnitCards
-                landlordView={isPropertiesRental}
-                grouped={grouped}
-                selectedContractIds={selectedContractIds}
-                onToggleSelect={(contractId) => toggleSelect(contractId)}
-                onOpenUnit={setOpenUnitId}
-                onDeleteUnit={setConfirmDeleteUnitId}
-                onRenameGroup={isPropertiesRental ? openRenameGroup : undefined}
-                canRenameGroup={(groupUnits) => !!editableUnitInGroup(groupUnits)}
-              />
-            )
-          ) : (
-            <PropertyRentalUnitsTable m={m} unitsState={unitsState} />
-          ))}
+        {renderPropertyRentalUnitsTable()}
 
         {bulkPayOpen && selectedUnits.length > 0 && (
           <BulkPaymentDialog

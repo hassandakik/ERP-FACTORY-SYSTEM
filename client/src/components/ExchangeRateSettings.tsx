@@ -59,6 +59,14 @@ export function ExchangeRateSettings() {
     createRateMutation.mutate(data);
   };
 
+  const renderRefreshCw = () => <Button
+    type="submit"
+    disabled={createRateMutation.isPending || !todayRateCheck?.today}
+    data-testid="button-save-exchange-rate"
+  >
+    {createRateMutation.isPending && <RefreshCw className="h-4 w-4 me-2 animate-spin" />}
+    Save Rate
+  </Button>;
   return (
     <Card>
       <CardHeader>
@@ -149,14 +157,7 @@ export function ExchangeRateSettings() {
                     />
                   </div>
                   <div className="flex gap-2">
-                    <Button
-                      type="submit"
-                      disabled={createRateMutation.isPending || !todayRateCheck?.today}
-                      data-testid="button-save-exchange-rate"
-                    >
-                      {createRateMutation.isPending && <RefreshCw className="h-4 w-4 me-2 animate-spin" />}
-                      Save Rate
-                    </Button>
+                    {renderRefreshCw()}
                     <Button
                       type="button"
                       variant="outline"
@@ -171,7 +172,6 @@ export function ExchangeRateSettings() {
             </CardContent>
           </Card>
         )}
-
         {exchangeRates.length > 0 && (
           <div>
             <h4 className="font-medium mb-2">Rate History</h4>

@@ -92,13 +92,16 @@ export async function rentalContractAccountingTx(
       continue;
     }
     const k = key(p.for_year, p.for_month);
-    if ((p.posting_status === "POSTED" || p.posting_status === "HISTORICAL") && p.payment_date <= date) {
-      if (p.posting_status === "POSTED" && p.actual_voucher_id === null) postedWithoutVoucher++;
-      posted.set(k, (posted.get(k) ?? new Decimal(0)).plus(d(p.amount)));
-      paymentIds.set(k, [...(paymentIds.get(k) ?? []), Number(p.id)]);
-    } else if (p.posting_status === "SCHEDULED") {
-      scheduled.set(k, (scheduled.get(k) ?? new Decimal(0)).plus(d(p.amount)));
-    }
+    const updatePosted = () => {
+      if ((p.posting_status === "POSTED" || p.posting_status === "HISTORICAL") && p.payment_date <= date) {
+        if (p.posting_status === "POSTED" && p.actual_voucher_id === null) postedWithoutVoucher++;
+        posted.set(k, (posted.get(k) ?? new Decimal(0)).plus(d(p.amount)));
+        paymentIds.set(k, [...(paymentIds.get(k) ?? []), Number(p.id)]);
+      } else if (p.posting_status === "SCHEDULED") {
+        scheduled.set(k, (scheduled.get(k) ?? new Decimal(0)).plus(d(p.amount)));
+      }
+    };
+    updatePosted();
   }
   const periods = allDue.map((period) => {
     const k = key(period.year, period.month);

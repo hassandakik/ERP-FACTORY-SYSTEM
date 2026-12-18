@@ -116,13 +116,12 @@ async function derivePlan(
     const balance = await getPartyBalance(executor, { companyId, kind: "ledger", id: deferredAccount.id });
     closing = toMoney(balance?.closing ?? 0);
   }
-
   let journal: DeferredRentReclassPlan["journal"] = null;
   if (deferredAccount && incomeAccount && !closing.isZero()) {
     const amount = closing.abs().toFixed(2);
     // A credit balance (closing < 0) is moved by debiting the deferred account.
     const deferredDebit = closing.lt(0);
-    journal = {
+    const resolveVoucherDeferredRentReclass = () => ({
       voucherNumber: deferredRentReclassVoucherNumber(companyId, deferredAccount.id, voucherDate),
       lines: [
         {
@@ -138,7 +137,8 @@ async function derivePlan(
           credit: deferredDebit ? amount : "0.00",
         },
       ],
-    };
+    });
+    journal = resolveVoucherDeferredRentReclass();
   }
 
   const hideAccount =

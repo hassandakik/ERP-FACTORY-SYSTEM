@@ -46,7 +46,7 @@ export function registerSpMigrationReconciliationRoutes(app: Express) {
           ORDER BY si.code LIMIT 50
         `)
         ).rows;
-        areas.push({
+        const resolveAreasAreaStockMaster = () => areas.push({
           area: "Stock master",
           status: unlinkedItemRows.length === 0 ? "PASS" : "FAIL",
           detail:
@@ -55,7 +55,7 @@ export function registerSpMigrationReconciliationRoutes(app: Express) {
               : `${unlinkedItemRows.length} source item(s) have no target stock item link (showing up to 50).`,
           mismatches: unlinkedItemRows.map((r) => `${r.code} — ${r.name}`),
         });
-
+        resolveAreasAreaStockMaster();
         // 2. Stock in hand: per-item qty comparison via source links (source vs mapped target item),
         // not just a global sum, so items that offset each other don't hide real mismatches.
         const perItemStock = (
@@ -248,11 +248,14 @@ export function registerSpMigrationReconciliationRoutes(app: Express) {
         const targetHasNoStock = pn(tgtStock.q) === 0 && pn(srcStock.q) > 0;
         const laterStepsRan = pn(tgtSales.cnt) > 0 || pn(tgtContainers.cnt) > 0;
         let partialMigrationWarning: string | null = null;
-        if (stockMasterArea?.status === "PASS" && targetHasNoStock && laterStepsRan) {
-          partialMigrationWarning =
-            "This migration is partially applied. Stock opening failed but later steps were run. " +
-            "Roll back Step 7 Containers, then Step 6 Historical Sales, then rerun Step 5 Stock Opening before continuing.";
-        }
+        const applyStockMasterAreaPass = () => {
+          if (stockMasterArea?.status === "PASS" && targetHasNoStock && laterStepsRan) {
+            partialMigrationWarning =
+              "This migration is partially applied. Stock opening failed but later steps were run. " +
+              "Roll back Step 7 Containers, then Step 6 Historical Sales, then rerun Step 5 Stock Opening before continuing.";
+          }
+        };
+        applyStockMasterAreaPass();
 
         return res.json({ overall, areas, partialMigrationWarning });
       } catch (err: unknown) {

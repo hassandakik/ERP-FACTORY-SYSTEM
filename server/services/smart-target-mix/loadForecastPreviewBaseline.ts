@@ -34,9 +34,9 @@ export async function loadForecastPreviewBaseline(
   // prevents an explicit target from hiding lower-ranked candidates before the
   // Phase 1 score has a chance to compare and re-rank them.
   const base = await buildSmartTransferPreview(companyId, sourceLocationIds, destinationLocationId, 0, options);
-
   if (base.lines.length === 0) {
-    const requestedTarget = autoTarget ? base.targetQuantity : wholeNonNegative(targetQuantity);
+    const resolveRequestedTarget = () => autoTarget ? base.targetQuantity : wholeNonNegative(targetQuantity);
+    const requestedTarget = resolveRequestedTarget();
     return {
       done: true as const,
       value: {
@@ -68,6 +68,12 @@ export async function loadForecastPreviewBaseline(
   const thirtyDayStart = isoDaysAgo(asOfDate, 29);
   const sevenDayStart = isoDaysAgo(asOfDate, 6);
 
+  const resolveOptionsIncludeOtwPromise = () => options.includeOtw === false
+    ? Promise.resolve({
+        otwQtyByItem: new Map<number, number>(),
+        otwDetailsByItem: new Map<number, OtwContainerDetail[]>(),
+      })
+    : loadOtwStockByItem(companyId, destinationLocationId);
   const [destinationSalesRows, sourceInventoryRows, sourceSalesRows, otwResult] = await Promise.all([
     db
       .select({
@@ -124,14 +130,8 @@ export async function loadForecastPreviewBaseline(
           lte(vouchers.voucherDate, asOfDate)
         )
       ),
-    options.includeOtw === false
-      ? Promise.resolve({
-          otwQtyByItem: new Map<number, number>(),
-          otwDetailsByItem: new Map<number, OtwContainerDetail[]>(),
-        })
-      : loadOtwStockByItem(companyId, destinationLocationId),
+    resolveOptionsIncludeOtwPromise(),
   ]);
-
   const salesByItem = new Map<number, Array<{ date: string; quantity: number }>>();
   for (const row of destinationSalesRows) {
     const list = salesByItem.get(row.stockItemId) ?? [];
@@ -155,7 +155,6 @@ export async function loadForecastPreviewBaseline(
     weightedEffectiveDestinationStock: number;
     calculatedNeed: number;
   }> = [];
-
   for (const [stockItemId, representative] of representativeByItem.entries()) {
     const itemSales = salesByItem.get(stockItemId) ?? [];
     const sales7 = itemSales.filter((sale) => sale.date >= sevenDayStart).reduce((sum, sale) => sum + sale.quantity, 0);
@@ -170,8 +169,8 @@ export async function loadForecastPreviewBaseline(
       representative.latestSalesPerDay,
       representative.averageSalesPerDay
     );
-
-    const daysUntilStockout = sales.forecastRate > 0 ? representative.destinationStock / sales.forecastRate : null;
+    const resolveDaysUntilStockout = () => sales.forecastRate > 0 ? representative.destinationStock / sales.forecastRate : null;
+    const daysUntilStockout = resolveDaysUntilStockout();
     const otw = calculateOtwMetrics(
       otwResult.otwDetailsByItem.get(stockItemId) ?? [],
       asOfDate,
@@ -179,11 +178,13 @@ export async function loadForecastPreviewBaseline(
       targetCoverageDays
     );
     const weightedEffectiveDestinationStock = Math.max(0, representative.destinationStock + otw.weightedQty);
-    const forecastCoverageDays = sales.forecastRate > 0 ? weightedEffectiveDestinationStock / sales.forecastRate : null;
+    const resolveForecastCoverageDays = () => sales.forecastRate > 0 ? weightedEffectiveDestinationStock / sales.forecastRate : null;
+    const forecastCoverageDays = resolveForecastCoverageDays();
+    const resolveForecastNeed = () => sales.forecastRate > 0
+      ? Math.max(0, Math.ceil(sales.forecastRate * targetCoverageDays - weightedEffectiveDestinationStock))
+      : 0;
     const forecastNeed =
-      sales.forecastRate > 0
-        ? Math.max(0, Math.ceil(sales.forecastRate * targetCoverageDays - weightedEffectiveDestinationStock))
-        : 0;
+      resolveForecastNeed();
     const historicalFloor = historicalNeedFloor(
       representative,
       sales.trend,
@@ -199,8 +200,8 @@ export async function loadForecastPreviewBaseline(
           a.sourceLocationId - b.sourceLocationId
       );
     const totalAvailable = sourceStocks.reduce((sum, source) => sum + source.availableQty, 0);
-
-    if (calculatedNeed <= 0 || totalAvailable <= 0) continue;
+    const matchesCalculatedNeedTotalAvailable = () => calculatedNeed <= 0 || totalAvailable <= 0;
+    if (matchesCalculatedNeedTotalAvailable()) continue;
     preliminary.push({
       representative,
       sourceStocks,
@@ -214,7 +215,6 @@ export async function loadForecastPreviewBaseline(
   }
   return { done: false as const, autoTarget, base, targetCoverageDays, preliminary };
 }
-
 function indexSourceInventory(
   sourceInventoryRows: { stockItemId: number; locationId: number; quantity: string; averageRate: string }[],
   sourceSalesMap: Map<string, number>,

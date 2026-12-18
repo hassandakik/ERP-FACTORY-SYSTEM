@@ -52,15 +52,22 @@ export function InvoiceGroupRow({
 }: InvoiceGroupRowProps) {
   const extras = invoiceExtrasTotal(group.orders);
   const totals = computeGroupTotals(group.orders);
-
+  const resolveTotalsTotalRemainingClass = () => totals.totalRemaining > 0 ? (
+      <span className="text-destructive-soft-foreground">{totals.totalRemaining}</span>
+    ) : totals.totalOverloaded > 0 ? (
+      <span className="text-warning-soft-foreground">+{totals.totalOverloaded}</span>
+    ) : (
+      <span className="text-success-soft-foreground">Done</span>
+    );
+  const resolveClassName = () => `cursor-pointer bg-blue-500/[0.055] font-medium hover:bg-blue-500/[0.09] dark:bg-blue-500/[0.08] ${
+          isDropTarget ? "border-t-2 border-primary" : ""
+        } ${isDragging ? "opacity-40" : ""}`;
   return (
     <>
       {/* Group summary row */}
       <TableRow
         key={`group-${group.customerId}`}
-        className={`cursor-pointer bg-blue-500/[0.055] font-medium hover:bg-blue-500/[0.09] dark:bg-blue-500/[0.08] ${
-          isDropTarget ? "border-t-2 border-primary" : ""
-        } ${isDragging ? "opacity-40" : ""}`}
+        className={resolveClassName()}
         draggable
         onDragStart={onDragStart}
         onDragOver={onDragOver}
@@ -96,13 +103,7 @@ export function InvoiceGroupRow({
         )}
         {orderRowContext.isColumnVisible("remaining") && (
           <TableCell className="text-end font-mono">
-            {totals.totalRemaining > 0 ? (
-              <span className="text-destructive-soft-foreground">{totals.totalRemaining}</span>
-            ) : totals.totalOverloaded > 0 ? (
-              <span className="text-warning-soft-foreground">+{totals.totalOverloaded}</span>
-            ) : (
-              <span className="text-success-soft-foreground">Done</span>
-            )}
+            {resolveTotalsTotalRemainingClass()}
           </TableCell>
         )}
         {orderRowContext.isColumnVisible("extras") && (
@@ -134,7 +135,6 @@ export function InvoiceGroupRow({
     </>
   );
 }
-
 function renderTableCell(group: InvoiceGroupRowProps["group"], isExpanded: boolean) {
   return (
     <TableCell data-testid={`text-group-customer-${group.customerId}`}>

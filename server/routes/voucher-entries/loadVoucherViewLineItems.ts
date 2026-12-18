@@ -63,9 +63,8 @@ export async function loadVoucherViewLineItems(
           isStockItem: true,
           isPurchaseItem: true,
         }));
-
         // SECURITY: Also redact ledger entries for POS users
-        const redactedEntries = isPOSUser
+        const resolveRedactedEntries = () => isPOSUser
           ? entries.map((entry: Record<string, unknown>) => ({
               ...entry,
               debitAmount: "0",
@@ -73,6 +72,7 @@ export async function loadVoucherViewLineItems(
               narration: entry.accountName || "Account entry",
             }))
           : entries;
+        const redactedEntries = resolveRedactedEntries();
 
         // Add supplier entry and purchase order metadata
         const result = [...redactedEntries, ...itemsWithDetails];
@@ -111,11 +111,10 @@ export async function loadVoucherViewLineItems(
   }
 
   // For Production/Consumption/Mixed vouchers, get stock adjustment items
-  if (
-    voucher.voucherType === "Production" ||
+  const matchesVoucherType = () => voucher.voucherType === "Production" ||
     voucher.voucherType === "Consumption" ||
-    voucher.voucherType === "Mixed"
-  ) {
+    voucher.voucherType === "Mixed";
+  if (matchesVoucherType()) {
     const adjustmentVoucher = await db.query.stockAdjustmentVouchers.findFirst({
       where: eq(stockAdjustmentVouchers.voucherId, id),
     });
@@ -124,7 +123,6 @@ export async function loadVoucherViewLineItems(
       const adjustmentItemsList = await loadAdjustmentItems().where(
         eq(stockAdjustmentItems.adjustmentId, adjustmentVoucher.id)
       );
-
       if (adjustmentItemsList.length > 0) {
         const itemsWithDetails = adjustmentItemsList.map((item) => {
           // For Mixed vouchers, determine Production vs Consumption by quantity sign
@@ -133,7 +131,10 @@ export async function loadVoucherViewLineItems(
           const isProduction = voucher.voucherType === "Production" || (voucher.voucherType === "Mixed" && qty > 0);
           const adjustmentLabel =
             voucher.voucherType === "Mixed" ? (qty > 0 ? "Production" : "Consumption") : voucher.voucherType;
-
+          const resolveNarration = () => isPOSUser
+              ? `${adjustmentLabel} of ${Math.abs(qty)} x ${item.stockItemName || "Unknown Item"}`
+              : `${adjustmentLabel} of ${Math.abs(qty)} x ${item.stockItemName || "Unknown Item"} @ $${item.rate}`;
+          const resolveDebitAmount = () => isPOSUser ? "0" : isProduction ? item.totalAmount : "0";
           return {
             id: item.id,
             voucherId: id,
@@ -142,11 +143,9 @@ export async function loadVoucherViewLineItems(
             stockItemCode: item.stockItemCode || "-",
             quantity: item.quantity,
             rate: isPOSUser ? null : item.rate,
-            debitAmount: isPOSUser ? "0" : isProduction ? item.totalAmount : "0",
+            debitAmount: resolveDebitAmount(),
             creditAmount: isPOSUser ? "0" : isProduction ? "0" : item.totalAmount,
-            narration: isPOSUser
-              ? `${adjustmentLabel} of ${Math.abs(qty)} x ${item.stockItemName || "Unknown Item"}`
-              : `${adjustmentLabel} of ${Math.abs(qty)} x ${item.stockItemName || "Unknown Item"} @ $${item.rate}`,
+            narration: resolveNarration(),
             accountName: item.stockItemName || "Unknown Item",
             accountCode: item.stockItemCode || "-",
             isStockItem: true,

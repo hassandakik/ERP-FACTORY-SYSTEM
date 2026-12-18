@@ -91,7 +91,6 @@ export function registerPerpetualReadinessRoutes(app: Express) {
       }
     }
   );
-
   app.post(
     "/api/accounting/perpetual-inventory/readiness-resolution/apply",
     requireAuth,
@@ -110,14 +109,15 @@ export function registerPerpetualReadinessRoutes(app: Express) {
         if (actions === null) {
           return res.status(400).json({ message: "Each action needs a locationId and the action restore or writeOff" });
         }
+        const resolveActor = () => ({
+          userId: String(req.session.userId ?? ""),
+          username: req.session.username || String(req.session.userId ?? "unknown"),
+        });
         const result = await applyReadinessResolution(companyId, {
           planHash,
           actions,
           writeOffAnomalies: req.body?.writeOffAnomalies === true,
-          actor: {
-            userId: String(req.session.userId ?? ""),
-            username: req.session.username || String(req.session.userId ?? "unknown"),
-          },
+          actor: resolveActor(),
         });
         res.json(result);
       } catch (error: unknown) {

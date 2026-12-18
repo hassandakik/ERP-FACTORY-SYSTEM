@@ -65,6 +65,22 @@ export function StockGroupsViewContent({
   | "totalValue"
   | "whatsappTitle"
 >) {
+  const renderAvgRate = () => <tr className="border-b border-violet-200/80 bg-violet-50/80 text-muted-foreground dark:border-violet-500/20 dark:bg-card">
+    <th className="text-start px-4 py-3 font-medium">{renderGroupHeader?.("name", "desktop") ?? "Name"}</th>
+    <th className="text-center px-4 py-3 font-medium">
+      {renderGroupHeader?.("items", "desktop") ?? "Items"}
+    </th>
+    <th className="text-end px-4 py-3 font-medium">
+      {renderGroupHeader?.("quantity", "desktop") ?? "Total Qty (BL)"}
+    </th>
+    {canViewCost && (
+      <>
+        <th className="text-end px-4 py-3 font-medium">Avg Rate</th>
+        <th className="text-end px-4 py-3 font-medium">Total Value</th>
+      </>
+    )}
+    <th className="text-end px-4 py-3 font-medium">Export</th>
+  </tr>;
   return (
     <section className="space-y-4" data-testid="stock-groups-desktop">
       {/* Location summary — a restrained gradient works in light and dark themes. */}
@@ -105,7 +121,6 @@ export function StockGroupsViewContent({
       <div className="rounded-2xl border border-violet-200/80 bg-blue-50/80 p-3 shadow-sm dark:border-violet-500/20 dark:bg-card sm:p-4">
         {groupSearchControls}
       </div>
-
       {/* Stock groups table */}
       {activeInventoryLoading ? (
         <div className="space-y-2">
@@ -124,22 +139,7 @@ export function StockGroupsViewContent({
         <div className="overflow-x-auto rounded-2xl border border-violet-200/80 bg-card shadow-[0_14px_36px_-24px_rgba(79,70,229,0.55)] dark:border-violet-500/25 dark:bg-card">
           <MobileCardsTable className="w-full min-w-[720px] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-violet-200/80 bg-violet-50/80 text-muted-foreground dark:border-violet-500/20 dark:bg-card">
-                <th className="text-start px-4 py-3 font-medium">{renderGroupHeader?.("name", "desktop") ?? "Name"}</th>
-                <th className="text-center px-4 py-3 font-medium">
-                  {renderGroupHeader?.("items", "desktop") ?? "Items"}
-                </th>
-                <th className="text-end px-4 py-3 font-medium">
-                  {renderGroupHeader?.("quantity", "desktop") ?? "Total Qty (BL)"}
-                </th>
-                {canViewCost && (
-                  <>
-                    <th className="text-end px-4 py-3 font-medium">Avg Rate</th>
-                    <th className="text-end px-4 py-3 font-medium">Total Value</th>
-                  </>
-                )}
-                <th className="text-end px-4 py-3 font-medium">Export</th>
-              </tr>
+              {renderAvgRate()}
             </thead>
             <tbody>
               {filteredStockGroups.length === 0 && (

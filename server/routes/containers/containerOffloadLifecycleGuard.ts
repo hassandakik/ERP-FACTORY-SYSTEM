@@ -11,22 +11,22 @@ function uniquePositiveIds(values: unknown[]): number[] {
     (left, right) => left - right
   );
 }
-
 async function guardContainerOffload(req: Request, res: Response, next: NextFunction): Promise<void> {
   const companyId = Number(req.session?.currentCompanyId);
-  if (!Number.isInteger(companyId) || companyId <= 0) {
+  const hasCompanySelected = () => !Number.isInteger(companyId) || companyId <= 0;
+  if (hasCompanySelected()) {
     res.status(400).json({ message: "No company selected" });
     return;
   }
-
   const containerId = Number(req.params.id);
-  if (!Number.isInteger(containerId) || containerId <= 0) {
+  const hasInvalidId = () => !Number.isInteger(containerId) || containerId <= 0;
+  if (hasInvalidId()) {
     res.status(400).json({ message: "Invalid id" });
     return;
   }
-
   const locationId = Number(req.body?.locationId);
-  if (!Number.isInteger(locationId) || locationId <= 0) {
+  const hasLocationRequired = () => !Number.isInteger(locationId) || locationId <= 0;
+  if (hasLocationRequired()) {
     res.status(400).json({ message: "Location is required" });
     return;
   }
@@ -118,16 +118,16 @@ async function guardContainerOffload(req: Request, res: Response, next: NextFunc
         return;
       }
     }
-
     const parentResult = await client.query<{ parent_company_id: number | null }>(
       "SELECT parent_company_id FROM companies WHERE id = $1 LIMIT 1",
       [companyId]
     );
     const explicitParentCompanyId = Number(parentResult.rows[0]?.parent_company_id);
     const parentCompanyId = getParentCompanyId(explicitParentCompanyId);
-
-    const parentAgentIds = collectContainerOffloadParentAgentIds(req.body ?? {});
-    if (parentAgentIds.length > 0 && parentCompanyId) {
+    const resolveBody = () => req.body ?? {};
+    const parentAgentIds = collectContainerOffloadParentAgentIds(resolveBody());
+    const hasParentAgentLedgerMissing = () => parentAgentIds.length > 0 && parentCompanyId;
+    if (hasParentAgentLedgerMissing()) {
       const parentAgentRows = await client.query<{ id: number }>(
         `SELECT id
          FROM ledger_accounts
@@ -145,7 +145,6 @@ async function guardContainerOffload(req: Request, res: Response, next: NextFunc
         return;
       }
     }
-
     const parentFreightAccountIds = uniquePositiveIds(
       purchaseOrders.rows.filter((row) => row.freight_paid_by === "parent").map((row) => row.freight_parent_account_id)
     );
@@ -154,7 +153,8 @@ async function guardContainerOffload(req: Request, res: Response, next: NextFunc
     // freight_parent_account_id after company/account changes. The central offload
     // service does not post to this account, so keep this lookup as diagnostics but
     // never block a valid inventory offload because of legacy freight metadata.
-    if (parentFreightAccountIds.length > 0 && parentCompanyId) {
+    const matchesParentFreightAccountIds = () => parentFreightAccountIds.length > 0 && parentCompanyId;
+    if (matchesParentFreightAccountIds()) {
       const validCompanyIds = uniquePositiveIds([companyId, parentCompanyId]);
       const parentFreightRows = await client.query<{ id: number }>(
         `SELECT id

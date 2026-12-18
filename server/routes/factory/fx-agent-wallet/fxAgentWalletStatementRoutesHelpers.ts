@@ -39,7 +39,6 @@ export async function pdf(s: EurStatement): Promise<Buffer> {
     doc.on("data", (chunk: Buffer) => chunks.push(chunk));
     doc.on("error", reject);
     doc.on("end", () => resolve(Buffer.concat(chunks)));
-
     doc.font("Helvetica-Bold").fontSize(18).fillColor("#1e293b").text("EUR Account Ledger");
     doc.moveDown(0.3).font("Helvetica").fontSize(11).text(s.accountName);
     doc
@@ -102,7 +101,7 @@ export async function pdf(s: EurStatement): Promise<Buffer> {
       ]
         .filter(Boolean)
         .join(" · ");
-      line({
+      const buildLineInput = () => ({
         date: row.date,
         particulars: row.description,
         notes,
@@ -111,6 +110,7 @@ export async function pdf(s: EurStatement): Promise<Buffer> {
         balance: row.deleted ? "—" : money(row.balance),
         deleted: row.deleted,
       });
+      line(buildLineInput());
     }
     if (y > 732) {
       doc.addPage();

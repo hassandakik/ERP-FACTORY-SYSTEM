@@ -50,13 +50,13 @@ async function loadStockOut(filters: StockInSalesDetailFilters): Promise<Paginat
     gte(vouchers.voucherDate, filters.startDate),
     lte(vouchers.voucherDate, filters.endDate),
   ];
-  addItemFilters(
+  const resolveAddFiltersNoteConditions = () => addItemFilters(
     noteConditions,
     filters,
     filters.locationIds.length > 0 ? inArray(creditNoteItems.locationId, filters.locationIds) : undefined,
     filters.search ? [punctuationInsensitiveSearch(vouchers.voucherNumber, filters.search)] : []
   );
-
+  resolveAddFiltersNoteConditions();
   const salesWhere = and(...salesConditions);
   const notesWhere = and(...noteConditions);
   const [salesCount, noteCount, rawSalesRows, rawNoteRows] = await Promise.all([

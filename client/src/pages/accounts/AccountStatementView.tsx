@@ -30,6 +30,64 @@ export function AccountStatementView(props: AccountStatementViewProps) {
     );
   }
 
+  const renderAccountTransactionRows = () => model.isEurTab && model.fxWalletId ? (
+      <FxAgentEurStatement
+        walletId={model.fxWalletId}
+        periodFilter={model.periodFilter}
+        hideBalances={model.hideBalances}
+      />
+    ) : model.transactionsLoading ? (
+      <LoadingState title="Loading account transactions…" />
+    ) : model.transactionError ? null : (
+      <>
+        <div className="print:hidden">
+          <AccountTransactionRows
+            vouchersWithBalance={model.columnHeaders.filteredRows}
+            summaryVouchersWithBalance={model.vouchersWithBalance}
+            selectedVoucherIds={model.selectedVoucherIds}
+            toggleSelectAll={model.toggleSelectAll}
+            toggleVoucherSelection={model.toggleVoucherSelection}
+            handleOpenVoucher={model.handleOpenVoucher}
+            formatAmount={model.formatAmount}
+            formatTransactionAmount={model.hasFxTabs ? undefined : model.formatTransactionAmount}
+            hideBalances={model.hideBalances}
+            appMode={model.appMode}
+            openingBalance={model.openingBalance}
+            closingBalance={model.displayClosingBalance}
+            selectedAccount={model.selectedAccount}
+            formatDisplayDate={model.formatDisplayDate}
+            showCustomerDestination={model.showCustomerDestination}
+            destinationFilter={model.destinationFilter}
+            columnHeaders={model.columnHeaders}
+          />
+        </div>
+        <div
+          ref={model.printRef as React.RefObject<HTMLDivElement>}
+          className="hidden print:block"
+          aria-hidden="true"
+        >
+          <AccountTransactionRows
+            vouchersWithBalance={model.vouchersWithBalance}
+            summaryVouchersWithBalance={model.vouchersWithBalance}
+            selectedVoucherIds={model.selectedVoucherIds}
+            toggleSelectAll={model.toggleSelectAll}
+            toggleVoucherSelection={model.toggleVoucherSelection}
+            handleOpenVoucher={model.handleOpenVoucher}
+            formatAmount={model.formatAmount}
+            formatTransactionAmount={model.hasFxTabs ? undefined : model.formatTransactionAmount}
+            hideBalances={model.hideBalances}
+            appMode={model.appMode}
+            openingBalance={model.openingBalance}
+            closingBalance={model.displayClosingBalance}
+            selectedAccount={model.selectedAccount}
+            formatDisplayDate={model.formatDisplayDate}
+            showCustomerDestination={model.showCustomerDestination}
+            destinationFilter="all"
+            testIdPrefix="print-"
+          />
+        </div>
+      </>
+    );
   return (
     <div className="account-ledger-modern space-y-4">
       {model.isPhone ? (
@@ -131,7 +189,6 @@ export function AccountStatementView(props: AccountStatementViewProps) {
 
       {/* Stats row */}
       <StatementTotals model={model} />
-
       {model.selectedAccount.type.toLowerCase() === "supplier" && (
         <CentralizedSupplierHistoryPanel
           key={model.selectedAccount.accountId}
@@ -147,64 +204,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
         />
       )}
       {/* Transactions are never blended across native EUR and historical USD. */}
-      {model.isEurTab && model.fxWalletId ? (
-        <FxAgentEurStatement
-          walletId={model.fxWalletId}
-          periodFilter={model.periodFilter}
-          hideBalances={model.hideBalances}
-        />
-      ) : model.transactionsLoading ? (
-        <LoadingState title="Loading account transactions…" />
-      ) : model.transactionError ? null : (
-        <>
-          <div className="print:hidden">
-            <AccountTransactionRows
-              vouchersWithBalance={model.columnHeaders.filteredRows}
-              summaryVouchersWithBalance={model.vouchersWithBalance}
-              selectedVoucherIds={model.selectedVoucherIds}
-              toggleSelectAll={model.toggleSelectAll}
-              toggleVoucherSelection={model.toggleVoucherSelection}
-              handleOpenVoucher={model.handleOpenVoucher}
-              formatAmount={model.formatAmount}
-              formatTransactionAmount={model.hasFxTabs ? undefined : model.formatTransactionAmount}
-              hideBalances={model.hideBalances}
-              appMode={model.appMode}
-              openingBalance={model.openingBalance}
-              closingBalance={model.displayClosingBalance}
-              selectedAccount={model.selectedAccount}
-              formatDisplayDate={model.formatDisplayDate}
-              showCustomerDestination={model.showCustomerDestination}
-              destinationFilter={model.destinationFilter}
-              columnHeaders={model.columnHeaders}
-            />
-          </div>
-          <div
-            ref={model.printRef as React.RefObject<HTMLDivElement>}
-            className="hidden print:block"
-            aria-hidden="true"
-          >
-            <AccountTransactionRows
-              vouchersWithBalance={model.vouchersWithBalance}
-              summaryVouchersWithBalance={model.vouchersWithBalance}
-              selectedVoucherIds={model.selectedVoucherIds}
-              toggleSelectAll={model.toggleSelectAll}
-              toggleVoucherSelection={model.toggleVoucherSelection}
-              handleOpenVoucher={model.handleOpenVoucher}
-              formatAmount={model.formatAmount}
-              formatTransactionAmount={model.hasFxTabs ? undefined : model.formatTransactionAmount}
-              hideBalances={model.hideBalances}
-              appMode={model.appMode}
-              openingBalance={model.openingBalance}
-              closingBalance={model.displayClosingBalance}
-              selectedAccount={model.selectedAccount}
-              formatDisplayDate={model.formatDisplayDate}
-              showCustomerDestination={model.showCustomerDestination}
-              destinationFilter="all"
-              testIdPrefix="print-"
-            />
-          </div>
-        </>
-      )}
+      {renderAccountTransactionRows()}
       <StatementCards model={model} />
     </div>
   );

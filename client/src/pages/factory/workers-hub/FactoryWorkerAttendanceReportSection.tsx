@@ -45,69 +45,69 @@ export function FactoryWorkerAttendanceReportSection({
   | "showInactive"
   | "sortedWorkers"
 >) {
+  const renderButton = () => <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => setFilter("all")}
+      data-testid="filter-all"
+      className={cn(
+        "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
+        filter === "all"
+          ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700 hover:text-white dark:bg-blue-600"
+          : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
+      )}
+    >
+      All
+      {data && (
+        <Badge variant="secondary" className="ms-1.5 text-[11px] px-1.5 py-0 h-4">
+          {sortedWorkers.length}
+        </Badge>
+      )}
+    </Button>
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => setFilter("present")}
+      data-testid="filter-present"
+      className={cn(
+        "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
+        filter === "present"
+          ? "bg-success-soft text-success-soft-foreground hover:bg-success-soft"
+          : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
+      )}
+    >
+      No Absences
+      {data && (
+        <Badge variant="outline" className="ms-1.5 text-[11px] px-1.5 py-0 h-4 status-success">
+          {presentCount}
+        </Badge>
+      )}
+    </Button>
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => setFilter("absent")}
+      data-testid="filter-absent"
+      className={cn(
+        "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
+        filter === "absent"
+          ? "bg-destructive-soft text-destructive-soft-foreground hover:bg-destructive-soft"
+          : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
+      )}
+    >
+      Has Absences
+      {data && (
+        <Badge variant="outline" className="ms-1.5 text-[11px] px-1.5 py-0 h-4 status-danger">
+          {absentCount}
+        </Badge>
+      )}
+    </Button>
+  </div>;
   return (
     <div className="flex flex-wrap items-center gap-3 print:hidden">
       <span className="text-sm font-semibold text-muted-foreground">Show:</span>
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setFilter("all")}
-          data-testid="filter-all"
-          className={cn(
-            "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
-            filter === "all"
-              ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700 hover:text-white dark:bg-blue-600"
-              : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
-          )}
-        >
-          All
-          {data && (
-            <Badge variant="secondary" className="ms-1.5 text-[11px] px-1.5 py-0 h-4">
-              {sortedWorkers.length}
-            </Badge>
-          )}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setFilter("present")}
-          data-testid="filter-present"
-          className={cn(
-            "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
-            filter === "present"
-              ? "bg-success-soft text-success-soft-foreground hover:bg-success-soft"
-              : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
-          )}
-        >
-          No Absences
-          {data && (
-            <Badge variant="outline" className="ms-1.5 text-[11px] px-1.5 py-0 h-4 status-success">
-              {presentCount}
-            </Badge>
-          )}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setFilter("absent")}
-          data-testid="filter-absent"
-          className={cn(
-            "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
-            filter === "absent"
-              ? "bg-destructive-soft text-destructive-soft-foreground hover:bg-destructive-soft"
-              : "text-muted-foreground hover:bg-muted dark:hover:bg-blue-950/70"
-          )}
-        >
-          Has Absences
-          {data && (
-            <Badge variant="outline" className="ms-1.5 text-[11px] px-1.5 py-0 h-4 status-danger">
-              {absentCount}
-            </Badge>
-          )}
-        </Button>
-      </div>
-
+      {renderButton()}
       <Button
         variant="outline"
         size="sm"

@@ -45,13 +45,16 @@ export function proveForwardCostMemoryResets({
   // target legacy sale after that reset without needing older cost memory.
   const forwardResetProvenSaleIds = new Set<number>();
   const movementsByTargetKey = new Map<string, HistoricalSalesRepairMovement[]>();
-  for (const movement of movementsAscending) {
-    const key = movementKey(movement);
-    if (!checkpointTargetKeys.has(key) || unavailableKeys.has(key)) continue;
-    const rows = movementsByTargetKey.get(key) ?? [];
-    rows.push(movement);
-    movementsByTargetKey.set(key, rows);
-  }
+  const updateRows = () => {
+    for (const movement of movementsAscending) {
+      const key = movementKey(movement);
+      if (!checkpointTargetKeys.has(key) || unavailableKeys.has(key)) continue;
+      const rows = movementsByTargetKey.get(key) ?? [];
+      rows.push(movement);
+      movementsByTargetKey.set(key, rows);
+    }
+  };
+  updateRows();
 
   for (const key of checkpointTargetKeys) {
     if (unavailableKeys.has(key) || forwardReplayResolvedKeys.has(key)) continue;
@@ -76,39 +79,41 @@ export function proveForwardCostMemoryResets({
           proposals: HistoricalSalesRepairProposal[];
         }
       | undefined;
-
-    for (let anchorIndex = 0; anchorIndex < movements.length; anchorIndex += 1) {
-      const anchor = movements[anchorIndex];
-      const delta = repairQuantity(anchor.quantityDelta);
-      const beforeQty = quantityBefore[anchorIndex];
-      const afterQty = repairQuantity(beforeQty.plus(delta));
-      if (getDeltaAnchor(delta, anchor, beforeQty, afterQty)) {
-        continue;
-      }
-
-      let state = applyHistoricalSalesRepairMovement(
-        createHistoricalInventoryStateFromSnapshot(beforeQty, "0", "0"),
-        anchor
-      );
-      const candidateProposals: HistoricalSalesRepairProposal[] = [];
-      for (let index = anchorIndex + 1; index < movements.length; index += 1) {
-        const movement = movements[index];
-        if (movement.sale) {
-          candidateProposals.push(historicalSaleProposalFromState(movement, state));
+    const updateCandidateProposals = () => {
+      for (let anchorIndex = 0; anchorIndex < movements.length; anchorIndex += 1) {
+        const anchor = movements[anchorIndex];
+        const delta = repairQuantity(anchor.quantityDelta);
+        const beforeQty = quantityBefore[anchorIndex];
+        const afterQty = repairQuantity(beforeQty.plus(delta));
+        if (getDeltaAnchor(delta, anchor, beforeQty, afterQty)) {
+          continue;
         }
-        state = applyHistoricalSalesRepairMovement(state, movement);
+
+        let state = applyHistoricalSalesRepairMovement(
+          createHistoricalInventoryStateFromSnapshot(beforeQty, "0", "0"),
+          anchor
+        );
+        const candidateProposals: HistoricalSalesRepairProposal[] = [];
+        for (let index = anchorIndex + 1; index < movements.length; index += 1) {
+          const movement = movements[index];
+          if (movement.sale) {
+            candidateProposals.push(historicalSaleProposalFromState(movement, state));
+          }
+          state = applyHistoricalSalesRepairMovement(state, movement);
+        }
+
+        if (!historicalInventoryStatesEqual(state, checkpointState)) continue;
+        if (candidateProposals.length === 0) continue;
+
+        accepted = {
+          anchor,
+          stateAtCheckpoint: state,
+          proposals: candidateProposals,
+        };
+        break;
       }
-
-      if (!historicalInventoryStatesEqual(state, checkpointState)) continue;
-      if (candidateProposals.length === 0) continue;
-
-      accepted = {
-        anchor,
-        stateAtCheckpoint: state,
-        proposals: candidateProposals,
-      };
-      break;
-    }
+    };
+    updateCandidateProposals();
 
     if (!accepted) continue;
 

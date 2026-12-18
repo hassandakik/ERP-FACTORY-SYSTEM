@@ -147,14 +147,14 @@ export async function getFullAuditScan(companyId: number): Promise<FullAuditResu
     // safeToRepair here would make the audit count disagree with what apply-all-safe
     // actually applies, showing "Nothing to repair" after a non-zero safe-repair count.
     const isSupplierLinked = supplierLinkedIds.has(row.containerId);
-    const safeToRepair =
-      !codes.has("UNRESOLVED_FX") &&
+    const resolveSafeToRepair = () => !codes.has("UNRESOLVED_FX") &&
       !codes.has("MANUAL_REVIEW_REQUIRED") &&
       !codes.has("CORRECT") &&
       !isSupplierLinked &&
       hasCostIssue &&
       (row.activeRawStockRowExists || row.rawStockDeleted || containerSourceMismatches.length > 0);
-
+    const safeToRepair =
+      resolveSafeToRepair();
     countScannedContainers(summary, codes);
     if (codes.has("MANUAL_REVIEW_REQUIRED")) summary.manualReviewRequired++;
     if (safeToRepair) summary.safeRepairsAvailable++;

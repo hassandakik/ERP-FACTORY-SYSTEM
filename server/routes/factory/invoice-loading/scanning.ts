@@ -78,8 +78,8 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
         if (isNaN(sessionId)) return res.status(400).json({ message: "Invalid session ID" });
 
         const { barcode } = req.body;
-        if (!barcode || !barcode.trim()) return res.status(400).json({ message: "Barcode is required" });
-
+        const hasBarcodeRequired = () => !barcode || !barcode.trim();
+        if (hasBarcodeRequired()) return res.status(400).json({ message: "Barcode is required" });
         const scanCode = barcode.trim();
         const scanLower = scanCode.toLowerCase();
 
@@ -190,21 +190,21 @@ export function registerInvoiceLoadingScanRoutes(app: Express) {
         // Insert
         const userId = getUserId(req);
         const username = getUsername(req);
-
+        const buildValuesInput = () => ({
+          companyId,
+          sessionId,
+          invoiceId,
+          baleId: bale.id,
+          baleReference: bale.referenceNumber,
+          articleCode: bale.articleCode || null,
+          productName: bale.productName || null,
+          weightKg: bale.weightKg,
+          scannedBy: userId || null,
+          scannedByName: username,
+        });
         const [loadingBale] = await db
           .insert(factoryInvoiceLoadingBales)
-          .values({
-            companyId,
-            sessionId,
-            invoiceId,
-            baleId: bale.id,
-            baleReference: bale.referenceNumber,
-            articleCode: bale.articleCode || null,
-            productName: bale.productName || null,
-            weightKg: bale.weightKg,
-            scannedBy: userId || null,
-            scannedByName: username,
-          })
+          .values(buildValuesInput())
           .returning();
 
         const summary = await buildLoadingSummary(invoiceId, companyId, sessionId);

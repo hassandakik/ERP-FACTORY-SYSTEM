@@ -92,6 +92,57 @@ export default function FactoryDashboard() {
     .map((b) => `${WASTE_TYPE_LABEL[b.wasteType] ?? b.wasteType}: ${fmt(b.kg, 1)} kg`)
     .join(" · ");
 
+  const renderCollapsiblePane = () => <SectionCard
+            icon={Boxes}
+            title="Total Bales Pressed"
+            description={`${kpis?.balesPressedToday ?? 0} bales · ${fmt(kpis?.totalBaleWeightToday ?? 0, 1)} kg total`}
+            actions={
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowBalesPane((v) => !v)}
+                data-testid="button-toggle-bales-pane"
+                aria-label={showBalesPane ? "Hide bale details" : "Show bale details"}
+              >
+                {showBalesPane ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+              </Button>
+            }
+            data-testid="section-bales-pressed"
+          >
+            <div className="text-3xl font-semibold tabular-nums" data-testid="text-total-bales-pressed">
+              {kpis?.balesPressedToday ?? 0}
+            </div>
+            <CollapsiblePane open={showBalesPane}>
+              {!kpis?.balesDetail || kpis.balesDetail.length === 0 ? (
+                <EmptyState title="No bales pressed today" />
+              ) : (
+                <div className="max-h-64 overflow-y-auto">
+                  <Table mobileLayout="cards" data-testid="dashboard-recent-production-table">
+                    <TableHeader className="sticky top-0 z-30 bg-background">
+                      <TableRow>
+                        <TableHead>Category</TableHead>
+                        <TableHead>Product</TableHead>
+                        <TableHead className="text-end">Bales</TableHead>
+                        <TableHead className="text-end">KG</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {kpis.balesDetail.map((b, i) => (
+                        <TableRow key={b.id ?? i} data-testid={`row-bale-${b.id ?? i}`}>
+                          <TableCell className="text-sm text-muted-foreground" data-mobile-cell="field">
+                            {b.category || "—"}
+                          </TableCell>
+                          <TableCell className="text-sm">{b.productName || "—"}</TableCell>
+                          <TableCell className="text-end font-mono text-sm">{b.quantity ?? 1}</TableCell>
+                          <TableCell className="text-end font-mono text-sm">{fmt(b.weightKg, 2)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CollapsiblePane>
+          </SectionCard>;
   return (
     <div>
       <PageHeader title="Factory Dashboard" subtitle="Production overview and operations">
@@ -188,59 +239,8 @@ export default function FactoryDashboard() {
               </div>
             )}
           </SectionCard>
-
           {/* Total Bales Pressed */}
-          <SectionCard
-            icon={Boxes}
-            title="Total Bales Pressed"
-            description={`${kpis?.balesPressedToday ?? 0} bales · ${fmt(kpis?.totalBaleWeightToday ?? 0, 1)} kg total`}
-            actions={
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowBalesPane((v) => !v)}
-                data-testid="button-toggle-bales-pane"
-                aria-label={showBalesPane ? "Hide bale details" : "Show bale details"}
-              >
-                {showBalesPane ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
-              </Button>
-            }
-            data-testid="section-bales-pressed"
-          >
-            <div className="text-3xl font-semibold tabular-nums" data-testid="text-total-bales-pressed">
-              {kpis?.balesPressedToday ?? 0}
-            </div>
-            <CollapsiblePane open={showBalesPane}>
-              {!kpis?.balesDetail || kpis.balesDetail.length === 0 ? (
-                <EmptyState title="No bales pressed today" />
-              ) : (
-                <div className="max-h-64 overflow-y-auto">
-                  <Table mobileLayout="cards" data-testid="dashboard-recent-production-table">
-                    <TableHeader className="sticky top-0 z-30 bg-background">
-                      <TableRow>
-                        <TableHead>Category</TableHead>
-                        <TableHead>Product</TableHead>
-                        <TableHead className="text-end">Bales</TableHead>
-                        <TableHead className="text-end">KG</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {kpis.balesDetail.map((b, i) => (
-                        <TableRow key={b.id ?? i} data-testid={`row-bale-${b.id ?? i}`}>
-                          <TableCell className="text-sm text-muted-foreground" data-mobile-cell="field">
-                            {b.category || "—"}
-                          </TableCell>
-                          <TableCell className="text-sm">{b.productName || "—"}</TableCell>
-                          <TableCell className="text-end font-mono text-sm">{b.quantity ?? 1}</TableCell>
-                          <TableCell className="text-end font-mono text-sm">{fmt(b.weightKg, 2)}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CollapsiblePane>
-          </SectionCard>
+          {renderCollapsiblePane()}
 
           {/* Stock Summary */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

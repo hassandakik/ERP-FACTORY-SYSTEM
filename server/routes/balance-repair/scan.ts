@@ -80,45 +80,47 @@ export function registerBalanceRepairScanRoutes(app: Express) {
         const unitLabel = unit ? `${unit.locationGroup}/${unit.unitNumber}` : `Unit#${c.unitId}`;
         const postedAmt = parseNum(c.guaranteePostedAmount ?? String(gAmt));
         const voucherAmt = guarAmountMap.get(c.id) ?? 0;
-
-        if (flagOn && !hasVouc) {
-          // Flag says posted but no accounting entry exists — shows green in UI but missing from balance sheet
-          depositFlagMismatches.push({
-            contractId: c.id,
-            tenantName: c.tenantName,
-            unitLabel,
-            module: c.module,
-            guaranteeAmount: postedAmt,
-            flagValue: true,
-            voucherExists: false,
-            issue: "STALE_FLAG",
-          });
-        } else if (!flagOn && hasVouc && gAmt > 0) {
-          // Voucher exists and has accounting entries, but flag is still false — UI shows unposted incorrectly
-          depositFlagMismatches.push({
-            contractId: c.id,
-            tenantName: c.tenantName,
-            unitLabel,
-            module: c.module,
-            guaranteeAmount: gAmt,
-            flagValue: false,
-            voucherExists: true,
-            issue: "MISSING_FLAG",
-          });
-        } else if (flagOn && hasVouc && Math.abs(voucherAmt - postedAmt) > 0.01) {
-          // Flag and voucher both exist, but recorded amount on contract differs from actual voucher amount
-          depositFlagMismatches.push({
-            contractId: c.id,
-            tenantName: c.tenantName,
-            unitLabel,
-            module: c.module,
-            guaranteeAmount: postedAmt,
-            voucherAmount: voucherAmt,
-            flagValue: true,
-            voucherExists: true,
-            issue: "AMOUNT_MISMATCH",
-          });
-        }
+        const updateDepositFlagMismatches = () => {
+          if (flagOn && !hasVouc) {
+            // Flag says posted but no accounting entry exists — shows green in UI but missing from balance sheet
+            depositFlagMismatches.push({
+              contractId: c.id,
+              tenantName: c.tenantName,
+              unitLabel,
+              module: c.module,
+              guaranteeAmount: postedAmt,
+              flagValue: true,
+              voucherExists: false,
+              issue: "STALE_FLAG",
+            });
+          } else if (!flagOn && hasVouc && gAmt > 0) {
+            // Voucher exists and has accounting entries, but flag is still false — UI shows unposted incorrectly
+            depositFlagMismatches.push({
+              contractId: c.id,
+              tenantName: c.tenantName,
+              unitLabel,
+              module: c.module,
+              guaranteeAmount: gAmt,
+              flagValue: false,
+              voucherExists: true,
+              issue: "MISSING_FLAG",
+            });
+          } else if (flagOn && hasVouc && Math.abs(voucherAmt - postedAmt) > 0.01) {
+            // Flag and voucher both exist, but recorded amount on contract differs from actual voucher amount
+            depositFlagMismatches.push({
+              contractId: c.id,
+              tenantName: c.tenantName,
+              unitLabel,
+              module: c.module,
+              guaranteeAmount: postedAmt,
+              voucherAmount: voucherAmt,
+              flagValue: true,
+              voucherExists: true,
+              issue: "AMOUNT_MISMATCH",
+            });
+          }
+        };
+        updateDepositFlagMismatches();
       }
 
       const result: ScanResult = {

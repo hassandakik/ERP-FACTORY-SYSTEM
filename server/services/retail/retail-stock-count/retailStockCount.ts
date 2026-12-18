@@ -83,28 +83,32 @@ export async function finalizeRetailStockCount(input: CountInput): Promise<Retai
       .from(retailStockCountLines)
       .where(and(eq(retailStockCountLines.companyId, input.companyId), eq(retailStockCountLines.sessionId, session.id)))
       .orderBy(asc(retailStockCountLines.variantId));
-
     const uncounted = lines.filter((line) => line.countedQuantity === null);
-    if (uncounted.length > 0 && !input.allowUncounted) {
+    const validateUncountedInputAllowUncounted = () => {
+      if (uncounted.length > 0 && !input.allowUncounted) {
       throw new RetailStockCountConflictError(
         `${uncounted.length} line(s) have not been counted. Count them, or finalize with allowUncounted to leave them unchanged.`,
         "STOCK_COUNT_UNCOUNTED_LINES",
         { uncountedLineCount: uncounted.length }
       );
     }
-
+    };
+    validateUncountedInputAllowUncounted();
     const counted = lines.filter((line) => line.countedQuantity !== null);
     const varianceLines = counted.filter(
       (line) =>
         computeRetailStockCountLineStatus(toNumber(line.expectedQuantity), toNumber(line.countedQuantity)) !== "counted"
     );
-    if (varianceLines.length > 0 && !input.confirmVariance) {
+    const validateVarianceLinesInputConfirm = () => {
+      if (varianceLines.length > 0 && !input.confirmVariance) {
       throw new RetailStockCountConflictError(
         `${varianceLines.length} line(s) differ from the snapshot. Confirm the variance to finalize.`,
         "STOCK_COUNT_VARIANCE_UNCONFIRMED",
         { varianceLineCount: varianceLines.length }
       );
     }
+    };
+    validateVarianceLinesInputConfirm();
 
     let movementCount = 0;
     let adjustedLineCount = 0;

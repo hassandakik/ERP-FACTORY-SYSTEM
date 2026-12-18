@@ -71,7 +71,6 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
   }
 
   const colSpanFull = posUser ? 6 : 12;
-
   const getStockItemLocation = () =>
     data?.stockItem &&
     data?.location && (
@@ -86,9 +85,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
         <span>{showAllMonths ? String(year) : `${"monthName" in data ? data.monthName : ""} ${year}`}</span>
       </div>
     );
-  return (
-    <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:p-6">
-      <PageHeader
+  const renderRowsExportMenu = () => <PageHeader
         title="Location Vouchers"
         onBack={() => navigate(`/locations/${locationId}/stock-items/${stockItemId}/history`)}
         meta={getStockItemLocation()}
@@ -117,7 +114,10 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
           resource="erp.inventory"
           period={showAllMonths ? undefined : { from: periodFilter.fromDate, to: periodFilter.toDate }}
         />
-      </PageHeader>
+      </PageHeader>;
+  return (
+    <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:p-6">
+      {renderRowsExportMenu()}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
           <Checkbox
@@ -172,10 +172,16 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
                     </tr>
                   );
                 }
-
                 const navIndex = txn.isOpeningBalance ? -1 : navigableRows.indexOf(txn);
                 const isSelected = navIndex >= 0 && selectedRowIndex === navIndex;
-
+                const resolvePosUserTdClass = () => !posUser && (
+                    <td className="text-end px-2 py-2.5 tabular-nums text-muted-foreground">
+                      {formatAmount(txn.isPOS && txn.posSellingRate ? txn.posSellingRate : txn.outwardRate)}
+                    </td>
+                  );
+                const renderTd = () => <td className="text-end px-2 py-2.5 tabular-nums border-e text-muted-foreground">
+                  {formatAmount(txn.isPOS && txn.posSellingValue ? txn.posSellingValue : txn.outwardValue)}
+                </td>;
                 return (
                   <tr
                     key={idx}
@@ -222,15 +228,9 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
                     <td className="text-end px-2 py-2.5 tabular-nums border-e font-medium text-destructive-soft-foreground">
                       {formatNumber(txn.outwardQty, 0)}
                     </td>
+                    {resolvePosUserTdClass()}
                     {!posUser && (
-                      <td className="text-end px-2 py-2.5 tabular-nums text-muted-foreground">
-                        {formatAmount(txn.isPOS && txn.posSellingRate ? txn.posSellingRate : txn.outwardRate)}
-                      </td>
-                    )}
-                    {!posUser && (
-                      <td className="text-end px-2 py-2.5 tabular-nums border-e text-muted-foreground">
-                        {formatAmount(txn.isPOS && txn.posSellingValue ? txn.posSellingValue : txn.outwardValue)}
-                      </td>
+                      renderTd()
                     )}
                     <td className="text-end px-2 py-2.5 tabular-nums font-semibold text-foreground">
                       {formatNumber(txn.closingQty, 0)}

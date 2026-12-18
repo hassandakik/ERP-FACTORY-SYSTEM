@@ -72,10 +72,15 @@ export function registerContainerTrackingRoutes(app: Express) {
           status,
           blDocs,
         } = body;
-
         const updateData: Partial<InsertContainer> = {};
-        if (shopName !== undefined) updateData.shopName = shopName;
-        if (eta !== undefined) updateData.eta = eta || null;
+        const applyShopName = () => {
+          if (shopName !== undefined) updateData.shopName = shopName;
+        };
+        applyShopName();
+        const applyEta = () => {
+          if (eta !== undefined) updateData.eta = eta || null;
+        };
+        applyEta();
         if (etaSource !== undefined) updateData.etaSource = etaSource;
         if (transporter !== undefined) updateData.transporter = transporter;
         applyTransportFields(transportFee, updateData, numberPlate, trackingLocation, borderDate);
@@ -85,7 +90,10 @@ export function registerContainerTrackingRoutes(app: Express) {
         // null; writing it produced a NOT NULL violation rather than a clear result,
         // so an explicit null leaves the column unchanged.
         if (status != null) updateData.status = status;
-        if (blDocs !== undefined) updateData.blDocs = blDocs || null;
+        const applyBlDocs = () => {
+          if (blDocs !== undefined) updateData.blDocs = blDocs || null;
+        };
+        applyBlDocs();
 
         // Fetch the container first to resolve its company, then verify the user
         // has access. Admin/Owner users may manage containers from any company

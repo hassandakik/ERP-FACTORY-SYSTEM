@@ -150,11 +150,11 @@ export async function summarizeProductionValueReport({
 
   // Group ALL sources (including batch-to-batch) by (date, supplierName)
   const supDayMap = new Map<string, SupDay>();
-
   for (const batch of mixBatchRows) {
-    const batchDate: string = batch.batchDate
+    const resolveBatchDate = () => batch.batchDate
       ? String(batch.batchDate).slice(0, 10)
       : String(batch.createdAt).slice(0, 10);
+    const batchDate: string = resolveBatchDate();
     const accumulateSupplierSources = () => {
       const sources = reportSourcesByBatch.get(batch.id) || [];
 

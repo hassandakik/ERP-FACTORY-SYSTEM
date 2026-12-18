@@ -149,7 +149,56 @@ export function ConfirmDialog({
   const primaryLabel = getPrimaryLabel(second, confirmText);
 
   const primaryClassName = primaryButtonClassName(tone, showSecond);
+  const renderAlertDialogDescription = () => <div className="overflow-y-auto p-5 sm:p-6">
+    <AlertDialogHeader>
+      <div className="flex min-w-0 items-start gap-3">
+        {renderIconContainer(ResolvedIcon, tone)}
+        <div className="min-w-0 flex-1 text-start">
+          <AlertDialogTitle ref={titleRef} tabIndex={-1} className="wrap-break-word focus-visible:outline-hidden">
+            {headerTitle}
+          </AlertDialogTitle>
+          {headerDescription ? (
+            <AlertDialogDescription className="mt-1 whitespace-pre-line wrap-break-word leading-5">
+              {headerDescription}
+            </AlertDialogDescription>
+          ) : (
+            <AlertDialogDescription className="sr-only">
+              Review the details and confirm or cancel this action.
+            </AlertDialogDescription>
+          )}
+        </div>
+      </div>
+    </AlertDialogHeader>
 
+    {!showSecond && children && <div className="mt-4 min-w-0 space-y-3">{children}</div>}
+    {confirmError && (
+      <p
+        ref={errorRef}
+        tabIndex={-1}
+        role="alert"
+        className="mt-4 text-sm text-destructive focus-visible:outline-hidden"
+        data-testid="text-confirm-error"
+      >
+        {confirmError}
+      </p>
+    )}
+
+    {!showSecond && requirePhrase && (
+      <div className="mt-4 space-y-2">
+        <Label htmlFor={phraseInputId} className="text-xs">
+          Type <span className="font-mono font-semibold">{requirePhrase}</span> to confirm
+        </Label>
+        <Input
+          id={phraseInputId}
+          value={phrase}
+          onChange={(event) => setPhrase(event.target.value)}
+          autoComplete="off"
+          disabled={isLoading}
+          data-testid="input-confirm-phrase"
+        />
+      </div>
+    )}
+  </div>;
   return (
     <AlertDialog open={open} onOpenChange={(nextOpen) => !isLoading && setOpen(nextOpen)}>
       {trigger && <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>}
@@ -168,56 +217,7 @@ export function ConfirmDialog({
         aria-busy={isLoading ? "true" : undefined}
         className="max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-lg overflow-hidden p-0"
       >
-        <div className="overflow-y-auto p-5 sm:p-6">
-          <AlertDialogHeader>
-            <div className="flex min-w-0 items-start gap-3">
-              {renderIconContainer(ResolvedIcon, tone)}
-              <div className="min-w-0 flex-1 text-start">
-                <AlertDialogTitle ref={titleRef} tabIndex={-1} className="wrap-break-word focus-visible:outline-hidden">
-                  {headerTitle}
-                </AlertDialogTitle>
-                {headerDescription ? (
-                  <AlertDialogDescription className="mt-1 whitespace-pre-line wrap-break-word leading-5">
-                    {headerDescription}
-                  </AlertDialogDescription>
-                ) : (
-                  <AlertDialogDescription className="sr-only">
-                    Review the details and confirm or cancel this action.
-                  </AlertDialogDescription>
-                )}
-              </div>
-            </div>
-          </AlertDialogHeader>
-
-          {!showSecond && children && <div className="mt-4 min-w-0 space-y-3">{children}</div>}
-          {confirmError && (
-            <p
-              ref={errorRef}
-              tabIndex={-1}
-              role="alert"
-              className="mt-4 text-sm text-destructive focus-visible:outline-hidden"
-              data-testid="text-confirm-error"
-            >
-              {confirmError}
-            </p>
-          )}
-
-          {!showSecond && requirePhrase && (
-            <div className="mt-4 space-y-2">
-              <Label htmlFor={phraseInputId} className="text-xs">
-                Type <span className="font-mono font-semibold">{requirePhrase}</span> to confirm
-              </Label>
-              <Input
-                id={phraseInputId}
-                value={phrase}
-                onChange={(event) => setPhrase(event.target.value)}
-                autoComplete="off"
-                disabled={isLoading}
-                data-testid="input-confirm-phrase"
-              />
-            </div>
-          )}
-        </div>
+        {renderAlertDialogDescription()}
 
         <AlertDialogFooter className="border-t bg-muted/20 p-4 sm:flex-row sm:justify-end sm:px-6">
           <AlertDialogCancel

@@ -51,18 +51,20 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
     const [, mm, dd] = dateStr.split("-");
     return `${dd}/${mm}`;
   }
-
   // Compute period filter boundary (inclusive start date, or null = no filter)
   const today = new Date();
   const todayStr = today.toISOString().slice(0, 10);
   let periodStart: string | null = null;
-  if (period === "week") {
+  const applyPeriodWeek = () => {
+    if (period === "week") {
     periodStart = mondayOfWeek(todayStr);
   } else if (period === "month") {
     periodStart = `${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, "0")}-01`;
   } else if (period === "year") {
     periodStart = `${today.getUTCFullYear()}-01-01`;
   }
+  };
+  applyPeriodWeek();
 
   // 1. Fetch raw stock with supplier → category join (include containerId for scaling later)
   const rawStockRows = await db
@@ -130,28 +132,30 @@ export async function weeklyReportStep({ req, res }: { req: Request; res: Respon
 
   // REMOVE adjustments are collected here and merged into consumptionByDate after step 5 builds it
   const manualRemoveByDate = new Map<string, Map<CatKey, number>>();
+  const updateDm = () => {
+    for (const adj of manualAdjRows) {
+      const ck = getCatKey(adj.catId as number | null);
+      const catName = getCatName(adj.catId as number | null);
+      const kg = toMoney(adj.kg as string).toNumber();
+      if (kg <= 0) continue;
+      const isAdd = adj.type === "ADD";
 
-  for (const adj of manualAdjRows) {
-    const ck = getCatKey(adj.catId as number | null);
-    const catName = getCatName(adj.catId as number | null);
-    const kg = toMoney(adj.kg as string).toNumber();
-    if (kg <= 0) continue;
-    const isAdd = adj.type === "ADD";
+      // Keep catBalMap in sync: ADD increases free stock, REMOVE decreases it
+      applyCategoryBalance(catBalMap, ck, isAdd, kg, catName);
 
-    // Keep catBalMap in sync: ADD increases free stock, REMOVE decreases it
-    applyCategoryBalance(catBalMap, ck, isAdd, kg, catName);
-
-    const dateStr = _wrDateOnly(adj.date);
-    if (isAdd) {
-      // Treat manual ADD the same as receiving container stock
-      const dm = dayAmounts(stockInByDate, dateStr);
-      dm.set(ck, (dm.get(ck) || 0) + kg);
-    } else {
-      // Treat manual REMOVE as consumption on that date
-      const dm = dayAmounts(manualRemoveByDate, dateStr);
-      dm.set(ck, (dm.get(ck) || 0) + kg);
+      const dateStr = _wrDateOnly(adj.date);
+      if (isAdd) {
+        // Treat manual ADD the same as receiving container stock
+        const dm = dayAmounts(stockInByDate, dateStr);
+        dm.set(ck, (dm.get(ck) || 0) + kg);
+      } else {
+        // Treat manual REMOVE as consumption on that date
+        const dm = dayAmounts(manualRemoveByDate, dateStr);
+        dm.set(ck, (dm.get(ck) || 0) + kg);
+      }
     }
-  }
+  };
+  updateDm();
 
   // Build a lookup: containerId → actual usedKg (from factoryRawStock)
   // This is the ground-truth for how much raw material was consumed from each container.

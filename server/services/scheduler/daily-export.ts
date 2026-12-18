@@ -227,12 +227,12 @@ export async function runDailyExport(): Promise<boolean> {
       }
 
       const finalStatus = summarizeDelivery(emailEnabled, emailSuccess, whatsappReady, waSuccess);
-
-      logger.info(
+      const resolveLoggerInfoDailyExport = () => logger.info(
         `[DailyExport] Run ${runId} finished — status: ${finalStatus}` +
           ` | email: ${emailEnabled ? (emailSuccess ? "ok" : "failed") : "n/a"}` +
           ` | wa: ${whatsappReady ? (waSuccess ? "ok" : "failed") : "n/a"}`
       );
+      resolveLoggerInfoDailyExport();
 
       await finishExportRunWithError({
         runId,

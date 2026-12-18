@@ -118,9 +118,9 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
   const endPointer = (event: PointerEvent<HTMLDivElement>) => {
     pointers.current.delete(event.pointerId);
   };
-
   const handleKeys = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!ready || event.altKey || event.ctrlKey || event.metaKey) return;
+    const matchesReadyEventAltKey = () => !ready || event.altKey || event.ctrlKey || event.metaKey;
+    if (matchesReadyEventAltKey()) return;
     const step = panSteps.get(event.key);
     if (event.key === "+" || event.key === "=") stepZoom(0.5);
     else if (event.key === "-") stepZoom(-0.5);

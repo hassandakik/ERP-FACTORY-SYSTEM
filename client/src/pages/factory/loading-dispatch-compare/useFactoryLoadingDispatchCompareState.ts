@@ -27,7 +27,6 @@ function articleMatchesFilter(article: ComparisonArticle, filter: Filter, query:
     !query || article.articleCode.toLowerCase().includes(query) || article.productName.toLowerCase().includes(query)
   );
 }
-
 export function useFactoryLoadingDispatchCompareState() {
   const { orderId: orderIdText, dispatchId: dispatchIdText } = useParams<{ orderId: string; dispatchId?: string }>();
   const orderId = Number(orderIdText);
@@ -65,12 +64,13 @@ export function useFactoryLoadingDispatchCompareState() {
     refetchInterval: 5000,
   });
   const reconciliationUrl = "/api/factory/customer-orders/" + orderId + "/loading-dispatches/order-reconciliation";
-  const financialReconciliation = useQuery<DispatchOrderReconciliation>({
+  const buildUseQueryInput = (): import("@tanstack/react-query").UseQueryOptions<DispatchOrderReconciliation> => ({
     queryKey: companyQueryKey(reconciliationUrl, companyId),
     queryFn: () => fetchFinancialReconciliation(reconciliationUrl),
     enabled: valid && Boolean(companyId) && dispatchId === null,
     refetchInterval: removeOpen ? false : 10000,
   });
+  const financialReconciliation = useQuery<DispatchOrderReconciliation>(buildUseQueryInput());
   const refreshAllReconciliation = () => {
     void financialReconciliation.refetch();
     void comparison.refetch();

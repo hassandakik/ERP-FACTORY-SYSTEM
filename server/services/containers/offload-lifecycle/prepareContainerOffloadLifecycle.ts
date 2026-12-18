@@ -40,25 +40,25 @@ export async function prepareContainerOffloadLifecycle(
     .where(and(eq(schema.containers.id, input.containerId), eq(schema.containers.companyId, input.companyId)))
     .limit(1)
     .for("update");
-
   if (!container) {
     throw new ContainerOffloadLifecycleError("Container not found", 404, "CONTAINER_NOT_FOUND");
   }
-  if (input.mode === "replace-only" && container.status !== "OFFLOADED") {
+  const hasContainerMustBeOffloaded = () => input.mode === "replace-only" && container.status !== "OFFLOADED";
+  if (hasContainerMustBeOffloaded()) {
     throw new ContainerOffloadLifecycleError(
       "Container must be offloaded before it can be edited.",
       409,
       "CONTAINER_NOT_OFFLOADED"
     );
   }
-  if (container.status !== "OTW" && container.status !== "OFFLOADED") {
+  const hasContainerContainerCannotBe = () => container.status !== "OTW" && container.status !== "OFFLOADED";
+  if (hasContainerContainerCannotBe()) {
     throw new ContainerOffloadLifecycleError(
       `Container status ${container.status} cannot be offloaded.`,
       409,
       "CONTAINER_NOT_OFFLOADABLE"
     );
   }
-
   const [location] = await tx
     .select()
     .from(schema.locations)
@@ -151,21 +151,22 @@ export async function prepareContainerOffloadLifecycle(
   }
   const existingOffload = existingOffloads[0] ?? null;
   const replacing = container.status === "OFFLOADED";
-  if (replacing && !existingOffload) {
+  const hasContainerMarkedOffloadedBut = () => replacing && !existingOffload;
+  if (hasContainerMarkedOffloadedBut()) {
     throw new ContainerOffloadLifecycleError(
       "The container is marked offloaded but its offload record is missing.",
       409,
       "CONTAINER_OFFLOAD_RECORD_MISSING"
     );
   }
-  if (!replacing && existingOffload) {
+  const hasAnOffloadRecordAlready = () => !replacing && existingOffload;
+  if (hasAnOffloadRecordAlready()) {
     throw new ContainerOffloadLifecycleError(
       "An offload record already exists while the container is marked OTW.",
       409,
       "CONTAINER_OFFLOAD_STATE_MISMATCH"
     );
   }
-
   // Wave 15 (C1): once the cut-over applies, an offload dated before it posts
   // no stock-in journal. Only an edit of an offload already dated before the
   // cut-over may keep such a date (its change is journalled below); any other
@@ -175,7 +176,6 @@ export async function prepareContainerOffloadLifecycle(
   if (!previousBeforeCutover && (await isPreCutoverOffloadChangeTx(tx, input.companyId, input.offloadDate))) {
     throw new ContainerOffloadLifecycleError(OFFLOAD_BEFORE_CUTOVER_MESSAGE, 409, OFFLOAD_BEFORE_CUTOVER_CODE);
   }
-
   const itemMap = buildItemMap(lineItems);
   const zero = new MoneyDecimal(0);
   const totalBales = [...itemMap.values()].reduce((sum, item) => sum.plus(item.totalQuantity), zero);

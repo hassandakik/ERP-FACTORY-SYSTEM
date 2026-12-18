@@ -37,7 +37,6 @@ export function FxWalletSourceCard({
     </div>
   );
 }
-
 export function FxWalletPaymentSection({
   fxWallet,
   directEurPayment,
@@ -69,6 +68,31 @@ export function FxWalletPaymentSection({
   onFxPaymentRateChange?: (value: string) => void;
   onFxPayoutCurrencyChange?: (currency: "EUR" | "USD") => void;
 }) {
+  const renderButton = () => <div className="flex gap-2 flex-wrap">
+    <Button
+      type="button"
+      size="sm"
+      variant={directEurPayment ? "default" : "outline"}
+      disabled={
+        fxSupplierBalanceLoading ||
+        fxSupplierEurBalance === null ||
+        (fxSupplierEurBasis !== "native-ledger" && fxSupplierEurBalance <= 0)
+      }
+      onClick={() => onFxPayoutCurrencyChange?.("EUR")}
+      data-testid="fx-pay-eur"
+    >
+      Pay EUR directly
+    </Button>
+    <Button
+      type="button"
+      size="sm"
+      variant={!directEurPayment ? "default" : "outline"}
+      onClick={() => onFxPayoutCurrencyChange?.("USD")}
+      data-testid="fx-pay-usd"
+    >
+      Pay USD (exchange)
+    </Button>
+  </div>;
   return (
     <section className="space-y-3 rounded-lg border border-primary/30 bg-muted/20 p-4" data-testid="fx-payment-voucher">
       <div>
@@ -77,31 +101,7 @@ export function FxWalletPaymentSection({
         </h4>
       </div>
       {showPayoutToggle && (
-        <div className="flex gap-2 flex-wrap">
-          <Button
-            type="button"
-            size="sm"
-            variant={directEurPayment ? "default" : "outline"}
-            disabled={
-              fxSupplierBalanceLoading ||
-              fxSupplierEurBalance === null ||
-              (fxSupplierEurBasis !== "native-ledger" && fxSupplierEurBalance <= 0)
-            }
-            onClick={() => onFxPayoutCurrencyChange?.("EUR")}
-            data-testid="fx-pay-eur"
-          >
-            Pay EUR directly
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={!directEurPayment ? "default" : "outline"}
-            onClick={() => onFxPayoutCurrencyChange?.("USD")}
-            data-testid="fx-pay-usd"
-          >
-            Pay USD (exchange)
-          </Button>
-        </div>
+        renderButton()
       )}
       {fxSupplierBalanceLoading && <p className="text-sm text-muted-foreground">Loading supplier EUR balance…</p>}
       {fxSupplierEurBalance !== null && fxSupplierEurBalance > 0 && (

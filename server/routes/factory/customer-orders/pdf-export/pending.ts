@@ -69,14 +69,13 @@ export function registerOrderPendingExportRoutes(app: Express) {
         cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
       });
-
       let runningTotal = 0;
       for (let i = 0; i < baleLinks.length; i++) {
         const link = baleLinks[i];
         const bale = baleMap.get(link.baleId);
         const weight = toMoney(link.weight || bale?.weightKg).toNumber();
         runningTotal += weight;
-        const row = sheet.addRow({
+        const buildAddRowInput = () => ({
           seq: i + 1,
           refCode: link.baleReference || bale?.referenceNumber || bale?.baleCode || "",
           articleCode: link.articleCode || bale?.articleCode || "",
@@ -84,6 +83,7 @@ export function registerOrderPendingExportRoutes(app: Express) {
           weight: Math.round(weight * 100) / 100,
           totalWeight: Math.round(runningTotal * 100) / 100,
         });
+        const row = sheet.addRow(buildAddRowInput());
         row.getCell("weight").numFmt = "#,##0.00";
         row.getCell("totalWeight").numFmt = "#,##0.00";
       }

@@ -110,7 +110,6 @@ export function useStockTransferFormMutations({
       notes: "",
     });
   };
-
   const stockTransferMutation = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: StockTransferFormData) => {
@@ -119,7 +118,8 @@ export function useStockTransferFormMutations({
         (e) => e.stockItemId > 0 && e.sourceLocationId > 0 && parseFloat(e.quantity || "0") > 0
       );
       if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
-        if (isEditMode || savingTransferRevisionRef.current || !selectedCompany?.id) {
+        const hasReconnectReviseTransfer = () => isEditMode || savingTransferRevisionRef.current || !selectedCompany?.id;
+        if (hasReconnectReviseTransfer()) {
           throw new Error("Reconnect to revise a transfer.");
         }
         // Submit a single offline transfer including its lines. Never create
@@ -148,13 +148,13 @@ export function useStockTransferFormMutations({
         const wasOptional = voucherToEdit?.optional === true;
         const wantOptional = data.optional;
         const isFinalizingTransfer = wasOptional && !wantOptional;
-
-        await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}`, {
+        const buildModeApiRequestInput = () => ({
           voucherDate: format(data.voucherDate, "yyyy-MM-dd"),
           description: data.notes?.trim() || `Stock transfer to ${destLoc?.name || ""}`,
           totalAmount,
           ...(wantOptional ? { optional: true } : {}),
         });
+        await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}`, buildModeApiRequestInput());
         if (stockTransferToEdit?.id) {
           await modeApiRequest("PUT", `/api/stock-transfers/${stockTransferToEdit.id}`, {
             destinationLocationId: data.destinationLocationId,
@@ -184,14 +184,14 @@ export function useStockTransferFormMutations({
         }
         return { id: voucherIdToEdit };
       }
-
       const destLoc = locations.find((l) => l.id === data.destinationLocationId);
+      const resolveDescription = () => data.notes?.trim() || `Stock transfer to ${destLoc?.name || ""}`;
       const voucherRes = await modeApiRequest("POST", API.vouchers.root.path, {
         companyId: selectedCompany?.id,
         voucherType: "Stock Transfer",
         voucherNumber: `TRANSFER-${Date.now()}`,
         voucherDate: format(data.voucherDate, "yyyy-MM-dd"),
-        description: data.notes?.trim() || `Stock transfer to ${destLoc?.name || ""}`,
+        description: resolveDescription(),
         totalAmount,
         optional: data.optional,
       });

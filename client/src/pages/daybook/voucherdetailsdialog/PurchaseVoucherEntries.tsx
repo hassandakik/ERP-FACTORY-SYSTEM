@@ -59,28 +59,28 @@ export function PurchaseVoucherEntries({
     : [];
   const links = purchaseOrderData ? purchaseOrderLinks(purchaseOrderData, window.location.pathname) : null;
   const showCharges = getShowCharges(isPOSUser, purchaseOrderData, charges, totalQty);
-
+  const renderPoDestination = (order: NonNullable<typeof purchaseOrderData>) => <div>
+    <p className="font-semibold text-sm">{order.supplierName || "Unknown Supplier"}</p>
+    {!isPOSUser && !supplierBalanceInPosting && poSupplierBalance != null && (
+      <p className="text-xs text-muted-foreground">
+        Balance: <span className="font-mono">{formatAmount(poSupplierBalance)}</span>
+      </p>
+    )}
+    {order.containerNumber && (
+      <p className="text-xs text-muted-foreground">Container: {order.containerNumber}</p>
+    )}
+    {order.destinationCompanyName && (
+      <p className="text-xs text-muted-foreground" data-testid="text-po-destination">
+        Destination: {order.destinationCompanyName}
+      </p>
+    )}
+  </div>;
   return (
     <div>
       {/* Supplier card */}
       {purchaseOrderData && links && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-b bg-muted/20">
-          <div>
-            <p className="font-semibold text-sm">{purchaseOrderData.supplierName || "Unknown Supplier"}</p>
-            {!isPOSUser && !supplierBalanceInPosting && poSupplierBalance != null && (
-              <p className="text-xs text-muted-foreground">
-                Balance: <span className="font-mono">{formatAmount(poSupplierBalance)}</span>
-              </p>
-            )}
-            {purchaseOrderData.containerNumber && (
-              <p className="text-xs text-muted-foreground">Container: {purchaseOrderData.containerNumber}</p>
-            )}
-            {purchaseOrderData.destinationCompanyName && (
-              <p className="text-xs text-muted-foreground" data-testid="text-po-destination">
-                Destination: {purchaseOrderData.destinationCompanyName}
-              </p>
-            )}
-          </div>
+          {renderPoDestination(purchaseOrderData)}
           {!readOnlyPreview && (
             <div className="flex items-center gap-2 shrink-0">
               <Button

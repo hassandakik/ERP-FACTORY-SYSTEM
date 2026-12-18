@@ -9,7 +9,6 @@ import type { ComputedRow } from "./types";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { ErpMobileRecordList } from "@/components/ui/erp-mobile-records";
 import { AverageSellValue, DubaiPriceValue, ProfitCard, type ProfitModel } from "./SupplierProfitCheckTableParts";
-
 export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
   const isPhone = useErpPhoneLayout();
   if (!model.loaded) return null;
@@ -27,6 +26,25 @@ export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
       </ErpMobileRecordList>
     );
   }
+  const renderHeader = () => visibility.avgSell && (
+      <Header className="text-end min-w-[100px]">
+        {model.sellPriceSource === "location_group" ? "Group Sell" : "Avg Sell"}
+      </Header>
+    );
+  const renderTableBody = () => <TableBody>
+    {model.filteredRows.length === 0 ? (
+      <TableRow>
+        <TableCell colSpan={model.visibleColCount} className="text-center py-16 text-muted-foreground">
+          <Package className="w-8 h-8 mx-auto mb-2 opacity-30" />
+          <p className="text-sm">No items match your filters</p>
+        </TableCell>
+      </TableRow>
+    ) : (
+      model.filteredRows.map((row, index) => (
+        <ProfitRow key={row.stockItemId} row={row} index={index} model={model} />
+      ))
+    )}
+  </TableBody>;
   return (
     <div className="rounded-xl border overflow-hidden">
       <ErpListTable pageKey="supplier-profit-check" scrollLabel="Supplier profit check">
@@ -35,11 +53,7 @@ export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
             {visibility.code && <Header className="min-w-[90px]">Code</Header>}
             {visibility.name && <Header className="min-w-[200px]">Name</Header>}
             {visibility.salesQty && <Header className="text-end min-w-[80px]">Sales Qty</Header>}
-            {visibility.avgSell && (
-              <Header className="text-end min-w-[100px]">
-                {model.sellPriceSource === "location_group" ? "Group Sell" : "Avg Sell"}
-              </Header>
-            )}
+            {renderHeader()}
             {visibility.dubaiPrice && (
               <TableHead className="text-end min-w-[110px] text-[11px] font-bold uppercase tracking-wide">
                 <span className="text-warning-soft-foreground">Dubai Price</span>
@@ -71,25 +85,11 @@ export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
             {visibility.currentStock && <Header className="text-end min-w-[100px]">Stock</Header>}
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {model.filteredRows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={model.visibleColCount} className="text-center py-16 text-muted-foreground">
-                <Package className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                <p className="text-sm">No items match your filters</p>
-              </TableCell>
-            </TableRow>
-          ) : (
-            model.filteredRows.map((row, index) => (
-              <ProfitRow key={row.stockItemId} row={row} index={index} model={model} />
-            ))
-          )}
-        </TableBody>
+        {renderTableBody()}
       </ErpListTable>
     </div>
   );
 }
-
 function Header({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
     <TableHead className={`${className} text-[11px] font-bold uppercase tracking-wide text-muted-foreground`}>
@@ -110,18 +110,18 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
       : lossBorderClass(isLosing, isNoGroupPrice, isNoData, index),
     "hover:bg-muted/40 transition-colors",
   ].join(" ");
-
+  const renderTableCell = () => visibility.name && (
+      <TableCell className="font-medium text-sm py-2.5">
+        <div>{row.name}</div>
+        {row.unresolved && (
+          <div className="text-[11px] text-warning-soft-foreground font-medium">Unresolved stock code</div>
+        )}
+      </TableCell>
+    );
   return (
     <TableRow className={rowClass} data-testid={`row-item-${row.stockItemId}`}>
       {visibility.code && <TableCell className="font-mono text-xs text-muted-foreground py-2.5">{row.code}</TableCell>}
-      {visibility.name && (
-        <TableCell className="font-medium text-sm py-2.5">
-          <div>{row.name}</div>
-          {row.unresolved && (
-            <div className="text-[11px] text-warning-soft-foreground font-medium">Unresolved stock code</div>
-          )}
-        </TableCell>
-      )}
+      {renderTableCell()}
       {visibility.salesQty && (
         <TableCell className="text-end font-mono text-sm py-2.5">
           {row.salesQty > 0 ? (

@@ -77,7 +77,36 @@ function LegacyIntercompanyPaymentRedirect() {
 
 export function ErpRoutes({ user }: ErpRoutesProps) {
   const { erpAccess, effectiveRole, roleAllowed, canAccess, canAccessAny, G, R } = useErpRouteGuards(user);
-
+  const renderRedirect = () => roleAllowed("/pos-item-replacement") && canAccess("pos") ? (
+      <Route path="/pos-item-replacement" component={POSItemReplacement} />
+    ) : (
+      <Route path="/pos-item-replacement">
+        <Redirect replace to="/tracking" />
+      </Route>
+    );
+  const renderPartiesHub = () => canAccess("suppliers") || canAccess("customers") ? (
+      <Route path="/parties">{() => <PartiesHub access={erpAccess} />}</Route>
+    ) : (
+      <Route path="/parties">
+        <Redirect replace to="/tracking" />
+      </Route>
+    );
+  const resolveCanAccessVouchersContainers = () => canAccess("vouchers") && canAccess("containers") && !["POS", "View Only"].includes(effectiveRole);
+  const renderPOSPage = () => canAccess("pos") ? <Route path="/pos">{() => <POSPage />}</Route> : renderRoute();
+  const renderInventoryHub = () => canAccessAny(["location_inventory", "stock_otw", "containers"]) ? (
+      <Route path="/inventory">{() => <InventoryHub access={erpAccess} />}</Route>
+    ) : (
+      <Route path="/inventory">
+        <Redirect replace to="/tracking" />
+      </Route>
+    );
+  const renderStockHub = () => canAccessAny(["stock_items", "stock_query", "stock_otw"]) ? (
+      <Route path="/stock">{() => <StockHub access={erpAccess} />}</Route>
+    ) : (
+      <Route path="/stock">
+        <Redirect replace to="/tracking" />
+      </Route>
+    );
   return (
     <Switch>
       <Route path="/tickets/new">{() => <TicketManagement sourceMode="erp" />}</Route>
@@ -88,8 +117,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       {R("/financial-overview", canAccess("dashboard"), Dashboard)}
       {R("/supplier-returns", canAccess("suppliers"), ErpSupplierReturns)}
       {R("/bulk-stock-correction", canAccess("vouchers"), BulkStockCorrection)}
-
-      {canAccess("pos") ? <Route path="/pos">{() => <POSPage />}</Route> : renderRoute()}
+      {renderPOSPage()}
       {canAccess("pos") ? (
         <Route path="/pos/edit/:id">{(params) => <POS editVoucherId={params.id} />}</Route>
       ) : (
@@ -97,28 +125,9 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
           <Redirect replace to="/tracking" />
         </Route>
       )}
-      {roleAllowed("/pos-item-replacement") && canAccess("pos") ? (
-        <Route path="/pos-item-replacement" component={POSItemReplacement} />
-      ) : (
-        <Route path="/pos-item-replacement">
-          <Redirect replace to="/tracking" />
-        </Route>
-      )}
-
-      {canAccessAny(["location_inventory", "stock_otw", "containers"]) ? (
-        <Route path="/inventory">{() => <InventoryHub access={erpAccess} />}</Route>
-      ) : (
-        <Route path="/inventory">
-          <Redirect replace to="/tracking" />
-        </Route>
-      )}
-      {canAccessAny(["stock_items", "stock_query", "stock_otw"]) ? (
-        <Route path="/stock">{() => <StockHub access={erpAccess} />}</Route>
-      ) : (
-        <Route path="/stock">
-          <Redirect replace to="/tracking" />
-        </Route>
-      )}
+      {renderRedirect()}
+      {renderInventoryHub()}
+      {renderStockHub()}
       {canAccess("location_inventory") ? (
         <Route path="/location-inventory">
           <Redirect replace to="/inventory?tab=by-location" />
@@ -146,7 +155,6 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
           <Redirect replace to="/tracking" />
         </Route>
       )}
-
       {R("/mock-containers-otw", true, ContainersOTW as RouteComponent)}
       {R("/containers-otw", true, ContainersOTW as RouteComponent)}
       {R("/mock-git", true, GITMockup as RouteComponent)}
@@ -165,7 +173,6 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
         </Route>
       )}
       {G("/offloads/:id", "containers", OffloadDetail)}
-
       {G("/po-import", "containers", POImport)}
       {R(
         "/intercompany/linked-trades",
@@ -174,7 +181,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       )}
       {R(
         "/intercompany/payments",
-        canAccess("vouchers") && canAccess("containers") && !["POS", "View Only"].includes(effectiveRole),
+        resolveCanAccessVouchersContainers(),
         LegacyIntercompanyPaymentRedirect
       )}
       {/* Destination ERP may still need the dedicated receipt/linked-PO route.
@@ -222,14 +229,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
           <Redirect replace to="/tracking" />
         </Route>
       )}
-
-      {canAccess("suppliers") || canAccess("customers") ? (
-        <Route path="/parties">{() => <PartiesHub access={erpAccess} />}</Route>
-      ) : (
-        <Route path="/parties">
-          <Redirect replace to="/tracking" />
-        </Route>
-      )}
+      {renderPartiesHub()}
       {canAccess("suppliers") ? (
         <Route path="/suppliers">
           <Redirect replace to="/parties?tab=suppliers" />

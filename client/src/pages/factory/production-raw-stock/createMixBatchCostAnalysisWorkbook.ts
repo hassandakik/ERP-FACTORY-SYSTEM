@@ -126,9 +126,9 @@ export async function createMixBatchCostAnalysisWorkbook(
       : selectedMonthlyRow >= 5
         ? { formula: `'Monthly Average'!${column}${selectedMonthlyRow}`, result: fallback }
         : fallback;
-  const weightedAverage = current && current.kg > 0 ? current.cost / current.kg : 0;
+  const resolveWeightedAverage = () => current && current.kg > 0 ? current.cost / current.kg : 0;
+  const weightedAverage = resolveWeightedAverage();
   const previousAverage = previous && previous.kg > 0 ? previous.cost / previous.kg : 0;
-
   const dashboard = workbook.addWorksheet("Dashboard", { properties: { tabColor: { argb: TEAL } } });
   const bySupplier = workbook.addWorksheet("Daily Supplier Costs", { properties: { tabColor: { argb: GOLD } } });
   const daily = workbook.addWorksheet("Daily Totals", { properties: { tabColor: { argb: GOLD } } });
@@ -190,9 +190,7 @@ export async function createMixBatchCostAnalysisWorkbook(
   const sourceKg = `'Mix Batch Details'!$E$5:$E$${sourceEnd}`;
   const sourceCost = `'Mix Batch Details'!$F$5:$F$${sourceEnd}`;
   const sourceReview = `'Mix Batch Details'!$I$5:$I$${sourceEnd}`;
-
   fillSourceDetailsSheet(sourceDetails, rows, sources);
-
   banner(
     bySupplier,
     "DAILY COST BY SUPPLIER",
@@ -226,15 +224,17 @@ export async function createMixBatchCostAnalysisWorkbook(
         source.containers,
         source.review,
       ]);
+      const resolveResult = () => source.kg > 0 ? source.cost / source.kg : 0;
       row.getCell(7).value = {
         formula: `IFERROR(F${row.number}/E${row.number},0)`,
-        result: source.kg > 0 ? source.cost / source.kg : 0,
+        result: resolveResult(),
       };
       row.getCell(1).numFmt = "dd mmm yyyy";
       row.getCell(5).numFmt = KG_FMT;
       row.getCell(6).numFmt = USD_FMT;
       row.getCell(7).numFmt = RATE_FMT;
     }
+    const resolveDayZeroCostBatch = () => day.zeroCost ? `${day.zeroCost} batch review(s)` : "";
     const total = bySupplier.addRow([
       excelDate(day.key),
       "DAILY TOTAL",
@@ -244,7 +244,7 @@ export async function createMixBatchCostAnalysisWorkbook(
       day.cost,
       null,
       "",
-      day.zeroCost ? `${day.zeroCost} batch review(s)` : "",
+      resolveDayZeroCostBatch(),
     ]);
     total.getCell(7).value = {
       formula: `IFERROR(F${total.number}/E${total.number},0)`,

@@ -16,6 +16,39 @@ import { voidAsync } from "@/lib/voidAsync";
 export default function TransporterStatement({ embedded }: { embedded?: boolean }) {
   const m = useTransporterStatementModel();
 
+  const renderMessageCircle = () => m.selectedAccountId && (
+      <>
+        {!m.isViewer && (
+          <Button
+            variant="outline"
+            onClick={() => m.reallocateMutation.mutate()}
+            disabled={m.reallocateMutation.isPending}
+            data-testid="btn-reallocate"
+          >
+            <RefreshCw className={cn("h-4 w-4 me-2", m.reallocateMutation.isPending && "animate-spin")} />
+            {m.reallocateMutation.isPending ? "Running…" : "Reallocate"}
+          </Button>
+        )}
+        {!m.isViewer && (
+          <Button
+            variant="outline"
+            onClick={voidAsync(m.handleSendWhatsApp)}
+            disabled={m.waSending || !m.statement}
+            data-testid="btn-send-whatsapp"
+          >
+            <MessageCircle className={cn("h-4 w-4 me-2", m.waSending && "animate-pulse")} />
+            {m.waSending ? "Sending…" : "Send WhatsApp"}
+          </Button>
+        )}
+        <ExportButton
+          label="Export Image"
+          busy={m.pdfExporting}
+          onClick={voidAsync(m.handleExportPDF)}
+          disabled={!m.statement}
+          data-testid="btn-print"
+        />
+      </>
+    );
   return (
     <>
       {/* ── Print stylesheet ─────────────────────────────────────────────── */}
@@ -120,41 +153,8 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
               </>
             )}
           </ErpMobileFilters>
-
           <div className="flex w-full flex-wrap items-center gap-2 sm:ms-auto sm:w-auto">
-            {m.selectedAccountId && (
-              <>
-                {!m.isViewer && (
-                  <Button
-                    variant="outline"
-                    onClick={() => m.reallocateMutation.mutate()}
-                    disabled={m.reallocateMutation.isPending}
-                    data-testid="btn-reallocate"
-                  >
-                    <RefreshCw className={cn("h-4 w-4 me-2", m.reallocateMutation.isPending && "animate-spin")} />
-                    {m.reallocateMutation.isPending ? "Running…" : "Reallocate"}
-                  </Button>
-                )}
-                {!m.isViewer && (
-                  <Button
-                    variant="outline"
-                    onClick={voidAsync(m.handleSendWhatsApp)}
-                    disabled={m.waSending || !m.statement}
-                    data-testid="btn-send-whatsapp"
-                  >
-                    <MessageCircle className={cn("h-4 w-4 me-2", m.waSending && "animate-pulse")} />
-                    {m.waSending ? "Sending…" : "Send WhatsApp"}
-                  </Button>
-                )}
-                <ExportButton
-                  label="Export Image"
-                  busy={m.pdfExporting}
-                  onClick={voidAsync(m.handleExportPDF)}
-                  disabled={!m.statement}
-                  data-testid="btn-print"
-                />
-              </>
-            )}
+            {renderMessageCircle()}
             {m.selectedAccountId && m.statement && !m.isTester && !m.isViewer && (
               <SettingsPopover
                 accountId={parseInt(m.selectedAccountId)}

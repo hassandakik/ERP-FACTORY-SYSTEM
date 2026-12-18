@@ -138,6 +138,19 @@ export function RetailLabelPrintDialog({
     }
   };
 
+  const renderNode = () => <div className="min-w-0 shrink-0 space-y-1">
+    {!receiptMode && standardPending > totalLabels && (
+      <p className="text-sm text-muted-foreground">
+        {tNode("retail.retailLabels.labelsRemainingInTheNextBatch", { standardPending, totalLabels })}
+      </p>
+    )}
+    {printError && (
+      <p role="alert" className="break-words text-sm text-destructive">
+        {printError}
+      </p>
+    )}
+    {ready && <p className="text-sm">{t("retail.retailLabels.labelsReadyIfThePrintDialog")}</p>}
+  </div>;
   return (
     <>
       {portal}
@@ -230,26 +243,13 @@ export function RetailLabelPrintDialog({
                 ))}
               </div>
             </div>
-
             <p className="text-xs text-muted-foreground" data-i18n-ui>
               {receiptMode
                 ? "Labels show the brand, category, color, size and stored barcode without any prices. Browser print cancellation cannot be detected; reopen this receipt to prepare reprints if needed."
                 : "Reprinting uses the same barcode. Labels scan straight into the Retail POS."}
             </p>
           </DialogBody>
-          <div className="min-w-0 shrink-0 space-y-1">
-            {!receiptMode && standardPending > totalLabels && (
-              <p className="text-sm text-muted-foreground">
-                {tNode("retail.retailLabels.labelsRemainingInTheNextBatch", { standardPending, totalLabels })}
-              </p>
-            )}
-            {printError && (
-              <p role="alert" className="break-words text-sm text-destructive">
-                {printError}
-              </p>
-            )}
-            {ready && <p className="text-sm">{t("retail.retailLabels.labelsReadyIfThePrintDialog")}</p>}
-          </div>
+          {renderNode()}
           <DialogFooter
             className="min-w-0 shrink-0 border-t pt-3 sm:border-t sm:pt-3"
             data-testid="retail-label-actions"

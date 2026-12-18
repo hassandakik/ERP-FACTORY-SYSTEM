@@ -146,13 +146,12 @@ export async function postCompanyMonthlyPayroll(
                     )
                   )
                   .limit(1);
-                if (
-                  !salaryAccount ||
+                const hasSalaryExpenseAccountSalary = () => !salaryAccount ||
                   salaryAccount.deletedAt != null ||
                   !salaryAccount.active ||
                   salaryAccount.isHidden ||
-                  !isSalaryExpenseAccountType(salaryAccount.accountType)
-                ) {
+                  !isSalaryExpenseAccountType(salaryAccount.accountType);
+                if (hasSalaryExpenseAccountSalary()) {
                   throw new Error(
                     `Salary expense account ${row.salaryExpenseAccountCode} is missing, deleted, inactive, hidden or not an Expense account.`
                   );

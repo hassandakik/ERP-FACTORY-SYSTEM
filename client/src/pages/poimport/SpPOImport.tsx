@@ -53,7 +53,46 @@ export default function SpPOImport() {
     companyMatches &&
     !validateMutation.isPending;
   const canImport = resolveImportActions(canValidate, validation, importMutation);
-
+  const renderCopyItemsTotal = (activeSelected: NonNullable<typeof selected>) => <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-md bg-muted p-4">
+    <div>
+      <p className="text-xs text-muted-foreground">{copy.itemsTotal}</p>
+      <p className="font-semibold">{money(activeSelected.itemsTotal)}</p>
+    </div>
+    {activeSelected.charges.freight !== 0 && (
+      <div className={activeSelected.charges.freight < 0 ? "text-destructive-soft-foreground" : undefined}>
+        <p className="text-xs">{copy.freight}</p>
+        <p>{money(activeSelected.charges.freight)}</p>
+      </div>
+    )}
+    {activeSelected.charges.surcharge !== 0 && (
+      <div className={activeSelected.charges.surcharge < 0 ? "text-destructive-soft-foreground" : undefined}>
+        <p className="text-xs">{copy.surcharge}</p>
+        <p>{money(activeSelected.charges.surcharge)}</p>
+      </div>
+    )}
+    {activeSelected.charges.fumigation !== 0 && (
+      <div className={activeSelected.charges.fumigation < 0 ? "text-destructive-soft-foreground" : undefined}>
+        <p className="text-xs">{copy.fumigation}</p>
+        <p>{money(activeSelected.charges.fumigation)}</p>
+      </div>
+    )}
+    {activeSelected.charges.documentCharges !== 0 && (
+      <div className={activeSelected.charges.documentCharges < 0 ? "text-destructive-soft-foreground" : undefined}>
+        <p className="text-xs">{copy.documents}</p>
+        <p>{money(activeSelected.charges.documentCharges)}</p>
+      </div>
+    )}
+    {activeSelected.charges.discount !== 0 && (
+      <div className="text-destructive-soft-foreground">
+        <p className="text-xs">{copy.discount}</p>
+        <p>{money(-Math.abs(activeSelected.charges.discount))}</p>
+      </div>
+    )}
+    <div>
+      <p className="text-xs text-muted-foreground">{copy.grandTotal}</p>
+      <p className="text-xl font-bold">{money(activeSelected.grandTotal)}</p>
+    </div>
+  </div>;
   return (
     <div className="space-y-4">
       <PageHeader title={copy.pageHeading}>
@@ -161,46 +200,7 @@ export default function SpPOImport() {
                 </TableBody>
               </Table>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-md bg-muted p-4">
-              <div>
-                <p className="text-xs text-muted-foreground">{copy.itemsTotal}</p>
-                <p className="font-semibold">{money(selected.itemsTotal)}</p>
-              </div>
-              {selected.charges.freight !== 0 && (
-                <div className={selected.charges.freight < 0 ? "text-destructive-soft-foreground" : undefined}>
-                  <p className="text-xs">{copy.freight}</p>
-                  <p>{money(selected.charges.freight)}</p>
-                </div>
-              )}
-              {selected.charges.surcharge !== 0 && (
-                <div className={selected.charges.surcharge < 0 ? "text-destructive-soft-foreground" : undefined}>
-                  <p className="text-xs">{copy.surcharge}</p>
-                  <p>{money(selected.charges.surcharge)}</p>
-                </div>
-              )}
-              {selected.charges.fumigation !== 0 && (
-                <div className={selected.charges.fumigation < 0 ? "text-destructive-soft-foreground" : undefined}>
-                  <p className="text-xs">{copy.fumigation}</p>
-                  <p>{money(selected.charges.fumigation)}</p>
-                </div>
-              )}
-              {selected.charges.documentCharges !== 0 && (
-                <div className={selected.charges.documentCharges < 0 ? "text-destructive-soft-foreground" : undefined}>
-                  <p className="text-xs">{copy.documents}</p>
-                  <p>{money(selected.charges.documentCharges)}</p>
-                </div>
-              )}
-              {selected.charges.discount !== 0 && (
-                <div className="text-destructive-soft-foreground">
-                  <p className="text-xs">{copy.discount}</p>
-                  <p>{money(-Math.abs(selected.charges.discount))}</p>
-                </div>
-              )}
-              <div>
-                <p className="text-xs text-muted-foreground">{copy.grandTotal}</p>
-                <p className="text-xl font-bold">{money(selected.grandTotal)}</p>
-              </div>
-            </div>
+            {renderCopyItemsTotal(selected)}
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={() => navigate("/containers")}>
                 {copy.cancel}

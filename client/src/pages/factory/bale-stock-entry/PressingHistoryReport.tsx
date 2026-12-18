@@ -50,6 +50,38 @@ export default function PressingHistoryReport(props: {
     }
   }
 
+  const renderLayoutList = () => <div className="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
+    <button
+      type="button"
+      className="flex min-w-0 flex-1 items-center gap-3 text-start"
+      aria-expanded={model.historyExpanded}
+      aria-controls="pressing-history-content"
+      onClick={() => model.setHistoryExpanded((value) => !value)}
+    >
+      <span className="rounded-lg bg-muted p-2">
+        <LayoutList className="h-4 w-4 text-muted-foreground" />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-semibold">Scanned Items</span>
+        <span className="block text-xs text-muted-foreground">
+          {countText(model.report.data?.total)} {model.filters.mode === "condensed" ? "groups" : "scans"} ·{" "}
+          {model.historyExpanded ? "Collapse history" : "Open history to view scans"}
+        </span>
+      </span>
+      {renderHistoryChevron(model)}
+    </button>
+    {model.historyExpanded && !model.simpleMode && (
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={model.exporting || model.invalidDates || !model.fullReport || model.report.isFetching}
+        onClick={() => void excel()}
+      >
+        <Download className="me-1.5 h-4 w-4" />
+        {model.exporting ? "Exporting…" : "Export Excel"}
+      </Button>
+    )}
+  </div>;
   return (
     <section className="min-w-0 space-y-4" data-testid="pressing-history-report">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -138,40 +170,8 @@ export default function PressingHistoryReport(props: {
           weightOptions={model.weightOptions}
         />
       )}
-
       <div className="overflow-hidden rounded-xl border bg-card shadow-sm" data-testid="pressing-history-collapsible">
-        <div className="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
-          <button
-            type="button"
-            className="flex min-w-0 flex-1 items-center gap-3 text-start"
-            aria-expanded={model.historyExpanded}
-            aria-controls="pressing-history-content"
-            onClick={() => model.setHistoryExpanded((value) => !value)}
-          >
-            <span className="rounded-lg bg-muted p-2">
-              <LayoutList className="h-4 w-4 text-muted-foreground" />
-            </span>
-            <span className="min-w-0">
-              <span className="block font-semibold">Scanned Items</span>
-              <span className="block text-xs text-muted-foreground">
-                {countText(model.report.data?.total)} {model.filters.mode === "condensed" ? "groups" : "scans"} ·{" "}
-                {model.historyExpanded ? "Collapse history" : "Open history to view scans"}
-              </span>
-            </span>
-            {renderHistoryChevron(model)}
-          </button>
-          {model.historyExpanded && !model.simpleMode && (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={model.exporting || model.invalidDates || !model.fullReport || model.report.isFetching}
-              onClick={() => void excel()}
-            >
-              <Download className="me-1.5 h-4 w-4" />
-              {model.exporting ? "Exporting…" : "Export Excel"}
-            </Button>
-          )}
-        </div>
+        {renderLayoutList()}
 
         {model.historyExpanded && (
           <PressingHistoryReportSection

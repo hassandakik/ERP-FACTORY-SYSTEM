@@ -38,7 +38,6 @@ export async function voidFactoryPosSale({ companyId, saleId, actor, refSac }: F
     .where(and(eq(factoryPosSales.id, saleId), eq(factoryPosSales.companyId, companyId)));
   if (!sale) throw new FactoryPosSaleRefusalError(404, "Sale not found");
   if (sale.status === "VOIDED") throw new FactoryPosSaleRefusalError(400, "Sale already voided");
-
   if (sale.hasRefSacs) {
     const access = await refSac.authorize();
     if (!access.allowed) throw new FactoryPosAccessDeniedError(403, access.message, access.code);
@@ -101,8 +100,7 @@ export async function voidFactoryPosSale({ companyId, saleId, actor, refSac }: F
     // Phase 21 (B): the void was unaudited; its audit row (the sale and its
     // lines as they were) commits with it.
     const saleItems = await tx.select().from(factoryPosSaleItems).where(eq(factoryPosSaleItems.saleId, saleId));
-    await writeAuditEvent(
-      {
+    const buildWriteAuditEventInput = (): Parameters<typeof writeAuditEvent>[0] => ({
         userId: actor.userId ?? undefined,
         username: actor.username ?? undefined,
         companyId,
@@ -115,7 +113,9 @@ export async function voidFactoryPosSale({ companyId, saleId, actor, refSac }: F
           sale: { old: sale },
           items: { old: saleItems },
         },
-      },
+      });
+    await writeAuditEvent(
+      buildWriteAuditEventInput(),
       tx
     );
   });

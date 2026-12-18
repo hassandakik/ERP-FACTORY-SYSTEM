@@ -258,14 +258,13 @@ export function registerHistoricalReplayPhase8ReadinessRoutes(app: Express): voi
           code: "HISTORICAL_REPLAY_APPLY_AUTHORIZATION_INVALID",
         });
       }
-      if (
-        verified.companyId !== companyId ||
+      const hasHistoricalReplayApplyAuthorization = () => verified.companyId !== companyId ||
         verified.userId !== userId ||
         verified.releaseId !== control.releaseId ||
         verified.algorithmVersion !== REPLAY_ALGORITHM_VERSION ||
         verified.readinessVersion !== historicalReplayReadinessVersion() ||
-        verified.confirmationTokenHash !== sha256(confirmationToken)
-      ) {
+        verified.confirmationTokenHash !== sha256(confirmationToken);
+      if (hasHistoricalReplayApplyAuthorization()) {
         return res.status(409).json({
           message:
             "Historical Replay apply authorization no longer matches this company, user, release, algorithm, or prepared replay. Re-run Prepare.",

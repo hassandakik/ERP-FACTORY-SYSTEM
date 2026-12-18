@@ -119,7 +119,6 @@ export function FxAgentEurStatement(props: {
       <div className="flex flex-wrap gap-1 md:hidden print:hidden" aria-label="EUR statement column filters">
         {eurStatementColumns.fields.map((field) => headers.render(field, "mobile"))}
       </div>
-
       {!hideBalances && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="fx-agent-eur-summary">
           {(
@@ -141,7 +140,6 @@ export function FxAgentEurStatement(props: {
           ))}
         </div>
       )}
-
       <div
         className="rounded-xl border overflow-auto max-h-(--workspace-table-max-height) hidden md:block"
         data-testid="fx-agent-eur-scroll-region"
@@ -158,9 +156,17 @@ export function FxAgentEurStatement(props: {
           <TableBody>
             <FxAgentEurOpeningBalanceRow hideBalances={hideBalances} format={format} data={data} />
             {operations.map((op) => {
+              const resolveCanDelete = () => recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null;
               const canDelete =
-                recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null;
+                resolveCanDelete();
               const canReverse = recordChanges.allowed && op.kind === "USD_TO_EUR" && !op.voucherId && !op.deleted;
+              const renderTableCell = () => <TableCell className={"font-medium text-sm " + (op.deleted ? "line-through" : "")}>
+                {op.description}
+                <p className="text-xs text-muted-foreground">
+                  {op.kind === "EUR_SETTLEMENT" ? "Payment" : op.kind === "USD_TO_EUR" ? "Conversion" : "Reversal"}
+                </p>
+                {renderReverseAction(canReverse, setReverseReason, setReverseId, op)}
+              </TableCell>;
               return (
                 <TableRow
                   key={op.id}
@@ -177,13 +183,7 @@ export function FxAgentEurStatement(props: {
                     )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap font-mono text-xs">{op.date}</TableCell>
-                  <TableCell className={"font-medium text-sm " + (op.deleted ? "line-through" : "")}>
-                    {op.description}
-                    <p className="text-xs text-muted-foreground">
-                      {op.kind === "EUR_SETTLEMENT" ? "Payment" : op.kind === "USD_TO_EUR" ? "Conversion" : "Reversal"}
-                    </p>
-                    {renderReverseAction(canReverse, setReverseReason, setReverseId, op)}
-                  </TableCell>
+                  {renderTableCell()}
                   <TableCell className="text-xs text-muted-foreground">
                     {op.detail && <div className="max-w-[380px] break-words">{op.detail}</div>}
                     <div>

@@ -51,11 +51,11 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
   const [reprintLoading, setReprintLoading] = useState(false);
   const [reprintDesignPickerOpen, setReprintDesignPickerOpen] = useState(false);
   const [reprintPendingLabels, setReprintPendingLabels] = useState<LabelData[]>([]);
-
   const openBrowserReprintLabels = (labels: LabelData[], designColor?: A4DesignColor) => {
     prefetchBannersForPrint();
     const format = getPaperFormat();
-    if (format === "A4" && !designColor) {
+    const matchesDesignColor = () => format === "A4" && !designColor;
+    if (matchesDesignColor()) {
       setReprintPendingLabels(labels);
       setReprintDesignPickerOpen(true);
       return;

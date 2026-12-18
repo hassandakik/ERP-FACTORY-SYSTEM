@@ -89,13 +89,16 @@ export async function getRawMaterialReconciliation(companyId: number): Promise<R
     .select()
     .from(factorySupplierFxTransfers)
     .where(eq(factorySupplierFxTransfers.companyId, companyId));
-  for (const t of allFxTransfers) {
-    const fromCc = t.fromCurrencyCode || "USD";
-    const fromAmt = amountOf(t.fromAmount);
-    const toAmountUsd = amountOf(t.toAmountUsd);
-    if (fromAmt) addPayment(t.fromSupplierId, fromCc, fromAmt, fromCc === "USD" ? fromAmt : toAmountUsd);
-    if (toAmountUsd) addPayment(t.toSupplierId, "USD", toAmountUsd, toAmountUsd);
-  }
+  const processAllFxTransfers = () => {
+    for (const t of allFxTransfers) {
+      const fromCc = t.fromCurrencyCode || "USD";
+      const fromAmt = amountOf(t.fromAmount);
+      const toAmountUsd = amountOf(t.toAmountUsd);
+      if (fromAmt) addPayment(t.fromSupplierId, fromCc, fromAmt, fromCc === "USD" ? fromAmt : toAmountUsd);
+      if (toAmountUsd) addPayment(t.toSupplierId, "USD", toAmountUsd, toAmountUsd);
+    }
+  };
+  processAllFxTransfers();
 
   const supplierBalanceByCurrency: SupplierBalanceByCurrencyRow[] = Array.from(balanceBySupplier.entries()).map(
     ([supplierId, acc]) => {
@@ -200,7 +203,6 @@ export async function getRawMaterialReconciliation(companyId: number): Promise<R
     usedByContainer.set(r.containerId, plus(usedByContainer.get(r.containerId) || 0, used));
     remainingByContainer.set(r.containerId, plus(remainingByContainer.get(r.containerId) || 0, minus(rec, used)));
   }
-
   // Model A: usedKg already reflects mix-batch consumption, so a container's
   // real free kg is always receivedKg − usedKg (== remainingByContainer here,
   // the ground truth this report itself computes from factory_raw_stock).
@@ -212,34 +214,37 @@ export async function getRawMaterialReconciliation(companyId: number): Promise<R
   // flagged merely because reservedKg > remainingKg (see
   // detectDoubleReservedDeduction for the real, provable check).
   const doubleReservedDeductions: DoubleReservedRow[] = [];
-  for (const r of reservedByContainer) {
-    if (!r.containerId) continue;
-    const reserved = amountOf(r.reservedKg);
-    const remaining = remainingByContainer.get(r.containerId) || 0;
-    const received = receivedByContainer.get(r.containerId) || 0;
-    const used = usedByContainer.get(r.containerId) || 0;
-    // displayedFreeKg is this report's own ground-truth remaining kg — the
-    // same figure the Raw Materials list / diagnostics surface. Comparing it
-    // against receivedKg − usedKg here is a structural regression guard: it
-    // will only ever flag if some future change makes "remaining" diverge
-    // from Model A (e.g. by reintroducing a reservedKg subtraction).
-    const check = detectDoubleReservedDeduction({
-      receivedKg: received,
-      usedKg: used,
-      reservedKg: reserved,
-      displayedFreeKg: remaining,
-    });
-    if (check.provenDoubleSubtraction) {
-      const container = allContainersById.get(r.containerId);
-      doubleReservedDeductions.push({
-        containerId: r.containerId,
-        containerNumber: container?.containerNumber ?? null,
-        remainingKg: remaining,
+  const updateDoubleReservedDeductions = () => {
+    for (const r of reservedByContainer) {
+      if (!r.containerId) continue;
+      const reserved = amountOf(r.reservedKg);
+      const remaining = remainingByContainer.get(r.containerId) || 0;
+      const received = receivedByContainer.get(r.containerId) || 0;
+      const used = usedByContainer.get(r.containerId) || 0;
+      // displayedFreeKg is this report's own ground-truth remaining kg — the
+      // same figure the Raw Materials list / diagnostics surface. Comparing it
+      // against receivedKg − usedKg here is a structural regression guard: it
+      // will only ever flag if some future change makes "remaining" diverge
+      // from Model A (e.g. by reintroducing a reservedKg subtraction).
+      const check = detectDoubleReservedDeduction({
+        receivedKg: received,
+        usedKg: used,
         reservedKg: reserved,
-        overCommittedKg: -check.discrepancyKg,
+        displayedFreeKg: remaining,
       });
+      if (check.provenDoubleSubtraction) {
+        const container = allContainersById.get(r.containerId);
+        doubleReservedDeductions.push({
+          containerId: r.containerId,
+          containerNumber: container?.containerNumber ?? null,
+          remainingKg: remaining,
+          reservedKg: reserved,
+          overCommittedKg: -check.discrepancyKg,
+        });
+      }
     }
-  }
+  };
+  updateDoubleReservedDeductions();
 
   return {
     companyId,

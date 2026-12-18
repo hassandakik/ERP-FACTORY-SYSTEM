@@ -79,7 +79,6 @@ const amount = (value: number | undefined, label: string) => {
   if (result.gte("100000000000000000")) throw new Error(label + " is too large");
   return result;
 };
-
 export function createContainerImportPlan(
   container: ParsedContainerPreview,
   selection: ConfirmedContainerSelection
@@ -124,18 +123,18 @@ export function createContainerImportPlan(
       lineTotal: computedLine.toFixed(2),
       originalPoNumber,
     };
-    if (!line.barcode && !line.itemName) throw new Error(name + ": missing item identity on row " + item.rowNum);
+    const matchesItemName = () => !line.barcode && !line.itemName;
+    if (matchesItemName()) throw new Error(name + ": missing item identity on row " + item.rowNum);
     const key = originalPoNumber;
     const current = groups.get(key) ?? [];
     current.push(line);
     groups.set(key, current);
   }
-
   const goods = sumMoney([...groups.values()].flatMap((items) => items.map((line) => line.lineTotal)));
-  if (goods.lte(0) || !goods.eq(cents(container.itemsTotal))) {
+  const matchesItemsTotal = () => goods.lte(0) || !goods.eq(cents(container.itemsTotal));
+  if (matchesItemsTotal()) {
     throw new Error(name + ": Excel item totals do not reconcile exactly to the cent");
   }
-
   const proposed = container.charges;
   const freight = amount(proposed.freight, "Freight");
   const surcharge = amount(proposed.surcharge, "Surcharge");
@@ -143,9 +142,9 @@ export function createContainerImportPlan(
   const documentCharges = amount(proposed.documentCharges, "Document charges");
   const discount = amount(proposed.discount, "Discount");
   if (discount.gt(goods)) throw new Error(name + ": discount exceeds goods value");
-
   const proposalNet = freight.plus(surcharge).plus(fumigation).plus(documentCharges).minus(discount);
-  if (!proposalNet.eq(cents(container.chargesTotal)) || !goods.plus(proposalNet).eq(cents(container.grandTotal))) {
+  const matchesProposalNetEqCents = () => !proposalNet.eq(cents(container.chargesTotal)) || !goods.plus(proposalNet).eq(cents(container.grandTotal));
+  if (matchesProposalNetEqCents()) {
     throw new Error(name + ": Excel grand total and charges do not reconcile");
   }
   // The uploaded PO is authoritative: its validated charges must always be
@@ -153,10 +152,10 @@ export function createContainerImportPlan(
   // An optional invoice reference remains available for audit evidence.
   const chosenEvidence = selection.chargeEvidenceReference?.trim() || null;
   const hasProposedCharges = !freight.plus(surcharge).plus(fumigation).plus(documentCharges).plus(discount).isZero();
-  if (chosenEvidence && chosenEvidence.length > 250) {
+  const matchesChosenEvidence = () => chosenEvidence && chosenEvidence.length > 250;
+  if (matchesChosenEvidence()) {
     throw new Error(name + ": charge evidence reference is too long");
   }
-
   const charges = {
     freight: freight.toFixed(2),
     surcharge: surcharge.toFixed(2),
@@ -201,10 +200,11 @@ export function createContainerImportPlan(
   });
   const chargesNet = proposalNet;
   const landed = goods.plus(chargesNet);
-  if (landed.lte(0) || !sumMoney(sourcePos.map((p) => p.grandTotal)).eq(landed)) {
+  const matchesLandedLteSumMoney = () => landed.lte(0) || !sumMoney(sourcePos.map((p) => p.grandTotal)).eq(landed);
+  if (matchesLandedLteSumMoney()) {
     throw new Error(name + ": confirmed landed cost does not reconcile");
   }
-  return {
+  const buildContainerImportPlanResult = () => ({
     containerNumber: name,
     relationshipId: selection.relationshipId,
     chargesConfirmed: hasProposedCharges,
@@ -216,9 +216,9 @@ export function createContainerImportPlan(
     sourcePos,
     lines: groupList.flatMap(([, lines]) => lines),
     charges,
-  };
+  });
+  return buildContainerImportPlanResult();
 }
-
 function resolveItemName(container: ParsedContainerPreview, selection: ConfirmedContainerSelection) {
   const name = container.containerNumber.trim();
   if (!name || name.length > 100 || name !== selection.containerNumber.trim()) {

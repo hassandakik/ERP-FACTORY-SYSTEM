@@ -38,7 +38,6 @@ export async function collectBalanceRepairFindings(req: Request, res: Response) 
     .from(propertyUnits)
     .where(eq(propertyUnits.companyId, companyId));
   const unitMap = new Map(allUnits.map((u) => [u.id, u]));
-
   const ledgerDrifts: LedgerDrift[] = [];
   for (const row of allLedger) {
     const computed = pmtMap.get(row.id) ?? 0;
@@ -47,7 +46,7 @@ export async function collectBalanceRepairFindings(req: Request, res: Response) 
     if (diff > 0.005) {
       const contract = contractMap.get(row.contractId);
       const unit = unitMap.get(row.unitId ?? contract?.unitId ?? 0);
-      ledgerDrifts.push({
+      const buildLedgerDriftsEntry = () => ({
         id: row.id,
         contractId: row.contractId,
         year: row.year,
@@ -59,6 +58,7 @@ export async function collectBalanceRepairFindings(req: Request, res: Response) 
         computedPaid: computed,
         diff,
       });
+      ledgerDrifts.push(buildLedgerDriftsEntry());
     }
   }
 

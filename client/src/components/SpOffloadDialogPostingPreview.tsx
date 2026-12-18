@@ -172,7 +172,6 @@ export function SpOffloadDialogPostingPreview({
     </>
   );
 }
-
 function FreshStartOffloadPreview({ costs }: { costs: SpOffloadDialogView }) {
   return (
     <div
@@ -203,7 +202,6 @@ function FreshStartOffloadPreview({ costs }: { costs: SpOffloadDialogView }) {
     </div>
   );
 }
-
 function chargeCreditLabel(
   c: SpOffloadDialogView["activeCharges"][number],
   sp: SpOffloadDialogModel,
@@ -213,11 +211,13 @@ function chargeCreditLabel(
   if (c.chargeType === "prepaid_used") {
     const p = (container.prepaid || []).find((x) => String(x.id) === c.prepaidChargeId);
     const label = costs.prepaidAcct?.name ?? "SP Prepaid Charges";
-    return p ? `${label} — ${p.chargeType}` : label;
+    const buildLabelCharge = () => p ? `${label} — ${p.chargeType}` : label;
+    return buildLabelCharge();
   }
   if (c.chargeType === "paid_now") {
     const bank = (sp.statusData?.bankAccounts || []).find((x) => String(x.id) === c.creditBankAccountId);
-    return bank ? bank.bankName : "Bank Account";
+    const buildBankNameBankAccount = () => bank ? bank.bankName : "Bank Account";
+    return buildBankNameBankAccount();
   }
   if (c.chargeType === "unpaid_payable" || c.chargeType === "other") {
     const account = sp.ledgerAccounts.find((x) => String(x.id) === c.creditLedgerAccountId);

@@ -41,9 +41,9 @@ export async function allocateAutomaticPriorityBaleTx(
   const priorityAllocationBale = await resolvePriorityAllocationBaleTx(args, tx);
   if (priorityAllocationBale.done) return priorityAllocationBale.value;
   const { companyId, baleId, username, userId, source, bale } = priorityAllocationBale;
-
+  const resolveBaleArticleCode = () => (bale.articleCode || "").trim();
   const articleCode =
-    (bale.articleCode || "").trim() ||
+    resolveBaleArticleCode() ||
     (bale.productId
       ? (
           await tx
@@ -131,9 +131,9 @@ export async function allocateAutomaticPriorityBaleTx(
     proformaPrice,
     sellingPrice: product?.sellingPrice,
   });
-
-  const baleName = product?.name || lockedBale.productName || articleCode;
-  await tx.insert(customerOrderBales).values({
+  const resolveBaleName = () => product?.name || lockedBale.productName || articleCode;
+  const baleName = resolveBaleName();
+  const buildValuesInput = () => ({
     orderId: target.orderId,
     baleId,
     baleReference: lockedBale.referenceNumber,
@@ -145,7 +145,7 @@ export async function allocateAutomaticPriorityBaleTx(
     priceUsed,
     scannedBy: username,
   });
-
+  await tx.insert(customerOrderBales).values(buildValuesInput());
   const businessDate = getCompanyBusinessDate((await storage.getCompanySettings(companyId))?.timezone);
   // The append-only scan timeline is the historical source of truth; the
   // active auto-allocation record links back to this exact event.

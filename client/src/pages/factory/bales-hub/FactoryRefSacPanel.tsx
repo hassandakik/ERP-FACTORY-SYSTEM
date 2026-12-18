@@ -103,6 +103,25 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
   const data = query.data;
   const { mayManage, visibleRefs, toggleRef } = resolveRefActions(canManage, data, setSelectedRefs);
 
+  const renderActions = (report: NonNullable<typeof data>) => <div className="flex items-center justify-between gap-2">
+    <Button
+      variant="outline"
+      className="min-h-11"
+      disabled={page === 1 || query.isFetching || pending}
+      onClick={() => setPage((old) => old - 1)}
+    >
+      Previous
+    </Button>
+    <span className="text-sm">Page {page}</span>
+    <Button
+      variant="outline"
+      className="min-h-11"
+      disabled={!report.hasMore || query.isFetching || pending}
+      onClick={() => setPage((old) => old + 1)}
+    >
+      Next
+    </Button>
+  </div>;
   return (
     <section className="space-y-4 p-4 sm:p-6" data-testid="factory-ref-sac-panel">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -179,31 +198,12 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
               await voidSack.mutateAsync({ id, body });
             }}
           />
-          <div className="flex items-center justify-between gap-2">
-            <Button
-              variant="outline"
-              className="min-h-11"
-              disabled={page === 1 || query.isFetching || pending}
-              onClick={() => setPage((old) => old - 1)}
-            >
-              Previous
-            </Button>
-            <span className="text-sm">Page {page}</span>
-            <Button
-              variant="outline"
-              className="min-h-11"
-              disabled={!data.hasMore || query.isFetching || pending}
-              onClick={() => setPage((old) => old + 1)}
-            >
-              Next
-            </Button>
-          </div>
+          {renderActions(data)}
         </>
       )}
     </section>
   );
 }
-
 function originalWeight(data: RefSacPage) {
   return [
     ["Original weight", formatKg(data.master.originalWeightKg, 3, 3)],

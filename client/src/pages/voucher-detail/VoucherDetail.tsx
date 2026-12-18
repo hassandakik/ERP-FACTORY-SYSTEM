@@ -66,11 +66,7 @@ export default function VoucherDetail() {
       </div>
     );
   }
-
-  return (
-    <div className="min-h-dvh bg-background">
-      {/* Header */}
-      <div className="sm:px-4 sm:pt-4">
+  const renderPageHeader = () => <div className="sm:px-4 sm:pt-4">
         <PageHeader
           title={`No. ${data?.voucherNumber || ""}`}
           subtitle="Accounting Voucher Alteration (Secondary)"
@@ -87,8 +83,51 @@ export default function VoucherDetail() {
             </>
           }
         />
+      </div>;
+  const renderCardContent = (activeData: NonNullable<typeof data>) => <CardContent className="p-3 sm:p-4 space-y-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {activeData.supplierInvoiceNo && (
+        <div className="flex items-center gap-2">
+          <Hash className="h-4 w-4 text-muted-foreground" />
+          <span className="text-sm text-muted-foreground">Supplier Invoice No.:</span>
+          <span className="font-medium">{activeData.supplierInvoiceNo}</span>
+        </div>
+      )}
+      <div className="flex items-center gap-2">
+        <Calendar className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm text-muted-foreground">Date:</span>
+        <span className="font-medium">{formatShortDate(activeData.date)}</span>
       </div>
+    </div>
 
+    {activeData.partyName && (
+      <div className="flex items-center gap-2">
+        <User className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm text-muted-foreground">Party A/c name:</span>
+        <span className="font-medium text-primary">{activeData.partyName}</span>
+      </div>
+    )}
+
+    {activeData.purchaseLedger && (
+      <div className="flex items-center gap-2">
+        <DollarSign className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm text-muted-foreground">Purchase ledger:</span>
+        <span className="font-medium">{activeData.purchaseLedger}</span>
+      </div>
+    )}
+
+    {activeData.locationName && (
+      <div className="flex items-center gap-2">
+        <Building className="h-4 w-4 text-muted-foreground" />
+        <span className="text-sm text-muted-foreground">Repl existing Godown with:</span>
+        <span className="font-medium text-blue-600">{activeData.locationName}</span>
+      </div>
+    )}
+  </CardContent>;
+  return (
+    <div className="min-h-dvh bg-background">
+      {/* Header */}
+      {renderPageHeader()}
       <div className="space-y-6 sm:p-4">
         {isLoading ? (
           <div className="space-y-4">
@@ -99,46 +138,7 @@ export default function VoucherDetail() {
           <>
             {/* Voucher Info */}
             <Card>
-              <CardContent className="p-3 sm:p-4 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {data.supplierInvoiceNo && (
-                    <div className="flex items-center gap-2">
-                      <Hash className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm text-muted-foreground">Supplier Invoice No.:</span>
-                      <span className="font-medium">{data.supplierInvoiceNo}</span>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">Date:</span>
-                    <span className="font-medium">{formatShortDate(data.date)}</span>
-                  </div>
-                </div>
-
-                {data.partyName && (
-                  <div className="flex items-center gap-2">
-                    <User className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">Party A/c name:</span>
-                    <span className="font-medium text-primary">{data.partyName}</span>
-                  </div>
-                )}
-
-                {data.purchaseLedger && (
-                  <div className="flex items-center gap-2">
-                    <DollarSign className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">Purchase ledger:</span>
-                    <span className="font-medium">{data.purchaseLedger}</span>
-                  </div>
-                )}
-
-                {data.locationName && (
-                  <div className="flex items-center gap-2">
-                    <Building className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">Repl existing Godown with:</span>
-                    <span className="font-medium text-blue-600">{data.locationName}</span>
-                  </div>
-                )}
-              </CardContent>
+              {renderCardContent(data)}
             </Card>
 
             {/* Intercompany Notification Status */}

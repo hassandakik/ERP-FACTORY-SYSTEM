@@ -60,6 +60,27 @@ export function FactoryReprintLabelsSection({
   | "balesError"
   | "refetchBales"
 >) {
+  const renderFactoryReprintLabelsSectionContent = () => balesLoading ? (
+        <div className="space-y-2">
+          {[...Array(6)].map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full" />
+          ))}
+        </div>
+      ) : balesError && balesData.length === 0 ? (
+        <ErrorState onAction={() => void refetchBales()} actionLabel="Try again" />
+      ) : filteredBales.length === 0 ? (
+        <Card className="p-8 text-center text-muted-foreground">
+          <Package className="h-8 w-8 mx-auto mb-2 opacity-40" />
+          {balesData.length === 0 ? "No bales in stock at this location." : `No bales match "${search}".`}
+        </Card>
+      ) : (
+        <FactoryReprintLabelsSectionContent
+          balesData={balesData}
+          filteredBales={filteredBales}
+          selectedIds={selectedIds}
+          toggleSelect={toggleSelect}
+        />
+      );
   return (
     <>
       {/* Search bar + actions */}
@@ -202,29 +223,8 @@ export function FactoryReprintLabelsSection({
           </button>
         </div>
       )}
-
       {/* Bale list */}
-      {balesLoading ? (
-        <div className="space-y-2">
-          {[...Array(6)].map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full" />
-          ))}
-        </div>
-      ) : balesError && balesData.length === 0 ? (
-        <ErrorState onAction={() => void refetchBales()} actionLabel="Try again" />
-      ) : filteredBales.length === 0 ? (
-        <Card className="p-8 text-center text-muted-foreground">
-          <Package className="h-8 w-8 mx-auto mb-2 opacity-40" />
-          {balesData.length === 0 ? "No bales in stock at this location." : `No bales match "${search}".`}
-        </Card>
-      ) : (
-        <FactoryReprintLabelsSectionContent
-          balesData={balesData}
-          filteredBales={filteredBales}
-          selectedIds={selectedIds}
-          toggleSelect={toggleSelect}
-        />
-      )}
+      {renderFactoryReprintLabelsSectionContent()}
     </>
   );
 }

@@ -65,39 +65,44 @@ export function buildMonetaryFxValuationResult({
       native.set(currency, (native.get(currency) ?? new Decimal(0)).plus(decimal(movement.native_net)));
       historical = historical.plus(decimal(movement.historical_base_net));
     }
-
     const opening = decimal(master.opening_balance);
+    const resolveOpeningSign = () => openingSideOf(master.kind, master.account_type, master.opening_balance_side).side === "Cr" ? -1 : 1;
     const openingSign =
-      openingSideOf(master.kind, master.account_type, master.opening_balance_side).side === "Cr" ? -1 : 1;
+      resolveOpeningSign();
     bookClosing = bookClosing.plus(opening.mul(openingSign));
     // A zero historical opening cannot quietly carry a nonzero *native*
     // opening. Such a discrepancy needs review, not a newly invented USD
     // balance after a rate change.
-    if (isZeroOpening(opening, master)) {
-      unresolvedOpening = true;
-      openingBookMismatch = true;
-    }
-    if (!opening.isZero()) {
-      const currency = canonicalMonetaryCurrency(master.opening_balance_currency);
-      if (!currency || master.opening_balance_native_amount === null || master.opening_balance_base_amount === null) {
+    const applyZeroOpeningOpeningMaster = () => {
+      if (isZeroOpening(opening, master)) {
         unresolvedOpening = true;
-      } else {
-        const sign = openingSign;
-        const nativeOpening = decimal(master.opening_balance_native_amount);
-        const baseOpening = decimal(master.opening_balance_base_amount);
-        // The balance engine's immutable/book opening is opening_balance.
-        // If the supplemental currency metadata disagrees with the actual
-        // book, we cannot safely translate the account. Preserve book USD.
-        if (!nativeOpening.isFinite() || !baseOpening.isFinite() || baseOpening.minus(opening.abs()).abs().gt("0.03")) {
-          openingBookMismatch = true;
+        openingBookMismatch = true;
+      }
+    };
+    applyZeroOpeningOpeningMaster();
+    const updateNative = () => {
+      if (!opening.isZero()) {
+        const currency = canonicalMonetaryCurrency(master.opening_balance_currency);
+        if (!currency || master.opening_balance_native_amount === null || master.opening_balance_base_amount === null) {
           unresolvedOpening = true;
         } else {
-          native.set(currency, (native.get(currency) ?? new Decimal(0)).plus(nativeOpening.mul(sign)));
-          historical = historical.plus(baseOpening.mul(sign));
+          const sign = openingSign;
+          const nativeOpening = decimal(master.opening_balance_native_amount);
+          const baseOpening = decimal(master.opening_balance_base_amount);
+          // The balance engine's immutable/book opening is opening_balance.
+          // If the supplemental currency metadata disagrees with the actual
+          // book, we cannot safely translate the account. Preserve book USD.
+          if (!nativeOpening.isFinite() || !baseOpening.isFinite() || baseOpening.minus(opening.abs()).abs().gt("0.03")) {
+            openingBookMismatch = true;
+            unresolvedOpening = true;
+          } else {
+            native.set(currency, (native.get(currency) ?? new Decimal(0)).plus(nativeOpening.mul(sign)));
+            historical = historical.plus(baseOpening.mul(sign));
+          }
         }
       }
-    }
-
+    };
+    updateNative();
     // No source current USD can be trusted if original currency is unresolved,
     // or if an unverified non-USD company base is mistaken for USD.
     const recordUnresolvedBalance = () => {

@@ -123,6 +123,25 @@ export function PriorityScanLoadingControl({ load }: PriorityScanLoadingControlP
         {canManagePriority ? tr("setPriority") : tr("setColor")}
       </Button>
     );
+  const renderButton = () => <Button
+                type="button"
+                onClick={() =>
+                  saveMutation.mutate({
+                    color: keepsLegacyColor ? undefined : selectedColor,
+                    priority: canManagePriority ? selectedPriority : undefined,
+                  })
+                }
+                disabled={busy || !load.proformaIdUsed || selectedColorInUse || !canSaveColor}
+                data-testid={`button-save-priority-${load.id}`}
+              >
+                {saveMutation.isPending
+                  ? tr("saving")
+                  : canManagePriority
+                    ? config
+                      ? tr("savePriority")
+                      : tr("addToQueue")
+                    : tr("saveColor")}
+              </Button>;
   return (
     <>
       <div className="flex items-center gap-1">{renderPriorityAction()}</div>
@@ -198,7 +217,6 @@ export function PriorityScanLoadingControl({ load }: PriorityScanLoadingControlP
               </div>
             )}
           </div>
-
           <DialogFooter className="sm:justify-between gap-2">
             <div>
               {config && canManagePriority && (
@@ -226,25 +244,7 @@ export function PriorityScanLoadingControl({ load }: PriorityScanLoadingControlP
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={busy}>
                 {tr("cancel")}
               </Button>
-              <Button
-                type="button"
-                onClick={() =>
-                  saveMutation.mutate({
-                    color: keepsLegacyColor ? undefined : selectedColor,
-                    priority: canManagePriority ? selectedPriority : undefined,
-                  })
-                }
-                disabled={busy || !load.proformaIdUsed || selectedColorInUse || !canSaveColor}
-                data-testid={`button-save-priority-${load.id}`}
-              >
-                {saveMutation.isPending
-                  ? tr("saving")
-                  : canManagePriority
-                    ? config
-                      ? tr("savePriority")
-                      : tr("addToQueue")
-                    : tr("saveColor")}
-              </Button>
+              {renderButton()}
             </div>
           </DialogFooter>
         </DialogContent>

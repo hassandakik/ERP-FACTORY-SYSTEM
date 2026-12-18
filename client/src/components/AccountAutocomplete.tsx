@@ -117,14 +117,12 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
       const itemBottom = itemTop + highlightedButton.offsetHeight;
       const visibleTop = list.scrollTop;
       const visibleBottom = visibleTop + list.clientHeight;
-
       if (itemTop < visibleTop) {
         list.scrollTop = itemTop;
       } else if (itemBottom > visibleBottom) {
         list.scrollTop = itemBottom - list.clientHeight;
       }
     }, [highlightedIndex, open, filteredAccounts.length]);
-
     const handleSelectAccount = (account: CombinedAccount) => {
       cancelPendingBlur();
       onChange(account.type, account.id, account.name);
@@ -132,13 +130,14 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
       setOpen(false);
       onSelectionCommitted?.(account);
     };
-
     const handleKeyDown = (e: React.KeyboardEvent) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        if (open && filteredAccounts.length > 0 && highlightedIndex >= 0) {
+        const matchesOpenFilteredAccountsHighlighted = () => open && filteredAccounts.length > 0 && highlightedIndex >= 0;
+        const matchesSearchTerm = () => !searchTerm && !value;
+        if (matchesOpenFilteredAccountsHighlighted()) {
           handleSelectAccount(filteredAccounts[highlightedIndex]);
-        } else if (!searchTerm && !value) {
+        } else if (matchesSearchTerm()) {
           onEnterWithoutSelection?.();
         }
       } else if (e.key === "Tab") {
@@ -152,11 +151,14 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
         setSearchTerm(null);
         return;
       }
-      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      const matchesKeyArrowUpDown = () => e.key === "ArrowUp" || e.key === "ArrowDown";
+      if (matchesKeyArrowUpDown()) {
         e.preventDefault();
         const up = e.key === "ArrowUp";
-        if (!open || !filteredAccounts.length) {
-          const navigate = up ? onArrowUp : onArrowDown;
+        const matchesFilteredAccounts = () => !open || !filteredAccounts.length;
+        if (matchesFilteredAccounts()) {
+          const resolveNavigate = () => up ? onArrowUp : onArrowDown;
+          const navigate = resolveNavigate();
           navigate?.();
           return;
         }
@@ -167,18 +169,16 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
         });
         return;
       }
-      if (!open && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      const matchesOpenKeyArrowLeft = () => !open && (e.key === "ArrowLeft" || e.key === "ArrowRight");
+      if (matchesOpenKeyArrowLeft()) {
         e.preventDefault();
         const navigate = e.key === "ArrowLeft" ? onArrowLeft : onArrowRight;
         navigate?.();
       }
     };
-
     const displayValue = searchTerm !== null ? searchTerm : value?.name || "";
-
     const listboxId = `account-listbox-${rowIndex}`;
     const activeOptionId = `account-option-${rowIndex}-${highlightedIndex}`;
-
     return (
       <div className="relative">
         <Input

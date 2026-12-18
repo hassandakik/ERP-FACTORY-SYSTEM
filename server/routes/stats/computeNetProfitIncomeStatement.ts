@@ -33,12 +33,12 @@ export async function computeNetProfitIncomeStatement(
     // expenseCategory normalizes both forms so every report classifies the same account the same way.
     const normalizedExpenseType = expenseCategory(acc.accountType, acc.subType);
     const isIncomeAccount = classifyAccountType(acc.accountType, acc.subType) === "income";
-
     if (isIncomeAccount) {
       const indirect = isIndirectIncome(acc.accountType, acc.subType);
       const incomeKey = buildIncomeKey(indirect);
       const incomeCategory = resolveIncomeCategory(indirect);
-      if (netBalance < 0) {
+      const updateIncomeAccounts = () => {
+        if (netBalance < 0) {
         snp1.incomeTotal = plusMoney(snp1.incomeTotal, Math.abs(netBalance));
         snp1.categoryTotals[incomeKey] = plusMoney(snp1.categoryTotals[incomeKey] || 0, Math.abs(netBalance));
         snp1.incomeAccounts.push({
@@ -59,9 +59,12 @@ export async function computeNetProfitIncomeStatement(
           category: `${incomeCategory} (Refund)`,
         });
       }
+      };
+      updateIncomeAccounts();
       continue;
     }
-    if (normalizedExpenseType && !snp1.excludedFromExpenses.has(acc.id)) {
+    const updateExpensesAccounts = () => {
+      if (normalizedExpenseType && !snp1.excludedFromExpenses.has(acc.id)) {
       const category = normalizedExpenseType;
       if (netBalance > 0) {
         snp1.expensesTotal = plusMoney(snp1.expensesTotal, netBalance);
@@ -78,6 +81,8 @@ export async function computeNetProfitIncomeStatement(
         });
       }
     }
+    };
+    updateExpensesAccounts();
   }
 
   // Breakdown arrays — populated from categoryTotals after all extra sources are added below
@@ -125,7 +130,8 @@ export async function computeNetProfitIncomeStatement(
   const stripPayrollEntries = (accounts: NetPositionAccount[], side: "asset" | "liability") => {
     for (let i = accounts.length - 1; i >= 0; i--) {
       const acc = accounts[i];
-      if ((acc.id && payrollLedgerIds.has(acc.id)) || isPayrollPayableAccount(acc)) {
+      const updateAccounts = () => {
+        if ((acc.id && payrollLedgerIds.has(acc.id)) || isPayrollPayableAccount(acc)) {
         const value = Number(acc.value || 0);
         if (side === "asset") snp1.forUsTotal = snp1.round2(minusMoney(snp1.forUsTotal, value));
         else snp1.onUsTotal = snp1.round2(minusMoney(snp1.onUsTotal, value));
@@ -136,6 +142,8 @@ export async function computeNetProfitIncomeStatement(
         }
         accounts.splice(i, 1);
       }
+      };
+      updateAccounts();
     }
   };
   stripPayrollEntries(snp1.forUsAccounts, "asset");

@@ -83,13 +83,13 @@ export function validateCentralPostingRequest(request: CentralPostingRequest): V
   } catch {
     throw new PostingValidationError("POSTING_TOTAL_INVALID", "totalAmount is invalid");
   }
-  if (!declaredTotal.isFinite() || declaredTotal.isNegative() || !declaredTotal.equals(debitTotal)) {
+  const hasPostingTotalMismatch = () => !declaredTotal.isFinite() || declaredTotal.isNegative() || !declaredTotal.equals(debitTotal);
+  if (hasPostingTotalMismatch()) {
     throw new PostingValidationError(
       "POSTING_TOTAL_MISMATCH",
       `totalAmount must equal the balanced debit total (${debitTotal.toFixed()})`
     );
   }
-
   return {
     debitTotal: debitTotal.toFixed(),
     creditTotal: creditTotal.toFixed(),

@@ -62,26 +62,25 @@ export function registerVoucherQueryRoutes(app: Express) {
       if (!voucher) {
         return res.status(404).json({ message: "Voucher not found" });
       }
-
       // Verify voucher belongs to current company
       if (voucher.companyId !== access.activeCompanyId) {
         return res.status(403).json({
           message: "Access denied: Voucher belongs to a different company",
         });
       }
-
       // A transfer is read-only to a POS cashier and visible only when the
       // actual source/destination stock legs include an assigned location.
       // Never return ledger entries, transfer valuations, or other sources'
       // item rows through the generic voucher detail endpoint.
       const liveContext = await getActiveCompanyPermissionContext(req);
-      if (hasRolePermission(liveContext.role, "pos.terminal") && isStockTransferVoucherType(voucher.voucherType)) {
+      const matchesHasRolePermissionLive = () => hasRolePermission(liveContext.role, "pos.terminal") && isStockTransferVoucherType(voucher.voucherType);
+      if (matchesHasRolePermissionLive()) {
         const scope = await getPosTransferScope(liveContext, voucher.id);
         if (!scope) return res.status(404).json({ message: posDaybookTransferText.notFound });
         const { transferData } = await loadVoucherRelatedData(voucher);
         if (!transferData?.id) return res.status(404).json({ message: posDaybookTransferText.notFound });
         const visibleItems = posTransferVisibleItems(transferData.items, scope);
-        return res.json({
+        const buildIdVoucherCreatedDescriptionResponse = () => ({
           id: voucher.id,
           voucherNumber: voucher.voucherNumber,
           voucherType: voucher.voucherType,
@@ -116,6 +115,7 @@ export function registerVoucherQueryRoutes(app: Express) {
             })),
           },
         });
+        return res.json(buildIdVoucherCreatedDescriptionResponse());
       }
       if (hasRolePermission(liveContext.role, "pos.terminal") && !(await canInspectSale(liveContext, voucher))) {
         return res.status(404).json({ message: "Voucher not found" });

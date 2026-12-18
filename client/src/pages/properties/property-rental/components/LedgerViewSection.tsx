@@ -57,10 +57,7 @@ export function LedgerViewSection({
             const credit = Math.max(0, paid - expected);
             const statusLabel = r.status;
             const showAsCreditRow = isCreditRow(isDue, paid);
-            return (
-              <tr key={r.id} className="border-t" data-testid={`row-ledger-${r.year}-${r.month}`}>
-                <td className="px-3 py-1.5">
-                  <span className="flex items-center gap-1.5 flex-wrap">
+            const renderRotateCcw = () => <span className="flex items-center gap-1.5 flex-wrap">
                     <span>
                       {MONTH_NAMES[r.month]} {r.year}
                     </span>
@@ -99,7 +96,11 @@ export function LedgerViewSection({
                         )}
                       </>
                     )}
-                  </span>
+                  </span>;
+            return (
+              <tr key={r.id} className="border-t" data-testid={`row-ledger-${r.year}-${r.month}`}>
+                <td className="px-3 py-1.5">
+                  {renderRotateCcw()}
                 </td>
                 <td className="px-3 py-1.5 text-end tabular-nums text-muted-foreground">
                   {isDue ? fmtMoneyCurrency(expected, contract.currency) : "—"}

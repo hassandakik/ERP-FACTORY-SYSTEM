@@ -91,6 +91,31 @@ export default function OpeningStockSummary() {
       />
     );
   };
+  const resolveGrandTotalClassName = () => data?.grandTotal ? (
+      <div className="border-t-2 border-primary bg-muted/50">
+        <div className="grid grid-cols-2 p-2 font-bold sm:grid-cols-7 phone-land:grid-cols-2 sm:p-3">
+          <div className="text-xs sm:text-sm">Grand Total</div>
+          <div className={financialNumberClassName}>
+            {formatErpFixedQuantity(data.grandTotal.opening.quantity)} BL
+          </div>
+          <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
+            {openingRate === 0 ? "" : formatAmount(openingRate)}
+          </div>
+          <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
+            {data.grandTotal.opening.value === 0 ? "" : formatAmount(data.grandTotal.opening.value)}
+          </div>
+          <div className={cn(financialNumberClassName, "hidden border-s ps-2 sm:block")}>
+            {formatErpFixedQuantity(data.grandTotal.closing.quantity)} BL
+          </div>
+          <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
+            {closingRate === 0 ? "" : formatAmount(closingRate)}
+          </div>
+          <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
+            {data.grandTotal.closing.value === 0 ? "" : formatAmount(data.grandTotal.closing.value)}
+          </div>
+        </div>
+      </div>
+    ) : null;
   return (
     <ErpPage
       title="Opening Stock Summary"
@@ -145,32 +170,7 @@ export default function OpeningStockSummary() {
         {renderOpeningStockSummaryDiv()}
 
         <div className="divide-y">{renderOpeningRows()}</div>
-
-        {data?.grandTotal ? (
-          <div className="border-t-2 border-primary bg-muted/50">
-            <div className="grid grid-cols-2 p-2 font-bold sm:grid-cols-7 phone-land:grid-cols-2 sm:p-3">
-              <div className="text-xs sm:text-sm">Grand Total</div>
-              <div className={financialNumberClassName}>
-                {formatErpFixedQuantity(data.grandTotal.opening.quantity)} BL
-              </div>
-              <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
-                {openingRate === 0 ? "" : formatAmount(openingRate)}
-              </div>
-              <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
-                {data.grandTotal.opening.value === 0 ? "" : formatAmount(data.grandTotal.opening.value)}
-              </div>
-              <div className={cn(financialNumberClassName, "hidden border-s ps-2 sm:block")}>
-                {formatErpFixedQuantity(data.grandTotal.closing.quantity)} BL
-              </div>
-              <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
-                {closingRate === 0 ? "" : formatAmount(closingRate)}
-              </div>
-              <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
-                {data.grandTotal.closing.value === 0 ? "" : formatAmount(data.grandTotal.closing.value)}
-              </div>
-            </div>
-          </div>
-        ) : null}
+        {resolveGrandTotalClassName()}
       </Card>
     </ErpPage>
   );

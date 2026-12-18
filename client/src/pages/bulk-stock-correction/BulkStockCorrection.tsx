@@ -135,7 +135,15 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
       setBusy(false);
     }
   }
-
+  const renderCorrectionFilePicker = () => <div className="flex flex-wrap items-center gap-2">
+    <Button disabled={busy || !paste.trim()} onClick={loadPaste}>
+      Load pasted rows
+    </Button>
+    <CorrectionFilePicker {...{ busy, loadFile }} />
+    <Button variant="outline" disabled={busy || !rows.length || !!receipt} onClick={() => void runPreview()}>
+      Find original vouchers
+    </Button>
+  </div>;
   return (
     <div className="space-y-4 p-4">
       <PageHeader
@@ -158,15 +166,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
             reset([]);
           }}
         />
-        <div className="flex flex-wrap items-center gap-2">
-          <Button disabled={busy || !paste.trim()} onClick={loadPaste}>
-            Load pasted rows
-          </Button>
-          <CorrectionFilePicker {...{ busy, loadFile }} />
-          <Button variant="outline" disabled={busy || !rows.length || !!receipt} onClick={() => void runPreview()}>
-            Find original vouchers
-          </Button>
-        </div>
+        {renderCorrectionFilePicker()}
         <p className="text-sm text-muted-foreground">
           Use MM/DD/YYYY or YYYY-MM-DD. Blank removal quantities are skipped. Only exact date, location, item and
           produced-quantity matches can be applied.

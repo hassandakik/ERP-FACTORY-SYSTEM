@@ -169,7 +169,6 @@ export async function postIntercompanyImportDocuments(
       )
       .returning({ id: poLineItems.id });
     assert(insertedDestinationLines.length === items.length, "Destination PO lines were incomplete");
-
     const [trade] = await tx
       .insert(intercompanyTrades)
       .values({
@@ -216,7 +215,7 @@ export async function postIntercompanyImportDocuments(
         await tx.insert(containerCharges).values({ containerId: physical.id, chargeType: name, amount: value });
       }
     await tx.update(intercompanyTrades).set({ state: "active" }).where(eq(intercompanyTrades.id, trade.id));
-    await tx.insert(intercompanyImportBatchContainers).values({
+    const buildValuesInput = () => ({
       batchId: batch.id,
       containerNumber: plan.containerNumber,
       destinationCompanyId: policy.destinationCompanyId,
@@ -227,6 +226,7 @@ export async function postIntercompanyImportDocuments(
         plan.chargeEvidenceReference ?? (plan.chargesConfirmed ? `PO workbook SHA-256: ${preview.sha256}` : null),
       confirmedLandedCost: plan.landedTotal,
     });
+    await tx.insert(intercompanyImportBatchContainers).values(buildValuesInput());
     // Only at NEW PO import: reuse older verified credit of this exact company pair.
     // Credit allocation has no voucher entries; the original cash receipt already posted.
     const previousCredit = await autoAllocateNewTradeCreditTx(tx, {

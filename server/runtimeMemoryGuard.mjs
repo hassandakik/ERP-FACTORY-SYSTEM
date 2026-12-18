@@ -37,6 +37,19 @@ const pressureState = {
 
 globalThis.__erpMemoryPressure = pressureState;
 
+function updatePressureLevel() {
+  if (pressureState.rssMb >= HARD_RSS_MB) {
+    pressureState.level = "critical";
+    pressureState.hardSamples += 1;
+  } else if (pressureState.rssMb >= SOFT_RSS_MB) {
+    pressureState.level = "soft";
+    pressureState.hardSamples = 0;
+  } else {
+    pressureState.level = "normal";
+    pressureState.hardSamples = 0;
+  }
+}
+
 function sampleMemory(trigger = "interval") {
   const sampledAt = Date.now();
   if (trigger === "request" && sampledAt - pressureState.lastSampleAt < REQUEST_SAMPLE_MIN_INTERVAL_MS) {
@@ -50,17 +63,7 @@ function sampleMemory(trigger = "interval") {
   pressureState.externalMb = mb(memory.external);
   pressureState.arrayBuffersMb = mb(memory.arrayBuffers ?? 0);
 
-  if (pressureState.rssMb >= HARD_RSS_MB) {
-    pressureState.level = "critical";
-    pressureState.hardSamples += 1;
-  } else if (pressureState.rssMb >= SOFT_RSS_MB) {
-    pressureState.level = "soft";
-    pressureState.hardSamples = 0;
-  } else {
-    pressureState.level = "normal";
-    pressureState.hardSamples = 0;
-  }
-
+  updatePressureLevel();
   if (pressureState.level !== "normal") {
     runtimeConsole.warn(
       JSON.stringify({
@@ -84,7 +87,9 @@ function sampleMemory(trigger = "interval") {
   if (pressureState.level === "critical" && typeof globalThis.gc === "function") {
     try {
       globalThis.gc();
-    } catch {}
+    } catch {
+      // GC is optional.
+    }
   }
 
   if (pressureState.hardSamples >= HARD_SAMPLES_BEFORE_EXIT) {
@@ -224,7 +229,6 @@ Server.prototype.emit = function patchedEmit(event, ...args) {
   const rule = pathLimits.find((candidate) => candidate.test(path));
   if (!rule) return originalEmit.call(this, event, ...args);
 
-  const server = this;
   const start = () => {
     let released = false;
     const release = () => {
@@ -235,7 +239,7 @@ Server.prototype.emit = function patchedEmit(event, ...args) {
     };
     res.once("finish", release);
     res.once("close", release);
-    originalEmit.call(server, event, req, res);
+    originalEmit.call(this, event, req, res);
   };
 
   if (tryAcquire(rule)) {

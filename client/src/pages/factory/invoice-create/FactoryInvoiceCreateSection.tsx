@@ -100,6 +100,35 @@ export function FactoryInvoiceCreateSection({
   | "setShowFinalizeDialog"
   | "subtotal"
 >) {
+  const renderMobileBarcodeScanner = () => <div>
+    <label htmlFor="invoice-create-scan" className="text-sm font-medium mb-1 block">
+      <ScanLine className="inline h-3 w-3 me-1" />
+      Scan Bale
+    </label>
+    <Input
+      ref={scannerRef}
+      value={scanCode}
+      onChange={(e) => setScanCode(e.target.value)}
+      onKeyDown={handleScan}
+      placeholder="Scan or type bale code..."
+      disabled={!orderId || !selectedLocationId}
+      className={scanInputClass}
+      {...SCAN_INPUT}
+    />
+    <MobileBarcodeScanner
+      onScan={(code) => {
+        if (orderId && selectedLocationId && !addBaleMutation.isPending) {
+          addBaleMutation.mutate({ scanCode: code, locationId: parseInt(selectedLocationId) });
+        }
+      }}
+      disabled={!orderId || !selectedLocationId || addBaleMutation.isPending}
+    />
+    {(!orderId || !selectedLocationId) && (
+      <p className="text-xs text-muted-foreground mt-1">
+        {!orderId ? "Select a customer with an active proforma first" : "Select a location to start scanning"}
+      </p>
+    )}
+  </div>;
   return (
     <div className="lg:w-[40%] flex flex-col gap-4">
       <Card className="p-4 space-y-4">
@@ -166,36 +195,7 @@ export function FactoryInvoiceCreateSection({
             </SelectContent>
           </Select>
         </div>
-
-        <div>
-          <label htmlFor="invoice-create-scan" className="text-sm font-medium mb-1 block">
-            <ScanLine className="inline h-3 w-3 me-1" />
-            Scan Bale
-          </label>
-          <Input
-            ref={scannerRef}
-            value={scanCode}
-            onChange={(e) => setScanCode(e.target.value)}
-            onKeyDown={handleScan}
-            placeholder="Scan or type bale code..."
-            disabled={!orderId || !selectedLocationId}
-            className={scanInputClass}
-            {...SCAN_INPUT}
-          />
-          <MobileBarcodeScanner
-            onScan={(code) => {
-              if (orderId && selectedLocationId && !addBaleMutation.isPending) {
-                addBaleMutation.mutate({ scanCode: code, locationId: parseInt(selectedLocationId) });
-              }
-            }}
-            disabled={!orderId || !selectedLocationId || addBaleMutation.isPending}
-          />
-          {(!orderId || !selectedLocationId) && (
-            <p className="text-xs text-muted-foreground mt-1">
-              {!orderId ? "Select a customer with an active proforma first" : "Select a location to start scanning"}
-            </p>
-          )}
-        </div>
+        {renderMobileBarcodeScanner()}
       </Card>
 
       <FactoryInvoiceCreateSectionCard

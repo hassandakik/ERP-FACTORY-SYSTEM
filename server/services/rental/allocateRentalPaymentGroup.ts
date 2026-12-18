@@ -36,10 +36,10 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
     incomeAccountName,
     isSharedPayment,
   } = opts;
-
   const contractCurrency = (contract.currency || "USD").trim().toUpperCase();
   const paymentCurrency = (currency || "USD").trim().toUpperCase();
-  if ((contractCurrency === "ZMW" || paymentCurrency === "ZMW") && contractCurrency !== paymentCurrency) {
+  const hasKwachaRentalPaymentsMust = () => (contractCurrency === "ZMW" || paymentCurrency === "ZMW") && contractCurrency !== paymentCurrency;
+  if (hasKwachaRentalPaymentsMust()) {
     throw Object.assign(
       new Error("Kwacha rental payments must use the contract currency; conversion is for display only."),
       { status: 409 }
@@ -74,22 +74,22 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
   }
   // The client-supplied FX rate is never trusted; a dated recorded rate is used.
   void exchangeRate;
-
+  const resolveFinancialPayload = () => ({
+    contractCompanyId,
+    cashAccountId: cashAccountId ?? null,
+    amount: String(amount).trim(),
+    paymentDate,
+    currency: (currency || "USD").trim().toUpperCase(),
+    scheduleFuturePayment: Boolean(scheduleFuturePayment),
+    notes: notes ?? null,
+    isSharedPayment: Boolean(isSharedPayment),
+  });
   const identity = rentalPaymentGroupIdentity({
     companyId,
     module: mod,
     contractId: contract.id,
     requestId: opts.clientRequestId,
-    financialPayload: {
-      contractCompanyId,
-      cashAccountId: cashAccountId ?? null,
-      amount: String(amount).trim(),
-      paymentDate,
-      currency: (currency || "USD").trim().toUpperCase(),
-      scheduleFuturePayment: Boolean(scheduleFuturePayment),
-      notes: notes ?? null,
-      isSharedPayment: Boolean(isSharedPayment),
-    },
+    financialPayload: resolveFinancialPayload(),
   });
   const paymentGroupId =
     identity.groupId ?? `PG-${Date.now()}-${randomUUID().replace(/-/g, "").slice(0, 10)}-${contract.id}`;
@@ -209,10 +209,7 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
             eq(propertyMonthlyLedger.month, alloc.month)
           )
         );
-
-      const [p] = await tx
-        .insert(propertyPayments)
-        .values({
+      const buildValuesInput = () => ({
           companyId: companyId,
           module: mod,
           contractId: contract.id,
@@ -229,7 +226,10 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
           notes: allocations.length > 1 ? `${notes ? notes + " | " : ""}Split from ${amount} payment` : (notes ?? null),
           postingStatus: "SCHEDULED",
           paymentGroupId,
-        })
+        });
+      const [p] = await tx
+        .insert(propertyPayments)
+        .values(buildValuesInput())
         .returning();
       created.push(p);
     }

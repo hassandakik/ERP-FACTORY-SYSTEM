@@ -62,14 +62,13 @@ export async function approveImmutableStockTransferRevision(
         "stock-transfer-revision"
       );
     }
-
     // Wave 15: the revision moves value conserved and each line keeps its
     // value_moved (see applyTransferRevisionDeltaTx).
     const deltas: Decimal[] = [];
     for (const change of changes) {
       let valueMoved: string | null | undefined = change.existing?.valueMoved;
       if (inventoryApplied && Math.abs(change.delta) >= 0.0005) {
-        const applied = await applyTransferRevisionDeltaTx(tx, {
+        const buildApplyTransferRevisionDeltaTxInput = (): Parameters<typeof applyTransferRevisionDeltaTx>[1] => ({
           companyId,
           sourceLocationId: change.sourceLocationId,
           destinationLocationId,
@@ -83,19 +82,19 @@ export async function approveImmutableStockTransferRevision(
           sourceVoucherType: "Stock Transfer",
           sourceVoucherId: voucherId,
         });
+        const applied = await applyTransferRevisionDeltaTx(tx, buildApplyTransferRevisionDeltaTxInput());
         deltas.push(...applied.deltas);
         valueMoved = applied.valueMoved.toFixed(2);
       }
 
       await saveRevisionLine(tx, transferId, change, valueMoved);
-
       if (inventoryApplied && Math.abs(change.delta) >= 0.0005) {
         // A revision applies a delta, not a whole quantity: positive moves more
         // stock out to the destination, negative brings some of it back. The
         // journal records the direction the stock actually travelled, so the
         // legs are swapped for a negative delta rather than logged as a
         // negative issue nobody would read correctly.
-        await journalStockTransferLeg(tx, {
+        const buildJournalStockTransferLegInput = (): Parameters<typeof journalStockTransferLeg>[1] => ({
           companyId,
           transferId,
           revision: canonicalRevision,
@@ -104,6 +103,7 @@ export async function approveImmutableStockTransferRevision(
           toLocationId: change.delta > 0 ? destinationLocationId : change.sourceLocationId,
           leg: { stockItemId: change.stockItemId, quantity: change.delta, rate: change.rate },
         });
+        await journalStockTransferLeg(tx, buildJournalStockTransferLegInput());
       }
     }
 

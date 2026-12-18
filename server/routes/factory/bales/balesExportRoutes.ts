@@ -138,13 +138,11 @@ async function streamStockRegisterWorkbook(res: Response, conditions: SQL[]): Pr
   // Read the first batch before any byte is written so a query error still
   // answers with a JSON 500.
   const firstPage = await fetchPage(null);
-
   const ExcelJS = (await import("exceljs")).default;
   const design = resolveUniversalExcelAppearance();
   const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: res, useStyles: true });
   workbook.creator = design.brandName;
   workbook.created = new Date();
-
   // ── Sheet 1: All Bales ──
   const sheet = workbook.addWorksheet("Stock Register");
   sheet.columns = [
@@ -165,12 +163,15 @@ async function streamStockRegisterWorkbook(res: Response, conditions: SQL[]): Pr
   styleFactoryOperationalHeaderRow(sheet.getRow(1), design);
   applyFactoryOperationalPrintBrand(sheet, design);
   sheet.getRow(1).commit();
-
   const statusGroups = new Map<string, { count: number; weight: number }>();
   let baleCount = 0;
   let totalWeight = 0;
   for (let page = firstPage; page.length > 0; page = await fetchPage(page[page.length - 1])) {
     for (const bale of page) {
+      const resolveStockEntryDate = () => bale.stockEntryDate ? new Date(bale.stockEntryDate).toLocaleDateString() : "";
+      const resolveCreatedAt = () => bale.createdAt ? new Date(bale.createdAt).toLocaleString() : "";
+      const resolvePressedAt = () => bale.pressedAt ? new Date(bale.pressedAt).toLocaleString() : "";
+      const resolveFinalizedAt = () => bale.finalizedAt ? new Date(bale.finalizedAt).toLocaleString() : "";
       const row = sheet.addRow({
         referenceNumber: bale.referenceNumber,
         articleCode: bale.articleCode ?? "",
@@ -180,17 +181,17 @@ async function streamStockRegisterWorkbook(res: Response, conditions: SQL[]): Pr
         grade: bale.grade ?? "",
         weightKg: toMoney(bale.weightKg).toNumber(),
         status: bale.status ?? "",
-        stockEntryDate: bale.stockEntryDate ? new Date(bale.stockEntryDate).toLocaleDateString() : "",
-        createdAt: bale.createdAt ? new Date(bale.createdAt).toLocaleString() : "",
-        pressedAt: bale.pressedAt ? new Date(bale.pressedAt).toLocaleString() : "",
-        finalizedAt: bale.finalizedAt ? new Date(bale.finalizedAt).toLocaleString() : "",
+        stockEntryDate: resolveStockEntryDate(),
+        createdAt: resolveCreatedAt(),
+        pressedAt: resolvePressedAt(),
+        finalizedAt: resolveFinalizedAt(),
       });
-      const fill = solidFill(STOCK_REGISTER_STATUS_COLORS[bale.status ?? ""] ?? "FFFFFFFF");
+      const resolveStockRegisterColorsBale = () => STOCK_REGISTER_STATUS_COLORS[bale.status ?? ""] ?? "FFFFFFFF";
+      const fill = solidFill(resolveStockRegisterColorsBale());
       row.eachCell((cell) => {
         cell.fill = fill;
       });
       row.commit();
-
       const key = bale.status ?? "UNKNOWN";
       const group = statusGroups.get(key) ?? { count: 0, weight: 0 };
       group.count++;
@@ -202,7 +203,6 @@ async function streamStockRegisterWorkbook(res: Response, conditions: SQL[]): Pr
     if (page.length < BALES_EXPORT_BATCH_SIZE) break;
   }
   sheet.commit();
-
   // ── Sheet 2: Summary by Status ──
   const summarySheet = workbook.addWorksheet("Summary");
   summarySheet.columns = [

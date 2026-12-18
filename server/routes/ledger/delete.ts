@@ -140,9 +140,9 @@ export function registerLedgerAccountDeleteRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-
         const { accountIds } = req.body;
-        if (!accountIds || !Array.isArray(accountIds) || accountIds.length === 0) {
+        const hasAccountsProvided = () => !accountIds || !Array.isArray(accountIds) || accountIds.length === 0;
+        if (hasAccountsProvided()) {
           return res.status(400).json({ message: "No accounts provided" });
         }
 

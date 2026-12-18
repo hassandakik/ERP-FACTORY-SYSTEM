@@ -189,7 +189,8 @@ export function registerStockTransferExportWhatsAppRoutes(app: Express) {
         if (selected.rows.length !== groupIds.length || !company.rows.length) {
           return res.status(400).json({ message: "One or more groups are no longer configured for this company." });
         }
-        if (!wa?.instanceId || !wa.apiToken || !wa.enabled) {
+        const hasConnectEnableMainWhats = () => !wa?.instanceId || !wa.apiToken || !wa.enabled;
+        if (hasConnectEnableMainWhats()) {
           return res
             .status(400)
             .json({ message: "Connect and enable the main WhatsApp instance in Settings → Export Center." });
@@ -213,11 +214,12 @@ export function registerStockTransferExportWhatsAppRoutes(app: Express) {
               "Stock transfer to " + destination + " (" + transferDate + ") — without cost",
               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             );
+            const resolveOutcomeSuccessSendFailed = () => !outcome.success ? { error: outcome.error || "Send failed" } : {};
             results.push({
               groupId,
               name: group.name,
               success: outcome.success,
-              ...(!outcome.success ? { error: outcome.error || "Send failed" } : {}),
+              ...(resolveOutcomeSuccessSendFailed()),
             });
           } catch (error: unknown) {
             results.push({ groupId, name: group.name, success: false, error: getErrorMessage(error) });

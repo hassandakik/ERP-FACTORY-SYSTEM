@@ -27,7 +27,6 @@ import {
 import { defined } from "@shared/defined";
 
 type NormalizedPayment = ReturnType<typeof normalizePayments>[number];
-
 export async function settleRetailSaleTx(
   tx: DbTransaction,
   input: {
@@ -55,32 +54,33 @@ export async function settleRetailSaleTx(
     throw new Error("A selected customer is required for Retail credit sales");
   }
   const resolved: RetailResolvedPayment[] = [];
-
   for (const [index, payment] of requested.entries()) {
     const explicitAccount = hasExplicitPaymentAccount(payment);
     const explicitTarget = explicitAccount ? await resolveRetailPaymentAccountTx(tx, input.companyId, payment) : null;
     assertPaymentAccountMethod(explicitTarget, payment);
-    const target = explicitTarget ?? paymentTarget(settings, payment.method, shift?.cashAccountId ?? null);
+    const resolveTarget = () => explicitTarget ?? paymentTarget(settings, payment.method, shift?.cashAccountId ?? null);
+    const target = resolveTarget();
     const { amount, tendered, change } = calculatePaymentChange(payment);
     const key = deriveRetailIdempotencyKey(input.saleIdempotencyKey, `payment:${index}`);
+    const buildValuesInput = () => ({
+      companyId: input.companyId,
+      saleId: input.saleId,
+      locationId: input.locationId,
+      shiftId: shift?.id ?? null,
+      paymentType: "payment",
+      method: payment.method,
+      amount: money(amount),
+      tenderedAmount: tendered ? money(tendered) : null,
+      changeAmount: money(change),
+      reference: payment.reference?.trim() || null,
+      ledgerAccountId: target.ledgerAccountId,
+      bankAccountId: target.bankAccountId,
+      idempotencyKey: key,
+      createdBy: input.userId,
+    });
     const [inserted] = await tx
       .insert(retailPosPayments)
-      .values({
-        companyId: input.companyId,
-        saleId: input.saleId,
-        locationId: input.locationId,
-        shiftId: shift?.id ?? null,
-        paymentType: "payment",
-        method: payment.method,
-        amount: money(amount),
-        tenderedAmount: tendered ? money(tendered) : null,
-        changeAmount: money(change),
-        reference: payment.reference?.trim() || null,
-        ledgerAccountId: target.ledgerAccountId,
-        bankAccountId: target.bankAccountId,
-        idempotencyKey: key,
-        createdBy: input.userId,
-      })
+      .values(buildValuesInput())
       .onConflictDoNothing()
       .returning();
     const row =
@@ -190,13 +190,13 @@ export async function settleRetailSaleTx(
     },
     postingDependencies
   );
+  const buildSetInput = () => ({ accountingVoucherId: posted.voucher.id, shiftId: shift?.id ?? input.shiftId ?? null, updatedAt: new Date() });
   await tx
     .update(retailPosSales)
-    .set({ accountingVoucherId: posted.voucher.id, shiftId: shift?.id ?? input.shiftId ?? null, updatedAt: new Date() })
+    .set(buildSetInput())
     .where(and(eq(retailPosSales.id, input.saleId), eq(retailPosSales.companyId, input.companyId)));
   return { payments: resolved, voucherId: posted.voucher.id };
 }
-
 function canSkipSaleVoucher(
   saleTotal: Decimal,
   inventoryOpening: { companyId: number } | undefined,

@@ -41,11 +41,11 @@ export async function loadBusinessRulePreviewInputs(
   const preserveDestinationMix = options.preserveDestinationMix !== false;
   const priorityCategoryIds = uniquePositiveIds(options.priorityCategoryIds);
   const priorityStockGroupIds = uniquePositiveIds(options.priorityStockGroupIds);
+  const resolveMinItemQuantity = () => options.minItemQuantity && options.minItemQuantity > 0
+    ? wholeNonNegative(options.minItemQuantity)
+    : automaticMinimumItemQty(requestedTarget);
   const minItemQuantity =
-    options.minItemQuantity && options.minItemQuantity > 0
-      ? wholeNonNegative(options.minItemQuantity)
-      : automaticMinimumItemQty(requestedTarget);
-
+    resolveMinItemQuantity();
   const normalizedRules = {
     maxItemSharePct,
     maxCategorySharePct,
@@ -55,8 +55,8 @@ export async function loadBusinessRulePreviewInputs(
     priorityCategoryIds,
     priorityStockGroupIds,
   };
-
-  if (base.lines.length === 0 || requestedTarget <= 0) {
+  const matchesRequestedTarget = () => base.lines.length === 0 || requestedTarget <= 0;
+  if (matchesRequestedTarget()) {
     return {
       done: true as const,
       value: {
@@ -85,8 +85,7 @@ export async function loadBusinessRulePreviewInputs(
       base.lines.map((line) => line.stockGroupId).filter((id): id is number => Number.isInteger(id) && Number(id) > 0)
     )
   );
-
-  const [salesRows, categoryRows, stockGroupRows] = await Promise.all([
+  const resolvePromiseAllSelectStock = () => Promise.all([
     db
       .select({
         stockItemId: salesItems.stockItemId,
@@ -125,6 +124,7 @@ export async function loadBusinessRulePreviewInputs(
           )
       : Promise.resolve([]),
   ]);
+  const [salesRows, categoryRows, stockGroupRows] = await resolvePromiseAllSelectStock();
 
   const salesByItem = new Map<number, number>();
   for (const row of salesRows) {
@@ -162,8 +162,7 @@ export async function loadBusinessRulePreviewInputs(
     const totalSourceCapacity = sources.reduce((sum, source) => sum + source.capacity, 0);
     const capacity = Math.min(totalSourceCapacity, wholeNonNegative(representative.calculatedNeed));
     if (capacity <= 0) continue;
-
-    rawItems.push({
+    const buildRawItemsEntry = () => ({
       stockItemId,
       representative,
       sources,
@@ -172,6 +171,7 @@ export async function loadBusinessRulePreviewInputs(
       stockGroupKey: representative.stockGroupId ?? UNASSIGNED_KEY,
       historicalSalesQty: salesByItem.get(stockItemId) ?? 0,
     });
+    rawItems.push(buildRawItemsEntry());
   }
   return {
     done: false as const,

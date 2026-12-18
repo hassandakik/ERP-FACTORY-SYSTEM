@@ -78,7 +78,6 @@ export function useEditMixBatchFormState(
   // Pre-load fields when batch + sources are ready
   useEffect(() => {
     if (readOnly || !open || !batch || !currentSources || !supplierStock || initialized) return;
-
     setBatchName(batch.name || "");
     setNotes(batch.notes || "");
     setBatchDate(batch.batchDate || toIsoLocalDate(new Date()));
@@ -90,8 +89,9 @@ export function useEditMixBatchFormState(
     >();
     const batchSourceList: SourceSelection[] = [];
 
+    const isCompleted = () => batch.status === "COMPLETED" || batch.status === "CLOSED";
     for (const src of currentSources) {
-      const completed = batch.status === "COMPLETED" || batch.status === "CLOSED";
+      const completed = isCompleted();
       if (src.sourceBatchId) {
         addUpstreamSource(src, src.sourceBatchId, batchSourceList, existingBatches, completed);
       } else if (src.supplierId) {

@@ -43,6 +43,52 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
     name.toLocaleLowerCase().includes(categorySearch.trim().toLocaleLowerCase())
   );
 
+  const renderInventoryProductFilters = () => <div className="mb-4 flex items-center gap-2 flex-wrap">
+    {inventory.editingProformaId && <InventoryProductFilters {...{ inventory }} />}
+    <Button variant="outline" size="sm" onClick={inventory.selectAllVisible} data-testid="button-select-all">
+      <Check className="h-4 w-4 me-1" /> Select All
+    </Button>
+    <Button variant="outline" size="sm" onClick={inventory.deselectAllVisible} data-testid="button-deselect-all">
+      <X className="h-4 w-4 me-1" /> Deselect All
+    </Button>
+    {inventory.selections.size > 0 && (
+      <>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={inventory.applySellingPrices}
+          data-testid="button-apply-selling-price"
+        >
+          Apply Sell Price
+        </Button>
+      </>
+    )}
+    <div className="flex items-center gap-1.5 ms-2">
+      <Checkbox
+        checked={inventory.showSelectedOnly}
+        onCheckedChange={(v) => inventory.setShowSelectedOnly(!!v)}
+        id="show-selected-only"
+        data-testid="checkbox-show-selected-only"
+      />
+      <label htmlFor="show-selected-only" className="text-sm cursor-pointer select-none">
+        Selected only
+      </label>
+    </div>
+    <Button
+      variant={inventory.hideZeroAvailable ? "outline" : "secondary"}
+      size="sm"
+      onClick={() => inventory.setHideZeroAvailable((v) => !v)}
+      data-testid="button-toggle-zero-available"
+    >
+      {inventory.hideZeroAvailable ? "Show 0" : "Hide 0"}
+    </Button>
+    {inventory.selections.size > 0 && (
+      <Badge variant="secondary" className="text-sm ms-auto">
+        {inventory.selections.size} items,{" "}
+        {Array.from(inventory.selections.values()).reduce((s, v) => s + v.selectedQty, 0)} bales
+      </Badge>
+    )}
+  </div>;
   return (
     <div
       className={`factory-location-inventory inventory-product-view p-4 md:p-6 w-full space-y-5 ${inventory.proformaMode && inventory.selections.size > 0 ? "pb-24" : ""}`}
@@ -183,55 +229,9 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
 
       {/* Proforma advisory — only visible inside proforma mode */}
       {renderProformaNotice(inventory)}
-
       {/* Proforma controls */}
       {inventory.proformaMode && (
-        <div className="mb-4 flex items-center gap-2 flex-wrap">
-          {inventory.editingProformaId && <InventoryProductFilters {...{ inventory }} />}
-          <Button variant="outline" size="sm" onClick={inventory.selectAllVisible} data-testid="button-select-all">
-            <Check className="h-4 w-4 me-1" /> Select All
-          </Button>
-          <Button variant="outline" size="sm" onClick={inventory.deselectAllVisible} data-testid="button-deselect-all">
-            <X className="h-4 w-4 me-1" /> Deselect All
-          </Button>
-          {inventory.selections.size > 0 && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={inventory.applySellingPrices}
-                data-testid="button-apply-selling-price"
-              >
-                Apply Sell Price
-              </Button>
-            </>
-          )}
-          <div className="flex items-center gap-1.5 ms-2">
-            <Checkbox
-              checked={inventory.showSelectedOnly}
-              onCheckedChange={(v) => inventory.setShowSelectedOnly(!!v)}
-              id="show-selected-only"
-              data-testid="checkbox-show-selected-only"
-            />
-            <label htmlFor="show-selected-only" className="text-sm cursor-pointer select-none">
-              Selected only
-            </label>
-          </div>
-          <Button
-            variant={inventory.hideZeroAvailable ? "outline" : "secondary"}
-            size="sm"
-            onClick={() => inventory.setHideZeroAvailable((v) => !v)}
-            data-testid="button-toggle-zero-available"
-          >
-            {inventory.hideZeroAvailable ? "Show 0" : "Hide 0"}
-          </Button>
-          {inventory.selections.size > 0 && (
-            <Badge variant="secondary" className="text-sm ms-auto">
-              {inventory.selections.size} items,{" "}
-              {Array.from(inventory.selections.values()).reduce((s, v) => s + v.selectedQty, 0)} bales
-            </Badge>
-          )}
-        </div>
+        renderInventoryProductFilters()
       )}
 
       {/* Main card — toolbar + table */}

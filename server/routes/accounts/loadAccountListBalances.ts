@@ -83,7 +83,6 @@ export async function loadAccountListBalances(req: Request, companyId: number) {
       workerAdvanceTables.set(workerAdvLedger.id, workerAdvancesValue);
     }
   }
-
   // All list families use the same posted lines, ownership and period. A linked
   // ledger displays its customer's row, including the customer's own opening.
   const visibleLedgerIds = new Set(ledgers.map((ledger) => ledger.id));
@@ -91,13 +90,16 @@ export async function loadAccountListBalances(req: Request, companyId: number) {
   const engineByKind = new Map<string, PartyBalance>();
   for (const row of engineRows) {
     if (row.id === null) continue;
-    if (row.kind === "customer") {
+    const updateCustomerByLedger = () => {
+      if (row.kind === "customer") {
       if (row.linkedLedgerAccountId !== null && visibleLedgerIds.has(row.linkedLedgerAccountId)) {
         customerByLedger.set(row.linkedLedgerAccountId, toPartyBalance(row));
       }
     } else if (row.kind !== "factorySupplier" && row.kind !== "unassigned" && row.kind !== "missingAccount") {
       engineByKind.set(`${row.kind}:${row.id}`, toPartyBalance(row));
     }
+    };
+    updateCustomerByLedger();
   }
   const displayedCustomerFigures = analyticsProfile
     ? null

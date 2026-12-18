@@ -33,6 +33,43 @@ export function StockReportSection() {
     label,
   } = useStockReportSectionState();
 
+  const renderLoader2 = () => <div className="flex flex-wrap items-center gap-3">
+    <Button
+      variant="outline"
+      onClick={() => saveSettings.mutate(undefined)}
+      disabled={!canSend || saveSettings.isPending}
+      data-testid="button-stock-save"
+    >
+      {saveSettings.isPending ? (
+        <>
+          <Loader2 className="h-4 w-4 me-2 animate-spin" />
+          Saving…
+        </>
+      ) : (
+        "Save Settings"
+      )}
+    </Button>
+
+    <Button
+      onClick={() => sendNow.mutate()}
+      disabled={!canSend || sendNow.isPending}
+      data-testid="button-stock-send-now"
+    >
+      {sendNow.isPending ? (
+        <>
+          <Loader2 className="h-4 w-4 me-2 animate-spin" />
+          Sending…
+        </>
+      ) : (
+        <>
+          <Send className="h-4 w-4 me-2" />
+          Send Now
+        </>
+      )}
+    </Button>
+
+    {!canSend && <p className="text-xs text-muted-foreground">Select a company and group first.</p>}
+  </div>;
   return (
     <div className="border rounded-md">
       <button
@@ -196,45 +233,8 @@ export function StockReportSection() {
           )}
 
           <Separator />
-
           {/* ── Save + Send Now ───────────────────────────────────────────── */}
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              variant="outline"
-              onClick={() => saveSettings.mutate(undefined)}
-              disabled={!canSend || saveSettings.isPending}
-              data-testid="button-stock-save"
-            >
-              {saveSettings.isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                  Saving…
-                </>
-              ) : (
-                "Save Settings"
-              )}
-            </Button>
-
-            <Button
-              onClick={() => sendNow.mutate()}
-              disabled={!canSend || sendNow.isPending}
-              data-testid="button-stock-send-now"
-            >
-              {sendNow.isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                  Sending…
-                </>
-              ) : (
-                <>
-                  <Send className="h-4 w-4 me-2" />
-                  Send Now
-                </>
-              )}
-            </Button>
-
-            {!canSend && <p className="text-xs text-muted-foreground">Select a company and group first.</p>}
-          </div>
+          {renderLoader2()}
 
           {/* ── What gets sent ───────────────────────────────────────────── */}
           <div className="rounded-md bg-muted/40 p-3 space-y-1">

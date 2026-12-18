@@ -79,10 +79,12 @@ export async function serveCompactLocationSummaryProfile(
     res.status(400).json({ message: "Company ID is required" });
     return { done: true as const, value: true satisfies Awaited<Promise<boolean>> };
   }
-
   if (locationIds.length === 0) {
-    if (profile === "group") res.json({ groupId: null, items: [] });
-    else res.json({ stockGroups: [], grandTotals: {}, asOfDate: responseAsOfDate(req) });
+    const applyProfileGroup = () => {
+      if (profile === "group") res.json({ groupId: null, items: [] });
+      else res.json({ stockGroups: [], grandTotals: {}, asOfDate: responseAsOfDate(req) });
+    };
+    applyProfileGroup();
     return { done: true as const, value: true satisfies Awaited<Promise<boolean>> };
   }
 
@@ -179,31 +181,33 @@ export async function serveCompactLocationSummaryProfile(
         )
       )
       .orderBy(stockItems.name, stockItems.id);
-
     const items = new Map<number, CompactItem>();
-    for (const row of itemRows) {
-      const itemId = Number(row.id);
-      let item = items.get(itemId);
-      if (!item) {
-        item = {
-          id: itemId,
-          code: row.code,
-          name: row.name,
-          uom: row.uom,
-          locationData: {},
-        };
-        items.set(itemId, item);
-      }
+    const updateItems = () => {
+      for (const row of itemRows) {
+        const itemId = Number(row.id);
+        let item = items.get(itemId);
+        if (!item) {
+          item = {
+            id: itemId,
+            code: row.code,
+            name: row.name,
+            uom: row.uom,
+            locationData: {},
+          };
+          items.set(itemId, item);
+        }
 
-      const quantity = numeric(row.quantity);
-      const rate = numeric(row.averageRate);
-      item.locationData[Number(row.locationId)] = {
-        quantity,
-        rate,
-        // The stored value (wave 11), not quantity × the rounded rate.
-        value: numeric(row.totalValue),
-      };
-    }
+        const quantity = numeric(row.quantity);
+        const rate = numeric(row.averageRate);
+        item.locationData[Number(row.locationId)] = {
+          quantity,
+          rate,
+          // The stored value (wave 11), not quantity × the rounded rate.
+          value: numeric(row.totalValue),
+        };
+      }
+    };
+    updateItems();
 
     res.setHeader("X-ERP-Payload-Profile", "location-summary-group-items");
     res.json({ groupId, items: Array.from(items.values()) });

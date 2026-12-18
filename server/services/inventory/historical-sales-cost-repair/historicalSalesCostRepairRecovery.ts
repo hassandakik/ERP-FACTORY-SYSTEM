@@ -113,7 +113,8 @@ export function recoverHistoricalMergedSales(input: {
       openingByLocation,
       tempProposals,
     } = hrr2;
-    if ((!remainingOpeningQty.isZero() || !remainingOpeningValue.isZero()) && unresolvedWithActivity.length !== 1) {
+    const matchesRemainingOpeningQtyZero = () => (!remainingOpeningQty.isZero() || !remainingOpeningValue.isZero()) && unresolvedWithActivity.length !== 1;
+    if (matchesRemainingOpeningQtyZero()) {
       blockSourceKeys(
         sourceItemId,
         "MERGED_ITEM_OPENING_LOCATION_AMBIGUOUS",
@@ -123,14 +124,15 @@ export function recoverHistoricalMergedSales(input: {
       );
       return;
     }
-
     let forwardFailure: { locationId: number; detail: string } | null = null;
     for (const locationId of unresolvedWithActivity) {
+      const resolveGetsRemainder = () => unresolvedWithActivity.length === 1 && (!remainingOpeningQty.isZero() || !remainingOpeningValue.isZero());
       const getsRemainder =
-        unresolvedWithActivity.length === 1 && (!remainingOpeningQty.isZero() || !remainingOpeningValue.isZero());
-      const opening = getsRemainder
+        resolveGetsRemainder();
+      const resolveOpening = () => getsRemainder
         ? createHistoricalInventoryStateFromSnapshot(remainingOpeningQty, sourceOpeningRate, remainingOpeningValue)
         : stateForZeroOpening(sourceOpeningRate);
+      const opening = resolveOpening();
       const replay = replayMergedSourceLocationForward({
         companyId: input.companyId,
         sourceItemId,
@@ -152,12 +154,10 @@ export function recoverHistoricalMergedSales(input: {
       openingByLocation.set(locationId, opening);
       tempProposals.push(...replay.proposals);
     }
-
     if (forwardFailure) {
       blockSourceKeys(sourceItemId, "MERGED_ITEM_FORWARD_PROOF_FAILED", forwardFailure.detail);
       return;
     }
-
     let finalOpeningQty = new Decimal(0);
     let finalOpeningValue = new Decimal(0);
     let openingRateMismatch = false;
@@ -168,11 +168,10 @@ export function recoverHistoricalMergedSales(input: {
         openingRateMismatch = true;
       }
     }
-    if (
-      finalOpeningQty.minus(sourceOpeningQty).abs().gt(QTY_TOLERANCE) ||
+    const matchesFinalOpeningQtyMinus = () => finalOpeningQty.minus(sourceOpeningQty).abs().gt(QTY_TOLERANCE) ||
       finalOpeningValue.minus(sourceOpeningValue).abs().gt(MONEY_TOLERANCE) ||
-      openingRateMismatch
-    ) {
+      openingRateMismatch;
+    if (matchesFinalOpeningQtyMinus()) {
       blockSourceKeys(
         sourceItemId,
         "MERGED_ITEM_OPENING_RECONCILIATION_FAILED",

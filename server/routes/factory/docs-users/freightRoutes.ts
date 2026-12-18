@@ -265,7 +265,6 @@ export function registerFactoryFreightRoutes(app: Express) {
           (paymentsByFreight.get(p.containerFreightId) || 0) + Number(p.amount)
         );
       }
-
       const statusByContainer: Record<number, { totalFreight: number; totalPaid: number; status: string }> = {};
       for (const fr of allFreight) {
         const cid = fr.containerId;
@@ -275,14 +274,15 @@ export function registerFactoryFreightRoutes(app: Express) {
       }
       for (const cid of Object.keys(statusByContainer)) {
         const s = statusByContainer[Number(cid)];
+        const resolveTotalFreightNonePaid = () => s.totalFreight === 0
+          ? "NONE"
+          : s.totalPaid >= s.totalFreight
+            ? "PAID"
+            : s.totalPaid > 0
+              ? "PARTIAL"
+              : "UNPAID";
         s.status =
-          s.totalFreight === 0
-            ? "NONE"
-            : s.totalPaid >= s.totalFreight
-              ? "PAID"
-              : s.totalPaid > 0
-                ? "PARTIAL"
-                : "UNPAID";
+          resolveTotalFreightNonePaid();
       }
       res.json(statusByContainer);
     } catch (error: unknown) {

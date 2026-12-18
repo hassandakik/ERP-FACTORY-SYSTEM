@@ -82,7 +82,6 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
   }
 
   addFactoryBalances(factorySupplierResult, onUs, forUs, memo);
-
   if (employeeResult) {
     const ids = employeeResult.parties.map((party) => party.id).filter((id): id is number => id !== null);
     const types = await employeeTypes(companyId, ids);
@@ -91,46 +90,52 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
     let workersDr = new MoneyDecimal(0);
     let currentBalanceCr = new MoneyDecimal(0);
     let employeesDr = new MoneyDecimal(0);
-    for (const party of employeeResult.parties) {
-      const value = toMoney(party.historicalBaseClosing);
-      if (isWorker(party)) {
-        workersDr = workersDr.plus(value);
-        continue;
+    const updateForUs = () => {
+      for (const party of employeeResult.parties) {
+        const value = toMoney(party.historicalBaseClosing);
+        if (isWorker(party)) {
+          workersDr = workersDr.plus(value);
+          continue;
+        }
+        employeesDr = employeesDr.plus(value);
+        if (party.id !== null) currentBalanceCr = currentBalanceCr.plus(toMoney(types.get(party.id)?.currentBalance));
+        const addReceivable = (amount: number) => {
+          forUs.push({
+            name: party.name,
+            code: "EMPLOYEE_RECEIVABLE",
+            value: amount,
+            category: "Employee Receivable",
+            partyKind: "employee",
+            partyId: party.id,
+          });
+        };
+        if (options.employees === "factory") {
+          const balance = round2(value.toNumber());
+          const applyBalance = () => {
+            if (balance > 0) addReceivable(balance);
+          };
+          applyBalance();
+          if (balance < 0) payrollDr = payrollDr.plus(value);
+          continue;
+        }
+        // A dated report must never use today's mutable payroll cache.
+        // The balance engine has already applied the voucher cutoff and opening side.
+        const payrollBalance = erpPayrollBalance(options.canonicalErpPayroll, value, types, party.id);
+        if (payrollBalance > 0) {
+          onUs.push({
+            name: party.name,
+            code: "PAYROLL_EMPLOYEE",
+            value: payrollBalance,
+            category: "Payroll",
+            partyKind: "employee",
+            partyId: party.id,
+          });
+        }
+        if (payrollBalance < 0) addReceivable(-payrollBalance);
+        payrollDr = payrollDr.minus(payrollBalance);
       }
-      employeesDr = employeesDr.plus(value);
-      if (party.id !== null) currentBalanceCr = currentBalanceCr.plus(toMoney(types.get(party.id)?.currentBalance));
-      const addReceivable = (amount: number) => {
-        forUs.push({
-          name: party.name,
-          code: "EMPLOYEE_RECEIVABLE",
-          value: amount,
-          category: "Employee Receivable",
-          partyKind: "employee",
-          partyId: party.id,
-        });
-      };
-      if (options.employees === "factory") {
-        const balance = round2(value.toNumber());
-        if (balance > 0) addReceivable(balance);
-        if (balance < 0) payrollDr = payrollDr.plus(value);
-        continue;
-      }
-      // A dated report must never use today's mutable payroll cache.
-      // The balance engine has already applied the voucher cutoff and opening side.
-      const payrollBalance = erpPayrollBalance(options.canonicalErpPayroll, value, types, party.id);
-      if (payrollBalance > 0) {
-        onUs.push({
-          name: party.name,
-          code: "PAYROLL_EMPLOYEE",
-          value: payrollBalance,
-          category: "Payroll",
-          partyKind: "employee",
-          partyId: party.id,
-        });
-      }
-      if (payrollBalance < 0) addReceivable(-payrollBalance);
-      payrollDr = payrollDr.minus(payrollBalance);
-    }
+    };
+    updateForUs();
     payrollSigned = round2(payrollDr.negated().toNumber());
     applyPayrollBalance(codes, options, payrollSigned, onUs, forUs);
     // ERP Payroll's Advances tab is the authoritative current outstanding balance:

@@ -40,6 +40,10 @@ export function usePaymentReceiptPosting(input: PaymentReceiptPostingInput): Pic
   // Any paired posting uses the existing atomic, two-company service.
   const propertiesReceipt = shell.isPropertiesCompany && activeTab === "receipt" &&
     !isPOS && !voucherIdToEdit && ["Admin", "Owner", "Developer"].includes(selectedCompany?.role ?? "");
+  const resolveEnabled = () => (propertiesReceipt || shell.canUseIntercompanyVouchers) &&
+  !isPOS &&
+  !voucherIdToEdit &&
+  (activeTab === "payment" || activeTab === "receipt");
   const normalIntercompany = useNormalIntercompanyVoucher({
     companyId: selectedCompany?.id ?? 0,
     allowLocalSupplierVouchers:
@@ -47,16 +51,12 @@ export function usePaymentReceiptPosting(input: PaymentReceiptPostingInput): Pic
     propertiesReceipt,
     allowPairedReceipt: shell.canUseIntercompanyVouchers,
     enabled:
-      (propertiesReceipt || shell.canUseIntercompanyVouchers) &&
-      !isPOS &&
-      !voucherIdToEdit &&
-      (activeTab === "payment" || activeTab === "receipt"),
+      resolveEnabled(),
     voucherType: activeTab === "receipt" ? "Receipt" : "Payment",
     paymentAccountType: input.paymentAccount.type,
     paymentAccountId: input.paymentAccount.id,
     entries: f.entries,
   });
-
   const wallet = useVoucherFxWalletPayment({
     selectedCompany,
     isFactoryMode: shell.isFactoryMode,

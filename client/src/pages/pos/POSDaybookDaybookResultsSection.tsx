@@ -20,7 +20,6 @@ import { formatPostedSaleDisplay } from "@/lib/postedSalesDisplay";
 import { usePrintPosReceipt } from "./utils/usePrintPosReceipt";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
-
 export function POSDaybookDaybookResultsSection({
   currentUser,
   columnVouchers,
@@ -70,29 +69,55 @@ export function POSDaybookDaybookResultsSection({
 >) {
   const { t, tNode } = useModuleTranslation(posCatalog);
   const currency = useCurrencyContext();
-
   const printReceipt = usePrintPosReceipt();
   const isPhone = useErpPhoneLayout();
+  const renderTableHead = () => (
+    <TableRow>
+      <TableHead className="whitespace-nowrap">{isPhone ? "Time" : headerMenus.render("time", "desktop")}</TableHead>
+      <TableHead className="whitespace-nowrap">
+        {isPhone ? "Receipt #" : headerMenus.render("receipt", "desktop")}
+      </TableHead>
+      <TableHead>{isPhone ? "Type" : headerMenus.render("kind", "desktop")}</TableHead>
+      <TableHead className="hidden sm:table-cell">
+        {isPhone ? "Location" : headerMenus.render("location", "desktop")}
+      </TableHead>
+      <TableHead className="whitespace-nowrap text-end">
+        {isPhone ? (
+          "Amount"
+        ) : (
+          <span className="flex items-center justify-end gap-1">
+            {tNode("pos.pOSDaybookDaybookResultsSection.amount", {
+              render: headerMenus.render("amountUsd", "desktop"),
+              render2: headerMenus.render("amountZmw", "desktop"),
+            })}
+          </span>
+        )}
+      </TableHead>
+      <TableHead className={isPhone ? "hidden" : ""}>{!isPhone && headerMenus.render("notes", "desktop")}</TableHead>
+      <TableHead className="text-end">{t("pos.pOSDaybookDaybookResultsSection.actions")}</TableHead>
+    </TableRow>
+  );
+  const renderDaybookShowHiddenButton = () => (
+    <div className="flex flex-wrap items-center gap-2">
+      <DaybookShowHiddenButton
+        showHidden={showHidden}
+        onToggle={() => setFilter("showHidden", (value) => !value)}
+        hiddenCount={hiddenRowIds.size}
+      />
+      {!showState &&
+        isPhone &&
+        posDaybookFields.map((field) => <span key={field}>{headerMenus.render(field, "mobile")}</span>)}
+      {!showState && headerMenus.active && (
+        <Button type="button" size="sm" variant="ghost" onClick={headerMenus.clear}>
+          {t("pos.pOSDaybookDaybookResultsSection.clearColumnFilters")}
+        </Button>
+      )}
+    </div>
+  );
   return (
     <DaybookResults
       count={columnVouchers.length}
-      tools={
-        <div className="flex flex-wrap items-center gap-2">
-          <DaybookShowHiddenButton
-            showHidden={showHidden}
-            onToggle={() => setFilter("showHidden", (value) => !value)}
-            hiddenCount={hiddenRowIds.size}
-          />
-          {!showState &&
-            isPhone &&
-            posDaybookFields.map((field) => <span key={field}>{headerMenus.render(field, "mobile")}</span>)}
-          {!showState && headerMenus.active && (
-            <Button type="button" size="sm" variant="ghost" onClick={headerMenus.clear}>
-              {t("pos.pOSDaybookDaybookResultsSection.clearColumnFilters")}
-            </Button>
-          )}
-        </div>
-      }
+      tools={renderDaybookShowHiddenButton()}
       footer={
         !showState && (
           <PaginationBar
@@ -129,36 +154,7 @@ export function POSDaybookDaybookResultsSection({
         />
       ) : (
         <ErpListTable pageKey="pos-daybook" scrollLabel="POS daybook">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="whitespace-nowrap">
-                {isPhone ? "Time" : headerMenus.render("time", "desktop")}
-              </TableHead>
-              <TableHead className="whitespace-nowrap">
-                {isPhone ? "Receipt #" : headerMenus.render("receipt", "desktop")}
-              </TableHead>
-              <TableHead>{isPhone ? "Type" : headerMenus.render("kind", "desktop")}</TableHead>
-              <TableHead className="hidden sm:table-cell">
-                {isPhone ? "Location" : headerMenus.render("location", "desktop")}
-              </TableHead>
-              <TableHead className="whitespace-nowrap text-end">
-                {isPhone ? (
-                  "Amount"
-                ) : (
-                  <span className="flex items-center justify-end gap-1">
-                    {tNode("pos.pOSDaybookDaybookResultsSection.amount", {
-                      render: headerMenus.render("amountUsd", "desktop"),
-                      render2: headerMenus.render("amountZmw", "desktop"),
-                    })}
-                  </span>
-                )}
-              </TableHead>
-              <TableHead className={isPhone ? "hidden" : ""}>
-                {!isPhone && headerMenus.render("notes", "desktop")}
-              </TableHead>
-              <TableHead className="text-end">{t("pos.pOSDaybookDaybookResultsSection.actions")}</TableHead>
-            </TableRow>
-          </TableHeader>
+          <TableHeader>{renderTableHead()}</TableHeader>
           <TableBody>
             {columnVouchers.length === 0 && (
               <TableRow>
@@ -172,6 +168,70 @@ export function POSDaybookDaybookResultsSection({
                 !isPOS || (voucher.userId != null && String(voucher.userId) === String(currentUser?.id));
               const isSending = whatsappMutation.isPending && whatsappMutation.variables?.id === voucher.id;
               const isHidden = hiddenRowIds.has(voucher.id);
+              const renderMessageCircle = () => (
+                <div className="flex justify-end gap-1">
+                  {voucher.voucherType === "Sales" && (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9 rounded-lg"
+                        onClick={() => printReceipt(voucher.id)}
+                        title={t("pos.pOSDaybookDaybookResultsSection.printReceipt")}
+                        aria-label={t("pos.pOSDaybookDaybookResultsSection.printReceipt2", {
+                          voucherNumber: String(voucher.voucherNumber),
+                        })}
+                      >
+                        <Printer className="h-4 w-4" />
+                      </Button>
+                      {recordChanges.allowed && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-9 w-9 rounded-lg"
+                          disabled={!canResend || isSending}
+                          onClick={() => whatsappMutation.mutate(voucher)}
+                          title={resendTooltip(canResend)}
+                          aria-label={t("pos.pOSDaybookDaybookResultsSection.resendOnWhatsapp", {
+                            voucherNumber: String(voucher.voucherNumber),
+                          })}
+                        >
+                          <MessageCircle className={`h-4 w-4 ${isSending ? "animate-pulse" : ""}`} />
+                        </Button>
+                      )}
+                    </>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 rounded-lg"
+                    onClick={() => setSelectedVoucher(voucher)}
+                    title={t("pos.pOSDaybookDaybookResultsSection.viewTransactionInPopup")}
+                    aria-label={t("pos.pOSDaybookDaybookResultsSection.view", {
+                      voucherNumber: String(voucher.voucherNumber),
+                    })}
+                  >
+                    <Eye className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 rounded-lg"
+                    onClick={() =>
+                      setHiddenRowIds((previous) => {
+                        const next = new Set(previous);
+                        if (next.has(voucher.id)) next.delete(voucher.id);
+                        else next.add(voucher.id);
+                        return next;
+                      })
+                    }
+                    title={isHidden ? "Unhide row" : "Hide row"}
+                    aria-label={`${isHidden ? "Unhide" : "Hide"} ${voucher.voucherNumber}`}
+                  >
+                    {isHidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                  </Button>
+                </div>
+              );
               return (
                 <TableRow key={voucher.id} className={hiddenRowClass(isHidden, showHidden)}>
                   <TableCell className="whitespace-nowrap text-xs font-medium tabular-nums">
@@ -209,70 +269,7 @@ export function POSDaybookDaybookResultsSection({
                   >
                     {posDaybookNotes(voucher) ?? "—"}
                   </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      {voucher.voucherType === "Sales" && (
-                        <>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-9 w-9 rounded-lg"
-                            onClick={() => printReceipt(voucher.id)}
-                            title={t("pos.pOSDaybookDaybookResultsSection.printReceipt")}
-                            aria-label={t("pos.pOSDaybookDaybookResultsSection.printReceipt2", {
-                              voucherNumber: String(voucher.voucherNumber),
-                            })}
-                          >
-                            <Printer className="h-4 w-4" />
-                          </Button>
-                          {recordChanges.allowed && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-9 w-9 rounded-lg"
-                              disabled={!canResend || isSending}
-                              onClick={() => whatsappMutation.mutate(voucher)}
-                              title={resendTooltip(canResend)}
-                              aria-label={t("pos.pOSDaybookDaybookResultsSection.resendOnWhatsapp", {
-                                voucherNumber: String(voucher.voucherNumber),
-                              })}
-                            >
-                              <MessageCircle className={`h-4 w-4 ${isSending ? "animate-pulse" : ""}`} />
-                            </Button>
-                          )}
-                        </>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-9 w-9 rounded-lg"
-                        onClick={() => setSelectedVoucher(voucher)}
-                        title={t("pos.pOSDaybookDaybookResultsSection.viewTransactionInPopup")}
-                        aria-label={t("pos.pOSDaybookDaybookResultsSection.view", {
-                          voucherNumber: String(voucher.voucherNumber),
-                        })}
-                      >
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-9 w-9 rounded-lg"
-                        onClick={() =>
-                          setHiddenRowIds((previous) => {
-                            const next = new Set(previous);
-                            if (next.has(voucher.id)) next.delete(voucher.id);
-                            else next.add(voucher.id);
-                            return next;
-                          })
-                        }
-                        title={isHidden ? "Unhide row" : "Hide row"}
-                        aria-label={`${isHidden ? "Unhide" : "Hide"} ${voucher.voucherNumber}`}
-                      >
-                        {isHidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                      </Button>
-                    </div>
-                  </TableCell>
+                  <TableCell>{renderMessageCircle()}</TableCell>
                 </TableRow>
               );
             })}

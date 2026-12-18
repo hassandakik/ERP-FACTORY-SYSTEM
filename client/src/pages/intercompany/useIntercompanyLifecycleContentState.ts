@@ -46,7 +46,6 @@ export function useIntercompanyLifecycleContentState({
   const [cancelKey, setCancelKey] = useState(newKey);
   const [deleteBothConfirmed, setDeleteBothConfirmed] = useState(false);
   const [profitNettingConfirmed, setProfitNettingConfirmed] = useState(false);
-
   const query = useQuery({
     queryKey: companyQueryKey(API, companyId),
     enabled: companyId > 0,
@@ -57,12 +56,7 @@ export function useIntercompanyLifecycleContentState({
     ? (query.data?.trades ?? []).filter((row) => row.physicalContainerId === physicalContainerId)
     : (query.data?.trades ?? []);
   const trade = visibleTrades.find((row) => row.tradeId === selectedTradeId);
-  const receivingOptions = useQuery<{
-    destinationCompanyId: number;
-    locations: Array<{ id: number; name: string }>;
-    inventoryAccountId: number | null;
-    inventoryAccountStatus: "ready" | "ambiguous" | "missing";
-  }>({
+  const buildUseQueryInput = () => ({
     queryKey: companyQueryKey(API + "/" + trade?.tradeId + "/receiving-options", companyId),
     enabled: Boolean(
       trade &&
@@ -81,6 +75,12 @@ export function useIntercompanyLifecycleContentState({
     },
     retry: false,
   });
+  const receivingOptions = useQuery<{
+    destinationCompanyId: number;
+    locations: Array<{ id: number; name: string }>;
+    inventoryAccountId: number | null;
+    inventoryAccountStatus: "ready" | "ambiguous" | "missing";
+  }>(buildUseQueryInput());
   useEffect(() => {
     setSelectedTradeId(null);
     setLocationId("");

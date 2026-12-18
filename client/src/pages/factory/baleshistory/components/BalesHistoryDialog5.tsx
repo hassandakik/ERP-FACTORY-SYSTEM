@@ -24,6 +24,28 @@ export function BalesHistoryDialog5({ model }: { model: Model }) {
     returnToStockMutation,
     recordChangeReason,
   } = model;
+  const renderButton = () => <Button
+    disabled={
+      !!recordChangeReason ||
+      returnToStockMutation.isPending ||
+      orderInfoLoading ||
+      returnToStockOrderInfo?.totalBalesInOrder <= 1
+    }
+    title={recordChangeReason ?? undefined}
+    onClick={() => {
+      if (!returnToStockBale) return;
+      const isFinalized = returnToStockOrderInfo?.status === "FINALIZED";
+      const doIt = () => returnToStockMutation.mutate(returnToStockBale.bale.id);
+      if (isFinalized) {
+        wrapAdminAction(doIt, "Return Bale to Stock (Finalized Order)");
+      } else {
+        doIt();
+      }
+    }}
+    data-testid="button-confirm-return-to-stock"
+  >
+    {returnToStockMutation.isPending ? "Processing..." : "Return to Stock"}
+  </Button>;
   return (
     <Dialog
       open={!!returnToStockBale}
@@ -114,7 +136,6 @@ export function BalesHistoryDialog5({ model }: { model: Model }) {
             </p>
           )}
         </div>
-
         {recordChangeReason && (
           <p className="text-sm text-muted-foreground" data-testid="text-return-to-stock-denied">
             {recordChangeReason}
@@ -128,28 +149,7 @@ export function BalesHistoryDialog5({ model }: { model: Model }) {
           >
             Cancel
           </Button>
-          <Button
-            disabled={
-              !!recordChangeReason ||
-              returnToStockMutation.isPending ||
-              orderInfoLoading ||
-              returnToStockOrderInfo?.totalBalesInOrder <= 1
-            }
-            title={recordChangeReason ?? undefined}
-            onClick={() => {
-              if (!returnToStockBale) return;
-              const isFinalized = returnToStockOrderInfo?.status === "FINALIZED";
-              const doIt = () => returnToStockMutation.mutate(returnToStockBale.bale.id);
-              if (isFinalized) {
-                wrapAdminAction(doIt, "Return Bale to Stock (Finalized Order)");
-              } else {
-                doIt();
-              }
-            }}
-            data-testid="button-confirm-return-to-stock"
-          >
-            {returnToStockMutation.isPending ? "Processing..." : "Return to Stock"}
-          </Button>
+          {renderButton()}
         </DialogFooter>
       </DialogContent>
     </Dialog>

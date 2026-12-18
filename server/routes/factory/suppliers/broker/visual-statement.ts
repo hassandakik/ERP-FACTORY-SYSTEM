@@ -88,8 +88,8 @@ export function registerSupplierBrokerVisualStatementRoutes(app: Express) {
       // Build payment rows (unified format)
 
       const paymentRows: PayRow[] = [];
-
-      for (const p of payments) {
+      const updatePaymentRows = () => {
+        for (const p of payments) {
         const amt = toMoney(p.amount).toNumber();
         const cc = p.currencyCode || "USD";
         // factory_supplier_payments has no fxRateConfirmed column yet — legacy heuristic stopgap.
@@ -109,6 +109,8 @@ export function registerSupplierBrokerVisualStatementRoutes(app: Express) {
           supplierName: nameMap[p.supplierId],
         });
       }
+      };
+      updatePaymentRows();
 
       const seenFx = indexExchangePayments(vpayRows, paymentRows, nameMap);
       for (const t of fxTransfers) {

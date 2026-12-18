@@ -127,7 +127,6 @@ export function runExportJobInBackground({
             if (attempt > 1) addStep(job, `Retry attempt ${attempt}/3...`, "info");
           },
         });
-
         await reportEmailOutcome(job, runId, emailRes, _t);
       } finally {
         await artifact.dispose();
@@ -140,10 +139,11 @@ export function runExportJobInBackground({
         error: err,
       });
       failJob(job, getErrorMessage(err) || "Unexpected error");
-      await finishExportRun(runId, {
+      const buildFinishExportRunInput = () => ({
         status: "failed",
         skippedReason: getErrorMessage(err) || "Unexpected error",
-      }).catch(() => {
+      });
+      await finishExportRun(runId, buildFinishExportRunInput()).catch(() => {
         // The job is already marked failed; a missing run-history row must not mask that.
       });
     }

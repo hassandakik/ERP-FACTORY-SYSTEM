@@ -103,9 +103,9 @@ export function CommandPalette({
     },
     [setOpen, setLocation]
   );
-
   const { selectedCompany } = useCompany();
-  const erpVis = useErpVisibleSections(hasErpAccess && !isPOS ? user : undefined);
+  const resolveHasErpAccessPos = () => hasErpAccess && !isPOS ? user : undefined;
+  const erpVis = useErpVisibleSections(resolveHasErpAccessPos());
   const factoryVis = useFactoryVisibleSections(factoryContext(hasFactoryAccess, isPOS, user));
 
   const isRetailCompany = selectedCompany?.companyType === "retail";
@@ -201,6 +201,7 @@ export function CommandPalette({
   );
   const showIntercompany = !isPOS && (showErp || showFactory);
 
+  const renderCommandSeparator = () => (showErp || showFactory) && showProperties && <CommandSeparator />;
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
       <CommandInput placeholder="Search pages..." data-testid="input-command-palette" />
@@ -232,8 +233,7 @@ export function CommandPalette({
             ))}
           </CommandGroup>
         )}
-
-        {(showErp || showFactory) && showProperties && <CommandSeparator />}
+        {renderCommandSeparator()}
 
         {showProperties && (
           <CommandGroup heading="Properties">

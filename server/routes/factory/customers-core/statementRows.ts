@@ -74,7 +74,6 @@ function amountsOf(value: Decimal) {
     creditAmount: value.isNegative() ? value.negated().toFixed(2) : "0",
   };
 }
-
 export async function buildFactoryCustomerStatement(
   companyId: number,
   customerId: number,
@@ -89,7 +88,6 @@ export async function buildFactoryCustomerStatement(
       .from(customerBalances)
       .where(and(eq(customerBalances.companyId, companyId), eq(customerBalances.customerId, customerId))),
   ]);
-
   const initializeInvoiceCache = () => {
     const cacheById = new Map(cacheRows.map((row) => [row.id, row]));
     const invoiceCacheByOrder = new Map<number, (typeof cacheRows)[number]>();
@@ -108,22 +106,25 @@ export async function buildFactoryCustomerStatement(
     const rest = voucherNumber.slice(invoiceJournalPrefix.length);
     return /^\d+$/.test(rest) ? Number(rest) : null;
   };
-
   const rows: FactoryStatementRow[] = [];
   for (const line of ledgerLines) {
     const effect = toMoney(line.debitAmount).minus(toMoney(line.creditAmount));
     const orderId = invoiceOrderId(line.voucherNumber ?? null);
-    const invoiceCache = orderId ? invoiceCacheByOrder.get(orderId) : undefined;
+    const resolveInvoiceCache = () => orderId ? invoiceCacheByOrder.get(orderId) : undefined;
+    const invoiceCache = resolveInvoiceCache();
+    const resolveTransactionType = () => orderId ? "SALE" : line.voucherType || "VOUCHER";
+    const resolveDescription = () => line.narration || line.voucherDescription || line.voucherType;
+    const resolveReferenceType = () => orderId ? "INVOICE" : "VOUCHER";
     rows.push({
       id: invoiceCache?.id ?? `ve-${line.id}`,
       customerId,
       companyId,
       transactionDate: line.voucherDate,
-      transactionType: orderId ? "SALE" : line.voucherType || "VOUCHER",
-      referenceType: orderId ? "INVOICE" : "VOUCHER",
+      transactionType: resolveTransactionType(),
+      referenceType: resolveReferenceType(),
       referenceId: orderId ?? line.voucherId,
       referenceNumber: line.voucherNumber,
-      description: line.narration || line.voucherDescription || line.voucherType,
+      description: resolveDescription(),
       debitAmount: line.debitAmount ?? "0",
       creditAmount: line.creditAmount ?? "0",
       balance: "0",
@@ -136,7 +137,6 @@ export async function buildFactoryCustomerStatement(
       combinedEffect: effect,
     });
   }
-
   for (const line of memo.get(customerId) ?? []) {
     const native = toMoney(line.nativeAmount);
     const usd = line.amount === null ? ZERO : toMoney(line.amount);

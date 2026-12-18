@@ -6,7 +6,6 @@ import { getQueryFn } from "@/lib/queryClient";
 import type { InventoryReconciliation } from "@shared/erpInventoryReconciliation";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-
 export function ErpInventoryReconciliation({
   companyId,
   day,
@@ -32,28 +31,7 @@ export function ErpInventoryReconciliation({
   const net = Number.isFinite(value) ? value : null;
   const side = getSide(net);
   const tint = getTint(side);
-  const note = (
-    <details
-      className={`group overflow-hidden ${side === "neutral" ? "" : "rounded-md border border-border/60"}`}
-      data-testid="erp-inventory-shortage-ledger"
-      data-side={side}
-    >
-      <summary
-        className={`flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2 text-sm font-semibold hover-elevate [&::-webkit-details-marker]:hidden ${tint}`}
-      >
-        <span className="flex min-w-0 flex-wrap items-center gap-2">
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-open:rotate-90" aria-hidden />
-          <span className="text-foreground">Inventory Impact</span>
-          {result?.rows.length ? (
-            <span className="rounded-sm bg-background/60 px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
-              {result.rows.length}
-            </span>
-          ) : null}
-          <span className="text-xs font-normal text-muted-foreground">Not included in either total</span>
-        </span>
-        {getNetSpan(net, side)}
-      </summary>
-      <div className="space-y-2 border-t border-border/50 px-3 py-2 text-sm">
+  const renderResult = () => <div className="space-y-2 border-t border-border/50 px-3 py-2 text-sm">
         {result && <p className="text-xs text-muted-foreground">{result.day}</p>}
         <p className="text-xs text-muted-foreground">
           Shows supported inventory differences for this day only. It is not a new loss posting, an amount owed, or a
@@ -90,7 +68,29 @@ export function ErpInventoryReconciliation({
               ))}
             </ul>
           ))}
-      </div>
+      </div>;
+  const note = (
+    <details
+      className={`group overflow-hidden ${side === "neutral" ? "" : "rounded-md border border-border/60"}`}
+      data-testid="erp-inventory-shortage-ledger"
+      data-side={side}
+    >
+      <summary
+        className={`flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2 text-sm font-semibold hover-elevate [&::-webkit-details-marker]:hidden ${tint}`}
+      >
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-open:rotate-90" aria-hidden />
+          <span className="text-foreground">Inventory Impact</span>
+          {result?.rows.length ? (
+            <span className="rounded-sm bg-background/60 px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
+              {result.rows.length}
+            </span>
+          ) : null}
+          <span className="text-xs font-normal text-muted-foreground">Not included in either total</span>
+        </span>
+        {getNetSpan(net, side)}
+      </summary>
+      {renderResult()}
     </details>
   );
   return (

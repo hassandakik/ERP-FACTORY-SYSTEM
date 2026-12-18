@@ -83,7 +83,6 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
     if (bi === -1) return -1;
     return ai - bi;
   });
-
   type ChangePairLike = { old?: unknown; new?: unknown };
   const renderRow = (field: string, rawPair: AuditJson) => {
     if (isItemDiffKey(field)) {
@@ -92,8 +91,7 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
       const pair: ChangePairLike = isChangePair(rawPair) ? (rawPair as ChangePairLike) : { new: rawPair };
       const text = pair.new ?? pair.old ?? "";
       if (!text) return null;
-      return (
-        <div key={field} className="flex gap-2 text-sm py-2 items-start min-w-0">
+      const renderField = () => <div key={field} className="flex gap-2 text-sm py-2 items-start min-w-0">
           <span
             className={`font-bold shrink-0 select-none ${
               isAdded ? "text-success-soft-foreground" : isRemoved ? "text-destructive" : "text-muted-foreground"
@@ -108,7 +106,9 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
           >
             {String(text)}
           </span>
-        </div>
+        </div>;
+      return (
+        renderField()
       );
     }
 
@@ -160,6 +160,20 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
       );
     });
 
+  const renderEventTitle = () => <div className="space-y-1.5 min-w-0">
+    <p className="text-sm font-semibold">{eventTitle(isSecurity, isDelete, isCreate, hasBeforeAfter)}</p>
+    {renderedRows.length > 0 && <div className="rounded-md border px-3 divide-y min-w-0">{renderedRows}</div>}
+    {renderItemChanges(hasItems, itemSnapshotsChanged, oldItems, newItems)}
+    {renderedRows.length === 0 && !hasItems && (
+      <p className="text-sm text-muted-foreground">No additional details were captured for this activity.</p>
+    )}
+  </div>;
+  const renderBadge = () => <Badge
+    variant={actionBadgeVariant(String(log.action ?? ""))}
+    className="text-xs max-w-full whitespace-normal wrap-break-word leading-snug"
+  >
+    {actionLabel(String(log.action ?? ""))}
+  </Badge>;
   return (
     <Dialog
       open
@@ -173,7 +187,6 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
             {getHeaderSentence(log)}
           </DialogTitle>
         </DialogHeader>
-
         <div className="grid grid-cols-[minmax(110px,160px)_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm rounded-md border p-3 bg-muted/30 min-w-0 max-sm:grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] max-sm:gap-x-3">
           <span className="text-muted-foreground">User</span>
           <span className="font-medium wrap-break-word">{String(log.username ?? "Unknown")}</span>
@@ -186,12 +199,7 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
           </span>
           <span className="text-muted-foreground">Action</span>
           <div className="min-w-0">
-            <Badge
-              variant={actionBadgeVariant(String(log.action ?? ""))}
-              className="text-xs max-w-full whitespace-normal wrap-break-word leading-snug"
-            >
-              {actionLabel(String(log.action ?? ""))}
-            </Badge>
+            {renderBadge()}
           </div>
           <span className="text-muted-foreground">Module</span>
           <span className="wrap-break-word">{tableShortName(String(log.tableName ?? ""))}</span>
@@ -204,15 +212,7 @@ export function AuditLogDialog({ log, onClose }: { log: Record<string, unknown>;
             </>
           )}
         </div>
-
-        <div className="space-y-1.5 min-w-0">
-          <p className="text-sm font-semibold">{eventTitle(isSecurity, isDelete, isCreate, hasBeforeAfter)}</p>
-          {renderedRows.length > 0 && <div className="rounded-md border px-3 divide-y min-w-0">{renderedRows}</div>}
-          {renderItemChanges(hasItems, itemSnapshotsChanged, oldItems, newItems)}
-          {renderedRows.length === 0 && !hasItems && (
-            <p className="text-sm text-muted-foreground">No additional details were captured for this activity.</p>
-          )}
-        </div>
+        {renderEventTitle()}
 
         {hasEntries && (
           <div className="space-y-3 min-w-0">

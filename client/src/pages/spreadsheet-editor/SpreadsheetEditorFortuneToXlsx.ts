@@ -51,9 +51,9 @@ export function fortuneToXlsx(sheets: FortuneSheet[], XLSX: typeof import("xlsx-
 
       // Style object
       const s: XlsxCellStyleParts = {};
-
       // Font
-      if (v.bl || v.it || v.un || v.cl || v.fs || v.fc || v.ff) {
+      const matchesBlUnClFs = () => v.bl || v.it || v.un || v.cl || v.fs || v.fc || v.ff;
+      if (matchesBlUnClFs()) {
         applyFont(s, v);
       }
 
@@ -61,12 +61,12 @@ export function fortuneToXlsx(sheets: FortuneSheet[], XLSX: typeof import("xlsx-
       if (v.bg) {
         s.fill = { patternType: "solid", fgColor: { rgb: v.bg.replace("#", "").toUpperCase() } };
       }
-
       // Alignment
       const ht = FS_HT[String(v.ht)];
       const vt = FS_VT[String(v.vt)];
       const wrap = String(v.tb) === "2";
-      if (ht || vt || wrap) {
+      const matchesHtVtWrap = () => ht || vt || wrap;
+      if (matchesHtVtWrap()) {
         s.alignment = {};
         if (ht) s.alignment.horizontal = ht;
         if (vt) s.alignment.vertical = vt;
@@ -113,14 +113,15 @@ export function fortuneToXlsx(sheets: FortuneSheet[], XLSX: typeof import("xlsx-
       }
     };
     applyMerges();
-
     // Row heights + hidden
-    if (cfg.rowlen || cfg.rowhidden) {
-      const rMax = Math.max(
+    const matchesCfgRowlenRowhidden = () => cfg.rowlen || cfg.rowhidden;
+    if (matchesCfgRowlenRowhidden()) {
+      const resolveRMax = () => Math.max(
         ...Object.keys(cfg.rowlen || {}).map(Number),
         ...Object.keys(cfg.rowhidden || {}).map(Number),
         maxR
       );
+      const rMax = resolveRMax();
       const xlRows: RowInfo[] = Array.from({ length: rMax + 1 }, () => ({}));
       for (const [ri, h] of Object.entries(cfg.rowlen || {})) {
         xlRows[Number(ri)].hpx = h;
@@ -129,7 +130,6 @@ export function fortuneToXlsx(sheets: FortuneSheet[], XLSX: typeof import("xlsx-
       for (const ri of Object.keys(cfg.rowhidden || {})) xlRows[Number(ri)].hidden = true;
       ws["!rows"] = xlRows;
     }
-
     // Auto filter
     const fs = sheet.filter_select;
     if (fs) {

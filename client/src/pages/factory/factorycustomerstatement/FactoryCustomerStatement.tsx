@@ -68,6 +68,26 @@ export default function FactoryCustomerStatement() {
     setFilterDateFrom: model.setFilterDateFrom,
     setFilterDateTo: model.setFilterDateTo,
   };
+  const renderTabsTrigger = () => <TabsList className="mb-4" aria-label="Customer statement sections">
+    {model.showStatementTab && (
+      <TabsTrigger value="statement" data-testid="tab-statement">
+        Statement
+      </TabsTrigger>
+    )}
+    {model.showPriceListTab && (
+      <TabsTrigger value="pricelist" data-testid="tab-pricelist">
+        Price List
+        {(model.priceListQuery.data?.length ?? 0) > 0 && (
+          <Badge
+            variant="secondary"
+            className="ms-2 text-[11px] no-default-hover-elevate no-default-active-elevate"
+          >
+            {model.priceListQuery.data?.length}
+          </Badge>
+        )}
+      </TabsTrigger>
+    )}
+  </TabsList>;
   return (
     <div className="flex h-full flex-col overflow-y-auto sm:p-6">
       {/* Header */}
@@ -121,7 +141,6 @@ export default function FactoryCustomerStatement() {
           </div>
         </div>
       )}
-
       {/* Tabs */}
       {!model.accessReady ? (
         <FactoryHubAccessState query={model.accessQuery} companyId={model.companyId} className="m-0" />
@@ -131,26 +150,7 @@ export default function FactoryCustomerStatement() {
           onValueChange={(value) => model.setRequestedCustomerTab(value as "statement" | "pricelist")}
           className="flex-1"
         >
-          <TabsList className="mb-4" aria-label="Customer statement sections">
-            {model.showStatementTab && (
-              <TabsTrigger value="statement" data-testid="tab-statement">
-                Statement
-              </TabsTrigger>
-            )}
-            {model.showPriceListTab && (
-              <TabsTrigger value="pricelist" data-testid="tab-pricelist">
-                Price List
-                {(model.priceListQuery.data?.length ?? 0) > 0 && (
-                  <Badge
-                    variant="secondary"
-                    className="ms-2 text-[11px] no-default-hover-elevate no-default-active-elevate"
-                  >
-                    {model.priceListQuery.data?.length}
-                  </Badge>
-                )}
-              </TabsTrigger>
-            )}
-          </TabsList>
+          {renderTabsTrigger()}
 
           {/* ─── Statement Tab ─── */}
           {model.showStatementTab && (

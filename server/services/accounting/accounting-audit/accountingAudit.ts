@@ -76,22 +76,26 @@ export function auditPhase3Accounting(input: Phase3AccountingAuditInput): Phase3
     if (expectation === "balanced" || expectation === "balanced-only") {
       balancedDebits = balancedDebits.plus(baseDebit);
       balancedCredits = balancedCredits.plus(baseCredit);
-
-      if (expectation === "balanced") {
-        compareMoney(issues, "vouchers", identity, "VOUCHER_DEBIT_TOTAL_MISMATCH", total, documentDebit);
-        compareMoney(issues, "vouchers", identity, "VOUCHER_CREDIT_TOTAL_MISMATCH", total, documentCredit);
-      }
-
-      if (!baseDebit.eq(baseCredit)) {
-        addIssue(
-          issues,
-          "vouchers",
-          identity,
-          voucher.voucherType === "Journal" ? "UNBALANCED_JOURNAL" : "UNBALANCED_VOUCHER",
-          baseDebit,
-          baseCredit
-        );
-      }
+      const applyExpectationBalanced = () => {
+        if (expectation === "balanced") {
+          compareMoney(issues, "vouchers", identity, "VOUCHER_DEBIT_TOTAL_MISMATCH", total, documentDebit);
+          compareMoney(issues, "vouchers", identity, "VOUCHER_CREDIT_TOTAL_MISMATCH", total, documentCredit);
+        }
+      };
+      applyExpectationBalanced();
+      const applyBaseDebitEqCredit = () => {
+        if (!baseDebit.eq(baseCredit)) {
+          addIssue(
+            issues,
+            "vouchers",
+            identity,
+            voucher.voucherType === "Journal" ? "UNBALANCED_JOURNAL" : "UNBALANCED_VOUCHER",
+            baseDebit,
+            baseCredit
+          );
+        }
+      };
+      applyBaseDebitEqCredit();
       continue;
     }
 
@@ -101,18 +105,20 @@ export function auditPhase3Accounting(input: Phase3AccountingAuditInput): Phase3
       checkPostedAmounts(baseDebit, baseCredit, issues, identity);
       continue;
     }
-
     if (expectation === "inventory-sided") {
-      if (baseDebit.isZero() && baseCredit.isZero()) {
-        addIssue(
-          issues,
-          "vouchers",
-          identity,
-          "INVENTORY_SIDED_VOUCHER_EMPTY",
-          "at least one GL side",
-          "no ledger side"
-        );
-      }
+      const applyBaseDebitZeroCredit = () => {
+        if (baseDebit.isZero() && baseCredit.isZero()) {
+          addIssue(
+            issues,
+            "vouchers",
+            identity,
+            "INVENTORY_SIDED_VOUCHER_EMPTY",
+            "at least one GL side",
+            "no ledger side"
+          );
+        }
+      };
+      applyBaseDebitZeroCredit();
       continue;
     }
 
@@ -129,8 +135,8 @@ export function auditPhase3Accounting(input: Phase3AccountingAuditInput): Phase3
   );
 
   checkPayments(input, issues);
-
-  for (const payroll of input.payrolls) {
+  const processInputpayrolls = () => {
+    for (const payroll of input.payrolls) {
     const payrollId = positiveInteger(payroll.payrollId, "payroll.payrollId");
     const identity = `payroll:${payrollId}`;
     const netSalary = decimal(payroll.netSalary, `${identity}.netSalary`).abs();
@@ -184,6 +190,8 @@ export function auditPhase3Accounting(input: Phase3AccountingAuditInput): Phase3
       decimal(payroll.daybookAmount, `${identity}.daybookAmount`)
     );
   }
+  };
+  processInputpayrolls();
 
   checkInventoryValue(input, issues, companyId);
 

@@ -111,6 +111,41 @@ export default function Containers() {
     );
   }
 
+  const renderActiveContainersTable = () => isLoading ? (
+      <LoadingState title="Loading containers…" />
+    ) : (
+      hasLoadedSources &&
+      (!loadError || containers.length > 0) && (
+        <ActiveContainersTable
+          containers={displayedContainers}
+          allContainers={allContainers}
+          propertiesMode={isProperties}
+          hideContainerCosts={hideContainerCosts}
+          formatDisplayDate={formatDisplayDate}
+          formatAmount={formatAmount}
+          editingNumberId={numberEdit.editingNumberId}
+          editingNumberValue={numberEdit.editingNumberValue}
+          onEditNumberStart={
+            canChangeExistingRecords
+              ? (id, number) => {
+                  numberEdit.setEditingNumberId(id);
+                  numberEdit.setEditingNumberValue(number);
+                }
+              : undefined
+          }
+          onEditNumberChange={numberEdit.setEditingNumberValue}
+          onEditNumberSave={(id, containerNumber) =>
+            numberEdit.editContainerNumberMutation.mutate({ id, containerNumber })
+          }
+          onEditNumberCancel={() => {
+            numberEdit.setEditingNumberId(null);
+            numberEdit.setEditingNumberValue("");
+          }}
+          isEditNumberPending={numberEdit.editContainerNumberMutation.isPending}
+          getSupplierName={getSupplierName}
+        />
+      )
+    );
   return (
     <div className="space-y-4 sm:space-y-6">
       <PageHeader
@@ -215,42 +250,7 @@ export default function Containers() {
           )}
         </div>
       )}
-
-      {isLoading ? (
-        <LoadingState title="Loading containers…" />
-      ) : (
-        hasLoadedSources &&
-        (!loadError || containers.length > 0) && (
-          <ActiveContainersTable
-            containers={displayedContainers}
-            allContainers={allContainers}
-            propertiesMode={isProperties}
-            hideContainerCosts={hideContainerCosts}
-            formatDisplayDate={formatDisplayDate}
-            formatAmount={formatAmount}
-            editingNumberId={numberEdit.editingNumberId}
-            editingNumberValue={numberEdit.editingNumberValue}
-            onEditNumberStart={
-              canChangeExistingRecords
-                ? (id, number) => {
-                    numberEdit.setEditingNumberId(id);
-                    numberEdit.setEditingNumberValue(number);
-                  }
-                : undefined
-            }
-            onEditNumberChange={numberEdit.setEditingNumberValue}
-            onEditNumberSave={(id, containerNumber) =>
-              numberEdit.editContainerNumberMutation.mutate({ id, containerNumber })
-            }
-            onEditNumberCancel={() => {
-              numberEdit.setEditingNumberId(null);
-              numberEdit.setEditingNumberValue("");
-            }}
-            isEditNumberPending={numberEdit.editContainerNumberMutation.isPending}
-            getSupplierName={getSupplierName}
-          />
-        )
-      )}
+      {renderActiveContainersTable()}
 
       <ContainerConfirmDialogs
         syncAllConfirmOpen={syncAll.syncAllConfirmOpen}

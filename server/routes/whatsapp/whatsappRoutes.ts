@@ -130,9 +130,9 @@ function registerWhatsAppRecipientRoutes(app: Express) {
             `[WhatsApp] send-stock-report: PDF upload failed — chatId=${chatId} file=${pdfName} ` +
               `size=${pdfBuf.length} pageCount=${pageCount} rowCount=${rowCount} greenApiError="${pdfRes.error}"`
           );
-          return res.status(502).json({ message: pdfRes.error || "Failed to send stock PDF" });
+          const buildMessagePdfFailedSendResponse = () => ({ message: pdfRes.error || "Failed to send stock PDF" });
+          return res.status(502).json(buildMessagePdfFailedSendResponse());
         }
-
         // 2. Net Position Excel (Jan 1 → today)
         logger.info(`[WhatsApp] Generating net-position Excel for ${company.name} (${yearStart}→${today})…`);
         const xlsBuf = await generateNetPositionExcel(companyId, company.name, yearStart, today);

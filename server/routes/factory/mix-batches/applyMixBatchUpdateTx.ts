@@ -81,8 +81,36 @@ export async function applyMixBatchUpdateTx(
       sourceType: "factory-mix-batch-edit",
       sourceId: id,
     });
-
     const edited = updated;
+    const resolveChanges = () => ({
+      ...(name !== undefined ? { name: { old: batchBefore.name ?? null, new: name?.trim() || null } } : {}),
+      ...(notes !== undefined ? { notes: { old: batchBefore.notes ?? null, new: notes?.trim() || null } } : {}),
+      totalWeightKg: {
+        old: toMoney(batchBefore.totalWeightKg).toFixed(3),
+        new: toMoney(edited.totalWeightKg).toFixed(3),
+      },
+      totalCost: {
+        old: toMoney(batchBefore.totalCost).toFixed(7),
+        new: toMoney(edited.totalCost).toFixed(7),
+      },
+      sourceEdit: {
+        old: oldSources.map((s) => ({
+          sourceId: s.id,
+          supplierId: s.supplierId,
+          containerId: s.containerId,
+          sourceBatchId: s.sourceBatchId,
+          weightKg: s.weightKg,
+          costPerKg: s.costPerKg,
+          totalCost: s.totalCost,
+        })),
+        new: {
+          reason,
+          reviewHash: review.reviewHash,
+          newSupplierSources: sourceInputs.supplierSources,
+          newBatchSources: sourceInputs.batchSources,
+        },
+      },
+    });
     await logAudit(
       {
         userId: getSessionUserId(req),
@@ -92,35 +120,7 @@ export async function applyMixBatchUpdateTx(
         tableName: "factory_mix_batches",
         recordId: edited.id,
         recordIdentifier: edited.batchCode + (edited.name ? ` – ${edited.name}` : ""),
-        changes: {
-          ...(name !== undefined ? { name: { old: batchBefore.name ?? null, new: name?.trim() || null } } : {}),
-          ...(notes !== undefined ? { notes: { old: batchBefore.notes ?? null, new: notes?.trim() || null } } : {}),
-          totalWeightKg: {
-            old: toMoney(batchBefore.totalWeightKg).toFixed(3),
-            new: toMoney(edited.totalWeightKg).toFixed(3),
-          },
-          totalCost: {
-            old: toMoney(batchBefore.totalCost).toFixed(7),
-            new: toMoney(edited.totalCost).toFixed(7),
-          },
-          sourceEdit: {
-            old: oldSources.map((s) => ({
-              sourceId: s.id,
-              supplierId: s.supplierId,
-              containerId: s.containerId,
-              sourceBatchId: s.sourceBatchId,
-              weightKg: s.weightKg,
-              costPerKg: s.costPerKg,
-              totalCost: s.totalCost,
-            })),
-            new: {
-              reason,
-              reviewHash: review.reviewHash,
-              newSupplierSources: sourceInputs.supplierSources,
-              newBatchSources: sourceInputs.batchSources,
-            },
-          },
-        },
+        changes: resolveChanges(),
       },
       tx
     );

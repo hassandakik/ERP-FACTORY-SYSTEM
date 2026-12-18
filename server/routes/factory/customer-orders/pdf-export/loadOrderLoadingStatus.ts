@@ -67,15 +67,17 @@ export async function loadOrderLoadingStatus(req: Request, res: Response) {
     return loadedMap;
   };
   const loadedMap = indexLoadedBales();
-
   // Build canonical product name map (already resolved above via join, but also from proforma)
   const allCodes = [...new Set([...proformaMap.keys(), ...loadedMap.keys()])];
   const productNameMap = new Map<string, string>();
   // Seed from the join results
-  for (const link of baleLinks) {
-    const code = link.productArticleCode || link.baleArticleCode || link.orderBaleArticleCode || "";
-    if (code && link.productName) productNameMap.set(code, link.productName);
-  }
+  const updateProductNameMap = () => {
+    for (const link of baleLinks) {
+      const code = link.productArticleCode || link.baleArticleCode || link.orderBaleArticleCode || "";
+      if (code && link.productName) productNameMap.set(code, link.productName);
+    }
+  };
+  updateProductNameMap();
   // Fill any remaining from DB (e.g. proforma codes that have no loaded bales)
   const missingCodes = allCodes.filter((c) => !productNameMap.has(c));
   if (missingCodes.length > 0) {

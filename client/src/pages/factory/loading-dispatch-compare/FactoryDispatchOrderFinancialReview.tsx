@@ -109,6 +109,37 @@ export default function FactoryDispatchOrderFinancialReview({
     },
     onError:e=>{onRefresh();toast({title:"Approval refused",description:errText(e),variant:"destructive"});},
   });
+  const renderDialogDescription = () => <DialogContent className="max-w-lg">
+    <DialogHeader>
+      <DialogTitle>Approve all truck trips as one order?</DialogTitle>
+      <DialogDescription>
+        Every physical scan, financially posted bale, trip charge and posting ID must reconcile.
+        After signing, ordinary trip edits and bale removals will be locked.
+      </DialogDescription>
+    </DialogHeader>
+    <div className="space-y-2">
+      <Label htmlFor="reconciliation-signoff-reason">Approval notes (required)</Label>
+      <Textarea id="reconciliation-signoff-reason" rows={3} maxLength={1000}
+        value={reason} onChange={e=>setReason(e.target.value)}
+        placeholder="All trucks checked against original loading and approved for one invoice…" />
+    </div>
+    <label className="flex items-start gap-2 rounded-lg border p-3 text-xs">
+      <Checkbox checked={checked} onCheckedChange={v=>setChecked(v===true)} />
+      <span>I checked the matched bales, each posted trip, customer charges and all differences,
+        and approve this exact order-wide financial snapshot.</span>
+    </label>
+    <DialogFooter>
+      <Button type="button" variant="outline" disabled={mutation.isPending}
+        onClick={()=>setOpen(false)}>Cancel</Button>
+      <Button type="button" disabled={mutation.isPending || !checked ||
+        reason.trim().length<10 || reason.trim().length>1000 || !value?.canApprove}
+        onClick={()=>mutation.mutate()}>
+        {mutation.isPending&&<Loader2 className="me-2 h-4 w-4 animate-spin" />}
+        Sign reconciliation
+      </Button>
+    </DialogFooter>
+    {mutation.isError&&<p className="text-xs text-destructive">{errText(mutation.error)}</p>}
+  </DialogContent>;
   return (
     <>
       <Card className="border-blue-200 bg-white dark:border-blue-700/40 dark:bg-card" data-testid="all-truck-financial-reconciliation">
@@ -226,42 +257,11 @@ export default function FactoryDispatchOrderFinancialReview({
         </CardContent>
       </Card>
       <Dialog open={open} onOpenChange={v=>{if(!mutation.isPending)setOpen(v);}}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Approve all truck trips as one order?</DialogTitle>
-            <DialogDescription>
-              Every physical scan, financially posted bale, trip charge and posting ID must reconcile.
-              After signing, ordinary trip edits and bale removals will be locked.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="reconciliation-signoff-reason">Approval notes (required)</Label>
-            <Textarea id="reconciliation-signoff-reason" rows={3} maxLength={1000}
-              value={reason} onChange={e=>setReason(e.target.value)}
-              placeholder="All trucks checked against original loading and approved for one invoice…" />
-          </div>
-          <label className="flex items-start gap-2 rounded-lg border p-3 text-xs">
-            <Checkbox checked={checked} onCheckedChange={v=>setChecked(v===true)} />
-            <span>I checked the matched bales, each posted trip, customer charges and all differences,
-              and approve this exact order-wide financial snapshot.</span>
-          </label>
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={mutation.isPending}
-              onClick={()=>setOpen(false)}>Cancel</Button>
-            <Button type="button" disabled={mutation.isPending || !checked ||
-              reason.trim().length<10 || reason.trim().length>1000 || !value?.canApprove}
-              onClick={()=>mutation.mutate()}>
-              {mutation.isPending&&<Loader2 className="me-2 h-4 w-4 animate-spin" />}
-              Sign reconciliation
-            </Button>
-          </DialogFooter>
-          {mutation.isError&&<p className="text-xs text-destructive">{errText(mutation.error)}</p>}
-        </DialogContent>
+        {renderDialogDescription()}
       </Dialog>
     </>
   );
 }
-
 function approvalBadge(value:DispatchOrderReconciliation|null|undefined) {
 return (value?.approval ? (
               <Badge variant="outline">{value.approvalCurrent?"Signed & locked":"Signed — source changed"}</Badge>

@@ -2,7 +2,18 @@
 
 18 December 2026 · [PR #4021](https://github.com/hassandakik/ERP-FACTORY-SYSTEM/pull/4021) · `refactor/phase1-architecture-hotspots`
 
-**Phase 3 complete · All 66 targeted modules now score below 14.** Phase 4 starts with 1,421 files scoring 13.
+**Phase 4 in progress · 879 of 1,421 targeted files now score below 13.** The [file comparison](architecture-phase-four.csv) tracks the original cohort at `910f3c9e`. Filter the last column to 4 for the remaining work.
+
+| Review area | Starting files | Still scoring 13 |
+| --- | ---: | ---: |
+| Authorization and security | 7 | 5 |
+| Financial or inventory | 661 | 248 |
+| Other application code | 753 | 289 |
+| Total | 1,421 | 542 |
+
+Across 9,787 application files, none exceed 300 lines or score above 13. There are 4,406 files at scores 1–12 for Phase 5. The comparison with main at `7a416dbe` found no architecture regressions and used no exceptions.
+
+This pass separates validation, rendering, query decisions and collection logic into named functions. The longest function in the offline capture validator fell from 281 to 39 lines. Its peak cyclomatic complexity fell from 149 to 16. The new stock capture validator scores zero. The SQL review queue still contains four unreviewed sites and one stale approval.
 
 ## Phase 3 results
 

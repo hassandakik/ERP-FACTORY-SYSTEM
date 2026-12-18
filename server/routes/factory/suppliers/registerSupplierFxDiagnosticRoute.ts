@@ -87,8 +87,8 @@ export function registerSupplierFxDiagnosticRoute(app: Express) {
         let containersScanned = 0;
         let chargesScanned = 0;
         let commissionsScanned = 0;
-
-        for (const c of nonUsdContainers) {
+        const updateUnresolved = () => {
+          for (const c of nonUsdContainers) {
           containersScanned++;
           const { looksSet } = resolveStoredFxRate(c.currencyCode, c.fxRateToUsd, c.fxRateConfirmed);
           if (!looksSet) {
@@ -108,6 +108,8 @@ export function registerSupplierFxDiagnosticRoute(app: Express) {
             });
           }
         }
+        };
+        updateUnresolved();
 
         for (const oc of offloadCharges) {
           chargesScanned++;

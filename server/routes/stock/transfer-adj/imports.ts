@@ -110,9 +110,9 @@ export function registerStockItemImportRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-
         const { rows } = req.body as { rows: { itemCode: string; barcode: string }[] };
-        if (!Array.isArray(rows) || rows.length === 0)
+        const hasRowsMustBeNon = () => !Array.isArray(rows) || rows.length === 0;
+        if (hasRowsMustBeNon())
           return res.status(400).json({ message: "rows must be a non-empty array" });
 
         // Build a lookup map: primary code (lower) → stockItem
@@ -162,23 +162,23 @@ export function registerStockItemImportRoutes(app: Express) {
           });
           return res.json({ imported, skipped, notFound: notFoundCodes.length, notFoundCodes });
         }
-
         for (const row of rows) {
-          const itemCodeKey = (row.itemCode || "").trim().toLowerCase();
-          const barcodeKey = (row.barcode || "").trim().toLowerCase();
-          const barcodeRaw = (row.barcode || "").trim();
-
-          if (!itemCodeKey || !barcodeKey) {
+          const resolveCode = () => (row.itemCode || "").trim();
+          const itemCodeKey = resolveCode().toLowerCase();
+          const resolveBarcode = () => (row.barcode || "").trim();
+          const barcodeKey = resolveBarcode().toLowerCase();
+          const resolveBarcodeRaw = () => (row.barcode || "").trim();
+          const barcodeRaw = resolveBarcodeRaw();
+          const matchesCodeKeyBarcode = () => !itemCodeKey || !barcodeKey;
+          if (matchesCodeKeyBarcode()) {
             skipped++;
             continue;
           }
-
           const stockItemId = itemByCode.get(itemCodeKey);
           if (!stockItemId) {
             notFoundCodes.push(row.itemCode);
             continue;
           }
-
           // Skip if barcode is already the primary code of this item
           if (itemCodeKey === barcodeKey) {
             skipped++;

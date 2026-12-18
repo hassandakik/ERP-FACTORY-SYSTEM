@@ -39,6 +39,75 @@ export function OfflinePrepPanelContent() {
     statusBadge,
   } = offlinePrepPanelState;
 
+  const renderOfflinePrepDatasetDetails = () => progress && progress.phase !== "idle" && (
+      <div className="space-y-3 rounded-md border p-4">
+        {/* Progress bar */}
+        <div className="space-y-1.5">
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span className="truncate max-w-[70%]">{progress.currentLabel}</span>
+            <span>{progress.percent}%</span>
+          </div>
+          <Progress value={progress.percent} className="h-2" />
+          <div className="flex gap-4 text-xs text-muted-foreground">
+            <span>{progress.completedDatasets} completed</span>
+            {progress.failedDatasets > 0 && (
+              <span className="text-destructive">{progress.failedDatasets} failed</span>
+            )}
+            {!!progress.skippedDatasets && <span>{progress.skippedDatasets} not authorized</span>}
+            <span>of {progress.totalDatasets} datasets</span>
+          </div>
+        </div>
+
+        {/* Final status banner */}
+        {(progress.phase === "done" || progress.phase === "error" || progress.phase === "cancelled") &&
+          renderPreparationOutcome(progress, t)}
+
+        {/* Dataset detail list */}
+        {progress.results.length > 0 && (
+          <OfflinePrepDatasetDetails
+            detailsOpen={detailsOpen}
+            setDetailsOpen={setDetailsOpen}
+            packs={packs}
+            progress={progress}
+          />
+        )}
+
+        {/* Errors */}
+        {progress.errors.length > 0 && (
+          <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 space-y-1">
+            <p className="text-xs font-semibold text-destructive">Errors ({progress.errors.length})</p>
+            {progress.errors.map((e, i) => (
+              <p key={i} className="text-xs text-muted-foreground">
+                {e}
+              </p>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  const renderRefreshCw = () => <Button
+    onClick={voidAsync(handlePrepare)}
+    disabled={running || !isOnline}
+    className="w-full sm:w-auto"
+    data-testid="button-prepare-offline"
+  >
+    {running ? (
+      <>
+        <Loader2 className="h-4 w-4 me-2 animate-spin" />
+        Preparing…
+      </>
+    ) : readiness?.ready ? (
+      <>
+        <RefreshCw className="h-4 w-4 me-2" />
+        Update offline data
+      </>
+    ) : (
+      <>
+        <Download className="h-4 w-4 me-2" />
+        Prepare this device for offline use
+      </>
+    )}
+  </Button>;
   return (
     <div className="space-y-4">
       {/* Header row */}
@@ -103,31 +172,8 @@ export function OfflinePrepPanelContent() {
       </div>
 
       <OfflinePreparationScopeSelector disabled={running || !isOnline} />
-
       {/* Action button */}
-      <Button
-        onClick={voidAsync(handlePrepare)}
-        disabled={running || !isOnline}
-        className="w-full sm:w-auto"
-        data-testid="button-prepare-offline"
-      >
-        {running ? (
-          <>
-            <Loader2 className="h-4 w-4 me-2 animate-spin" />
-            Preparing…
-          </>
-        ) : readiness?.ready ? (
-          <>
-            <RefreshCw className="h-4 w-4 me-2" />
-            Update offline data
-          </>
-        ) : (
-          <>
-            <Download className="h-4 w-4 me-2" />
-            Prepare this device for offline use
-          </>
-        )}
-      </Button>
+      {renderRefreshCw()}
       {running && (
         <Button type="button" variant="outline" onClick={cancelPreparation}>
           Cancel preparation
@@ -165,54 +211,8 @@ export function OfflinePrepPanelContent() {
           </div>
         </section>
       )}
-
       {/* Progress section */}
-      {progress && progress.phase !== "idle" && (
-        <div className="space-y-3 rounded-md border p-4">
-          {/* Progress bar */}
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span className="truncate max-w-[70%]">{progress.currentLabel}</span>
-              <span>{progress.percent}%</span>
-            </div>
-            <Progress value={progress.percent} className="h-2" />
-            <div className="flex gap-4 text-xs text-muted-foreground">
-              <span>{progress.completedDatasets} completed</span>
-              {progress.failedDatasets > 0 && (
-                <span className="text-destructive">{progress.failedDatasets} failed</span>
-              )}
-              {!!progress.skippedDatasets && <span>{progress.skippedDatasets} not authorized</span>}
-              <span>of {progress.totalDatasets} datasets</span>
-            </div>
-          </div>
-
-          {/* Final status banner */}
-          {(progress.phase === "done" || progress.phase === "error" || progress.phase === "cancelled") &&
-            renderPreparationOutcome(progress, t)}
-
-          {/* Dataset detail list */}
-          {progress.results.length > 0 && (
-            <OfflinePrepDatasetDetails
-              detailsOpen={detailsOpen}
-              setDetailsOpen={setDetailsOpen}
-              packs={packs}
-              progress={progress}
-            />
-          )}
-
-          {/* Errors */}
-          {progress.errors.length > 0 && (
-            <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 space-y-1">
-              <p className="text-xs font-semibold text-destructive">Errors ({progress.errors.length})</p>
-              {progress.errors.map((e, i) => (
-                <p key={i} className="text-xs text-muted-foreground">
-                  {e}
-                </p>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      {renderOfflinePrepDatasetDetails()}
 
       {OFFLINE_MODE_ENABLED && (
         <>

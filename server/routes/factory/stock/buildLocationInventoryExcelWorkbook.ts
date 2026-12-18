@@ -39,7 +39,6 @@ export async function buildLocationInventoryExcelWorkbook(
 ) {
   const mainGrouped = new Map<number, GroupedRow>();
   const wgGrouped = new Map<number, GroupedRow>();
-
   for (const b of bales) {
     const pid = b.productId || 0;
     const weight = amount(b.weightKg).toNumber();
@@ -51,7 +50,7 @@ export async function buildLocationInventoryExcelWorkbook(
       existing.baleCount += 1;
       existing.lostCount += b.status === "LOST" ? 1 : 0;
     } else {
-      target.set(pid, {
+      const buildSetInput = () => ({
         articleCode: b.articleCode || b.baleCode || "",
         productName: b.productName || "Unknown",
         category: catName,
@@ -61,6 +60,7 @@ export async function buildLocationInventoryExcelWorkbook(
         productionPrice: productProductionPriceMap.get(pid) || 0,
         sellingPrice: productSellingPriceMap.get(pid) || 0,
       });
+      target.set(pid, buildSetInput());
     }
   }
 

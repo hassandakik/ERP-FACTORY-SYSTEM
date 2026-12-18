@@ -50,9 +50,9 @@ export async function applyRawStockRecalc(
           affectedBales: 0,
         } as ApplyResult;
       }
-
       // Guard: refuse CLOSED/COMPLETED unless admin explicitly opts in
-      if (RECALC_REFUSED_STATUSES.has(container.status) && !opts.includeHistoricalContainers) {
+      const matchesIncludeHistoricalContainers = () => RECALC_REFUSED_STATUSES.has(container.status) && !opts.includeHistoricalContainers;
+      if (matchesIncludeHistoricalContainers()) {
         return {
           containerId,
           containerNumber: container.containerNumber,
@@ -110,7 +110,6 @@ export async function applyRawStockRecalc(
       const rawStockRow = rawStockRows[0] || null;
 
       const next = computeCorrectContainerCost(container, additionalCharges, commissionRecord, otherChargesRows);
-
       if (next.fxUnresolved) {
         return {
           containerId,
@@ -124,7 +123,8 @@ export async function applyRawStockRecalc(
           affectedBales: 0,
         } as ApplyResult;
       }
-      if (next.costPerKgUsd === 0 && next.costPerKg === 0) {
+      const matchesNextCostPerKg = () => next.costPerKgUsd === 0 && next.costPerKg === 0;
+      if (matchesNextCostPerKg()) {
         return {
           containerId,
           containerNumber: container.containerNumber,
@@ -137,14 +137,14 @@ export async function applyRawStockRecalc(
           affectedBales: 0,
         } as ApplyResult;
       }
-
       // Multi-layer "already correct" check (all 3 layers must match)
       const alreadyCorrect = await isFullyCorrect(tx, containerId, next, container, rawStockRow);
       if (alreadyCorrect) {
         const receivedKg = toMoney(container.actualReceivedKg).toNumber();
-        const usedKg = rawStockRow ? toMoney(rawStockRow.usedKg).toNumber() : receivedKg;
+        const resolveUsedKg = () => rawStockRow ? toMoney(rawStockRow.usedKg).toNumber() : receivedKg;
+        const usedKg = resolveUsedKg();
         const remainingKg = Math.max(0, receivedKg - usedKg);
-        return {
+        const resolveContainerIdFullyUsed = () => ({
           containerId,
           containerNumber: container.containerNumber,
           fullyUsed: receivedKg > 0 && remainingKg === 0,
@@ -154,9 +154,9 @@ export async function applyRawStockRecalc(
           rawStockRowsUpdated: 0,
           affectedBatches: 0,
           affectedBales: 0,
-        } as ApplyResult;
+        });
+        return resolveContainerIdFullyUsed() as ApplyResult;
       }
-
       // Fingerprint check (inside row lock — catches concurrent edits)
       const expectedFingerprint = opts.expectedFingerprints?.[containerId];
       if (expectedFingerprint) {
@@ -208,7 +208,6 @@ export async function applyRawStockRecalc(
         { companyId, containerId, newCostPerKg: next.costPerKg, newCostPerKgUsd: next.costPerKgUsd },
         { includeCompletedBatches: opts.includeCompletedBatches }
       );
-
       // Quantity invariant: verify the cascade touched ONLY cost fields.
       // If receivedKg or usedKg changed inside the transaction, roll back immediately.
       if (rawStockRow) {
@@ -217,12 +216,13 @@ export async function applyRawStockRecalc(
           .from(factoryRawStock)
           .where(eq(factoryRawStock.id, rawStockRow.id));
         if (rsAfter) {
-          const receivedBefore = new Decimal(rawStockRow.receivedKg || "0").toDecimalPlaces(3);
-          const usedBefore = new Decimal(rawStockRow.usedKg || "0").toDecimalPlaces(3);
+          const resolveRawStockReceivedKg = () => rawStockRow.receivedKg || "0";
+          const receivedBefore = new Decimal(resolveRawStockReceivedKg()).toDecimalPlaces(3);
+          const resolveRawStockUsedKg = () => rawStockRow.usedKg || "0";
+          const usedBefore = new Decimal(resolveRawStockUsedKg()).toDecimalPlaces(3);
           validateReceiptBalance(rsAfter, receivedBefore, usedBefore);
         }
       }
-
       const applyResult: ApplyResult = {
         containerId,
         containerNumber: container.containerNumber,

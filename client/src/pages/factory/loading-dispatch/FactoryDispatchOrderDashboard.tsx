@@ -11,7 +11,6 @@ import { DispatchDashboardHeader } from "./DispatchDashboardHeader";
 import { DispatchDashboardCharges } from "./DispatchDashboardCharges";
 import { DispatchDashboardPoFiles } from "./DispatchDashboardPoFiles";
 import { DispatchDashboardSummary } from "./DispatchDashboardSummary";
-
 export default function FactoryDispatchOrderDashboard(props: Props) {
   const {
     date,
@@ -46,6 +45,39 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
     gate.isError ||
     (gate.data &&
       (!gate.data.reconciliation.ready || !gate.data.invoice.ready || gate.data.integrity?.passed === false));
+  const renderAccountingAttentionRequired = () => (
+    <div className="space-y-1">
+      <p className="font-semibold">Accounting attention required</p>
+      {gate.isError && (
+        <p>Automatic accounting verification is temporarily unavailable. Posting and invoice guards remain active.</p>
+      )}
+      {gate.data && (!gate.data.reconciliation.ready || !gate.data.invoice.ready) && (
+        <p>
+          Required database accounting protections are not installed. Financial approval remains restricted until the
+          administrator applies the missing migration.
+        </p>
+      )}
+      {gate.data?.integrity && !gate.data.integrity.passed && (
+        <details>
+          <summary className="cursor-pointer font-medium">
+            {gate.data.integrity.checks.filter((check) => check.state === "BLOCK").length} accounting discrepancy(s)
+            detected automatically
+          </summary>
+          <div className="mt-2 max-h-48 space-y-1 overflow-auto">
+            {gate.data.integrity.checks
+              .filter((check) => check.state === "BLOCK")
+              .map((check) => (
+                <p key={check.code}>
+                  {check.message}
+                  {check.expected !== undefined ? " · Expected: " + check.expected : ""}
+                  {check.observed !== undefined ? " · Observed: " + check.observed : ""}
+                </p>
+              ))}
+          </div>
+        </details>
+      )}
+    </div>
+  );
   return (
     <Card
       className="overflow-hidden border-border bg-background shadow-sm dark:border-blue-500/20"
@@ -83,40 +115,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
               >
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <div className="space-y-1">
-                    <p className="font-semibold">Accounting attention required</p>
-                    {gate.isError && (
-                      <p>
-                        Automatic accounting verification is temporarily unavailable. Posting and invoice guards remain
-                        active.
-                      </p>
-                    )}
-                    {gate.data && (!gate.data.reconciliation.ready || !gate.data.invoice.ready) && (
-                      <p>
-                        Required database accounting protections are not installed. Financial approval remains
-                        restricted until the administrator applies the missing migration.
-                      </p>
-                    )}
-                    {gate.data?.integrity && !gate.data.integrity.passed && (
-                      <details>
-                        <summary className="cursor-pointer font-medium">
-                          {gate.data.integrity.checks.filter((check) => check.state === "BLOCK").length} accounting
-                          discrepancy(s) detected automatically
-                        </summary>
-                        <div className="mt-2 max-h-48 space-y-1 overflow-auto">
-                          {gate.data.integrity.checks
-                            .filter((check) => check.state === "BLOCK")
-                            .map((check) => (
-                              <p key={check.code}>
-                                {check.message}
-                                {check.expected !== undefined ? " · Expected: " + check.expected : ""}
-                                {check.observed !== undefined ? " · Observed: " + check.observed : ""}
-                              </p>
-                            ))}
-                        </div>
-                      </details>
-                    )}
-                  </div>
+                  {renderAccountingAttentionRequired()}
                 </div>
               </div>
             )}

@@ -96,9 +96,18 @@ export async function reconcilePostOffloadMutation(params: {
           charge,
           accountingIssues,
         });
-        if (checked.voucherChecked) activeVouchersChecked += 1;
-        if (checked.daybookChecked) daybookEntriesChecked += 1;
-        if (checked.reversalChecked) reversalsChecked += 1;
+        const applyCheckedVoucherChecked = () => {
+          if (checked.voucherChecked) activeVouchersChecked += 1;
+        };
+        applyCheckedVoucherChecked();
+        const applyCheckedDaybookChecked = () => {
+          if (checked.daybookChecked) daybookEntriesChecked += 1;
+        };
+        applyCheckedDaybookChecked();
+        const applyCheckedReversalChecked = () => {
+          if (checked.reversalChecked) reversalsChecked += 1;
+        };
+        applyCheckedReversalChecked();
         continue;
       }
 
@@ -110,10 +119,15 @@ export async function reconcilePostOffloadMutation(params: {
         charge,
         issues: accountingIssues,
       });
-      if (originalDaybook) daybookEntriesChecked += 1;
-
+      const applyOriginalDaybook = () => {
+        if (originalDaybook) daybookEntriesChecked += 1;
+      };
+      applyOriginalDaybook();
       const voucher = await reconcileActiveVoucher({ client, charge, accountingIssues });
-      if (voucher.voucherChecked) activeVouchersChecked += 1;
+      const applyVoucherChecked = () => {
+        if (voucher.voucherChecked) activeVouchersChecked += 1;
+      };
+      applyVoucherChecked();
       voucherEntriesNormalized += voucher.entriesNormalized;
     }
 
@@ -205,14 +219,7 @@ export async function reconcilePostOffloadMutation(params: {
       },
       issues: allIssues,
     };
-
-    await client.query(
-      `INSERT INTO audit_log
-         (user_id, username, company_id, action, table_name, record_id,
-          record_identifier, changes, created_at)
-       VALUES ($1, $2, $3, 'post_offload_reconciliation_completed',
-               'factory_offload_additional_charges', $4, $5, $6::jsonb, NOW())`,
-      [
+    const resolveUserIdUsernameCompany = () => [
         userId || null,
         username,
         companyId,
@@ -227,7 +234,14 @@ export async function reconcilePostOffloadMutation(params: {
           reports: result.reports,
           undo: result.undo,
         }),
-      ]
+      ];
+    await client.query(
+      `INSERT INTO audit_log
+         (user_id, username, company_id, action, table_name, record_id,
+          record_identifier, changes, created_at)
+       VALUES ($1, $2, $3, 'post_offload_reconciliation_completed',
+               'factory_offload_additional_charges', $4, $5, $6::jsonb, NOW())`,
+      resolveUserIdUsernameCompany()
     );
 
     await client.query("COMMIT");

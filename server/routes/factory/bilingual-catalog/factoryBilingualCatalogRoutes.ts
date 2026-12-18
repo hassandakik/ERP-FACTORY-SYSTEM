@@ -180,7 +180,6 @@ async function applyDeferredProductArabic(
     .returning();
   return product ? (payloadObject.product ? { ...payloadObject, product } : product) : payload;
 }
-
 function prepareMutation(
   req: import("express").Request,
   res: import("express").Response,
@@ -192,38 +191,40 @@ function prepareMutation(
   let productArabic: { nameAr?: string | null; descriptionAr?: string | null } = {};
   let categoryNameAr: string | null | undefined;
   let suppressFallbacks = false;
-
-  if (req.body && method === "POST" && path === "/bale-products") {
+  const matchesBodyMethodPostPath = () => req.body && method === "POST" && path === "/bale-products";
+  const matchesBodyMethodPatchBale = () => req.body && method === "PATCH" && /^\/bale-products\/\d+$/.test(path);
+  if (matchesBodyMethodPostPath()) {
     applyEnglishName(req, productArabic);
     applyArabicName(req);
     delete req.body.nameEn;
     delete req.body.nameAr;
     delete req.body.descriptionEn;
     delete req.body.descriptionAr;
-  } else if (req.body && method === "PATCH" && /^\/bale-products\/\d+$/.test(path)) {
+  } else if (matchesBodyMethodPatchBale()) {
     const mapped = mapFactoryLegacyProductEdit(req.body, language);
     req.body = mapped.body;
     productArabic = mapped.deferredArabic;
     suppressFallbacks = language === "ar";
   }
-
+  const matchesBodyMethodPatchCategories = () => req.body && method === "PATCH" && /^\/categories\/\d+$/.test(path);
   if (matchesProductRoute(req, method, path) && Object.prototype.hasOwnProperty.call(req.body, "nameAr")) {
     categoryNameAr = hasArabicName(req);
     delete req.body.nameAr;
-  } else if (req.body && method === "PATCH" && /^\/categories\/\d+$/.test(path)) {
+  } else if (matchesBodyMethodPatchCategories()) {
+    const matchesHasOwnProperty = () => language === "ar" && Object.prototype.hasOwnProperty.call(req.body, "name");
     if (Object.prototype.hasOwnProperty.call(req.body, "nameAr")) {
       categoryNameAr = normalizeArabicName(req);
       delete req.body.nameAr;
-    } else if (language === "ar" && Object.prototype.hasOwnProperty.call(req.body, "name")) {
+    } else if (matchesHasOwnProperty()) {
       categoryNameAr = trimCategoryName(req.body.name);
       delete req.body.name;
     }
   }
-
-  const needsProduct = productArabic.nameAr !== undefined || productArabic.descriptionAr !== undefined;
+  const resolveNeedsProduct = () => productArabic.nameAr !== undefined || productArabic.descriptionAr !== undefined;
+  const needsProduct = resolveNeedsProduct();
   const needsCategory = categoryNameAr !== undefined;
-  if (!needsProduct && !needsCategory) return next();
-
+  const matchesNeedsProductCategory = () => !needsProduct && !needsCategory;
+  if (matchesNeedsProductCategory()) return next();
   const originalJson = res.json.bind(res);
   res.json = ((payload) => {
     void (async () => {
@@ -257,7 +258,6 @@ function prepareMutation(
   }) as typeof res.json;
   return next();
 }
-
 async function factoryBilingualCatalogMiddleware(
   req: import("express").Request,
   res: import("express").Response,

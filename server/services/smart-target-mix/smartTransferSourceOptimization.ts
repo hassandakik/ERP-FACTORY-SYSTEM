@@ -149,8 +149,8 @@ export async function buildSmartTransferSourceOptimizedPreview(
   const lines: SmartTransferSourceOptimizedLine[] = [];
   let avoidedSplits = 0;
   const pendingKeysUsed = new Set<string>();
-
-  for (const [stockItemId, itemTotal] of itemTotalById.entries()) {
+  const updatePendingKeysUsed = () => {
+    for (const [stockItemId, itemTotal] of itemTotalById.entries()) {
     const representative = representativeById.get(stockItemId);
     if (!representative) continue;
     const sources = getSources(sourceCandidatesByItem, stockItemId);
@@ -189,6 +189,8 @@ export async function buildSmartTransferSourceOptimizedPreview(
       });
     }
   }
+  };
+  updatePendingKeysUsed();
 
   lines.sort(
     (a, b) =>

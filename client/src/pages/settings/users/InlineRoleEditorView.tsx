@@ -50,6 +50,20 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
     saveMutation,
   } = useInlineRoleEditorState({ userId, companies, editingRole, onSaved });
 
+  const renderButton = () => <Button
+    type="button"
+    size="sm"
+    onClick={handleSave}
+    disabled={
+      saveMutation.isPending ||
+      outsideActiveCompany ||
+      (isPOS && selectedLocationIds.length === 0 && !posViewOnly)
+    }
+    data-testid="button-save-role"
+  >
+    <Check className="h-3.5 w-3.5 me-1" />
+    {saveMutation.isPending ? "Saving…" : isEditing ? "Save Changes" : "Add Role"}
+  </Button>;
   return (
     <div
       className="min-w-0 space-y-4 rounded-xl border border-primary/30 bg-card p-3 sm:p-4"
@@ -193,7 +207,6 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
         canAccessCustomers={isPOS ? canAccessCustomers : Boolean(editingRole?.canAccessCustomers)}
         daybookEditDays={daybookEditDays}
       />
-
       <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3 [&_button]:min-h-11">
         <Button
           type="button"
@@ -206,20 +219,7 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
           <X className="h-3.5 w-3.5 me-1" />
           Cancel
         </Button>
-        <Button
-          type="button"
-          size="sm"
-          onClick={handleSave}
-          disabled={
-            saveMutation.isPending ||
-            outsideActiveCompany ||
-            (isPOS && selectedLocationIds.length === 0 && !posViewOnly)
-          }
-          data-testid="button-save-role"
-        >
-          <Check className="h-3.5 w-3.5 me-1" />
-          {saveMutation.isPending ? "Saving…" : isEditing ? "Save Changes" : "Add Role"}
-        </Button>
+        {renderButton()}
       </div>
 
       <ConfirmPasswordDialog

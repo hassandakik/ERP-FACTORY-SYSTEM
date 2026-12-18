@@ -107,9 +107,9 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
   const wb = createWorkbook();
   wb.creator = "Factory Dispatch Verification";
   wb.subject = "Read-only physical truck verification against an existing loading";
-  wb.title = report.trip ? formatTrip(report.trip) + " manifest" : "Loading dispatch reconciliation";
+  const resolveReportTripFormatTrip = () => report.trip ? formatTrip(report.trip) + " manifest" : "Loading dispatch reconciliation";
+  wb.title = resolveReportTripFormatTrip();
   wb.created = new Date();
-
   const comp = report.comparison;
   const summary = comp.summary;
 
@@ -126,6 +126,7 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
     ]),
     { counts: [3] }
   );
+  const resolveClosedReportClosureClosed = () => ["Closed by", report.closure?.closedByUsername ?? report.trip?.closedByUsername ?? null];
   const meta: SheetCell[][] = [
     ["Report", report.trip ? "Truck Dispatch Manifest" : "Loading Dispatch Reconciliation"],
     ["Mode", report.source === "CLOSURE" ? "Historical closure (frozen)" : "Live verification"],
@@ -141,7 +142,7 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
     ["Trip Notes", report.trip?.notes ?? null],
     ["Opened by", report.trip?.createdByUsername ?? null],
     ["Opened at (UTC)", formattedDate(report.trip?.createdAt)],
-    ["Closed by", report.closure?.closedByUsername ?? report.trip?.closedByUsername ?? null],
+    resolveClosedReportClosureClosed(),
     ["Closed at (UTC)", formattedDate(report.closure?.closedAt ?? report.trip?.closedAt)],
     ["Closure Revision", report.closure?.revision ?? null],
     ["Closure Fingerprint", report.closure?.fingerprint ?? null],
@@ -164,7 +165,6 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
     ["Report Notices", report.notices.join(" | ") || null],
   ];
   formatSummaryValues(makeSheet(wb, "Summary", ["Field", "Value"], meta), meta);
-
   if (!report.trip) {
     makeSheet(
       wb,

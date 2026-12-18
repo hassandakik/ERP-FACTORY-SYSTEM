@@ -52,9 +52,9 @@ export function consolidateProfitSourceItems(items: ProfitSourceItem[]): ProfitS
 
     const existingQty = finiteNumber(existing.proforma_qty);
     const incomingQty = finiteNumber(item.proforma_qty);
+    const resolveExistingQtyIncoming = () => existingQty === null && incomingQty === null ? null : (existingQty ?? 0) + (incomingQty ?? 0);
     existing.proforma_qty =
-      existingQty === null && incomingQty === null ? null : (existingQty ?? 0) + (incomingQty ?? 0);
-
+      resolveExistingQtyIncoming();
     if (existing.proforma_price == null && item.proforma_price != null) existing.proforma_price = item.proforma_price;
     if (!existing.proforma_barcode && item.proforma_barcode) existing.proforma_barcode = item.proforma_barcode;
     if (item.unresolved) existing.unresolved = true;
@@ -111,15 +111,15 @@ export async function buildSupplierProfitRows({
       `,
         [companyId, fromDate, toDate, stockItemIds]
       );
-
   const avgSellMap = new Map<number, { avgSellingPrice: number | null; salesQty: number }>();
   for (const row of avgSellResult.rows) {
+    const resolveAvgSellingPrice = () => row.avg_selling_price != null ? Number(row.avg_selling_price) : null;
+    const resolveSalesQty = () => row.total_qty != null ? Number(row.total_qty) : 0;
     avgSellMap.set(Number(row.stock_item_id), {
-      avgSellingPrice: row.avg_selling_price != null ? Number(row.avg_selling_price) : null,
-      salesQty: row.total_qty != null ? Number(row.total_qty) : 0,
+      avgSellingPrice: resolveAvgSellingPrice(),
+      salesQty: resolveSalesQty(),
     });
   }
-
   const nCostResult = supplierId
     ? await pool.query(
         `
@@ -161,9 +161,9 @@ export async function buildSupplierProfitRows({
   );
   const hassansPriceMap = new Map<number, number>();
   for (const row of hassansPriceResult.rows) {
-    hassansPriceMap.set(Number(row.stock_item_id), Number(row.hassans_price) || 0);
+    const resolveHassansPriceStockId = () => hassansPriceMap.set(Number(row.stock_item_id), Number(row.hassans_price) || 0);
+    resolveHassansPriceStockId();
   }
-
   const stockResult = await pool.query(
     `
     SELECT i.stock_item_id,
@@ -179,12 +179,12 @@ export async function buildSupplierProfitRows({
   );
   const stockMap = new Map<number, { currentStock: number; avgCost: number }>();
   for (const row of stockResult.rows) {
-    stockMap.set(Number(row.stock_item_id), {
+    const buildSetInput = () => ({
       currentStock: Number(row.current_stock) || 0,
       avgCost: row.avg_cost != null ? Number(row.avg_cost) : row.max_avg_rate != null ? Number(row.max_avg_rate) : 0,
     });
+    stockMap.set(Number(row.stock_item_id), buildSetInput());
   }
-
   const avgCostFallbackResult = await pool.query(
     `
     SELECT DISTINCT ON (pli.stock_item_id)
@@ -202,9 +202,9 @@ export async function buildSupplierProfitRows({
   for (const row of avgCostFallbackResult.rows) {
     avgCostFallbackMap.set(Number(row.stock_item_id), Number(row.rate));
   }
-
   const groupPriceMap = new Map<number, number>();
-  if (sellPriceSource === "location_group" && locationId) {
+  const matchesSellPriceSourceLocation = () => sellPriceSource === "location_group" && locationId;
+  if (matchesSellPriceSourceLocation()) {
     const groupPriceResult = await pool.query(
       `
       SELECT silp.stock_item_id, silp.selling_price::numeric AS selling_price
@@ -224,7 +224,6 @@ export async function buildSupplierProfitRows({
       if (isUsablePrice(price)) groupPriceMap.set(Number(row.stock_item_id), price);
     }
   }
-
   return items.map((item) => {
     const id = Number(item.id);
     const unresolved = item.unresolved === true || id < 0;
@@ -237,21 +236,22 @@ export async function buildSupplierProfitRows({
     const currentStock = inventoryData?.currentStock ?? 0;
     const invAvgCost = inventoryData?.avgCost ?? 0;
     const offloadingCost = invAvgCost > 0 ? invAvgCost : (avgCostFallbackMap.get(id) ?? 0);
-    const avgCostSource = invAvgCost > 0 ? "inventory" : avgCostFallbackMap.has(id) ? "po_fallback" : "missing";
+    const resolveAvgCostFallbackHas = () => avgCostFallbackMap.has(id) ? "po_fallback" : "missing";
+    const avgCostSource = invAvgCost > 0 ? "inventory" : resolveAvgCostFallbackHas();
     const unresolvedProformaPrice = readItemPrices(item, unresolved);
     const poPrice = nCostMap.get(id) ?? avgCostFallbackMap.get(id) ?? unresolvedProformaPrice;
-    const poPriceSource = nCostMap.has(id)
+    const resolvePoPriceSource = () => nCostMap.has(id)
       ? "selected_supplier_po"
       : avgCostFallbackMap.has(id)
         ? "any_po_fallback"
         : unresolvedProformaPrice != null
           ? "proforma_unresolved"
           : "missing";
+    const poPriceSource = resolvePoPriceSource();
     const groupSellingPrice = groupPriceMap.get(id) ?? null;
     const hassansProfit = configPrice - offloadingCost;
     const baseCostProfit = avgSellingPrice != null ? avgSellingPrice - offloadingCost : null;
     const { profitPercent, status } = calculateProfitMetrics(avgSellingPrice, baseCostProfit);
-
     return {
       stockItemId: id,
       code: item.code,

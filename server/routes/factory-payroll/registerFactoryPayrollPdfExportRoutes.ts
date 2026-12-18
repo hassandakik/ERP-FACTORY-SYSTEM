@@ -52,10 +52,10 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
         const companyId = Number(req.body?.companyId);
         const startDate = String(req.body?.startDate ?? "");
         const endDate = String(req.body?.endDate ?? "");
-        if (!Number.isInteger(companyId) || companyId <= 0 || !startDate || !endDate) {
+        const hasCompanyIdStartEnd = () => !Number.isInteger(companyId) || companyId <= 0 || !startDate || !endDate;
+        if (hasCompanyIdStartEnd()) {
           return res.status(400).json({ message: "companyId, startDate, and endDate are required" });
         }
-
         const [company] = await db.select().from(companies).where(eq(companies.id, companyId));
         const payrollData = await db
           .select({
@@ -149,7 +149,6 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
           const totalDays = p.totalWorkingDays || 0;
           const present = money(p.presentDays);
           const absent = money(p.absentDays);
-
           totals.base += base;
           totals.bale += bale;
           totals.kg += kg;
@@ -158,14 +157,14 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
           totals.otherBonus += otherBonus;
           totals.deduct += deduct;
           totals.net += net;
-
           if (y > 550) {
             doc.addPage();
             y = 30;
           }
           const daysLabel = getDaysLabel(totalDays, present);
-          const absentLabel = totalDays > 0 ? (absent % 1 === 0 ? absent.toFixed(0) : String(absent)) : "—";
-          const values = [
+          const resolveAbsentLabel = () => totalDays > 0 ? (absent % 1 === 0 ? absent.toFixed(0) : String(absent)) : "—";
+          const absentLabel = resolveAbsentLabel();
+          const resolveValues = () => [
             row.workerCode || "-",
             row.workerName || "-",
             daysLabel,
@@ -179,6 +178,7 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
             deduct.toFixed(2),
             net.toFixed(2),
           ];
+          const values = resolveValues();
           x = startX;
           values.forEach((value, index) => {
             doc.text(value, x, y, { width: colWidths[index], align: index >= 2 ? "right" : "left" });

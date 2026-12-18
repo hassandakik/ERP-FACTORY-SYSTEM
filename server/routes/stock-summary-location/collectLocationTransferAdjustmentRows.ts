@@ -76,7 +76,6 @@ export async function collectLocationTransferAdjustmentRows({
       )
     )
     .orderBy(vouchers.voucherDate);
-
   const locIds = new Set<number>();
   for (const t of rangeTransfers) {
     if (t.sourceLocationId) locIds.add(t.sourceLocationId);
@@ -91,7 +90,8 @@ export async function collectLocationTransferAdjustmentRows({
     const q = finite(t.quantity);
     const rate = Math.max(finite(t.rate), 0);
     const value = Math.max(finite(t.totalAmount), 0);
-    const srcName = t.sourceLocationId ? locMap[t.sourceLocationId] || "Unknown" : "Unknown";
+    const resolveSrcName = () => t.sourceLocationId ? locMap[t.sourceLocationId] || "Unknown" : "Unknown";
+    const srcName = resolveSrcName();
     const dstName = locMap[t.destinationLocationId] || "Unknown";
     if (t.sourceLocationId === locationId) {
       txns.push({

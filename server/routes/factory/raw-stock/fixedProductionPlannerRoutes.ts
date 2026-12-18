@@ -78,14 +78,13 @@ export function registerFixedProductionPlannerRoutes(app: Express) {
         const supplierKey = getSupplierKey(key);
         const categoryKey = getCategoryKey(key);
         const uncategorizedKey = key === "cat:uncategorized";
-        if (
-          !(supplierKey || categoryKey || uncategorizedKey) ||
+        const hasInvalid20TonQuantity = () => !(supplierKey || categoryKey || uncategorizedKey) ||
           typeof value !== "number" ||
           !Number.isFinite(value) ||
           value < 0 ||
           !Number.isSafeInteger(Math.trunc(value)) ||
-          !/^\d+(?:\.\d{1,3})?$/.test(String(value))
-        ) {
+          !/^\d+(?:\.\d{1,3})?$/.test(String(value));
+        if (hasInvalid20TonQuantity()) {
           return res.status(400).json({ message: `Invalid 20-ton quantity for supplier ${key}` });
         }
         allocations[key] = value;

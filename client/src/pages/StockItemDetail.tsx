@@ -80,10 +80,7 @@ export default function StockItemDetail() {
       </div>
     );
   }
-
-  return (
-    <div className="space-y-4 sm:space-y-6 sm:p-6">
-      <PageHeader
+  const renderRowsExportMenu = () => <PageHeader
         title={selectedItem?.name || "Stock Item Detail"}
         subtitle="Purchase history, sales history, and current inventory locations"
         onBack={handleBack}
@@ -129,7 +126,10 @@ export default function StockItemDetail() {
           filters={selectedLocation === "all" ? undefined : [{ label: "Location", value: selectedLocation }]}
           resource="erp.stock_items"
         />
-      </PageHeader>
+      </PageHeader>;
+  return (
+    <div className="space-y-4 sm:space-y-6 sm:p-6">
+      {renderRowsExportMenu()}
 
       <Card className="p-4">
         <div className="flex flex-wrap items-center gap-3">

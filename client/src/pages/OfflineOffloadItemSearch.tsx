@@ -16,13 +16,12 @@ type Saved = { query: string; rows: Row[]; cachedAt: number };
 const numeric = (value: unknown) => typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value));
 
 function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
-  if (
-    (read.page !== "/stock" && read.page !== "/offload-item-search") ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    !Array.isArray(read.variants) ||
-    read.variants.length
-  )
+  const matchesReadPageStockOffload = () => (read.page !== "/stock" && read.page !== "/offload-item-search") ||
+  read.expiresAt <= now ||
+  read.cachedAt > now ||
+  !Array.isArray(read.variants) ||
+  read.variants.length;
+  if (matchesReadPageStockOffload())
     return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");

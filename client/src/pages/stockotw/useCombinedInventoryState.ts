@@ -104,7 +104,6 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
       // Reuse the same validated full-inventory reader used by column filtering.
       // Preserve the existing whole-report/search/group export scope.
       const { data: inventoryForExport } = await loadCompleteCombinedInventory(controller.signal);
-
       assertExportScope();
       const completeCombined = calculateCombinedData(inventoryForExport);
       const searched = search.trim()
@@ -129,7 +128,7 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
         : "combined_inventory.xlsx";
       const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
       assertExportScope();
-      await exportOperationalWorkbook({
+      const buildExportOperationalWorkbookInput = () => ({
         assertBeforeDownload: assertExportScope,
         title: "Combined Inventory",
         fileName,
@@ -163,6 +162,7 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
           },
         ],
       });
+      await exportOperationalWorkbook(buildExportOperationalWorkbookInput());
     } catch (error) {
       if (controller.signal.aborted) return;
       // Prefer a useful error to a silently partial workbook.

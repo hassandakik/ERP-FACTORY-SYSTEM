@@ -147,8 +147,8 @@ export function registerWhatsAppReportTriggerRoutes(app: Express) {
           today,
           allCompanies.map((c) => c.name)
         );
-        messages.push(`Email: ${emailResult.success ? "sent" : emailResult.error || "failed"}`);
-
+        const resolveMessagesEmailEmailResult = () => messages.push(`Email: ${emailResult.success ? "sent" : emailResult.error || "failed"}`);
+        resolveMessagesEmailEmailResult();
         logger.info("whatsapp send-np-all-now succeeded", {
           module: "whatsapp",
           action: "sendNpAllNow",

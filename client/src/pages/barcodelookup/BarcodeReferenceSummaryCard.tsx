@@ -62,53 +62,53 @@ export function BarcodeReferenceSummaryCard({
         {model.smartNum(baleInfo ? baleInfo.weightKg : (labelPrint?.approxWeightKg ?? "0"))} KG
       </span>
     );
+  const renderClock = () => <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 shadow-inner shadow-slate-100 dark:border-slate-600/30 dark:bg-slate-900/60 dark:shadow-none lg:grid-cols-4 lg:gap-5 lg:p-5">
+    <div>
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
+        Reference Number
+      </p>
+      <p
+        className="break-all font-mono text-lg font-extrabold tracking-tight text-foreground sm:text-xl"
+        data-testid="text-reference-number"
+      >
+        {reference}
+      </p>
+    </div>
+    <div>
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
+        Article Code
+      </p>
+      <p className="break-all font-mono text-base font-bold text-foreground" data-testid="text-ref-article-code">
+        {renderArticleCode(labelPrint, baleInfo, result)}
+      </p>
+      <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1" data-testid="text-ref-printed-at">
+        <Clock className="h-3 w-3" />
+        {model.formatDateOnly(labelPrint?.printedAt) ?? "N/A"}
+      </p>
+    </div>
+    <div>
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
+        Product Name
+      </p>
+      <p className="font-bold leading-snug text-foreground" data-testid="text-bale-product-name">
+        {baleInfo?.productName || result.product?.name || "—"}
+      </p>
+      <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1" data-testid="text-ref-printed-by">
+        <User className="h-3 w-3" />
+        {labelPrint?.printedByName || labelPrint?.printedByUserId || "No printed label"}
+      </p>
+    </div>
+    <div>
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">Pieces</p>
+      <p className="font-mono text-xl font-bold text-foreground" data-testid="text-ref-pieces">
+        {labelPrint?.pieces ?? 1}
+      </p>
+    </div>
+    {renderWorker(baleInfo)}
+  </div>;
   return (
     <div className="space-y-4 p-3 sm:p-5">
-      <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 shadow-inner shadow-slate-100 dark:border-slate-600/30 dark:bg-slate-900/60 dark:shadow-none lg:grid-cols-4 lg:gap-5 lg:p-5">
-        <div>
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
-            Reference Number
-          </p>
-          <p
-            className="break-all font-mono text-lg font-extrabold tracking-tight text-foreground sm:text-xl"
-            data-testid="text-reference-number"
-          >
-            {reference}
-          </p>
-        </div>
-        <div>
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
-            Article Code
-          </p>
-          <p className="break-all font-mono text-base font-bold text-foreground" data-testid="text-ref-article-code">
-            {renderArticleCode(labelPrint, baleInfo, result)}
-          </p>
-          <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1" data-testid="text-ref-printed-at">
-            <Clock className="h-3 w-3" />
-            {model.formatDateOnly(labelPrint?.printedAt) ?? "N/A"}
-          </p>
-        </div>
-        <div>
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
-            Product Name
-          </p>
-          <p className="font-bold leading-snug text-foreground" data-testid="text-bale-product-name">
-            {baleInfo?.productName || result.product?.name || "—"}
-          </p>
-          <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1" data-testid="text-ref-printed-by">
-            <User className="h-3 w-3" />
-            {labelPrint?.printedByName || labelPrint?.printedByUserId || "No printed label"}
-          </p>
-        </div>
-        <div>
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">Pieces</p>
-          <p className="font-mono text-xl font-bold text-foreground" data-testid="text-ref-pieces">
-            {labelPrint?.pieces ?? 1}
-          </p>
-        </div>
-        {renderWorker(baleInfo)}
-      </div>
-
+      {renderClock()}
       <div className="flex flex-wrap items-center gap-5 rounded-xl border border-slate-200/80 bg-white p-4 dark:border-slate-600/30 dark:bg-slate-900/35 sm:gap-8">
         <div>
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">

@@ -110,12 +110,15 @@ export function registerBaleRestoreToStockRoute(app: Express) {
                 .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, currentCode)))
                 .limit(2)
             : [];
-          if (!originalItem || currentItems.length !== 1) {
-            throw new BaleStatusChangeRefusal(
-              "The original or current inventory item cannot be uniquely verified. Reconcile the product mapping before restoring.",
-              [{ id, from: bale.status, to: "IN_STOCK" }]
-            );
-          }
+          const validateOriginalItems = () => {
+            if (!originalItem || currentItems.length !== 1) {
+              throw new BaleStatusChangeRefusal(
+                "The original or current inventory item cannot be uniquely verified. Reconcile the product mapping before restoring.",
+                [{ id, from: bale.status, to: "IN_STOCK" }]
+              );
+            }
+          };
+          validateOriginalItems();
           const currentItem = currentItems[0];
           const reclassified = currentItem.id !== originalItem.id;
           const movementAdapter = createDatabaseStockMovementAdapter();
@@ -177,7 +180,10 @@ export function registerBaleRestoreToStockRoute(app: Express) {
                 },
                 movementAdapter
               );
-              if (correction.idempotent) throw new Error("Re-entry product correction already exists");
+              const validateCorrectionIdempotent = () => {
+                if (correction.idempotent) throw new Error("Re-entry product correction already exists");
+              };
+              validateCorrectionIdempotent();
               reentryMovementIds.push(...correction.movements.map((row) => row.id));
             }
             const receipt = await adjustInventory(

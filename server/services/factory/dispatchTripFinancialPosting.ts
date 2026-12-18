@@ -38,13 +38,14 @@ export async function postDispatchTripFinancialTx(
   if (financial?.status === "POSTED") {
     return replayPostedTrip(tx, scope, req, financial);
   }
-  if (financial && !["DRAFT", "REVERSED"].includes(financial.status)) {
+  const matchesFinancialDraftReversedIncludes = () => financial && !["DRAFT", "REVERSED"].includes(financial.status);
+  if (matchesFinancialDraftReversedIncludes()) {
     refuse("TRIP_ALREADY_CONSOLIDATED", "This trip is part of a finalized invoice and cannot be posted again");
   }
-  if (financial && financial.currency !== "USD") {
+  const matchesFinancialCurrencyUsd = () => financial && financial.currency !== "USD";
+  if (matchesFinancialCurrencyUsd()) {
     refuse("TRIP_CURRENCY_UNSUPPORTED", "Only USD trip financial finalization is enabled");
   }
-
   const source = await loadDispatchTripFinancialSource(tx, scope.companyId, scope.orderId, scope.dispatchId);
   if (source.sourceFingerprint !== req.sourceFingerprint) {
     refuse("TRIP_SOURCE_CHANGED", "Signed barcodes or prices have changed. Refresh the financial preview.");
@@ -52,8 +53,9 @@ export async function postDispatchTripFinancialTx(
   const unpricedBales = source.bales.filter((bale) => !money(bale.lineTotal).gt(0));
   if (unpricedBales.length > 0) {
     const references = unpricedBales.slice(0, 8).map((bale) => bale.baleReference).join(", ");
+    const resolveUnpricedBales = () => unpricedBales.length > 8 ? ", …" : "";
     refuse("TRIP_PRICE_UNRESOLVED",
-      `${unpricedBales.length} bale(s) have no price: ${references}${unpricedBales.length > 8 ? ", …" : ""}. Set a positive selling price and refresh the preview, or apply an agreed price.`);
+      `${unpricedBales.length} bale(s) have no price: ${references}${resolveUnpricedBales()}. Set a positive selling price and refresh the preview, or apply an agreed price.`);
   }
   const revision = (financial?.postingRevision ?? 0) + 1;
   const charges = financial ? await readCharges(tx, financial.id, revision, scope) : [];
@@ -62,7 +64,6 @@ export async function postDispatchTripFinancialTx(
   }
   await assertChargeAccounts(tx, scope.companyId, charges);
   const totals = buildTripChargePreview(source.goodsSubtotal, charges);
-
   // Prevent ordinary invoicing from having already applied order charges to
   // the same receipt and prevent a second financial workflow from mixing in.
   const [alreadyInvoiced] = await rows(tx, sql`
@@ -70,7 +71,6 @@ export async function postDispatchTripFinancialTx(
       AND company_id = ${scope.companyId} AND invoice_number IS NOT NULL LIMIT 1
   `);
   if (alreadyInvoiced) refuse("TRIP_ORDER_ALREADY_INVOICED", "This loading already owns an invoice number");
-
   await applyReviewedSellingPrices(tx, scope, source);
 
   let financialId = financial?.id ?? 0;

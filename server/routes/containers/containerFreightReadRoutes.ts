@@ -51,10 +51,10 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
       if (isNaN(id)) {
         return res.status(400).json({ message: "Invalid purchase order ID" });
       }
-
       // Check role permissions - only Admin and Owner can view purchase orders
       const userRole = req.session.currentRole;
-      if (!userRole || !hasRolePermission(userRole, "company.privileged")) {
+      const hasOnlyAdminOwnerCan = () => !userRole || !hasRolePermission(userRole, "company.privileged");
+      if (hasOnlyAdminOwnerCan()) {
         return res.status(403).json({ message: "Only Admin and Owner can view purchase orders" });
       }
 
@@ -89,13 +89,13 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
         const companyRoles = await storage.getUserCompaniesWithRoles(getSessionUserId(req));
         const isDeveloperAccount = companyRoles.some((entry) => hasRolePermission(entry.role, "system.developer"));
         const owningRole = companyRoles.find((entry) => Number(entry.companyId) === po.companyId)?.role;
-        if (!isDeveloperAccount && !isPrivilegedRole(owningRole)) {
+        const hasAccessDeniedPurchaseOrder = () => !isDeveloperAccount && !isPrivilegedRole(owningRole);
+        if (hasAccessDeniedPurchaseOrder()) {
           return res.status(403).json({
             message: "Access denied: Purchase order belongs to a different company",
           });
         }
       }
-
       // Get line items for this PO
       const lineItems = await db.query.poLineItems.findMany({
         where: eq(poLineItems.poId, id),
@@ -113,7 +113,6 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
 
       // Check if PO has no charges stored - if so, fetch from containerCharges table
       const { finalCharges, noStoredCharges } = storedPoCharges(po);
-
       // If all charges are 0 AND charges haven't been explicitly edited, try to fetch from containerCharges table
       // This ensures that if user edited charges to 0, we respect that instead of showing container charges
       if (noStoredCharges) {
@@ -122,7 +121,6 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
         });
         applyContainerCharges(finalCharges, containerChargesData);
       }
-
       // Only the selected company's own PO can be edited from this screen.
       // Resolve its active canonical trade and line identities on the server.
       let linkedEdit = null;
@@ -186,7 +184,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
             actorRole: String(req.session.currentRole),
           };
           const freightContext = await linkedEditFreightContext({ trade, po, identity });
-          linkedEdit = {
+          const resolveTradeIdIdVersion = () => ({
             tradeId: trade.id,
             version: trade.version,
             originKind: trade.originKind,
@@ -198,10 +196,11 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
               trade.receivedId === null &&
               linkedRowsCoverEveryLine(rows, links.length, localIds.size),
             rows,
-          };
+          });
+          linkedEdit = resolveTradeIdIdVersion();
         }
       }
-      res.json({
+      const buildPoLinkedEditItemsResponse = () => ({
         ...po,
         linkedEdit,
         items: lineItems,
@@ -209,6 +208,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
         ...(linkedEdit ? linkedPoCharges(po) : finalCharges),
         itemsTotal: displayItemsTotal(po.itemsTotal),
       });
+      res.json(buildPoLinkedEditItemsResponse());
     } catch (error: unknown) {
       logger.error("Get PO error:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

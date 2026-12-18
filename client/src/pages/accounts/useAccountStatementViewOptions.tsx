@@ -48,14 +48,14 @@ export function useAccountStatementViewOptions({
   const fxWalletId = nativeWallet?.wallet?.id;
   const [fxTabChoice, setFxTabChoice] = useState<{ accountId: number; tab: "eur" | "usd" } | null>(null);
   const hasFxTabs = selectedAccount.type === "ledger" && !!fxWalletId;
+  const resolveNativeWalletStateEur = () => Number(nativeWallet?.state.eur || 0) > 0
+    ? "eur"
+    : "usd";
   const activeFxTab =
     fxTabChoice?.accountId === selectedAccount.accountId
       ? fxTabChoice.tab
-      : Number(nativeWallet?.state.eur || 0) > 0
-        ? "eur"
-        : "usd";
+      : resolveNativeWalletStateEur();
   const isEurTab = hasFxTabs && activeFxTab === "eur";
-
   const statementMetadata = queryClient.getQueryData<AccountStatementPageMetadata>([
     "account-statement",
     selectedCompany?.id,

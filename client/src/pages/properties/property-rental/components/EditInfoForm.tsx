@@ -95,6 +95,13 @@ function EditInfoForm({
   const contractChanged = contractTenant() || linkedCompanyId !== (contract.linkedCompanyId ?? null);
   const unitChanged = hasUnitChanged(unitNumber, unit, dimensions);
 
+  const renderButton = () => <Button
+            onClick={() => saveUnit.mutate()}
+            disabled={!unitChanged || !unitNumber || saveUnit.isPending}
+            data-testid={`button-${testIdPrefix}-save-unit`}
+          >
+            {saveUnit.isPending ? "Saving…" : "Save Unit Info"}
+          </Button>;
   return (
     <div className="space-y-5 pt-3">
       <div className="space-y-3">
@@ -119,16 +126,9 @@ function EditInfoForm({
           </div>
         </div>
         <div className="flex justify-end">
-          <Button
-            onClick={() => saveUnit.mutate()}
-            disabled={!unitChanged || !unitNumber || saveUnit.isPending}
-            data-testid={`button-${testIdPrefix}-save-unit`}
-          >
-            {saveUnit.isPending ? "Saving…" : "Save Unit Info"}
-          </Button>
+          {renderButton()}
         </div>
       </div>
-
       <div className="border-t pt-4 space-y-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Contract</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

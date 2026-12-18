@@ -24,19 +24,19 @@ export function ViewEntryVoucherView({
 }) {
   const { viewEntries, badgeVariant, badgeClass, displayCurrentBalance, sourceBalance, entryBalances } = m;
   const projection = useUsdReportProjection();
+  const resolveVoucherType = () => entry.txType === "PAYMENT"
+    ? "Payment"
+    : entry.txType === "RECEIPT"
+      ? "Receipt"
+      : entry.txType === "JOURNAL"
+        ? "Journal"
+        : entry.txType;
   const voucherType =
-    entry.txType === "PAYMENT"
-      ? "Payment"
-      : entry.txType === "RECEIPT"
-        ? "Receipt"
-        : entry.txType === "JOURNAL"
-          ? "Journal"
-          : entry.txType;
+    resolveVoucherType();
   const isPayment = voucherType === "Payment";
   const isReceipt = voucherType === "Receipt";
   const isJournal = voucherType === "Journal";
   const isPaymentOrReceipt = isPayment || isReceipt;
-
   // Source account: For Payment = credit entry (cash going OUT), For Receipt = debit entry (cash coming IN)
   const sourceEntry = isPayment
     ? viewEntries.find((e) => apiNumber(e.creditAmount) > 0)
@@ -58,63 +58,7 @@ export function ViewEntryVoucherView({
       ? viewEntries.filter((e) => apiNumber(e.creditAmount) > 0)
       : viewEntries;
 
-  return (
-    <>
-      <DialogHeader>
-        <DialogTitle>Voucher Details</DialogTitle>
-        <DialogDescription>View voucher information</DialogDescription>
-      </DialogHeader>
-      <div className="space-y-4 md:space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <p className="text-sm text-muted-foreground">Date</p>
-            <p className="font-medium">{formatDisplayDate(entry.txDate + "T00:00:00")}</p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">Type</p>
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant={badgeVariant} className={badgeClass}>
-                {voucherType}
-              </Badge>
-              {entry.optional && <span className="text-sm text-muted-foreground">Optional</span>}
-            </div>
-          </div>
-        </div>
-        <div>
-          <p className="text-sm text-muted-foreground mb-1">Description</p>
-          <p className="text-sm font-medium">{formatDaybookDescription(entry)}</p>
-        </div>
-
-        {/* Paid From / Received In card — Payment and Receipt only */}
-        {isPaymentOrReceipt && sourceEntry && (
-          <div className="p-3 md:p-4 bg-muted/50 rounded-md">
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">{isPayment ? "Paid From" : "Received In"}</p>
-                <p className="font-medium text-base md:text-lg">{sourceEntry.accountName}</p>
-                <p
-                  className="text-sm font-mono mt-2 text-muted-foreground"
-                  data-testid="factory-voucher-source-balance"
-                >
-                  Current balance: {displayCurrentBalance(sourceBalance)}
-                </p>
-              </div>
-              <div className="sm:text-end">
-                <p className="text-sm text-muted-foreground mb-1">Total Amount</p>
-                <DaybookEntryAmount entry={entry} />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Entries table */}
-        <div>
-          <h3 className="font-semibold mb-3">Entries</h3>
-          {viewEntries.length === 0 ? (
-            <EmptyState title="No entries found" className="min-h-0 py-4 sm:py-4" />
-          ) : (
-            <div className="rounded-md border overflow-x-auto">
-              <MobileCardsTable className="w-full text-sm">
+  const renderMobileCardsTable = () => <MobileCardsTable className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/40">
                     <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -186,7 +130,63 @@ export function ViewEntryVoucherView({
                     )}
                   </tr>
                 </tfoot>
-              </MobileCardsTable>
+              </MobileCardsTable>;
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Voucher Details</DialogTitle>
+        <DialogDescription>View voucher information</DialogDescription>
+      </DialogHeader>
+      <div className="space-y-4 md:space-y-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <p className="text-sm text-muted-foreground">Date</p>
+            <p className="font-medium">{formatDisplayDate(entry.txDate + "T00:00:00")}</p>
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Type</p>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge variant={badgeVariant} className={badgeClass}>
+                {voucherType}
+              </Badge>
+              {entry.optional && <span className="text-sm text-muted-foreground">Optional</span>}
+            </div>
+          </div>
+        </div>
+        <div>
+          <p className="text-sm text-muted-foreground mb-1">Description</p>
+          <p className="text-sm font-medium">{formatDaybookDescription(entry)}</p>
+        </div>
+
+        {/* Paid From / Received In card — Payment and Receipt only */}
+        {isPaymentOrReceipt && sourceEntry && (
+          <div className="p-3 md:p-4 bg-muted/50 rounded-md">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">{isPayment ? "Paid From" : "Received In"}</p>
+                <p className="font-medium text-base md:text-lg">{sourceEntry.accountName}</p>
+                <p
+                  className="text-sm font-mono mt-2 text-muted-foreground"
+                  data-testid="factory-voucher-source-balance"
+                >
+                  Current balance: {displayCurrentBalance(sourceBalance)}
+                </p>
+              </div>
+              <div className="sm:text-end">
+                <p className="text-sm text-muted-foreground mb-1">Total Amount</p>
+                <DaybookEntryAmount entry={entry} />
+              </div>
+            </div>
+          </div>
+        )}
+        {/* Entries table */}
+        <div>
+          <h3 className="font-semibold mb-3">Entries</h3>
+          {viewEntries.length === 0 ? (
+            <EmptyState title="No entries found" className="min-h-0 py-4 sm:py-4" />
+          ) : (
+            <div className="rounded-md border overflow-x-auto">
+              {renderMobileCardsTable()}
             </div>
           )}
         </div>

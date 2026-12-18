@@ -139,11 +139,11 @@ export async function statsNetProfitRoutesStep({
   const forUsAccounts = classified.forUsAccounts;
   const onUsAccounts = classified.onUsAccounts;
   const categoryTotals = classified.categoryTotals;
-
   // Exclude ledger-based "Accrued Rent Payable" — the computed rentPayable
   // (expected − paid up to asOf) is always more accurate than the accrual-
   // scheduler-dependent ledger account. Strip it here before any totals are used.
-  for (let i = onUsAccounts.length - 1; i >= 0; i--) {
+  const updateOnUsAccounts = () => {
+    for (let i = onUsAccounts.length - 1; i >= 0; i--) {
     const a = onUsAccounts[i];
     const nameLower = (a.name || "").toLowerCase();
     const code = (a.code || "").toUpperCase();
@@ -157,6 +157,8 @@ export async function statsNetProfitRoutesStep({
       onUsAccounts.splice(i, 1);
     }
   }
+  };
+  updateOnUsAccounts();
 
   // Exclude ledger-based "Prepaid Rent" accounts — the rental-shops calculation
   // below (propertyContracts: paid − expected) is always the authoritative source

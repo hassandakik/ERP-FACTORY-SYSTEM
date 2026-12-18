@@ -107,27 +107,7 @@ export default function ClosingStockDetail() {
     ) : (
       <EmptyState title="No items found in this stock group." className="m-4" />
     );
-  return (
-    <div className="space-y-6 sm:p-6">
-      {renderPageHeader(groupName, handleBack, selectedCompany, data)}
-
-      {allItems.length > 0 && (
-        <ColumnFilterToolbar testId="closing-stock-items-filters" label="Closing stock item column filters">
-          {closingColumns.fields.map((field) => (
-            <span key={field}>{items.render(field, "desktop")}</span>
-          ))}
-        </ColumnFilterToolbar>
-      )}
-      {items.active && (
-        <FilteredNote
-          shown={items.filteredRows.length}
-          total={allItems.length}
-          clear={items.clear}
-          testId="closing-stock-items-filtered"
-        />
-      )}
-
-      {isPhone ? (
+  const renderErpMobileSummaryGrid = () => isPhone ? (
         <div className="space-y-3" data-testid="closing-stock-detail-phone">
           {data?.totals && (
             <ErpMobileSummaryGrid
@@ -182,7 +162,27 @@ export default function ClosingStockDetail() {
             )}
           </div>
         </Card>
+      );
+  return (
+    <div className="space-y-6 sm:p-6">
+      {renderPageHeader(groupName, handleBack, selectedCompany, data)}
+
+      {allItems.length > 0 && (
+        <ColumnFilterToolbar testId="closing-stock-items-filters" label="Closing stock item column filters">
+          {closingColumns.fields.map((field) => (
+            <span key={field}>{items.render(field, "desktop")}</span>
+          ))}
+        </ColumnFilterToolbar>
       )}
+      {items.active && (
+        <FilteredNote
+          shown={items.filteredRows.length}
+          total={allItems.length}
+          clear={items.clear}
+          testId="closing-stock-items-filtered"
+        />
+      )}
+      {renderErpMobileSummaryGrid()}
     </div>
   );
 }

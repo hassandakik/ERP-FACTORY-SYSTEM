@@ -115,11 +115,7 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
         ]),
       ]
     : undefined;
-
-  return (
-    <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:p-6">
-      {/* Header */}
-      <PageHeader
+  const renderRowsExportMenu = () => <PageHeader
         title={isAllLocationsMode ? "Item Monthly Summary" : "Stock Movement"}
         onBack={handleBack}
         meta={
@@ -185,7 +181,11 @@ export default function LocationMonthlySummary(props: { posUser?: AuthMe }) {
           resource="erp.inventory"
           period={{ from: periodFilter.fromDate, to: periodFilter.toDate }}
         />
-      </PageHeader>
+      </PageHeader>;
+  return (
+    <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:p-6">
+      {/* Header */}
+      {renderRowsExportMenu()}
 
       {/* KPI Summary Cards */}
       {data?.grandTotal && (

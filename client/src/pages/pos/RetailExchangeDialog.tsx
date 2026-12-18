@@ -154,7 +154,6 @@ export function RetailExchangeDialog({
       });
     }
   };
-
   const submit = async () => {
     if (!locationId) return;
     const returnItems = Object.entries(returnQty)
@@ -188,7 +187,8 @@ export function RetailExchangeDialog({
       toast({ title: t("pos.retailExchangeDialog.explainWhyAReturnedExchangeItem"), variant: "destructive" });
       return;
     }
-    if (refundAccount && (!canOverride || !accounts)) {
+    const matchesRefundAccountCanOverride = () => refundAccount && (!canOverride || !accounts);
+    if (matchesRefundAccountCanOverride()) {
       toast({ title: t("pos.retailExchangeDialog.aManagerMustSelectAValid"), variant: "destructive" });
       return;
     }
@@ -197,7 +197,7 @@ export function RetailExchangeDialog({
     setBusy(true);
     try {
       const chosenRefundAccount = resolveRefundAccount(refundAccount, accounts);
-      const response = await apiRequest("POST", "/api/pos/retail/exchanges", {
+      const buildApiRequestInput = () => ({
         idempotencyKey: attemptKey,
         saleId: sale.id,
         locationId,
@@ -210,6 +210,7 @@ export function RetailExchangeDialog({
         refundBankAccountId: chosenRefundAccount?.bankAccountId,
         notes: reason.trim() || undefined,
       });
+      const response = await apiRequest("POST", "/api/pos/retail/exchanges", buildApiRequestInput());
       const result = (await response.json()) as ExchangeResult;
       attemptRef.current = null;
       toast({
@@ -227,7 +228,6 @@ export function RetailExchangeDialog({
       setBusy(false);
     }
   };
-
   return (
     <RetailExchangeDialogContent
       sale={sale}

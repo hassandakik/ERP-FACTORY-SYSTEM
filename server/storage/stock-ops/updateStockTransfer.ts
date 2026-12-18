@@ -69,7 +69,6 @@ export async function updateStockTransfer(
       })
       .where(eq(schema.stockTransferVouchers.id, id))
       .returning();
-
     const sortedNewTransferItems = [...items].sort(
       (a, b) => a.stockItemId - b.stockItemId || a.sourceLocationId - b.sourceLocationId
     );
@@ -77,20 +76,21 @@ export async function updateStockTransfer(
     for (const item of sortedNewTransferItems) {
       const quantity = toInventoryDecimal(item.quantity).abs();
       const requestedRate = toInventoryDecimal(item.rate);
-
       // When the user saves an unchanged historical transfer, preserve the
       // original stored value exactly. This prevents a harmless edit from
       // turning qty × rounded average_rate into a new cost basis.
+      const resolveUnchangedOldItem = () => existingTransfer.destinationLocationId === destinationLocationId
+        ? unchangedOriginalItem(existingItems, item, quantity, requestedRate)
+        : undefined;
       const unchangedOldItem =
-        existingTransfer.destinationLocationId === destinationLocationId
-          ? unchangedOriginalItem(existingItems, item, quantity, requestedRate)
-          : undefined;
-      const totalAmount = unchangedOldItem
+        resolveUnchangedOldItem();
+      const resolveTotalAmount = () => unchangedOldItem
         ? toInventoryDecimal(unchangedOldItem.totalAmount).abs()
         : multiplyInventoryValues(quantity, requestedRate);
-      let appliedRate = quantity.gt(0) ? totalAmount.dividedBy(quantity) : requestedRate;
+      const totalAmount = resolveTotalAmount();
+      const resolveAppliedRate = () => quantity.gt(0) ? totalAmount.dividedBy(quantity) : requestedRate;
+      let appliedRate = resolveAppliedRate();
       let valueMoved: Decimal | null = null;
-
       if (!isOptional) {
         if (unchangedOldItem) {
           // An unchanged line moves its exact historical value again, so an
@@ -126,18 +126,18 @@ export async function updateStockTransfer(
           transferDeltas.push(moved.sourceDelta, moved.destinationDelta);
         }
       }
-
+      const buildValuesInput = () => ({
+        transferId: updatedTransfer.id,
+        stockItemId: item.stockItemId,
+        sourceLocationId: item.sourceLocationId,
+        quantity: inventoryQuantity(quantity),
+        rate: inventoryUnitCost(quantity.gt(0) ? totalAmount.dividedBy(quantity) : requestedRate),
+        totalAmount: inventoryMoney(totalAmount),
+        valueMoved: valueMoved === null ? null : inventoryMoney(valueMoved),
+      });
       const [transferItem] = await tx
         .insert(schema.stockTransferItems)
-        .values({
-          transferId: updatedTransfer.id,
-          stockItemId: item.stockItemId,
-          sourceLocationId: item.sourceLocationId,
-          quantity: inventoryQuantity(quantity),
-          rate: inventoryUnitCost(quantity.gt(0) ? totalAmount.dividedBy(quantity) : requestedRate),
-          totalAmount: inventoryMoney(totalAmount),
-          valueMoved: valueMoved === null ? null : inventoryMoney(valueMoved),
-        })
+        .values(buildValuesInput())
         .returning();
       transferItems.push(transferItem);
 

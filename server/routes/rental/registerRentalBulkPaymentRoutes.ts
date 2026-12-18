@@ -67,8 +67,7 @@ export function registerRentalBulkPaymentRoutes(
             }
 
             const [unit] = await db.select().from(propertyUnits).where(eq(propertyUnits.id, contract.unitId));
-
-            const result = await createRentalPaymentGroup({
+            const buildCreateRentalPaymentGroupInput = () => ({
               companyId,
               contractCompanyId: companyId,
               module,
@@ -88,6 +87,7 @@ export function registerRentalBulkPaymentRoutes(
               isSharedPayment: false,
               audit: { actor: requestActor(req), trigger: "route" },
             });
+            const result = await createRentalPaymentGroup(buildCreateRentalPaymentGroupInput());
 
             results.push({
               contractId: data.contractId,

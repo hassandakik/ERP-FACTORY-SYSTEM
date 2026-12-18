@@ -40,12 +40,12 @@ export async function calculateHistoricalLocationInventory(
   if (locationInventoryMovementsResult.done) return locationInventoryMovementsResult.value;
   const { cutoffDateStr, currentInventory, evidenceAfterDate, inventoryMap, adjustmentsAfterDate } =
     locationInventoryMovementsResult;
-
   // TEMP DEBUG (historical opening-stock audit): show the reversal effect for
   // one sample stock item so a "stock added today, exported for a past range"
   // scenario can be verified end-to-end (current vs. after-cutoff adjustments
   // reversed vs. resulting historical qty).
-  if (DEBUG_HISTORICAL_INVENTORY && adjustmentsAfterDate.length > 0) {
+  const matchesAdjustmentsAfterDate = () => DEBUG_HISTORICAL_INVENTORY && adjustmentsAfterDate.length > 0;
+  if (matchesAdjustmentsAfterDate()) {
     const sample = adjustmentsAfterDate[0];
     const currentSample = currentInventory.find((i) => i.stockItemId === sample.stockItemId);
     const currentQty = toMoney(currentSample?.quantity).toString();
@@ -144,10 +144,10 @@ export async function calculateHistoricalLocationInventory(
     // PO line returned stock (its value_moved is negative too), so it is
     // replayed as an issue, not as a receipt of a negative amount.
     const amount = exactMovementValue(offload.totalValue, qty, toMoney(offload.rate), offload.valueMoved);
-    const value = qty.isNegative() ? amount.negated() : amount;
+    const resolveValue = () => qty.isNegative() ? amount.negated() : amount;
+    const value = resolveValue();
     applyHistoricalMovement(inventoryMap, offload.stockItemId, qty.negated(), value.negated());
   }
-
   // Reverse credit/debit notes AFTER the target date. Credit Notes restored
   // stock (were inward) so reverse by subtracting; Debit Notes reduced stock
   // (were outward) so reverse by adding back — mirrors the sign convention

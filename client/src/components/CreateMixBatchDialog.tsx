@@ -53,6 +53,20 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
     weightInput,
   } = useCreateMixBatchDialogState(props);
 
+  const renderButton = () => <div className="flex justify-end gap-2">
+    <Button type="button" variant="outline" onClick={handleClose} data-testid="button-cancel">
+      Cancel
+    </Button>
+    {canSubmitMode && (
+      <Button
+        onClick={() => (mode === "topup" ? topUpMutation.mutate() : createMutation.mutate())}
+        disabled={isPending || !hasAnySources || (mode === "topup" && !targetBatchId)}
+        data-testid="button-submit"
+      >
+        {submissionLabel(isPending, mode)}
+      </Button>
+    )}
+  </div>;
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -249,21 +263,7 @@ export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
               />
             </div>
           )}
-
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={handleClose} data-testid="button-cancel">
-              Cancel
-            </Button>
-            {canSubmitMode && (
-              <Button
-                onClick={() => (mode === "topup" ? topUpMutation.mutate() : createMutation.mutate())}
-                disabled={isPending || !hasAnySources || (mode === "topup" && !targetBatchId)}
-                data-testid="button-submit"
-              >
-                {submissionLabel(isPending, mode)}
-              </Button>
-            )}
-          </div>
+          {renderButton()}
         </div>
       </DialogContent>
     </Dialog>

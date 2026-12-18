@@ -58,9 +58,9 @@ export function registerAdminPostUpdateStockTransferRevisionRoute(app: Express) 
         if (!Number.isInteger(transferId) || transferId <= 0) {
           return res.status(400).json({ message: "Transfer ID is required" });
         }
-        const actorId = String(req.user?.id ?? req.session.userId ?? "").trim();
+        const resolveUserIdSessionId = () => String(req.user?.id ?? req.session.userId ?? "");
+        const actorId = resolveUserIdSessionId().trim();
         if (!actorId) return res.status(401).json({ message: "User session is required" });
-
         const parsed = revisionSchema.parse(req.body);
         const note = parsed.note?.trim() || null;
         const normalized = normalizeImmutableRevisionItems(parsed.items);
@@ -111,7 +111,6 @@ export function registerAdminPostUpdateStockTransferRevisionRoute(app: Express) 
               FOR UPDATE
             `)
           );
-
           let originalMatches = 0;
           let newMatches = 0;
           for (const item of normalized) {
@@ -120,7 +119,8 @@ export function registerAdminPostUpdateStockTransferRevisionRoute(app: Express) 
                 Number(candidate.stock_item_id) === item.stockItemId &&
                 Number(candidate.source_location_id) === item.sourceLocationId
             );
-            const currentQuantity = Number(row?.quantity ?? 0);
+            const resolveQuantity = () => row?.quantity ?? 0;
+            const currentQuantity = Number(resolveQuantity());
             if (closeEnough(currentQuantity, item.originalQuantity)) originalMatches += 1;
             else if (closeEnough(currentQuantity, item.newQuantity)) newMatches += 1;
             else {
@@ -137,7 +137,6 @@ export function registerAdminPostUpdateStockTransferRevisionRoute(app: Express) 
 
           if (originalMatches === normalized.length) return { mode: "canonical" as const };
           if (newMatches !== normalized.length) return { mode: "mixed" as const };
-
           const maxRow = firstRow(
             await tx.execute(sql`
               SELECT COALESCE(MAX(revision_number), 0) AS max_revision
@@ -145,7 +144,8 @@ export function registerAdminPostUpdateStockTransferRevisionRoute(app: Express) 
               WHERE transfer_id = ${transferId}
             `)
           );
-          const revisionNumber = Number(maxRow?.max_revision ?? 0) + 1;
+          const resolveMaxRevision = () => Number(maxRow?.max_revision ?? 0);
+          const revisionNumber = resolveMaxRevision() + 1;
           const created = firstRow(
             await tx.execute(sql`
               INSERT INTO stock_transfer_revisions (
@@ -174,9 +174,9 @@ export function registerAdminPostUpdateStockTransferRevisionRoute(app: Express) 
               RETURNING id
             `)
           );
-          const revisionId = Number(created?.id ?? 0);
+          const resolveCreatedId = () => created?.id ?? 0;
+          const revisionId = Number(resolveCreatedId());
           if (!revisionId) throw new Error("Failed to create stock transfer revision");
-
           for (const item of normalized) {
             await tx.execute(sql`
               INSERT INTO stock_transfer_revision_items (
@@ -200,9 +200,7 @@ export function registerAdminPostUpdateStockTransferRevisionRoute(app: Express) 
               )
             `);
           }
-
-          await logAudit(
-            {
+          const buildLogAuditInput = (): Parameters<typeof logAudit>[0] => ({
               userId: actorId,
               username: req.session.username || req.user?.username || "unknown",
               companyId,
@@ -228,7 +226,9 @@ export function registerAdminPostUpdateStockTransferRevisionRoute(app: Express) 
                   })),
                 },
               },
-            },
+            });
+          await logAudit(
+            buildLogAuditInput(),
             tx
           );
 
@@ -263,7 +263,6 @@ export function registerAdminPostUpdateStockTransferRevisionRoute(app: Express) 
             sourceLocationId: result.sourceLocationId,
           });
         }
-
         return res.status(201).json({
           id: result.revisionId,
           transferId,
@@ -275,8 +274,9 @@ export function registerAdminPostUpdateStockTransferRevisionRoute(app: Express) 
         if (error instanceof z.ZodError) {
           return res.status(400).json({ message: "Invalid revision data", errors: error.issues });
         }
+        const resolveMessage = () => error instanceof Error ? error.message : "Failed to save stock transfer revision";
         return res.status(500).json({
-          message: error instanceof Error ? error.message : "Failed to save stock transfer revision",
+          message: resolveMessage(),
         });
       }
     }

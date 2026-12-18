@@ -114,7 +114,6 @@ export async function applyPurchaseOrderItemsUpdate(
           }
         );
       }
-
       // ── Inter-company sync: only for true subsidiary POs (not same-company).
       // Freight for same-company POs is embedded directly in the PO voucher above.
       {
@@ -134,7 +133,7 @@ export async function applyPurchaseOrderItemsUpdate(
                   .limit(1)
               )[0]
             : undefined;
-          const _b1Sync = await syncIntercoParentVoucher(
+          const resolveSyncIntercoParentVoucher = () => syncIntercoParentVoucher(
             tx,
             _b1PoNums,
             poGrandTotalExact,
@@ -157,6 +156,7 @@ export async function applyPurchaseOrderItemsUpdate(
                 }
               : undefined
           );
+          const _b1Sync = await resolveSyncIntercoParentVoucher();
           if (!_b1Sync.found) {
             throw new HttpError(
               409,

@@ -19,7 +19,6 @@ import { writeAuditEvent } from "../../audit";
 import { MonetaryFxError, fxCurrency, fxDay } from "../monetary-fx/monetaryFxRates";
 import { loadMatchTx, type Domain, type RealizedFxPreview } from "./realizedFxServiceHelpers";
 export type { RealizedFxPreview } from "./realizedFxServiceHelpers";
-
 const dec = (v: unknown) => new Decimal(String(v ?? "0"));
 const fmt = (n: Decimal) => n.toDecimalPlaces(6, Decimal.ROUND_HALF_UP).toFixed(6);
 export async function previewRealizedFxTx(
@@ -47,7 +46,8 @@ export async function previewRealizedFxTx(
     recognitionVoucherId: row.recognition_voucher_id ? Number(row.recognition_voucher_id) : null,
   };
   const blocked = (issue: string): RealizedFxPreview => ({ ...base, status: "blocked", postable: false, issue });
-  if (row.voided_at || row.charge_deleted || row.settlement_deleted || row.charge_optional || row.settlement_optional)
+  const matchesVoidedChargeDeletedSettlement = () => row.voided_at || row.charge_deleted || row.settlement_deleted || row.charge_optional || row.settlement_optional;
+  if (matchesVoidedChargeDeletedSettlement())
     return blocked("A source voucher or match is deleted, unposted, or cancelled");
   if (code === "USD") return { ...base, status: "no_difference", postable: false, issue: null };
   // An edited voucher may no longer belong to the same party as the stored
@@ -86,7 +86,7 @@ export async function previewRealizedFxTx(
   const gain = domain === "customer" ? settledUsd.minus(chargeUsd) : chargeUsd.minus(settledUsd);
   const gainRounded = gain.toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
   const { reversed, status } = readRealization(row, gainRounded);
-  return {
+  const buildPreviewRealizedFxTxResult = () => ({
     ...base,
     chargeHistoricalUsd: fmt(chargeUsd),
     settlementHistoricalUsd: fmt(settledUsd),
@@ -99,7 +99,8 @@ export async function previewRealizedFxTx(
         : reversed
           ? "Recognition voucher has been reversed; no automatic re-post"
           : null,
-  };
+  });
+  return buildPreviewRealizedFxTxResult();
 }
 export async function listRealizedFxTx(
   tx: DbTransaction,
@@ -227,7 +228,6 @@ export async function recognizeRealizedFxTx(
   );
   return { voucherId: Number(posted.voucher.id), replayed: posted.replayed, preview: fresh };
 }
-
 function readRealization(row: MatchedRow, gainRounded: Decimal) {
   const recorded = !!row.realized_record_id;
   const reversed = recorded && (!!row.reversed_by || !!row.recognition_deleted);

@@ -45,21 +45,19 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
     const start = url.searchParams.get("startDate") ?? "";
     const end = url.searchParams.get("endDate") ?? "";
     const grouping = url.searchParams.get("grouping") ?? "daily";
-    if (
-      (start && !/^\d{4}-\d{2}-\d{2}$/.test(start)) ||
-      (end && !/^\d{4}-\d{2}-\d{2}$/.test(end)) ||
-      (start && end && start > end) ||
-      !["daily", "monthly", "yearly"].includes(grouping)
-    )
+    const matchesStartEndDailyMonthly = () => (start && !/^\d{4}-\d{2}-\d{2}$/.test(start)) ||
+    (end && !/^\d{4}-\d{2}-\d{2}$/.test(end)) ||
+    (start && end && start > end) ||
+    !["daily", "monthly", "yearly"].includes(grouping);
+    if (matchesStartEndDailyMonthly())
       return null;
     const value = JSON.parse(read.body) as Record<string, unknown>;
-    if (
-      !value ||
+    const matchesIsArray = () => !value ||
       !Array.isArray(value.rows) ||
       value.rows.length > 100_000 ||
       !value.summary ||
-      typeof value.summary !== "object"
-    )
+      typeof value.summary !== "object";
+    if (matchesIsArray())
       return null;
     const rows = value.rows as Array<Record<string, unknown>>;
     const summary = value.summary as Record<string, unknown>;
@@ -74,17 +72,17 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
       )
     )
       return null;
-    return {
+    const buildCachedFilters = () => ({
       cachedAt: read.cachedAt,
       filters: `${start || "beginning"} to ${end || "present"} · ${grouping}${url.searchParams.get("locationIds") ? ` · locations ${url.searchParams.get("locationIds")}` : " · authorized locations"}${url.searchParams.get("stockGroupIds") ? ` · groups ${url.searchParams.get("stockGroupIds")}` : ""}${url.searchParams.get("search") ? ` · search ${url.searchParams.get("search")}` : ""}`,
       rows,
       summary,
-    };
+    });
+    return buildCachedFilters();
   } catch {
     return null;
   }
 }
-
 const qty = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 3 });
 const money = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

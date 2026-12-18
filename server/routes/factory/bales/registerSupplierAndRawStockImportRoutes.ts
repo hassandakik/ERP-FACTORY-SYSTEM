@@ -195,7 +195,6 @@ export function registerSupplierAndRawStockImportRoutes(app: Express) {
                 } else if (supplierId && !container.supplierId) {
                   await row.update(factoryContainers).set({ supplierId }).where(eq(factoryContainers.id, container.id));
                 }
-
                 // The import carries no currency: the cost is in the container's
                 // currency, so it is the USD cost only for a USD container. Any other
                 // currency stays without a USD cost (not valued) until its rate is
@@ -214,8 +213,7 @@ export function registerSupplierAndRawStockImportRoutes(app: Express) {
                   .returning({ id: factoryRawStock.id });
                 // One audit row per raw-stock row: it is also how the readiness
                 // report finds the rows imported at spreadsheet cost.
-                await writeAuditEvent(
-                  {
+                const buildWriteAuditEventInput = () => ({
                     userId: req.session.userId ?? "unknown",
                     username: req.session.username || "unknown",
                     companyId,
@@ -232,7 +230,9 @@ export function registerSupplierAndRawStockImportRoutes(app: Express) {
                       costPerKg: String(item.costPerKg),
                       costPerKgUsd: containerIsUsd ? String(item.costPerKg) : null,
                     },
-                  },
+                  });
+                await writeAuditEvent(
+                  buildWriteAuditEventInput(),
                   row
                 );
               });

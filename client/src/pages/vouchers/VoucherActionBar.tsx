@@ -129,6 +129,34 @@ export function VoucherActionBar({
     );
   }
 
+  const renderButton = () => <div className="flex flex-col items-end gap-1">
+              <Button
+                type={onSave ? "button" : "submit"}
+                onClick={onSave}
+                disabled={disabled || saving}
+                aria-busy={saving || undefined}
+                title={`${label} (${keys.save})`}
+                aria-keyshortcuts="Control+Enter Meta+Enter"
+                className={cn("voucher-save-button", saveClassName)}
+                data-voucher-save=""
+                data-testid={saveTestId}
+              >
+                {saving ? pendingLabel : label}
+                {!saving && (
+                  <kbd
+                    aria-hidden="true"
+                    className="ms-2 rounded-sm bg-primary-foreground/20 px-1 py-0.5 text-[10px] font-normal"
+                  >
+                    {keys.save}
+                  </kbd>
+                )}
+              </Button>
+              {hint && (
+                <span className="text-[11px] text-muted-foreground" data-testid={`${testId}-hint`}>
+                  {hint}
+                </span>
+              )}
+            </div>;
   return (
     <div ref={containerRef} className="contents">
       <div
@@ -159,7 +187,6 @@ export function VoucherActionBar({
               </div>
             )}
           </div>
-
           <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-3">
             {optional}
             {secondary}
@@ -181,34 +208,7 @@ export function VoucherActionBar({
                 </kbd>
               </Button>
             )}
-            <div className="flex flex-col items-end gap-1">
-              <Button
-                type={onSave ? "button" : "submit"}
-                onClick={onSave}
-                disabled={disabled || saving}
-                aria-busy={saving || undefined}
-                title={`${label} (${keys.save})`}
-                aria-keyshortcuts="Control+Enter Meta+Enter"
-                className={cn("voucher-save-button", saveClassName)}
-                data-voucher-save=""
-                data-testid={saveTestId}
-              >
-                {saving ? pendingLabel : label}
-                {!saving && (
-                  <kbd
-                    aria-hidden="true"
-                    className="ms-2 rounded-sm bg-primary-foreground/20 px-1 py-0.5 text-[10px] font-normal"
-                  >
-                    {keys.save}
-                  </kbd>
-                )}
-              </Button>
-              {hint && (
-                <span className="text-[11px] text-muted-foreground" data-testid={`${testId}-hint`}>
-                  {hint}
-                </span>
-              )}
-            </div>
+            {renderButton()}
           </div>
         </div>
       </div>

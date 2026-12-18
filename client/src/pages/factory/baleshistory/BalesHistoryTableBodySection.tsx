@@ -104,7 +104,6 @@ export function BalesHistoryTableBodySection({
               mhd={mhd}
               uniqueStatuses={uniqueStatuses}
             />,
-
             // ── Expanded individual bale rows ──
             ...(isExpanded
               ? group.rows.map((row) => {
@@ -155,6 +154,9 @@ export function BalesHistoryTableBodySection({
                         )}
                       </div>
                     );
+                  const renderTableCell = () => <TableCell className="font-mono text-xs ps-6">
+                    {bale.referenceNumber || bale.baleCode || "-"}
+                  </TableCell>;
                   return (
                     <TableRow key={bale.id} className="bg-background" data-testid={`row-bale-${bale.id}`}>
                       <TableCell className="ps-6">
@@ -164,9 +166,7 @@ export function BalesHistoryTableBodySection({
                           {...baleCheckboxProps(bale.id)}
                         />
                       </TableCell>
-                      <TableCell className="font-mono text-xs ps-6">
-                        {bale.referenceNumber || bale.baleCode || "-"}
-                      </TableCell>
+                      {renderTableCell()}
                       <TableCell className="ps-8">{renderEditableName()}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {product?.articleCode || bale.category || "-"}

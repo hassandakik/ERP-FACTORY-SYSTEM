@@ -56,6 +56,21 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
         </div>
       </div>
     );
+  const renderButton = () => <Button
+    onClick={model.handleValidate}
+    disabled={
+      !model.preview ||
+      !model.selectedLocation ||
+      (!isCreditSale && !model.selectedCashAccount) ||
+      (isCreditSale && !model.selectedCustomer) ||
+      model.validateMutation.isPending
+    }
+    variant="outline"
+    data-testid="button-validate"
+  >
+    {renderValidationState(isValidated, hasValidationErrors)}
+    {model.validateMutation.isPending ? "Validating..." : "Validate"}
+  </Button>;
   return (
     <Card>
       <CardHeader>
@@ -173,22 +188,7 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
             <FileSpreadsheet className="h-4 w-4 me-2" />
             {model.parseMutation.isPending ? "Parsing..." : "Parse File"}
           </Button>
-
-          <Button
-            onClick={model.handleValidate}
-            disabled={
-              !model.preview ||
-              !model.selectedLocation ||
-              (!isCreditSale && !model.selectedCashAccount) ||
-              (isCreditSale && !model.selectedCustomer) ||
-              model.validateMutation.isPending
-            }
-            variant="outline"
-            data-testid="button-validate"
-          >
-            {renderValidationState(isValidated, hasValidationErrors)}
-            {model.validateMutation.isPending ? "Validating..." : "Validate"}
-          </Button>
+          {renderButton()}
 
           <Button
             onClick={model.handleImport}

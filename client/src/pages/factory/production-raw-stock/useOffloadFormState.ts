@@ -160,7 +160,6 @@ export function useOffloadFormState(
     setCurrencyCode(ccy);
     setFxRateToUsd(container.fxRateToUsd || "1");
     setCostPerKg(container.ratePerKg || "");
-
     // For PARTIALLY_RECEIVED containers the charges were posted at first offload.
     // Default the received-kg field to the remaining amount instead of the full declared weight.
     if (container.status === "PARTIALLY_RECEIVED") {
@@ -170,7 +169,8 @@ export function useOffloadFormState(
       setActualReceivedKg(String(remaining.toFixed(3)));
       // For continuation receipts, pre-fill the fixed landed rate from raw stock (informational —
       // the server uses the DB rate; the field is disabled so the user cannot override it).
-      setCostPerKg(container.fixedCostPerKgUsd || container.ratePerKg || "");
+      const resolveCostPerKgContainer = () => setCostPerKg(container.fixedCostPerKgUsd || container.ratePerKg || "");
+      resolveCostPerKgContainer();
       // Clear charge fields — they are locked for subsequent receipts
       setFreight("");
       setFreightAccountId("");
@@ -210,14 +210,14 @@ export function useOffloadFormState(
       setCommissionFromContainer(true);
       const commCcy = (container.commissionCurrencyCode || ccy).toUpperCase();
       setContainerCommissionCcy(commCcy);
-      const broker = container.commissionSupplierId
+      const resolveBroker = () => container.commissionSupplierId
         ? factorySuppliers.find((s) => s.id === container.commissionSupplierId)
         : null;
+      const broker = resolveBroker();
       setCommissionPersonName(broker?.name || "Commission");
       setCommissionFxRate(initialCommissionFxRate(container, commCcy, ccy));
     }
   };
-
   return {
     idempotencyKeyRef,
     fields,

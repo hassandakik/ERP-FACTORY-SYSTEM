@@ -54,14 +54,16 @@ export async function computeNetProfitExcelFigures(req: Request, fixedScope?: Fi
     .from(vouchers)
     .where(and(...voucherConditions))
     .execute();
-
   // Group voucher IDs by YYYY-MM
   const vouchersByMonth = new Map<string, number[]>();
-  for (const v of allPeriodVouchers) {
-    const mk = String(v.voucherDate).slice(0, 7);
-    if (!vouchersByMonth.has(mk)) vouchersByMonth.set(mk, []);
-    vouchersByMonth.get(mk)?.push(v.id);
-  }
+  const updateVouchersByMonth = () => {
+    for (const v of allPeriodVouchers) {
+      const mk = String(v.voucherDate).slice(0, 7);
+      if (!vouchersByMonth.has(mk)) vouchersByMonth.set(mk, []);
+      vouchersByMonth.get(mk)?.push(v.id);
+    }
+  };
+  updateVouchersByMonth();
   const sortedMonths = Array.from(vouchersByMonth.keys()).sort();
 
   // Fetch ALL entries for ALL period vouchers at once.
@@ -132,7 +134,6 @@ export async function computeNetProfitExcelFigures(req: Request, fixedScope?: Fi
   // Map voucherId → voucherDate for nonPosVouchers
   const voucherDateMap = new Map<number, string>();
   for (const v of allPeriodVouchers) voucherDateMap.set(v.id, v.voucherDate as string);
-
   if (xlsxMissedIncomeAccounts.length > 0 && nonPosVIdsXlsx.length > 0) {
     const missedAccIdsXlsx = xlsxMissedIncomeAccounts.map((a) => a.id);
     const erpIncEntries = await db
@@ -150,15 +151,18 @@ export async function computeNetProfitExcelFigures(req: Request, fixedScope?: Fi
         )
       )
       .execute();
-    for (const e of erpIncEntries) {
-      const net = toMoney(e.creditAmount).minus(toMoney(e.debitAmount));
-      if (net.abs().lessThan(0.001)) continue;
-      const vDate = voucherDateMap.get(e.voucherId);
-      if (!vDate) continue;
-      const mk = vDate.slice(0, 7);
-      salesByMonth.set(mk, (salesByMonth.get(mk) ?? ZERO).plus(net));
-      totalSalesAll = totalSalesAll.plus(net);
-    }
+    const updateSalesByMonth = () => {
+      for (const e of erpIncEntries) {
+        const net = toMoney(e.creditAmount).minus(toMoney(e.debitAmount));
+        if (net.abs().lessThan(0.001)) continue;
+        const vDate = voucherDateMap.get(e.voucherId);
+        if (!vDate) continue;
+        const mk = vDate.slice(0, 7);
+        salesByMonth.set(mk, (salesByMonth.get(mk) ?? ZERO).plus(net));
+        totalSalesAll = totalSalesAll.plus(net);
+      }
+    };
+    updateSalesByMonth();
   }
   return {
     companyId,

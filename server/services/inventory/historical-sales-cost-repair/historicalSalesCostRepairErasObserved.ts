@@ -61,27 +61,31 @@ export function proveObservedEra(
   const openProposals: HistoricalSalesRepairProposal[] = [];
   let matched = 0;
   let failed = false;
-  for (let cursor = start + 1; cursor < movements.length && matched < 2; cursor += 1) {
-    const movement = movements[cursor];
-    if (isRecordedLiveRateObservation(movement)) {
-      if (!repairRate(defined(movement.unitCost, "recorded unit cost")).eq(repairRate(state.averageRate))) {
+  const updateOpenProposals = () => {
+    for (let cursor = start + 1; cursor < movements.length && matched < 2; cursor += 1) {
+      const movement = movements[cursor];
+      if (isRecordedLiveRateObservation(movement)) {
+        if (!repairRate(defined(movement.unitCost, "recorded unit cost")).eq(repairRate(state.averageRate))) {
+          failed = true;
+          break;
+        }
+        matched += 1;
+      } else if (movement.sale && cursor < firstObservation) {
+        openProposals.push(historicalSaleProposalFromState(movement, state));
+      }
+      state = applyHistoricalSalesRepairMovement(state, movement);
+      if (state.quantity.lt(0)) {
         failed = true;
         break;
       }
-      matched += 1;
-    } else if (movement.sale && cursor < firstObservation) {
-      openProposals.push(historicalSaleProposalFromState(movement, state));
     }
-    state = applyHistoricalSalesRepairMovement(state, movement);
-    if (state.quantity.lt(0)) {
-      failed = true;
-      break;
-    }
-  }
+  };
+  updateOpenProposals();
   if (hasFailedMatch(failed, matched, openProposals)) {
     let proven = 0;
     let conflicts = 0;
-    for (const proposal of openProposals) {
+    const updateChecks = () => {
+      for (const proposal of openProposals) {
       const getBlocks = () =>
         (blockedSaleCodes.get(proposal.salesItemId) ?? []).filter((block) => block.status === "block");
       const blocks = getBlocks();
@@ -115,6 +119,8 @@ export function proveObservedEra(
       closedEraProvenSaleIds.add(proposal.salesItemId);
       proven += 1;
     }
+    };
+    updateChecks();
     eraProvenSales += proven;
     eraConflictSales += conflicts;
     if (proven > 0 || conflicts > 0) {

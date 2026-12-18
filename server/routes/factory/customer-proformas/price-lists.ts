@@ -162,7 +162,6 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
       }
     }
   );
-
   // PUT /api/factory/customer-price-lists/:customerId
   // Bulk upsert — body: [{ articleCode, pricePerBale }]
   app.put(
@@ -181,14 +180,16 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
         // No destination keeps the legacy customer-wide price-list contract.
         const destination =
           req.query.destination === undefined ? null : normalizeProformaDestination(req.query.destination);
-        if (req.query.destination !== undefined && !destination) {
+        const hasValidDestinationRequired = () => req.query.destination !== undefined && !destination;
+        if (hasValidDestinationRequired()) {
           return res.status(400).json({ message: "Valid destination is required" });
         }
         let saved = 0;
         for (const line of lines) {
           if (!line.articleCode) continue;
           const price = parseMoneyInput(String(line.pricePerBale))?.toNumber() ?? NaN;
-          if (isNaN(price) || price <= 0) continue;
+          const matchesIsNaN = () => isNaN(price) || price <= 0;
+          if (matchesIsNaN()) continue;
           if (destination) {
             await pool.query(
               `INSERT INTO customer_destination_price_lists
@@ -215,7 +216,6 @@ export function registerFactoryCustomerPriceListRoutes(app: Express) {
       }
     }
   );
-
   // DELETE /api/factory/customer-price-lists/:customerId/:articleCode
   app.delete(
     "/api/factory/customer-price-lists/:customerId/:articleCode",

@@ -34,18 +34,20 @@ export async function recordOffloadStockAndCharges({
     dutiesAccountId,
   });
   const { location, voucherDate, findOrCreateExpenseAccount, importChargesParentId } = off2;
-
   if (officeChargesAccountId && officeChargesCashAccountId && toInventoryDecimal(officeCharges).isPositive()) {
     const [officeChargesAccount] = await tx
       .select({ accountType: schema.ledgerAccounts.accountType, name: schema.ledgerAccounts.name })
       .from(schema.ledgerAccounts)
       .where(and(eq(schema.ledgerAccounts.id, officeChargesAccountId), isNull(schema.ledgerAccounts.deletedAt)))
       .limit(1);
-    if (!officeChargesAccount || invalidTypes.includes(officeChargesAccount.accountType)) {
+    const validateOfficeChargesAccountInvalid = () => {
+      if (!officeChargesAccount || invalidTypes.includes(officeChargesAccount.accountType)) {
       throw new Error(
         `Office charges account "${officeChargesAccount?.name || `ID ${officeChargesAccountId}`}" has type "${officeChargesAccount?.accountType ?? "deleted/not found"}" which is invalid. It must be an Asset-type account.`
       );
     }
+    };
+    validateOfficeChargesAccountInvalid();
     const amount = inventoryMoney(officeCharges);
     await postFactoryVoucherTx(tx, {
       companyId: location.companyId,

@@ -174,7 +174,6 @@ export function registerPosTransferDestinationApprovalRoutes(
               "Approval could not be completed for every selected transfer. All changes were rolled back; nothing was sent to WhatsApp. Refresh Orders and review the revisions.",
           });
         }
-
         try {
           // Read ONLY the successfully approved transfers from persisted stock.
           // Sum duplicates sharing a source and item into one cost-free Excel row.
@@ -237,7 +236,7 @@ export function registerPosTransferDestinationApprovalRoutes(
             transferCount: approvedIds.length,
             sent: outcome.success,
           });
-          return res.json({
+          const buildApprovedIdsTotalRecordsResponse = () => ({
             approved: approvedIds.length,
             total: records.rows.length,
             sent: outcome.success,
@@ -249,6 +248,7 @@ export function registerPosTransferDestinationApprovalRoutes(
                 ? "Transfers approved. WhatsApp delivery status is UNKNOWN — check the group before attempting a manual resend."
                 : "Transfers approved, but Green API did not accept the WhatsApp file. Ask an administrator to check and resend if needed.",
           });
+          return res.json(buildApprovedIdsTotalRecordsResponse());
         } catch (deliveryError) {
           logger.error("[PosTransferApproval] Destination approved, delivery failed", {
             companyId: actor.companyId,

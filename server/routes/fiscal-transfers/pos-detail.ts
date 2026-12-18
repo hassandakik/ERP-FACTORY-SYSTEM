@@ -168,7 +168,6 @@ export function registerPosTransferDetailRoutes(app: Express) {
             sourceLocationName: scopedSourceLocationName ?? storedSourceLocationName,
           })),
       }));
-
       const resolveSourceLocationName = () =>
         isDestinationUser
           ? transferRow.sourceLocationId
@@ -179,7 +178,7 @@ export function registerPosTransferDetailRoutes(app: Express) {
             : transferRow.sourceLocationId
               ? (locationMap.get(transferRow.sourceLocationId) ?? "Unknown")
               : "Multi-source";
-      res.json({
+      const buildTransferIdIdVoucherResponse = () => ({
         transferId: transferRow.id,
         voucherId,
         voucherNumber: transferRow.voucherNumber,
@@ -205,6 +204,7 @@ export function registerPosTransferDetailRoutes(app: Express) {
           : transferItems,
         revisions,
       });
+      res.json(buildTransferIdIdVoucherResponse());
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

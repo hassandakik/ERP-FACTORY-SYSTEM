@@ -54,9 +54,8 @@ export function DaybookFilters({
   });
   const centers = costCenterOptions(centerCatalog);
   const hasActiveNonPeriodFilters = hasVoucherFilters(filters) || (filters.costCenterId || "all") !== "all";
-
   const { costCenterId, activeFilterCount } = summarizeFilters(filters);
-  const chips: DaybookFilterChip[] = [
+  const resolveChips = () => [
     ...(filters.voucherType !== "all"
       ? [
           {
@@ -117,6 +116,7 @@ export function DaybookFilters({
         ]
       : []),
   ];
+  const chips: DaybookFilterChip[] = resolveChips();
 
   return (
     <DaybookFilterBar

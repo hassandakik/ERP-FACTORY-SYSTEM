@@ -98,6 +98,32 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
       </div>
     );
   };
+  const renderVoucherRevisionHistory = () => <div className="space-y-4">
+    {renderVoucherDetailsDialogDiv({
+      showNoteItems,
+      language,
+      isRetailSale,
+      viewEntriesLoading: props.viewEntriesLoading,
+      isSalesLike,
+      isPOSUser,
+      viewProfitFilter: props.viewProfitFilter,
+      setViewProfitFilter: props.setViewProfitFilter,
+    })}
+
+    {renderVoucherEntries()}
+
+    {!props.crossCompanyPreview && appMode === "erp" && <VoucherCostCenters voucherId={selectedVoucher.id} />}
+
+    {props.isStockTransferVoucher && (
+      <VoucherRevisionHistory
+        voucherRevisions={props.voucherRevisions}
+        revisionsLoading={props.revisionsLoading}
+        revisionsError={props.revisionsError}
+        revisionsErrorMessage={props.revisionsErrorMessage}
+        retryVoucherRevisions={props.retryVoucherRevisions}
+      />
+    )}
+  </div>;
   return (
     <>
       <Dialog open={props.open} onOpenChange={props.onOpenChange}>
@@ -155,7 +181,6 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
                 locationName={selectedVoucher.locationName}
               />
             )}
-
             {props.open && company && retailPurchaseId !== null && (
               <RetailSupplierReceiptDetails
                 key={`${company.id}:${retailPurchaseId}`}
@@ -164,32 +189,7 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
                 voucherId={selectedVoucher.id}
               />
             )}
-            <div className="space-y-4">
-              {renderVoucherDetailsDialogDiv({
-                showNoteItems,
-                language,
-                isRetailSale,
-                viewEntriesLoading: props.viewEntriesLoading,
-                isSalesLike,
-                isPOSUser,
-                viewProfitFilter: props.viewProfitFilter,
-                setViewProfitFilter: props.setViewProfitFilter,
-              })}
-
-              {renderVoucherEntries()}
-
-              {!props.crossCompanyPreview && appMode === "erp" && <VoucherCostCenters voucherId={selectedVoucher.id} />}
-
-              {props.isStockTransferVoucher && (
-                <VoucherRevisionHistory
-                  voucherRevisions={props.voucherRevisions}
-                  revisionsLoading={props.revisionsLoading}
-                  revisionsError={props.revisionsError}
-                  revisionsErrorMessage={props.revisionsErrorMessage}
-                  retryVoucherRevisions={props.retryVoucherRevisions}
-                />
-              )}
-            </div>
+            {renderVoucherRevisionHistory()}
           </div>
 
           {props.crossCompanyPreview && (

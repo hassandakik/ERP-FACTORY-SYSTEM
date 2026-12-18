@@ -149,7 +149,6 @@ export function computeSettlementCurrencyGroups<Row extends SettlementRowInput>(
     const usd = bucket("USD");
     usd.totalValue = usd.totalValue.plus(supplierOpeningBal);
   }
-
   // Build per-currency payment totals (using original currency amounts, not USD)
   const paidByCurrency: Record<string, Decimal> = {};
   // Phase 2: Track commission reductions from FX settlements (source = commission or both)
@@ -169,21 +168,24 @@ export function computeSettlementCurrencyGroups<Row extends SettlementRowInput>(
   }
   // FX transfers: out reduces original currency balance; self-FX creates a USD obligation
   for (const t of fxTransfers) {
-    if (t.fromSupplierId === supplierId) {
-      const cc = t.fromCurrencyCode || "USD";
-      addTo(paidByCurrency, cc, toMoney(t.fromAmount));
-      if (t.sourceType === "commission") {
-        addTo(fxCommOut, cc, toMoney(t.fromAmount));
-      } else if (t.sourceType === "both") {
-        addTo(fxBothOut, cc, toMoney(t.fromAmount));
+    const applySupplierIdSupplier = () => {
+      if (t.fromSupplierId === supplierId) {
+        const cc = t.fromCurrencyCode || "USD";
+        addTo(paidByCurrency, cc, toMoney(t.fromAmount));
+        if (t.sourceType === "commission") {
+          addTo(fxCommOut, cc, toMoney(t.fromAmount));
+        } else if (t.sourceType === "both") {
+          addTo(fxBothOut, cc, toMoney(t.fromAmount));
+        }
+        // Self-FX (same supplier, e.g. EUR → USD): the converted amount is a new USD
+        // obligation — it must appear in byCurrency["USD"] so the top KPI shows the balance.
+        if (t.fromSupplierId === t.toSupplierId && (t.fromCurrencyCode || "USD") !== "USD") {
+          const usd = bucket("USD");
+          usd.totalValue = usd.totalValue.plus(toMoney(t.toAmountUsd));
+        }
       }
-      // Self-FX (same supplier, e.g. EUR → USD): the converted amount is a new USD
-      // obligation — it must appear in byCurrency["USD"] so the top KPI shows the balance.
-      if (t.fromSupplierId === t.toSupplierId && (t.fromCurrencyCode || "USD") !== "USD") {
-        const usd = bucket("USD");
-        usd.totalValue = usd.totalValue.plus(toMoney(t.toAmountUsd));
-      }
-    }
+    };
+    applySupplierIdSupplier();
     // Cross-supplier FX incoming (commission/both): reduces USD owed to this supplier
     if (
       t.toSupplierId === supplierId &&

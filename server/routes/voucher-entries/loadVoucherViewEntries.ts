@@ -38,7 +38,6 @@ export async function loadVoucherViewEntries(scope: VoucherViewScope, res: Vouch
   // For Sales vouchers, also get sales items
   if (voucher.voucherType === "Sales") {
     const isPOSUser = hasRolePermission(userRole, "pos.terminal");
-
     // Check ERP hidden field restrictions for non-POS users
     let hideSalesCostForErpUser = false;
     if (!isPOSUser) {
@@ -49,12 +48,13 @@ export async function loadVoucherViewEntries(scope: VoucherViewScope, res: Vouch
           .from(users)
           .where(eq(users.id, currentUserId))
           .limit(1);
-        const erpHidden: string[] = userProfile?.hiddenErpCostFields ?? [];
+        const resolveErpHidden = () => userProfile?.hiddenErpCostFields ?? [];
+        const erpHidden: string[] = resolveErpHidden();
         hideSalesCostForErpUser = erpHidden.includes("sales_profit_cost");
       }
     }
-    const hideCostAndProfit = isPOSUser || hideSalesCostForErpUser;
-
+    const resolveHideCostAndProfit = () => isPOSUser || hideSalesCostForErpUser;
+    const hideCostAndProfit = resolveHideCostAndProfit();
     const salesItemsList = await db
       .select({
         id: salesItems.id,
@@ -72,7 +72,6 @@ export async function loadVoucherViewEntries(scope: VoucherViewScope, res: Vouch
       .from(salesItems)
       .leftJoin(stockItems, eq(salesItems.stockItemId, stockItems.id))
       .where(eq(salesItems.voucherId, id));
-
     // Use the same effective price location as /api/pos/price-list.
     // A follower location inherits its master's price even when it has no
     // direct stock_item_location_prices row (e.g. MALI -> Mali Depot).
@@ -89,10 +88,11 @@ export async function loadVoucherViewEntries(scope: VoucherViewScope, res: Vouch
           )
           .limit(1)
       : [];
-    const effectivePriceLocationId = priceGroup?.masterLocationId ?? voucher.locationId;
-
+    const resolveEffectivePriceLocationId = () => priceGroup?.masterLocationId ?? voucher.locationId;
+    const effectivePriceLocationId = resolveEffectivePriceLocationId();
+    const matchesEffectivePriceLocationId = () => effectivePriceLocationId && salesItemsList.length > 0;
     const locationPriceRows =
-      effectivePriceLocationId && salesItemsList.length > 0
+      matchesEffectivePriceLocationId()
         ? await db
             .select({
               stockItemId: stockItemLocationPrices.stockItemId,
@@ -115,7 +115,7 @@ export async function loadVoucherViewEntries(scope: VoucherViewScope, res: Vouch
       const itemsWithDetails = salesItemsList.map((item) => {
         const priceListSellingPrice = locationPriceMap.get(item.stockItemId) ?? item.baseSellingPrice ?? null;
         const hassanMetrics = calculateHassanPriceMetrics(item.sellingPrice, priceListSellingPrice, item.quantity);
-
+        const resolveConfiguredPrice = () => hideCostAndProfit || !hassanMetrics ? null : hassanMetrics.price.toFixed(2);
         return {
           id: item.id,
           voucherId: item.voucherId,
@@ -128,7 +128,7 @@ export async function loadVoucherViewEntries(scope: VoucherViewScope, res: Vouch
           costPrice: hideCostAndProfit ? null : item.costPrice,
           totalSales: item.totalSales,
           profit: hideCostAndProfit ? null : item.profit,
-          configuredPrice: hideCostAndProfit || !hassanMetrics ? null : hassanMetrics.price.toFixed(2),
+          configuredPrice: resolveConfiguredPrice(),
           hassansPrice: hideCostAndProfit || !hassanMetrics ? null : hassanMetrics.price.toFixed(2),
           hassansProfit: hideCostAndProfit || !hassanMetrics ? null : hassanMetrics.profit.toFixed(2),
           hassansPercentage: hideCostAndProfit || !hassanMetrics ? null : hassanMetrics.percentage.toFixed(1),

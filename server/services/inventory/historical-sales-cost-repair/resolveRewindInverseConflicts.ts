@@ -73,8 +73,8 @@ export function resolveRewindInverseConflicts({
         !forwardResetProvenSaleIds.has(defined(saleMovement.sale, "legacy sale").salesItemId)
     );
     rewindBoundaryReached.add(key);
-
-    if (reversed.reason === "MOVEMENT_INVERSE_INVALID") {
+    const updateChecks = () => {
+      if (reversed.reason === "MOVEMENT_INVERSE_INVALID") {
       // V43: an impossible inverse proves the rewound state above this
       // movement inconsistent with the evidence below it, yet the legacy
       // sales between it and the checkpoint were already priced from that
@@ -139,6 +139,8 @@ export function resolveRewindInverseConflicts({
         applySaleCost();
       }
     }
+    };
+    updateChecks();
 
     if (unresolvedSales.length === 0) {
       checks.push({

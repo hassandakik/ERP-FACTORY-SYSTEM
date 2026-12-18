@@ -182,15 +182,15 @@ export async function computeFactoryNetPositionTotals({
   const customerCrItems = customerItems.filter((c) => c.balanceUsd < 0);
   const totalCustomerDr = round2(customerDrItems.reduce((s, c) => s + c.balanceUsd, 0));
   const totalCustomerCr = round2(customerCrItems.reduce((s, c) => s + Math.abs(c.balanceUsd), 0));
-
   // ── Factory shop rent: prepaid asset versus unpaid-rent liability ─────
   // Match Shop Rentals' credit by counting only POSTED rent paid in excess
   // of billing-day-aware expected rent. Do not add outstanding rent to
   // Prepaid Rent: unpaid contracts belong in Rent Payable on the other side.
   const liveRent = historicalAssets ? null : await computeLiveFactoryRentalPositions(companyId, asOf);
-  const prepaidRent = historicalAssets?.prepaidRent ?? liveRent?.prepaidRent ?? 0;
-  const rentPayable = historicalAssets?.rentPayable ?? liveRent?.rentPayable ?? 0;
-
+  const resolvePrepaidRent = () => historicalAssets?.prepaidRent ?? liveRent?.prepaidRent ?? 0;
+  const prepaidRent = resolvePrepaidRent();
+  const resolveRentPayable = () => historicalAssets?.rentPayable ?? liveRent?.rentPayable ?? 0;
+  const rentPayable = resolveRentPayable();
   // One signed, dated Employee projection shared with payroll-breakdown.
   // Current dates use the authoritative accounting ledger; historical dates
   // replay opening + recorded vouchers at the requested cutoff.

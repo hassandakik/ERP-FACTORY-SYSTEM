@@ -145,21 +145,21 @@ export function registerInvoiceLoadingSessionRoutes(app: Express) {
         const effectiveLocationId = locationId || (locationPolicy.restricted ? locationPolicy.allowedLocationId : null);
         if (!operationalLocationAllowed(locationPolicy, effectiveLocationId))
           return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
-
+        const buildValuesInput = () => ({
+          companyId,
+          invoiceId,
+          customerId: invoice.customerId,
+          locationId: effectiveLocationId ? Number(effectiveLocationId) : null,
+          status: "OPEN",
+          truckNo: truckNo || null,
+          driverName: driverName || null,
+          notes: notes || null,
+          createdBy: userId || null,
+          createdByName: username,
+        });
         const [session] = await db
           .insert(factoryInvoiceLoadingSessions)
-          .values({
-            companyId,
-            invoiceId,
-            customerId: invoice.customerId,
-            locationId: effectiveLocationId ? Number(effectiveLocationId) : null,
-            status: "OPEN",
-            truckNo: truckNo || null,
-            driverName: driverName || null,
-            notes: notes || null,
-            createdBy: userId || null,
-            createdByName: username,
-          })
+          .values(buildValuesInput())
           .returning();
 
         const summary = await buildLoadingSummary(invoiceId, companyId, session.id);

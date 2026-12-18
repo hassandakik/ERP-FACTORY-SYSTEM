@@ -75,21 +75,21 @@ export function registerSalaryAdvanceWriteRoutes(app: Express) {
             );
           if (!newWorker) throw new HttpError(400, "Worker not found in the current company");
           if (advance.employeeId === newEmployeeId) return advance;
-
           const [deduction] = await tx
             .select({ id: salaryAdvanceDeductions.id })
             .from(salaryAdvanceDeductions)
             .where(eq(salaryAdvanceDeductions.salaryAdvanceId, advanceId))
             .limit(1);
-          if (deduction || advance.fullyPaid || !toMoney(advance.amount).eq(toMoney(advance.remainingBalance))) {
+          const matchesDeductionAdvanceFullyPaid = () => deduction || advance.fullyPaid || !toMoney(advance.amount).eq(toMoney(advance.remainingBalance));
+          if (matchesDeductionAdvanceFullyPaid()) {
             throw new HttpError(
               409,
               "This advance has already been repaid or deducted. Reverse the repayment or payroll deduction before changing its worker."
             );
           }
-
           const closedThrough = await companyClosedThroughTx(tx, companyId);
-          if (closedThrough && advance.advanceDate <= closedThrough) {
+          const matchesClosedThroughAdvance = () => closedThrough && advance.advanceDate <= closedThrough;
+          if (matchesClosedThroughAdvance()) {
             throw new HttpError(409, "This advance is in a closed accounting period and cannot be reassigned.");
           }
 
@@ -157,27 +157,27 @@ export function registerSalaryAdvanceWriteRoutes(app: Express) {
               },
             });
           }
-
           const [result] = await tx
             .update(salaryAdvances)
             .set({ employeeId: newEmployeeId })
             .where(and(eq(salaryAdvances.id, advanceId), eq(salaryAdvances.companyId, companyId)))
             .returning();
-          await writeAuditEvent(
-            {
-              userId: req.session.userId ?? "unknown",
-              username: req.session.username || "unknown",
-              companyId,
-              action: "update",
-              tableName: "salary_advances",
-              recordId: advanceId,
-              recordIdentifier: String(advanceId),
-              changes: {
-                employeeId: { old: advance.employeeId, new: newEmployeeId },
-                salaryAdvance: { old: advance, new: result },
-              },
-              reason: "Correct worker assigned to salary advance",
+          const buildWriteAuditEventInput = (): Parameters<typeof writeAuditEvent>[0] => ({
+            userId: req.session.userId ?? "unknown",
+            username: req.session.username || "unknown",
+            companyId,
+            action: "update",
+            tableName: "salary_advances",
+            recordId: advanceId,
+            recordIdentifier: String(advanceId),
+            changes: {
+              employeeId: { old: advance.employeeId, new: newEmployeeId },
+              salaryAdvance: { old: advance, new: result },
             },
+            reason: "Correct worker assigned to salary advance",
+          });
+          await writeAuditEvent(
+            buildWriteAuditEventInput(),
             tx
           );
           return result;

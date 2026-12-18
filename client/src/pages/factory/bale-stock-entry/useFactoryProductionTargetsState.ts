@@ -92,14 +92,14 @@ export function useFactoryProductionTargetsState() {
       const memberMatch = (row.displayMembers ?? []).some(
         (member) => member.name.toLowerCase().includes(needle) || (member.code || "").toLowerCase().includes(needle)
       );
-      return (
+      const buildNeedleMemberMatchName = () =>
         !needle ||
         memberMatch ||
         row.name.toLowerCase().includes(needle) ||
         row.category.toLowerCase().includes(needle) ||
         (row.groupName || "").toLowerCase().includes(needle) ||
-        (row.code || "").toLowerCase().includes(needle)
-      );
+        (row.code || "").toLowerCase().includes(needle);
+      return buildNeedleMemberMatchName();
     });
     return groupProductionRows(visibleRows);
   }, [collapsedRows, search, categoryFilter, statusFilter, periodType]);

@@ -55,7 +55,6 @@ export function StockTransferConfirmCard({
   const isDraftIncomplete = hasAmbiguousLocation || !hasValidLocations || !hasSubmittableItems;
 
   const removeItem = (idx: number) => setEditItems((prev) => prev.filter((_, i) => i !== idx));
-
   const handleConfirmClick = () => {
     const resolved: StockTransferDraft = {
       ...draft,
@@ -72,7 +71,19 @@ export function StockTransferConfirmCard({
     };
     onConfirm(resolved);
   };
-
+  const renderArrowLeftRight = () => <Button
+    size="sm"
+    onClick={handleConfirmClick}
+    disabled={isSubmitting || hasNoSuggestions || isDraftIncomplete}
+    data-testid="button-confirm-stock-transfer"
+  >
+    {isSubmitting ? (
+      <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
+    ) : (
+      <ArrowLeftRight className="h-3.5 w-3.5 me-1" />
+    )}
+    {isAnalysis ? "Create Optional Transfer" : "Confirm Transfer"}
+  </Button>;
   return (
     <div
       className="mt-2 rounded-md border border-blue-500/30 bg-blue-500/5 overflow-hidden"
@@ -138,9 +149,7 @@ export function StockTransferConfirmCard({
               const insufficient = item.currentStock !== undefined && qty > item.currentStock;
               const candidates = item.candidates ?? [];
               const hasChoice = candidates.length > 1;
-              return (
-                <div key={i} className={cn("rounded-sm border border-border/50 p-1.5", analysisRowClass(isAnalysis))}>
-                  <div className="grid grid-cols-[1fr_50px_60px_auto] gap-1 items-center">
+              const renderSelectTrigger = () => <div className="grid grid-cols-[1fr_50px_60px_auto] gap-1 items-center">
                     {hasChoice ? (
                       <Select
                         value={String(item.selectedId)}
@@ -196,7 +205,10 @@ export function StockTransferConfirmCard({
                         : "—"}
                     </span>
                     {renderRemoveItemButton(isAnalysis, removeItem, i)}
-                  </div>
+                  </div>;
+              return (
+                <div key={i} className={cn("rounded-sm border border-border/50 p-1.5", analysisRowClass(isAnalysis))}>
+                  {renderSelectTrigger()}
                   {isAnalysis && (
                     <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
                       <span>
@@ -256,19 +268,7 @@ export function StockTransferConfirmCard({
         >
           <XCircle className="h-3.5 w-3.5 me-1" /> Dismiss
         </Button>
-        <Button
-          size="sm"
-          onClick={handleConfirmClick}
-          disabled={isSubmitting || hasNoSuggestions || isDraftIncomplete}
-          data-testid="button-confirm-stock-transfer"
-        >
-          {isSubmitting ? (
-            <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
-          ) : (
-            <ArrowLeftRight className="h-3.5 w-3.5 me-1" />
-          )}
-          {isAnalysis ? "Create Optional Transfer" : "Confirm Transfer"}
-        </Button>
+        {renderArrowLeftRight()}
       </div>
     </div>
   );

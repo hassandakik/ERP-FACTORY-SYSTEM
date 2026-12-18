@@ -48,6 +48,20 @@ function SetupLabel({ htmlFor, icon: Icon, children }: { htmlFor: string; icon: 
 export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScanModel }) {
   const { orderId, customerId, activeProformas } = model;
 
+  const renderButton = () => <Button
+    className="h-12 w-full rounded-xl bg-blue-500 text-sm font-bold text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-blue-600 disabled:opacity-50"
+    onClick={voidAsync(model.handleStartLoading)}
+    disabled={
+      !customerId ||
+      !model.selectedLocationId ||
+      model.createOrderMutation.isPending ||
+      model.isProformaCapacityLoading
+    }
+    data-testid="button-start-loading"
+  >
+    <Play className="me-2 h-4 w-4" />
+    {model.createOrderMutation.isPending ? model.tr("creating") : model.tr("startLoading")}
+  </Button>;
   return (
     <div className="overflow-hidden rounded-[22px] border border-blue-100/90 bg-white shadow-[0_18px_48px_-40px_hsl(var(--factory-hue)_71%_40%_/_0.75)] dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_50%_13%)]">
       <div className="flex items-center gap-3 border-b border-blue-100 bg-blue-50/90 px-4 py-3.5 dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_58%_18%)] sm:px-5">
@@ -163,22 +177,8 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
             />
           )}
         </div>
-
         {!orderId && model.canCreateLoading && (
-          <Button
-            className="h-12 w-full rounded-xl bg-blue-500 text-sm font-bold text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-blue-600 disabled:opacity-50"
-            onClick={voidAsync(model.handleStartLoading)}
-            disabled={
-              !customerId ||
-              !model.selectedLocationId ||
-              model.createOrderMutation.isPending ||
-              model.isProformaCapacityLoading
-            }
-            data-testid="button-start-loading"
-          >
-            <Play className="me-2 h-4 w-4" />
-            {model.createOrderMutation.isPending ? model.tr("creating") : model.tr("startLoading")}
-          </Button>
+          renderButton()
         )}
       </div>
     </div>

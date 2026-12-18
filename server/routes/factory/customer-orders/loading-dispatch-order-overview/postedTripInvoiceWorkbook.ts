@@ -50,7 +50,7 @@ export function buildPostedTripInvoiceWorkbook(
   const columns = includeCosts ? [7, 17, 36, 18, 9, 12, 13, 14, 15] : [7, 17, 36, 18, 9, 12, 13];
   ws.columns = columns.map((width) => ({ width }));
   const count = columns.length;
-  const blue = "FF1F3864", subtotalBlue = "FF2F75B5", light = "FFF5F5F5", white = "FFFFFFFF";
+  const blue = "FF1F3864", light = "FFF5F5F5", white = "FFFFFFFF";
   const addTitle = (text: string, rowHeight: number, size: number) => {
     const row = ws.addRow([text]);
     ws.mergeCells(row.number, 1, row.number, count);
@@ -94,9 +94,10 @@ export function buildPostedTripInvoiceWorkbook(
     totalQty += line.qty;
     totalWeight += line.weight;
     totalGoodsCents += line.total;
-    const row = ws.addRow(includeCosts
+    const resolveIncludeCostsIndexSafe = () => includeCosts
       ? [index + 1, safe(line.article), safe(line.product), "", line.qty, line.qty ? line.weight / line.qty : 0, line.weight, line.price, line.total / 100]
-      : [index + 1, safe(line.article), safe(line.product), "", line.qty, line.qty ? line.weight / line.qty : 0, line.weight]);
+      : [index + 1, safe(line.article), safe(line.product), "", line.qty, line.qty ? line.weight / line.qty : 0, line.weight];
+    const row = ws.addRow(resolveIncludeCostsIndexSafe());
     row.height = 20;
     row.eachCell((cell) => {
       cell.font = { size: 10 };
@@ -124,7 +125,6 @@ export function buildPostedTripInvoiceWorkbook(
   totalRow.getCell(5).numFmt = excelNumberFormat("count");
   totalRow.getCell(7).numFmt = excelNumberFormat("weight");
   if (includeCosts) totalRow.getCell(9).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
-
   if (includeCosts) {
     ws.addRow([]);
     const chargeRows = data.charges.map((charge) => ({

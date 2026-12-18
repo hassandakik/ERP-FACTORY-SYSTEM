@@ -228,19 +228,22 @@ export async function loadCombinedInvoicePlanTx(tx: DbTransaction, s: OrderRecon
       ORDER BY id
     `
     );
-    if (physical.length !== bales.length) {
-      issues.push("A signed physical bale is missing from this Factory company");
-    } else {
-      for (const b of physical) {
-        if (["DELETED", "SOLD"].includes(String(b.status))) {
-          issues.push("A signed physical bale was already sold or deleted before consolidation");
+    const updateIssues = () => {
+      if (physical.length !== bales.length) {
+        issues.push("A signed physical bale is missing from this Factory company");
+      } else {
+        for (const b of physical) {
+          if (["DELETED", "SOLD"].includes(String(b.status))) {
+            issues.push("A signed physical bale was already sold or deleted before consolidation");
+          }
+          const c = String(b.totalCost ?? "");
+          if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/.test(c)) {
+            issues.push("A signed bale has an invalid or missing 7-decimal inventory cost");
+          } else cost = cost.plus(c);
         }
-        const c = String(b.totalCost ?? "");
-        if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/.test(c)) {
-          issues.push("A signed bale has an invalid or missing 7-decimal inventory cost");
-        } else cost = cost.plus(c);
       }
-    }
+    };
+    updateIssues();
   }
   const previewDate =
     "postingDate" in s && typeof s.postingDate === "string" ? s.postingDate : new Date().toISOString().slice(0, 10);

@@ -36,21 +36,7 @@ export function ContainerDrawerForm({
           ? "(+14d)"
           : "";
 
-  return (
-    <div className="space-y-4 pt-2">
-      {!canEdit && (
-        <div className="flex items-start gap-2 px-3 py-2 rounded-md border border-warning-soft-border bg-warning-soft text-xs text-warning-soft-foreground">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-          <span>
-            This container belongs to <strong>{container.companyName}</strong>. Switch to that company to edit it.
-          </span>
-        </div>
-      )}
-
-      {/* ── Calculated read-only preview ── */}
-      <div className="rounded-md border bg-muted/30 p-3 space-y-2">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Calculated (read-only)</p>
-        <div className="grid grid-cols-2 gap-3">
+  const renderMaxOffload = () => <div className="grid grid-cols-2 gap-3">
           <div>
             <p className="text-xs text-muted-foreground">Max Offload Date</p>
             <p
@@ -81,7 +67,21 @@ export function ContainerDrawerForm({
               )}
             </p>
           </div>
+        </div>;
+  return (
+    <div className="space-y-4 pt-2">
+      {!canEdit && (
+        <div className="flex items-start gap-2 px-3 py-2 rounded-md border border-warning-soft-border bg-warning-soft text-xs text-warning-soft-foreground">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+          <span>
+            This container belongs to <strong>{container.companyName}</strong>. Switch to that company to edit it.
+          </span>
         </div>
+      )}
+      {/* ── Calculated read-only preview ── */}
+      <div className="rounded-md border bg-muted/30 p-3 space-y-2">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Calculated (read-only)</p>
+        {renderMaxOffload()}
       </div>
 
       <Separator />

@@ -44,7 +44,31 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
   }, [referenceNumber, legacyMissingRecord, labelWeightKg, selectedCompany?.id, model.showRestoreDeletedDialog]);
   const reconstructionReady =
     !legacyMissingRecord || renderLocationWeight(locationId, weightKg, totalCost, stockEntryDate, confirmedStock);
-
+  const renderDialogDescription = () => <DialogHeader>
+    <DialogTitle>
+      {legacyMissingRecord
+        ? "Recover Missing Bale"
+        : recoverRecordOnly
+          ? "Recover Deleted Bale Record"
+          : "Restore Deleted Bale to Stock"}
+    </DialogTitle>
+    <DialogDescription>
+      <span className="block">
+        {recoverRecordOnly ? "Recover the deleted record for " : "Restore "}
+        <span className="font-mono font-semibold">{referenceNumber}</span>
+        {legacyMissingRecord
+          ? " using the surviving label and deletion audit."
+          : recoverRecordOnly
+            ? " from audit history."
+            : " to its original location."}
+      </span>
+      <span className="mt-2 block">
+        {recoverRecordOnly
+          ? "The bale will remain deleted. No inventory or accounting amounts will change."
+          : "The original stock debit will be reversed exactly once when applicable. The deletion record remains in the audit history."}
+      </span>
+    </DialogDescription>
+  </DialogHeader>;
   return (
     <>
       <Dialog
@@ -56,31 +80,7 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
         }}
       >
         <DialogContent className="max-w-md" data-testid="dialog-restore-deleted-bale">
-          <DialogHeader>
-            <DialogTitle>
-              {legacyMissingRecord
-                ? "Recover Missing Bale"
-                : recoverRecordOnly
-                  ? "Recover Deleted Bale Record"
-                  : "Restore Deleted Bale to Stock"}
-            </DialogTitle>
-            <DialogDescription>
-              <span className="block">
-                {recoverRecordOnly ? "Recover the deleted record for " : "Restore "}
-                <span className="font-mono font-semibold">{referenceNumber}</span>
-                {legacyMissingRecord
-                  ? " using the surviving label and deletion audit."
-                  : recoverRecordOnly
-                    ? " from audit history."
-                    : " to its original location."}
-              </span>
-              <span className="mt-2 block">
-                {recoverRecordOnly
-                  ? "The bale will remain deleted. No inventory or accounting amounts will change."
-                  : "The original stock debit will be reversed exactly once when applicable. The deletion record remains in the audit history."}
-              </span>
-            </DialogDescription>
-          </DialogHeader>
+          {renderDialogDescription()}
           {legacyMissingRecord && (
             <div className="space-y-3 text-sm">
               <p className="text-muted-foreground">

@@ -87,57 +87,7 @@ export function ContainersWhatsAppSection() {
         </span>
       </>
     );
-  return (
-    <div className="rounded-md border">
-      <button
-        type="button"
-        className="w-full flex items-center justify-between p-4 hover-elevate"
-        onClick={() => setExpanded((v) => !v)}
-        data-testid="button-toggle-containers-wa"
-      >
-        <div className="flex items-center gap-3">
-          <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
-          <div className="text-start">
-            <p className="text-sm font-medium">Containers OTW — WhatsApp</p>
-            <p className="text-xs text-muted-foreground">
-              Send the containers table as an image to a WhatsApp group, manually or on a schedule.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {settings?.groupChatId ? (
-            <Badge variant="secondary" className="text-xs">
-              Configured
-            </Badge>
-          ) : (
-            <Badge variant="outline" className="text-xs">
-              Not set
-            </Badge>
-          )}
-          {expanded ? (
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
-          )}
-        </div>
-      </button>
-
-      {expanded && (
-        <div className="border-t p-4 space-y-5">
-          {isLoading ? (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading settings…
-            </div>
-          ) : (
-            <>
-              {/* Credential check */}
-              <div className="flex items-center gap-2 text-sm">{renderConnectionStatus()}</div>
-
-              <Separator />
-
-              {/* Group chat selection */}
-              <div className="space-y-2">
+  const renderLoader2 = () => <div className="space-y-2">
                 <Label className="text-sm font-medium flex items-center gap-1.5">
                   <Users className="h-3.5 w-3.5" /> Target Group
                 </Label>
@@ -207,7 +157,57 @@ export function ContainersWhatsAppSection() {
                 )}
 
                 {renderChatPicker(showGroupPicker, chats)}
-              </div>
+              </div>;
+  return (
+    <div className="rounded-md border">
+      <button
+        type="button"
+        className="w-full flex items-center justify-between p-4 hover-elevate"
+        onClick={() => setExpanded((v) => !v)}
+        data-testid="button-toggle-containers-wa"
+      >
+        <div className="flex items-center gap-3">
+          <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
+          <div className="text-start">
+            <p className="text-sm font-medium">Containers OTW — WhatsApp</p>
+            <p className="text-xs text-muted-foreground">
+              Send the containers table as an image to a WhatsApp group, manually or on a schedule.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {settings?.groupChatId ? (
+            <Badge variant="secondary" className="text-xs">
+              Configured
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="text-xs">
+              Not set
+            </Badge>
+          )}
+          {expanded ? (
+            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+          ) : (
+            <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
+          )}
+        </div>
+      </button>
+
+      {expanded && (
+        <div className="border-t p-4 space-y-5">
+          {isLoading ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Loading settings…
+            </div>
+          ) : (
+            <>
+              {/* Credential check */}
+              <div className="flex items-center gap-2 text-sm">{renderConnectionStatus()}</div>
+
+              <Separator />
+              {/* Group chat selection */}
+              {renderLoader2()}
 
               <Separator />
 

@@ -57,7 +57,8 @@ export function writeSpSalesFormCostingAndSalesSheets({
   // errors visible in the exported sheet. Overwriting with the plain value 0
   // replaces the formula entirely so Excel shows 0 instead of the error.
   const costingLastRow = costingWs.rowCount;
-  for (let r = 2; r <= costingLastRow; r++) {
+  const resolveCostingLastWsName = () => {
+    for (let r = 2; r <= costingLastRow; r++) {
     const row = costingWs.getRow(r);
     const nameRaw = row.getCell(C_NAME_COL).value;
     const displayName = cellText(nameRaw);
@@ -92,6 +93,8 @@ export function writeSpSalesFormCostingAndSalesSheets({
 
     row.commit();
   }
+  };
+  resolveCostingLastWsName();
 
   // ── 2. Sales sheet: write date row and item qty ───────────────────────────
   //
@@ -150,18 +153,20 @@ export function writeSpSalesFormCostingAndSalesSheets({
 
       // Completely skip blank/unnamed rows.
       if (!displayName) continue;
-
       // (a) Data writing — item rows only (not "Total …").
-      if (!displayName.startsWith("Total ")) {
-        const systemCode = nameToSystemCode.get(displayName) ?? nameToSystemCode.get(nk(displayName)) ?? displayName;
-        const daySalesMap = getSalesMap(displayName, systemCode);
+      const applyDisplayNameStartsTotal = () => {
+        if (!displayName.startsWith("Total ")) {
+          const systemCode = nameToSystemCode.get(displayName) ?? nameToSystemCode.get(nk(displayName)) ?? displayName;
+          const daySalesMap = getSalesMap(displayName, systemCode);
 
-        for (let d = 0; d < effectiveDayCount; d++) {
-          const cell = row.getCell(S_DATE_START + d);
-          // Overwrite stale template formulas even on days without sales.
-          cell.value = dailySalesQuantity(daySalesMap?.get(dates[d]));
+          for (let d = 0; d < effectiveDayCount; d++) {
+            const cell = row.getCell(S_DATE_START + d);
+            // Overwrite stale template formulas even on days without sales.
+            cell.value = dailySalesQuantity(daySalesMap?.get(dates[d]));
+          }
         }
-      }
+      };
+      applyDisplayNameStartsTotal();
 
       // (b) Beyond-range clearing — ALL named rows (items AND totals).
       for (let d = effectiveDayCount; d < effectiveDayCount + 40; d++) {

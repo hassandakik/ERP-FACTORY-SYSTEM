@@ -27,7 +27,6 @@ const num=(x:unknown)=>Number(x??0);
 const list=(v:unknown)=>Array.isArray(v)?v.map(str):[];
 const json=(v:unknown)=>v && typeof v==="object" && !Array.isArray(v) ? v as Record<string,unknown>:{};
 const query=async(tx:DbTransaction,q:ReturnType<typeof sql>)=>resultRows(await tx.execute(q));
-
 export async function auditFactoryDispatchInvoiceTx(
   tx:DbTransaction,companyId:number,orderId:number,
 ):Promise<DispatchInvoiceIntegrityReport>{
@@ -126,11 +125,12 @@ export async function auditFactoryDispatchInvoiceTx(
   pass("SIGNED_BALES_UNIQUE","Every financially posted bale appears in only one truck",
     distinct.size===signedBales.length,distinct.size,signedBales.length);
   if(finalized){
-    pass("ONE_FINAL_INVOICE_IDENTITY","Parent order and final combined invoice are identical",
-      order.status==="FINALIZED" &&
+    const resolveOrderFinalizedInvoiceCombined = () => order.status==="FINALIZED" &&
       order.invoiceNumber!=null &&
       order.invoiceNumber===order.combinedInvoiceNumber &&
-      order.invoiceNumber===details.invoiceNumber,
+      order.invoiceNumber===details.invoiceNumber;
+    pass("ONE_FINAL_INVOICE_IDENTITY","Parent order and final combined invoice are identical",
+      resolveOrderFinalizedInvoiceCombined(),
       str(order.invoiceNumber),str(order.combinedInvoiceNumber));
     const origTotal=amount(details.originalOrderCharges);
     const invoiceTotal=amount(receivable).plus(origTotal).toFixed(2);
@@ -143,9 +143,10 @@ export async function auditFactoryDispatchInvoiceTx(
     pass("FINAL_INVOICE_TRIP_STATES","Every included truck becomes consolidated",
       trips.length===posted.length && posted.every(t=>t.status==="CONSOLIDATED"),
       str(trips.length),str(posted.filter(t=>t.status==="CONSOLIDATED").length));
+    const resolveSignedBalesEverySold = () => signedBales.length>0 && signedBales.every(b=>b.status==="SOLD") &&
+      num(details.shippedBales)===signedBales.length;
     pass("SIGNED_BALES_SOLD_ONCE","Only signed bales are counted as delivered and each is SOLD",
-      signedBales.length>0 && signedBales.every(b=>b.status==="SOLD") &&
-        num(details.shippedBales)===signedBales.length,
+      resolveSignedBalesEverySold(),
       str(signedBales.length),str(signedBales.filter(b=>b.status==="SOLD").length));
     const [clearance]=await query(tx,sql`
       SELECT
@@ -227,7 +228,6 @@ export async function auditFactoryDispatchInvoiceTx(
     verifiedAt:new Date().toISOString(),
   };
 }
-
 function checkCostDetails(details: Record<string, unknown>, pass: (code: string, message: string, ok: boolean, expected?: unknown, observed?: unknown) => void, costVoucher: Record<string, unknown>){
 const expectsCost=details.perpetualCOGSPosted===true &&
       amount(details.inventoryCost).gt(0);

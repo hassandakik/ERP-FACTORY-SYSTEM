@@ -97,17 +97,17 @@ function pickEta(obj: Record<string, unknown> | null | undefined): string | null
     obj.portOfDischarge && typeof obj.portOfDischarge === "object"
       ? (obj.portOfDischarge as Record<string, unknown>)
       : null;
-
   // Destination port fields outrank generic top-level fields which may refer
   // to any leg of the journey rather than the final destination.
-  const raw =
-    destPortCall?.eta ??
+  const resolveDestPortCallEta = () => destPortCall?.eta ??
     destPortCall?.estimatedArrival ??
     destPortCall?.estimatedTimeOfArrival ??
     portOfDischarge?.eta ??
     portOfDischarge?.estimatedArrival ??
     portOfDischarge?.estimatedTimeOfArrival ??
-    obj.eta ??
+    obj.eta;
+  const raw =
+    resolveDestPortCallEta() ??
     obj.estimatedArrival ??
     obj.estimatedTimeOfArrival ??
     obj.estimatedDelivery ??
@@ -174,14 +174,14 @@ export async function track(containerNumber: string): Promise<CarrierTrackResult
     });
 
     const latest = events[0] ?? null;
-
-    const latestStatus =
-      entry.latestStatus ??
+    const resolveLatestStatus = () => entry.latestStatus ??
       entry.status ??
       entry.containers?.[0]?.status ??
       entry.ContainerStatus?.[0]?.Status ??
       latest?.status ??
       null;
+    const latestStatus =
+      resolveLatestStatus();
 
     const latestLocation = entry.location?.locationName ?? latest?.location ?? null;
 
