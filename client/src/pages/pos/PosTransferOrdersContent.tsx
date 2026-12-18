@@ -21,12 +21,12 @@ export function PosTransferOrdersContent({
         <article
           key={transfer.voucherId}
           className={cn(
-            "pos-orders-row group min-w-0 rounded-2xl border bg-card p-3 shadow-xs transition-all sm:p-4",
+            "pos-orders-row group min-w-0 rounded-xl border bg-card p-3 shadow-xs transition-colors sm:p-4",
             transfer.inventoryApplied ? "pos-orders-row-applied" : "pos-orders-row-pending"
           )}
           data-testid={"row-transfer-" + transfer.voucherId}
         >
-          <div className="pos-orders-row-main flex min-w-0 items-start gap-3">
+          <div className="pos-orders-row-main flex min-w-0 flex-wrap items-start gap-3">
             <span
               className={cn(
                 "pos-orders-status-dot mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full",
@@ -34,7 +34,7 @@ export function PosTransferOrdersContent({
               )}
               aria-hidden="true"
             />
-            <div className="pos-orders-row-info min-w-0 flex-1">
+            <div className="pos-orders-row-info min-w-0 flex-1 basis-[12rem]">
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
                 <span
                   className="break-all font-mono text-sm font-bold tracking-tight"
@@ -64,26 +64,26 @@ export function PosTransferOrdersContent({
               <div className="pos-orders-route mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <span className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
                   <Store className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="wrap-break-word">{transfer.sourceLocationName}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{transfer.sourceLocationName}</span>
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0 text-primary rtl:-scale-x-100" aria-hidden="true" />
                 <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold">
                   <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                  <span className="wrap-break-word">{transfer.destinationLocationName}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{transfer.destinationLocationName}</span>
                 </span>
               </div>
             </div>
-            <div className="pos-orders-row-actions flex shrink-0 items-center gap-2">
+            <div className="pos-orders-row-actions flex min-w-0 flex-wrap items-center gap-2">
               <div className="pos-orders-count shrink-0 rounded-xl px-3 py-2 text-center">
                 <div className="font-mono text-lg font-bold leading-none tabular-nums">{transfer.itemCount}</div>
-                <div className="mt-1 text-[10px] font-medium uppercase tracking-wide">
+                <div className="mt-1 text-xs font-medium uppercase tracking-wide">
                   {t("pos.posTransferOrdersContent.items")}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+              <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:flex sm:items-center">
                 <Button
                   className={cn(
-                    "pos-orders-view min-h-11 w-full gap-2 sm:w-auto",
+                    "pos-orders-view min-h-11 min-w-0 w-full gap-2 whitespace-normal sm:w-auto",
                     transfer.inventoryApplied && "col-span-2"
                   )}
                   variant="outline"
@@ -94,7 +94,7 @@ export function PosTransferOrdersContent({
                 </Button>
                 {!transfer.inventoryApplied && (
                   <Button
-                    className="pos-orders-adjust min-h-11 w-full gap-2 sm:w-auto"
+                    className="pos-orders-adjust min-h-11 min-w-0 w-full gap-2 whitespace-normal sm:w-auto"
                     onClick={() => setEditVoucherId(transfer.voucherId)}
                     data-testid={"button-edit-" + transfer.voucherId}
                   >

@@ -32,14 +32,14 @@ export function PressingHourlyTargetsHeader({
   t: ReturnType<typeof usePressingHourlyTargetsState>["t"];
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 p-4 sm:px-5">
-      <div className="flex items-start gap-3">
-        <div className="rounded-xl border border-blue-500/20 bg-blue-500/10 p-2.5 text-blue-500">
+    <div className="flex min-w-0 flex-wrap items-start justify-between gap-4 border-b border-border/60 bg-muted/20 p-3 sm:px-5">
+      <div className="flex min-w-0 items-start gap-3">
+        <div className="shrink-0 rounded-xl border border-info-soft-border bg-info-soft p-2.5 text-info-soft-foreground">
           <Target className="h-5 w-5" />
         </div>
-        <div>
+        <div className="min-w-0">
           <h4 className="text-base font-bold tracking-tight sm:text-lg">Hourly KG targets</h4>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             07:00–17:00 Beirut time · confirmed scans only · target per worker
           </p>
           {data?.canEdit && (
@@ -47,35 +47,35 @@ export function PressingHourlyTargetsHeader({
               type="button"
               size="sm"
               variant="outline"
-              className="mt-2 h-8 gap-1.5 rounded-lg border-sky-500/30 bg-sky-500/5 text-xs font-semibold hover:bg-sky-500/10"
+              className="mt-2 h-11 gap-1.5 rounded-lg text-sm font-semibold"
               onClick={openDailySchedule}
               data-testid="pressing-open-daily-schedule"
             >
-              <CalendarClock className="h-3.5 w-3.5 text-sky-500" />
+              <CalendarClock className="h-3.5 w-3.5 text-info-soft-foreground" />
               Weekly schedule
             </Button>
           )}
           {data?.dailyScheduleEffectiveDay && (
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-2 text-xs text-muted-foreground">
               Recurring hourly schedule active · saved {data.dailyScheduleEffectiveDay}
             </p>
           )}
         </div>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
         <CalendarDays className="hidden h-4 w-4 text-muted-foreground sm:block" />
         <Input
           aria-label="Hourly target date"
           type="date"
           max={maxDay}
-          className="h-9 w-[150px] rounded-lg border-border/70 bg-background/70 text-xs"
+          className="h-11 min-w-0 flex-1 rounded-lg border-border/70 bg-background text-base sm:w-[160px] sm:flex-none sm:text-sm"
           value={day || data?.day || ""}
           onChange={(event) => setDay(event.target.value)}
         />
         <Button
           size="sm"
           variant="outline"
-          className="h-9 rounded-lg"
+          className="h-11 rounded-lg"
           disabled={hourly.isFetching}
           onClick={() => void hourly.refetch()}
         >
@@ -88,7 +88,7 @@ export function PressingHourlyTargetsHeader({
           columns={pressingHourlyExportColumns({ data, configured, now, t })}
           period={{ from: day || data?.day || null }}
           resource="factory.production"
-          className="h-9 rounded-lg"
+          className="h-11 rounded-lg"
         />
       </div>
     </div>

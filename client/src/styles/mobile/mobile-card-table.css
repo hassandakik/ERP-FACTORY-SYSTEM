@@ -224,6 +224,14 @@
     display: none;
   }
 
+  /* A report may retain hidden records for printing. Its screen filter must win
+     over the more specific card-row display rule; leave print behavior untouched. */
+  @media screen {
+    table[data-mobile-cards="true"] > tbody > tr.hidden {
+      display: none;
+    }
+  }
+
   /* Bounded-rendering spacer rows have no meaning in the card stack. */
   table[data-mobile-cards="true"] > tbody > tr[aria-hidden="true"] {
     display: none;

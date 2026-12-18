@@ -96,6 +96,24 @@ describe("iPhone Duo Phase 2 worker bonus cards", () => {
     expect(onAmountChange).toHaveBeenCalledWith(18, "18.75");
   });
 
+  it("keeps long daily review warnings readable on the sheet and worker card", () => {
+    const issue = "Review this worker's full production category and approved daily target before paying the bonus.";
+    render(
+      <ProductionBonusWeeklySheet
+        from="2026-11-05"
+        to="2026-11-05"
+        workers={[{ ...worker, days: [{ ...worker.days[0], issue }] }]}
+        selected={[]}
+        onToggle={vi.fn()}
+        loading={false}
+      />
+    );
+    const warnings = screen.getAllByText(issue);
+    expect(warnings).toHaveLength(2);
+    warnings.forEach((warning) => expect(warning).not.toHaveClass("truncate"));
+    expect(warnings[0]).toHaveClass("bg-warning-soft");
+  });
+
   it("retains daily actions in the mobile worker breakdown", () => {
     render(
       <ProductionBonusWeeklySheet
@@ -176,6 +194,7 @@ describe("same-category linked daily target", () => {
     expect(screen.getByTestId("linked-mobile-period-total-18")).toHaveTextContent("16");
     expect(screen.queryByTestId("linked-mobile-period-total-19")).not.toBeInTheDocument();
     expect(within(shared).getByText("/ 20")).toBeInTheDocument();
+    expect(within(shared).getByRole("progressbar", { hidden: true })).toHaveAttribute("aria-valuenow", "80");
     expect(within(shared).queryByLabelText("Target met")).not.toBeInTheDocument();
     expect(screen.queryByTestId("linked-daily-cell-2026-11-05-19")).not.toBeInTheDocument();
     // The footer uses raw per-worker credits, not the repeated shared display.
