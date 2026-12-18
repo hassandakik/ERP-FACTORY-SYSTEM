@@ -22,35 +22,9 @@ export type PickResult =
   | { ok: false; httpStatus: number; body: Record<string, unknown> };
 
 export async function validateOrderBaleScanRequest(req: Request, res: Response) {
-  const companyId = getCompanyId(req);
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
-
-  const orderId = parseId(req.params.id);
-  if (orderId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };
-
-  const { scanCode, locationId } = req.body;
-  if (!scanCode || !locationId)
-    return { done: true as const, value: res.status(400).json({ message: "scanCode and locationId are required" }) };
-  if (!(await isFactorySessionLocation(req.session, locationId))) {
-    return { done: true as const, value: res.status(400).json({ message: "Location not found" }) };
-  }
-
-  const locationPolicy = await factoryOperationalLocationPolicy(req);
-  if (!operationalLocationAllowed(locationPolicy, locationId))
-    return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
-
-  const isPriorityScan = req.body.priorityScan === true;
-  const allowsPriorityBypass = () =>
-    isPriorityScan && (req.body.allowBypassProforma === true || req.body.allowBypassOverload === true);
-  if (allowsPriorityBypass()) {
-    return {
-      done: true as const,
-      value: res.status(400).json({
-        message:
-          "Priority Scan cannot bypass proforma requirements or overload limits. Use the normal Pending Loading scanner for manual exceptions.",
-      }),
-    };
-  }
+  const inputCheck = await readBaleScanInput(req, res);
+  if (inputCheck.done) return inputCheck;
+  const { companyId, orderId, scanCode, locationId, locationPolicy, isPriorityScan } = inputCheck;
 
   const parsedLocationId = Number.parseInt(String(locationId), 10);
   if (isInvalidLocation(parsedLocationId)) {
@@ -154,7 +128,7 @@ function buildUniqueIdentifierCondition(scanTrimmed: string, scanLower: string) 
   return { uniqueIdentifierCondition, scanLike };
 }
 
-function buildScannerName(req: import("express").Request): string | null {
+function buildScannerName(req: Request): string | null {
   return req.session?.username || req.session?.name || req.session?.email || null;
 }
 
@@ -168,4 +142,37 @@ function canBypassProforma(req: Request) {
 
 function isInvalidLocation(parsedLocationId: number) {
   return !Number.isInteger(parsedLocationId) || parsedLocationId <= 0;
+}
+
+async function readBaleScanInput(req: Request, res: Response) {
+  const companyId = getCompanyId(req);
+  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+
+  const orderId = parseId(req.params.id);
+  if (orderId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };
+
+  const { scanCode, locationId } = req.body;
+  if (!scanCode || !locationId)
+    return { done: true as const, value: res.status(400).json({ message: "scanCode and locationId are required" }) };
+  if (!(await isFactorySessionLocation(req.session, locationId))) {
+    return { done: true as const, value: res.status(400).json({ message: "Location not found" }) };
+  }
+
+  const locationPolicy = await factoryOperationalLocationPolicy(req);
+  if (!operationalLocationAllowed(locationPolicy, locationId))
+    return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
+
+  const isPriorityScan = req.body.priorityScan === true;
+  const allowsPriorityBypass = () =>
+    isPriorityScan && (req.body.allowBypassProforma === true || req.body.allowBypassOverload === true);
+  if (allowsPriorityBypass()) {
+    return {
+      done: true as const,
+      value: res.status(400).json({
+        message:
+          "Priority Scan cannot bypass proforma requirements or overload limits. Use the normal Pending Loading scanner for manual exceptions.",
+      }),
+    };
+  }
+  return { done: false as const, companyId, orderId, scanCode, locationId, locationPolicy, isPriorityScan };
 }
