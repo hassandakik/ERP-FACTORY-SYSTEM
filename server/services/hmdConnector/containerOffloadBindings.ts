@@ -411,9 +411,7 @@ export function createHmdContainerOffloadBindings(input: { erpCommit: string }) 
           (left, right) => left.voucherKey.localeCompare(right.voucherKey) || left.accountId - right.accountId
         );
         if (!sameEffect(actual, expected)) {
-          throw new Error(
-            `HMD container offload journal read-back mismatch: ${JSON.stringify({ actualEntries, actual, expected })}`
-          );
+          throw new Error("HMD container offload journal read-back mismatch");
         }
         await writeAuditEvent(
           {

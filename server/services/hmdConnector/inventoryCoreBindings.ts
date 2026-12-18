@@ -104,7 +104,7 @@ export function createHmdInventoryCoreBindings(input: { erpCommit: string }) {
             .sort((left, right) => left.accountId - right.accountId);
           const expected = [...expectedJournals].sort((left, right) => left.accountId - right.accountId);
           if (!sameEffect(actual, expected)) {
-            throw new Error(`HMD stock adjustment journal read-back mismatch: ${JSON.stringify({ actual, expected })}`);
+            throw new Error("HMD stock adjustment journal read-back mismatch");
           }
         }
         await writeAuditEvent(
