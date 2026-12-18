@@ -119,13 +119,7 @@ export function computePaymentReceiptVoucherTotals(input: PaymentReceiptInput, t
       field.customerId = accountId;
       if (cust.ledgerAccountId) field.ledgerAccountId = cust.ledgerAccountId;
     } else {
-      switch (accountType) {
-        case "bank": field.bankAccountId = accountId; break;
-        case "supplier": field.supplierId = accountId; break;
-        case "factorySupplier": field.factorySupplierId = accountId; break;
-        case "employee": field.employeeId = accountId; break;
-        case "fixedAsset": field.fixedAssetId = accountId; break;
-      }
+      return directAccountField(accountType, accountId);
     }
     return field;
   };
@@ -144,4 +138,15 @@ export function computePaymentReceiptVoucherTotals(input: PaymentReceiptInput, t
     baseTotal,
     buildAccountField,
   };
+}
+
+function directAccountField(accountType: string, accountId: number): Record<string, number> {
+  switch (accountType) {
+    case "bank": return { bankAccountId: accountId };
+    case "supplier": return { supplierId: accountId };
+    case "factorySupplier": return { factorySupplierId: accountId };
+    case "employee": return { employeeId: accountId };
+    case "fixedAsset": return { fixedAssetId: accountId };
+    default: return {};
+  }
 }
