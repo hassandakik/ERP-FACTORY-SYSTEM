@@ -1,3 +1,4 @@
+import { withConcurrentExecution } from "./helpers/hmdConcurrentExecution";
 import { requirePresent } from "../server/lib/requirePresent";
 import { randomBytes } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
@@ -256,7 +257,7 @@ describe("HMD canonical container offload and reversal on PostgreSQL", () => {
       crypto: createNodeSecurityCrypto(),
     });
     const registry = buildMcpRegistry(layer.tools, "0.20.0");
-    const store = createPostgresSecurityStore(isolated);
+    const store = withConcurrentExecution(createPostgresSecurityStore(isolated));
     const operationMap = new Map(registry.operations.map((operation: { id: string }) => [operation.id, operation]));
     const service = createOperationService({
       clock: { now: () => Date.now() },
@@ -420,7 +421,7 @@ describe("HMD canonical container offload and reversal on PostgreSQL", () => {
         idempotencyKey: "hmd-offload-exact-1",
         approvalId,
       });
-    const concurrent = await Promise.allSettled([execute(), execute()]);
+    const concurrent = await store.race(execute);
     expect(concurrent.filter((result) => result.status === "fulfilled")).toHaveLength(1);
     expect(concurrent.filter((result) => result.status === "rejected")).toHaveLength(1);
     expect((await execute()).replayed).toBe(true);

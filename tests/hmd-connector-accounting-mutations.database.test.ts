@@ -1,3 +1,4 @@
+import { withConcurrentExecution } from "./helpers/hmdConcurrentExecution";
 import { requirePresent } from "../server/lib/requirePresent";
 import { randomBytes } from "node:crypto";
 import { and, desc, eq, inArray } from "drizzle-orm";
@@ -122,7 +123,7 @@ describe("HMD canonical accounting mutations on PostgreSQL", () => {
       crypto: createNodeSecurityCrypto(),
     });
     const registry = buildMcpRegistry(layer.tools, "0.21.0");
-    const store = createPostgresSecurityStore(isolated);
+    const store = withConcurrentExecution(createPostgresSecurityStore(isolated));
     const operationMap = new Map(registry.operations.map((operation: { id: string }) => [operation.id, operation]));
     const service = createOperationService({
       clock: { now: () => Date.now() },
@@ -229,13 +230,20 @@ describe("HMD canonical accounting mutations on PostgreSQL", () => {
     await isolated.query("DROP TRIGGER hmd_force_accounting_audit_failure ON hmd_connector_security_audit");
     await isolated.query("DROP FUNCTION hmd_force_accounting_audit_failure()");
 
-    const concurrent = await Promise.allSettled([
-      execute("journal_post", approvedJournal),
-      execute("journal_post", approvedJournal),
-    ]);
+    const concurrent = await store.race(() => execute("journal_post", approvedJournal));
     expect(concurrent.filter((result) => result.status === "fulfilled")).toHaveLength(1);
     expect(concurrent.filter((result) => result.status === "rejected")).toHaveLength(1);
-    expect((await execute("journal_post", approvedJournal)).replayed).toBe(true);
+    const replay = await execute("journal_post", approvedJournal);
+    expect(replay.replayed).toBe(true);
+    expect(concurrent).toContainEqual(
+      expect.objectContaining({
+        status: "fulfilled",
+        value: expect.objectContaining({ replayed: false, receiptId: replay.receiptId }),
+      })
+    );
+    expect(await db.select({ id: vouchers.id }).from(vouchers).where(eq(vouchers.companyId, companyId))).toHaveLength(
+      1
+    );
     const [journal] = await db
       .select()
       .from(vouchers)
