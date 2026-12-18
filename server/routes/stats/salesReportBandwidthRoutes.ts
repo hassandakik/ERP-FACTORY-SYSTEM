@@ -317,6 +317,10 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
     }
   });
 
+  registerSalesComparisonRoute(app);
+}
+
+function registerSalesComparisonRoute(app: Express) {
   app.get(
     "/api/dashboard/sales-report-comparison",
     requireAuth,

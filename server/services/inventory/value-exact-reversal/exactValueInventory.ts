@@ -18,6 +18,10 @@ type InventoryRow = {
   total_value: string | number | null;
 };
 
+type InventoryScope = { companyId: number; locationId: number; stockItemId: number };
+
+type RestoreAmounts = { restoreQty: Decimal; restoreValue: Decimal; restoreRate: Decimal };
+
 type NegativeLayerRow = {
   id: number;
   qty: string | number | null;
@@ -32,9 +36,7 @@ function decimal(value: string | number | null | undefined): Decimal {
 /** Remove only the negative layer created by the specific temporary hold. */
 async function releaseHoldShortage(
   tx: DbTransaction,
-  companyId: number,
-  locationId: number,
-  stockItemId: number,
+  { companyId, locationId, stockItemId }: InventoryScope,
   source: string,
   quantityToRelease: Decimal
 ): Promise<void> {
@@ -125,16 +127,36 @@ async function releaseResolvedNegativeLayers(
  * its rate for the newly positive quantity only, dropping the rest of the value
  * from the sub-ledger while the ledger reversal restored all of it.
  */
-export async function restoreInventoryByExactValue(
+export function restoreInventoryByExactValue(
   tx: DbTransaction,
   companyId: number,
   locationId: number,
   stockItemId: number,
   quantityToRestore: number,
+  valueToRestore: number | string
+): Promise<ExactInventoryRestoreResult> {
+  return restoreExactInventory(tx, { companyId, locationId, stockItemId }, quantityToRestore, valueToRestore);
+}
+
+/** Undo a temporary hold: restore its signed net value and release only its own shortage. */
+export function restoreHeldInventoryByExactValue(
+  tx: DbTransaction,
+  scope: InventoryScope,
+  quantityToRestore: number,
   valueToRestore: number | string,
-  /** Temporary stock hold undo: restore its signed net value and release its own shortage, not FIFO. */
+  heldShortageSource: string
+): Promise<ExactInventoryRestoreResult> {
+  return restoreExactInventory(tx, scope, quantityToRestore, valueToRestore, heldShortageSource);
+}
+
+async function restoreExactInventory(
+  tx: DbTransaction,
+  scope: InventoryScope,
+  quantityToRestore: number,
+  valueToRestore: number | string,
   heldShortageSource?: string
 ): Promise<ExactInventoryRestoreResult> {
+  const { companyId, locationId, stockItemId } = scope;
   const restoreQty = Decimal.max(decimal(quantityToRestore), ZERO);
   // Kept clamp: a restore puts back what an issue relieved, which is never negative.
   const restoreValue = (
@@ -152,40 +174,66 @@ export async function restoreInventoryByExactValue(
   `);
   const existing = firstRow<InventoryRow>(lockResult);
 
+  const amounts = { restoreQty, restoreValue, restoreRate };
   if (!existing) {
     if (heldShortageSource) throw new Error("The held inventory row is missing");
-    if (restoreQty.isZero()) {
-      return {
-        previousQuantity: 0,
-        newQuantity: 0,
-        previousTotalValue: 0,
-        newTotalValue: 0,
-        averageRate: 0,
-        created: false,
-        valueDelta: "0.00",
-      };
-    }
+    return insertRestoredInventory(tx, scope, amounts);
+  }
 
-    await tx.execute(sql`
+  return updateRestoredInventory(tx, scope, existing, amounts, heldShortageSource);
+}
+
+async function insertRestoredInventory(
+  tx: DbTransaction,
+  { companyId, locationId, stockItemId }: InventoryScope,
+  { restoreQty, restoreValue, restoreRate }: RestoreAmounts
+): Promise<ExactInventoryRestoreResult> {
+  if (restoreQty.isZero()) {
+    return {
+      previousQuantity: 0,
+      newQuantity: 0,
+      previousTotalValue: 0,
+      newTotalValue: 0,
+      averageRate: 0,
+      created: false,
+      valueDelta: "0.00",
+    };
+  }
+
+  await tx.execute(sql`
       INSERT INTO inventory
         (company_id, location_id, stock_item_id, quantity, average_rate, total_value, last_updated)
       VALUES
         (${companyId}, ${locationId}, ${stockItemId}, ${restoreQty.toFixed(QTY_DP)},
          ${restoreRate.toFixed(RATE_DP)}, ${restoreValue.toFixed(VALUE_DP)}, NOW())
     `);
-    await clearResolvedNegativeLayers(tx, companyId, locationId, stockItemId, restoreQty.toFixed(QTY_DP));
+  await clearResolvedNegativeLayers(tx, companyId, locationId, stockItemId, restoreQty.toFixed(QTY_DP));
 
-    return {
-      previousQuantity: 0,
-      newQuantity: restoreQty.toNumber(),
-      previousTotalValue: 0,
-      newTotalValue: restoreValue.toNumber(),
-      averageRate: restoreRate.toNumber(),
-      created: true,
-      valueDelta: restoreValue.toFixed(VALUE_DP),
-    };
-  }
+  return {
+    previousQuantity: 0,
+    newQuantity: restoreQty.toNumber(),
+    previousTotalValue: 0,
+    newTotalValue: restoreValue.toNumber(),
+    averageRate: restoreRate.toNumber(),
+    created: true,
+    valueDelta: restoreValue.toFixed(VALUE_DP),
+  };
+}
 
+function calculateRestoredRate(newQty: Decimal, newValue: Decimal, fallback: Decimal): Decimal {
+  if (newQty.gt(QTY_EPSILON) && newValue.gt(ZERO)) return newValue.dividedBy(newQty);
+  if (newQty.lt(QTY_EPSILON.negated()) && newValue.isNegative()) return newValue.dividedBy(newQty);
+  return fallback;
+}
+
+async function updateRestoredInventory(
+  tx: DbTransaction,
+  scope: InventoryScope,
+  existing: InventoryRow,
+  { restoreQty, restoreValue, restoreRate }: RestoreAmounts,
+  heldShortageSource?: string
+): Promise<ExactInventoryRestoreResult> {
+  const { companyId, locationId, stockItemId } = scope;
   const currentQty = decimal(existing.quantity);
   const currentRate = Decimal.max(decimal(existing.average_rate), ZERO);
   const currentValue = decimal(existing.total_value).toDecimalPlaces(VALUE_DP);
@@ -193,15 +241,13 @@ export async function restoreInventoryByExactValue(
   const shortageResolved = currentQty.isNegative() ? Decimal.min(currentQty.abs(), restoreQty) : ZERO;
 
   if (heldShortageSource) {
-    await releaseHoldShortage(tx, companyId, locationId, stockItemId, heldShortageSource, shortageResolved);
+    await releaseHoldShortage(tx, scope, heldShortageSource, shortageResolved);
   } else {
     await releaseResolvedNegativeLayers(tx, companyId, locationId, stockItemId, shortageResolved);
   }
 
   const newValue = currentValue.plus(restoreValue);
-  let newRate = restoreRate.gt(ZERO) ? restoreRate : currentRate;
-  if (newQty.gt(QTY_EPSILON) && newValue.gt(ZERO)) newRate = newValue.dividedBy(newQty);
-  else if (newQty.lt(QTY_EPSILON.negated()) && newValue.isNegative()) newRate = newValue.dividedBy(newQty);
+  const newRate = calculateRestoredRate(newQty, newValue, restoreRate.gt(ZERO) ? restoreRate : currentRate);
 
   await tx.execute(sql`
     UPDATE inventory

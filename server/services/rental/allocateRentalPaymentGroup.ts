@@ -30,50 +30,13 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
     clientDate,
     scheduleFuturePayment,
     currency,
-    exchangeRate,
     notes,
     shopExpenseAccountName,
     incomeAccountName,
     isSharedPayment,
   } = opts;
 
-  const contractCurrency = (contract.currency || "USD").trim().toUpperCase();
-  const paymentCurrency = (currency || "USD").trim().toUpperCase();
-  if ((contractCurrency === "ZMW" || paymentCurrency === "ZMW") && contractCurrency !== paymentCurrency) {
-    throw Object.assign(
-      new Error("Kwacha rental payments must use the contract currency; conversion is for display only."),
-      { status: 409 }
-    );
-  }
-  if (!isValidRentalBusinessDate(paymentDate) || !isValidRentalBusinessDate(clientDate)) {
-    const error: RentalPostingError = new Error("RENTAL_PAYMENT_DATE_INVALID: use a real YYYY-MM-DD calendar date");
-    error.status = 400;
-    throw error;
-  }
-  if (!isValidRentalBusinessDate(String(contract.startDate).slice(0, 10))) {
-    const error: RentalPostingError = new Error("RENTAL_CONTRACT_BILLING_START_INVALID");
-    error.status = 409;
-    throw error;
-  }
-  if (parseMoneyInput(amount) === null || toMoney(amount).lte(0)) {
-    const error: RentalPostingError = new Error("RENTAL_PAYMENT_AMOUNT_MUST_BE_POSITIVE");
-    error.status = 400;
-    throw error;
-  }
-
-  if (!cashAccountId || !Number.isSafeInteger(cashAccountId) || cashAccountId <= 0) {
-    const error: RentalPostingError = new Error("RENTAL_PAYMENT_CASH_ACCOUNT_REQUIRED");
-    error.status = 400;
-    throw error;
-  }
-
-  if (paymentDate > clientDate && !scheduleFuturePayment) {
-    const err: RentalPostingError = new Error("Future payment dates require Schedule future payment.");
-    err.status = 400;
-    throw err;
-  }
-  // The client-supplied FX rate is never trusted; a dated recorded rate is used.
-  void exchangeRate;
+  validateRentalPayment(opts);
 
   const identity = rentalPaymentGroupIdentity({
     companyId,
@@ -260,7 +223,9 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
         : false;
     return { scheduledRows: created, postedNow, replayed: false };
   };
-  const { scheduledRows, postedNow, replayed } = existingTx ? await allocateTx(existingTx) : await db.transaction(allocateTx);
+  const { scheduledRows, postedNow, replayed } = existingTx
+    ? await allocateTx(existingTx)
+    : await db.transaction(allocateTx);
   return {
     paymentDate,
     clientDate,
@@ -274,4 +239,46 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
     scheduledRows,
     postedNow,
   };
+}
+
+function validateRentalPayment(opts: RentalPaymentGroupOptions) {
+  const { contract, currency, paymentDate, clientDate, amount, cashAccountId, scheduleFuturePayment, exchangeRate } =
+    opts;
+  const contractCurrency = (contract.currency || "USD").trim().toUpperCase();
+  const paymentCurrency = (currency || "USD").trim().toUpperCase();
+  if ((contractCurrency === "ZMW" || paymentCurrency === "ZMW") && contractCurrency !== paymentCurrency) {
+    throw Object.assign(
+      new Error("Kwacha rental payments must use the contract currency; conversion is for display only."),
+      { status: 409 }
+    );
+  }
+  if (!isValidRentalBusinessDate(paymentDate) || !isValidRentalBusinessDate(clientDate)) {
+    const error: RentalPostingError = new Error("RENTAL_PAYMENT_DATE_INVALID: use a real YYYY-MM-DD calendar date");
+    error.status = 400;
+    throw error;
+  }
+  if (!isValidRentalBusinessDate(String(contract.startDate).slice(0, 10))) {
+    const error: RentalPostingError = new Error("RENTAL_CONTRACT_BILLING_START_INVALID");
+    error.status = 409;
+    throw error;
+  }
+  if (parseMoneyInput(amount) === null || toMoney(amount).lte(0)) {
+    const error: RentalPostingError = new Error("RENTAL_PAYMENT_AMOUNT_MUST_BE_POSITIVE");
+    error.status = 400;
+    throw error;
+  }
+
+  if (!cashAccountId || !Number.isSafeInteger(cashAccountId) || cashAccountId <= 0) {
+    const error: RentalPostingError = new Error("RENTAL_PAYMENT_CASH_ACCOUNT_REQUIRED");
+    error.status = 400;
+    throw error;
+  }
+
+  if (paymentDate > clientDate && !scheduleFuturePayment) {
+    const err: RentalPostingError = new Error("Future payment dates require Schedule future payment.");
+    err.status = 400;
+    throw err;
+  }
+  // The client-supplied FX rate is never trusted; a dated recorded rate is used.
+  void exchangeRate;
 }

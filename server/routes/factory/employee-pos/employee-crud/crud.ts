@@ -253,6 +253,10 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
     }
   );
 
+  registerEmployeeStatementRoute(app);
+}
+
+function registerEmployeeStatementRoute(app: Express) {
   // GET /api/factory/employees/:id/statement - running ledger from voucher entries
   app.get("/api/factory/employees/:id/statement", requireAuth, async (req: Request, res: Response) => {
     try {

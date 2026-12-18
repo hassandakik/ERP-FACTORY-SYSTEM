@@ -94,11 +94,45 @@ try {
     const posUserId = posUserResult.rows[0]?.id;
     if (!posUserId) throw new Error("iPhone Duo POS fixture user creation failed");
     await client.query("DELETE FROM user_company_roles WHERE user_id = $1", [posUserId]);
+    const locationIds = {};
+    for (const code of ["PHASE9-ERP", "PHASE9-PROPERTIES", "PHASE9-RETAIL"]) {
+      const location = await client.query(
+        `INSERT INTO locations (company_id, code, name)
+         VALUES ($1, $2, 'Desktop Audit Warehouse')
+         ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name
+         WHERE locations.company_id = EXCLUDED.company_id
+         RETURNING id`,
+        [companyIds[code], code + "-MAIN"],
+      );
+      if (!location.rows[0]?.id) throw new Error("Fixture location belongs to a different company");
+      locationIds[code] = location.rows[0].id;
+    }
     for (const code of ["PHASE9-ERP", "PHASE9-RETAIL"]) {
+      await client.query("DELETE FROM user_locations WHERE user_id = $1 AND company_id = $2",
+        [posUserId, companyIds[code]]);
       await client.query(
-        `INSERT INTO user_company_roles (user_id, company_id, role)
-         VALUES ($1, $2, 'POS')`,
-        [posUserId, companyIds[code]],
+        `INSERT INTO user_locations (user_id, company_id, location_id)
+         VALUES ($1, $2, $3)`,
+        [posUserId, companyIds[code], locationIds[code]],
+      );
+      // The POS capability boundary requires the cashier's real, company-scoped
+      // cash ledger in addition to its authorized location.
+      let cashAccount = await client.query(
+        `SELECT id FROM ledger_accounts WHERE company_id = $1 AND name = 'Desktop Audit Cash'
+          AND account_type = 'Cash' AND active AND deleted_at IS NULL ORDER BY id LIMIT 1`,
+        [companyIds[code]],
+      );
+      if (!cashAccount.rows[0]) {
+        cashAccount = await client.query(
+          `INSERT INTO ledger_accounts (company_id, code, name, account_type, sub_type, opening_balance_side)
+           VALUES ($1, 'DESKTOP-CASH', 'Desktop Audit Cash', 'Cash', 'Cash', 'Dr') RETURNING id`,
+          [companyIds[code]],
+        );
+      }
+      await client.query(
+        `INSERT INTO user_company_roles (user_id, company_id, role, assigned_location_id, cash_account_id)
+         VALUES ($1, $2, 'POS', $3, $4)`,
+        [posUserId, companyIds[code], locationIds[code], cashAccount.rows[0].id],
       );
     }
   }

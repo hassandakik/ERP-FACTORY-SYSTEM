@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { reverseInventoryByExactValue } from "../../inventoryHelper";
-import { restoreInventoryByExactValue } from "../inventory/value-exact-reversal/exactValueInventory";
+import { restoreHeldInventoryByExactValue } from "../inventory/value-exact-reversal/exactValueInventory";
 import { MoneyDecimal } from "../../lib/money";
 import { isPerpetualInventoryActive } from "../accounting/perpetualInventory/cutover";
 import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMovementAdapter";
@@ -179,11 +179,9 @@ export async function restorePeriodicLinkedReceiptStockTx(
       throw blocked("Stock changed while suspended; review the receiving shop before restoring.");
     // Undo this hold, not a fresh purchase. Restore the archived net value
     // without re-averaging an unrelated shortage or settling its FIFO layers.
-    const received = await restoreInventoryByExactValue(
+    const received = await restoreHeldInventoryByExactValue(
       tx,
-      input.companyId,
-      input.locationId,
-      item.stockItemId,
+      { companyId: input.companyId, locationId: input.locationId, stockItemId: item.stockItemId },
       Number(item.quantity),
       item.inventoryValue,
       `${source}:${input.receiptId}:${input.version - 1}`
