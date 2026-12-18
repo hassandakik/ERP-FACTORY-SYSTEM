@@ -231,25 +231,29 @@ export async function containersTx(
       issues.push("Receipt evidence exists but the current raw-stock source is absent");
     // The raw table is current state, not an as-of aggregate. Mismatches
     // against a historical cutoff are intentionally not financial errors.
-    return {
-      id: Number(r.id),
-      number: String(r.number),
-      status: String(r.status),
-      currency: native,
-      rateConfirmed: native === "USD" || Boolean(r.rate_confirmed),
-      receiptCount: Number(r.receipt_count),
-      receiptKg: money(value(r.receipt_kg)),
-      receiptsUsd:
-        r.missing_receipt_values > 0 ? null : r.receipt_value_usd === null ? null : money(value(r.receipt_value_usd)),
-      rawReceivedKg: money(value(r.raw_received_kg)),
-      rawUsedKg: money(value(r.raw_used_kg)),
-      rawRemainingUsd: r.raw_missing_rate > 0 ? null : r.raw_value_usd === null ? null : money(value(r.raw_value_usd)),
-      originalReceivedKg: r.master_received_kg,
-      declaredKg: r.declared_kg,
-      firstReceiptDate: r.first_receipt_date,
-      lastReceiptDate: r.last_receipt_date,
-      issues,
-      severity: severity(issues, critical),
-    };
+    return buildContainerAuditRow(r, native, issues, critical);
   });
+}
+
+function buildContainerAuditRow(r: ContainerRow, native: string, issues: string[], critical: string[]) {
+  return {
+    id: Number(r.id),
+    number: String(r.number),
+    status: String(r.status),
+    currency: native,
+    rateConfirmed: native === "USD" || Boolean(r.rate_confirmed),
+    receiptCount: Number(r.receipt_count),
+    receiptKg: money(value(r.receipt_kg)),
+    receiptsUsd:
+      r.missing_receipt_values > 0 ? null : r.receipt_value_usd === null ? null : money(value(r.receipt_value_usd)),
+    rawReceivedKg: money(value(r.raw_received_kg)),
+    rawUsedKg: money(value(r.raw_used_kg)),
+    rawRemainingUsd: r.raw_missing_rate > 0 ? null : r.raw_value_usd === null ? null : money(value(r.raw_value_usd)),
+    originalReceivedKg: r.master_received_kg,
+    declaredKg: r.declared_kg,
+    firstReceiptDate: r.first_receipt_date,
+    lastReceiptDate: r.last_receipt_date,
+    issues,
+    severity: severity(issues, critical),
+  };
 }

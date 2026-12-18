@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { randomBytes, randomUUID } from "crypto";
@@ -129,20 +129,7 @@ export function registerCoreAuthRoutes(app: Express) {
       if (!user.active) return res.status(403).json({ message: "Account is inactive" });
       const userCompanies = await storage.getUserCompaniesWithRoles(user.id);
 
-      // getUserCompaniesWithRoles returns plain user_company_roles rows, which
-      // carry no company name. Both reads below used to be `(row as any).companyName`
-      // and so were always undefined: the session and login_history recorded no
-      // company name at all. Resolve it the same way the company-switch route does.
-      const firstCompanyId = userCompanies.length > 0 ? userCompanies[0].companyId : null;
-      let firstCompanyName: string | null = null;
-      if (firstCompanyId) {
-        const [companyRow] = await db
-          .select({ name: companies.name })
-          .from(companies)
-          .where(eq(companies.id, firstCompanyId))
-          .limit(1);
-        firstCompanyName = getCompanyRowName(companyRow);
-      }
+      const { firstCompanyId, firstCompanyName } = await resolveLoginCompany(userCompanies);
 
       await new Promise<void>((resolve, reject) => {
         req.session.regenerate((error) => (error ? reject(error) : resolve()));
@@ -158,20 +145,7 @@ export function registerCoreAuthRoutes(app: Express) {
       req.session.csrfToken = randomBytes(32).toString("hex");
       req.session.companyRevision = randomUUID();
 
-      if (userCompanies.length > 0) {
-        const firstCompany = userCompanies[0];
-        req.session.currentCompanyId = firstCompany.companyId;
-        req.session.currentRole = firstCompany.role;
-        req.session.currentLocationId = firstCompany.assignedLocationId;
-        req.session.currentPOSStation = firstCompany.posStation;
-        req.session.cashAccountId = firstCompany.cashAccountId;
-        req.session.canSellNegativeStock = firstCompany.canSellNegativeStock;
-        req.session.posViewOnly = firstCompany.posViewOnly ?? false;
-        req.session.daybookEditDays = firstCompany.daybookEditDays;
-        req.session.canAccessCustomers = firstCompany.canAccessCustomers;
-        req.session.canDeleteRecords = firstCompany.canDeleteRecords;
-        req.session.currentCompanyName = firstCompanyName;
-      }
+      applyLoginCompany(req, userCompanies, firstCompanyName);
 
       const clientIp = clientAddress(req);
       const userAgentStr = req.headers["user-agent"] || "unknown";
@@ -232,4 +206,41 @@ export function registerCoreAuthRoutes(app: Express) {
 
 function getCompanyRowName(companyRow: { name: string }) {
   return companyRow?.name ?? null;
+}
+
+type LoginCompanies = Awaited<ReturnType<typeof storage.getUserCompaniesWithRoles>>;
+
+async function resolveLoginCompany(userCompanies: LoginCompanies) {
+  // getUserCompaniesWithRoles returns plain user_company_roles rows, which
+  // carry no company name. Both reads below used to be `(row as any).companyName`
+  // and so were always undefined: the session and login_history recorded no
+  // company name at all. Resolve it the same way the company-switch route does.
+  const firstCompanyId = userCompanies.length > 0 ? userCompanies[0].companyId : null;
+  let firstCompanyName: string | null = null;
+  if (firstCompanyId) {
+    const [companyRow] = await db
+      .select({ name: companies.name })
+      .from(companies)
+      .where(eq(companies.id, firstCompanyId))
+      .limit(1);
+    firstCompanyName = getCompanyRowName(companyRow);
+  }
+  return { firstCompanyId, firstCompanyName };
+}
+
+function applyLoginCompany(req: Request, userCompanies: LoginCompanies, firstCompanyName: string | null) {
+  if (userCompanies.length > 0) {
+    const firstCompany = userCompanies[0];
+    req.session.currentCompanyId = firstCompany.companyId;
+    req.session.currentRole = firstCompany.role;
+    req.session.currentLocationId = firstCompany.assignedLocationId;
+    req.session.currentPOSStation = firstCompany.posStation;
+    req.session.cashAccountId = firstCompany.cashAccountId;
+    req.session.canSellNegativeStock = firstCompany.canSellNegativeStock;
+    req.session.posViewOnly = firstCompany.posViewOnly ?? false;
+    req.session.daybookEditDays = firstCompany.daybookEditDays;
+    req.session.canAccessCustomers = firstCompany.canAccessCustomers;
+    req.session.canDeleteRecords = firstCompany.canDeleteRecords;
+    req.session.currentCompanyName = firstCompanyName;
+  }
 }

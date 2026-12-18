@@ -134,10 +134,6 @@ export function registerUserAccessRoutes(app: Express) {
       }
       const existing = await db.select().from(userPreferences).where(eq(userPreferences.userId, req.user.id));
       const updateFields = displayPreferenceChanges(req.body);
-      if (factoryNetPositionValuationMode !== undefined) {
-        updateFields.factoryNetPositionValuationMode = factoryNetPositionValuationMode;
-      }
-      if (factoryMhdViewDefault !== undefined) updateFields.factoryMhdViewDefault = factoryMhdViewDefault;
       if (normalizedHiddenTransactionJournalVoucherIds !== undefined) {
         updateFields.hiddenTransactionJournalVoucherIds = normalizedHiddenTransactionJournalVoucherIds;
       }
@@ -210,6 +206,8 @@ function displayPreferenceChanges({
   showProfitComparisonOnPOS,
   showChatWidget,
   showNotesPanel,
+  factoryNetPositionValuationMode,
+  factoryMhdViewDefault,
 }: z.infer<typeof updateUserPreferencesInput.body>) {
   const updateFields: PgUpdateSetSource<typeof userPreferences> = { updatedAt: new Date() };
   if (dateFormat) updateFields.dateFormat = dateFormat;
@@ -217,5 +215,9 @@ function displayPreferenceChanges({
   if (showProfitComparisonOnPOS !== undefined) updateFields.showProfitComparisonOnPOS = showProfitComparisonOnPOS;
   if (showChatWidget !== undefined) updateFields.showChatWidget = showChatWidget;
   if (showNotesPanel !== undefined) updateFields.showNotesPanel = showNotesPanel;
+  if (factoryNetPositionValuationMode !== undefined) {
+    updateFields.factoryNetPositionValuationMode = factoryNetPositionValuationMode;
+  }
+  if (factoryMhdViewDefault !== undefined) updateFields.factoryMhdViewDefault = factoryMhdViewDefault;
   return updateFields;
 }

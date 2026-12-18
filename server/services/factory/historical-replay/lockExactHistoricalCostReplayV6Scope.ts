@@ -161,13 +161,10 @@ export async function lockExactHistoricalCostReplayV6Scope(
     assertOne(update.rowCount, `raw-stock ${rawStockId}`);
     result.rawStockRowsUpdated += 1;
   }
-
   for (const containerId of publicScope.containerIdsToUpdate) {
-    const canonicalRate = scope._canonicalRateByContainer.get(containerId);
-    const canonicalTotalUsd = scope._canonicalTotalUsdByContainer.get(containerId);
-    if (!approvedContainerIds.has(containerId) || canonicalRate == null || canonicalTotalUsd == null) {
-      throw scopeViolation(`container ${containerId} has no approved canonical result`);
-    }
+    const rate = scope._canonicalRateByContainer.get(containerId);
+    const total = scope._canonicalTotalUsdByContainer.get(containerId);
+    const { canonicalRate, canonicalTotalUsd } = approvedCost(approvedContainerIds, containerId, rate, total);
     const update = await client.query(
       `UPDATE factory_containers
          SET rate_per_kg_usd = $1,
@@ -209,4 +206,16 @@ async function beginReplayTransaction(client: PoolClient, companyId: number) {
   await client.query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
   await client.query("SELECT set_config('app.current_company_id', $1, true)", [String(companyId)]);
   await client.query(`SELECT pg_advisory_xact_lock(9003, $1)`, [companyId]);
+}
+
+function approvedCost(
+  approvedContainerIds: Set<number>,
+  containerId: number,
+  canonicalRate: number | undefined,
+  canonicalTotalUsd: number | undefined
+) {
+  if (!approvedContainerIds.has(containerId) || canonicalRate == null || canonicalTotalUsd == null) {
+    throw scopeViolation(`container ${containerId} has no approved canonical result`);
+  }
+  return { canonicalRate, canonicalTotalUsd };
 }

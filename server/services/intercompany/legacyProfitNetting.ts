@@ -71,12 +71,7 @@ export async function normalizeLegacyIntercompanyProfit(
         )
         .limit(1);
       const payload = audit?.payload as { sourceSaleVoucherId?: number; sourceCostVoucherId?: number } | null;
-      const saleId = payload?.sourceSaleVoucherId;
-      const costId = payload?.sourceCostVoucherId;
-      if (!Number.isSafeInteger(saleId) || !Number.isSafeInteger(costId) || !saleId || !costId || saleId === costId) {
-        rejectEdit("Cannot prove the original internal Sales and COGS vouchers", "IC_NETTING_EVIDENCE");
-      }
-
+      const { saleId, costId } = originalVoucherIds(payload?.sourceSaleVoucherId, payload?.sourceCostVoucherId);
       const original = await tx
         .select()
         .from(vouchers)
@@ -181,4 +176,11 @@ function isOriginalVoucher(
 
 function matchingTotals(sale: OriginalVoucher, cost: OriginalVoucher, value: ReturnType<typeof cents>) {
   return cents(sale.totalAmount).eq(value) && cents(cost.totalAmount).eq(value);
+}
+
+function originalVoucherIds(saleId: number | undefined, costId: number | undefined) {
+  if (!Number.isSafeInteger(saleId) || !Number.isSafeInteger(costId) || !saleId || !costId || saleId === costId) {
+    rejectEdit("Cannot prove the original internal Sales and COGS vouchers", "IC_NETTING_EVIDENCE");
+  }
+  return { saleId, costId };
 }

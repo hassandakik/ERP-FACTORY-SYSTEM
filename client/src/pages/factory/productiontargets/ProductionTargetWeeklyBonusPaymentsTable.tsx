@@ -99,17 +99,7 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
                   {r.targetBales} / {r.creditedBales}
                 </td>
                 <td className="px-3 py-2 text-end font-semibold tabular-nums">{usd(r.approvedAmount)}</td>
-                <td className="px-3 py-2">
-                  <Badge variant={r.paymentStatus === "POSTED" ? "default" : "secondary"}>
-                    {r.paymentStatus === "POSTED"
-                      ? "Paid"
-                      : r.paymentStatus === "REVERSED"
-                        ? "Reversed · locked"
-                        : r.decisionStatus === "rejected"
-                          ? "Rejected"
-                          : "Approved · unpaid"}
-                  </Badge>
-                </td>
+                <td className="px-3 py-2">{renderPaymentStatus(r)}</td>
                 <td className="px-3 py-2 text-xs text-muted-foreground">
                   {r.paymentDate ? r.paymentDate + " · " + (r.cashAccountName ?? "") : "Not posted"}
                   {r.voucherId && <p>Voucher #{r.voucherId}</p>}
@@ -149,5 +139,19 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
         </tbody>
       </MobileCardsTable>
     </div>
+  );
+}
+
+function renderPaymentStatus(r: WeeklyRow) {
+  return (
+    <Badge variant={r.paymentStatus === "POSTED" ? "default" : "secondary"}>
+      {r.paymentStatus === "POSTED"
+        ? "Paid"
+        : r.paymentStatus === "REVERSED"
+          ? "Reversed · locked"
+          : r.decisionStatus === "rejected"
+            ? "Rejected"
+            : "Approved · unpaid"}
+    </Badge>
   );
 }

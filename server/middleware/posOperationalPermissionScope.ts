@@ -203,20 +203,12 @@ export async function enforcePosOperationalPermissionScope(
     let requiredLocationId = explicitLocation.locationId;
     const editVoucherId = parsePosSaleEditVoucherId(req.method, path);
     if (editVoucherId) {
-      const voucher = await findActivePosSale(editVoucherId, context.companyId);
-      if (!voucher?.locationId) {
-        deny(req, res, context, { status: 404, code: "POS_SALE_NOT_FOUND", message: "Sale not found" });
+      const sale = await resolveSaleLocation(editVoucherId, context.companyId, requiredLocationId);
+      if ("code" in sale) {
+        deny(req, res, context, sale);
         return;
       }
-      if (requiredLocationId && requiredLocationId !== voucher.locationId) {
-        deny(req, res, context, {
-          status: 403,
-          code: "POS_SALE_LOCATION_CHANGE_DENIED",
-          message: "POS users cannot change the location of an existing sale.",
-        });
-        return;
-      }
-      requiredLocationId = voucher.locationId;
+      requiredLocationId = sale.locationId;
     }
 
     if (requiredLocationId && !(await validateAssignedLocation(context, requiredLocationId))) {
@@ -229,17 +221,9 @@ export async function enforcePosOperationalPermissionScope(
     }
 
     if (isPosSaleCreate(req.method, path) && !(req.body as Record<string, unknown> | undefined)?.isCreditSale) {
-      if (!requiredLocationId) {
-        deny(req, res, context, {
-          status: 400,
-          code: "POS_LOCATION_REQUIRED",
-          message: "Location is required for POS sales.",
-        });
-        return;
-      }
-      const cashValidation = await validatePosCashAccount(context, requiredLocationId);
-      if (!cashValidation.valid) {
-        deny(req, res, context, { status: 400, code: cashValidation.code, message: cashValidation.message });
+      const denial = await cashSaleDenial(context, requiredLocationId);
+      if (denial) {
+        deny(req, res, context, denial);
         return;
       }
     }
@@ -274,4 +258,34 @@ async function findActivePosSale(editVoucherId: number, companyId: number) {
     )
     .limit(1);
   return voucher;
+}
+
+async function cashSaleDenial(
+  context: ActiveCompanyPermissionContext,
+  locationId: number | null | undefined
+): Promise<DenialReason | null> {
+  if (!locationId) {
+    return { status: 400, code: "POS_LOCATION_REQUIRED", message: "Location is required for POS sales." };
+  }
+  const result = await validatePosCashAccount(context, locationId);
+  return result.valid ? null : { status: 400, code: result.code, message: result.message };
+}
+
+async function resolveSaleLocation(
+  voucherId: number,
+  companyId: number,
+  requestedLocation: number | null | undefined
+): Promise<DenialReason | { locationId: number }> {
+  const voucher = await findActivePosSale(voucherId, companyId);
+  if (!voucher?.locationId) {
+    return { status: 404, code: "POS_SALE_NOT_FOUND", message: "Sale not found" };
+  }
+  if (requestedLocation && requestedLocation !== voucher.locationId) {
+    return {
+      status: 403,
+      code: "POS_SALE_LOCATION_CHANGE_DENIED",
+      message: "POS users cannot change the location of an existing sale.",
+    };
+  }
+  return { locationId: voucher.locationId };
 }

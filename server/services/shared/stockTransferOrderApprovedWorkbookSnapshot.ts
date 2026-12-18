@@ -27,17 +27,10 @@ export type ApprovedOrderNoCostSnapshot = {
 
 const MAX_ROWS = 5000;
 const MAX_JSON_BYTES = 2_000_000;
-
 export function validateApprovedOrderNoCostSnapshot(raw: unknown): ApprovedOrderNoCostSnapshot {
   const s = raw as Partial<ApprovedOrderNoCostSnapshot> | null;
   if (
-    !s ||
-    typeof s !== "object" ||
-    !s.companyName ||
-    typeof s.companyName !== "string" ||
-    !s.destinationName ||
-    typeof s.destinationName !== "string" ||
-    typeof s.transferDate !== "string" ||
+    !hasSnapshotHeader(s) ||
     !/^\d{4}-\d{2}-\d{2}$/.test(s.transferDate) ||
     typeof s.batchKey !== "string" ||
     !/^[a-f0-9-]{36}$/i.test(s.batchKey) ||
@@ -201,4 +194,18 @@ function workbookDate() {
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
+}
+
+function hasSnapshotHeader(
+  s: Partial<ApprovedOrderNoCostSnapshot> | null
+): s is Partial<ApprovedOrderNoCostSnapshot> & { transferDate: string } {
+  return Boolean(
+    s &&
+    typeof s === "object" &&
+    s.companyName &&
+    typeof s.companyName === "string" &&
+    s.destinationName &&
+    typeof s.destinationName === "string" &&
+    typeof s.transferDate === "string"
+  );
 }

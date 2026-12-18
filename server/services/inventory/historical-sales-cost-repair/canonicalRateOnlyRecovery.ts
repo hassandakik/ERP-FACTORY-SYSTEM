@@ -40,22 +40,12 @@ export function canonicalRateOnlyRecovery(
   if (adjustmentEditRecovery) return adjustmentEditRecovery;
 
   const recoverPreviousState = (): HistoricalInventoryState | null => {
-    if (
-      INITIAL_OFFLOAD_SOURCE_TYPES.has(movement.sourceType) &&
-      delta.gt(ZERO) &&
-      movement.exactValue !== null &&
-      movement.exactValue !== undefined
-    ) {
+    if (isValuedOffload(movement, delta)) {
       const beforeValue = repairMoney(stateAfter.totalValue.minus(repairMoney(movement.exactValue)));
       if (beforeValue.lt(ZERO)) return null;
       return rawHistoricalInventoryState(previousQty, repairRate(beforeValue.dividedBy(previousQty)), beforeValue);
     }
-    if (
-      EXACT_OFFLOAD_REMOVAL_SOURCE_TYPES.has(movement.sourceType) &&
-      delta.lt(ZERO) &&
-      movement.exactValue !== null &&
-      movement.exactValue !== undefined
-    ) {
+    if (isValuedOffloadRemoval(movement, delta)) {
       const beforeValue = repairMoney(stateAfter.totalValue.plus(repairMoney(movement.exactValue)));
       return rawHistoricalInventoryState(previousQty, repairRate(beforeValue.dividedBy(previousQty)), beforeValue);
     }
@@ -68,21 +58,10 @@ export function canonicalRateOnlyRecovery(
       if (beforeValue.lt(ZERO)) return null;
       return rawHistoricalInventoryState(previousQty, repairRate(beforeValue.dividedBy(previousQty)), beforeValue);
     }
-    if (
-      delta.lt(ZERO) &&
-      (movement.sourceType === "stock-transfer" ||
-        (movement.sourceType === "pos-sale" &&
-          (movement.canonicalPosRole === "edit-issue" || movement.canonicalPosRole === "dropped-line")))
-    ) {
+    if (isTransferOrPosEditIssue(delta, movement)) {
       return recoverIssue(stateAfter, movement, delta, previousQty);
     }
-    if (
-      delta.lt(ZERO) &&
-      !posJournalCostIsNotInventoryRate(movement) &&
-      (movement.sourceType === "pos-sale" || movement.sourceType === "canonical-sale-lifecycle-correction") &&
-      movement.unitCost !== null &&
-      movement.unitCost !== undefined
-    ) {
+    if (isCostedSaleIssue(delta, movement)) {
       // Canonical POS issue unit_cost is the locked pre-sale inventory average
       // recorded in the same transaction as the deduction. A negative lifecycle
       // correction is synthesized from latestNegativeRate, the quantity-weighted
@@ -249,5 +228,55 @@ function hasStaleCanonicalRate(stateAfter: HistoricalInventoryState, movement: H
     movement.evidence === "canonical" &&
     repairQuantity(stateAfter.quantity).gt(ZERO) &&
     stateRateDisagreesWithValue(stateAfter)
+  );
+}
+
+function isValuedOffload(
+  movement: HistoricalSalesRepairMovement,
+  delta: Decimal
+): movement is HistoricalSalesRepairMovement & {
+  exactValue: NonNullable<HistoricalSalesRepairMovement["exactValue"]>;
+} {
+  return (
+    INITIAL_OFFLOAD_SOURCE_TYPES.has(movement.sourceType) &&
+    delta.gt(ZERO) &&
+    movement.exactValue !== null &&
+    movement.exactValue !== undefined
+  );
+}
+
+function isValuedOffloadRemoval(
+  movement: HistoricalSalesRepairMovement,
+  delta: Decimal
+): movement is HistoricalSalesRepairMovement & {
+  exactValue: NonNullable<HistoricalSalesRepairMovement["exactValue"]>;
+} {
+  return (
+    EXACT_OFFLOAD_REMOVAL_SOURCE_TYPES.has(movement.sourceType) &&
+    delta.lt(ZERO) &&
+    movement.exactValue !== null &&
+    movement.exactValue !== undefined
+  );
+}
+
+function isTransferOrPosEditIssue(delta: Decimal, movement: HistoricalSalesRepairMovement) {
+  return (
+    delta.lt(ZERO) &&
+    (movement.sourceType === "stock-transfer" ||
+      (movement.sourceType === "pos-sale" &&
+        (movement.canonicalPosRole === "edit-issue" || movement.canonicalPosRole === "dropped-line")))
+  );
+}
+
+function isCostedSaleIssue(
+  delta: Decimal,
+  movement: HistoricalSalesRepairMovement
+): movement is HistoricalSalesRepairMovement & { unitCost: NonNullable<HistoricalSalesRepairMovement["unitCost"]> } {
+  return (
+    delta.lt(ZERO) &&
+    !posJournalCostIsNotInventoryRate(movement) &&
+    (movement.sourceType === "pos-sale" || movement.sourceType === "canonical-sale-lifecycle-correction") &&
+    movement.unitCost !== null &&
+    movement.unitCost !== undefined
   );
 }
