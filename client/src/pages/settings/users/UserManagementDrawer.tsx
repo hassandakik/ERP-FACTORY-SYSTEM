@@ -61,16 +61,18 @@ export function UserManagementDrawer({ user, open, onClose, companies, onUserDel
           if (!v) onClose();
         }}
       >
-        <SheetContent side="right" className="w-full sm:max-w-[520px] p-0 flex flex-col">
-          <SheetHeader className="px-6 py-4 border-b shrink-0">
+        <SheetContent side="right" className="flex w-full min-w-0 flex-col p-0 sm:max-w-[520px]">
+          <SheetHeader className="shrink-0 border-b px-3 py-4 sm:px-6">
             <div className="flex items-center gap-3 flex-wrap">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted font-bold text-base uppercase text-muted-foreground">
                 {(user.displayName || user.username).charAt(0)}
               </div>
               <div className="flex-1 min-w-0">
-                <SheetTitle className="text-lg leading-tight">{user.displayName || user.username}</SheetTitle>
+                <SheetTitle className="break-words text-lg leading-tight">
+                  {user.displayName || user.username}
+                </SheetTitle>
                 {user.displayName && (
-                  <SheetDescription className="font-mono text-xs mt-0">{user.username}</SheetDescription>
+                  <SheetDescription className="mt-0 break-all font-mono text-xs">{user.username}</SheetDescription>
                 )}
               </div>
               {isPrivileged && (
@@ -87,7 +89,7 @@ export function UserManagementDrawer({ user, open, onClose, companies, onUserDel
             </div>
           </SheetHeader>
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
             <UserManagementForm
               user={user}
               username={username}
@@ -117,11 +119,11 @@ export function UserManagementDrawer({ user, open, onClose, companies, onUserDel
           </div>
 
           {isDirty && (
-            <div className="shrink-0 border-t px-6 py-3 bg-background flex items-center justify-between gap-3 flex-wrap z-50">
+            <div className="z-50 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t bg-background px-3 py-3 sm:px-6">
               <p className="text-xs text-muted-foreground">
                 {newPassword ? "Unsaved changes · includes new password" : "Unsaved changes"}
               </p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2 [&_button]:min-h-11">
                 <Button
                   variant="outline"
                   size="sm"

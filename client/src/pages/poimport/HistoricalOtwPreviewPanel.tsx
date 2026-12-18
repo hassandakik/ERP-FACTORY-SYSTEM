@@ -37,8 +37,9 @@ function CandidateTable({ otw, props }: { otw: HistoricalOtwPreviewState; props:
       <TableBody>
         {pageRows.map((c) => (
           <TableRow key={c.containerId}>
-            <TableCell>
+            <TableCell data-mobile-cell="select">
               <input
+                className="size-5 accent-primary"
                 aria-label={"Select " + (c.containerNumber ?? c.containerId)}
                 type="checkbox"
                 checked={form.chosen.includes(c.containerId)}
@@ -46,21 +47,23 @@ function CandidateTable({ otw, props }: { otw: HistoricalOtwPreviewState; props:
                 onChange={() => otw.toggle(c.containerId)}
               />
             </TableCell>
-            <TableCell>{c.containerNumber ?? "#" + c.containerId}</TableCell>
+            <TableCell data-mobile-cell="title" className="font-semibold [overflow-wrap:anywhere]">
+              {c.containerNumber ?? "#" + c.containerId}
+            </TableCell>
             <TableCell>{c.companyId ?? props.erpCompanyId}</TableCell>
             <TableCell>{c.scope}</TableCell>
             <TableCell>{c.cost ?? "Unresolved"}</TableCell>
-            <TableCell>
+            <TableCell data-mobile-cell="wide">
               <input
                 aria-label={"Cost evidence for " + (c.containerNumber ?? c.containerId)}
-                className="rounded-md border border-input bg-background p-2"
+                className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base sm:text-sm"
                 disabled={run.isPending || !form.chosen.includes(c.containerId)}
                 value={form.evidence[c.containerId] ?? ""}
                 maxLength={2000}
                 onChange={(e) => otw.setContainerEvidence(c.containerId, e.target.value)}
               />
             </TableCell>
-            <TableCell>
+            <TableCell data-mobile-cell="wide">
               {c.companyId !== undefined && c.companyId !== props.erpCompanyId ? (
                 <ParentProofInputs otw={otw} candidate={c} />
               ) : (
@@ -137,7 +140,7 @@ function PreviewRowsTable({ preview }: { preview: HistoricalOtwPreview }) {
                 {row.sourcePoNumber !== row.originalPoNumber ? " → " + row.sourcePoNumber : ""}
               </p>
             </TableCell>
-            <TableCell>
+            <TableCell data-mobile-cell="wide" className="whitespace-normal [overflow-wrap:anywhere]">
               {row.capitalization
                 ? row.capitalization.mode + " / #" + row.capitalization.purchaseVoucherId
                 : row.periodicEvidence
@@ -168,7 +171,7 @@ function PreviewRowsTable({ preview }: { preview: HistoricalOtwPreview }) {
               {row.stock.filter((s) => s.propertiesStockItemId === null).length} new / {row.stock.length} original lines
               · {row.stock.filter((s) => s.historicalNameDiffers).length} historical descriptions preserved
             </TableCell>
-            <TableCell>
+            <TableCell data-mobile-cell="wide" className="whitespace-normal [overflow-wrap:anywhere]">
               {row.heldReasons.length ? row.heldReasons.join("; ") : "Eligible for isolated rehearsal only"}
             </TableCell>
           </TableRow>
@@ -182,14 +185,17 @@ export function HistoricalOtwPreviewPanel(props: HistoricalOtwPreviewProps) {
   const otw = useHistoricalOtwPreview(props);
   const { preview } = otw;
   return (
-    <section className="rounded-md border p-4 space-y-3" data-testid="properties-historical-otw-preview">
-      <h3 className="font-semibold">Phase 4 — Transfer existing OTW containers at cost</h3>
+    <section
+      className="min-w-0 space-y-4 rounded-xl border bg-card p-3 sm:p-4"
+      data-testid="properties-historical-otw-preview"
+    >
+      <h3 className="text-lg font-semibold">Transfer existing OTW containers at cost</h3>
       <p className="text-sm text-muted-foreground">
         Select up to 200 canonical containers. Original cost is not editable. Offloaded and sold containers stay in the
         original company. This is a preview, not a posting action.
       </p>
       <HistoricalOtwSelectionControls otw={otw} candidateCount={props.candidates.length} />
-      <div className="overflow-x-auto">
+      <div className="min-w-0 overflow-x-auto">
         <CandidateTable otw={otw} props={props} />
       </div>
       <HistoricalOtwReviewOptions otw={otw} />
@@ -198,7 +204,7 @@ export function HistoricalOtwPreviewPanel(props: HistoricalOtwPreviewProps) {
         <>
           <HistoricalOtwPreviewSummary preview={preview} />
           {preview.data.groupBridgeProjection && (
-            <div className="space-y-2 rounded border p-2">
+            <div className="min-w-0 space-y-2 rounded-lg border bg-muted/20 p-3">
               <p className="text-sm font-medium">Projected signed USD movements — eligible scope only, no postings</p>
               <p className="text-xs text-muted-foreground">
                 Supplier transfer {preview.data.groupBridgeProjection.signedTransferTotal}; ERP clearing{" "}
@@ -206,13 +212,13 @@ export function HistoricalOtwPreviewPanel(props: HistoricalOtwPreviewProps) {
                 {preview.data.groupBridgeProjection.propertiesClearingDelta}. Nonzero balances require separate
                 settlement review.
               </p>
-              <div className="overflow-x-auto">
+              <div className="min-w-0 overflow-x-auto">
                 <BridgeProjectionTable projection={preview.data.groupBridgeProjection} />
               </div>
             </div>
           )}
-          <p className="break-all text-xs text-muted-foreground">Plan SHA-256: {preview.digest}</p>
-          <div className="overflow-x-auto">
+          <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">Plan SHA-256: {preview.digest}</p>
+          <div className="min-w-0 overflow-x-auto">
             <PreviewRowsTable preview={preview} />
           </div>
           <Button

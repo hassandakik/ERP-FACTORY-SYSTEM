@@ -6,20 +6,20 @@
 
 ## Phase 1 results
 
-The follow-up census covered 9,779 application files, including 52 new modules. No file exceeded 300 lines or scored 16 or higher. The application shell dropped from 175 to 120 lines against its 150-line limit. Moving the browser fixture into its own module brought the verification script from 1,092 to 792 lines against a 900-line limit. The boundary check passed without changing limits.
+The follow-up census covered 9,785 application files, including 58 additional files since the starting audit. No file exceeded 300 lines or scored 16 or higher. The application shell dropped from 175 to 120 lines against its 150-line limit. Moving the browser fixture into its own module brought the verification script from 1,092 to 792 lines against a 900-line limit. The boundary check passed without changing limits.
 
 | Remaining work | Files after Phase 1 |
 | --- | ---: |
 | Phase 2 · score 15 | 124 |
 | Phase 3 · score 14 | 66 |
 | Phase 4 · score 13 | 1,295 |
-| Phase 5 · scores 1–12 | 3,460 |
+| Phase 5 · scores 1–12 | 3,463 |
 
 These counts include files that moved into a lower band and newly extracted modules. The number of files scoring at least 13 fell from 1,494 to 1,485. The census found 2 runtime dependency cycles and 36 groups of exact duplicate candidates. The longest function in `OfflineSavedWorkspace.tsx` fell from 428 to 115 lines. The selection parser in `offlinePreparationSelections.ts` still has peak cyclomatic complexity 108 and belongs in Phase 3.
 
 The supplier statement now builds FX and opening commission rows separately. Rental cards separate guarantee status from rent and credit labels. Focused tests in `tests/ui/architecture-phase-one.test.tsx` exercise posted USD balances, optional vouchers, read-only adjustments and both rental views.
 
-The architecture comparison against `a9bc4410` reported zero regressions. Targeted TypeScript checks covered all 91 changed application files. Lint, the history-aware file-size audit, 128 frontend tests, 21 backend tests and three release checks passed. A separate run of 25 offline tests after removing circular dependencies also passed, with overlapping coverage. The SQL register still shows the same four unreviewed queries and one stale approval. Full verification remains in Phase 5.
+The architecture comparison against `7a416dbe` reported zero regressions. Lint, the history-aware file-size audit, 128 frontend tests, 21 backend tests and three release checks passed. A separate run of 25 offline tests after removing circular dependencies also passed, with overlapping coverage. The sync included 67 passing UI tests across MHD, filters and the updated screens. Targeted TypeScript checks passed for 116 client, 26 server and three shared files. The SQL register still shows the same four unreviewed queries and one stale approval. Full verification remains in Phase 5.
 
 ## Starting inventory at 0046ba09
 
@@ -84,5 +84,5 @@ Use a clean checkout of each listed revision with dependencies installed. Run th
 ```sh
 node scripts/audit-architecture-census.mjs
 node scripts/audit-god-file-boundaries.mjs
-node scripts/audit-architecture-ratchet.mjs --compare-ref a9bc441070594bbb163a5e90151e48cefa5c4cc6
+node scripts/audit-architecture-ratchet.mjs --compare-ref 7a416dbea5b146f642eec98dded2ba8fd3c8bf6c
 ```

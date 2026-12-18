@@ -143,6 +143,8 @@ describe("Pressing weekly KG schedule editor", () => {
 
     const nine = await screen.findByRole("progressbar", { name: /P1 at 09:00/ });
     expect(nine).toHaveAttribute("aria-valuenow", "100");
+    expect(nine.closest("td")).toHaveAttribute("data-mobile-cell", "wide");
+    expect(screen.getByLabelText(/Hourly target for 09:00/).closest("td")).toHaveAttribute("data-mobile-cell", "wide");
     // 06:00 Beirut is outside the 07:00–17:00 production day.
     expect(screen.queryByRole("progressbar", { name: /P1 at 06:00/ })).toBeNull();
     expect(screen.getAllByRole("progressbar")).toHaveLength(10);
@@ -175,7 +177,9 @@ describe("Pressing weekly KG schedule editor", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     renderTargets();
-    expect(await screen.findByLabelText(/Hourly target for 09:00/)).toHaveAttribute("readonly");
+    const target = await screen.findByLabelText(/Hourly target for 09:00/);
+    expect(target).toHaveAttribute("readonly");
+    expect(target.closest("td")).toHaveAttribute("data-mobile-cell", "wide");
     expect(screen.queryByRole("button", { name: /Save target for/ })).toBeNull();
     cleanup();
 

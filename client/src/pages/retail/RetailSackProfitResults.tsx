@@ -1,5 +1,6 @@
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { SackProfitMetrics, SackProfitReport } from "@shared/retailSackProfitability";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import {
   GroupComparison,
@@ -21,7 +22,7 @@ function InventorySummary({ summary }: { summary: SackProfitMetrics }) {
   const { t } = useModuleTranslation(retailCatalog);
 
   return (
-    <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+    <div className="flex flex-wrap gap-x-5 gap-y-2 rounded-lg border bg-card p-3 text-sm">
       <span>
         {t("retail.retailSackProfitResults.sold")} <strong>{reportNumber(summary.soldQuantity)}</strong>
       </span>
@@ -133,26 +134,21 @@ export function RetailSackProfitResults({ view }: { view: ProfitReportView }) {
   const { t } = useModuleTranslation(retailCatalog);
 
   const { report, data, detail } = view;
-  if (report.isLoading)
-    return (
-      <p role="status" className="p-4 text-sm">
-        {t("retail.retailSackProfitResults.loadingSackProfitability")}
-      </p>
-    );
+  if (report.isLoading) return <LoadingState title={t("retail.retailSackProfitResults.loadingSackProfitability")} />;
   if (report.isError)
     return (
-      <p role="alert" className="rounded-md border p-4 text-sm text-destructive">
-        {report.error.message}
-      </p>
+      <ErrorState description={report.error.message} actionLabel="Try again" onAction={() => void report.refetch()} />
     );
   if (!data) return null;
   if (!data.total)
     return (
-      <p role="status" className="rounded-md border p-5 text-sm">
-        {view.scope.sackId
-          ? "This sack has no reportable rows for the selected filters."
-          : "No sacks match the selected filters."}
-      </p>
+      <EmptyState
+        title={
+          view.scope.sackId
+            ? "This sack has no reportable rows for the selected filters."
+            : "No sacks match the selected filters."
+        }
+      />
     );
   return (
     <>

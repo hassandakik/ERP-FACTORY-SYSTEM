@@ -36,16 +36,16 @@ export function HourTargetCell({
 }) {
   const { valueForHour, savingHour, setDrafts, dirty, save, uniformBaseline } = editing;
   return (
-    <td className="border-b border-border/50 px-3 py-2">
-      <div className="flex items-center gap-1">
-        <div className="relative">
+    <td data-mobile-cell="wide" className="border-b border-border/50 px-3 py-2">
+      <div className="flex w-full min-w-0 items-center gap-2">
+        <div className="relative min-w-0 flex-1">
           <NumericInput
             min="0"
             max="100000"
             step="0.001"
             aria-label={"Hourly target for " + hourLabel(hour)}
             title={t("hourTargetDescription")}
-            className="h-9 w-[105px] rounded-lg border-border/80 bg-background/75 pe-8 text-end font-bold tabular-nums"
+            className="h-11 w-full min-w-0 rounded-lg border-border/80 bg-background pe-9 text-end text-base font-semibold tabular-nums sm:text-sm"
             placeholder="Mixed"
             value={valueForHour(hour)}
             readOnly={!data.canEdit}
@@ -61,7 +61,7 @@ export function HourTargetCell({
                 });
             }}
           />
-          <span className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-muted-foreground">
+          <span className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
             KG
           </span>
         </div>
@@ -70,7 +70,7 @@ export function HourTargetCell({
             type="button"
             size="icon"
             variant={dirty(hour) ? "default" : "ghost"}
-            className={"h-8 w-8 shrink-0 rounded-lg " + (!dirty(hour) ? "opacity-30" : "")}
+            className={"h-11 w-11 shrink-0 rounded-lg " + (!dirty(hour) ? "opacity-30" : "")}
             aria-label={"Save target for " + hourLabel(hour)}
             title={t("saveHourTarget")}
             disabled={!dirty(hour) || savingHour !== null}
@@ -81,7 +81,7 @@ export function HourTargetCell({
         )}
       </div>
       {hourTarget === undefined && uniformBaseline === null && (
-        <span className="text-[10px] text-muted-foreground">{t("workerDefaults")}</span>
+        <span className="text-xs text-muted-foreground">{t("workerDefaults")}</span>
       )}
     </td>
   );
@@ -110,7 +110,7 @@ function workerHourResult(
 function VerdictPill({ verdict, t }: { verdict: Verdict; t: Translate }) {
   const style = verdictStyle[verdict];
   return (
-    <span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + style.pill}>
+    <span className={"rounded-md px-2 py-1 text-xs font-semibold " + style.pill}>
       {verdict === "upcoming" || verdict === "above" || verdict === "below"
         ? t(style.label as "upcoming" | "aboveTarget" | "belowTarget")
         : style.label}
@@ -133,7 +133,11 @@ function HourShortfallNote({
 }) {
   if (!(complete && bales > 0 && verdict !== "met" && verdict !== "off" && verdict !== "zero")) return null;
   return (
-    <div className={"mt-1 text-[10px] " + (verdict === "above" ? "text-success-soft-foreground" : "text-destructive-soft-foreground")}>
+    <div
+      className={
+        "mt-1 text-xs " + (verdict === "above" ? "text-success-soft-foreground" : "text-destructive-soft-foreground")
+      }
+    >
       {formatQuantity(Math.abs(kg - target))} KG {verdict === "above" ? "over" : "short"}
     </div>
   );
@@ -157,28 +161,28 @@ export function WorkerHourCell({
   const { kg, bales, scheduled, target, verdict, percent } = workerHourResult(data, worker, hour, hourTarget, timing);
   const style = verdictStyle[verdict];
   return (
-    <td className="border-b border-border/50 px-3 py-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <strong className="whitespace-nowrap tabular-nums">
+    <td data-mobile-cell="wide" className="border-b border-border/50 px-3 py-2.5">
+      <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2">
+        <strong className="break-words text-sm font-semibold tabular-nums">
           {formatQuantity(kg)} / {scheduled ? formatQuantity(target) + " KG" : "Off"}
         </strong>
         <VerdictPill verdict={verdict} t={t} />
       </div>
-      <div className="mt-2 flex items-center gap-2">
+      <div className="mt-2 flex w-full min-w-0 items-center gap-2">
         <div
           role="progressbar"
           aria-label={worker.name + " at " + hourLabel(hour)}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.min(100, Math.max(0, percent))}
-          className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
+          className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
         >
           <div
             className={"h-full rounded-full transition-all " + style.bar}
             style={{ width: Math.min(100, Math.max(0, percent)) + "%" }}
           />
         </div>
-        <span className="w-9 shrink-0 text-end font-medium tabular-nums text-muted-foreground">
+        <span className="min-w-9 shrink-0 text-end font-medium tabular-nums text-muted-foreground">
           {target > 0 ? percent + "%" : "—"}
         </span>
       </div>

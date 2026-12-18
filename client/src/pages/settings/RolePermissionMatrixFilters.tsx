@@ -31,11 +31,11 @@ export function RolePermissionMatrixFilters({
   setSearch: Dispatch<SetStateAction<string>>;
 }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <label className="space-y-1 text-sm font-medium">
+    <div className="grid min-w-0 gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-3">
+      <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         Role template
         <Select value={role} onValueChange={setRole} disabled={!catalog.data}>
-          <SelectTrigger aria-label="Role template">
+          <SelectTrigger className="h-11" aria-label="Role template">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -47,10 +47,10 @@ export function RolePermissionMatrixFilters({
           </SelectContent>
         </Select>
       </label>
-      <label className="space-y-1 text-sm font-medium">
+      <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         Module
         <Select value={group} onValueChange={setGroup}>
-          <SelectTrigger aria-label="Module">
+          <SelectTrigger className="h-11" aria-label="Module">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -63,7 +63,7 @@ export function RolePermissionMatrixFilters({
           </SelectContent>
         </Select>
       </label>
-      <label className="space-y-1 text-sm font-medium">
+      <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         Search resources
         <SearchField
           value={search}

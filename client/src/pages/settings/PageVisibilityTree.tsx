@@ -6,7 +6,9 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, Info, ShieldCheck } from "lucide-react";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
+import { Info, ShieldCheck } from "lucide-react";
 import { type FeatureKey } from "@shared/schema";
 import type { SettingsRolePermissionRow } from "./settingsTypes";
 
@@ -83,13 +85,14 @@ function PageRow({
 
   return (
     <tr className="border-b last:border-0 hover:bg-muted/20 transition-colors">
-      <td className="py-2 px-4">
-        <span className="text-sm font-medium">{page.label}</span>
-      </td>
+      <th scope="row" data-mobile-cell="title" className="px-4 py-3 text-start">
+        <span className="break-words text-sm font-medium">{page.label}</span>
+      </th>
       {CONFIGURABLE_ROLES.map((role) => (
-        <td key={role} className="text-center py-2 px-3">
-          <div className="flex justify-center">
+        <td key={role} data-mobile-cell="field" className="px-3 py-3 text-center">
+          <div className="flex min-h-11 items-center justify-center">
             <Switch
+              aria-label={role + " visibility for " + page.label}
               checked={getPermission(role)}
               onCheckedChange={(enabled) => onToggle(role, page.featureKey, enabled)}
               disabled={isPending}
@@ -113,9 +116,13 @@ function PageRow({
 export function PageVisibilityTree({ appMode }: { appMode?: string }) {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
-  const { t } = useApplicationLanguage();
 
-  const { data: rolePermissions = [], isLoading } = useQuery<SettingsRolePermissionRow[]>({
+  const {
+    data: rolePermissions = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<SettingsRolePermissionRow[]>({
     queryKey: ["/api/settings/role-permissions", selectedCompany?.id],
     enabled: !!selectedCompany?.id && appMode !== "factory",
   });
@@ -155,40 +162,44 @@ export function PageVisibilityTree({ appMode }: { appMode?: string }) {
     );
   }
 
-  if (appMode === "factory") {
-    return (
-      <div className="rounded-md border bg-muted/20 p-5" data-testid="factory-visibility-managed-per-user">
-        <div className="flex items-start gap-3">
-          <ShieldCheck className="h-5 w-5 mt-0.5 text-muted-foreground shrink-0" />
-          <div className="space-y-1">
-            <p className="font-medium">{t("settings.userManagement")}</p>
-            <p className="text-sm text-muted-foreground">{t("settings.selectUser")}</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (appMode === "factory") return <FactoryVisibilityNotice />;
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <LoadingState title="Loading page visibility…" />;
   }
+
+  if (isError)
+    return (
+      <ErrorState
+        description="Page visibility could not be loaded."
+        actionLabel="Try again"
+        onAction={() => void refetch()}
+      />
+    );
 
   const handleToggle = (role: string, featureKey: string, enabled: boolean) => {
     updatePermissionMutation.mutate({ role, featureKey, enabled });
   };
 
   return (
-    <div className="overflow-x-auto rounded-md border">
-      <table className="w-full text-sm">
+    <div
+      className="min-w-0 overflow-x-auto rounded-xl border"
+      role="region"
+      aria-label="ERP page visibility"
+      tabIndex={0}
+    >
+      <MobileCardsTable className="w-full text-sm">
         <thead className="bg-muted/40">
           <tr className="border-b">
-            <th className="text-start py-2.5 px-4 font-medium text-muted-foreground">Page / Feature</th>
+            <th scope="col" className="text-start py-2.5 px-4 font-medium text-muted-foreground">
+              Page / Feature
+            </th>
             {CONFIGURABLE_ROLES.map((role) => (
-              <th key={role} className="text-center py-2.5 px-3 font-medium text-muted-foreground min-w-[80px]">
+              <th
+                key={role}
+                scope="col"
+                className="text-center py-2.5 px-3 font-medium text-muted-foreground min-w-[80px]"
+              >
                 {role}
               </th>
             ))}
@@ -216,7 +227,22 @@ export function PageVisibilityTree({ appMode }: { appMode?: string }) {
             </Fragment>
           ))}
         </tbody>
-      </table>
+      </MobileCardsTable>
+    </div>
+  );
+}
+
+function FactoryVisibilityNotice() {
+  const { t } = useApplicationLanguage();
+  return (
+    <div className="rounded-md border bg-muted/20 p-5" data-testid="factory-visibility-managed-per-user">
+      <div className="flex items-start gap-3">
+        <ShieldCheck className="h-5 w-5 mt-0.5 text-muted-foreground shrink-0" />
+        <div className="space-y-1">
+          <p className="font-medium">{t("settings.userManagement")}</p>
+          <p className="text-sm text-muted-foreground">{t("settings.selectUser")}</p>
+        </div>
+      </div>
     </div>
   );
 }

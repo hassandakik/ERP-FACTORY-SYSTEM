@@ -34,6 +34,12 @@ export function StockItemHistoryCardContent({
 }) {
   const allMonths = data?.monthlyData ?? [];
   const months = useLoadedTableColumnMenus(allMonths, stockItemMonthColumns, filterScope, "stock-history-months");
+  const heading = (field: (typeof stockItemMonthColumns.fields)[number], label: string) => (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+      {label}
+      {months.render(field, "desktop", true)}
+    </span>
+  );
   const shownMonths = months.filteredRows;
   return (
     <CardContent>
@@ -59,7 +65,7 @@ export function StockItemHistoryCardContent({
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
               <TableHead rowSpan={2} className="align-bottom border-e">
-                Particulars {months.render("month", "desktop")}
+                {heading("month", "Month")}
               </TableHead>
               <TableHead colSpan={2} className="border-e text-center">
                 Inwards
@@ -72,12 +78,12 @@ export function StockItemHistoryCardContent({
               </TableHead>
             </TableRow>
             <TableRow>
-              <TableHead className="text-end">Quantity {months.render("inwardQty", "desktop")}</TableHead>
-              <TableHead className="border-e text-end">Value {months.render("inwardValue", "desktop")}</TableHead>
-              <TableHead className="text-end">Quantity {months.render("outwardQty", "desktop")}</TableHead>
-              <TableHead className="border-e text-end">Value {months.render("outwardValue", "desktop")}</TableHead>
-              <TableHead className="text-end">Quantity {months.render("closingQty", "desktop")}</TableHead>
-              <TableHead className="text-end">Value {months.render("closingValue", "desktop")}</TableHead>
+              <TableHead className="text-end">{heading("inwardQty", "Qty")}</TableHead>
+              <TableHead className="border-e text-end">{heading("inwardValue", "Value")}</TableHead>
+              <TableHead className="text-end">{heading("outwardQty", "Qty")}</TableHead>
+              <TableHead className="border-e text-end">{heading("outwardValue", "Value")}</TableHead>
+              <TableHead className="text-end">{heading("closingQty", "Qty")}</TableHead>
+              <TableHead className="text-end">{heading("closingValue", "Value")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
