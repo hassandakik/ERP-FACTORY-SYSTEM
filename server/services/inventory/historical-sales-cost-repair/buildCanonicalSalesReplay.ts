@@ -62,19 +62,8 @@ export function buildCanonicalSalesReplay(
   }["canonical"]
 ) {
   const directCanonicalProposals = new Map<number, HistoricalSalesRepairProposal>();
-  const sumSaleQuantities = () => {
-    const saleQuantityByEvidenceKey = new Map<string, Decimal>();
-    for (const sale of sales) {
-      if (!sale.location_id) continue;
-      const key = `${sale.voucher_id}:${sale.location_id}:${sale.stock_item_id}`;
-      saleQuantityByEvidenceKey.set(
-        key,
-        repairQuantity((saleQuantityByEvidenceKey.get(key) ?? new Decimal(0)).plus(d(sale.quantity).abs()))
-      );
-    }
-    return saleQuantityByEvidenceKey;
-  };
-  const saleQuantityByEvidenceKey = sumSaleQuantities();
+
+  const saleQuantityByEvidenceKey = sumSaleQuantities(sales);
 
   const canonicalSaleLifecycleCorrections: HistoricalSalesRepairMovement[] = [];
 
@@ -121,23 +110,10 @@ export function buildCanonicalSalesReplay(
     const desiredSignedQuantity = repairQuantity(expectedQuantity.negated());
     const correctionDelta = repairQuantity(desiredSignedQuantity.minus(evidence.totalSignedQuantity));
     if (!correctionDelta.isZero()) {
-      const resolveCorrectionPricing = () => {
-        const rateSource = correctionDelta.lt(0)
-          ? evidence.latestNegativeMovements
-          : evidence.latestPositiveMovements.length > 0
-            ? evidence.latestPositiveMovements
-            : evidence.latestNegativeMovements;
-        // V47: edit legs journal the old sale-line cost, not the live rate the
-        // missing effect was executed at, so such a correction is unpriced.
-        const correctionAtLiveRate =
-          rateSource.length > 0 && rateSource.every((rateMovement) => posJournalCostIsNotInventoryRate(rateMovement));
-        const correctionRate = correctionDelta.lt(0)
-          ? evidence.latestNegativeRate
-          : (evidence.latestPositiveRate ?? evidence.latestNegativeRate);
-        const anchorMovement = getAnchorMovement(evidence);
-        return { correctionAtLiveRate, correctionRate, anchorMovement };
-      };
-      const { correctionAtLiveRate, correctionRate, anchorMovement } = resolveCorrectionPricing();
+      const { correctionAtLiveRate, correctionRate, anchorMovement } = resolveCorrectionPricing(
+        correctionDelta,
+        evidence
+      );
 
       const recordCorrection = () => {
         if (!correctionRate || evidence.anchorCanonicalId <= 0 || !anchorMovement) {
@@ -206,4 +182,34 @@ function getAnchorMovement(evidence: CanonicalSaleEvidence) {
     evidence.latestPositiveMovements[evidence.latestPositiveMovements.length - 1] ??
     evidence.movements[evidence.movements.length - 1]
   );
+}
+
+function sumSaleQuantities(sales: SaleRow[]) {
+  const saleQuantityByEvidenceKey = new Map<string, Decimal>();
+  for (const sale of sales) {
+    if (!sale.location_id) continue;
+    const key = `${sale.voucher_id}:${sale.location_id}:${sale.stock_item_id}`;
+    saleQuantityByEvidenceKey.set(
+      key,
+      repairQuantity((saleQuantityByEvidenceKey.get(key) ?? new Decimal(0)).plus(d(sale.quantity).abs()))
+    );
+  }
+  return saleQuantityByEvidenceKey;
+}
+
+function resolveCorrectionPricing(correctionDelta: Decimal, evidence: CanonicalSaleEvidence) {
+  const rateSource = correctionDelta.lt(0)
+    ? evidence.latestNegativeMovements
+    : evidence.latestPositiveMovements.length > 0
+      ? evidence.latestPositiveMovements
+      : evidence.latestNegativeMovements;
+  // V47: edit legs journal the old sale-line cost, not the live rate the
+  // missing effect was executed at, so such a correction is unpriced.
+  const correctionAtLiveRate =
+    rateSource.length > 0 && rateSource.every((rateMovement) => posJournalCostIsNotInventoryRate(rateMovement));
+  const correctionRate = correctionDelta.lt(0)
+    ? evidence.latestNegativeRate
+    : (evidence.latestPositiveRate ?? evidence.latestNegativeRate);
+  const anchorMovement = getAnchorMovement(evidence);
+  return { correctionAtLiveRate, correctionRate, anchorMovement };
 }

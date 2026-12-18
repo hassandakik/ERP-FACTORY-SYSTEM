@@ -185,7 +185,7 @@ export async function loadV7SafetyState(
     );
   }
 
-  buildRepairPreview();
+  buildRepairPreview(preview, blockedByBatchId);
 
   const unclassifiedAdjustmentRows: ReplayUnclassifiedAdjustmentRow[] = adjustmentResult.rows.map((row) => ({
     adjustmentId: row.adjustment_id,
@@ -226,12 +226,15 @@ export async function loadV7SafetyState(
     unclassifiedAdjustmentRows,
     missingSupplierTimelineRows,
   };
+}
 
-  function buildRepairPreview() {
-    for (const row of preview.sourceRows) {
-      if (!row.safeToRepair && row.reason) {
-        addBlockedReason(blockedByBatchId, row.batchId, row.batchCode, row.reason);
-      }
+function buildRepairPreview(
+  preview: HistoricalReplayPreviewResult,
+  blockedByBatchId: Map<number, { batchId: number; batchCode: string; reasons: Set<string> }>
+) {
+  for (const row of preview.sourceRows) {
+    if (!row.safeToRepair && row.reason) {
+      addBlockedReason(blockedByBatchId, row.batchId, row.batchCode, row.reason);
     }
   }
 }

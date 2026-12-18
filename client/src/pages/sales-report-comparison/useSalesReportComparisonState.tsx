@@ -1,3 +1,4 @@
+import type { SalesItem } from "./salesReportComparisonModel";
 // Extracted from ./SalesReportComparison.tsx: state, queries and handlers for SalesReportComparison.
 import { searchAny } from "@shared/searchNormalization";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
@@ -93,7 +94,7 @@ export function useSalesReportComparisonModel() {
     // Pass 1: group by barcode (stockItemCode) for cross-company matching
     const codeMap = new Map<string, ItemRow>();
 
-    groupComparisonItems();
+    groupComparisonItems(rawItems, stockGroupFilter, codeMap);
 
     // Pass 2: merge rows that have the same normalised name
     // (handles the same product entered with different codes in the same company)
@@ -133,36 +134,6 @@ export function useSalesReportComparisonModel() {
 
     rows.sort((a, b) => a.stockItemName.localeCompare(b.stockItemName));
     return rows;
-
-    function groupComparisonItems() {
-      for (const item of rawItems) {
-        if (!item.stockItemCode) continue;
-        if (stockGroupFilter !== "all" && item.stockGroupName !== stockGroupFilter) continue;
-
-        const groupKey = item.stockItemCode.trim();
-
-        let row = codeMap.get(groupKey);
-        if (!row) {
-          row = {
-            stockItemCode: groupKey,
-            stockItemName: item.stockItemName,
-            stockGroupName: item.stockGroupName || "",
-            byCompany: {},
-          };
-          codeMap.set(groupKey, row);
-        }
-        const compCode = item.companyCode;
-
-        if (!row.byCompany[compCode]) {
-          row.byCompany[compCode] = { totalSales: 0, totalQty: 0, costProfit: 0 };
-        }
-
-        const entry = row.byCompany[compCode];
-        entry.totalSales += parseFloat(item.totalSales || "0");
-        entry.totalQty += parseFloat(item.quantity || "0");
-        entry.costProfit += parseFloat(item.costProfit || "0");
-      }
-    }
   }, [rawItems, stockGroupFilter, viewFilter, search, displayCompanies]);
 
   // Rules start empty for each request (period and company set) and run after
@@ -249,4 +220,34 @@ function buildProfitCell(fmt: (n: number) => string) {
     );
   };
   return { fmtAvgPrice, profitCell };
+}
+
+function groupComparisonItems(rawItems: SalesItem[], stockGroupFilter: string, codeMap: Map<string, ItemRow>) {
+  for (const item of rawItems) {
+    if (!item.stockItemCode) continue;
+    if (stockGroupFilter !== "all" && item.stockGroupName !== stockGroupFilter) continue;
+
+    const groupKey = item.stockItemCode.trim();
+
+    let row = codeMap.get(groupKey);
+    if (!row) {
+      row = {
+        stockItemCode: groupKey,
+        stockItemName: item.stockItemName,
+        stockGroupName: item.stockGroupName || "",
+        byCompany: {},
+      };
+      codeMap.set(groupKey, row);
+    }
+    const compCode = item.companyCode;
+
+    if (!row.byCompany[compCode]) {
+      row.byCompany[compCode] = { totalSales: 0, totalQty: 0, costProfit: 0 };
+    }
+
+    const entry = row.byCompany[compCode];
+    entry.totalSales += parseFloat(item.totalSales || "0");
+    entry.totalQty += parseFloat(item.quantity || "0");
+    entry.costProfit += parseFloat(item.costProfit || "0");
+  }
 }

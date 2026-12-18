@@ -1,3 +1,4 @@
+import type { TargetQtyResult, LocationMatchResult } from "../services/stock-transfer-analysis/stockTransferAnalysis";
 import { db } from "../db";
 import * as schema from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
@@ -149,17 +150,14 @@ export async function tryBuildEarlyMultiSourceTargetTransfer(
   const missingNote = unresolvedSources.length > 0 ? ` (couldn't find: ${unresolvedSources.join(", ")})` : "";
 
   if (ctx.noEligibleStock) {
-    return describeDestinationMatch();
-
-    function describeDestinationMatch() {
-      return {
-        response: onlyDestinationStockGroups
-          ? `I found ${destMatch.matched.name} and ${usableSources.map((s) => s.name).join("/")}, but no eligible stock exists in those source locations whose stock group is already carried at ${destMatch.matched.name}${missingNote}. No draft was created.`
-          : `I didn't find any stock available at ${usableSources.map((s) => s.name).join(", ")}${missingNote}, so I did not create a transfer draft.`,
-        suggestions,
-        provider: usedProvider,
-      };
-    }
+    return describeDestinationMatch({
+      onlyDestinationStockGroups,
+      destination,
+      usableSources,
+      missingNote,
+      suggestions,
+      usedProvider,
+    });
   }
 
   const draftsPayload = multiSourceDraftsPayload(ctx, {
@@ -174,18 +172,12 @@ export async function tryBuildEarlyMultiSourceTargetTransfer(
   const sourcesLabel = usableSources.map((s) => s.name).join("/");
   const draftWord = draftsPayload.length > 1 ? "drafts" : "draft";
 
-  const responseText = describeShortfall();
+  const responseText = describeShortfall({ ctx, targetQty, missingNote, optional, draftWord, destination, sourcesLabel });
 
   if (draftsPayload.length === 1) {
     return { response: responseText, suggestions, provider: usedProvider, stockTransferDraft: draftsPayload[0] };
   }
   return { response: responseText, suggestions, provider: usedProvider, stockTransferDrafts: draftsPayload };
-
-  function describeShortfall() {
-    return ctx.shortfall
-      ? `Only ${ctx.achievedQty} eligible bale(s)/item(s) found out of requested ${targetQty}${missingNote}. I prepared ${optional ? "optional " : ""}stock transfer ${draftWord} for ${destMatch.matched.name} using the available eligible stock from ${sourcesLabel}. Review below.`
-      : `I prepared ${optional ? "an optional " : ""}stock transfer ${draftWord} for ${ctx.achievedQty} bale(s)/item(s) from ${sourcesLabel} to ${destMatch.matched.name}${missingNote}. Review below.`;
-  }
 }
 
 function matchesMultiSourceTransfer(userMessage: string, hasMultiSourceQtySignal: boolean) {
@@ -201,4 +193,50 @@ function hasQuantitySignal(userMessage: string) {
     RE_MULTI_SOURCE_LOCATIONS.test(userMessage) ||
     (RE_TARGET_QTY_HINT.test(userMessage) && RE_STOCK_GROUP_FILTER_HINT.test(userMessage))
   );
+}
+
+function describeDestinationMatch({
+  onlyDestinationStockGroups,
+  destination,
+  usableSources,
+  missingNote,
+  suggestions,
+  usedProvider,
+}: {
+  onlyDestinationStockGroups: true;
+  destination: NonNullable<LocationMatchResult["matched"]>;
+  usableSources: { id: number; name: string }[];
+  missingNote: string;
+  suggestions: string[];
+  usedProvider: string;
+}) {
+  return {
+    response: onlyDestinationStockGroups
+      ? `I found ${destination.name} and ${usableSources.map((s) => s.name).join("/")}, but no eligible stock exists in those source locations whose stock group is already carried at ${destination.name}${missingNote}. No draft was created.`
+      : `I didn't find any stock available at ${usableSources.map((s) => s.name).join(", ")}${missingNote}, so I did not create a transfer draft.`,
+    suggestions,
+    provider: usedProvider,
+  };
+}
+
+function describeShortfall({
+  ctx,
+  targetQty,
+  missingNote,
+  optional,
+  draftWord,
+  destination,
+  sourcesLabel,
+}: {
+  ctx: TargetQtyResult;
+  targetQty: number;
+  missingNote: string;
+  optional: boolean;
+  draftWord: "drafts" | "draft";
+  destination: NonNullable<LocationMatchResult["matched"]>;
+  sourcesLabel: string;
+}) {
+  return ctx.shortfall
+    ? `Only ${ctx.achievedQty} eligible bale(s)/item(s) found out of requested ${targetQty}${missingNote}. I prepared ${optional ? "optional " : ""}stock transfer ${draftWord} for ${destination.name} using the available eligible stock from ${sourcesLabel}. Review below.`
+    : `I prepared ${optional ? "an optional " : ""}stock transfer ${draftWord} for ${ctx.achievedQty} bale(s)/item(s) from ${sourcesLabel} to ${destination.name}${missingNote}. Review below.`;
 }

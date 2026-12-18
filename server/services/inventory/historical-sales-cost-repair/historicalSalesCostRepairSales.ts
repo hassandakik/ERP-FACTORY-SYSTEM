@@ -118,47 +118,7 @@ export function classifyCompanySales({
     const saleEvidenceKey = `${sale.voucher_id}:${sale.location_id}:${sale.stock_item_id}`;
     const canonicalEvidence = canonicalSaleEvidence.get(saleEvidenceKey);
     if (canonicalEvidence) {
-      const recordCanonicalSale = () => {
-        if (canonicalEvidence.latestNegativeRate !== null) {
-          // A canonical sale's cost is a quantity-weighted mean of its own
-          // journaled live rates, so it can never leave their range.
-          const recordedRates = [...canonicalEvidence.latestNegativeRates].map((rate) => d(rate));
-          if (
-            recordedRates.length > 0 &&
-            (canonicalEvidence.latestNegativeRate.lt(Decimal.min(...recordedRates)) ||
-              canonicalEvidence.latestNegativeRate.gt(Decimal.max(...recordedRates)))
-          ) {
-            checks.push({
-              companyId,
-              locationId: Number(sale.location_id),
-              stockItemId: Number(sale.stock_item_id),
-              salesItemId: Number(sale.sales_item_id),
-              code: "CANONICAL_SALE_RATE_OUTSIDE_RECORDED",
-              status: "block",
-              expected: [...canonicalEvidence.latestNegativeRates].sort().join(","),
-              actual: canonicalEvidence.latestNegativeRate.toFixed(2),
-              detail: `Sales item ${sale.sales_item_id} proposed rate is outside the voucher's journaled live rates`,
-            });
-          }
-          const evidenceMovement =
-            canonicalEvidence.latestNegativeMovements[canonicalEvidence.latestNegativeMovements.length - 1] ??
-            canonicalEvidence.movements[canonicalEvidence.movements.length - 1];
-          directCanonicalProposals.set(
-            Number(sale.sales_item_id),
-            proposalFromRecordedRate(
-              companyId,
-              sale,
-              canonicalEvidence.latestNegativeRate,
-              evidenceMovement.sourceType,
-              evidenceMovement.sourceId,
-              "canonical"
-            )
-          );
-        } else {
-          directCanonicalProposals.set(Number(sale.sales_item_id), originalProposalForSale(companyId, sale));
-        }
-      };
-      recordCanonicalSale();
+      recordCanonicalSale({ canonicalEvidence, checks, companyId, sale, directCanonicalProposals });
       continue;
     }
     if (!beforeCutoff(sale.created_at, canonicalStart)) {
@@ -200,4 +160,57 @@ export function classifyCompanySales({
 
   checks.push(...markAmbiguousTimestampTies(companyId, legacyMovements, sales, canonicalStart, canonicalSaleKeys));
   return { directCanonicalProposals, canonicalForReplay, normalizedCanonicalPosReplay, legacySales };
+}
+
+function recordCanonicalSale({
+  canonicalEvidence,
+  checks,
+  companyId,
+  sale,
+  directCanonicalProposals,
+}: {
+  canonicalEvidence: CanonicalSaleEvidence;
+  checks: RepairCheck[];
+  companyId: number;
+  sale: SaleRow;
+  directCanonicalProposals: Map<number, HistoricalSalesRepairProposal>;
+}) {
+  if (canonicalEvidence.latestNegativeRate !== null) {
+    // A canonical sale's cost is a quantity-weighted mean of its own
+    // journaled live rates, so it can never leave their range.
+    const recordedRates = [...canonicalEvidence.latestNegativeRates].map((rate) => d(rate));
+    if (
+      recordedRates.length > 0 &&
+      (canonicalEvidence.latestNegativeRate.lt(Decimal.min(...recordedRates)) ||
+        canonicalEvidence.latestNegativeRate.gt(Decimal.max(...recordedRates)))
+    ) {
+      checks.push({
+        companyId,
+        locationId: Number(sale.location_id),
+        stockItemId: Number(sale.stock_item_id),
+        salesItemId: Number(sale.sales_item_id),
+        code: "CANONICAL_SALE_RATE_OUTSIDE_RECORDED",
+        status: "block",
+        expected: [...canonicalEvidence.latestNegativeRates].sort().join(","),
+        actual: canonicalEvidence.latestNegativeRate.toFixed(2),
+        detail: `Sales item ${sale.sales_item_id} proposed rate is outside the voucher's journaled live rates`,
+      });
+    }
+    const evidenceMovement =
+      canonicalEvidence.latestNegativeMovements[canonicalEvidence.latestNegativeMovements.length - 1] ??
+      canonicalEvidence.movements[canonicalEvidence.movements.length - 1];
+    directCanonicalProposals.set(
+      Number(sale.sales_item_id),
+      proposalFromRecordedRate(
+        companyId,
+        sale,
+        canonicalEvidence.latestNegativeRate,
+        evidenceMovement.sourceType,
+        evidenceMovement.sourceId,
+        "canonical"
+      )
+    );
+  } else {
+    directCanonicalProposals.set(Number(sale.sales_item_id), originalProposalForSale(companyId, sale));
+  }
 }

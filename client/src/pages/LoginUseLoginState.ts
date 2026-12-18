@@ -1,3 +1,4 @@
+import type { BiometryType as NativeBiometry } from "@aparajita/capacitor-biometric-auth";
 // Extracted from ./Login.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback, useEffect, useRef } from "react";
@@ -110,7 +111,7 @@ export function useLoginState() {
         const primaryType = info.biometryTypes?.[0];
         setBiometryAvailable(true);
 
-        setBiometryLabel();
+        setBiometryLabel(primaryType, BiometryType, setBiometricLabel, setBiometricUsesFaceIcon);
 
         const creds = await loadBiometricCredentials();
         if (cancelled || !creds) return;
@@ -118,20 +119,6 @@ export function useLoginState() {
         const { value: optIn } = await Preferences.get({ key: OPT_IN_KEY });
         if (!cancelled && optIn === "yes") {
           launchPrompt = setTimeout(() => void triggerBiometricRef.current(creds), 600);
-        }
-
-        function setBiometryLabel() {
-          if (primaryType === BiometryType.faceId) {
-            setBiometricLabel("Face ID");
-            setBiometricUsesFaceIcon(true);
-          } else if (primaryType === BiometryType.touchId) {
-            setBiometricLabel("Touch ID");
-          } else if (primaryType === BiometryType.faceAuthentication) {
-            setBiometricLabel("Face Unlock");
-            setBiometricUsesFaceIcon(true);
-          } else if (primaryType === BiometryType.fingerprintAuthentication) {
-            setBiometricLabel("Fingerprint");
-          }
         }
       } catch {
         /* biometrics not available */
@@ -259,4 +246,23 @@ export function useLoginState() {
     triggerBiometric,
     username,
   };
+}
+
+function setBiometryLabel(
+  primaryType: NativeBiometry,
+  BiometryType: typeof NativeBiometry,
+  setBiometricLabel: React.Dispatch<React.SetStateAction<string>>,
+  setBiometricUsesFaceIcon: React.Dispatch<React.SetStateAction<boolean>>
+) {
+  if (primaryType === BiometryType.faceId) {
+    setBiometricLabel("Face ID");
+    setBiometricUsesFaceIcon(true);
+  } else if (primaryType === BiometryType.touchId) {
+    setBiometricLabel("Touch ID");
+  } else if (primaryType === BiometryType.faceAuthentication) {
+    setBiometricLabel("Face Unlock");
+    setBiometricUsesFaceIcon(true);
+  } else if (primaryType === BiometryType.fingerprintAuthentication) {
+    setBiometricLabel("Fingerprint");
+  }
 }

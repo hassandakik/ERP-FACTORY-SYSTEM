@@ -100,23 +100,7 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
                         return;
                       }
 
-                      moveAdjustmentFocus();
-
-                      function moveAdjustmentFocus() {
-                        if (e.key === "ArrowDown") {
-                          e.preventDefault();
-                          const next = document.querySelector(
-                            `[data-testid="input-adjustment-type-${index + 1}"]`
-                          ) as HTMLInputElement;
-                          if (next) next.focus();
-                        } else if (e.key === "ArrowUp" && index > 0) {
-                          e.preventDefault();
-                          const prev = document.querySelector(
-                            `[data-testid="input-adjustment-type-${index - 1}"]`
-                          ) as HTMLInputElement;
-                          if (prev) prev.focus();
-                        }
-                      }
+                      moveAdjustmentFocus(e, index);
                     }}
                     placeholder="p/c"
                     className="w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 text-sm"
@@ -251,4 +235,16 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
       </div>
     </div>
   );
+}
+
+function moveAdjustmentFocus(e: React.KeyboardEvent<HTMLInputElement>, index: number) {
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    const next = document.querySelector(`[data-testid="input-adjustment-type-${index + 1}"]`) as HTMLInputElement;
+    if (next) next.focus();
+  } else if (e.key === "ArrowUp" && index > 0) {
+    e.preventDefault();
+    const prev = document.querySelector(`[data-testid="input-adjustment-type-${index - 1}"]`) as HTMLInputElement;
+    if (prev) prev.focus();
+  }
 }

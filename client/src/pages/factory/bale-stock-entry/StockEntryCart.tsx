@@ -58,18 +58,7 @@ export function StockEntryCart({
       if (e.key === "ArrowDown") {
         const next = cart[rowIndex + 1];
 
-        moveCartFocus();
-
-        function moveCartFocus() {
-          if (next) {
-            e.preventDefault();
-            const selector =
-              col === "qty"
-                ? `[data-testid="input-qty-${next.productId}"]`
-                : `[data-testid="input-weight-${next.productId}"]`;
-            (document.querySelector(selector) as HTMLInputElement | null)?.focus();
-          }
-        }
+        moveCartFocus(next, e, col);
       } else if (e.key === "ArrowUp") {
         const prev = cart[rowIndex - 1];
         if (prev) {
@@ -246,4 +235,13 @@ export function StockEntryCart({
       )}
     </div>
   );
+}
+
+function moveCartFocus(next: CartItem, e: React.KeyboardEvent<HTMLInputElement>, col: "qty" | "weight") {
+  if (next) {
+    e.preventDefault();
+    const selector =
+      col === "qty" ? `[data-testid="input-qty-${next.productId}"]` : `[data-testid="input-weight-${next.productId}"]`;
+    (document.querySelector(selector) as HTMLInputElement | null)?.focus();
+  }
 }

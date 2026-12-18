@@ -131,20 +131,8 @@ export function useScreenFeedDialogState({
       if (message.type === "screen-feed:failure" && message.tabId === selectedTabId) {
         const failureRecord = objectRecord(message.failure);
 
-        describeCaptureFailure();
+        describeCaptureFailure(failureRecord, setCaptureFailure);
         return;
-
-        function describeCaptureFailure() {
-          if (failureRecord && typeof failureRecord.reason === "string") {
-            setCaptureFailure({
-              stage: typeof failureRecord.stage === "string" ? failureRecord.stage : "pipeline",
-              reason: failureRecord.reason,
-              occurredAt:
-                typeof failureRecord.occurredAt === "string" ? failureRecord.occurredAt : new Date().toISOString(),
-              durationMs: typeof failureRecord.durationMs === "number" ? failureRecord.durationMs : null,
-            });
-          }
-        }
       }
       if (message.type === "screen-feed:error") {
         setConnected(false);
@@ -205,4 +193,18 @@ export function useScreenFeedDialogState({
     username,
     viewerSurfaceRef,
   };
+}
+
+function describeCaptureFailure(
+  failureRecord: Record<string, unknown> | null,
+  setCaptureFailure: React.Dispatch<React.SetStateAction<CaptureFailure | null>>
+) {
+  if (failureRecord && typeof failureRecord.reason === "string") {
+    setCaptureFailure({
+      stage: typeof failureRecord.stage === "string" ? failureRecord.stage : "pipeline",
+      reason: failureRecord.reason,
+      occurredAt: typeof failureRecord.occurredAt === "string" ? failureRecord.occurredAt : new Date().toISOString(),
+      durationMs: typeof failureRecord.durationMs === "number" ? failureRecord.durationMs : null,
+    });
+  }
 }

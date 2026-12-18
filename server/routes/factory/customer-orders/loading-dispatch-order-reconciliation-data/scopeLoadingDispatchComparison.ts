@@ -197,7 +197,7 @@ export function scopeLoadingDispatchComparison(input: {
   // Database uniqueness should make this empty. Report anomalous data rather
   // than hiding it or treating a duplicate as a second verified bale.
 
-  groupScans();
+  groupScans(byTrip, scansByBale, duplicateBales);
   return {
     scans,
     trips,
@@ -214,24 +214,6 @@ export function scopeLoadingDispatchComparison(input: {
     crossTripBales,
     duplicateBales,
   };
-
-  function groupScans() {
-    if (!byTrip) {
-      for (const sameBale of scansByBale.values()) {
-        if (sameBale.length <= 1) continue;
-        for (const scan of sameBale.slice(1)) {
-          duplicateBales.push({
-            ...scan,
-            reason: "DUPLICATE_ACTIVE_VERIFICATION",
-            dispatchId: scan.dispatchId,
-            dispatchNumber: scan.dispatchNumber,
-            scannedBy: scan.scannedBy,
-            scannedAt: scan.scannedAt,
-          });
-        }
-      }
-    }
-  }
 
   function groupLoadedBales() {
     if (!byTrip) {
@@ -287,4 +269,26 @@ function resolveTripPlan(
   const loadedMap = new Map<number, ComparisonBale>();
   for (const bale of loaded) loadedMap.set(bale.baleId, bale);
   return { loadedMap, hasTripPlan, planSource };
+}
+
+function groupScans(
+  byTrip: boolean,
+  scansByBale: Map<number, ComparisonScan[]>,
+  duplicateBales: ComparisonBaleFinding[]
+) {
+  if (!byTrip) {
+    for (const sameBale of scansByBale.values()) {
+      if (sameBale.length <= 1) continue;
+      for (const scan of sameBale.slice(1)) {
+        duplicateBales.push({
+          ...scan,
+          reason: "DUPLICATE_ACTIVE_VERIFICATION",
+          dispatchId: scan.dispatchId,
+          dispatchNumber: scan.dispatchNumber,
+          scannedBy: scan.scannedBy,
+          scannedAt: scan.scannedAt,
+        });
+      }
+    }
+  }
 }

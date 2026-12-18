@@ -1,3 +1,4 @@
+import type { LoadedGroup } from "../types";
 // Extracted from ./FactoryPendingInvoiceVerifyDetailCard.tsx
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmtNum } from "../utils";
@@ -46,7 +47,7 @@ export function FactoryPendingInvoiceVerifyLoadedBales({
               // otherwise fall back to the proforma's price_per_kg so the
               // column never shows 0 when bales were loaded before repricing.
 
-              const unitRate = calculateGroupRate();
+              const unitRate = calculateGroupRate(isPerKg, group, pkgRate);
               const displayTotal =
                 isPerKg && group.totalPrice === 0 && pkgRate > 0 && group.totalWeight > 0
                   ? pkgRate * group.totalWeight
@@ -88,15 +89,6 @@ export function FactoryPendingInvoiceVerifyLoadedBales({
                   </TableCell>
                 </TableRow>
               );
-
-              function calculateGroupRate() {
-                return isPerKg
-                  ? group.totalPrice > 0 && group.totalWeight > 0
-                    ? group.totalPrice / group.totalWeight
-                    : pkgRate
-                  : parseFloat(group.pricePerBale || "0") ||
-                      (group.totalPrice > 0 && group.qty > 0 ? group.totalPrice / group.qty : 0);
-              }
             })}
           </TableBody>
         </Table>
@@ -107,4 +99,13 @@ export function FactoryPendingInvoiceVerifyLoadedBales({
       )}
     </div>
   );
+}
+
+function calculateGroupRate(isPerKg: boolean, group: LoadedGroup, pkgRate: number) {
+  return isPerKg
+    ? group.totalPrice > 0 && group.totalWeight > 0
+      ? group.totalPrice / group.totalWeight
+      : pkgRate
+    : parseFloat(group.pricePerBale || "0") ||
+        (group.totalPrice > 0 && group.qty > 0 ? group.totalPrice / group.qty : 0);
 }

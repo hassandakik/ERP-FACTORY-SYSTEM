@@ -1,3 +1,4 @@
+import type { PartyBalance } from "../../accounting/balances/ledgerBalanceEngineTypes";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -168,18 +169,18 @@ export async function readPropertiesFreightStatement(input: {
           throw new Error("Original freight entries no longer match the verified handover");
         const current = await accountRows(tx, accountId, companyId);
         if (current.length > LIMIT) throw new Error("Freight history exceeds the safe preview limit");
-        const oldBalance = await getPartyBalance(tx, {
+        const previous = await getPartyBalance(tx, {
           companyId: info.formerParentId,
           kind: "ledger",
           id: info.originalAccountId,
         });
-        const newBalance = await getPartyBalance(tx, {
+        const next = await getPartyBalance(tx, {
           companyId,
           kind: "ledger",
           id: accountId,
         });
 
-        validateOpeningBalances();
+        const { oldBalance, newBalance } = validateOpeningBalances(previous, next);
         const newRows = visibleVoucherRows(current, "properties");
         if (
           hasBalance &&
@@ -202,18 +203,6 @@ export async function readPropertiesFreightStatement(input: {
             newRows,
           }),
         };
-
-        function validateOpeningBalances() {
-          if (
-            !oldBalance ||
-            !newBalance ||
-            oldBalance.openingSideAssumed ||
-            !exactAmount(oldBalance.historicalBaseClosing).isZero() ||
-            !exactAmount(oldBalance.closing).isZero() ||
-            !exactAmount(newBalance.masterOpening).isZero()
-          )
-            throw new Error("Freight opening balances cannot be verified");
-        }
       },
       { isolationLevel: "repeatable read" }
     )
@@ -233,4 +222,17 @@ function isBridgeInconsistent(
         bridge.date !== info.effectiveDate ||
         !exactAmount(bridge.debit).minus(exactAmount(bridge.credit)).eq(exactAmount(info.signedBalance).negated())
     : formerBridge.length !== 0;
+}
+
+function validateOpeningBalances(oldBalance: PartyBalance | null, newBalance: PartyBalance | null) {
+  if (
+    !oldBalance ||
+    !newBalance ||
+    oldBalance.openingSideAssumed ||
+    !exactAmount(oldBalance.historicalBaseClosing).isZero() ||
+    !exactAmount(oldBalance.closing).isZero() ||
+    !exactAmount(newBalance.masterOpening).isZero()
+  )
+    throw new Error("Freight opening balances cannot be verified");
+  return { oldBalance, newBalance };
 }

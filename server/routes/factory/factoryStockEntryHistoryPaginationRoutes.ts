@@ -72,8 +72,9 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
 
         const companyParam = bind(companyId);
         const productionDate = productionBaleDateSql("fb");
-        const conditions = parseGroupConditions(req.query, bind);
-        if (!conditions) return res.status(400).json({ message: "Invalid history group labels" });
+        const parsedConditions = parseGroupConditions(req.query, bind);
+        if (!parsedConditions) return res.status(400).json({ message: "Invalid history group labels" });
+        const conditions = parsedConditions;
         conditions.push(`fb.company_id = ${companyParam}`, `${productionDate} IS NOT NULL`);
         // Exact/reference searches are global across production dates. A selected
         // day must not make a valid bale disappear from Stock Entry History.
@@ -106,7 +107,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
           conditions.push(`fb.status IN (${placeholders})`);
         }
 
-        filterSearchText();
+        filterSearchText(search, bind, conditions);
         if (!includeUnassigned) conditions.push(`fb.finalized_by IS NOT NULL`);
         if (header.active) conditions.push(stockEntryHistoryHeaderWhere(header, bind));
         if (header.facet)
@@ -229,17 +230,6 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
         const result = await pool.query(query, values);
         return sendHistoryPage(res, result.rows[0], { page, limit, header: header.active });
 
-        function filterSearchText() {
-          if (search) {
-            const rawParam = bind(`%${search.toLowerCase()}%`);
-            const compactParam = bind(`%${normalizeSearchText(search)}%`);
-            conditions.push(`(
-            LOWER(fb.reference_number) LIKE ${rawParam}
-            OR regexp_replace(lower(COALESCE(fb.reference_number, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compactParam}
-          )`);
-          }
-        }
-
         function filterCategories() {
           if (categoryIds.length === 1) {
             conditions.push(`fbp.category_id = ${bind(categoryIds[0])}`);
@@ -287,4 +277,15 @@ function useProductionDates(req: Request, search: string) {
 }
 function requiresEligibleBale(privileged: boolean, search: string) {
   return !(privileged && search);
+}
+
+function filterSearchText(search: string, bind: (value: unknown) => string, conditions: string[]) {
+  if (search) {
+    const rawParam = bind(`%${search.toLowerCase()}%`);
+    const compactParam = bind(`%${normalizeSearchText(search)}%`);
+    conditions.push(`(
+            LOWER(fb.reference_number) LIKE ${rawParam}
+            OR regexp_replace(lower(COALESCE(fb.reference_number, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compactParam}
+          )`);
+  }
 }

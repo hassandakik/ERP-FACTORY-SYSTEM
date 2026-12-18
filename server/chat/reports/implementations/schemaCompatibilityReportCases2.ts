@@ -1,3 +1,4 @@
+import type { QueryResult } from "pg";
 // Extracted from ./schemaCompatibilityReportShard.ts: report query handlers.
 import { db, sql } from "./reportShardSupport";
 import { toMoney } from "../../../lib/money";
@@ -205,7 +206,7 @@ export async function runSchemaCompatibilityContainerCostBreakdown({
     breakdownRows.push(["Duty Fee", container.currency, fmt(toMoney(container.duty_fee).toNumber())]);
   }
 
-  totalPurchaseFreight();
+  totalPurchaseFreight(poRows, breakdownRows, fmt);
   breakdownRows.push(["GRAND TOTAL", container.currency, fmt(toMoney(container.grand_total).toNumber())]);
   return {
     queryType: "container_cost_breakdown",
@@ -217,19 +218,31 @@ export async function runSchemaCompatibilityContainerCostBreakdown({
     table: { headers: ["Component", "Currency", "Amount"], rows: breakdownRows },
     noData: false,
   };
+}
 
-  function totalPurchaseFreight() {
-    for (const po of poRows.rows) {
-      if (toMoney(po.freight).toNumber() > 0)
-        breakdownRows.push([`Freight (${po.po_number})`, po.currency, fmt(toMoney(po.freight).toNumber())]);
-      if (toMoney(po.fumigation).toNumber() > 0)
-        breakdownRows.push([`Fumigation (${po.po_number})`, po.currency, fmt(toMoney(po.fumigation).toNumber())]);
-      if (toMoney(po.surcharge).toNumber() > 0)
-        breakdownRows.push([`Surcharge (${po.po_number})`, po.currency, fmt(toMoney(po.surcharge).toNumber())]);
-      if (toMoney(po.doc_charges).toNumber() > 0)
-        breakdownRows.push([`Doc Charges (${po.po_number})`, po.currency, fmt(toMoney(po.doc_charges).toNumber())]);
-      if (toMoney(po.discount).toNumber() > 0)
-        breakdownRows.push([`Discount (${po.po_number})`, po.currency, `(${fmt(toMoney(po.discount).toNumber())})`]);
-    }
+function totalPurchaseFreight(
+  poRows: QueryResult<{
+    po_number: string;
+    currency: string;
+    freight: string;
+    surcharge: string;
+    fumigation: string;
+    doc_charges: string;
+    discount: string;
+  }>,
+  breakdownRows: string[][],
+  fmt: (n: number) => string
+) {
+  for (const po of poRows.rows) {
+    if (toMoney(po.freight).toNumber() > 0)
+      breakdownRows.push([`Freight (${po.po_number})`, po.currency, fmt(toMoney(po.freight).toNumber())]);
+    if (toMoney(po.fumigation).toNumber() > 0)
+      breakdownRows.push([`Fumigation (${po.po_number})`, po.currency, fmt(toMoney(po.fumigation).toNumber())]);
+    if (toMoney(po.surcharge).toNumber() > 0)
+      breakdownRows.push([`Surcharge (${po.po_number})`, po.currency, fmt(toMoney(po.surcharge).toNumber())]);
+    if (toMoney(po.doc_charges).toNumber() > 0)
+      breakdownRows.push([`Doc Charges (${po.po_number})`, po.currency, fmt(toMoney(po.doc_charges).toNumber())]);
+    if (toMoney(po.discount).toNumber() > 0)
+      breakdownRows.push([`Discount (${po.po_number})`, po.currency, `(${fmt(toMoney(po.discount).toNumber())})`]);
   }
 }

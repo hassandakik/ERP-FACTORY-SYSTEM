@@ -131,7 +131,7 @@ export async function restoreCancelledContainerAtomically(input: { companyId: nu
 
       const grouped = new Map<string, { articleCode: string; quantity: number }>();
 
-      collectHistoricalArticles();
+      collectHistoricalArticles(historyRows, grouped);
       const validation = validateProformaCapacityAdditions(capacity, [...grouped.values()]);
       if (!validation.allowed) {
         throw new RestoreCancelledContainerError(
@@ -139,16 +139,6 @@ export async function restoreCancelledContainerAtomically(input: { companyId: nu
           400,
           { capacityIssues: validation.issues }
         );
-      }
-
-      function collectHistoricalArticles() {
-        for (const row of historyRows) {
-          const articleCode = String(row.articleCode || "").trim();
-          const key = articleCode.toLowerCase();
-          const existing = grouped.get(key);
-          if (existing) existing.quantity += 1;
-          else grouped.set(key, { articleCode, quantity: 1 });
-        }
       }
 
       function rejectReusedContainer() {
@@ -190,4 +180,17 @@ export async function restoreCancelledContainerAtomically(input: { companyId: nu
     await recalculateOrderTotals(tx, input.orderId);
     return { id: input.orderId, restoredTo: restoreStatus, balasRestored: historyRows.length };
   });
+}
+
+function collectHistoricalArticles(
+  historyRows: { baleId: number; articleCode: string | null }[],
+  grouped: Map<string, { articleCode: string; quantity: number }>
+) {
+  for (const row of historyRows) {
+    const articleCode = String(row.articleCode || "").trim();
+    const key = articleCode.toLowerCase();
+    const existing = grouped.get(key);
+    if (existing) existing.quantity += 1;
+    else grouped.set(key, { articleCode, quantity: 1 });
+  }
 }

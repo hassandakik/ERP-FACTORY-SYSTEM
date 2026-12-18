@@ -1,3 +1,4 @@
+import type { SupplierStock } from "./rawStockReceiptRoutesTypes";
 // Extracted from ./registerRawStockListRoute.ts
 import { db } from "../../../db";
 import {
@@ -86,17 +87,7 @@ export async function mergeRawStockAdjustments({
           // a locked rate, so they keep their own blended-average tracking.
           existing._totalReceived = existing._totalReceived.plus(kg);
           if (!supplierId) {
-            const applyUnassignedCost = () => {
-              const prevCost = existing._totalReceived.minus(kg).times(existing._avgCostPerKg);
-              const newCost = kg.times(costPerKgAdj);
-              existing._avgCostPerKg = existing._totalReceived.gt(0)
-                ? prevCost.plus(newCost).div(existing._totalReceived)
-                : ZERO;
-              existing._avgCostPerKgUsd = existing._avgCostPerKg;
-              existing._remainingValueLocal = existing._remainingValueLocal.plus(newCost);
-              existing._remainingValueUsd = existing._remainingValueUsd.plus(newCost);
-            };
-            applyUnassignedCost();
+            applyUnassignedCost(existing, kg, costPerKgAdj);
           }
         } else {
           // Manual usage isn't tied to a specific container/source, so it draws down
@@ -205,19 +196,8 @@ export async function mergeRawStockAdjustments({
 
   // Apply completed-batch consumption to MANUAL-only suppliers only
 
-  aggregateCompletedBatches();
+  aggregateCompletedBatches(completedBatchRows, supplierIdsWithContainerStock, supplierMap);
   return { usedValueBySupplierId, reservedBySupplierId };
-
-  function aggregateCompletedBatches() {
-    for (const r of completedBatchRows) {
-      if (!r.supplierId) continue;
-      if (supplierIdsWithContainerStock.has(r.supplierId)) continue; // container stock handles it
-      const consumed = amountOrZero(r.consumedKg);
-      const key = `supplier-${r.supplierId}`;
-      const entry = supplierMap.get(key);
-      if (entry) drawDown(entry, consumed);
-    }
-  }
 }
 
 function groupReservedStock(
@@ -234,4 +214,28 @@ function groupReservedStock(
     if (r.supplierId) reservedBySupplierId.set(r.supplierId, amountOrZero(r.reservedKg));
   }
   return reservedBySupplierId;
+}
+
+function applyUnassignedCost(existing: SupplierStock, kg: Decimal, costPerKgAdj: Decimal) {
+  const prevCost = existing._totalReceived.minus(kg).times(existing._avgCostPerKg);
+  const newCost = kg.times(costPerKgAdj);
+  existing._avgCostPerKg = existing._totalReceived.gt(0) ? prevCost.plus(newCost).div(existing._totalReceived) : ZERO;
+  existing._avgCostPerKgUsd = existing._avgCostPerKg;
+  existing._remainingValueLocal = existing._remainingValueLocal.plus(newCost);
+  existing._remainingValueUsd = existing._remainingValueUsd.plus(newCost);
+}
+
+function aggregateCompletedBatches(
+  completedBatchRows: { supplierId: number | null; consumedKg: string }[],
+  supplierIdsWithContainerStock: Set<number>,
+  supplierMap: Map<string, SupplierStock>
+) {
+  for (const r of completedBatchRows) {
+    if (!r.supplierId) continue;
+    if (supplierIdsWithContainerStock.has(r.supplierId)) continue; // container stock handles it
+    const consumed = amountOrZero(r.consumedKg);
+    const key = `supplier-${r.supplierId}`;
+    const entry = supplierMap.get(key);
+    if (entry) drawDown(entry, consumed);
+  }
 }

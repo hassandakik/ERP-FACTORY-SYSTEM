@@ -182,7 +182,7 @@ export function buildGoldenCoastPhase11MonthlyClosePosting(input: {
   // the suspense debit/credit remains auditable until its underlying economics
   // are reconciled. No POS sales/costs are rewritten by this correction.
 
-  addCloseAdjustment();
+  addCloseAdjustment(adjustment, accounts, entries, description);
 
   if (net.gt(0)) {
     entries.push({
@@ -248,28 +248,33 @@ export function buildGoldenCoastPhase11MonthlyClosePosting(input: {
       idempotencyKey: goldenCoastPhase11IdempotencyKey(plan.companyId, plan.periodMonth),
     },
   };
+}
 
-  function addCloseAdjustment() {
-    if (!adjustment.isZero()) {
-      if (!accounts.correctionSuspenseAccountId) {
-        throw new GoldenCoastPhase11CloseError(
-          "Manual profit correction suspense ledger is not configured",
-          "GC_PHASE11_ACCOUNT_INVALID"
-        );
-      }
-      const amount = money(adjustment.abs());
-      entries.push({
-        ledgerAccountId: accounts.correctionSuspenseAccountId,
-        debitAmount: adjustment.gt(0) ? amount : "0",
-        creditAmount: adjustment.lt(0) ? amount : "0",
-        narration: description,
-      });
-      entries.push({
-        ledgerAccountId: accounts.profitPendingDistributionAccountId,
-        debitAmount: adjustment.lt(0) ? amount : "0",
-        creditAmount: adjustment.gt(0) ? amount : "0",
-        narration: description,
-      });
+function addCloseAdjustment(
+  adjustment: Decimal,
+  accounts: GoldenCoastPhase11Accounts,
+  entries: Record<string, unknown>[],
+  description: `Golden Coast monthly 50/50 close \u2014 ${string}`
+) {
+  if (!adjustment.isZero()) {
+    if (!accounts.correctionSuspenseAccountId) {
+      throw new GoldenCoastPhase11CloseError(
+        "Manual profit correction suspense ledger is not configured",
+        "GC_PHASE11_ACCOUNT_INVALID"
+      );
     }
+    const amount = money(adjustment.abs());
+    entries.push({
+      ledgerAccountId: accounts.correctionSuspenseAccountId,
+      debitAmount: adjustment.gt(0) ? amount : "0",
+      creditAmount: adjustment.lt(0) ? amount : "0",
+      narration: description,
+    });
+    entries.push({
+      ledgerAccountId: accounts.profitPendingDistributionAccountId,
+      debitAmount: adjustment.lt(0) ? amount : "0",
+      creditAmount: adjustment.gt(0) ? amount : "0",
+      narration: description,
+    });
   }
 }

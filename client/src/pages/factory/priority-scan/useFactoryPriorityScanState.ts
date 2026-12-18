@@ -1,3 +1,4 @@
+import type { PriorityScanTranslationKey } from "@/i18n/priorityScanTranslations";
 // Extracted from ./FactoryPriorityScan.tsx to keep that module under the source-size cap.
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { PRIORITY_SCAN_HISTORY_URL } from "./priorityScanHistory";
@@ -108,27 +109,13 @@ export function useFactoryPriorityScanState() {
 
       const completedThisLoading = routed.advance?.completedOrderIds.includes(routed.target.orderId) === true;
 
-      const message = describeLoadingProgress();
+      const message = describeLoadingProgress(completedThisLoading, routed, tr);
 
       showFeedback({
         type: "success",
         referenceNumber: routed.referenceNumber,
         message,
       });
-
-      function describeLoadingProgress() {
-        return completedThisLoading
-          ? routed.advance?.activeOrderId
-            ? tr("loadingSatisfiedAdvance", {
-                orderId: routed.target.orderId,
-                nextOrderId: routed.advance.activeOrderId,
-              })
-            : tr("loadingSatisfiedComplete", { orderId: routed.target.orderId })
-          : tr("addedToPriority", {
-              priority: routed.target.priority,
-              orderId: routed.target.orderId,
-            });
-      }
     } catch (error) {
       const requestError = error as PriorityScanRequestError;
 
@@ -195,4 +182,22 @@ export function useFactoryPriorityScanState() {
     setScanInput,
     tr,
   };
+}
+
+function describeLoadingProgress(
+  completedThisLoading: boolean,
+  routed: PriorityScanAllocation,
+  tr: (key: PriorityScanTranslationKey, params?: Record<string, string | number>) => string
+) {
+  return completedThisLoading
+    ? routed.advance?.activeOrderId
+      ? tr("loadingSatisfiedAdvance", {
+          orderId: routed.target.orderId,
+          nextOrderId: routed.advance.activeOrderId,
+        })
+      : tr("loadingSatisfiedComplete", { orderId: routed.target.orderId })
+    : tr("addedToPriority", {
+        priority: routed.target.priority,
+        orderId: routed.target.orderId,
+      });
 }
