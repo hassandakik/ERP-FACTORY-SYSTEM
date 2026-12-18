@@ -23,13 +23,13 @@ import {
   vouchers,
 } from "../shared/schema";
 import { companyScopedSuppliers } from "../shared/schema/supplierCompanyScope";
-import { createPhase6Purchasing, ERP_COMMIT } from "../../hmd-system-connector/src/purchasing/index.mjs";
-import { createIsolatedFileVault } from "../../hmd-system-connector/src/mcp/isolated-files.mjs";
-import { buildMcpRegistry } from "../../hmd-system-connector/src/mcp/registry.mjs";
-import { createNodeSecurityCrypto } from "../../hmd-system-connector/src/security/node-crypto.mjs";
-import type { Intent, Json } from "../../hmd-system-connector/src/security/index.mjs";
-import { createOperationService } from "../../hmd-system-connector/src/security/operations.mjs";
-import { createPostgresSecurityStore } from "../../hmd-system-connector/src/security/postgres-store.mjs";
+import { createPhase6Purchasing, ERP_COMMIT } from "hmd-system-connector/purchasing";
+import { createIsolatedFileVault } from "hmd-system-connector/mcp/isolated-files";
+import { buildMcpRegistry } from "hmd-system-connector/mcp/registry";
+import { createNodeSecurityCrypto } from "hmd-system-connector/security/node-crypto";
+import type { Intent, Json } from "hmd-system-connector/security";
+import { createOperationService } from "hmd-system-connector/security/operations";
+import { createPostgresSecurityStore } from "hmd-system-connector/security/postgres";
 
 const suffix = randomBytes(6).toString("hex");
 const actorId = `hmd-purchase-actor-${suffix}`;

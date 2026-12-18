@@ -34,12 +34,22 @@ export async function authorizeRetailSaleRead(
   companyId: number,
   locationId: number
 ): Promise<boolean> {
-  if (!actor?.employeeId || !Number.isSafeInteger(companyId) || companyId <= 0 || !Number.isSafeInteger(locationId) || locationId <= 0) {
+  if (
+    !actor?.employeeId ||
+    !Number.isSafeInteger(companyId) ||
+    companyId <= 0 ||
+    !Number.isSafeInteger(locationId) ||
+    locationId <= 0
+  ) {
     return false;
   }
   const tx = drizzle(client(context)) as unknown as DbTransaction;
   const [membership] = await tx
-    .select({ active: users.active, role: userCompanyRoles.role, assignedLocationId: userCompanyRoles.assignedLocationId })
+    .select({
+      active: users.active,
+      role: userCompanyRoles.role,
+      assignedLocationId: userCompanyRoles.assignedLocationId,
+    })
     .from(userCompanyRoles)
     .innerJoin(users, eq(users.id, userCompanyRoles.userId))
     .innerJoin(companies, and(eq(companies.id, companyId), eq(companies.companyType, "retail")))
@@ -51,7 +61,14 @@ export async function authorizeRetailSaleRead(
   const [location] = await tx
     .select({ id: locations.id })
     .from(locations)
-    .where(and(eq(locations.id, locationId), eq(locations.companyId, companyId), eq(locations.active, true), isNull(locations.deletedAt)))
+    .where(
+      and(
+        eq(locations.id, locationId),
+        eq(locations.companyId, companyId),
+        eq(locations.active, true),
+        isNull(locations.deletedAt)
+      )
+    )
     .for("share")
     .limit(1);
   if (!location) return false;
@@ -60,14 +77,24 @@ export async function authorizeRetailSaleRead(
     const [assigned] = await tx
       .select({ id: userLocations.id })
       .from(userLocations)
-      .where(and(eq(userLocations.userId, actor.employeeId), eq(userLocations.companyId, companyId), eq(userLocations.locationId, locationId)))
+      .where(
+        and(
+          eq(userLocations.userId, actor.employeeId),
+          eq(userLocations.companyId, companyId),
+          eq(userLocations.locationId, locationId)
+        )
+      )
       .for("share")
       .limit(1);
     if (!assigned) return false;
   }
 
   const rows = await tx
-    .select({ role: roleFeaturePermissions.role, featureKey: roleFeaturePermissions.featureKey, enabled: roleFeaturePermissions.enabled })
+    .select({
+      role: roleFeaturePermissions.role,
+      featureKey: roleFeaturePermissions.featureKey,
+      enabled: roleFeaturePermissions.enabled,
+    })
     .from(roleFeaturePermissions)
     .where(and(eq(roleFeaturePermissions.companyId, companyId), eq(roleFeaturePermissions.role, membership.role)))
     .for("share");
@@ -81,16 +108,20 @@ export async function authorizeRetailSaleRead(
   const costPermission = await tx
     .select({ id: userSecurityPermissions.id })
     .from(userSecurityPermissions)
-    .where(and(
-      eq(userSecurityPermissions.companyId, companyId),
-      eq(userSecurityPermissions.userId, actor.employeeId),
-      eq(userSecurityPermissions.permission, "inventory.cost.view")
-    ))
+    .where(
+      and(
+        eq(userSecurityPermissions.companyId, companyId),
+        eq(userSecurityPermissions.userId, actor.employeeId),
+        eq(userSecurityPermissions.permission, "inventory.cost.view")
+      )
+    )
     .for("share")
     .limit(1);
   if (!costPermission[0]) return false;
   const permissions = applyUserFeatureOverrides(buildPermissionMap(rows, membership.role), membership.role, overrides);
-  const legacyModules = Object.fromEntries(LEGACY_MODULE_KEYS.map((key) => [key, canAccessModule(membership.role, key, permissions)]));
+  const legacyModules = Object.fromEntries(
+    LEGACY_MODULE_KEYS.map((key) => [key, canAccessModule(membership.role, key, permissions)])
+  );
   const effective = computeEffectivePermissions({
     companyId,
     userId: actor.employeeId,

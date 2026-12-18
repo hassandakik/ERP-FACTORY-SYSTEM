@@ -14,7 +14,7 @@ import {
 import { readBoundedAccountStatementPage } from "../reportBuilder/source-engine/accountStatementSource";
 import { applyUserFeatureOverrides, isUserOverrideEligibleRole } from "@shared/userAccessOverrides";
 import { roleFeaturePermissions, userCompanyRoles, userFeatureOverrides, users } from "@shared/schema";
-import type { AccountingBinding } from "../../../../hmd-system-connector/src/accounting/index.mjs";
+import type { AccountingBinding } from "hmd-system-connector/accounting";
 
 const SYSTEM_ROLES = new Set(["Admin", "Developer", "Owner"]);
 const NON_ERP_READ_ROLES = new Set(["POS", "Create Only"]);

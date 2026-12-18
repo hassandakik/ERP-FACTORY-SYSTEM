@@ -1,5 +1,5 @@
-import type { AccountingBinding, AccountingPlan } from "../../../../hmd-system-connector/src/accounting/index.mjs";
-import type { Actor, Json } from "../../../../hmd-system-connector/src/security/index.mjs";
+import type { AccountingBinding, AccountingPlan } from "hmd-system-connector/accounting";
+import type { Actor, Json } from "hmd-system-connector/security";
 import {
   applyPosting,
   authorizeAccountingMutation,

@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createPhase12Automation } from "../../hmd-system-connector/src/automation/index.mjs";
-import { createPostgresAutomationStore } from "../../hmd-system-connector/src/automation/postgres-store.mjs";
-import { automationSchemaSql } from "../../hmd-system-connector/src/automation/postgres-schema.mjs";
+import { createPhase12Automation } from "hmd-system-connector/automation";
+import { createPostgresAutomationStore } from "hmd-system-connector/automation/postgres";
+import { automationSchemaSql } from "hmd-system-connector/automation/postgres-schema";
 
 const tag = randomBytes(6).toString("hex");
 const table = `hmd_connector_automation_${tag}`;

@@ -1,12 +1,6 @@
 import { and, eq } from "drizzle-orm";
 
-import {
-  companies,
-  retailPosReturnItems,
-  retailPosReturns,
-  retailPosSaleItems,
-  retailPosSales,
-} from "@shared/schema";
+import { companies, retailPosReturnItems, retailPosReturns, retailPosSaleItems, retailPosSales } from "@shared/schema";
 import { db } from "../../../db";
 import { lineAmount, moneyString, MoneyDecimal, toMoney } from "../../../lib/money";
 import { loadSaleResponse } from "./retailSaleServiceLoadSaleResponse";

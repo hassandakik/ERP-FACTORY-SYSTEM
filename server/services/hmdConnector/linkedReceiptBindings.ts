@@ -36,7 +36,7 @@ import type {
   LinkedReceiptRequest,
   LinkedReceiptServices,
   ReadyLinkedReceiptPlan,
-} from "../../../../hmd-system-connector/src/inventory/index.mjs";
+} from "hmd-system-connector/inventory";
 
 type ConnectorActor = { employeeId: string };
 
@@ -179,7 +179,7 @@ async function approvedLocalChargesTx(
   }
   const forbidden = await database.execute<{
     id: number;
-  }>(sql`SELECT a.id FROM public.ledger_accounts a WHERE a.id IN (${sql.join(
+  }>(sql`SELECT a.id FROM public.ledger_accounts a WHERE a.company_id=${data.trade.destinationCompanyId} AND a.id IN (${sql.join(
     ids.map((id) => sql`${id}`),
     sql`,`
   )})

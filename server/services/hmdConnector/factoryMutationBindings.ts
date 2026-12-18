@@ -12,7 +12,7 @@ import {
 import { factoryAttendanceToday } from "../../routes/factory/attendanceEditPolicy";
 import { writeAuditEvent } from "../audit/auditService";
 import { factoryAttendance } from "@shared/schema";
-import type { FactoryBinding } from "../../../../hmd-system-connector/src/factory/index.mjs";
+import type { FactoryBinding } from "hmd-system-connector/factory";
 
 const SYSTEM_WRITE_ROLES = new Set(["Admin", "Developer"]);
 

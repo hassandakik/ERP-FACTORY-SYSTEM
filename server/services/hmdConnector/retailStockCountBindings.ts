@@ -1,4 +1,4 @@
-import type { RemainingBinding } from "../../../../hmd-system-connector/src/remaining/index.mjs";
+import type { RemainingBinding } from "hmd-system-connector/remaining";
 import { loadRetailStockCountSession } from "../retail/retail-stock-count/retailStockCount";
 import { authorizeRetailStockCountRead } from "./retailStockCountAuthorization";
 import { quantity, stable } from "./posDraftValues";
@@ -6,12 +6,7 @@ import { quantity, stable } from "./posDraftValues";
 type Actor = { employeeId: string };
 type StockCountRequest = { sessionId: number; locationId: number };
 
-async function output(
-  context: unknown,
-  actor: Actor,
-  companyId: number,
-  request: StockCountRequest
-) {
+async function output(context: unknown, actor: Actor, companyId: number, request: StockCountRequest) {
   if (!(await authorizeRetailStockCountRead(context, actor, companyId, request.locationId))) {
     throw new Error("HMD Retail stock-count access revoked");
   }
@@ -44,20 +39,14 @@ async function output(
   return { ...state, revision: stable(state) };
 }
 
-export function createHmdRetailStockCountBindings(input: {
-  erpCommit: string;
-}): readonly RemainingBinding<unknown>[] {
+export function createHmdRetailStockCountBindings(input: { erpCommit: string }): readonly RemainingBinding<unknown>[] {
   if (!/^[a-f0-9]{40}$/.test(input.erpCommit)) throw new Error("Invalid HMD ERP revision");
   return [
     Object.freeze({
       key: "stock_count" as const,
       reviewId: `erp-retail-stock-count-read-${input.erpCommit.slice(0, 12)}`,
-      authorize: (
-        context: unknown,
-        actor: Actor,
-        companyId: number,
-        request: StockCountRequest
-      ) => authorizeRetailStockCountRead(context, actor, companyId, request.locationId),
+      authorize: (context: unknown, actor: Actor, companyId: number, request: StockCountRequest) =>
+        authorizeRetailStockCountRead(context, actor, companyId, request.locationId),
       read: output,
     }),
   ];

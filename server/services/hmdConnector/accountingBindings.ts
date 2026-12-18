@@ -1,4 +1,4 @@
-import type { AccountingBinding } from "../../../../hmd-system-connector/src/accounting/index.mjs";
+import type { AccountingBinding } from "hmd-system-connector/accounting";
 import { createHmdAccountingLifecycleBindings } from "./accountingLifecycleBindings";
 import { createHmdAccountingPostingBindings } from "./accountingPostingBindings";
 import { createHmdAccountingReadBindings } from "./accountingReadBindings";

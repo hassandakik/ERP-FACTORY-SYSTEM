@@ -37,7 +37,7 @@ import type {
   LinkedPurchasingServices,
   PurchaseDocument,
   ReadyLinkedPurchasePlan,
-} from "../../../../hmd-system-connector/src/purchasing/index.mjs";
+} from "hmd-system-connector/purchasing";
 
 type ConnectorActor = { employeeId: string };
 type RuntimePlan = {

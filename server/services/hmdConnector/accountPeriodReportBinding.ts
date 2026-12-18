@@ -10,7 +10,7 @@ import { readReportSource } from "../reportBuilder/source-engine/sourceEngine";
 import { makeReportApiGrant, type ReportApiGrant } from "../reportBuilder/report-grant/reportGrant";
 import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import { runWithCompanyRequestRuntimeContext } from "../security/companyRequestRuntimeContext";
-import type { ReportBinding, ReportDownload } from "../../../../hmd-system-connector/src/reports/index.mjs";
+import type { ReportBinding, ReportDownload } from "hmd-system-connector/reports";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

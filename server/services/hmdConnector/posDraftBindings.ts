@@ -13,7 +13,7 @@ import {
   type DraftPosSaleDetail,
 } from "../../storage/pos/drafts";
 import { writeAuditEvent } from "../audit/auditService";
-import type { RemainingBinding, RemainingPlan } from "../../../../hmd-system-connector/src/remaining/index.mjs";
+import type { RemainingBinding, RemainingPlan } from "hmd-system-connector/remaining";
 import { authorizePosDraft } from "./posDraftAuthorization";
 import { money, quantity, same, stable } from "./posDraftValues";
 

@@ -1,8 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 
-import type { AccountingBinding, AccountingPlan } from "../../../../hmd-system-connector/src/accounting/index.mjs";
-import type { Actor, Json } from "../../../../hmd-system-connector/src/security/index.mjs";
+import type { AccountingBinding, AccountingPlan } from "hmd-system-connector/accounting";
+import type { Actor, Json } from "hmd-system-connector/security";
 import { readConnectorReconciliation, readConnectorVoucher } from "../accounting/connectorAccountingReadService";
 import {
   cashBankStatementDetailTx,

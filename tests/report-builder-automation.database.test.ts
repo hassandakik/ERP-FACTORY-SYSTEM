@@ -13,7 +13,7 @@ import { makeReportWorkerGrant } from "../server/services/reportBuilder/report-g
 import { defined } from "@shared/defined";
 import { createHmdReportHistoryBinding } from "../server/services/hmdConnector/reportHistoryBinding";
 import { createHmdCurrentStateSourceBindings } from "../server/services/hmdConnector/reportSourceBindings";
-import { createPhase11Reporting } from "../../hmd-system-connector/src/reports/index.mjs";
+import { createPhase11Reporting } from "hmd-system-connector/reports";
 
 const flags = [
   "REPORT_BUILDER_ENABLED",

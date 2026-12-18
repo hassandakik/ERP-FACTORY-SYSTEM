@@ -116,5 +116,7 @@ export async function authorizeRetailStockCountRead(
     v2: await loadV2PolicySnapshot(companyId, membership.role, actor.employeeId, client(context)),
     enforcementEnabled: isV2EnforcementEnabled(),
   });
-  return effective.decisions["retail.stock_items"].view.allowed && canAccessPage(membership.role, "page_pos", permissions);
+  return (
+    effective.decisions["retail.stock_items"].view.allowed && canAccessPage(membership.role, "page_pos", permissions)
+  );
 }

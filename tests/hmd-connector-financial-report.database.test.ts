@@ -11,11 +11,11 @@ import { sha256 } from "../server/services/reportBuilder/automation-grant/snapsh
 import { createPrivateReportStore } from "../server/services/reportBuilder/automation-grant/privateReportStore";
 import { reportUseGranted } from "../server/services/reportBuilder/report-grant/reportGrant";
 import { createHmdAccountPeriodReportBinding } from "../server/services/hmdConnector/accountPeriodReportBinding";
-import { createPhase11Reporting } from "../../hmd-system-connector/src/reports/index.mjs";
-import { createIsolatedFileVault } from "../../hmd-system-connector/src/mcp/isolated-files.mjs";
-import { createNodeSecurityCrypto } from "../../hmd-system-connector/src/security/node-crypto.mjs";
-import type { Intent } from "../../hmd-system-connector/src/security/index.mjs";
-import { digestFileBytes } from "../../hmd-system-connector/src/mcp/node-wire.mjs";
+import { createPhase11Reporting } from "hmd-system-connector/reports";
+import { createIsolatedFileVault } from "hmd-system-connector/mcp/isolated-files";
+import { createNodeSecurityCrypto } from "hmd-system-connector/security/node-crypto";
+import type { Intent } from "hmd-system-connector/security";
+import { digestFileBytes } from "hmd-system-connector/mcp/node-wire";
 
 const ERP_REVIEW = "e82a2aa88b69db311f8878f76053e9295c320be7";
 const savedFlags = new Map<string, string | undefined>();

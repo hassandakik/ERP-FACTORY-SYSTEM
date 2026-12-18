@@ -39,7 +39,7 @@ import type {
   PurchasingServices,
   ReadyPurchasePlan,
   WorkbookLimits,
-} from "../../../../hmd-system-connector/src/purchasing/index.mjs";
+} from "hmd-system-connector/purchasing";
 
 type ConnectorActor = { employeeId: string };
 type IssueCode = BlockedPurchasePlan["issues"][number]["code"];

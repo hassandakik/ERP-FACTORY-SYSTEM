@@ -31,7 +31,7 @@ import type {
   LinkedReceiptReversalRequest,
   LinkedReceiptReversalServices,
   ReadyLinkedReceiptReversalPlan,
-} from "../../../../hmd-system-connector/src/inventory/index.mjs";
+} from "hmd-system-connector/inventory";
 
 type ConnectorActor = { employeeId: string };
 type Access = { trade: Trade; identity: EditIdentity };

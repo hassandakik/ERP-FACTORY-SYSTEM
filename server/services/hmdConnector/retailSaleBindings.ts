@@ -1,4 +1,4 @@
-import type { RemainingBinding } from "../../../../hmd-system-connector/src/remaining/index.mjs";
+import type { RemainingBinding } from "hmd-system-connector/remaining";
 import { loadRetailSaleHistory } from "../retail/retail-sale/loadRetailSaleHistory";
 import { authorizeRetailSaleRead } from "./retailSaleAuthorization";
 import { stable } from "./posDraftValues";
@@ -18,7 +18,8 @@ async function output(context: unknown, actor: Actor, companyId: number, request
     throw new Error("HMD Retail sale shift is unavailable");
   }
   if (sale.currency !== "USD") throw new Error("HMD Retail sale currency is unsupported");
-  if (sale.lines.length === 0 || sale.lines.length > 100) throw new Error("HMD Retail sale line history is empty or outside the bounded limit");
+  if (sale.lines.length === 0 || sale.lines.length > 100)
+    throw new Error("HMD Retail sale line history is empty or outside the bounded limit");
   const state = { ...sale, shiftId };
   return { ...state, revision: stable(state) };
 }

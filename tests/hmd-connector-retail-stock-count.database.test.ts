@@ -21,12 +21,12 @@ import {
   userCompanyRoles,
   users,
 } from "../shared/schema";
-import { createPhase10Remaining, ERP_COMMIT } from "../../hmd-system-connector/src/remaining/index.mjs";
-import { buildMcpRegistry } from "../../hmd-system-connector/src/mcp/registry.mjs";
-import { createNodeSecurityCrypto } from "../../hmd-system-connector/src/security/node-crypto.mjs";
-import type { Intent, Json } from "../../hmd-system-connector/src/security/index.mjs";
-import { createOperationService } from "../../hmd-system-connector/src/security/operations.mjs";
-import { createPostgresSecurityStore } from "../../hmd-system-connector/src/security/postgres-store.mjs";
+import { createPhase10Remaining, ERP_COMMIT } from "hmd-system-connector/remaining";
+import { buildMcpRegistry } from "hmd-system-connector/mcp/registry";
+import { createNodeSecurityCrypto } from "hmd-system-connector/security/node-crypto";
+import type { Intent, Json } from "hmd-system-connector/security";
+import { createOperationService } from "hmd-system-connector/security/operations";
+import { createPostgresSecurityStore } from "hmd-system-connector/security/postgres";
 
 const suffix = randomBytes(6).toString("hex");
 const actorId = `hmd-count-actor-${suffix}`;
@@ -365,10 +365,7 @@ describe("HMD connector canonical Retail stock-count read", () => {
       else process.env.PERMISSIONS_V2_ENFORCEMENT = previousV2;
     }
 
-    await db
-      .update(users)
-      .set({ active: false })
-      .where(eq(users.id, actorId));
+    await db.update(users).set({ active: false }).where(eq(users.id, actorId));
     await expect(call(companyId, sessionId, locationId)).rejects.toThrow();
     await db.update(users).set({ active: true }).where(eq(users.id, actorId));
 
