@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.19.1",
+    "date": "2026-12-18",
+    "changes": [
+      "Choose visible Fixed Production Planner columns without changing saved allocations or calculations."
+    ]
+  },
+  {
     "version": "3.19.0",
     "date": "2026-12-18",
     "changes": [
