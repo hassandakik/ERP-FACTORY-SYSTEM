@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { transport, publish, pageReadContext } = vi.hoisted(() => ({
   transport: vi.fn(),
@@ -6,37 +6,41 @@ const { transport, publish, pageReadContext } = vi.hoisted(() => ({
   pageReadContext: vi.fn((url: string, _init: unknown, _company: unknown, page: string) => ({ url, page })),
 }));
 
-vi.mock("@/lib/companyCacheScope", () => ({
-  captureCompanyReadSnapshot: () => ({ companyId: 7, transitioning: false }),
-}));
-vi.mock("@/lib/offline/offlineBackgroundTransport", () => ({
-  getOfflineBackgroundTransport: () => transport,
-}));
-vi.mock("@/lib/offline/offlinePreparationSelections", () => ({
-  loadOfflinePreparationSelections: () => ({
-    singleCapture: {
-      containers: false,
-      accounts: false,
-      parties: false,
-      posCustomers: false,
-      priceListLocationId: null,
-      combinedInventory: false,
-      netPositionToDate: null,
-      netProfitStartDate: null,
-      netProfitEndDate: null,
-      supplierProfit: null,
-      salesComparison: null,
-      salesSummary: null,
-      openingStockLocationIds: [62, 61],
-    },
-  }),
-}));
-vi.mock("@/lib/offline/offlinePageSnapshots", () => ({
-  discardPageResponse: vi.fn(),
-  pageReadContext,
-  readPageResponse: vi.fn(),
-  savePageResponsesAtomically: publish,
-}));
+beforeEach(async () => {
+  const companyCacheScope = await import("@/lib/companyCacheScope");
+  vi.spyOn(companyCacheScope, "captureCompanyReadSnapshot").mockImplementation(
+    vi.fn().mockImplementation(() => ({ companyId: 7, transitioning: false }))
+  );
+  const offlineBackgroundTransport = await import("@/lib/offline/offlineBackgroundTransport");
+  vi.spyOn(offlineBackgroundTransport, "getOfflineBackgroundTransport").mockImplementation(
+    vi.fn().mockImplementation(() => transport)
+  );
+  const offlinePreparationSelections = await import("@/lib/offline/offlinePreparationSelections");
+  vi.spyOn(offlinePreparationSelections, "loadOfflinePreparationSelections").mockImplementation(
+    vi.fn().mockImplementation(() => ({
+      singleCapture: {
+        containers: false,
+        accounts: false,
+        parties: false,
+        posCustomers: false,
+        priceListLocationId: null,
+        combinedInventory: false,
+        netPositionToDate: null,
+        netProfitStartDate: null,
+        netProfitEndDate: null,
+        supplierProfit: null,
+        salesComparison: null,
+        salesSummary: null,
+        openingStockLocationIds: [62, 61],
+      },
+    }))
+  );
+  const offlinePageSnapshots = await import("@/lib/offline/offlinePageSnapshots");
+  vi.spyOn(offlinePageSnapshots, "discardPageResponse").mockImplementation(vi.fn());
+  vi.spyOn(offlinePageSnapshots, "pageReadContext").mockImplementation(vi.fn().mockImplementation(pageReadContext));
+  vi.spyOn(offlinePageSnapshots, "readPageResponse").mockImplementation(vi.fn());
+  vi.spyOn(offlinePageSnapshots, "savePageResponsesAtomically").mockImplementation(publish);
+});
 
 import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
 
@@ -58,7 +62,17 @@ const source = (overrides: Record<string, unknown> = {}) => ({
       itemCount: 1,
       opening: { quantity: 2 },
       closing: { quantity: 5 },
-      items: [{ id: 41, code: "A", name: "Alpha", uom: "EA", opening: { quantity: 2 }, closing: { quantity: 5 }, openingRate: 999 }],
+      items: [
+        {
+          id: 41,
+          code: "A",
+          name: "Alpha",
+          uom: "EA",
+          opening: { quantity: 2 },
+          closing: { quantity: 5 },
+          openingRate: 999,
+        },
+      ],
     },
     {
       id: 5,
@@ -82,10 +96,12 @@ describe("Opening Stock preparation publication", () => {
   });
 
   it("publishes summary and every grouped detail together under one revision", async () => {
-    transport.mockResolvedValue(new Response(JSON.stringify(source()), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
-    }));
+    transport.mockResolvedValue(
+      new Response(JSON.stringify(source()), {
+        status: 200,
+        headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
+      })
+    );
 
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).resolves.toEqual({
       state: "complete",
@@ -113,10 +129,12 @@ describe("Opening Stock preparation publication", () => {
   });
 
   it("publishes nothing when group and item counts are inconsistent", async () => {
-    transport.mockResolvedValue(new Response(JSON.stringify(source({ totalItems: 3 })), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
-    }));
+    transport.mockResolvedValue(
+      new Response(JSON.stringify(source({ totalItems: 3 })), {
+        status: 200,
+        headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
+      })
+    );
 
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).rejects.toThrow(
       "OFFLINE_OPENING_STOCK_CAPTURE_INVALID"
@@ -125,31 +143,46 @@ describe("Opening Stock preparation publication", () => {
   });
 
   it("publishes nothing when group or grand totals do not match the minimized items", async () => {
-    transport.mockResolvedValue(new Response(JSON.stringify(source({
-      grandTotal: { opening: { quantity: 999 }, closing: { quantity: 12 } },
-    })), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
-    }));
+    transport.mockResolvedValue(
+      new Response(
+        JSON.stringify(
+          source({
+            grandTotal: { opening: { quantity: 999 }, closing: { quantity: 12 } },
+          })
+        ),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
+        }
+      )
+    );
 
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).rejects.toThrow(
       "OFFLINE_OPENING_STOCK_CAPTURE_INVALID"
     );
     expect(publish).not.toHaveBeenCalled();
 
-    transport.mockResolvedValue(new Response(JSON.stringify(source({
-      groups: [
-        { ...source().groups[0], opening: { quantity: 99 } },
-        source().groups[1],
-      ],
-    })), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
-    }));
+    transport.mockResolvedValue(
+      new Response(
+        JSON.stringify(
+          source({
+            groups: [{ ...source().groups[0], opening: { quantity: 99 } }, source().groups[1]],
+          })
+        ),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
+        }
+      )
+    );
 
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).rejects.toThrow(
       "OFFLINE_OPENING_STOCK_CAPTURE_INVALID"
     );
     expect(publish).not.toHaveBeenCalled();
   });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });

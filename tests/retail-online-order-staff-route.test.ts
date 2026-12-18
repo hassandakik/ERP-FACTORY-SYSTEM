@@ -1,29 +1,11 @@
 import express from "express";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Request, Response, NextFunction } from "express";
 
 const h = vi.hoisted(() => ({ context: vi.fn(), retail: vi.fn(), inbox: vi.fn(), decision: vi.fn() }));
-vi.mock("../server/auth", () => ({
-  requireAuth: (req: Request, res: Response, next: NextFunction) =>
-    req.get("X-Test-Role") ? next() : res.sendStatus(401),
-  requireRole:
-    (...roles: string[]) =>
-    (req: Request, res: Response, next: NextFunction) =>
-      roles.includes(req.get("X-Test-Role") ?? "") ? next() : res.sendStatus(403),
-}));
-vi.mock("../server/db", () => ({ pool: {} }));
-vi.mock("../server/routes/retailCompanyGuard", () => ({ requireRetailCompany: h.retail }));
-vi.mock("../server/services/security/activeCompanyPermissionContext", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../server/services/security/activeCompanyPermissionContext")>();
-  return { ...actual, getActiveCompanyPermissionContext: h.context };
-});
-vi.mock("../server/services/retail/onlineOrderStaffInbox", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../server/services/retail/onlineOrderStaffInbox")>();
-  return { ...actual, readOnlineOrderInbox: h.inbox };
-});
-vi.mock("../server/services/retail/onlineOrders", () => ({ decideOnlineOrder: h.decision }));
+
 import { registerRetailOnlineOrderStaffRoutes } from "../server/routes/retailOnlineOrderStaffRoutes";
 
 const context = {
@@ -41,8 +23,31 @@ function app() {
   registerRetailOnlineOrderStaffRoutes(a);
   return a;
 }
-beforeEach(() => {
+beforeEach(async () => {
   vi.resetAllMocks();
+  const auth = await import("../server/auth");
+  vi.spyOn(auth, "requireAuth").mockImplementation(
+    vi
+      .fn()
+      .mockImplementation((req: Request, res: Response, next: NextFunction) =>
+        req.get("X-Test-Role") ? next() : res.sendStatus(401)
+      )
+  );
+  vi.spyOn(auth, "requireRole").mockImplementation(
+    vi.fn().mockImplementation(
+      (...roles: string[]) =>
+        (req: Request, res: Response, next: NextFunction) =>
+          roles.includes(req.get("X-Test-Role") ?? "") ? next() : res.sendStatus(403)
+    )
+  );
+  const retailCompanyGuard = await import("../server/routes/retailCompanyGuard");
+  vi.spyOn(retailCompanyGuard, "requireRetailCompany").mockImplementation(h.retail);
+  const activeCompanyPermissionContext = await import("../server/services/security/activeCompanyPermissionContext");
+  vi.spyOn(activeCompanyPermissionContext, "getActiveCompanyPermissionContext").mockImplementation(h.context);
+  const onlineOrderActions = await import("../server/services/retail/onlineOrderActions");
+  vi.spyOn(onlineOrderActions, "readOnlineOrderInbox").mockImplementation(h.inbox);
+  const onlineOrderActionsDecisions = await import("../server/services/retail/onlineOrderActions");
+  vi.spyOn(onlineOrderActionsDecisions, "decideOnlineOrder").mockImplementation(h.decision);
   h.retail.mockResolvedValue(31);
   h.context.mockResolvedValue(context);
   h.inbox.mockResolvedValue({ orders: [], hasMore: false });
@@ -77,7 +82,7 @@ describe("retail online order staff access", () => {
     const result = await query("?status=expired&page=2&search=test");
     expect(result.status).toBe(200);
     expect(result.headers["cache-control"]).toBe("private, no-store");
-    expect(h.inbox).toHaveBeenCalledWith({}, 31, { status: "expired", page: 2, search: "test" });
+    expect(h.inbox).toHaveBeenCalledWith(31, { status: "expired", page: 2, search: "test" });
   });
   it("requires reason to release, rejects forged actor and tenant, maps conflict", async () => {
     const a = app();
@@ -90,8 +95,12 @@ describe("retail online order staff access", () => {
     expect((await post({ decision: "approved", companyId: 32, actor: "forged" })).status).toBe(400);
     expect(h.decision).not.toHaveBeenCalled();
     expect((await post({ decision: "rejected", reason: "Not available" })).status).toBe(200);
-    expect(h.decision).toHaveBeenCalledWith({}, 31, id, "authorized-staff", "rejected", "Not available");
+    expect(h.decision).toHaveBeenCalledWith(31, id, "authorized-staff", "rejected", "Not available");
     h.decision.mockRejectedValueOnce(new Error("Order unavailable or expired"));
     expect((await post({ decision: "approved" })).status).toBe(409);
   });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });

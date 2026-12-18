@@ -1,54 +1,61 @@
+import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, expect, it, vi } from "vitest";
 
-const harness = vi.hoisted(() => ({
-  selectedCompany: { id: 7, role: "Admin" },
-  useQuery: vi.fn((_options: { queryKey: readonly unknown[]; enabled?: boolean }) => ({
-    data: undefined,
-    isLoading: false,
-    isSuccess: false,
-    isError: false,
-    isFetching: false,
-    isPlaceholderData: false,
-    refetch: vi.fn(),
-  })),
-}));
-
-vi.mock("@tanstack/react-query", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
-  useQuery: harness.useQuery,
-  useQueries: () => [],
-}));
-vi.mock("@/contexts/CompanyContext", () => ({
-  useCompany: () => ({
-    selectedCompany: harness.selectedCompany,
-    isLoading: false,
-    isSyncingCompany: false,
-    isCheckingCompanySession: false,
-    error: null,
-  }),
-}));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
-vi.mock("@/contexts/CurrencyContext", () => ({ useCurrencyContext: () => ({ formatAmount: String }) }));
+const harness = { selectedCompany: { id: 7, role: "Admin" } };
+let client: QueryClient;
+function queries() {
+  return client
+    .getQueryCache()
+    .getAll()
+    .map((q) => ({ queryKey: q.queryKey, enabled: q.isActive() }));
+}
+beforeEach(() => {
+  vi.resetModules();
+});
+async function prepareInventory() {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, queryFn: async () => [] } } });
+  onlineManager.setOnline(false);
+  const CompanyContext = await import("@/contexts/CompanyContext");
+  vi.spyOn(CompanyContext, "useCompany").mockImplementation(
+    vi.fn().mockImplementation(() => ({
+      selectedCompany: harness.selectedCompany,
+      isLoading: false,
+      isSyncingCompany: false,
+      isCheckingCompanySession: false,
+      error: null,
+    }))
+  );
+  const use_toast = await import("@/hooks/use-toast");
+  vi.spyOn(use_toast, "useToast").mockImplementation(vi.fn().mockImplementation(() => ({ toast: vi.fn() })));
+  const CurrencyContext = await import("@/contexts/CurrencyContext");
+  vi.spyOn(CurrencyContext, "useCurrencyContext").mockImplementation(
+    vi.fn().mockImplementation(() => ({ formatAmount: String }))
+  );
+}
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.resetModules();
-  harness.useQuery.mockClear();
+  client.clear();
+  onlineManager.setOnline(true);
   harness.selectedCompany = { id: 7, role: "Admin" };
 });
 
 it("keeps ordinary inventory enabled without requesting an offline snapshot when page reads are off", async () => {
   vi.stubEnv("VITE_OFFLINE_PAGE_READS_ENABLED", "0");
+  await prepareInventory();
   const { useCombinedInventoryData } = await import("@/pages/stockotw/useCombinedInventoryData");
-  renderHook(() => useCombinedInventoryData());
+  renderHook(() => useCombinedInventoryData(), {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  });
 
-  const queries = harness.useQuery.mock.calls.map(([options]) => options);
-  expect(queries.find((options) => options.queryKey?.[0] === "/api/offline-reports/combined-inventory")?.enabled).toBe(
-    false
-  );
+  const activeQueries = queries();
   expect(
-    queries.find(
+    activeQueries.find((options) => options.queryKey?.[0] === "/api/offline-reports/combined-inventory")?.enabled
+  ).toBe(false);
+  expect(
+    activeQueries.find(
       (options) => options.queryKey?.[0] === "/api/inventory" && options.queryKey?.[3] === "combined-preview"
     )?.enabled
   ).toBe(true);
@@ -56,20 +63,25 @@ it("keeps ordinary inventory enabled without requesting an offline snapshot when
 
 it("enables the authorized company-scoped snapshot query when page reads are on", async () => {
   vi.stubEnv("VITE_OFFLINE_PAGE_READS_ENABLED", "1");
+  await prepareInventory();
   const { useCombinedInventoryData } = await import("@/pages/stockotw/useCombinedInventoryData");
-  const view = renderHook(() => useCombinedInventoryData());
+  const view = renderHook(() => useCombinedInventoryData(), {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  });
 
   expect(
-    harness.useQuery.mock.calls
-      .map(([options]) => options)
-      .find((options) => options.queryKey?.[0] === "/api/offline-reports/combined-inventory")
+    queries().find((options) => options.queryKey?.[0] === "/api/offline-reports/combined-inventory")
   ).toMatchObject({ enabled: true, queryKey: ["/api/offline-reports/combined-inventory", 7] });
 
   harness.selectedCompany = { id: 8, role: "Admin" };
   view.rerender();
   expect(
-    harness.useQuery.mock.calls
-      .map(([options]) => options.queryKey)
+    queries()
+      .map((options) => options.queryKey)
       .filter((key) => key?.[0] === "/api/offline-reports/combined-inventory")
   ).toContainEqual(["/api/offline-reports/combined-inventory", 8]);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });

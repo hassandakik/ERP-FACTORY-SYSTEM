@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { defined } from "@shared/defined";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BrowserDeviceKey, BrowserOperationRecord } from "../../client/src/lib/db";
 import {
   browserDeviceKey,
@@ -20,7 +20,8 @@ const store = vi.hoisted(() => ({
   tail: Promise.resolve(),
   writing: false,
 }));
-vi.mock("../../client/src/lib/db", () => {
+
+beforeEach(async () => {
   function table<T extends { id: string }>(map: Map<string, T>) {
     return {
       get: async (id: string) => structuredClone(map.get(id)),
@@ -33,8 +34,9 @@ vi.mock("../../client/src/lib/db", () => {
       },
     };
   }
-  return {
-    db: {
+  const db = await import("../../client/src/lib/db");
+  vi.spyOn(db, "db", "get").mockImplementation(
+    vi.fn().mockReturnValue({
       browserDeviceKeys: table(store.keys),
       browserOperations: {
         ...table(store.rows),
@@ -63,8 +65,8 @@ vi.mock("../../client/src/lib/db", () => {
         );
         return next;
       },
-    },
-  };
+    })
+  );
 });
 
 const actor = { companyId: 7, userId: "u-1" };
@@ -213,4 +215,8 @@ describe("Offline transaction storage", () => {
     await expect(openBrowserOperation(actor, legacy, { forDelivery: true })).rejects.toThrow("OFFLINE_RECORD_LEGACY");
     await expect(editBrowserOperation(actor, record.id, adjustment)).rejects.toThrow("OFFLINE_RECORD_ALREADY_SENT");
   });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });

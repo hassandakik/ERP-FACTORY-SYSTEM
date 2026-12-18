@@ -1,6 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 const settings = vi.hoisted(() => vi.fn());
-vi.mock("../server/services/whatsappSettingsStore", () => ({ getWaSettings: settings }));
+
+beforeEach(async () => {
+  const whatsappSettingsStore = await import("../server/services/whatsappSettingsStore");
+  vi.spyOn(whatsappSettingsStore, "getWaSettings").mockImplementation(settings);
+});
+
 import { sendOrderPhoneCode } from "../server/services/retail/onlineOrderOtpDelivery";
 import { otpConfiguration } from "../server/services/retail/onlineOrderOtpConfiguration";
 
@@ -37,4 +42,8 @@ describe("retail OTP transport", () => {
       })
     ).toBeNull();
   });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });

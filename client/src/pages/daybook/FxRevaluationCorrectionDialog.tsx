@@ -1,3 +1,4 @@
+import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ export function FxRevaluationCorrectionDialog({
   voucher: Voucher;
   sameDateByDefault?: boolean;
 }) {
+  const recordChanges = useExistingRecordChangeAccess();
   const originalDate = voucher.voucherDate.slice(0, 10);
   const initialDate = sameDateByDefault ? originalDate : previousDay(voucher.voucherDate);
   const [date, setDate] = useState(initialDate);
@@ -96,7 +98,7 @@ export function FxRevaluationCorrectionDialog({
   }
 
   async function correct() {
-    if (!preview?.previewKey || preview.targetDate !== date || amountsChanged) return;
+    if (!recordChanges.allowed || !preview?.previewKey || preview.targetDate !== date || amountsChanged) return;
     setBusy(true);
     setError("");
     try {

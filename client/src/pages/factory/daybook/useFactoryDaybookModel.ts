@@ -1,3 +1,4 @@
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * Controller hook for the Factory Daybook page.
@@ -8,7 +9,6 @@ import type { ClientErrorLike } from "@/lib/clientError";
  * mutations all keep their original semantics in one place.
  */
 import { type MouseEvent as ReactMouseEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { DaybookEntry } from "./types";
@@ -38,7 +38,7 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
   const deleteMutation = useFactoryDaybookDelete(fd);
 
   const isCostEditable = (entry: DaybookEntry) => canEditCost(entry, fd.isAdminOrOwner);
-  const costEditMutation = useMutation({
+  const costEditMutation = useRecordChangeMutation({
     mutationFn: async ({ entryId, newAmount, reason }: { entryId: number; newAmount: string; reason: string }) => {
       const res = await factoryApiRequest("PATCH", `/api/factory/daybook/${entryId}/cost-edit`, { newAmount, reason });
       if (!res.ok) {
@@ -188,7 +188,7 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
 export type FactoryDaybookModel = ReturnType<typeof useFactoryDaybookModel>;
 
 function useFactoryDaybookDelete(fd: ReturnType<typeof useFactoryDaybookActions>["fd"]) {
-  const deleteMutation = useMutation({
+  const deleteMutation = useRecordChangeMutation({
     mutationFn: async (entryId: number) => {
       const res = await factoryApiRequest("DELETE", `/api/factory/daybook/entry/${entryId}`);
       const result = await res.json().catch(() => ({}));

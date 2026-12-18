@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fake = vi.hoisted(() => ({
   rows: [] as Record<string, unknown>[],
@@ -30,9 +30,12 @@ vi.mock("../server/db", async () => {
   };
 });
 
-vi.mock("../server/services/accounting/employeeLedgerAmounts", () => ({
-  loadEmployeeLedgerAmounts: vi.fn(async () => fake.ledgerAmounts),
-}));
+beforeEach(async () => {
+  const employeeLedgerAmounts = await import("../server/services/accounting/employeeLedgerAmounts");
+  vi.spyOn(employeeLedgerAmounts, "loadEmployeeLedgerAmounts").mockImplementation(
+    vi.fn().mockImplementation(async () => fake.ledgerAmounts)
+  );
+});
 
 import { loadFactoryNetPositionEmployees } from "../server/services/factory/netPositionEmployees";
 import type { FactoryNetPositionAsOf } from "../shared/factoryNetPositionAsOf";
@@ -106,4 +109,8 @@ describe("Factory Net Position dated employees", () => {
     expect(fake.params).toContain("Asia/Beirut");
     expect(fake.querySql).not.toContain("e.current_balance");
   });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });

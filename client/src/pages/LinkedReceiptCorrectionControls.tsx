@@ -1,7 +1,7 @@
+import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useLocation } from "wouter";
 import { confirmAction } from "@/components/ConfirmHost";
 import { useRef, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormTextField } from "@/components/form-dialog/FormDialogFields";
@@ -41,7 +41,7 @@ function useLinkedReceiptSubmit(offload: OffloadDetailData, originalDay: string,
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const version = offload.linkedReceiptLifecycleVersion;
-  const mutation = useMutation({
+  const mutation = useRecordChangeMutation({
     mutationFn: async ({ intent, reason, postingDate }: { intent: Action; reason: string; postingDate?: string }) => {
       const response = await apiRequest("POST", `${API.offloads.root.path}/${offload.id}/toggle-optional`, {
         linkedReceipt: {

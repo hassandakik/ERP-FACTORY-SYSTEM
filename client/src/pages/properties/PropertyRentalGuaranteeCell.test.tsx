@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PropertyRentalGuaranteeCell } from "./PropertyRentalGuaranteeCell";
 import type { Unit } from "./property-rental/types";
 
@@ -10,7 +10,11 @@ const state = vi.hoisted(() => ({
   exchangeRate: 623,
   hasExchangeRate: true,
 }));
-vi.mock("@/contexts/CurrencyContext", () => ({ useCurrencyContext: () => state }));
+
+beforeEach(async () => {
+  const CurrencyContext = await import("@/contexts/CurrencyContext");
+  vi.spyOn(CurrencyContext, "useCurrencyContext").mockImplementation(vi.fn().mockImplementation(() => state));
+});
 
 it("keeps the paid badge while switching the guarantee between USD and CFA", () => {
   const unit = {
@@ -40,4 +44,8 @@ it("keeps the paid badge while switching the guarantee between USD and CFA", () 
   rerender(row());
   expect(container.textContent).toBe("Paid · $995.18");
   expect(unit.guaranteeRemaining).toBe(620000);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });

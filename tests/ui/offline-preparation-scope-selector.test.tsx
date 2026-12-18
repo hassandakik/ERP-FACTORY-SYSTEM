@@ -1,17 +1,36 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OfflinePreparationScopeSelector } from "@/components/OfflinePreparationScopeSelector";
 import { loadOfflinePreparationSelections } from "@/lib/offline/offlinePreparationSelections";
 
 const actor = { companyId: 7, userId: "actor-a" };
 
-vi.mock("@/lib/queryClientGetAppDate", () => ({ getAppDate: () => "2026-12-11" }));
-vi.mock("@/lib/offline/offlineReadCache", () => ({ getVerifiedOfflineReadScope: () => actor }));
-vi.mock("@/lib/offline/prepareSelectedInventoryPages", () => ({ readPreparedInventorySelection: async () => null }));
-vi.mock("@/lib/offline/prepareSelectedDaybookPages", () => ({ readPreparedDaybookSelection: async () => null }));
-vi.mock("@/lib/offline/prepareSelectedStockItemPages", () => ({ readPreparedStockItemSelection: async () => null }));
-vi.mock("@/lib/offline/prepareSelectedSalesDetailPages", () => ({ readPreparedSalesDetailSelection: async () => null }));
-vi.mock("@/lib/offline/prepareSelectedSingleCaptures", () => ({ readPreparedSingleCaptures: async () => ["salesSummary", "openingStock", "transferHistory"] }));
+beforeEach(async () => {
+  const queryClientGetAppDate = await import("@/lib/queryClientGetAppDate");
+  vi.spyOn(queryClientGetAppDate, "getAppDate").mockImplementation(vi.fn().mockImplementation(() => "2026-12-11"));
+  const offlineReadCache = await import("@/lib/offline/offlineReadCache");
+  vi.spyOn(offlineReadCache, "getVerifiedOfflineReadScope").mockImplementation(vi.fn().mockImplementation(() => actor));
+  const prepareSelectedInventoryPages = await import("@/lib/offline/prepareSelectedInventoryPages");
+  vi.spyOn(prepareSelectedInventoryPages, "readPreparedInventorySelection").mockImplementation(
+    vi.fn().mockImplementation(async () => null)
+  );
+  const prepareSelectedDaybookPages = await import("@/lib/offline/prepareSelectedDaybookPages");
+  vi.spyOn(prepareSelectedDaybookPages, "readPreparedDaybookSelection").mockImplementation(
+    vi.fn().mockImplementation(async () => null)
+  );
+  const prepareSelectedStockItemPages = await import("@/lib/offline/prepareSelectedStockItemPages");
+  vi.spyOn(prepareSelectedStockItemPages, "readPreparedStockItemSelection").mockImplementation(
+    vi.fn().mockImplementation(async () => null)
+  );
+  const prepareSelectedSalesDetailPages = await import("@/lib/offline/prepareSelectedSalesDetailPages");
+  vi.spyOn(prepareSelectedSalesDetailPages, "readPreparedSalesDetailSelection").mockImplementation(
+    vi.fn().mockImplementation(async () => null)
+  );
+  const prepareSelectedSingleCaptures = await import("@/lib/offline/prepareSelectedSingleCaptures");
+  vi.spyOn(prepareSelectedSingleCaptures, "readPreparedSingleCaptures").mockImplementation(
+    vi.fn().mockImplementation(async () => ["salesSummary", "openingStock", "transferHistory"])
+  );
+});
 
 describe("offline preparation scope selector", () => {
   beforeEach(() => localStorage.clear());
@@ -70,4 +89,8 @@ describe("offline preparation scope selector", () => {
       endDate: "2026-12-09",
     });
   });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });

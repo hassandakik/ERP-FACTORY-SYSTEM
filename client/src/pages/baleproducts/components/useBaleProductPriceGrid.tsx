@@ -1,3 +1,4 @@
+import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -43,7 +44,8 @@ export function useBaleProductPriceGrid(
   const inputRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   const editKey = edit ? `${edit.id}:${edit.field}` : null;
-  const canEdit = canEditProducts && Boolean(selectedCompany?.id);
+  const recordChanges = useExistingRecordChangeAccess();
+  const canEdit = recordChanges.allowed && canEditProducts && Boolean(selectedCompany?.id);
 
   useEffect(() => {
     mounted.current = true;
@@ -187,8 +189,7 @@ export function useBaleProductPriceGrid(
     }
     const row = rows.findIndex((p) => p.id === id);
     const col = fields.indexOf(field);
-    const nextRow =
-      row + (event.key === "ArrowUp" ? -1 : event.key === "Enter" || event.key === "ArrowDown" ? 1 : 0);
+    const nextRow = row + (event.key === "ArrowUp" ? -1 : event.key === "Enter" || event.key === "ArrowDown" ? 1 : 0);
     const nextCol = col + (event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0);
     const target = rows[nextRow];
     const targetField = fields[nextCol];
@@ -236,7 +237,8 @@ export function useBaleProductPriceGrid(
         }}
         data-testid={`price-${product.id}-${field}`}
       >
-        {display}{write?.status === "failed" ? " !" : ""}
+        {display}
+        {write?.status === "failed" ? " !" : ""}
       </button>
     );
   };
