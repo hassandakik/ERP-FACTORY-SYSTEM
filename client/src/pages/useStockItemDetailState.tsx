@@ -233,7 +233,7 @@ export function StockItemDetailCardSection({
             )}
             <div className="h-64 overflow-y-auto max-sm:h-auto max-sm:overflow-visible phone-land:h-auto phone-land:overflow-visible">
               <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 bg-background">
+                <TableHeader className="sticky top-0 bg-background max-sm:[&_button]:hidden phone-land:[&_button]:hidden">
                   <TableRow>
                     <TableHead>Location {locations.render("location", "desktop", true)}</TableHead>
                     <TableHead className="text-end">Quantity {locations.render("quantity", "desktop", true)}</TableHead>

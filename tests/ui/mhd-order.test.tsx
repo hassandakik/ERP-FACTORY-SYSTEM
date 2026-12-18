@@ -40,12 +40,27 @@ describe("MHD Factory orders", () => {
       suggestion({ ...view, data: { ...view.data, performance: { 1: m, 2: { ...m, otw: null } } } }, 1, 60)
     ).toBeNull();
   });
-  it("blocks duplicates, unresolved codes", async () => {
+  it("blocks duplicates, ambiguous matches and missing codes", async () => {
     const two = setQuantity(draft, { ...line, stockItemId: 2, stockItemCode: "F001" }, 1);
     const rows = review(two, [product], aliases);
     expect(rows.map((r) => r.issue)).toEqual(["Duplicate article", "Duplicate article"]);
     await expect(proformaBook(rows)).rejects.toThrow();
-    expect(review(draft, [product], {})[0].issue).toBe("Choose article");
+    const blank = changeLine(draft, draft.lines[1], { stockItemCode: " " });
+    expect(review(blank, [product], {})[0].issue).toBe("Choose article");
+    expect(review(draft, [product, { ...product }], aliases)[0].issue).toBe("Multiple matches");
+  });
+  it("exports unmatched ERP items and manual codes alongside Factory matches", async () => {
+    const two = setQuantity(draft, { ...line, stockItemId: 2, stockItemCode: "F001" }, 1);
+    for (const article of [undefined, "0099"]) {
+      const order = changeLine(two, two.lines[1], { article });
+      const book = await proformaBook(review(order, [product], { 1: ["EG12"], 2: ["F001"] }));
+      const sheet = book.worksheets[0];
+      const first = sheet.getRow(2).values;
+      const second = sheet.getRow(3).values;
+      if (!Array.isArray(first) || !Array.isArray(second)) throw new Error("Expected indexed rows");
+      expect(first.slice(1)).toEqual([article ?? "EG12", line.stockItemName, 12]);
+      expect(second.slice(1)).toEqual(["0012", product.name, 1]);
+    }
   });
   it("ignores old price overrides when reviewing saved drafts", async () => {
     const saved = changeLine(draft, draft.lines[1], { price: "20" });
