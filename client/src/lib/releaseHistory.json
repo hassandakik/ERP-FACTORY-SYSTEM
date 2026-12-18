@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.18.4",
+    "date": "2026-12-18",
+    "changes": [
+      "You can now save company edits while keeping an existing Properties parent."
+    ]
+  },
+  {
     "version": "3.18.3",
     "date": "2026-12-18",
     "changes": [
