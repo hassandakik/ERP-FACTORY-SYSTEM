@@ -1,3 +1,4 @@
+import { sensitiveActionKey } from "./spSensitiveAction";
 import { getErrorDetails } from "@shared/errorUtils";
 import { releaseDebtEnglish } from "../../i18n/finalCloseoutEnglish";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
@@ -173,43 +174,9 @@ async function enforceSpAccess(req: Request, res: Response, next: NextFunction):
     const auditReason = isPrivateProfitCorrection ? null : reason;
     let idempotencyKey: string | null = null;
     if (sensitive) {
-      if (confirmation !== sensitive.confirmation) {
-        res.status(400).json({
-          code: "SP_EXACT_CONFIRMATION_REQUIRED",
-          message: releaseDebtEnglish(`Type exactly: ${sensitive.confirmation}`),
-        });
-        return;
-      }
-      if (sensitive.requireReason && reason.length < 5) {
-        res.status(400).json({
-          code: "SP_REASON_REQUIRED",
-          message: releaseDebtEnglish("A meaningful reason of at least 5 characters is required."),
-        });
-        return;
-      }
-      idempotencyKey = String(req.header("Idempotency-Key") ?? req.body?.idempotencyKey ?? "").trim();
-      if (!idempotencyKey) {
-        res.status(400).json({
-          code: "SP_IDEMPOTENCY_KEY_REQUIRED",
-          message: releaseDebtEnglish("Idempotency-Key is required for this sensitive action."),
-        });
-        return;
-      }
-      try {
-        await db.execute(sql`
-          INSERT INTO sp_idempotency_keys(company_id, user_id, permission, idempotency_key, method, path)
-          VALUES (${companyId}, ${userId}, ${permission}, ${idempotencyKey}, ${req.method}, ${req.originalUrl})
-        `);
-      } catch (error) {
-        if (getErrorDetails(error).code === "23505") {
-          res.status(409).json({
-            code: "SP_DUPLICATE_REQUEST",
-            message: releaseDebtEnglish("This sensitive request has already been submitted."),
-          });
-          return;
-        }
-        throw error;
-      }
+      idempotencyKey = sensitiveActionKey(req, res, { sensitive, reason, confirmation });
+      if (!idempotencyKey) return;
+      if (!(await reserveRequestKey(req, res, { companyId, userId, permission, idempotencyKey }))) return;
     }
 
     res.once("finish", () => {
@@ -294,4 +261,28 @@ function readConfirmation(req: Request) {
   const reason = String(req.body?.reason ?? "").trim();
   const confirmation = String(req.body?.confirmation ?? "").trim();
   return { reason, sensitive, confirmation };
+}
+
+async function reserveRequestKey(
+  req: Request,
+  res: Response,
+  key: { companyId: number; userId: string; permission: SpPermission; idempotencyKey: string }
+) {
+  const { companyId, userId, permission, idempotencyKey } = key;
+  try {
+    await db.execute(sql`
+      INSERT INTO sp_idempotency_keys(company_id, user_id, permission, idempotency_key, method, path)
+      VALUES (${companyId}, ${userId}, ${permission}, ${idempotencyKey}, ${req.method}, ${req.originalUrl})
+    `);
+  } catch (error) {
+    if (getErrorDetails(error).code === "23505") {
+      res.status(409).json({
+        code: "SP_DUPLICATE_REQUEST",
+        message: releaseDebtEnglish("This sensitive request has already been submitted."),
+      });
+      return false;
+    }
+    throw error;
+  }
+  return true;
 }

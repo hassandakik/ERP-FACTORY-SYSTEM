@@ -10,17 +10,25 @@ import {
 } from "./factoryBackendAccessBoundaryRules";
 import {
   PAYROLL_WORKERS,
-  PAYROLL_EMPLOYEES,
   WORKERS_PAYROLL,
   WORKERS_REPORT,
-  EMPLOYEES_PAYROLL,
-  EMPLOYEES_ATTENDANCE,
-  EMPLOYEES_ADVANCES,
-  EMPLOYEES_BONUSES,
   attendanceRequirement,
 } from "./factoryBackendAccessRequirementHelpers";
+import { resolveFinanceRequirement, resolvePayrollRequirement } from "./factoryFinanceAndPayrollRequirements";
 
 export function resolvePrimaryRequirement(req: Request, path: string): FactoryApiAccessRequirement | null {
+  return (
+    resolveFloorAccess(req, path) ??
+    resolveTrackingAndImportAccess(path) ??
+    resolvePayrollRequirement(req, path) ??
+    resolveShippingAndWalletAccess(req, path) ??
+    resolveConfigurationAccess(req, path) ??
+    resolveProductionReportAccess(req, path) ??
+    resolveFinanceRequirement(req, path)
+  );
+}
+
+function resolveFloorAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
   // Pressing operators may create/print pressing batches and perform the
   // stock-entry workflow, but must not inherit access to scan history,
   // ground/daily scans, or production target administration.
@@ -86,7 +94,10 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
     }
     return requirement("factory/raw-materials");
   }
+  return null;
+}
 
+function resolveTrackingAndImportAccess(path: string): FactoryApiAccessRequirement | null {
   if (hasPrefix(path, "/master-bales")) {
     return requirement("factory/bales-hub");
   }
@@ -137,10 +148,10 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
   if (hasPrefix(path, "/suppliers/fx-diagnostic")) {
     return requirement("factory/parties", ["hide_tab_parties_suppliers"]);
   }
+  return null;
+}
 
-  const payroll = resolvePayrollRequirement(req, path);
-  if (payroll) return payroll;
-
+function resolveShippingAndWalletAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
   if (
     hasPrefix(path, "/invoice-container-tracking") ||
     hasPrefix(path, "/shipping-container-rows") ||
@@ -175,7 +186,10 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
       requirement("factory/net-position-details")
     );
   }
+  return null;
+}
 
+function resolveConfigurationAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
   // Admin/configuration mutation surfaces. Operational reads of label assets,
   // customer logos and common Factory settings remain available to the pages
   // that render/print them; changing configuration requires Settings access.
@@ -224,7 +238,10 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
   if (hasPrefix(path, "/monthly-production-matrix")) {
     return requirement("factory/monthly-production-matrix");
   }
+  return null;
+}
 
+function resolveProductionReportAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
   // Production report detail APIs, including the legacy fallback behind the
   // pre-router SQL accelerator. The shared production-value endpoint is used by
   // multiple Overview surfaces, so bind explicit view requests to their owning
@@ -245,94 +262,5 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
   if (hasPrefix(path, "/bale-ledger") || hasPrefix(path, "/daily-report") || hasPrefix(path, "/weekly-report")) {
     return requirement("factory/production-report");
   }
-
-  return resolveFinanceRequirement(req, path);
-}
-
-function resolveFinanceRequirement(req: Request, path: string): FactoryApiAccessRequirement | null {
-  const costCenterPath = path.toLowerCase();
-  if (hasPrefix(costCenterPath, "/cost-centers")) return resolveCostCenterRequirement(req, costCenterPath);
-
-  // Accounting pages and their Factory-owned detail/actions.
-  if (hasPrefix(path, "/accounts") || hasPrefix(path, "/ledger-monthly") || hasPrefix(path, "/ledger-vouchers")) {
-    return requirement("factory/accounts");
-  }
-  if (hasPrefix(path, "/voucher-detail") || hasPrefix(path, "/factory-vouchers")) {
-    return requirement("factory/vouchers");
-  }
-  if (hasPrefix(path, "/daybook")) {
-    if (/\/edits(?:\/|$)/.test(path)) {
-      return requirement("factory/daybook", ["hide_tab_daybook_activity"]);
-    }
-    return requirement("factory/daybook", ["hide_tab_daybook_transactions"]);
-  }
-  return null;
-}
-
-// Cost-center sources have independent permission boundaries; match them before
-// falling back to the Finance workspace.
-function resolveCostCenterRequirement(req: Request, costCenterPath: string): FactoryApiAccessRequirement {
-  const finance = anyOf(requirement("factory/cost-centers"), requirement("factory/accounts"));
-  // hasPrefix() appends the separator itself; these prefixes must not end in "/".
-  const isVoucherSource =
-    hasPrefix(costCenterPath, "/cost-centers/voucher") ||
-    hasPrefix(costCenterPath, "/cost-centers/allocations/voucher_entry");
-  if (isVoucherSource) {
-    return anyOf(requirement("factory/cost-centers"), requirement("factory/accounts"), requirement("factory/vouchers"));
-  }
-  if (hasPrefix(costCenterPath, "/cost-centers/allocations/factory_daybook")) {
-    return anyOf(requirement("factory/cost-centers"), requirement("factory/accounts"), requirement("factory/daybook"));
-  }
-  // Cost-center names are used by the authorized Voucher and Daybook
-  // pickers. A catalog GET contains no per-source expense amounts.
-  if (req.method.toUpperCase() === "GET" && costCenterPath === "/cost-centers") {
-    return anyOf(
-      requirement("factory/cost-centers"),
-      requirement("factory/accounts"),
-      requirement("factory/vouchers"),
-      requirement("factory/daybook")
-    );
-  }
-  // Historical previews/applications, expense reports, automation and
-  // center management require Finance page access, not a voucher/daybook
-  // page alone.
-  return finance;
-}
-
-function resolvePayrollRequirement(req: Request, path: string): FactoryApiAccessRequirement | null {
-  // Employee sub-tabs are separate API families rather than /employees children.
-  if (hasPrefix(path, "/employee-payroll-preview")) {
-    return requirement("factory/payroll-hub", [PAYROLL_EMPLOYEES, EMPLOYEES_PAYROLL]);
-  }
-  if (hasPrefix(path, "/employee-attendance")) {
-    return requirement("factory/payroll-hub", [PAYROLL_EMPLOYEES, EMPLOYEES_ATTENDANCE]);
-  }
-  if (hasPrefix(path, "/employee-advances") || hasPrefix(path, "/employee-advance-repayments")) {
-    return requirement("factory/payroll-hub", [PAYROLL_EMPLOYEES, EMPLOYEES_ADVANCES]);
-  }
-  if (hasPrefix(path, "/employee-bonuses")) {
-    return requirement("factory/payroll-hub", [PAYROLL_EMPLOYEES, EMPLOYEES_BONUSES]);
-  }
-  if (hasPrefix(path, "/worker-bonuses")) {
-    return requirement("factory/payroll-hub", [PAYROLL_WORKERS, "hide_tab_workers_bonuses"]);
-  }
-
-  // Worker categories/pickers are intentionally shared by Stock Entry,
-  // Production Targets and Worker management. Requiring only one parent page
-  // would incorrectly break the other two permitted surfaces.
-  if (hasPrefix(path, "/worker-categories")) {
-    if (isWrite(req)) {
-      return anyOf(
-        requirement("factory/stock-entry", ["hide_tab_stockentry_production_targets"]),
-        requirement("factory/payroll-hub", [PAYROLL_WORKERS, "hide_tab_workers_categories"])
-      );
-    }
-    return anyOf(
-      requirement("factory/stock-entry", ["hide_tab_stockentry_entry"]),
-      requirement("factory/stock-entry", ["hide_tab_stockentry_production_targets"]),
-      requirement("factory/payroll-hub", [PAYROLL_WORKERS, "hide_tab_workers_categories"])
-    );
-  }
-
   return null;
 }
