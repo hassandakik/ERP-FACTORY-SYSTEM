@@ -1,3 +1,4 @@
+import { BaleGradeOptions } from "@/components/BaleGradeOptions";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -50,12 +51,7 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="#1">#1 (HMD11...)</SelectItem>
-                      <SelectItem value="#2">#2 (HMD12...)</SelectItem>
-                      <SelectItem value="#3">#3 (HMD13...)</SelectItem>
-                      <SelectItem value="#4">#4 (HMD14...)</SelectItem>
-                      <SelectItem value="CREAM">CREAM (HMD10...)</SelectItem>
-                      <SelectItem value="Garbage">Garbage (HMD16...)</SelectItem>
+                      <BaleGradeOptions />
                     </SelectContent>
                   </Select>
                   <FormMessage />

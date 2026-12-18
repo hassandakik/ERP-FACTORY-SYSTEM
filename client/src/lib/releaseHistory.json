@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.19.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Choose HMD or H&M for new bale article codes in Factory Settings. German Goods defaults to H&M with the same grades and categories."
+    ]
+  },
+  {
     "version": "3.18.10",
     "date": "2026-12-18",
     "changes": [

@@ -6,7 +6,7 @@
  *     own `cost_per_kg`), so pressing relieves work in progress by exactly the
  *     finished-goods value it adds;
  *   - a stock-entry bale with no mix costs its product's `production_price`
- *     PER BALE (cost per kg = price ÷ weight); garbage (HMD16) bales with no
+ *     PER BALE (cost per kg = price ÷ weight); garbage (HMD16 or H&M16) bales with no
  *     mix cost nothing, as before.
  *
  * Each mix source is priced at its USD rate:
@@ -244,7 +244,7 @@ export function baleCostFromMix(weightKg: Decimal.Value, mixCostPerKg: Decimal.V
 
 /**
  * A stock-entry bale with no mix: the product's production price per bale
- * (garbage HMD16 bales cost nothing). Only before the company's cut-over
+ * (garbage HMD16 or H&M16 bales cost nothing). Only before the company's cut-over
  * (assertStockEntryHasCostedMixTx refuses it after).
  */
 export function stockEntryBaleCost(

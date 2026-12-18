@@ -18,20 +18,8 @@ import { validateRequest } from "../../../lib/validateRequest";
 import { cascadeUpdateInput } from "./factoryProductRouteSchemas";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 
-const GRADE_TO_PREFIX: Record<string, string> = {
-  CREAM: "HMD10",
-  "#1": "HMD11",
-  "#2": "HMD12",
-  "#3": "HMD13",
-  "#4": "HMD14",
-  Garbage: "HMD16",
-};
-
-function inferGradeFromArticleCode(articleCode: string | null | undefined): string | null {
-  if (!articleCode) return null;
-  const match = Object.entries(GRADE_TO_PREFIX).find(([, prefix]) => articleCode.startsWith(prefix));
-  return match?.[0] ?? null;
-}
+import { baleGrades, inferBaleGrade } from "@shared/baleArticleCodes";
+import { companyBalePrefix } from "./companyBalePrefix";
 
 export function registerFactoryProductCascadeRoutes(app: Express) {
   app.post(
@@ -89,16 +77,16 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
           }
         }
 
-        const existingGrade = inferGradeFromArticleCode(existing.articleCode);
+        const existingGrade = inferBaleGrade(existing.articleCode);
         let nextArticleCode = articleCode;
         let generatedArticleCode = false;
 
         if (grade !== undefined) {
-          if (typeof grade !== "string" || !GRADE_TO_PREFIX[grade]) {
+          const targetPrefix = baleGrades(await companyBalePrefix(companyId)).find((item) => item.value === grade)?.prefix;
+          if (typeof grade !== "string" || !targetPrefix) {
             return res.status(400).json({ message: "Valid grade is required (CREAM, #1, #2, #3, #4, Garbage)" });
           }
 
-          const targetPrefix = GRADE_TO_PREFIX[grade];
           const gradeChanged = grade !== existingGrade;
           const articleCodeWasManuallyChanged = articleCode !== undefined && articleCode !== existing.articleCode;
 
