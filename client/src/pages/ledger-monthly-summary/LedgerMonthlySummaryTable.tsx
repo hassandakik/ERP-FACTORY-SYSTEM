@@ -94,22 +94,18 @@ export function LedgerMonthlySummaryTable({
           <Table mobileLayout="cards" data-mobile-card-density="compact">
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow className="bg-muted/50">
-                <TableHead>Particulars {columnHeaders.render("month", "desktop")}</TableHead>
+                <TableHead>{columnHeaders.render("month", "desktop")}</TableHead>
                 <TableHead className="text-end hidden sm:table-cell">
-                  Transactions {columnHeaders.render("debit", "desktop")}
+                  {columnHeaders.render("debit", "desktop")}
                 </TableHead>
-                <TableHead className="hidden sm:table-cell">{columnHeaders.render("credit", "desktop")}</TableHead>
+                <TableHead className="text-end hidden sm:table-cell">
+                  {columnHeaders.render("credit", "desktop")}
+                </TableHead>
                 <TableHead className="text-end">{columnHeaders.render("net", "desktop")}</TableHead>
                 <TableHead className="text-end">Closing Balance</TableHead>
-                <TableHead className="w-8"></TableHead>
-              </TableRow>
-              <TableRow className="bg-muted/30 text-xs hidden sm:table-row">
-                <TableHead></TableHead>
-                <TableHead className="text-end">Debit</TableHead>
-                <TableHead className="text-end">Credit</TableHead>
-                <TableHead></TableHead>
-                <TableHead></TableHead>
-                <TableHead></TableHead>
+                <TableHead className="w-8">
+                  <span className="sr-only">View transactions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
