@@ -1,3 +1,4 @@
+import { rentPaid } from "./property-rental/paidStatus";
 // Extracted from ./PropertyRentalPage.tsx: the units table.
 import { Fragment } from "react";
 import { Button } from "@/components/ui/button";
@@ -123,6 +124,9 @@ export function PropertyRentalUnitsTable({
                   </TableCell>
                   <PropertyRentalGuaranteeCell u={u} isPropertiesRental={isPropertiesRental} />
                   <TableCell className={`text-end tabular-nums font-semibold ${balanceClass}`}>
+                    {!isPropertiesRental && rentPaid(u) && (
+                      <span className="block text-xs text-success-soft-foreground">Paid</span>
+                    )}
                     {u.outstanding !== null
                       ? fmtMoneyCurrency(
                           isPropertiesRental && outstanding <= 0 ? Math.max(prepaid, 0) : outstanding,

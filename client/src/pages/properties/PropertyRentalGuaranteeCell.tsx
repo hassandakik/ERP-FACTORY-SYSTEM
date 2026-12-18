@@ -1,3 +1,5 @@
+import { guaranteePaid } from "./property-rental/paidStatus";
+import { fmtMoneyCurrency as nativeMoney } from "./property-rental/utils";
 // Extracted from ./PropertyRentalUnitsTable.tsx
 import { TableCell } from "@/components/ui/table";
 import type { Unit } from "./property-rental/types";
@@ -19,7 +21,16 @@ export function PropertyRentalGuaranteeCell({ u, isPropertiesRental }: { u: Unit
           : "text-muted-foreground"
       }`}
     >
-      {u.contract ? fmtMoneyCurrency(u.guaranteeRemaining ?? u.contract.guaranteeAmount, u.contract.currency) : "—"}
+      {u.contract &&
+      !isPropertiesRental &&
+      guaranteePaid(u.contract) &&
+      Number(u.guaranteeRemaining ?? u.contract.guaranteeAmount) === Number(u.contract.guaranteeAmount) ? (
+        <>Paid · {nativeMoney(u.guaranteeRemaining ?? u.contract.guaranteeAmount, u.contract.currency)}</>
+      ) : u.contract ? (
+        fmtMoneyCurrency(u.guaranteeRemaining ?? u.contract.guaranteeAmount, u.contract.currency)
+      ) : (
+        "—"
+      )}
     </TableCell>
   );
 }

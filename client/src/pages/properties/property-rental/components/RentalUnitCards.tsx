@@ -1,3 +1,5 @@
+import { guaranteePaid, rentPaid } from "../paidStatus";
+import { fmtMoneyCurrency as nativeMoney } from "../utils";
 import { format } from "date-fns";
 import { Trash2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -136,7 +138,11 @@ function RentalUnitCard({
                   ? "text-destructive-soft-foreground"
                   : "text-success-soft-foreground",
             }
-          : { label: "Outstanding", text: fmtMoneyCurrency(0, currency), tone: "text-muted-foreground" };
+          : {
+              label: !landlordView && rentPaid(unit) ? "Paid" : "Outstanding",
+              text: fmtMoneyCurrency(0, currency),
+              tone: "text-muted-foreground",
+            };
 
   return (
     <ErpMobileRecordCard
@@ -183,7 +189,12 @@ function RentalUnitCard({
               },
               {
                 label: landlordView ? "Guarantee held" : "Guarantee",
-                value: guarantee != null ? fmtMoneyCurrency(guarantee, currency) : "—",
+                value:
+                  !landlordView && guaranteePaid(contract) && Number(guarantee) === Number(contract.guaranteeAmount)
+                    ? `Paid · ${nativeMoney(guarantee, currency)}`
+                    : guarantee != null
+                      ? fmtMoneyCurrency(guarantee, currency)
+                      : "—",
                 numeric: true,
               },
               { label: "Start", value: format(new Date(contract.startDate), "dd MMM yyyy") },
