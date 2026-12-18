@@ -1,10 +1,11 @@
 // Extracted from ./FixedProductionPlannerDialog.tsx to keep that module under the source-size cap.
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { translateFixedPlannerApiMessage } from "@/i18n/fixedProductionPlannerTranslations";
 import {
   calculateFixedProductionCategoryRows,
   sumFixedProductionRows,
+  toBaseInput,
   visibleFixedProductionRows,
 } from "./fixedProductionPlannerCalculations";
 import { apiRequest, type FixedProductionPlannerDialogProps } from "./FixedProductionPlannerDialogTypes";
@@ -55,6 +56,18 @@ export function useFixedProductionPlannerDialogState({
     suppliersError,
   });
   const totals = useMemo(() => sumFixedProductionRows(rows), [rows]);
+
+  const [edits, setEdits] = useState<Record<string, { tons: number; raw: string }>>({});
+  useEffect(() => {
+    if (!open || !hasEdits) setEdits({});
+  }, [open, hasEdits]);
+
+  function editAllocation(id: string, tons: number, raw: string) {
+    const base = toBaseInput(raw, tons);
+    setInputs((prev) => ({ ...prev, [id]: base }));
+    setEdits((prev) => ({ ...prev, [id]: { tons, raw } }));
+    setHasEdits(true);
+  }
 
   // WhatsApp images always use saved allocations, never unsaved edits.
   const reportRows = useMemo(
@@ -169,6 +182,7 @@ export function useFixedProductionPlannerDialogState({
       const raw = inputs[row.id]?.trim() ?? "";
       const quantity = raw === "" ? 0 : Number(raw);
       if (
+        !/^\d+(?:\.\d{1,3})?$/.test(edits[row.id]?.raw || "0") ||
         !Number.isFinite(quantity) ||
         quantity < 0 ||
         !Number.isSafeInteger(Math.trunc(quantity)) ||
@@ -188,6 +202,8 @@ export function useFixedProductionPlannerDialogState({
   return {
     categoryQuery,
     downloadImage,
+    edits,
+    editAllocation,
     hasEdits,
     inputs,
     isManualRefreshing,

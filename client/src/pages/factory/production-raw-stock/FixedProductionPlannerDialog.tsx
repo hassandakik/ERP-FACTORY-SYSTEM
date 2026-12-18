@@ -1,5 +1,6 @@
 import { PlannerToolbar } from "./PlannerToolbar";
-import { useState } from "react";
+import { PlannerTonnages, usePlannerTonnages } from "./PlannerTonnages";
+import { allocationForTons, projectPlan, sumFixedProductionRows } from "./fixedProductionPlannerCalculations";
 import { Calculator } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
@@ -18,13 +19,10 @@ function displayKg(value: number): string {
 export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialogProps) {
   const model = useFixedProductionPlannerDialogState(props);
 
-  const [coverageTonnage, setCoverageTonnage] = useState<15 | 17.5 | 20>(17.5);
-  const coverageAllocation = (row: (typeof model.rows)[number]) =>
-    coverageTonnage === 15 ? row.allocation15 : coverageTonnage === 20 ? row.allocation20 : row.allocation175;
-  const coverageDays = (stockKg: number, row: (typeof model.rows)[number]) => {
-    const daily = coverageAllocation(row);
-    return daily > 0 ? (stockKg / daily).toFixed(2) : "0.00";
-  };
+  const tonnages = usePlannerTonnages();
+  const coverageTonnage = tonnages.selected;
+  const rows = model.rows.map((row) => projectPlan(row, coverageTonnage));
+  const totals = sumFixedProductionRows(rows);
 
   return (
     <>
@@ -34,7 +32,7 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
           if (!model.pending) model.onOpenChange(next);
         }}
       >
-        <DialogContent className="flex max-h-[92vh] w-[98vw] max-w-[1680px] flex-col gap-3 overflow-hidden p-4 sm:p-6">
+        <DialogContent className="flex max-h-[92vh] w-[98vw] max-w-[98vw] flex-col gap-3 overflow-hidden p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg">
               <Calculator className="h-5 w-5 text-warning-soft-foreground" /> {model.tr("title")}
@@ -44,25 +42,7 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
 
           <PlannerToolbar model={model} />
 
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <label htmlFor="fixed-production-coverage-column" className="font-medium">
-              Coverage calculated for:
-            </label>
-            <select
-              id="fixed-production-coverage-column"
-              data-testid="fixed-production-coverage-column"
-              className="rounded-md border bg-background px-3 py-2"
-              value={coverageTonnage}
-              onChange={(event) => setCoverageTonnage(Number(event.target.value) as 15 | 17.5 | 20)}
-            >
-              <option value="15">15 tons (kg)</option>
-              <option value="17.5">17.5 tons (kg)</option>
-              <option value="20">20 tons (kg)</option>
-            </select>
-            <span className="text-muted-foreground">
-              With OTW and Without OTW update for the chosen tonnage. Edit allocations in 20 tons.
-            </span>
-          </div>
+          <PlannerTonnages tr={model.tr} state={tonnages} />
           {model.planQuery.isError || model.otwQuery.isError || model.categoryQuery.isError || model.snapshotError ? (
             <div role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">
               {model.tr("loadError")}
@@ -77,7 +57,7 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
           ) : (
             <DataTable
               className="tabular-nums"
-              minimumWidth="1470px"
+              minimumWidth={`${965 + tonnages.tons.length * 124}px`}
               wrapperClassName="min-h-0"
               emptyMessage={model.tr("noSuppliers")}
               columns={[
@@ -94,53 +74,34 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
                   ...kgColumn("total", model.tr("total"), (row) => row.total, displayKg(model.totals.total)),
                   className: "font-semibold",
                 },
-                tinted(
-                  kgColumn(
-                    "a15",
-                    model.tr("fifteenTons"),
-                    (row) => row.allocation15,
-                    displayKg(model.totals.allocation15)
-                  ),
-                  "sky"
-                ),
-                tinted(
-                  kgColumn(
-                    "a175",
-                    model.tr("seventeenTons"),
-                    (row) => row.allocation175,
-                    displayKg(model.totals.allocation175)
-                  ),
-                  "blue"
-                ),
-                tinted(
+                ...tonnages.tons.map((tons) => tinted(
                   {
-                    id: "a20",
-                    header: model.tr("twentyTons"),
+                    id: `allocation-${tons}`,
+                    header: model.tr("tonColumn", { tons }),
                     numeric: true,
-                    footer: displayKg(model.totals.allocation20),
-                    cell: (row) =>
-                      model.locked || !model.recordChanges.allowed ? (
-                        <span className="font-semibold">{displayKg(row.allocation20)}</span>
-                      ) : (
+                    footer: displayKg(allocationForTons(totals.allocation20, tons)),
+                    cell: (row) => {
+                      const kg = allocationForTons(row.allocation20, tons);
+                      if (model.locked || !model.recordChanges.allowed) return displayKg(kg);
+                      const edit = model.edits[row.id];
+                      return (
                         <NumericInput
                           inputMode="decimal"
                           min="0"
                           step="0.001"
-                          aria-label={model.tr("allocationLabel", { name: row.name })}
-                          data-testid={`fixed-production-20t-${row.id}`}
-                          className="ms-auto h-8 w-32 text-end font-mono"
-                          value={model.inputs[row.id] ?? ""}
+                          aria-label={model.tr("allocationLabel", { name: row.name, tons })}
+                          data-testid={`fixed-production-${tons}t-${row.id}`}
+                          className="ms-auto h-8 w-24 text-end font-mono"
+                          value={edit?.tons === tons ? edit.raw : String(Math.round(kg * 1000) / 1000)}
                           placeholder="0"
-                          onChange={(event) => {
-                            model.setInputs((prev) => ({ ...prev, [row.id]: event.target.value }));
-                            model.setHasEdits(true);
-                          }}
+                          onChange={(event) => model.editAllocation(row.id, tons, event.target.value)}
                           disabled={model.pending}
                         />
-                      ),
+                      );
+                    },
                   },
-                  "amber"
-                ),
+                  tons === coverageTonnage ? "amber" : tons === 20 ? "blue" : "sky"
+                )),
                 tinted(
                   {
                     id: "withOtw",
@@ -149,8 +110,8 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
                       .replace("17.5", String(coverageTonnage))
                       .replace("17,5", String(coverageTonnage).replace(".", ",")),
                     numeric: true,
-                    cell: (row) => coverageDays(row.total, row),
-                    footer: model.rows.reduce((sum, row) => sum + Number(coverageDays(row.total, row)), 0).toFixed(2),
+                    cell: (row) => row.withOtwDays.toFixed(2),
+                    footer: totals.withOtwDays.toFixed(2),
                   },
                   "emerald"
                 ),
@@ -162,8 +123,8 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
                       .replace("17.5", String(coverageTonnage))
                       .replace("17,5", String(coverageTonnage).replace(".", ",")),
                     numeric: true,
-                    cell: (row) => coverageDays(row.inHand, row),
-                    footer: model.rows.reduce((sum, row) => sum + Number(coverageDays(row.inHand, row)), 0).toFixed(2),
+                    cell: (row) => row.withoutOtwDays.toFixed(2),
+                    footer: totals.withoutOtwDays.toFixed(2),
                   },
                   "slate"
                 ),
@@ -173,12 +134,12 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
                     header: model.tr("containersToOrder"),
                     numeric: true,
                     cell: (row) => row.containersToOrder.toFixed(2),
-                    footer: model.totals.containersToOrder.toFixed(2),
+                    footer: totals.containersToOrder.toFixed(2),
                   },
                   "lime"
                 ),
               ]}
-              rows={model.rows}
+              rows={rows}
               rowKey={(row) => row.id}
             />
           )}
@@ -194,6 +155,7 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
       {model.open && (
         <FixedProductionPlannerImage
           reportRef={model.reportRef}
+          tons={tonnages.tons}
           rows={model.reportRows}
           totals={model.reportTotals}
           dateLabel={model.reportDateLabel}
