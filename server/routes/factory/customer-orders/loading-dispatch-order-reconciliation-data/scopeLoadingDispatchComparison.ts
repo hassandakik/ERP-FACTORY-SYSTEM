@@ -144,35 +144,8 @@ export function scopeLoadingDispatchComparison(input: {
   const duplicateBales: ComparisonBaleFinding[] = [];
 
   // The overall comparison can always list exact loaded refs not yet scanned.
-  if (!byTrip) {
-    for (const bale of loadedMap.values()) {
-      if (!scansByBale.has(bale.baleId)) missingBales.push(baleFinding(bale, "NOT_VERIFIED_ON_ANY_TRIP"));
-    }
-  } else if (hasTripPlan) {
-    // Exact trip missing refs are known only when an exact allocation exists.
-    const collectPlannedBales = () => {
-      for (const planned of scopedPlannedBales) {
-        if (!activeScanIds.has(planned.baleId)) {
-          const actual = loadedMap.get(planned.baleId) ?? planned;
-          missingBales.push(
-            baleFinding(actual, loadedMap.has(planned.baleId) ? "EXPECTED_NOT_SCANNED" : "PLAN_BALE_NO_LONGER_LOADED")
-          );
-          const elsewhere = (scansByBale.get(planned.baleId) ?? []).find((s) => s.dispatchId !== selectedDispatchId);
-          if (elsewhere) {
-            crossTripBales.push({
-              ...actual,
-              reason: "PLANNED_HERE_SCANNED_ELSEWHERE",
-              dispatchId: elsewhere.dispatchId,
-              dispatchNumber: elsewhere.dispatchNumber,
-              scannedBy: elsewhere.scannedBy,
-              scannedAt: elsewhere.scannedAt,
-            });
-          }
-        }
-      }
-    };
-    collectPlannedBales();
-  }
+
+  groupLoadedBales();
 
   // Unexpected physical scans are still visible when a bale is removed from
   // the main loading after scanning, or when an exact plan assigns it elsewhere.
@@ -223,21 +196,8 @@ export function scopeLoadingDispatchComparison(input: {
 
   // Database uniqueness should make this empty. Report anomalous data rather
   // than hiding it or treating a duplicate as a second verified bale.
-  if (!byTrip) {
-    for (const sameBale of scansByBale.values()) {
-      if (sameBale.length <= 1) continue;
-      for (const scan of sameBale.slice(1)) {
-        duplicateBales.push({
-          ...scan,
-          reason: "DUPLICATE_ACTIVE_VERIFICATION",
-          dispatchId: scan.dispatchId,
-          dispatchNumber: scan.dispatchNumber,
-          scannedBy: scan.scannedBy,
-          scannedAt: scan.scannedAt,
-        });
-      }
-    }
-  }
+
+  groupScans();
   return {
     scans,
     trips,
@@ -254,6 +214,56 @@ export function scopeLoadingDispatchComparison(input: {
     crossTripBales,
     duplicateBales,
   };
+
+  function groupScans() {
+    if (!byTrip) {
+      for (const sameBale of scansByBale.values()) {
+        if (sameBale.length <= 1) continue;
+        for (const scan of sameBale.slice(1)) {
+          duplicateBales.push({
+            ...scan,
+            reason: "DUPLICATE_ACTIVE_VERIFICATION",
+            dispatchId: scan.dispatchId,
+            dispatchNumber: scan.dispatchNumber,
+            scannedBy: scan.scannedBy,
+            scannedAt: scan.scannedAt,
+          });
+        }
+      }
+    }
+  }
+
+  function groupLoadedBales() {
+    if (!byTrip) {
+      for (const bale of loadedMap.values()) {
+        if (!scansByBale.has(bale.baleId)) missingBales.push(baleFinding(bale, "NOT_VERIFIED_ON_ANY_TRIP"));
+      }
+    } else if (hasTripPlan) {
+      // Exact trip missing refs are known only when an exact allocation exists.
+      const collectPlannedBales = () => {
+        for (const planned of scopedPlannedBales) {
+          if (!activeScanIds.has(planned.baleId)) {
+            const actual = loadedMap.get(planned.baleId) ?? planned;
+            missingBales.push(
+              baleFinding(actual, loadedMap.has(planned.baleId) ? "EXPECTED_NOT_SCANNED" : "PLAN_BALE_NO_LONGER_LOADED")
+            );
+            const elsewhere = (scansByBale.get(planned.baleId) ?? []).find((s) => s.dispatchId !== selectedDispatchId);
+            if (elsewhere) {
+              crossTripBales.push({
+                ...actual,
+                reason: "PLANNED_HERE_SCANNED_ELSEWHERE",
+                dispatchId: elsewhere.dispatchId,
+                dispatchNumber: elsewhere.dispatchNumber,
+                scannedBy: elsewhere.scannedBy,
+                scannedAt: elsewhere.scannedAt,
+              });
+            }
+          }
+        }
+      };
+      collectPlannedBales();
+    }
+  }
 }
 
 function resolveTripPlan(

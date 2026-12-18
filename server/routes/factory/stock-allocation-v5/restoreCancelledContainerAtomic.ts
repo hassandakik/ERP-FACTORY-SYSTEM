@@ -119,11 +119,8 @@ export async function restoreCancelledContainerAtomically(input: { companyId: nu
           LIMIT 1
         `)
       );
-      if (reused) {
-        throw new RestoreCancelledContainerError(
-          `Cannot restore: bale ${reused.baleReference || "#"} is already linked to active order #${reused.orderId}`
-        );
-      }
+
+      rejectReusedContainer();
 
       const capacity = await getProformaCapacitySnapshot(tx, {
         companyId: input.companyId,
@@ -133,13 +130,8 @@ export async function restoreCancelledContainerAtomically(input: { companyId: nu
       if (!capacity) throw new RestoreCancelledContainerError("Linked proforma is unavailable");
 
       const grouped = new Map<string, { articleCode: string; quantity: number }>();
-      for (const row of historyRows) {
-        const articleCode = String(row.articleCode || "").trim();
-        const key = articleCode.toLowerCase();
-        const existing = grouped.get(key);
-        if (existing) existing.quantity += 1;
-        else grouped.set(key, { articleCode, quantity: 1 });
-      }
+
+      collectHistoricalArticles();
       const validation = validateProformaCapacityAdditions(capacity, [...grouped.values()]);
       if (!validation.allowed) {
         throw new RestoreCancelledContainerError(
@@ -147,6 +139,24 @@ export async function restoreCancelledContainerAtomically(input: { companyId: nu
           400,
           { capacityIssues: validation.issues }
         );
+      }
+
+      function collectHistoricalArticles() {
+        for (const row of historyRows) {
+          const articleCode = String(row.articleCode || "").trim();
+          const key = articleCode.toLowerCase();
+          const existing = grouped.get(key);
+          if (existing) existing.quantity += 1;
+          else grouped.set(key, { articleCode, quantity: 1 });
+        }
+      }
+
+      function rejectReusedContainer() {
+        if (reused) {
+          throw new RestoreCancelledContainerError(
+            `Cannot restore: bale ${reused.baleReference || "#"} is already linked to active order #${reused.orderId}`
+          );
+        }
       }
     }
 

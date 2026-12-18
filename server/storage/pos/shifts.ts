@@ -92,27 +92,32 @@ export async function closeShift(
         (await ensureRetailAccountingSettingsTx(tx, shift.companyId, shift.locationId)).cashLedgerAccountId;
       const saleIds = new Set<number>();
       let cashNet = toMoney(0);
-      for (const payment of payments) {
-        const amount = toMoney(payment.amount);
-        if (payment.paymentType === "payment") {
-          saleIds.add(payment.saleId);
-          salesTotal = salesTotal.plus(amount);
-          if (
-            payment.method === "cash" &&
-            (payment.ledgerAccountId === drawerAccountId || payment.ledgerAccountId == null)
-          ) {
-            cashNet = cashNet.plus(amount);
-          }
-        } else if (isDrawerRefund(payment, drawerAccountId)) {
-          cashNet = cashNet.minus(amount);
-        }
-      }
+
+      accumulatePayments();
       for (const movement of cashMovements) {
         const amount = toMoney(movement.amount);
         cashNet = movement.movementType === "cash_in" ? cashNet.plus(amount) : cashNet.minus(amount);
       }
       salesCount = saleIds.size;
       expectedCash = expectedCash.plus(cashNet);
+
+      function accumulatePayments() {
+        for (const payment of payments) {
+          const amount = toMoney(payment.amount);
+          if (payment.paymentType === "payment") {
+            saleIds.add(payment.saleId);
+            salesTotal = salesTotal.plus(amount);
+            if (
+              payment.method === "cash" &&
+              (payment.ledgerAccountId === drawerAccountId || payment.ledgerAccountId == null)
+            ) {
+              cashNet = cashNet.plus(amount);
+            }
+          } else if (isDrawerRefund(payment, drawerAccountId)) {
+            cashNet = cashNet.minus(amount);
+          }
+        }
+      }
     } else {
       const salesVouchers = await tx
         .select()

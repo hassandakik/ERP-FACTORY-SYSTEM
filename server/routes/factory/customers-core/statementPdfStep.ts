@@ -90,13 +90,8 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
 
   // "Brought forward" balance at the start of the filter period
   let bfCombined = openingExact;
-  if (dateFromParam) {
-    for (const r of allEnrichedPdf) {
-      const rDate = (r.transactionDate || "").toString().slice(0, 10);
-      if (rDate >= dateFromParam) break;
-      bfCombined = bfCombined.plus(r.combinedEffect);
-    }
-  }
+
+  filterStatementDates();
   const bfRunning = bfCombined.toNumber();
 
   // Apply filters (mirrors frontend filteredHistory logic)
@@ -186,13 +181,8 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
       logoBuffer = null;
     }
   }
-  if (!logoBuffer && fs.existsSync(custHmdLogoPath)) {
-    try {
-      logoBuffer = fs.readFileSync(custHmdLogoPath);
-    } catch {
-      // Failure here is non-fatal and the surrounding flow continues deliberately.
-    }
-  }
+
+  drawCustomerLogo();
 
   // ── PDF document ──
   const doc = new PDFDocument({ margin: 40, size: "A4", autoFirstPage: true });
@@ -241,6 +231,26 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
     custBidi,
     custHasAr,
   };
+
+  function drawCustomerLogo() {
+    if (!logoBuffer && fs.existsSync(custHmdLogoPath)) {
+      try {
+        logoBuffer = fs.readFileSync(custHmdLogoPath);
+      } catch {
+        // Failure here is non-fatal and the surrounding flow continues deliberately.
+      }
+    }
+  }
+
+  function filterStatementDates() {
+    if (dateFromParam) {
+      for (const r of allEnrichedPdf) {
+        const rDate = (r.transactionDate || "").toString().slice(0, 10);
+        if (rDate >= dateFromParam) break;
+        bfCombined = bfCombined.plus(r.combinedEffect);
+      }
+    }
+  }
 }
 
 function collectOrderContainers(

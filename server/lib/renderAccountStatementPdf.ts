@@ -114,29 +114,11 @@ export async function renderAccountStatementPdf({
   let logoWidth = 0;
 
   // Try company logo
-  if (logoUrl && logoUrl.startsWith("/")) {
-    const logoPath = `.${logoUrl}`;
-    if (fs.existsSync(logoPath)) {
-      try {
-        doc.image(logoPath, LM, headerY, { height: 44, fit: [70, 44] });
-        logoWidth = 80;
-      } catch {
-        // Failure here is non-fatal and the surrounding flow continues deliberately.
-      }
-    }
-  }
+
+  drawCompanyLogo();
   // Fallback: try hmd-logo.png
-  if (logoWidth === 0) {
-    const fallbackLogo = pathMod.join(process.cwd(), "server", "hmd-logo.png");
-    if (fs.existsSync(fallbackLogo)) {
-      try {
-        doc.image(fallbackLogo, LM, headerY, { height: 44, fit: [70, 44] });
-        logoWidth = 80;
-      } catch {
-        // Failure here is non-fatal and the surrounding flow continues deliberately.
-      }
-    }
-  }
+
+  drawFallbackLogo();
 
   const textX = LM + logoWidth;
   const textW = USABLE - logoWidth;
@@ -191,6 +173,34 @@ export async function renderAccountStatementPdf({
     MIN_ROW_H,
     chunks,
   };
+
+  function drawFallbackLogo() {
+    if (logoWidth === 0) {
+      const fallbackLogo = pathMod.join(process.cwd(), "server", "hmd-logo.png");
+      if (fs.existsSync(fallbackLogo)) {
+        try {
+          doc.image(fallbackLogo, LM, headerY, { height: 44, fit: [70, 44] });
+          logoWidth = 80;
+        } catch {
+          // Failure here is non-fatal and the surrounding flow continues deliberately.
+        }
+      }
+    }
+  }
+
+  function drawCompanyLogo() {
+    if (logoUrl && logoUrl.startsWith("/")) {
+      const logoPath = `.${logoUrl}`;
+      if (fs.existsSync(logoPath)) {
+        try {
+          doc.image(logoPath, LM, headerY, { height: 44, fit: [70, 44] });
+          logoWidth = 80;
+        } catch {
+          // Failure here is non-fatal and the surrounding flow continues deliberately.
+        }
+      }
+    }
+  }
 }
 
 function getBoldFont(isRTL: boolean, hasArabicFont: boolean) {

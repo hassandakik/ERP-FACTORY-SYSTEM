@@ -149,13 +149,17 @@ export async function tryBuildEarlyMultiSourceTargetTransfer(
   const missingNote = unresolvedSources.length > 0 ? ` (couldn't find: ${unresolvedSources.join(", ")})` : "";
 
   if (ctx.noEligibleStock) {
-    return {
-      response: onlyDestinationStockGroups
-        ? `I found ${destMatch.matched.name} and ${usableSources.map((s) => s.name).join("/")}, but no eligible stock exists in those source locations whose stock group is already carried at ${destMatch.matched.name}${missingNote}. No draft was created.`
-        : `I didn't find any stock available at ${usableSources.map((s) => s.name).join(", ")}${missingNote}, so I did not create a transfer draft.`,
-      suggestions,
-      provider: usedProvider,
-    };
+    return describeDestinationMatch();
+
+    function describeDestinationMatch() {
+      return {
+        response: onlyDestinationStockGroups
+          ? `I found ${destMatch.matched.name} and ${usableSources.map((s) => s.name).join("/")}, but no eligible stock exists in those source locations whose stock group is already carried at ${destMatch.matched.name}${missingNote}. No draft was created.`
+          : `I didn't find any stock available at ${usableSources.map((s) => s.name).join(", ")}${missingNote}, so I did not create a transfer draft.`,
+        suggestions,
+        provider: usedProvider,
+      };
+    }
   }
 
   const draftsPayload = multiSourceDraftsPayload(ctx, {
@@ -169,14 +173,19 @@ export async function tryBuildEarlyMultiSourceTargetTransfer(
 
   const sourcesLabel = usableSources.map((s) => s.name).join("/");
   const draftWord = draftsPayload.length > 1 ? "drafts" : "draft";
-  const responseText = ctx.shortfall
-    ? `Only ${ctx.achievedQty} eligible bale(s)/item(s) found out of requested ${targetQty}${missingNote}. I prepared ${optional ? "optional " : ""}stock transfer ${draftWord} for ${destMatch.matched.name} using the available eligible stock from ${sourcesLabel}. Review below.`
-    : `I prepared ${optional ? "an optional " : ""}stock transfer ${draftWord} for ${ctx.achievedQty} bale(s)/item(s) from ${sourcesLabel} to ${destMatch.matched.name}${missingNote}. Review below.`;
+
+  const responseText = describeShortfall();
 
   if (draftsPayload.length === 1) {
     return { response: responseText, suggestions, provider: usedProvider, stockTransferDraft: draftsPayload[0] };
   }
   return { response: responseText, suggestions, provider: usedProvider, stockTransferDrafts: draftsPayload };
+
+  function describeShortfall() {
+    return ctx.shortfall
+      ? `Only ${ctx.achievedQty} eligible bale(s)/item(s) found out of requested ${targetQty}${missingNote}. I prepared ${optional ? "optional " : ""}stock transfer ${draftWord} for ${destMatch.matched.name} using the available eligible stock from ${sourcesLabel}. Review below.`
+      : `I prepared ${optional ? "an optional " : ""}stock transfer ${draftWord} for ${ctx.achievedQty} bale(s)/item(s) from ${sourcesLabel} to ${destMatch.matched.name}${missingNote}. Review below.`;
+  }
 }
 
 function matchesMultiSourceTransfer(userMessage: string, hasMultiSourceQtySignal: boolean) {

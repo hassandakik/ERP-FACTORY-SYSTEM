@@ -86,14 +86,19 @@ export function StockTransferDesktopItemCell({ model, index }: { model: StockTra
           const items = m.filteredTransferInventory;
           if (event.key === "ArrowUp" && !event.shiftKey) {
             event.preventDefault();
-            if (m.showItemSidebar && items.length > 0)
-              m.setTransferHighlightedIndex(Math.max(0, m.transferHighlightedIndex - 1));
-            else if (index > 0)
-              focusScopedTestId(`input-item-name-${index - 1}`, {
-                select: true,
-                delay: 50,
-                anchor: event.currentTarget,
-              });
+
+            moveItemHighlight();
+
+            function moveItemHighlight() {
+              if (m.showItemSidebar && items.length > 0)
+                m.setTransferHighlightedIndex(Math.max(0, m.transferHighlightedIndex - 1));
+              else if (index > 0)
+                focusScopedTestId(`input-item-name-${index - 1}`, {
+                  select: true,
+                  delay: 50,
+                  anchor: event.currentTarget,
+                });
+            }
           } else if (event.key === "ArrowDown" && !event.shiftKey) {
             event.preventDefault();
             if (m.showItemSidebar && items.length > 0)
@@ -106,17 +111,26 @@ export function StockTransferDesktopItemCell({ model, index }: { model: StockTra
               });
             return;
           }
-          if (event.key === "ArrowLeft" && !m.isPOS) {
-            event.preventDefault();
-            m.setShowItemSidebar(false);
-            m.setTransferSearchTerm("");
-            focusScopedTestId(`input-source-${index}`, { select: true, delay: 50, anchor: event.currentTarget });
-          } else if (event.key === "ArrowRight" || (event.key === "Tab" && !event.shiftKey)) {
-            event.preventDefault();
-            focusScopedTestId(`input-transfer-quantity-${index}`, { select: true, delay: 50, anchor: event.currentTarget });
-          } else if (event.key === "Enter") {
-            event.preventDefault();
-            chooseHighlightedItem();
+
+          openItemSelector();
+
+          function openItemSelector() {
+            if (event.key === "ArrowLeft" && !m.isPOS) {
+              event.preventDefault();
+              m.setShowItemSidebar(false);
+              m.setTransferSearchTerm("");
+              focusScopedTestId(`input-source-${index}`, { select: true, delay: 50, anchor: event.currentTarget });
+            } else if (event.key === "ArrowRight" || (event.key === "Tab" && !event.shiftKey)) {
+              event.preventDefault();
+              focusScopedTestId(`input-transfer-quantity-${index}`, {
+                select: true,
+                delay: 50,
+                anchor: event.currentTarget,
+              });
+            } else if (event.key === "Enter") {
+              event.preventDefault();
+              chooseHighlightedItem();
+            }
           }
         }}
         placeholder="Type to search..."

@@ -111,42 +111,8 @@ export async function loadNetPositionFxActivity(input: {
   const noRows = Promise.resolve({ rows: [] });
   // One capped query per source. No historical master balances are rewritten;
   // the dates below describe REAL persisted source events, not daily FX P&L.
-  const voucherEvents =
-    view === "rates"
-      ? noRows
-      : db.execute(sql`
-    SELECT ve.id,
-      COALESCE(v.effective_date, v.voucher_date)::text AS date,
-      v.created_at::text AS recorded_at,
-      COALESCE(v.voucher_number, 'Voucher #' || v.id::text) AS reference,
-      COALESCE(NULLIF(ve.narration, ''), v.description, 'Foreign-currency voucher') AS description,
-      UPPER(COALESCE(NULLIF(TRIM(ve.transaction_currency), ''), v.currency, 'USD')) AS currency,
-      CASE
-        WHEN ve.transaction_debit_amount IS NOT NULL AND ve.transaction_credit_amount IS NOT NULL
-        THEN (ve.transaction_debit_amount::numeric - ve.transaction_credit_amount::numeric)::text
-        ELSE NULL
-      END AS native_amount,
-      (COALESCE(ve.debit_amount, 0)::numeric - COALESCE(ve.credit_amount, 0)::numeric)::text AS usd_amount,
-      ve.historical_exchange_rate::text AS rate,
-      v.id AS voucher_id,
-      ${sourceExpr} AS source_key
-    FROM voucher_entries ve
-    JOIN vouchers v ON v.id = ve.voucher_id
-    LEFT JOIN LATERAL (
-      SELECT customer.id FROM customers customer
-      WHERE customer.company_id = v.company_id
-        AND customer.ledger_account_id = ve.ledger_account_id
-      ORDER BY customer.id LIMIT 1
-    ) cx ON TRUE
-    WHERE v.company_id = ${companyId}
-      AND v.deleted_at IS NULL AND v.optional = false
-      AND UPPER(COALESCE(NULLIF(TRIM(ve.transaction_currency), ''), v.currency, 'USD')) <> 'USD'
-      ${sourceKey ? sql`AND (${sourceExpr}) = ${sourceKey}` : sql``}
-      ${from ? sql`AND COALESCE(v.effective_date, v.voucher_date) >= ${from}::date` : sql``}
-      ${to ? sql`AND COALESCE(v.effective_date, v.voucher_date) <= ${to}::date` : sql``}
-    ORDER BY COALESCE(v.effective_date, v.voucher_date) DESC, ve.id DESC
-    LIMIT 201
-  `);
+
+  const voucherEvents = loadRateActivity();
 
   const rateEvents = view === "transactions" ? noRows : loadSettlementEvents(input, companyId, from, to);
 
@@ -155,35 +121,8 @@ export async function loadNetPositionFxActivity(input: {
 
   // Independent of the history cap and start date: the latest saved quote
   // for every currency/pair through the selected end date.
-  const latestRateEvents =
-    view !== "rates"
-      ? noRows
-      : input.factory
-        ? db.execute(sql`
-        SELECT DISTINCT ON (currency_code) id, effective_date::text AS date, created_at::text AS recorded_at,
-          currency_code || ' → USD' AS reference,
-          'Factory Settings (USD per foreign unit)' AS description,
-          UPPER(currency_code) AS currency,
-          NULL::text AS native_amount, NULL::text AS usd_amount,
-          rate_to_usd::text AS rate, NULL::integer AS voucher_id, NULL::text AS source_key
-        FROM factory_fx_rates
-        WHERE company_id = ${companyId} AND source = 'manual'
-        AND effective_date <= COALESCE(${to}::date, CURRENT_DATE)
-        ORDER BY currency_code, effective_date DESC, created_at DESC, id DESC
-      `)
-        : db.execute(sql`
-        SELECT DISTINCT ON (from_currency, to_currency) id, effective_date::text AS date, NULL::text AS recorded_at,
-          from_currency || ' → ' || to_currency AS reference,
-          'Latest saved accounting quote (not conflict-resolved)' AS description,
-          CASE WHEN UPPER(from_currency) = 'USD' THEN UPPER(to_currency) ELSE UPPER(from_currency) END AS currency,
-          NULL::text AS native_amount, NULL::text AS usd_amount,
-          rate::text AS rate, NULL::integer AS voucher_id, NULL::text AS source_key
-        FROM exchange_rates
-        WHERE company_id = ${companyId}
-          AND (UPPER(from_currency) = 'USD' OR UPPER(to_currency) = 'USD')
-          AND effective_date <= COALESCE(${to}::date, CURRENT_DATE)
-        ORDER BY from_currency, to_currency, effective_date DESC, id DESC
-      `);
+
+  const latestRateEvents = loadTransactionActivity();
 
   const [voucherResult, rateResult, latestRateResult, ...factoryResults] = await Promise.all([
     voucherEvents,
@@ -218,4 +157,73 @@ export async function loadNetPositionFxActivity(input: {
       "Only transactions with stored foreign-currency evidence and relevant source records appear; historical opening balances and legacy gaps may not have individual vouchers.",
     ],
   };
+
+  function loadTransactionActivity() {
+    return view !== "rates"
+      ? noRows
+      : input.factory
+        ? db.execute(sql`
+        SELECT DISTINCT ON (currency_code) id, effective_date::text AS date, created_at::text AS recorded_at,
+          currency_code || ' → USD' AS reference,
+          'Factory Settings (USD per foreign unit)' AS description,
+          UPPER(currency_code) AS currency,
+          NULL::text AS native_amount, NULL::text AS usd_amount,
+          rate_to_usd::text AS rate, NULL::integer AS voucher_id, NULL::text AS source_key
+        FROM factory_fx_rates
+        WHERE company_id = ${companyId} AND source = 'manual'
+        AND effective_date <= COALESCE(${to}::date, CURRENT_DATE)
+        ORDER BY currency_code, effective_date DESC, created_at DESC, id DESC
+      `)
+        : db.execute(sql`
+        SELECT DISTINCT ON (from_currency, to_currency) id, effective_date::text AS date, NULL::text AS recorded_at,
+          from_currency || ' → ' || to_currency AS reference,
+          'Latest saved accounting quote (not conflict-resolved)' AS description,
+          CASE WHEN UPPER(from_currency) = 'USD' THEN UPPER(to_currency) ELSE UPPER(from_currency) END AS currency,
+          NULL::text AS native_amount, NULL::text AS usd_amount,
+          rate::text AS rate, NULL::integer AS voucher_id, NULL::text AS source_key
+        FROM exchange_rates
+        WHERE company_id = ${companyId}
+          AND (UPPER(from_currency) = 'USD' OR UPPER(to_currency) = 'USD')
+          AND effective_date <= COALESCE(${to}::date, CURRENT_DATE)
+        ORDER BY from_currency, to_currency, effective_date DESC, id DESC
+      `);
+  }
+
+  function loadRateActivity() {
+    return view === "rates"
+      ? noRows
+      : db.execute(sql`
+    SELECT ve.id,
+      COALESCE(v.effective_date, v.voucher_date)::text AS date,
+      v.created_at::text AS recorded_at,
+      COALESCE(v.voucher_number, 'Voucher #' || v.id::text) AS reference,
+      COALESCE(NULLIF(ve.narration, ''), v.description, 'Foreign-currency voucher') AS description,
+      UPPER(COALESCE(NULLIF(TRIM(ve.transaction_currency), ''), v.currency, 'USD')) AS currency,
+      CASE
+        WHEN ve.transaction_debit_amount IS NOT NULL AND ve.transaction_credit_amount IS NOT NULL
+        THEN (ve.transaction_debit_amount::numeric - ve.transaction_credit_amount::numeric)::text
+        ELSE NULL
+      END AS native_amount,
+      (COALESCE(ve.debit_amount, 0)::numeric - COALESCE(ve.credit_amount, 0)::numeric)::text AS usd_amount,
+      ve.historical_exchange_rate::text AS rate,
+      v.id AS voucher_id,
+      ${sourceExpr} AS source_key
+    FROM voucher_entries ve
+    JOIN vouchers v ON v.id = ve.voucher_id
+    LEFT JOIN LATERAL (
+      SELECT customer.id FROM customers customer
+      WHERE customer.company_id = v.company_id
+        AND customer.ledger_account_id = ve.ledger_account_id
+      ORDER BY customer.id LIMIT 1
+    ) cx ON TRUE
+    WHERE v.company_id = ${companyId}
+      AND v.deleted_at IS NULL AND v.optional = false
+      AND UPPER(COALESCE(NULLIF(TRIM(ve.transaction_currency), ''), v.currency, 'USD')) <> 'USD'
+      ${sourceKey ? sql`AND (${sourceExpr}) = ${sourceKey}` : sql``}
+      ${from ? sql`AND COALESCE(v.effective_date, v.voucher_date) >= ${from}::date` : sql``}
+      ${to ? sql`AND COALESCE(v.effective_date, v.voucher_date) <= ${to}::date` : sql``}
+    ORDER BY COALESCE(v.effective_date, v.voucher_date) DESC, ve.id DESC
+    LIMIT 201
+  `);
+  }
 }

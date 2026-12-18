@@ -70,12 +70,17 @@ export async function loadSupplierStatementFxTransfers({
       .from(factoryFxAllocations)
       .innerJoin(factoryContainers, eq(factoryFxAllocations.containerId, factoryContainers.id))
       .where(inArray(factoryFxAllocations.fxTransferId, incomingFxIds));
-    for (const a of fxAllocs) {
-      if (!fxContainerRefsMap[a.fxTransferId]) fxContainerRefsMap[a.fxTransferId] = [];
-      fxContainerRefsMap[a.fxTransferId].push({
-        containerNumber: a.containerNumber,
-        allocatedAmount: String(a.allocatedAmount),
-      });
+
+    indexTransferReferences();
+
+    function indexTransferReferences() {
+      for (const a of fxAllocs) {
+        if (!fxContainerRefsMap[a.fxTransferId]) fxContainerRefsMap[a.fxTransferId] = [];
+        fxContainerRefsMap[a.fxTransferId].push({
+          containerNumber: a.containerNumber,
+          allocatedAmount: String(a.allocatedAmount),
+        });
+      }
     }
   }
 

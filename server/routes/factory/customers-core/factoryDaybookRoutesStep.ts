@@ -61,11 +61,8 @@ export async function factoryDaybookRoutesStep({ req, res }: { req: Request; res
   // the client explicitly sent empty strings for its "All Time" preset. The
   // client always sends startDate/endDate now (even as "" for All Time), so an
   // actual `undefined` here means the params were never sent at all.
-  if (startDate === undefined && endDate === undefined) {
-    const todayStr = new Date().toISOString().slice(0, 10);
-    startDate = todayStr;
-    endDate = todayStr;
-  }
+
+  resolveDaybookDates();
 
   // ── Check if this user has "daybook_own_only" restriction ─────────────
   let ownOnly = false;
@@ -118,14 +115,8 @@ export async function factoryDaybookRoutesStep({ req, res }: { req: Request; res
         )`,
   ];
   // If user is restricted to own entries only, show their entries + unattributed ones (NULL createdBy)
-  if (ownOnly && currentUserId) {
-    conditions.push(
-      defined(
-        or(eq(factoryDaybookEntries.createdBy, currentUserId), isNull(factoryDaybookEntries.createdBy)),
-        "own-entry condition"
-      )
-    );
-  }
+
+  restrictDaybookScope();
   if (startDate) conditions.push(sql`${factoryDaybookEntries.txDate} >= ${startDate}`);
   if (endDate) conditions.push(sql`${factoryDaybookEntries.txDate} <= ${endDate}`);
   if (txType) conditions.push(eq(factoryDaybookEntries.txType, txType));
@@ -161,11 +152,15 @@ export async function factoryDaybookRoutesStep({ req, res }: { req: Request; res
       )
       .where(and(eq(factoryRawStock.companyId, companyId), inArray(factoryRawStock.id, offloadRawStockRefIds)));
 
-    for (const row of offloadSupplierRows) {
-      offloadSupplierByRawStockId.set(row.rawStockId, {
-        containerNumber: row.containerNumber,
-        supplierName: row.supplierName,
-      });
+    indexOffloadSuppliers();
+
+    function indexOffloadSuppliers() {
+      for (const row of offloadSupplierRows) {
+        offloadSupplierByRawStockId.set(row.rawStockId, {
+          containerNumber: row.containerNumber,
+          supplierName: row.supplierName,
+        });
+      }
     }
   }
 
@@ -233,4 +228,23 @@ export async function factoryDaybookRoutesStep({ req, res }: { req: Request; res
     voucherLiveDataMap,
     validSourceIds,
   };
+
+  function restrictDaybookScope() {
+    if (ownOnly && currentUserId) {
+      conditions.push(
+        defined(
+          or(eq(factoryDaybookEntries.createdBy, currentUserId), isNull(factoryDaybookEntries.createdBy)),
+          "own-entry condition"
+        )
+      );
+    }
+  }
+
+  function resolveDaybookDates() {
+    if (startDate === undefined && endDate === undefined) {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      startDate = todayStr;
+      endDate = todayStr;
+    }
+  }
 }

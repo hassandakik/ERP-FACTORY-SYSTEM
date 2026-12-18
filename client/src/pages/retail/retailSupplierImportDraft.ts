@@ -105,43 +105,57 @@ export function parseRetailSupplierImportRows(sources: SourceRow[]): RetailSuppl
       normalizeIdentity(color),
       normalizeIdentity(size),
     ].join("|");
-    if (name) {
-      const prior = seenVariants.get(variantKey);
-      if (prior !== undefined) errors.push(`Duplicate product/size/color (also Excel row ${prior})`);
-      else seenVariants.set(variantKey, rowNumber);
-    }
+
+    checkDuplicateVariant();
     if (barcode) {
       const prior = seenBarcodes.get(normalizeIdentity(barcode));
       if (prior !== undefined) errors.push(`Duplicate Barcode (also Excel row ${prior})`);
       else seenBarcodes.set(normalizeIdentity(barcode), rowNumber);
     }
-    if (sku) {
-      // SKU identifies a sellable variant; do not allow a single SKU for different variants.
-      const prior = seenSkus.get(normalizeIdentity(sku));
-      if (prior !== undefined) errors.push(`Duplicate SKU (also Excel row ${prior})`);
-      else seenSkus.set(normalizeIdentity(sku), rowNumber);
-    }
+
+    checkDuplicateSku();
     if (!barcode) warnings.push("A barcode will be assigned when the supplier purchase is confirmed");
     if (mainImage || extraImages.length) warnings.push("Image columns are ignored by supplier stock import");
 
-    return {
-      rowNumber,
-      name,
-      category,
-      brand,
-      size,
-      color,
-      quantity: Number.isFinite(quantity) ? quantity : 0,
-      costPrice: costPrice ?? 0,
-      sellingPrice: sellingPrice ?? 0,
-      mainImage,
-      extraImages,
-      sku,
-      barcode,
-      description,
-      errors,
-      warnings,
-    };
+    return buildImportRow();
+
+    function buildImportRow() {
+      return {
+        rowNumber,
+        name,
+        category,
+        brand,
+        size,
+        color,
+        quantity: Number.isFinite(quantity) ? quantity : 0,
+        costPrice: costPrice ?? 0,
+        sellingPrice: sellingPrice ?? 0,
+        mainImage,
+        extraImages,
+        sku,
+        barcode,
+        description,
+        errors,
+        warnings,
+      };
+    }
+
+    function checkDuplicateSku() {
+      if (sku) {
+        // SKU identifies a sellable variant; do not allow a single SKU for different variants.
+        const prior = seenSkus.get(normalizeIdentity(sku));
+        if (prior !== undefined) errors.push(`Duplicate SKU (also Excel row ${prior})`);
+        else seenSkus.set(normalizeIdentity(sku), rowNumber);
+      }
+    }
+
+    function checkDuplicateVariant() {
+      if (name) {
+        const prior = seenVariants.get(variantKey);
+        if (prior !== undefined) errors.push(`Duplicate product/size/color (also Excel row ${prior})`);
+        else seenVariants.set(variantKey, rowNumber);
+      }
+    }
   });
 }
 

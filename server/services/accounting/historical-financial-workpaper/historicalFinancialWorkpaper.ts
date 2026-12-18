@@ -119,46 +119,14 @@ export async function historicalFinancialWorkpaperTx(
     closingDebit: new Decimal(0),
     closingCredit: new Decimal(0),
   };
-  for (const row of periodBalances) {
-    const brought = row.masterOpening.plus(row.carriedForward);
-    const closing = brought.plus(row.periodDebit).minus(row.periodCredit);
-    if (brought.isZero() && row.periodDebit.isZero() && row.periodCredit.isZero() && closing.isZero()) continue;
-    const od = Decimal.max(brought, 0),
-      oc = Decimal.max(brought.negated(), 0);
-    const cd = Decimal.max(closing, 0),
-      cc = Decimal.max(closing.negated(), 0);
-    sums.openingDebit = sums.openingDebit.plus(od);
-    sums.openingCredit = sums.openingCredit.plus(oc);
-    sums.periodDebit = sums.periodDebit.plus(row.periodDebit);
-    sums.periodCredit = sums.periodCredit.plus(row.periodCredit);
-    sums.closingDebit = sums.closingDebit.plus(cd);
-    sums.closingCredit = sums.closingCredit.plus(cc);
-    trialRows.push({
-      kind: row.kind,
-      id: row.id,
-      code: row.code,
-      name: row.name,
-      accountType: row.accountType,
-      deleted: row.deleted,
-      openingDebit: fmt(od),
-      openingCredit: fmt(oc),
-      periodDebit: fmt(row.periodDebit),
-      periodCredit: fmt(row.periodCredit),
-      closingDebit: fmt(cd),
-      closingCredit: fmt(cc),
-    });
-  }
+
+  buildPeriodBalances();
   trialRows.sort((a, b) => a.kind.localeCompare(b.kind) || (a.code ?? a.name).localeCompare(b.code ?? b.name));
   let income = new Decimal(0),
     cogs = new Decimal(0),
     expenses = new Decimal(0);
-  for (const row of period) {
-    const role = financialStatementCategory({ code: row.code, accountType: row.accountType });
-    const movement = row.periodDebit.minus(row.periodCredit);
-    if (role === "income") income = income.minus(movement);
-    if (role === "cost_of_sales") cogs = cogs.plus(movement);
-    if (role === "expense") expenses = expenses.plus(movement);
-  }
+
+  classifyPeriodAccounts();
   const historic = asOfDate < businessDate;
   const warnings = [
     "Posted effective dates (accounting time) are not immutable system-time snapshots. Later edits, voucher retirements, and master opening changes may change this retrospective view.",
@@ -238,6 +206,48 @@ export async function historicalFinancialWorkpaperTx(
       warnings,
     },
   };
+
+  function classifyPeriodAccounts() {
+    for (const row of period) {
+      const role = financialStatementCategory({ code: row.code, accountType: row.accountType });
+      const movement = row.periodDebit.minus(row.periodCredit);
+      if (role === "income") income = income.minus(movement);
+      if (role === "cost_of_sales") cogs = cogs.plus(movement);
+      if (role === "expense") expenses = expenses.plus(movement);
+    }
+  }
+
+  function buildPeriodBalances() {
+    for (const row of periodBalances) {
+      const brought = row.masterOpening.plus(row.carriedForward);
+      const closing = brought.plus(row.periodDebit).minus(row.periodCredit);
+      if (brought.isZero() && row.periodDebit.isZero() && row.periodCredit.isZero() && closing.isZero()) continue;
+      const od = Decimal.max(brought, 0),
+        oc = Decimal.max(brought.negated(), 0);
+      const cd = Decimal.max(closing, 0),
+        cc = Decimal.max(closing.negated(), 0);
+      sums.openingDebit = sums.openingDebit.plus(od);
+      sums.openingCredit = sums.openingCredit.plus(oc);
+      sums.periodDebit = sums.periodDebit.plus(row.periodDebit);
+      sums.periodCredit = sums.periodCredit.plus(row.periodCredit);
+      sums.closingDebit = sums.closingDebit.plus(cd);
+      sums.closingCredit = sums.closingCredit.plus(cc);
+      trialRows.push({
+        kind: row.kind,
+        id: row.id,
+        code: row.code,
+        name: row.name,
+        accountType: row.accountType,
+        deleted: row.deleted,
+        openingDebit: fmt(od),
+        openingCredit: fmt(oc),
+        periodDebit: fmt(row.periodDebit),
+        periodCredit: fmt(row.periodCredit),
+        closingDebit: fmt(cd),
+        closingCredit: fmt(cc),
+      });
+    }
+  }
 }
 export async function historicalErpStockAtCostTx(
   tx: DbTransaction,

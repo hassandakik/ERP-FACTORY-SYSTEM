@@ -99,18 +99,23 @@ export function AdjustmentSpreadsheet({ model }: { model: StockAdjustmentFormMod
                         item?.select();
                         return;
                       }
-                      if (e.key === "ArrowDown") {
-                        e.preventDefault();
-                        const next = document.querySelector(
-                          `[data-testid="input-adjustment-type-${index + 1}"]`
-                        ) as HTMLInputElement;
-                        if (next) next.focus();
-                      } else if (e.key === "ArrowUp" && index > 0) {
-                        e.preventDefault();
-                        const prev = document.querySelector(
-                          `[data-testid="input-adjustment-type-${index - 1}"]`
-                        ) as HTMLInputElement;
-                        if (prev) prev.focus();
+
+                      moveAdjustmentFocus();
+
+                      function moveAdjustmentFocus() {
+                        if (e.key === "ArrowDown") {
+                          e.preventDefault();
+                          const next = document.querySelector(
+                            `[data-testid="input-adjustment-type-${index + 1}"]`
+                          ) as HTMLInputElement;
+                          if (next) next.focus();
+                        } else if (e.key === "ArrowUp" && index > 0) {
+                          e.preventDefault();
+                          const prev = document.querySelector(
+                            `[data-testid="input-adjustment-type-${index - 1}"]`
+                          ) as HTMLInputElement;
+                          if (prev) prev.focus();
+                        }
                       }
                     }}
                     placeholder="p/c"

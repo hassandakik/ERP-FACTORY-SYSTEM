@@ -218,14 +218,8 @@ export async function postFactoryPosReceiptTx(
     "Income"
   );
   const lines: ReceiptLine[] = [];
-  if (input.cashAccountId) {
-    const cash = signedLine(
-      cashLeg,
-      { ledgerAccountId: input.cashAccountId },
-      input.isCredit ? `Deposit on credit sale – ${sale}` : `Factory POS cash receipt – ${sale}`
-    );
-    if (cash) lines.push(cash);
-  }
+
+  addCashLine();
   for (const row of input.deductions) {
     const deduction = signedLine(
       row.amount,
@@ -275,4 +269,15 @@ export async function postFactoryPosReceiptTx(
     })),
   });
   return voucher.id;
+
+  function addCashLine() {
+    if (input.cashAccountId) {
+      const cash = signedLine(
+        cashLeg,
+        { ledgerAccountId: input.cashAccountId },
+        input.isCredit ? `Deposit on credit sale – ${sale}` : `Factory POS cash receipt – ${sale}`
+      );
+      if (cash) lines.push(cash);
+    }
+  }
 }

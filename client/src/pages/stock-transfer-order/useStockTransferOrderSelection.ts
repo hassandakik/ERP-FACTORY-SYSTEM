@@ -226,11 +226,16 @@ export function useStockTransferOrderSelection({
           case " ": {
             const item = flatItems[row];
             const location = selectedLocations[col];
-            if (item && location) {
-              const quantity = item.locationData[location.id]?.quantity || 0;
-              if (quantity > 0) openQuantityPicker(item, location.id, location.name, quantity);
-            }
+
+            openLocationQuantity();
             return current;
+
+            function openLocationQuantity() {
+              if (item && location) {
+                const quantity = item.locationData[location.id]?.quantity || 0;
+                if (quantity > 0) openQuantityPicker(item, location.id, location.name, quantity);
+              }
+            }
           }
         }
         return { row, col };

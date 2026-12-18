@@ -204,18 +204,8 @@ export async function runSchemaCompatibilityContainerCostBreakdown({
   if (toMoney(container.duty_fee).toNumber() > 0) {
     breakdownRows.push(["Duty Fee", container.currency, fmt(toMoney(container.duty_fee).toNumber())]);
   }
-  for (const po of poRows.rows) {
-    if (toMoney(po.freight).toNumber() > 0)
-      breakdownRows.push([`Freight (${po.po_number})`, po.currency, fmt(toMoney(po.freight).toNumber())]);
-    if (toMoney(po.fumigation).toNumber() > 0)
-      breakdownRows.push([`Fumigation (${po.po_number})`, po.currency, fmt(toMoney(po.fumigation).toNumber())]);
-    if (toMoney(po.surcharge).toNumber() > 0)
-      breakdownRows.push([`Surcharge (${po.po_number})`, po.currency, fmt(toMoney(po.surcharge).toNumber())]);
-    if (toMoney(po.doc_charges).toNumber() > 0)
-      breakdownRows.push([`Doc Charges (${po.po_number})`, po.currency, fmt(toMoney(po.doc_charges).toNumber())]);
-    if (toMoney(po.discount).toNumber() > 0)
-      breakdownRows.push([`Discount (${po.po_number})`, po.currency, `(${fmt(toMoney(po.discount).toNumber())})`]);
-  }
+
+  totalPurchaseFreight();
   breakdownRows.push(["GRAND TOTAL", container.currency, fmt(toMoney(container.grand_total).toNumber())]);
   return {
     queryType: "container_cost_breakdown",
@@ -227,4 +217,19 @@ export async function runSchemaCompatibilityContainerCostBreakdown({
     table: { headers: ["Component", "Currency", "Amount"], rows: breakdownRows },
     noData: false,
   };
+
+  function totalPurchaseFreight() {
+    for (const po of poRows.rows) {
+      if (toMoney(po.freight).toNumber() > 0)
+        breakdownRows.push([`Freight (${po.po_number})`, po.currency, fmt(toMoney(po.freight).toNumber())]);
+      if (toMoney(po.fumigation).toNumber() > 0)
+        breakdownRows.push([`Fumigation (${po.po_number})`, po.currency, fmt(toMoney(po.fumigation).toNumber())]);
+      if (toMoney(po.surcharge).toNumber() > 0)
+        breakdownRows.push([`Surcharge (${po.po_number})`, po.currency, fmt(toMoney(po.surcharge).toNumber())]);
+      if (toMoney(po.doc_charges).toNumber() > 0)
+        breakdownRows.push([`Doc Charges (${po.po_number})`, po.currency, fmt(toMoney(po.doc_charges).toNumber())]);
+      if (toMoney(po.discount).toNumber() > 0)
+        breakdownRows.push([`Discount (${po.po_number})`, po.currency, `(${fmt(toMoney(po.discount).toNumber())})`]);
+    }
+  }
 }

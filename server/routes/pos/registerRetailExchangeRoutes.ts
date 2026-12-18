@@ -103,10 +103,8 @@ export function registerRetailExchangeRoutes(app: Express) {
             refundAccount: { ledgerAccountId: body.refundLedgerAccountId, bankAccountId: body.refundBankAccountId },
             userId,
           });
-          for (const refund of refunds) {
-            if (refund.method === "credit") receivableReversed = receivableReversed.plus(refund.amount);
-            else tenderRefund = tenderRefund.plus(refund.amount);
-          }
+
+          allocateRefunds();
           const refundPosting = await postRetailRefundAccountingTx(tx, {
             companyId,
             locationId: body.locationId,
@@ -129,6 +127,13 @@ export function registerRetailExchangeRoutes(app: Express) {
             actor: { userId, username: req.user?.username ?? null },
             alreadyDebited: refundPosting.costReversed ? returned.costValue : undefined,
           });
+
+          function allocateRefunds() {
+            for (const refund of refunds) {
+              if (refund.method === "credit") receivableReversed = receivableReversed.plus(refund.amount);
+              else tenderRefund = tenderRefund.plus(refund.amount);
+            }
+          }
         }
 
         // The new sale belongs to the original customer's same ERP ledger;

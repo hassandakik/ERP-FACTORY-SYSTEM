@@ -68,52 +68,57 @@ export async function createCanonicalInvoicePdfLayout(
       align: "center",
     });
     y = doc.y + 6;
-    if (firstPage) {
-      doc.moveTo(pageLeft, y).lineTo(pageRight, y).lineWidth(0.5).strokeColor("#cccccc").stroke();
-      y += 9;
-      const leftMeta: Array<[string, string]> = [
-        [labels.invoiceNo, document.invoiceNumber],
-        [labels.customer, document.customerName || "-"],
-        [labels.date, document.orderDate || "-"],
-      ];
-      const rightMeta: Array<[string, string]> = [
-        [labels.container, document.containerNumber || "-"],
-        [labels.destination, document.destination || "-"],
-        [labels.status, document.status.replaceAll("_", " ")],
-        ...(document.dispatchTrips?.length
-          ? [
-              [
-                "Dispatch trips",
-                document.dispatchTrips.map((t) => "#" + String(t.dispatchNumber).padStart(3, "0")).join(", "),
-              ] as [string, string],
-            ]
-          : []),
-      ];
-      normalFont().fontSize(8).fillColor("#000000");
-      let metaY = y;
-      for (let i = 0; i < Math.max(leftMeta.length, rightMeta.length); i++) {
-        const left = leftMeta[i];
-        const right = rightMeta[i];
-        if (left) {
-          boldFont().text(`${left[0]}: `, pageLeft, metaY, { continued: true, width: usableWidth / 2 - 10 });
-          normalFont().text(left[1]);
-        }
-        if (right) {
-          const rightX = pageLeft + usableWidth / 2;
-          boldFont().text(`${right[0]}: `, rightX, metaY, {
-            continued: true,
-            width: usableWidth / 2,
-            align: textAlign,
-          });
-          normalFont().text(right[1], { align: textAlign });
-        }
-        metaY += 13;
-      }
-      y = metaY + 4;
-    } else {
-      y += 3;
-    }
+
+    drawFirstPageHeader();
     return y;
+
+    function drawFirstPageHeader() {
+      if (firstPage) {
+        doc.moveTo(pageLeft, y).lineTo(pageRight, y).lineWidth(0.5).strokeColor("#cccccc").stroke();
+        y += 9;
+        const leftMeta: Array<[string, string]> = [
+          [labels.invoiceNo, document.invoiceNumber],
+          [labels.customer, document.customerName || "-"],
+          [labels.date, document.orderDate || "-"],
+        ];
+        const rightMeta: Array<[string, string]> = [
+          [labels.container, document.containerNumber || "-"],
+          [labels.destination, document.destination || "-"],
+          [labels.status, document.status.replaceAll("_", " ")],
+          ...(document.dispatchTrips?.length
+            ? [
+                [
+                  "Dispatch trips",
+                  document.dispatchTrips.map((t) => "#" + String(t.dispatchNumber).padStart(3, "0")).join(", "),
+                ] as [string, string],
+              ]
+            : []),
+        ];
+        normalFont().fontSize(8).fillColor("#000000");
+        let metaY = y;
+        for (let i = 0; i < Math.max(leftMeta.length, rightMeta.length); i++) {
+          const left = leftMeta[i];
+          const right = rightMeta[i];
+          if (left) {
+            boldFont().text(`${left[0]}: `, pageLeft, metaY, { continued: true, width: usableWidth / 2 - 10 });
+            normalFont().text(left[1]);
+          }
+          if (right) {
+            const rightX = pageLeft + usableWidth / 2;
+            boldFont().text(`${right[0]}: `, rightX, metaY, {
+              continued: true,
+              width: usableWidth / 2,
+              align: textAlign,
+            });
+            normalFont().text(right[1], { align: textAlign });
+          }
+          metaY += 13;
+        }
+        y = metaY + 4;
+      } else {
+        y += 3;
+      }
+    }
   };
 
   const columnDefs = hideSelling

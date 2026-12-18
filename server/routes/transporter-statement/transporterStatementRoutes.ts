@@ -93,18 +93,7 @@ function registerTransporterReallocationRoutes(app: Express) {
         // FIFO: iterate debits in date order, distribute against oldest unpaid credits
         const newAllocations: Array<{ debitId: number; creditId: number; amount: string }> = [];
 
-        for (const debit of debitEntries) {
-          let debitRemaining = debit.remaining;
-          for (const credit of creditEntries) {
-            if (debitRemaining.lte(0)) break;
-            if (credit.remaining.lte(0)) continue;
-
-            const alloc = MoneyDecimal.min(debitRemaining, credit.remaining);
-            newAllocations.push({ debitId: debit.id, creditId: credit.id, amount: alloc.toString() });
-            debitRemaining = debitRemaining.minus(alloc);
-            credit.remaining = credit.remaining.minus(alloc);
-          }
-        }
+        allocateCreditsToDebits();
 
         // Insert new allocations in bulk
         if (newAllocations.length > 0) {
@@ -118,6 +107,21 @@ function registerTransporterReallocationRoutes(app: Express) {
         }
 
         res.json({ ok: true, allocationsCreated: newAllocations.length });
+
+        function allocateCreditsToDebits() {
+          for (const debit of debitEntries) {
+            let debitRemaining = debit.remaining;
+            for (const credit of creditEntries) {
+              if (debitRemaining.lte(0)) break;
+              if (credit.remaining.lte(0)) continue;
+
+              const alloc = MoneyDecimal.min(debitRemaining, credit.remaining);
+              newAllocations.push({ debitId: debit.id, creditId: credit.id, amount: alloc.toString() });
+              debitRemaining = debitRemaining.minus(alloc);
+              credit.remaining = credit.remaining.minus(alloc);
+            }
+          }
+        }
       } catch (err: unknown) {
         logger.error("[TransporterStatement/reallocate]", { error: err });
         res.status(500).json({ message: getErrorMessage(err) });

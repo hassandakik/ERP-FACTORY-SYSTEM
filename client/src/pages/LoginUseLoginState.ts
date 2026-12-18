@@ -109,17 +109,8 @@ export function useLoginState() {
         if (cancelled || !info.isAvailable) return;
         const primaryType = info.biometryTypes?.[0];
         setBiometryAvailable(true);
-        if (primaryType === BiometryType.faceId) {
-          setBiometricLabel("Face ID");
-          setBiometricUsesFaceIcon(true);
-        } else if (primaryType === BiometryType.touchId) {
-          setBiometricLabel("Touch ID");
-        } else if (primaryType === BiometryType.faceAuthentication) {
-          setBiometricLabel("Face Unlock");
-          setBiometricUsesFaceIcon(true);
-        } else if (primaryType === BiometryType.fingerprintAuthentication) {
-          setBiometricLabel("Fingerprint");
-        }
+
+        setBiometryLabel();
 
         const creds = await loadBiometricCredentials();
         if (cancelled || !creds) return;
@@ -127,6 +118,20 @@ export function useLoginState() {
         const { value: optIn } = await Preferences.get({ key: OPT_IN_KEY });
         if (!cancelled && optIn === "yes") {
           launchPrompt = setTimeout(() => void triggerBiometricRef.current(creds), 600);
+        }
+
+        function setBiometryLabel() {
+          if (primaryType === BiometryType.faceId) {
+            setBiometricLabel("Face ID");
+            setBiometricUsesFaceIcon(true);
+          } else if (primaryType === BiometryType.touchId) {
+            setBiometricLabel("Touch ID");
+          } else if (primaryType === BiometryType.faceAuthentication) {
+            setBiometricLabel("Face Unlock");
+            setBiometricUsesFaceIcon(true);
+          } else if (primaryType === BiometryType.fingerprintAuthentication) {
+            setBiometricLabel("Fingerprint");
+          }
         }
       } catch {
         /* biometrics not available */

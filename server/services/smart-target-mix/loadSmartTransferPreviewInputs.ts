@@ -158,24 +158,7 @@ export async function loadSmartTransferPreviewInputs(
     sourceSalesMap.set(key, (sourceSalesMap.get(key) ?? 0) + parseQuantity(row.quantity));
   }
 
-  for (const row of sourceInventoryRows) {
-    const currentStock = wholeNonNegative(parseQuantity(row.quantity));
-    // Reserve stock for local source sales: keep enough for the next coverage period
-    const sourceSalesQty = sourceSalesMap.get(`${row.stockItemId}:${row.locationId}`) ?? 0;
-    const sourceDailyRate = sourceSalesQty / 30;
-    const localReserve = sourceDailyRate > 0.1 ? Math.ceil(sourceDailyRate * Math.min(targetCoverageDays, 14)) : 0;
-    const availableQty = Math.max(0, currentStock - localReserve);
-    const list = sourceStocksByItem.get(row.stockItemId) ?? [];
-    list.push({
-      sourceLocationId: row.locationId,
-      sourceLocationName: sourceNameById.get(row.locationId) ?? `Location #${row.locationId}`,
-      currentStock,
-      reserveQty: localReserve,
-      availableQty,
-      averageRate: roundNumber(parseQuantity(row.averageRate), 2),
-    });
-    sourceStocksByItem.set(row.stockItemId, list);
-  }
+  calculateSourceAvailability();
   return {
     done: false as const,
     autoTarget,
@@ -190,4 +173,25 @@ export async function loadSmartTransferPreviewInputs(
     itemMetaById,
     sourceStocksByItem,
   };
+
+  function calculateSourceAvailability() {
+    for (const row of sourceInventoryRows) {
+      const currentStock = wholeNonNegative(parseQuantity(row.quantity));
+      // Reserve stock for local source sales: keep enough for the next coverage period
+      const sourceSalesQty = sourceSalesMap.get(`${row.stockItemId}:${row.locationId}`) ?? 0;
+      const sourceDailyRate = sourceSalesQty / 30;
+      const localReserve = sourceDailyRate > 0.1 ? Math.ceil(sourceDailyRate * Math.min(targetCoverageDays, 14)) : 0;
+      const availableQty = Math.max(0, currentStock - localReserve);
+      const list = sourceStocksByItem.get(row.stockItemId) ?? [];
+      list.push({
+        sourceLocationId: row.locationId,
+        sourceLocationName: sourceNameById.get(row.locationId) ?? `Location #${row.locationId}`,
+        currentStock,
+        reserveQty: localReserve,
+        availableQty,
+        averageRate: roundNumber(parseQuantity(row.averageRate), 2),
+      });
+      sourceStocksByItem.set(row.stockItemId, list);
+    }
+  }
 }

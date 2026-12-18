@@ -128,10 +128,7 @@ export function registerFactoryProductBulkRoutes(app: Express) {
 
           const updates: Record<string, unknown> = { updatedAt: new Date() };
 
-          if (row.sellingPrice !== undefined && row.sellingPrice !== null && String(row.sellingPrice).trim() !== "") {
-            const sp = parseMoneyInput(String(row.sellingPrice))?.toNumber() ?? NaN;
-            if (!isNaN(sp) && sp >= 0) updates.sellingPrice = sp.toFixed(2);
-          }
+          parseSellingPrice();
           if (
             row.productionPrice !== undefined &&
             row.productionPrice !== null &&
@@ -151,6 +148,13 @@ export function registerFactoryProductBulkRoutes(app: Express) {
             .set(updates)
             .where(and(eq(factoryBaleProducts.id, id), eq(factoryBaleProducts.companyId, companyId)));
           updated++;
+
+          function parseSellingPrice() {
+            if (row.sellingPrice !== undefined && row.sellingPrice !== null && String(row.sellingPrice).trim() !== "") {
+              const sp = parseMoneyInput(String(row.sellingPrice))?.toNumber() ?? NaN;
+              if (!isNaN(sp) && sp >= 0) updates.sellingPrice = sp.toFixed(2);
+            }
+          }
         }
 
         res.json({ updated, skipped });

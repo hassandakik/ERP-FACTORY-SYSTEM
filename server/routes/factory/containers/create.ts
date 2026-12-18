@@ -142,25 +142,8 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
           const freightOwnAcctId = container.freightOwnAccountId ?? null;
           if (freightAmt.greaterThan(0) && container.freightAccountId) {
             let creditLine: FactoryVoucherLine;
-            if (freightPaidBy === "own" && freightOwnAcctId) {
-              // Cr Own account (paid by company itself)
-              creditLine = {
-                ledgerAccountId: freightOwnAcctId,
-                credit: freightAmt,
-                narration: `Freight paid via own account - container ${container.containerNumber}`,
-              };
-            } else if (freightPaidBy === "supplier" && container.freightSupplierId) {
-              // Cr Supplier Payable
-              creditLine = {
-                factorySupplierId: container.freightSupplierId,
-                credit: freightAmt,
-                narration: `Freight payable to supplier - container ${container.containerNumber}`,
-              };
-            } else {
-              // A one-sided freight journal would leave the voucher unbalanced;
-              // the container is not created (the transaction rolls back).
-              throw new Error("Freight needs a purchase supplier or an own account to credit");
-            }
+
+            postOwnFreight();
             await postFactoryVoucherTx(tx, {
               companyId,
               voucherType: getVoucherType(freightPaidBy),
@@ -180,6 +163,28 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
                 creditLine,
               ],
             });
+
+            function postOwnFreight() {
+              if (freightPaidBy === "own" && freightOwnAcctId) {
+                // Cr Own account (paid by company itself)
+                creditLine = {
+                  ledgerAccountId: freightOwnAcctId,
+                  credit: freightAmt,
+                  narration: `Freight paid via own account - container ${container.containerNumber}`,
+                };
+              } else if (freightPaidBy === "supplier" && container.freightSupplierId) {
+                // Cr Supplier Payable
+                creditLine = {
+                  factorySupplierId: container.freightSupplierId,
+                  credit: freightAmt,
+                  narration: `Freight payable to supplier - container ${container.containerNumber}`,
+                };
+              } else {
+                // A one-sided freight journal would leave the voucher unbalanced;
+                // the container is not created (the transaction rolls back).
+                throw new Error("Freight needs a purchase supplier or an own account to credit");
+              }
+            }
           }
           return container;
         });

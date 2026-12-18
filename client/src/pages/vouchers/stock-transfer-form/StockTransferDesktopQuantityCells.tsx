@@ -76,13 +76,18 @@ export function StockTransferDesktopQuantityCells({ model, index }: { model: Sto
               focusInput(`input-transfer-rate-${index}`, 50, anchor);
               return;
             }
-            if (event.key === "Tab" && !event.shiftKey) {
-              event.preventDefault();
-              if (!m.isPOS) focusInput(`input-transfer-rate-${index}`, 50, anchor);
-              else if (index < m.transferFields.length - 1) focusInput(`input-item-name-${index + 1}`, 50, anchor);
-            } else if (event.key === "Enter") {
-              event.preventDefault();
-              if (index === m.transferFields.length - 1) appendAndFocus(anchor);
+
+            navigateQuantityCell();
+
+            function navigateQuantityCell() {
+              if (event.key === "Tab" && !event.shiftKey) {
+                event.preventDefault();
+                if (!m.isPOS) focusInput(`input-transfer-rate-${index}`, 50, anchor);
+                else if (index < m.transferFields.length - 1) focusInput(`input-item-name-${index + 1}`, 50, anchor);
+              } else if (event.key === "Enter") {
+                event.preventDefault();
+                if (index === m.transferFields.length - 1) appendAndFocus(anchor);
+              }
             }
           }}
           placeholder={m.voucherIdToEdit ? "-1 to reduce, 2 to add" : "0"}

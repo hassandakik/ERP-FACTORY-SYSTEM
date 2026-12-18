@@ -115,62 +115,66 @@ export const readAgentSupplierTransactions = async (req: Request, res: Response)
           const entriesByVoucher = groupSupplierEntries(childSupplierEntries);
           const containerById = await loadContainers(purchaseOrders);
 
-          for (const po of purchaseOrders) {
-            if (!po.voucherId) continue;
+          collectVoucherReferences();
 
-            const sourceEntries = entriesByVoucher.get(po.voucherId) ?? [];
-            const referenceAmount = sourceEntries.reduce(
-              (sum, entry) => plusMoney(sum, toMoney(entry.creditAmount).minus(toMoney(entry.debitAmount))),
-              0
-            );
-            if (referenceAmount <= 0) continue;
+          function collectVoucherReferences() {
+            for (const po of purchaseOrders) {
+              if (!po.voucherId) continue;
 
-            const sourceEntry = sourceEntries[0];
-            if (!sourceEntry) continue;
+              const sourceEntries = entriesByVoucher.get(po.voucherId) ?? [];
+              const referenceAmount = sourceEntries.reduce(
+                (sum, entry) => plusMoney(sum, toMoney(entry.creditAmount).minus(toMoney(entry.debitAmount))),
+                0
+              );
+              if (referenceAmount <= 0) continue;
 
-            const container = containerById.get(po.containerId);
-            if (!container || container.companyId !== child.id) continue;
+              const sourceEntry = sourceEntries[0];
+              if (!sourceEntry) continue;
 
-            const containerNumber = String(container.containerNumber || "").trim();
-            const poNumber = String(po.poNumber || "").trim();
-            const containerKey = containerNumber.toUpperCase();
-            const poKey = poNumber.toUpperCase();
+              const container = containerById.get(po.containerId);
+              if (!container || container.companyId !== child.id) continue;
 
-            const hasParentCounterpart = parentActivityText.some((text) =>
-              containerKey ? text.includes(containerKey) : poKey ? text.includes(poKey) : false
-            );
-            if (hasParentCounterpart) continue;
+              const containerNumber = String(container.containerNumber || "").trim();
+              const poNumber = String(po.poNumber || "").trim();
+              const containerKey = containerNumber.toUpperCase();
+              const poKey = poNumber.toUpperCase();
 
-            const appendReferenceTransaction = () => {
-              const sourceCurrency = sourceEntry.transactionCurrency || sourceEntry.currency || po.currency || "USD";
-              const amountLabel = `${sourceCurrency} ${referenceAmount.toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}`;
-              const particular = [containerNumber, poNumber, child.name, amountLabel].filter(Boolean).join(" · ");
+              const hasParentCounterpart = parentActivityText.some((text) =>
+                containerKey ? text.includes(containerKey) : poKey ? text.includes(poKey) : false
+              );
+              if (hasParentCounterpart) continue;
 
-              transactions.push({
-                entryId: -po.id,
-                voucherId: -po.id,
-                debitAmount: "0.00",
-                creditAmount: "0.00",
-                transactionCurrency: sourceCurrency,
-                transactionDebitAmount: "0.000000",
-                transactionCreditAmount: "0.000000",
-                baseDebitAmount: "0.000000",
-                baseCreditAmount: "0.000000",
-                historicalExchangeRate: sourceEntry.historicalExchangeRate || "1.0000000000",
-                rateConvention: sourceEntry.rateConvention || "IDENTITY",
-                companyId: filterCompanyId,
-                narration: `${particular} · reference only; parent supplier balance unchanged`,
-                voucherNumber: poNumber || `PO-${po.id}`,
-                voucherType: HISTORICAL_REFERENCE_TYPE,
-                voucherDate: sourceEntry.voucherDate,
-                voucherDescription: `${particular} · historical child-company PO reference`,
-                currency: sourceCurrency,
-              });
-            };
-            appendReferenceTransaction();
+              const appendReferenceTransaction = () => {
+                const sourceCurrency = sourceEntry.transactionCurrency || sourceEntry.currency || po.currency || "USD";
+                const amountLabel = `${sourceCurrency} ${referenceAmount.toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}`;
+                const particular = [containerNumber, poNumber, child.name, amountLabel].filter(Boolean).join(" · ");
+
+                transactions.push({
+                  entryId: -po.id,
+                  voucherId: -po.id,
+                  debitAmount: "0.00",
+                  creditAmount: "0.00",
+                  transactionCurrency: sourceCurrency,
+                  transactionDebitAmount: "0.000000",
+                  transactionCreditAmount: "0.000000",
+                  baseDebitAmount: "0.000000",
+                  baseCreditAmount: "0.000000",
+                  historicalExchangeRate: sourceEntry.historicalExchangeRate || "1.0000000000",
+                  rateConvention: sourceEntry.rateConvention || "IDENTITY",
+                  companyId: filterCompanyId,
+                  narration: `${particular} · reference only; parent supplier balance unchanged`,
+                  voucherNumber: poNumber || `PO-${po.id}`,
+                  voucherType: HISTORICAL_REFERENCE_TYPE,
+                  voucherDate: sourceEntry.voucherDate,
+                  voucherDescription: `${particular} · historical child-company PO reference`,
+                  currency: sourceCurrency,
+                });
+              };
+              appendReferenceTransaction();
+            }
           }
         }
       }

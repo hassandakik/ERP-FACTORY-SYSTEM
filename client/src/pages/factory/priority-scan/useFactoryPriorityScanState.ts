@@ -107,23 +107,28 @@ export function useFactoryPriorityScanState() {
       ]);
 
       const completedThisLoading = routed.advance?.completedOrderIds.includes(routed.target.orderId) === true;
-      const message = completedThisLoading
-        ? routed.advance?.activeOrderId
-          ? tr("loadingSatisfiedAdvance", {
-              orderId: routed.target.orderId,
-              nextOrderId: routed.advance.activeOrderId,
-            })
-          : tr("loadingSatisfiedComplete", { orderId: routed.target.orderId })
-        : tr("addedToPriority", {
-            priority: routed.target.priority,
-            orderId: routed.target.orderId,
-          });
+
+      const message = describeLoadingProgress();
 
       showFeedback({
         type: "success",
         referenceNumber: routed.referenceNumber,
         message,
       });
+
+      function describeLoadingProgress() {
+        return completedThisLoading
+          ? routed.advance?.activeOrderId
+            ? tr("loadingSatisfiedAdvance", {
+                orderId: routed.target.orderId,
+                nextOrderId: routed.advance.activeOrderId,
+              })
+            : tr("loadingSatisfiedComplete", { orderId: routed.target.orderId })
+          : tr("addedToPriority", {
+              priority: routed.target.priority,
+              orderId: routed.target.orderId,
+            });
+      }
     } catch (error) {
       const requestError = error as PriorityScanRequestError;
 
@@ -139,23 +144,31 @@ export function useFactoryPriorityScanState() {
 
         await queryClient.invalidateQueries({ queryKey: ["/api/factory/daily-bale-scans"] });
 
-        showFeedback({
-          type: dailyScanRecorded ? "warn" : "error",
-          referenceNumber,
-          message: dailyScanRecorded
-            ? `${requestError.message} It was still marked as scanned in Daily Scan.`
-            : requestError.message,
-        });
+        reportScanSuccess();
+
+        function reportScanSuccess() {
+          showFeedback({
+            type: dailyScanRecorded ? "warn" : "error",
+            referenceNumber,
+            message: dailyScanRecorded
+              ? `${requestError.message} It was still marked as scanned in Daily Scan.`
+              : requestError.message,
+          });
+        }
       } else {
-        showFeedback({
-          type: /already (?:been )?(?:scanned|loaded|added|in)|reserved for another loading/i.test(
-            requestError.message || ""
-          )
-            ? "duplicate"
-            : "error",
-          referenceNumber,
-          message: error instanceof Error ? error.message : tr("couldNotRoute"),
-        });
+        reportScanFailure();
+
+        function reportScanFailure() {
+          showFeedback({
+            type: /already (?:been )?(?:scanned|loaded|added|in)|reserved for another loading/i.test(
+              requestError.message || ""
+            )
+              ? "duplicate"
+              : "error",
+            referenceNumber,
+            message: error instanceof Error ? error.message : tr("couldNotRoute"),
+          });
+        }
       }
     } finally {
       scanSubmissionInFlightRef.current = false;

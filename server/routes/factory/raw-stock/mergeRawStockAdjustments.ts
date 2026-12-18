@@ -58,65 +58,75 @@ export async function mergeRawStockAdjustments({
     }
 
     const existing = supplierMap.get(key);
-    if (existing) {
-      if (isAdd) {
-        // ADD is a quantity-only movement — for a REAL supplier its cost is already
-        // forced server-side to equal the locked rate (see rawStockAdjRoutes.ts), so
-        // it must never shift the displayed rate here; only the received-kg pool
-        // grows (feeds freeKg). Value is derived later from freeKg × locked rate for
-        // real suppliers. Standalone MANUAL materials (no supplierId) aren't tied to
-        // a locked rate, so they keep their own blended-average tracking.
-        existing._totalReceived = existing._totalReceived.plus(kg);
-        if (!supplierId) {
-          const applyUnassignedCost = () => {
-            const prevCost = existing._totalReceived.minus(kg).times(existing._avgCostPerKg);
-            const newCost = kg.times(costPerKgAdj);
-            existing._avgCostPerKg = existing._totalReceived.gt(0)
-              ? prevCost.plus(newCost).div(existing._totalReceived)
-              : ZERO;
-            existing._avgCostPerKgUsd = existing._avgCostPerKg;
-            existing._remainingValueLocal = existing._remainingValueLocal.plus(newCost);
-            existing._remainingValueUsd = existing._remainingValueUsd.plus(newCost);
-          };
-          applyUnassignedCost();
-        }
-      } else {
-        // Manual usage isn't tied to a specific container/source, so it draws down
-        // the supplier's remaining stock at that stock's current blended cost/kg —
-        // the best available attribution without a specific source reference.
-        drawDown(existing, kg);
-      }
-    } else {
-      const indexAdjustments = () => {
-        const adjCatInfo = supplierId
-          ? supplierCategoryMap.get(supplierId) || { categoryId: null, categoryName: null }
-          : { categoryId: null, categoryName: null };
-        supplierMap.set(key, {
-          supplierName,
-          supplierId,
-          categoryId: adjCatInfo.categoryId,
-          categoryName: adjCatInfo.categoryName,
-          sourceType: "MANUAL",
-          currencyCode: adj.currencyCode || "USD",
-          _totalReceived: isAdd ? kg : ZERO,
-          _totalUsed: isAdd ? ZERO : kg,
-          _avgCostPerKg: costPerKgAdj,
-          _avgCostPerKgUsd: costPerKgAdj,
-          _remainingValueLocal: isAdd ? kg.times(costPerKgAdj) : ZERO,
-          _remainingValueUsd: isAdd ? kg.times(costPerKgAdj) : ZERO,
-          lastOffloaded: adj.createdAt,
-          _adjustmentIds: [adj.id],
-        });
-      };
-      indexAdjustments();
-    }
+
+    mergeAdjustment();
 
     // Track adjustment IDs on existing MANUAL entries too
     const entry = supplierMap.get(key);
-    if (entry) {
-      if (entry.sourceType === "MANUAL") {
-        entry._adjustmentIds = entry._adjustmentIds || [];
-        if (!entry._adjustmentIds.includes(adj.id)) entry._adjustmentIds.push(adj.id);
+
+    attachAdjustmentIds();
+
+    function attachAdjustmentIds() {
+      if (entry) {
+        if (entry.sourceType === "MANUAL") {
+          entry._adjustmentIds = entry._adjustmentIds || [];
+          if (!entry._adjustmentIds.includes(adj.id)) entry._adjustmentIds.push(adj.id);
+        }
+      }
+    }
+
+    function mergeAdjustment() {
+      if (existing) {
+        if (isAdd) {
+          // ADD is a quantity-only movement — for a REAL supplier its cost is already
+          // forced server-side to equal the locked rate (see rawStockAdjRoutes.ts), so
+          // it must never shift the displayed rate here; only the received-kg pool
+          // grows (feeds freeKg). Value is derived later from freeKg × locked rate for
+          // real suppliers. Standalone MANUAL materials (no supplierId) aren't tied to
+          // a locked rate, so they keep their own blended-average tracking.
+          existing._totalReceived = existing._totalReceived.plus(kg);
+          if (!supplierId) {
+            const applyUnassignedCost = () => {
+              const prevCost = existing._totalReceived.minus(kg).times(existing._avgCostPerKg);
+              const newCost = kg.times(costPerKgAdj);
+              existing._avgCostPerKg = existing._totalReceived.gt(0)
+                ? prevCost.plus(newCost).div(existing._totalReceived)
+                : ZERO;
+              existing._avgCostPerKgUsd = existing._avgCostPerKg;
+              existing._remainingValueLocal = existing._remainingValueLocal.plus(newCost);
+              existing._remainingValueUsd = existing._remainingValueUsd.plus(newCost);
+            };
+            applyUnassignedCost();
+          }
+        } else {
+          // Manual usage isn't tied to a specific container/source, so it draws down
+          // the supplier's remaining stock at that stock's current blended cost/kg —
+          // the best available attribution without a specific source reference.
+          drawDown(existing, kg);
+        }
+      } else {
+        const indexAdjustments = () => {
+          const adjCatInfo = supplierId
+            ? supplierCategoryMap.get(supplierId) || { categoryId: null, categoryName: null }
+            : { categoryId: null, categoryName: null };
+          supplierMap.set(key, {
+            supplierName,
+            supplierId,
+            categoryId: adjCatInfo.categoryId,
+            categoryName: adjCatInfo.categoryName,
+            sourceType: "MANUAL",
+            currencyCode: adj.currencyCode || "USD",
+            _totalReceived: isAdd ? kg : ZERO,
+            _totalUsed: isAdd ? ZERO : kg,
+            _avgCostPerKg: costPerKgAdj,
+            _avgCostPerKgUsd: costPerKgAdj,
+            _remainingValueLocal: isAdd ? kg.times(costPerKgAdj) : ZERO,
+            _remainingValueUsd: isAdd ? kg.times(costPerKgAdj) : ZERO,
+            lastOffloaded: adj.createdAt,
+            _adjustmentIds: [adj.id],
+          });
+        };
+        indexAdjustments();
       }
     }
   }
@@ -194,15 +204,20 @@ export async function mergeRawStockAdjustments({
     .groupBy(factoryMixBatchSources.supplierId);
 
   // Apply completed-batch consumption to MANUAL-only suppliers only
-  for (const r of completedBatchRows) {
-    if (!r.supplierId) continue;
-    if (supplierIdsWithContainerStock.has(r.supplierId)) continue; // container stock handles it
-    const consumed = amountOrZero(r.consumedKg);
-    const key = `supplier-${r.supplierId}`;
-    const entry = supplierMap.get(key);
-    if (entry) drawDown(entry, consumed);
-  }
+
+  aggregateCompletedBatches();
   return { usedValueBySupplierId, reservedBySupplierId };
+
+  function aggregateCompletedBatches() {
+    for (const r of completedBatchRows) {
+      if (!r.supplierId) continue;
+      if (supplierIdsWithContainerStock.has(r.supplierId)) continue; // container stock handles it
+      const consumed = amountOrZero(r.consumedKg);
+      const key = `supplier-${r.supplierId}`;
+      const entry = supplierMap.get(key);
+      if (entry) drawDown(entry, consumed);
+    }
+  }
 }
 
 function groupReservedStock(

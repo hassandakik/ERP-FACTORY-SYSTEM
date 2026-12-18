@@ -59,11 +59,8 @@ function visibleVoucherRows(hits: Awaited<ReturnType<typeof accountRows>>, origi
       credit: "0",
       origin,
     };
-    if (entry.narration?.trim()) {
-      const narratives = new Set((row.narration ?? "").split(" | ").filter(Boolean));
-      narratives.add(entry.narration.trim());
-      row.narration = [...narratives].join(" | ");
-    }
+
+    collectNarratives();
     row.debit = exactAmount(row.debit)
       .plus(exactAmount(entry.baseDebitAmount ?? entry.debitAmount ?? "0"))
       .toFixed(2);
@@ -71,6 +68,14 @@ function visibleVoucherRows(hits: Awaited<ReturnType<typeof accountRows>>, origi
       .plus(exactAmount(entry.baseCreditAmount ?? entry.creditAmount ?? "0"))
       .toFixed(2);
     rows.set(row.id, row);
+
+    function collectNarratives() {
+      if (entry.narration?.trim()) {
+        const narratives = new Set((row.narration ?? "").split(" | ").filter(Boolean));
+        narratives.add(entry.narration.trim());
+        row.narration = [...narratives].join(" | ");
+      }
+    }
   }
   return [...rows.values()];
 }
@@ -173,15 +178,8 @@ export async function readPropertiesFreightStatement(input: {
           kind: "ledger",
           id: accountId,
         });
-        if (
-          !oldBalance ||
-          !newBalance ||
-          oldBalance.openingSideAssumed ||
-          !exactAmount(oldBalance.historicalBaseClosing).isZero() ||
-          !exactAmount(oldBalance.closing).isZero() ||
-          !exactAmount(newBalance.masterOpening).isZero()
-        )
-          throw new Error("Freight opening balances cannot be verified");
+
+        validateOpeningBalances();
         const newRows = visibleVoucherRows(current, "properties");
         if (
           hasBalance &&
@@ -204,6 +202,18 @@ export async function readPropertiesFreightStatement(input: {
             newRows,
           }),
         };
+
+        function validateOpeningBalances() {
+          if (
+            !oldBalance ||
+            !newBalance ||
+            oldBalance.openingSideAssumed ||
+            !exactAmount(oldBalance.historicalBaseClosing).isZero() ||
+            !exactAmount(oldBalance.closing).isZero() ||
+            !exactAmount(newBalance.masterOpening).isZero()
+          )
+            throw new Error("Freight opening balances cannot be verified");
+        }
       },
       { isolationLevel: "repeatable read" }
     )

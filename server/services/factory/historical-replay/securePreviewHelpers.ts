@@ -158,16 +158,20 @@ export async function loadV7SafetyState(
       continue;
     }
 
-    if (row.inventory_supplier_id == null) {
-      unresolvedInventorySupplierSources += 1;
-      addBlockedReason(blockedByBatchId, row.batch_id, row.batch_code, "INVENTORY_SUPPLIER_UNRESOLVED");
-    } else if (!previewSupplierIds.has(row.inventory_supplier_id)) {
-      incompleteBatchIds.add(row.batch_id);
-      addBlockedReason(blockedByBatchId, row.batch_id, row.batch_code, "MIXED_BATCH_SUPPLIER_SCOPE_INCOMPLETE");
-    }
+    identifyUnresolvedSuppliers();
 
     if (row.supplier_id == null && row.container_id == null) {
       addBlockedReason(blockedByBatchId, row.batch_id, row.batch_code, "MANUAL_REVIEW_SOURCE");
+    }
+
+    function identifyUnresolvedSuppliers() {
+      if (row.inventory_supplier_id == null) {
+        unresolvedInventorySupplierSources += 1;
+        addBlockedReason(blockedByBatchId, row.batch_id, row.batch_code, "INVENTORY_SUPPLIER_UNRESOLVED");
+      } else if (!previewSupplierIds.has(row.inventory_supplier_id)) {
+        incompleteBatchIds.add(row.batch_id);
+        addBlockedReason(blockedByBatchId, row.batch_id, row.batch_code, "MIXED_BATCH_SUPPLIER_SCOPE_INCOMPLETE");
+      }
     }
   }
 
@@ -181,11 +185,7 @@ export async function loadV7SafetyState(
     );
   }
 
-  for (const row of preview.sourceRows) {
-    if (!row.safeToRepair && row.reason) {
-      addBlockedReason(blockedByBatchId, row.batchId, row.batchCode, row.reason);
-    }
-  }
+  buildRepairPreview();
 
   const unclassifiedAdjustmentRows: ReplayUnclassifiedAdjustmentRow[] = adjustmentResult.rows.map((row) => ({
     adjustmentId: row.adjustment_id,
@@ -226,4 +226,12 @@ export async function loadV7SafetyState(
     unclassifiedAdjustmentRows,
     missingSupplierTimelineRows,
   };
+
+  function buildRepairPreview() {
+    for (const row of preview.sourceRows) {
+      if (!row.safeToRepair && row.reason) {
+        addBlockedReason(blockedByBatchId, row.batchId, row.batchCode, row.reason);
+      }
+    }
+  }
 }

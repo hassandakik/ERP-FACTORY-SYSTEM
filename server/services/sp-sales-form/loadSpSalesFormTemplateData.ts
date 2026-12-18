@@ -184,31 +184,7 @@ export async function loadSpSalesFormTemplateData(params: SpSalesFormParams) {
   // Alias: any key variant → canonical resolved item_code
   const salesAlias = new Map<string, string>();
 
-  for (const r of salesRows) {
-    const resolved = String(r.item_code ?? "").trim();
-    if (!resolved) continue;
-    const dateKey = String(r.sale_date).slice(0, 10);
-
-    let dm = salesData.get(resolved);
-    if (!dm) {
-      dm = new Map();
-      salesData.set(resolved, dm);
-    }
-    const prev = dm.get(dateKey) ?? { qty: 0, totalSales: 0, totalCost: 0, totalDeduction: 0 };
-    dm.set(dateKey, {
-      qty: prev.qty + pn(r.qty),
-      totalSales: prev.totalSales + pn(r.total_sales),
-      totalCost: prev.totalCost + pn(r.total_cost),
-      totalDeduction: prev.totalDeduction + pn(r.total_deduction),
-    });
-
-    // Register all alias variants (resolved code, raw article code, item name)
-    for (const k of [resolved, String(r.raw_article_code ?? "").trim(), String(r.item_name ?? "").trim()]) {
-      if (!k) continue;
-      salesAlias.set(k, resolved);
-      salesAlias.set(nk(k), resolved);
-    }
-  }
+  groupSalesByDate();
 
   // ── Opening data ─────────────────────────────────────────────────────────
   const { openingData, openingAlias } = indexOpeningRows(openingRows);
@@ -259,4 +235,32 @@ export async function loadSpSalesFormTemplateData(params: SpSalesFormParams) {
     toDate,
     wb,
   };
+
+  function groupSalesByDate() {
+    for (const r of salesRows) {
+      const resolved = String(r.item_code ?? "").trim();
+      if (!resolved) continue;
+      const dateKey = String(r.sale_date).slice(0, 10);
+
+      let dm = salesData.get(resolved);
+      if (!dm) {
+        dm = new Map();
+        salesData.set(resolved, dm);
+      }
+      const prev = dm.get(dateKey) ?? { qty: 0, totalSales: 0, totalCost: 0, totalDeduction: 0 };
+      dm.set(dateKey, {
+        qty: prev.qty + pn(r.qty),
+        totalSales: prev.totalSales + pn(r.total_sales),
+        totalCost: prev.totalCost + pn(r.total_cost),
+        totalDeduction: prev.totalDeduction + pn(r.total_deduction),
+      });
+
+      // Register all alias variants (resolved code, raw article code, item name)
+      for (const k of [resolved, String(r.raw_article_code ?? "").trim(), String(r.item_name ?? "").trim()]) {
+        if (!k) continue;
+        salesAlias.set(k, resolved);
+        salesAlias.set(nk(k), resolved);
+      }
+    }
+  }
 }

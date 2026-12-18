@@ -96,12 +96,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
         voucherConditions.push(`v.currency = ${param}`);
       }
 
-      if (!elevatedRole && currentUserId) {
-        realConditions.push(`f.created_by = ${bind(currentUserId)}`);
-      } else if (ownOnly && currentUserId) {
-        const param = bind(currentUserId);
-        realConditions.push(`(f.created_by = ${param} OR f.created_by IS NULL)`);
-      }
+      restrictDaybookScope();
 
       const canSeeSynthetic = elevatedRole && !ownOnly;
       voucherConditions.push(`${bind(canSeeSynthetic)}::boolean`);
@@ -243,6 +238,15 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
 
       const result = await pool.query(query, values);
       return await sendDaybookResults(res, result.rows, { companyId, page, limit, optionsOnly, paginated });
+
+      function restrictDaybookScope() {
+        if (!elevatedRole && currentUserId) {
+          realConditions.push(`f.created_by = ${bind(currentUserId)}`);
+        } else if (ownOnly && currentUserId) {
+          const param = bind(currentUserId);
+          realConditions.push(`(f.created_by = ${param} OR f.created_by IS NULL)`);
+        }
+      }
     } catch (error: unknown) {
       return res.status(500).json({ message: getErrorMessage(error) });
     }

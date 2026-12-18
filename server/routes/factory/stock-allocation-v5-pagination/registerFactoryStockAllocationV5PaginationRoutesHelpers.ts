@@ -121,47 +121,51 @@ async function attachProformaDetails(
     const pageMap = new Map(pageRows.map((row) => [row.articleCode, row]));
     const proformaMaps = new Map<string, Map<number, ProformaDetail>>();
 
-    for (const detail of detailsResult.rows) {
-      const articleCode = String(detail.articleCode);
-      const target = pageMap.get(articleCode);
-      if (!target) continue;
+    attachArticleDetails();
 
-      let articleMap = proformaMaps.get(articleCode);
-      if (!articleMap) {
-        articleMap = new Map<number, ProformaDetail>();
-        proformaMaps.set(articleCode, articleMap);
-      }
+    function attachArticleDetails() {
+      for (const detail of detailsResult.rows) {
+        const articleCode = String(detail.articleCode);
+        const target = pageMap.get(articleCode);
+        if (!target) continue;
 
-      const proformaId = Number(detail.proformaId);
-      let proforma = articleMap.get(proformaId);
-      if (!proforma) {
-        proforma = {
-          proformaId,
-          proformaName: String(detail.proformaName || `Proforma #${proformaId}`),
-          customerId: Number(detail.customerId),
-          customerName: String(detail.customerName || `Customer #${detail.customerId}`),
-          lineQty: Number(detail.lineQty || 0),
-          containerCount: 0,
-          totalExpected: 0,
-          containers: [],
-        };
-        articleMap.set(proformaId, proforma);
-        target.proformaDetails.push(proforma);
-      }
+        let articleMap = proformaMaps.get(articleCode);
+        if (!articleMap) {
+          articleMap = new Map<number, ProformaDetail>();
+          proformaMaps.set(articleCode, articleMap);
+        }
 
-      if (detail.orderId != null) {
-        const expectedQty = Number(detail.expectedQty || 0);
-        const loadedQty = Number(detail.loadedQty || 0);
-        proforma.containers.push({
-          orderId: Number(detail.orderId),
-          containerName: String(detail.containerNumber || `Order #${detail.orderId}`),
-          status: String(detail.status),
-          expectedQty,
-          loadedQty,
-          remainingQty: Math.max(expectedQty - loadedQty, 0),
-        });
-        proforma.totalExpected += expectedQty;
-        proforma.containerCount += 1;
+        const proformaId = Number(detail.proformaId);
+        let proforma = articleMap.get(proformaId);
+        if (!proforma) {
+          proforma = {
+            proformaId,
+            proformaName: String(detail.proformaName || `Proforma #${proformaId}`),
+            customerId: Number(detail.customerId),
+            customerName: String(detail.customerName || `Customer #${detail.customerId}`),
+            lineQty: Number(detail.lineQty || 0),
+            containerCount: 0,
+            totalExpected: 0,
+            containers: [],
+          };
+          articleMap.set(proformaId, proforma);
+          target.proformaDetails.push(proforma);
+        }
+
+        if (detail.orderId != null) {
+          const expectedQty = Number(detail.expectedQty || 0);
+          const loadedQty = Number(detail.loadedQty || 0);
+          proforma.containers.push({
+            orderId: Number(detail.orderId),
+            containerName: String(detail.containerNumber || `Order #${detail.orderId}`),
+            status: String(detail.status),
+            expectedQty,
+            loadedQty,
+            remainingQty: Math.max(expectedQty - loadedQty, 0),
+          });
+          proforma.totalExpected += expectedQty;
+          proforma.containerCount += 1;
+        }
       }
     }
   }
@@ -171,7 +175,14 @@ async function attachProformaDetails(
 export async function sendStockAllocationV5Page(
   res: Response,
   aggregate: Record<string, unknown>,
-  request: { companyId: number; fromDate: string; toDate: string; page: number; limit: number; includeCurrentStock?: boolean }
+  request: {
+    companyId: number;
+    fromDate: string;
+    toDate: string;
+    page: number;
+    limit: number;
+    includeCurrentStock?: boolean;
+  }
 ) {
   const { page, limit } = request;
   const pageRows: PageRow[] = (Array.isArray(aggregate.rows) ? aggregate.rows : []).map(
@@ -193,7 +204,10 @@ export async function sendStockAllocationV5Page(
   // historical allocation balance (which already accounts for loading).
   if (request.includeCurrentStock) {
     const snapshot = await getAuthoritativeAvailableStockSnapshot(request.companyId, null);
-    const counts = buildArticleCodeStockCountRecord(pageRows.map((row) => row.articleCode), snapshot);
+    const counts = buildArticleCodeStockCountRecord(
+      pageRows.map((row) => row.articleCode),
+      snapshot
+    );
     for (const row of pageRows) row.currentStock = counts[row.articleCode] ?? 0;
   }
 

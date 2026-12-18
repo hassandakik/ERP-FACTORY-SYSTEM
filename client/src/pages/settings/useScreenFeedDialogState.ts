@@ -130,16 +130,21 @@ export function useScreenFeedDialogState({
       }
       if (message.type === "screen-feed:failure" && message.tabId === selectedTabId) {
         const failureRecord = objectRecord(message.failure);
-        if (failureRecord && typeof failureRecord.reason === "string") {
-          setCaptureFailure({
-            stage: typeof failureRecord.stage === "string" ? failureRecord.stage : "pipeline",
-            reason: failureRecord.reason,
-            occurredAt:
-              typeof failureRecord.occurredAt === "string" ? failureRecord.occurredAt : new Date().toISOString(),
-            durationMs: typeof failureRecord.durationMs === "number" ? failureRecord.durationMs : null,
-          });
-        }
+
+        describeCaptureFailure();
         return;
+
+        function describeCaptureFailure() {
+          if (failureRecord && typeof failureRecord.reason === "string") {
+            setCaptureFailure({
+              stage: typeof failureRecord.stage === "string" ? failureRecord.stage : "pipeline",
+              reason: failureRecord.reason,
+              occurredAt:
+                typeof failureRecord.occurredAt === "string" ? failureRecord.occurredAt : new Date().toISOString(),
+              durationMs: typeof failureRecord.durationMs === "number" ? failureRecord.durationMs : null,
+            });
+          }
+        }
       }
       if (message.type === "screen-feed:error") {
         setConnected(false);

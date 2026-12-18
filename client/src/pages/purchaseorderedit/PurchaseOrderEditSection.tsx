@@ -121,11 +121,16 @@ export function PurchaseOrderEditSection({
                       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                         if (!showItemSidebar || !filteredStockItems.length) return;
                         event.preventDefault();
-                        setHighlightedIndex(
-                          event.key === "ArrowDown"
-                            ? Math.min(filteredStockItems.length - 1, highlightedIndex + 1)
-                            : Math.max(0, highlightedIndex - 1)
-                        );
+
+                        moveItemHighlight();
+
+                        function moveItemHighlight() {
+                          setHighlightedIndex(
+                            event.key === "ArrowDown"
+                              ? Math.min(filteredStockItems.length - 1, highlightedIndex + 1)
+                              : Math.max(0, highlightedIndex - 1)
+                          );
+                        }
                       } else if (event.key === "Enter") {
                         event.preventDefault();
                         event.stopPropagation();
@@ -133,14 +138,18 @@ export function PurchaseOrderEditSection({
                           handleSelectItem(filteredStockItems[highlightedIndex]);
                         }
                       } else if (event.key === "Tab" && !event.shiftKey) {
-                        if (index + 1 < items.length) {
-                          event.preventDefault();
-                          focusScopedTestId(`input-item-name-${index + 1}`, {
-                            anchor: event.currentTarget,
-                          });
-                        } else {
-                          setShowItemSidebar(false);
-                          setSearchTerm("");
+                        navigatePurchaseItems();
+
+                        function navigatePurchaseItems() {
+                          if (index + 1 < items.length) {
+                            event.preventDefault();
+                            focusScopedTestId(`input-item-name-${index + 1}`, {
+                              anchor: event.currentTarget,
+                            });
+                          } else {
+                            setShowItemSidebar(false);
+                            setSearchTerm("");
+                          }
                         }
                       }
                     }}

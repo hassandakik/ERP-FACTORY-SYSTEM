@@ -74,18 +74,14 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
           return res.status(404).json({ message: "Customer not found" });
         }
 
-        const parsed = insertCustomerProformaSchema.parse({
-          companyId,
-          customerId,
-          name,
-          destination,
-          isActive: isActive || false,
-        });
+        const parsed = parseProforma();
 
         const result = await db.transaction(async (tx) => {
           const [proforma] = await tx.insert(customerProformas).values(parsed).returning();
           const pricingByArticle = await loadProformaPriceDefaults(tx, {
-            companyId, customerId: Number(customerId), destination,
+            companyId,
+            customerId: Number(customerId),
+            destination,
           });
 
           const lineValues = validLines.map((l) => ({
@@ -109,6 +105,16 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
         // prices change only through explicit price-list actions.
 
         res.json(result);
+
+        function parseProforma() {
+          return insertCustomerProformaSchema.parse({
+            companyId,
+            customerId,
+            name,
+            destination,
+            isActive: isActive || false,
+          });
+        }
       } catch (error: unknown) {
         logger.error("Error bulk creating proforma:", { error: error });
         res.status(400).json({ message: getErrorMessage(error) });
@@ -151,7 +157,9 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
 
         const result = await db.transaction(async (tx) => {
           const pricingByArticle = await loadProformaPriceDefaults(tx, {
-            companyId, customerId: proforma.customerId, destination: proforma.destination,
+            companyId,
+            customerId: proforma.customerId,
+            destination: proforma.destination,
           });
           const lineValues = validLines.map((l) => ({
             proformaId: id,
@@ -200,11 +208,8 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
           .from(factoryBaleProducts)
           .where(eq(factoryBaleProducts.companyId, companyId));
         const priceByArticleCode = new Map<string, string>();
-        for (const p of products) {
-          if (p.articleCode && p.sellingPrice && toMoney(p.sellingPrice).toNumber() > 0) {
-            priceByArticleCode.set(p.articleCode.toLowerCase(), String(p.sellingPrice));
-          }
-        }
+
+        indexSellingPrices();
 
         let updated = 0;
         let skipped = 0;
@@ -227,6 +232,14 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
         }
 
         res.json({ updated, skipped, fixed });
+
+        function indexSellingPrices() {
+          for (const p of products) {
+            if (p.articleCode && p.sellingPrice && toMoney(p.sellingPrice).toNumber() > 0) {
+              priceByArticleCode.set(p.articleCode.toLowerCase(), String(p.sellingPrice));
+            }
+          }
+        }
       } catch (error: unknown) {
         logger.error("Error applying catalog prices:", { error: error });
         res.status(500).json({ message: getErrorMessage(error) });
@@ -234,4 +247,3 @@ export function registerProformaBulkAndCatalogPricingRoutes(app: Express) {
     }
   );
 }
-

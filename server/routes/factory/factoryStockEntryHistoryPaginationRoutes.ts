@@ -89,20 +89,8 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
           const placeholders = workerIds.map((id) => bind(id)).join(", ");
           conditions.push(`fb.finalized_by IN (${placeholders})`);
         }
-        if (workerCategoryIds.length > 0) {
-          const workerCategoryPlaceholders = workerCategoryIds.map((id) => bind(id)).join(", ");
-          conditions.push(`fb.finalized_by IN (
-            SELECT category_worker.id
-            FROM factory_worker_categories fwc
-            CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(fwc.worker_ids, '[]'::jsonb)) AS category_ids(worker_id)
-            INNER JOIN factory_workers category_worker
-              ON category_worker.id = category_ids.worker_id::int
-              AND category_worker.company_id = ${companyParam}
-              AND category_worker.active = TRUE
-            WHERE fwc.id IN (${workerCategoryPlaceholders})
-              AND fwc.company_id = ${companyParam}
-          )`);
-        }
+
+        filterWorkerCategories();
         if (productIds.length > 0) {
           const placeholders = productIds.map((id) => bind(id)).join(", ");
           conditions.push(`fb.product_id IN (${placeholders})`);
@@ -111,24 +99,14 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
           const placeholders = locationIds.map((id) => bind(id)).join(", ");
           conditions.push(`fb.erp_location_id IN (${placeholders})`);
         }
-        if (categoryIds.length === 1) {
-          conditions.push(`fbp.category_id = ${bind(categoryIds[0])}`);
-        } else if (categoryIds.length > 1) {
-          const placeholders = categoryIds.map((id) => bind(id)).join(", ");
-          conditions.push(`fbp.category_id IN (${placeholders})`);
-        }
+
+        filterCategories();
         if (statuses.length > 0) {
           const placeholders = statuses.map((status) => bind(status)).join(", ");
           conditions.push(`fb.status IN (${placeholders})`);
         }
-        if (search) {
-          const rawParam = bind(`%${search.toLowerCase()}%`);
-          const compactParam = bind(`%${normalizeSearchText(search)}%`);
-          conditions.push(`(
-            LOWER(fb.reference_number) LIKE ${rawParam}
-            OR regexp_replace(lower(COALESCE(fb.reference_number, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compactParam}
-          )`);
-        }
+
+        filterSearchText();
         if (!includeUnassigned) conditions.push(`fb.finalized_by IS NOT NULL`);
         if (header.active) conditions.push(stockEntryHistoryHeaderWhere(header, bind));
         if (header.facet)
@@ -250,6 +228,43 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
 
         const result = await pool.query(query, values);
         return sendHistoryPage(res, result.rows[0], { page, limit, header: header.active });
+
+        function filterSearchText() {
+          if (search) {
+            const rawParam = bind(`%${search.toLowerCase()}%`);
+            const compactParam = bind(`%${normalizeSearchText(search)}%`);
+            conditions.push(`(
+            LOWER(fb.reference_number) LIKE ${rawParam}
+            OR regexp_replace(lower(COALESCE(fb.reference_number, '')), '[^[:alnum:]]+', '', 'g') LIKE ${compactParam}
+          )`);
+          }
+        }
+
+        function filterCategories() {
+          if (categoryIds.length === 1) {
+            conditions.push(`fbp.category_id = ${bind(categoryIds[0])}`);
+          } else if (categoryIds.length > 1) {
+            const placeholders = categoryIds.map((id) => bind(id)).join(", ");
+            conditions.push(`fbp.category_id IN (${placeholders})`);
+          }
+        }
+
+        function filterWorkerCategories() {
+          if (workerCategoryIds.length > 0) {
+            const workerCategoryPlaceholders = workerCategoryIds.map((id) => bind(id)).join(", ");
+            conditions.push(`fb.finalized_by IN (
+            SELECT category_worker.id
+            FROM factory_worker_categories fwc
+            CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(fwc.worker_ids, '[]'::jsonb)) AS category_ids(worker_id)
+            INNER JOIN factory_workers category_worker
+              ON category_worker.id = category_ids.worker_id::int
+              AND category_worker.company_id = ${companyParam}
+              AND category_worker.active = TRUE
+            WHERE fwc.id IN (${workerCategoryPlaceholders})
+              AND fwc.company_id = ${companyParam}
+          )`);
+          }
+        }
       } catch (error: unknown) {
         return res.status(500).json({ message: getErrorMessage(error) });
       }

@@ -103,20 +103,7 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
         let overdueCount = 0;
         const now = new Date().toISOString().slice(0, 10);
 
-        for (const row of allRows) {
-          const debit = toMoney(row.debit_amount);
-          const credit = toMoney(row.credit_amount);
-          runningBalance = runningBalance.plus(credit).minus(debit);
-          const inRange = getInRange(dateFrom, row, dateTo);
-          if (inRange) {
-            charged.push(credit);
-            paidOut.push(debit);
-          }
-          if (credit.gt(0)) {
-            const paid = getPaid(paidMap, row);
-            if (paid.lt(credit.minus(0.005)) && row.voucher_date <= now) overdueCount++;
-          }
-        }
+        calculateStatementTotals();
         const totalCharged = sumMoney(charged);
         const totalPaid = sumMoney(paidOut);
 
@@ -157,27 +144,54 @@ export function registerTransporterStatementWhatsappRoutes(app: Express) {
           const fileName = `TransporterStatement_${account.name}_${new Date().toISOString().substring(0, 10)}.png`;
           for (const r of recipients) {
             const result = await sendWhatsAppFileToChatId(r.chatId, buffer, fileName, message, "image/png");
-            if (result.success) {
-              sent++;
-            } else {
-              failed++;
-              if (result.error) errors.push(result.error);
+
+            recordDocumentResult();
+
+            function recordDocumentResult() {
+              if (result.success) {
+                sent++;
+              } else {
+                failed++;
+                if (result.error) errors.push(result.error);
+              }
             }
           }
         } else {
           // Fallback: send as text
           for (const r of recipients) {
             const result = await sendWhatsAppTextToChatId(r.chatId, message);
-            if (result.success) {
-              sent++;
-            } else {
-              failed++;
-              if (result.error) errors.push(result.error);
+
+            recordTextResult();
+
+            function recordTextResult() {
+              if (result.success) {
+                sent++;
+              } else {
+                failed++;
+                if (result.error) errors.push(result.error);
+              }
             }
           }
         }
 
         res.json({ ok: true, sent, failed, errors });
+
+        function calculateStatementTotals() {
+          for (const row of allRows) {
+            const debit = toMoney(row.debit_amount);
+            const credit = toMoney(row.credit_amount);
+            runningBalance = runningBalance.plus(credit).minus(debit);
+            const inRange = getInRange(dateFrom, row, dateTo);
+            if (inRange) {
+              charged.push(credit);
+              paidOut.push(debit);
+            }
+            if (credit.gt(0)) {
+              const paid = getPaid(paidMap, row);
+              if (paid.lt(credit.minus(0.005)) && row.voucher_date <= now) overdueCount++;
+            }
+          }
+        }
       } catch (err: unknown) {
         logger.error("[TransporterStatement/send-whatsapp]", { error: err });
         res.status(500).json({ message: getErrorMessage(err) });

@@ -45,12 +45,8 @@ export function FactoryPendingInvoiceVerifyLoadedBales({
               // For per-kg: derive rate from actual bale prices if available,
               // otherwise fall back to the proforma's price_per_kg so the
               // column never shows 0 when bales were loaded before repricing.
-              const unitRate = isPerKg
-                ? group.totalPrice > 0 && group.totalWeight > 0
-                  ? group.totalPrice / group.totalWeight
-                  : pkgRate
-                : parseFloat(group.pricePerBale || "0") ||
-                  (group.totalPrice > 0 && group.qty > 0 ? group.totalPrice / group.qty : 0);
+
+              const unitRate = calculateGroupRate();
               const displayTotal =
                 isPerKg && group.totalPrice === 0 && pkgRate > 0 && group.totalWeight > 0
                   ? pkgRate * group.totalWeight
@@ -92,6 +88,15 @@ export function FactoryPendingInvoiceVerifyLoadedBales({
                   </TableCell>
                 </TableRow>
               );
+
+              function calculateGroupRate() {
+                return isPerKg
+                  ? group.totalPrice > 0 && group.totalWeight > 0
+                    ? group.totalPrice / group.totalWeight
+                    : pkgRate
+                  : parseFloat(group.pricePerBale || "0") ||
+                      (group.totalPrice > 0 && group.qty > 0 ? group.totalPrice / group.qty : 0);
+              }
             })}
           </TableBody>
         </Table>

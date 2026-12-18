@@ -169,29 +169,42 @@ export function useChatConversationData() {
         if (event.senderId !== selectedUserId) return;
         if (typingIndicatorTimeoutRef.current) clearTimeout(typingIndicatorTimeoutRef.current);
         setTypingUserId(event.isTyping ? event.senderId : null);
-        if (event.isTyping && event.until) {
-          typingIndicatorTimeoutRef.current = setTimeout(
-            () => setTypingUserId((current) => (current === event.senderId ? null : current)),
-            Math.max(0, event.until - Date.now())
-          );
-        }
+
+        updateTypingState();
         return;
-      }
 
-      if (event.type === "conversation:cleared") {
-        if (selectedUserId && event.userIds.includes(selectedUserId)) {
-          queryClient.setQueryData<DirectMessage[]>(["/api/chat/conversations", selectedUserId], []);
+        function updateTypingState() {
+          if (event.isTyping && event.until) {
+            typingIndicatorTimeoutRef.current = setTimeout(
+              () => setTypingUserId((current) => (current === event.senderId ? null : current)),
+              Math.max(0, event.until - Date.now())
+            );
+          }
         }
       }
 
-      if (document.visibilityState === "visible") {
-        void queryClient.invalidateQueries({ queryKey: ["/api/chat/users"], refetchType: "active" });
-        void queryClient.invalidateQueries({ queryKey: ["/api/chat/unread-count"], refetchType: "active" });
-        if (event.type === "message:read" && selectedUserId === event.readerId) {
-          void queryClient.invalidateQueries({
-            queryKey: ["/api/chat/conversations", selectedUserId],
-            refetchType: "active",
-          });
+      handleConversationCleared();
+
+      refreshVisibleConversation();
+
+      function refreshVisibleConversation() {
+        if (document.visibilityState === "visible") {
+          void queryClient.invalidateQueries({ queryKey: ["/api/chat/users"], refetchType: "active" });
+          void queryClient.invalidateQueries({ queryKey: ["/api/chat/unread-count"], refetchType: "active" });
+          if (event.type === "message:read" && selectedUserId === event.readerId) {
+            void queryClient.invalidateQueries({
+              queryKey: ["/api/chat/conversations", selectedUserId],
+              refetchType: "active",
+            });
+          }
+        }
+      }
+
+      function handleConversationCleared() {
+        if (event.type === "conversation:cleared") {
+          if (selectedUserId && event.userIds.includes(selectedUserId)) {
+            queryClient.setQueryData<DirectMessage[]>(["/api/chat/conversations", selectedUserId], []);
+          }
         }
       }
     });

@@ -151,10 +151,8 @@ export async function saveStockTransferLifecycleTx(
       : [];
 
     let transition: StockTransferLifecycleResult["transition"];
-    if (wasApplied && willBeOptional) transition = "unpost";
-    else if (wasApplied && !willBeOptional) transition = "posted-edit";
-    else if (!wasApplied && !willBeOptional) transition = "post";
-    else transition = "draft-edit";
+
+    determineTransferTransition();
 
     // One revision spans the reversal and the reissue of a single edit, so the
     // pair reads back out of the journal as one event rather than two unrelated
@@ -231,6 +229,13 @@ export async function saveStockTransferLifecycleTx(
       totalAmount: totalAmount.toFixed(2),
       items: savedItems,
     };
+
+    function determineTransferTransition() {
+      if (wasApplied && willBeOptional) transition = "unpost";
+      else if (wasApplied && !willBeOptional) transition = "posted-edit";
+      else if (!wasApplied && !willBeOptional) transition = "post";
+      else transition = "draft-edit";
+    }
   }
 }
 

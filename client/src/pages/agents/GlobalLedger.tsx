@@ -93,35 +93,8 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
     onManageGroups: () => setGroupsOpen(true),
     onOpenAddDialog: () => setAddOpen(true),
   };
-  const list = (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-      <GlobalLedgerListPanel
-        agentAccounts={visibleGlobalAccounts(ledger.pinned, effectiveGroupFilter, search, formatAmount)}
-        hasAnyAgents={ledger.pins.length > 0}
-        loading={ledger.loading}
-        loadError={
-          ledger.loadError ? (
-            <ErrorState title="Unable to load some accounts" actionLabel="Retry" onAction={ledger.retry} />
-          ) : undefined
-        }
-        {...accountSelection}
-        onRemove={(id) => actions.changePin(id, false)}
-        onMove={actions.moveAccount}
-        canManage={ledger.canManage}
-        canAdd={ledger.canManage && mutableCompanies.length > 0}
-        busy={busy}
-        legacyCount={ledger.legacyCount}
-        onImport={actions.importPreviousSelections}
-        formatAmount={formatAmount}
-        phone={phone}
-      />
-      {!ledger.loading && ledger.unavailableCount > 0 && (
-        <p className="text-xs text-muted-foreground px-2">
-          Some saved accounts are unavailable or no longer permitted.
-        </p>
-      )}
-    </div>
-  );
+
+  const list = renderLedgerList();
   const detail = selected ? (
     <Suspense fallback={<LoadingState title="Opening account statement…" />}>
       <AgentStatementPanel
@@ -177,6 +150,38 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
       {groupsDialog}
     </>
   );
+
+  function renderLedgerList() {
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+        <GlobalLedgerListPanel
+          agentAccounts={visibleGlobalAccounts(ledger.pinned, effectiveGroupFilter, search, formatAmount)}
+          hasAnyAgents={ledger.pins.length > 0}
+          loading={ledger.loading}
+          loadError={
+            ledger.loadError ? (
+              <ErrorState title="Unable to load some accounts" actionLabel="Retry" onAction={ledger.retry} />
+            ) : undefined
+          }
+          {...accountSelection}
+          onRemove={(id) => actions.changePin(id, false)}
+          onMove={actions.moveAccount}
+          canManage={ledger.canManage}
+          canAdd={ledger.canManage && mutableCompanies.length > 0}
+          busy={busy}
+          legacyCount={ledger.legacyCount}
+          onImport={actions.importPreviousSelections}
+          formatAmount={formatAmount}
+          phone={phone}
+        />
+        {!ledger.loading && ledger.unavailableCount > 0 && (
+          <p className="text-xs text-muted-foreground px-2">
+            Some saved accounts are unavailable or no longer permitted.
+          </p>
+        )}
+      </div>
+    );
+  }
 }
 
 function renderGlobalLedgerSplitPane(

@@ -251,16 +251,20 @@ export function useCreditNoteCartActions({
         (target instanceof HTMLElement && target.isContentEditable);
       if (isEditable && target !== searchInputRef.current) return;
 
-      if (event.key === "ArrowDown") {
-        event.preventDefault();
-        setHighlightedIndex((previous) => (previous < filteredItems.length - 1 ? previous + 1 : 0));
-      } else if (event.key === "ArrowUp") {
-        event.preventDefault();
-        setHighlightedIndex((previous) => (previous > 0 ? previous - 1 : filteredItems.length - 1));
-      } else if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        const selectedItem = filteredItems[highlightedIndex];
-        if (selectedItem) addItemToCart(selectedItem);
+      handleArrowNavigation();
+
+      function handleArrowNavigation() {
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          setHighlightedIndex((previous) => (previous < filteredItems.length - 1 ? previous + 1 : 0));
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault();
+          setHighlightedIndex((previous) => (previous > 0 ? previous - 1 : filteredItems.length - 1));
+        } else if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          const selectedItem = filteredItems[highlightedIndex];
+          if (selectedItem) addItemToCart(selectedItem);
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);

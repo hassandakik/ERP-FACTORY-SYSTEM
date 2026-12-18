@@ -123,22 +123,8 @@ export async function applyPosItemReplacements(
         .where(and(inArray(salesItems.id, saleItemIds), eq(vouchers.companyId, actor.companyId)));
 
       const saleRowById = new Map(requestedSaleRows.map((row) => [row.saleItem.id, row]));
-      for (const saleItemId of saleItemIds) {
-        const row = saleRowById.get(saleItemId);
-        if (!row) {
-          throw new PosReplacementAbort(409, {
-            message: `Sale item ${saleItemId} changed while the correction was loading`,
-          });
-        }
-        if (row.voucherDeletedAt || row.voucherType !== "Sales") {
-          throw new PosReplacementAbort(400, {
-            message: `Sale item ${saleItemId} does not belong to an active Sales voucher`,
-          });
-        }
-        if (row.voucherLocationId !== actor.locationId) {
-          throw new PosReplacementAbort(400, { message: `Sale item ${saleItemId} is not from the selected location` });
-        }
-      }
+
+      indexSaleItems();
 
       const replacementStockRows = await tx
         .select({ id: stockItems.id, name: stockItems.name, code: stockItems.code })
@@ -245,6 +231,27 @@ export async function applyPosItemReplacements(
         auditRowsByVoucher,
         voucherById,
       };
+
+      function indexSaleItems() {
+        for (const saleItemId of saleItemIds) {
+          const row = saleRowById.get(saleItemId);
+          if (!row) {
+            throw new PosReplacementAbort(409, {
+              message: `Sale item ${saleItemId} changed while the correction was loading`,
+            });
+          }
+          if (row.voucherDeletedAt || row.voucherType !== "Sales") {
+            throw new PosReplacementAbort(400, {
+              message: `Sale item ${saleItemId} does not belong to an active Sales voucher`,
+            });
+          }
+          if (row.voucherLocationId !== actor.locationId) {
+            throw new PosReplacementAbort(400, {
+              message: `Sale item ${saleItemId} is not from the selected location`,
+            });
+          }
+        }
+      }
     });
 
     return {

@@ -70,23 +70,8 @@ export async function applyFxCorrection(input: {
       throw new FxCorrectionError(409, "FX_CORRECTION_PERIOD_CLOSED", "Accounting period was closed.");
     }
     const net = new Decimal(preview.netGainUsd);
-    if (!net.isZero()) {
-      const amount = net.abs().toFixed(2),
-        gain = net.gt(0);
-      entries.push({
-        ledgerAccountId: status.accountId,
-        debitAmount: gain ? "0" : amount,
-        creditAmount: gain ? amount : "0",
-        narration: gain ? "Unrealized FX gain (dated correction)" : "Unrealized FX loss (dated correction)",
-        transactionCurrency: "USD",
-        transactionDebitAmount: gain ? "0" : amount,
-        transactionCreditAmount: gain ? amount : "0",
-        baseDebitAmount: gain ? "0" : amount,
-        baseCreditAmount: gain ? amount : "0",
-        historicalExchangeRate: "1.0000000000",
-        rateConvention: "IDENTITY",
-      });
-    }
+
+    balanceRevaluation();
     // One transaction: if the replacement fails, the exact original reversal
     // and the audit writes are also rolled back.
     const reversed = await reverseVoucherTx(
@@ -160,6 +145,26 @@ export async function applyFxCorrection(input: {
       correctedVoucherId: corrected.voucher.id,
       targetDate: preview.targetDate,
     };
+
+    function balanceRevaluation() {
+      if (!net.isZero()) {
+        const amount = net.abs().toFixed(2),
+          gain = net.gt(0);
+        entries.push({
+          ledgerAccountId: status.accountId,
+          debitAmount: gain ? "0" : amount,
+          creditAmount: gain ? amount : "0",
+          narration: gain ? "Unrealized FX gain (dated correction)" : "Unrealized FX loss (dated correction)",
+          transactionCurrency: "USD",
+          transactionDebitAmount: gain ? "0" : amount,
+          transactionCreditAmount: gain ? amount : "0",
+          baseDebitAmount: gain ? "0" : amount,
+          baseCreditAmount: gain ? amount : "0",
+          historicalExchangeRate: "1.0000000000",
+          rateConvention: "IDENTITY",
+        });
+      }
+    }
   });
 }
 
