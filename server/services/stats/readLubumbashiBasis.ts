@@ -1,4 +1,3 @@
-import { GC_LSHI_MOVEMENT_START } from "@shared/gcLshiMovement";
 import type { LubumbashiBasis } from "@shared/erpNetPositionReconciliation";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
@@ -6,7 +5,7 @@ import { signedMasterOpening, type OpeningSideKind } from "../accounting/balance
 import { customerLinksCte } from "../accounting/balances/ledgerBalanceEngineLiveVouchersOf";
 import { roundCents, toMoney } from "../../lib/money";
 
-// Snapshot of source amounts only. GC after the cutoff stays in Intercompany.
+// Snapshot of source amounts only. The full GC balance stays in Intercompany.
 // Preserve historical entries with no matching company ledger as a separate exception.
 async function readSourceTotals(companyId: number, asOf: string) {
   const result = await db.execute<{
@@ -18,7 +17,6 @@ async function readSourceTotals(companyId: number, asOf: string) {
     income: string;
     capital: string;
     transfers: string;
-    excludedGc: string;
     missingLedger: string;
     unassigned: string;
     worker: string;
@@ -30,7 +28,7 @@ async function readSourceTotals(companyId: number, asOf: string) {
   ), entries AS (
     SELECT l.id IS NULL AND e.ledger_account_id IS NOT NULL AS missing,
       COALESCE(e.ledger_account_id,e.customer_id,e.supplier_id,e.employee_id,e.bank_account_id,e.fixed_asset_id,e.factory_supplier_id) IS NULL AS unassigned,
-      em.employee_type='Worker' AS worker, l.code, l.account_type,l.sub_type, coalesce(v.effective_date,v.voucher_date) booked, COALESCE(e.base_debit_amount,e.debit_amount,0)
+      em.employee_type='Worker' AS worker, l.code, l.account_type,l.sub_type, COALESCE(e.base_debit_amount,e.debit_amount,0)
       - COALESCE(e.base_credit_amount,e.credit_amount,0) AS net
     FROM posted v JOIN voucher_entries e ON e.voucher_id=v.id AND e.company_id=${companyId}
     LEFT JOIN employees em ON em.id=e.employee_id AND em.company_id=e.company_id
@@ -38,7 +36,10 @@ async function readSourceTotals(companyId: number, asOf: string) {
   ), openings AS (
     SELECT 'ledger' AS kind, l.account_type, l.opening_balance, l.opening_balance_side
     FROM ledger_accounts l
-    WHERE l.company_id=${companyId} AND l.deleted_at IS NULL AND coalesce(l.sub_type,'')<>'account_migration_clearing' AND l.account_type IN ('Cash','Bank','Asset','Liability','Loans')
+    WHERE l.company_id=${companyId} AND l.deleted_at IS NULL AND coalesce(l.sub_type,'')<>'account_migration_clearing' AND (
+        l.account_type IN ('Cash','Bank','Asset','Liability','Loans')
+        OR (l.account_type='Intercompany' AND l.sub_type='hadi_sp_intercompany' AND l.active)
+      )
       AND NOT EXISTS (SELECT 1 FROM customer_links cl WHERE cl.ledger_account_id=l.id)
     UNION ALL SELECT 'customer', NULL, opening_balance, opening_balance_side FROM customers WHERE company_id=${companyId} AND deleted_at IS NULL
     UNION ALL SELECT 'supplier', NULL, opening_balance, opening_balance_side FROM suppliers WHERE company_id=${companyId} AND deleted_at IS NULL
@@ -55,7 +56,6 @@ async function readSourceTotals(companyId: number, asOf: string) {
     coalesce(sum(-net) filter(where account_type='Income'),0) as income,
     coalesce(sum(-net) filter(where account_type ilike 'equity'),0) as capital,
     coalesce(sum(-net) filter(where sub_type='account_migration_clearing' or code like 'AM-%'),0) as transfers,
-    coalesce(sum(-net) filter(where sub_type='hadi_sp_intercompany' and booked<${GC_LSHI_MOVEMENT_START}::date),0) as "excludedGc",
     COALESCE(SUM(-net) FILTER (WHERE missing),0) AS "missingLedger",
     COALESCE(SUM(-net) FILTER (WHERE unassigned),0) AS unassigned,
     COALESCE(SUM(net) FILTER (WHERE worker),0) AS worker,
@@ -78,7 +78,7 @@ export async function readLubumbashiBasis(companyId: number, asOf: string): Prom
     income: roundCents(row.income),
     capital: roundCents(row.capital),
     transfers: roundCents(row.transfers),
-    excludedGc: roundCents(row.excludedGc),
+    excludedGc: 0, // Retained for snapshot compatibility. No GC postings are excluded.
     missingLedger: roundCents(row.missingLedger),
     unassigned: roundCents(row.unassigned),
     worker: roundCents(row.worker),

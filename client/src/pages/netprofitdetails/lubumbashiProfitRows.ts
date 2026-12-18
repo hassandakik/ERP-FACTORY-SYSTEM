@@ -45,7 +45,6 @@ export function lubumbashiRows(
     },
     { label: "Capital movements", value: b.capital },
     { label: "Account migration clearing", value: b.transfers },
-    { label: "GC movement excluded before Dec 9", value: b.excludedGc },
     { label: "Entries without a matching company ledger", value: b.missingLedger },
     { label: "Unassigned entries", value: b.unassigned },
     { label: "Inventory controls and voucher imbalance", value: differencePositionMoney(b.imbalance, b.controls) },
