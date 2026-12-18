@@ -73,9 +73,9 @@ const DETAILS = {
 const excel = { exportOperationalWorkbook: vi.spyOn(operationalExcelExport, "exportOperationalWorkbook") };
 beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => []));
 
-function openDetail() {
+function openDetail(route = "/stock-query/11") {
   return renderPage(<StockItemDetail />, {
-    route: "/stock-query/11",
+    route,
     api: (api) => {
       api.get("/api/stock-items/light", [
         { id: 11, code: "A1", name: "Apple", uom: "BL", stockGroupId: 1, active: true },
@@ -165,4 +165,23 @@ describe("Stock item detail column filters", () => {
     await waitFor(() => expect(rows("row-stock-detail-location")).toEqual([expect.stringContaining("Shop")]));
     expect(screen.queryByTestId("stock-detail-locations-filtered")).toBeNull();
   });
+});
+
+it.each(["/stock-query/11", "/properties/stock-query/11"])("shows each filter heading once on %s", async (route) => {
+  openDetail(route);
+  for (const [section, field, label] of [
+    ["purchases", "container", "Container"],
+    ["purchases", "quantity", "Qty"],
+    ["sales", "date", "Date"],
+    ["sales", "location", "Location"],
+    ["sales", "quantity", "Qty"],
+    ["sales", "rate", "Rate"],
+    ["locations", "location", "Location"],
+    ["locations", "quantity", "Quantity"],
+  ]) {
+    const button = await screen.findByTestId(`stock-detail-${section}-desktop-${field}`);
+    expect(button.closest("th")?.textContent?.trim()).toBe(label);
+    expect(button).toHaveAccessibleName(`Filter ${label}`);
+    expect(screen.getByTestId(`stock-detail-${section}-mobile-${field}`)).toHaveTextContent(label);
+  }
 });
