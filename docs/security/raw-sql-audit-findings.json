@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 9288,
+    "scannedFiles": 9329,
     "perRoot": {
-      "server": 4956,
-      "shared": 332,
-      "scripts": 388,
+      "server": 4993,
+      "shared": 333,
+      "scripts": 389,
       "migrations": 190,
-      "tests": 3419
+      "tests": 3421
     },
     "totalSites": 1526,
     "byCategory": {
@@ -20,8 +20,8 @@
       "sql-array-join": 7
     },
     "byDisposition": {
-      "auto-verified": 750,
-      "reviewed": 776
+      "auto-verified": 745,
+      "reviewed": 781
     },
     "userControlledValidated": 1,
     "unresolved": 0
@@ -2826,12 +2826,12 @@
     },
     {
       "findingId": "RSQL-0119",
-      "id": "3d6ea75aafca8130dac3",
+      "id": "fbd1aa8df5df560178f6",
       "path": "server/edge/applyStagedEventOnce.mjs",
-      "line": 157,
+      "line": 165,
       "category": "query-text",
       "sink": "queryable.query",
-      "context": "applyStagedEventOnce",
+      "context": "recordAppliedEvent",
       "dynamicInputs": [
         {
           "expression": "RECEIPT_COLUMNS",
@@ -3463,21 +3463,21 @@
     },
     {
       "findingId": "RSQL-0146",
-      "id": "1966d5b5e7e141e359cb",
+      "id": "90e54040824e2793151f",
       "path": "server/lib/maerskDirectScraper.ts",
-      "line": 170,
+      "line": 174,
       "category": "assembled-sql-text",
       "sink": "string assembly",
-      "context": "scrapeMaerskDirect",
+      "context": "scrapeMaerskDirect.logCapturedShipment",
       "dynamicInputs": [
         {
           "expression": "status ?? \"?\"",
-          "source": "status from scraped Maersk response (server/lib/maerskDirectScraper.ts:689)",
+          "source": "status from scraped Maersk response (server/lib/maerskDirectScraper.ts (scrapeMaerskDirect.logCapturedShipment))",
           "validation": "Not SQL: logger.info only (:690-694)"
         },
         {
           "expression": "best.events.length",
-          "source": "length of an in-memory array/Buffer built in scrapeMaerskDirect (server/lib/maerskDirectScraper.ts:692)",
+          "source": "length of an in-memory array/Buffer built in scrapeMaerskDirect (server/lib/maerskDirectScraper.ts (scrapeMaerskDirect.logCapturedShipment))",
           "validation": "Array/Buffer length is an integer; the text is a log/console line, never executed as SQL"
         },
         {
@@ -3502,21 +3502,21 @@
     },
     {
       "findingId": "RSQL-0147",
-      "id": "165d86eca5190446e231",
+      "id": "c3db9c96b35a6b9741ec",
       "path": "server/lib/maerskDirectScraper.ts",
-      "line": 197,
+      "line": 222,
       "category": "assembled-sql-text",
       "sink": "string assembly",
-      "context": "scrapeMaerskDirect",
+      "context": "scrapeMaerskDirect.logEmbeddedShipment",
       "dynamicInputs": [
         {
           "expression": "events.length",
-          "source": "length of an in-memory array/Buffer built in scrapeMaerskDirect (server/lib/maerskDirectScraper.ts:732)",
+          "source": "length of an in-memory array/Buffer built in scrapeMaerskDirect (server/lib/maerskDirectScraper.ts (scrapeMaerskDirect.logEmbeddedShipment))",
           "validation": "Array/Buffer length is an integer; the text is a log/console line, never executed as SQL"
         },
         {
           "expression": "eta ?? \"none\"",
-          "source": "eta from __NEXT_DATA__ scraped JSON (server/lib/maerskDirectScraper.ts:728)",
+          "source": "eta from __NEXT_DATA__ scraped JSON (server/lib/maerskDirectScraper.ts (scrapeMaerskDirect.logEmbeddedShipment))",
           "validation": "Not SQL: logger.info only (:730-734)"
         }
       ],
@@ -3791,7 +3791,7 @@
       "findingId": "RSQL-0160",
       "id": "be6e3bae985753ee254a",
       "path": "server/routes/account-transaction-pagination/customerBalanceStatement.ts",
-      "line": 144,
+      "line": 143,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "runCustomerBalanceStatement",
@@ -3809,7 +3809,7 @@
       "findingId": "RSQL-0161",
       "id": "4158f11017773eead9b9",
       "path": "server/routes/account-transaction-pagination/customerBalanceStatement.ts",
-      "line": 156,
+      "line": 155,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "runCustomerBalanceStatement",
@@ -3838,7 +3838,7 @@
       "findingId": "RSQL-0162",
       "id": "777e896d0708a1b3a350",
       "path": "server/routes/account-transaction-pagination/customerBalanceStatement.ts",
-      "line": 160,
+      "line": 159,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "runCustomerBalanceStatement",
@@ -3867,7 +3867,7 @@
       "findingId": "RSQL-0163",
       "id": "18a329eeb2cacebaa489",
       "path": "server/routes/account-transaction-pagination/customerBalanceStatement.ts",
-      "line": 161,
+      "line": 160,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "runCustomerBalanceStatement",
@@ -3891,7 +3891,7 @@
       "findingId": "RSQL-0164",
       "id": "360a06a4fb8827567794",
       "path": "server/routes/account-transaction-pagination/customerBalanceStatement.ts",
-      "line": 213,
+      "line": 232,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "runCustomerBalanceStatement",
@@ -3915,7 +3915,7 @@
       "findingId": "RSQL-0165",
       "id": "1a39bda815f03b3dc8da",
       "path": "server/routes/account-transaction-pagination/customerBalanceStatement.ts",
-      "line": 225,
+      "line": 244,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "runCustomerBalanceStatement",
@@ -3939,7 +3939,7 @@
       "findingId": "RSQL-0166",
       "id": "6f0adc80be071049109c",
       "path": "server/routes/account-transaction-pagination/customerBalanceStatement.ts",
-      "line": 226,
+      "line": 245,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "runCustomerBalanceStatement",
@@ -4410,7 +4410,7 @@
       "findingId": "RSQL-0183",
       "id": "27ac4cdc256cd0e7b2c2",
       "path": "server/routes/accounts/historicalSupplierReferenceRoutes.ts",
-      "line": 187,
+      "line": 191,
       "category": "query-text",
       "sink": "pool.query",
       "context": "readAgentSupplierTransactions",
@@ -5959,16 +5959,16 @@
     },
     {
       "findingId": "RSQL-0256",
-      "id": "a9364826018a5308b5e1",
+      "id": "052981d3b56a0f064cab",
       "path": "server/routes/debug/offloadRoutes.ts",
-      "line": 129,
+      "line": 132,
       "category": "assembled-sql-text",
       "sink": "string assembly",
-      "context": "registerOffloadDetailRoutes",
+      "context": "registerOffloadDetailRoutes.postChargeRow",
       "dynamicInputs": [
         {
           "expression": "chargeId",
-          "source": "row.id (integer PK of the charge row from chargesRes, server/routes/debug/offloadRoutes.ts:653/688)",
+          "source": "row.id (integer PK of the charge row from chargesRes, server/routes/debug/offloadRoutes.ts (registerOffloadDetailRoutes.postChargeRow)/688)",
           "validation": "integer column; message pushed to errorDetails (offloadRoutes.ts:711) and returned via res.json at :811, never executed as SQL"
         }
       ],
@@ -5983,12 +5983,12 @@
     },
     {
       "findingId": "RSQL-0257",
-      "id": "b6ef6179c1eb720a21c1",
+      "id": "6a8b6a620b5513b99a11",
       "path": "server/routes/debug/offloadRoutes.ts",
-      "line": 171,
+      "line": 175,
       "category": "assembled-sql-text",
       "sink": "string assembly",
-      "context": "registerOffloadDetailRoutes",
+      "context": "registerOffloadDetailRoutes.postChargeRow",
       "dynamicInputs": [
         {
           "expression": "chargeId",
@@ -6022,12 +6022,12 @@
     },
     {
       "findingId": "RSQL-0258",
-      "id": "724c033f2375470c0f35",
+      "id": "b27b50207ffb61bbe5db",
       "path": "server/routes/debug/offloadRoutes.ts",
-      "line": 224,
+      "line": 228,
       "category": "assembled-sql-text",
       "sink": "string assembly",
-      "context": "registerOffloadDetailRoutes",
+      "context": "registerOffloadDetailRoutes.postChargeRow",
       "dynamicInputs": [
         {
           "expression": "row.id",
@@ -6533,149 +6533,219 @@
       "findingId": "RSQL-0281",
       "id": "6f8d0bcb089864fc543c",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 77,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0282",
-      "id": "0243235aa7ba6f0cee44",
-      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 94,
+      "line": 78,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryStockEntryHistoryPaginationRoutes",
       "dynamicInputs": [
         {
-          "expression": "workerCategoryPlaceholders",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:108 workerCategoryIds.map((id)=>bind(id)).join(\", \")",
-          "validation": "bind() (:85-88) returns only `$${values.length}`; the ids (parseCsvPositiveIds of req.query.workerCategoryId) are pushed to values"
+          "expression": "companyParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind(companyId) from the active company",
+          "validation": "Only the parameter index enters SQL. The company ID is in the values array."
         }
       ],
       "userControlled": "no",
-      "validation": "bind() (:85-88) returns only `$${values.length}`; the ids (parseCsvPositiveIds of req.query.workerCategoryId) are pushed to values",
+      "validation": "Only the parameter index enters SQL. The company ID is in the values array.",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:placeholder-text",
-      "reason": "The text is a comma list of bind()-generated $n placeholders; the request's category ids are bound parameters."
+      "reason": "Company scoping uses the positional marker from the local parameter collector."
+    },
+    {
+      "findingId": "RSQL-0282",
+      "id": "57ba8e28f70dcaff5ba1",
+      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "line": 124,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
+      "dynamicInputs": [
+        {
+          "expression": "companyParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind(companyId) from the active company",
+          "validation": "Only the parameter index enters SQL. The company ID is in the values array."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Only the parameter index enters SQL. The company ID is in the values array.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:placeholder-text",
+      "reason": "The timestamp fallback is fixed SQL with one bound company comparison."
     },
     {
       "findingId": "RSQL-0283",
-      "id": "52096c22fbb09f5fb38a",
+      "id": "5aceaf927cf3008a211c",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 115,
+      "line": 144,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryStockEntryHistoryPaginationRoutes",
-      "dynamicInputs": [],
+      "dynamicInputs": [
+        {
+          "expression": "finalizedAtJsonSql",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts UTC projection of effectiveFinalizedAtSql",
+          "validation": "Static timezone and fixed CASE expression reference only server-defined columns and a bound company ID."
+        },
+        {
+          "expression": "effectiveFinalizedAtSql",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Fixed CASE expression for stock-entry timestamps",
+          "validation": "The company parameter is a positional placeholder. All field names and operators are literals."
+        }
+      ],
       "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
+      "validation": "Static timezone and fixed CASE expression reference only server-defined columns and a bound company ID. / The company parameter is a positional placeholder. All field names and operators are literals.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The JSON aggregate uses a fixed timestamp expression and UTC conversion."
     },
     {
       "findingId": "RSQL-0284",
-      "id": "56f6c0ace39c64e4601d",
-      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 127,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0285",
-      "id": "57ba8e28f70dcaff5ba1",
-      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 145,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0286",
-      "id": "5aceaf927cf3008a211c",
-      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 165,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0287",
       "id": "3d34280337dfd6496014",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 251,
+      "line": 230,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "registerFactoryStockEntryHistoryPaginationRoutes",
       "dynamicInputs": [
         {
           "expression": "productionDate",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:93 productionDate = productionBaleDateSql(\"fb\")",
-          "validation": "productionBaleDateSql (server/services/factory/productionBaleScope.ts) takes a literal-typed alias and returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text"
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts productionBaleDateSql(\"fb\")",
+          "validation": "The alias is a fixed literal and the date expression comes from the production scope helper."
+        },
+        {
+          "expression": "companyParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind(companyId) from the active company",
+          "validation": "Only the parameter index enters SQL. The company ID is in the values array."
         },
         {
           "expression": "conditions.join(\" AND \")",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts:92-147 conditions: literals and literal wrappers around bind()-generated $n lists",
-          "validation": "startDate/endDate, worker/product/location/category ids, statuses, search all go through bind() into values (:85-88,96-146)"
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Validated group conditions, column header predicates and filter builders",
+          "validation": "The builders use fixed SQL clauses and bind values separately, including each ID and search term."
         },
         {
           "expression": "GROUP_ORDER_SQL",
-          "source": "parseGroupConditions.GROUP_ORDER_SQL in server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts (registerFactoryStockEntryHistoryPaginationRoutes)",
-          "validation": "The group order is a constant list of quoted stock entry, location and worker columns with fixed directions and null placement."
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Fixed grouping column order in the history query",
+          "validation": "Only predefined date, worker and location ordering expressions are used."
+        },
+        {
+          "expression": "limitParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind(limit) after pagination parsing",
+          "validation": "The integer is stored in values and the text contains only a positional placeholder."
+        },
+        {
+          "expression": "offsetParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind(offset) after pagination parsing",
+          "validation": "The offset is sent in the parameter array, never concatenated into the statement."
+        },
+        {
+          "expression": "effectiveFinalizedAtSql",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Fixed CASE expression for stock-entry timestamps",
+          "validation": "The company parameter is a positional placeholder. All field names and operators are literals."
+        },
+        {
+          "expression": "balesProjection",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Server-selected lite or detailed JSON projection",
+          "validation": "The lite flag selects between two predefined SQL expressions. Neither accepts request SQL."
         }
       ],
       "userControlled": "no",
-      "validation": "productionBaleDateSql (server/services/factory/productionBaleScope.ts) takes a literal-typed alias and returns fixed COALESCE(alias.stock_entry_date, alias.created_at::date) text / startDate/endDate, worker/product/location/category ids, statuses, search all go through bind() into values (:85-88,96-146) / The group order is a constant list of quoted stock entry, location and worker columns with fixed directions and null placement.",
+      "validation": "The alias is a fixed literal and the date expression comes from the production scope helper. / Only the parameter index enters SQL. The company ID is in the values array. / The builders use fixed SQL clauses and bind values separately, including each ID and search term. / Only predefined date, worker and location ordering expressions are used. / The integer is stored in values and the text contains only a positional placeholder. / The offset is sent in the parameter array, never concatenated into the statement. / The company parameter is a positional placeholder. All field names and operators are literals. / The lite flag selects between two predefined SQL expressions. Neither accepts request SQL.",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The conditions wrap bound values for company, dates, IDs, statuses and search. The lite flag selects a static empty JSON array or the detailed bale JSON projection using the fixed effectiveFinalizedAtSql CASE expression; limit and offset are bound."
+      "reason": "The history statement combines fixed projections and filter predicates. All request values are passed separately to pool.query."
+    },
+    {
+      "findingId": "RSQL-0285",
+      "id": "3bc6408d8322e4761702",
+      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "line": 235,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "registerFactoryStockEntryHistoryPaginationRoutes.filterCategories",
+      "dynamicInputs": [
+        {
+          "expression": "bind(categoryIds[0])",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Single category from the validated category filter",
+          "validation": "bind stores the ID in values and emits only a dollar sign and a numeric position."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "bind stores the ID in values and emits only a dollar sign and a numeric position.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:placeholder-text",
+      "reason": "A single category uses exactly one generated positional marker."
+    },
+    {
+      "findingId": "RSQL-0286",
+      "id": "27fd4441b3d6b1ef799b",
+      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "line": 245,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "registerFactoryStockEntryHistoryPaginationRoutes.filterWorkerCategories",
+      "dynamicInputs": [
+        {
+          "expression": "companyParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind(companyId) from the active company",
+          "validation": "Only the parameter index enters SQL. The company ID is in the values array."
+        },
+        {
+          "expression": "workerCategoryPlaceholders",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts workerCategoryIds.map(bind) joined by a fixed comma separator",
+          "validation": "Each category is bound separately. Only generated positional markers and separators enter the IN clause."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Only the parameter index enters SQL. The company ID is in the values array. / Each category is bound separately. Only generated positional markers and separators enter the IN clause.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:placeholder-text",
+      "reason": "The company and worker category list share the statement parameter collector."
+    },
+    {
+      "findingId": "RSQL-0287",
+      "id": "9e609f1ca4274f235e9e",
+      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "line": 286,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "filterSearchText",
+      "dynamicInputs": [
+        {
+          "expression": "rawParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind of the lowercase search pattern",
+          "validation": "Wildcards and text are carried in values and the query sees only the generated placeholder."
+        },
+        {
+          "expression": "compactParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind of the normalized search pattern",
+          "validation": "The normalized text and wildcards remain parameters and cannot change the LIKE expression."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Wildcards and text are carried in values and the query sees only the generated placeholder. / The normalized text and wildcards remain parameters and cannot change the LIKE expression.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:placeholder-text",
+      "reason": "Both variants of the reference search use values bound separately from the LIKE operators."
     },
     {
       "findingId": "RSQL-0288",
@@ -6853,45 +6923,9 @@
     },
     {
       "findingId": "RSQL-0297",
-      "id": "25751e608a7e0a933371",
-      "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
-      "line": 100,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "registerFactoryDaybookPaginationRoutes",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0298",
-      "id": "d81187ad460bb59cae1b",
-      "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
-      "line": 103,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "registerFactoryDaybookPaginationRoutes",
-      "dynamicInputs": [],
-      "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
-    },
-    {
-      "findingId": "RSQL-0299",
       "id": "78cde7991b4a8ff284ce",
       "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
-      "line": 244,
+      "line": 239,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "registerFactoryDaybookPaginationRoutes",
@@ -6930,6 +6964,42 @@
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
       "reason": "The endpoint assembles its authorized sources and result shape from fixed SQL fragments. Its positional values array carries every company, user and request filter."
+    },
+    {
+      "findingId": "RSQL-0298",
+      "id": "e3a46039df5095121cad",
+      "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
+      "line": 244,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "registerFactoryDaybookPaginationRoutes.restrictDaybookScope",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
+    },
+    {
+      "findingId": "RSQL-0299",
+      "id": "5a1877c363ea0f474cf1",
+      "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
+      "line": 247,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "registerFactoryDaybookPaginationRoutes.restrictDaybookScope",
+      "dynamicInputs": [],
+      "userControlled": "no",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "auto-verified:static",
+      "reason": null
     },
     {
       "findingId": "RSQL-0300",
@@ -8448,125 +8518,81 @@
     },
     {
       "findingId": "RSQL-0368",
-      "id": "0071d304cbed71fb2ce6",
+      "id": "debca5014c3b5a9f1936",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 93,
+      "line": 71,
       "category": "assembled-sql-text",
       "sink": "string assembly",
-      "context": "runJournalQueries",
-      "dynamicInputs": [
-        {
-          "expression": "cte",
-          "source": "server/routes/global/globalDaybookFeed.ts getGlobalDaybookFeed combined CTE (voucherWhere/offloadWhere/linkedWhere joins)",
-          "validation": "the CTE contains only literals, constant helper SQL and bind() $n placeholders"
-        },
-        {
-          "expression": "where",
-          "source": "server/lib/columnHeaderSql.ts columnHeaderWhere over journalColumns with headers parsed by globalJournalColumnContract",
-          "validation": "headers are parsed by the contract (fields, kinds and operators allowlisted); every rule value is bound via bindHeader"
-        }
-      ],
+      "context": "getGlobalDaybookFeed.resolveStartDate",
+      "dynamicInputs": [],
       "userControlled": "no",
-      "validation": "the CTE contains only literals, constant helper SQL and bind() $n placeholders / headers are parsed by the contract (fields, kinds and operators allowlisted); every rule value is bound via bindHeader",
-      "parameterization": "dynamic text reviewed (values bound separately)",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The filtered CTE wraps the code-owned combined CTE with a WHERE built by columnHeaderWhere from contract-validated header rules, whose values are bound parameters. The fixed anti-join matches receipt journal and company IDs before header filtering."
+      "disposition": "auto-verified:static",
+      "reason": null
     },
     {
       "findingId": "RSQL-0369",
-      "id": "166da37ea630d051edf3",
+      "id": "d1a92812234675c7481d",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 121,
-      "category": "indirect-query-text",
-      "sink": "pool.query",
-      "context": "runJournalQueries",
-      "dynamicInputs": [
-        {
-          "expression": "filteredCte",
-          "source": "server/routes/global/globalDaybookFeed.ts runJournalQueries filteredCte (combined CTE + columnHeaderWhere)",
-          "validation": "only code-owned SQL and $n placeholders; rule values are parameters"
-        },
-        {
-          "expression": "columnHeaderOrder(journalColumns, headers)",
-          "source": "server/lib/columnHeaderSql.ts columnHeaderOrder: typed code-owned expression plus ASC or DESC",
-          "validation": "direction is mapped to a literal ASC/DESC; the field is contract-validated"
-        },
-        {
-          "expression": "bindHeader(limit)",
-          "source": "server/routes/global/globalDaybookFeed.ts JournalInput.limit parsed as an integer by the route",
-          "validation": "bound as a parameter; only $n enters the text"
-        },
-        {
-          "expression": "bindHeader((page - 1) * limit)",
-          "source": "server/routes/global/globalDaybookFeed.ts JournalInput.page/limit parsed as integers by the route",
-          "validation": "bound as a parameter; only $n enters the text"
-        }
-      ],
+      "line": 72,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "getGlobalDaybookFeed.resolveStartDate",
+      "dynamicInputs": [],
       "userControlled": "no",
-      "validation": "only code-owned SQL and $n placeholders; rule values are parameters / direction is mapped to a literal ASC/DESC; the field is contract-validated / bound as a parameter; only $n enters the text / bound as a parameter; only $n enters the text",
-      "parameterization": "dynamic text reviewed (values bound separately)",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The page query is the code-owned filtered CTE plus an ORDER BY from columnHeaderOrder (an allowlisted field expression and ASC/DESC only) and bound LIMIT/OFFSET placeholders."
+      "disposition": "auto-verified:static",
+      "reason": null
     },
     {
       "findingId": "RSQL-0370",
-      "id": "6a7c38fc2adddbdea68b",
+      "id": "33abd0f3078750a8c319",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 122,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "runJournalQueries",
-      "dynamicInputs": [
-        {
-          "expression": "filteredCte",
-          "source": "server/routes/global/globalDaybookFeed.ts runJournalQueries filteredCte (combined CTE + columnHeaderWhere)",
-          "validation": "only code-owned SQL and $n placeholders; rule values are parameters"
-        }
-      ],
+      "line": 77,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "getGlobalDaybookFeed.resolveStartDate",
+      "dynamicInputs": [],
       "userControlled": "no",
-      "validation": "only code-owned SQL and $n placeholders; rule values are parameters",
-      "parameterization": "dynamic text reviewed (values bound separately)",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The count query runs over the code-owned filtered CTE; every toolbar and header value is in the bound parameter list, not in the SQL text."
+      "disposition": "auto-verified:static",
+      "reason": null
     },
     {
       "findingId": "RSQL-0371",
-      "id": "411c1e2a6764dbfd0cdb",
+      "id": "5462b75619579306e3a5",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 123,
-      "category": "query-text",
-      "sink": "pool.query",
-      "context": "runJournalQueries",
-      "dynamicInputs": [
-        {
-          "expression": "cte",
-          "source": "server/routes/global/globalDaybookFeed.ts getGlobalDaybookFeed combined CTE",
-          "validation": "the CTE contains only literals, constant helper SQL and bind() $n placeholders"
-        }
-      ],
+      "line": 91,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "getGlobalDaybookFeed.resolveStartDate",
+      "dynamicInputs": [],
       "userControlled": "no",
-      "validation": "the CTE contains only literals, constant helper SQL and bind() $n placeholders",
-      "parameterization": "dynamic text reviewed (values bound separately)",
+      "validation": "All dynamic parts proven literal/const by the scanner",
+      "parameterization": "no dynamic value in SQL text",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The per-company summary reads the code-owned combined CTE with the toolbar-scope parameters only; header rules are deliberately not applied."
+      "disposition": "auto-verified:static",
+      "reason": null
     },
     {
       "findingId": "RSQL-0372",
-      "id": "c8d5ae95c88ad8d1e554",
+      "id": "580fddd8c507df9bc56e",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 206,
+      "line": 98,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8582,9 +8608,9 @@
     },
     {
       "findingId": "RSQL-0373",
-      "id": "676d7b73f31bdf0a941c",
+      "id": "82f44a5dea9f38706899",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 207,
+      "line": 113,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8600,9 +8626,9 @@
     },
     {
       "findingId": "RSQL-0374",
-      "id": "6f7216d779e96a555398",
+      "id": "e6decd56cc1f4900247a",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 212,
+      "line": 129,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8618,9 +8644,9 @@
     },
     {
       "findingId": "RSQL-0375",
-      "id": "06006fc9f7982cded230",
+      "id": "dbb1e0f06e96a77e7bda",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 226,
+      "line": 140,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8636,75 +8662,119 @@
     },
     {
       "findingId": "RSQL-0376",
-      "id": "580fddd8c507df9bc56e",
-      "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 231,
+      "id": "21f5435efacc0c12e0ef",
+      "path": "server/routes/global/journalFeedQuery.ts",
+      "line": 80,
       "category": "assembled-sql-text",
       "sink": "string assembly",
-      "context": "getGlobalDaybookFeed",
-      "dynamicInputs": [],
+      "context": "runJournalQueries",
+      "dynamicInputs": [
+        {
+          "expression": "cte",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        },
+        {
+          "expression": "where",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        }
+      ],
       "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
+      "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices. / Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The filtered CTE wraps the code-owned combined CTE with a WHERE built by columnHeaderWhere from contract-validated header rules, whose values are bound parameters. The fixed anti-join matches receipt journal and company IDs before header filtering."
     },
     {
       "findingId": "RSQL-0377",
-      "id": "82f44a5dea9f38706899",
-      "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 246,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "getGlobalDaybookFeed",
-      "dynamicInputs": [],
+      "id": "60074a2be622de309e94",
+      "path": "server/routes/global/journalFeedQuery.ts",
+      "line": 108,
+      "category": "indirect-query-text",
+      "sink": "pool.query",
+      "context": "runJournalQueries",
+      "dynamicInputs": [
+        {
+          "expression": "filteredCte",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        },
+        {
+          "expression": "columnHeaderOrder(journalColumns, headers)",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        },
+        {
+          "expression": "bindHeader(limit)",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        },
+        {
+          "expression": "bindHeader((page - 1) * limit)",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        }
+      ],
       "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
+      "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices. / Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices. / Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices. / Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The page query is the code-owned filtered CTE plus an ORDER BY from columnHeaderOrder (an allowlisted field expression and ASC/DESC only) and bound LIMIT/OFFSET placeholders."
     },
     {
       "findingId": "RSQL-0378",
-      "id": "e6decd56cc1f4900247a",
-      "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 262,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "getGlobalDaybookFeed",
-      "dynamicInputs": [],
+      "id": "ae4f21a39a3aa9eeb4c2",
+      "path": "server/routes/global/journalFeedQuery.ts",
+      "line": 109,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "runJournalQueries",
+      "dynamicInputs": [
+        {
+          "expression": "filteredCte",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        }
+      ],
       "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
+      "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The count query runs over the code-owned filtered CTE; every toolbar and header value is in the bound parameter list, not in the SQL text."
     },
     {
       "findingId": "RSQL-0379",
-      "id": "dbb1e0f06e96a77e7bda",
-      "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 273,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "getGlobalDaybookFeed",
-      "dynamicInputs": [],
+      "id": "e66629829b118070b2f0",
+      "path": "server/routes/global/journalFeedQuery.ts",
+      "line": 110,
+      "category": "query-text",
+      "sink": "pool.query",
+      "context": "runJournalQueries",
+      "dynamicInputs": [
+        {
+          "expression": "cte",
+          "source": "server/routes/global/journalFeedQuery.ts runJournalQueries receives the server-built journal CTE and a positional parameter binder",
+          "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices."
+        }
+      ],
       "userControlled": "no",
-      "validation": "All dynamic parts proven literal/const by the scanner",
-      "parameterization": "no dynamic value in SQL text",
+      "validation": "Journal headers select predefined columns and operators. Header values and pagination use positional binds. Counts and totals reuse the matching parameter slices.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
-      "disposition": "auto-verified:static",
-      "reason": null
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "The per-company summary reads the code-owned combined CTE with the toolbar-scope parameters only; header rules are deliberately not applied."
     },
     {
       "findingId": "RSQL-0380",
@@ -8934,7 +9004,7 @@
       "findingId": "RSQL-0388",
       "id": "73aa9aeb54e9f8e230ff",
       "path": "server/routes/performance/bandwidthFactoryReads.ts",
-      "line": 98,
+      "line": 99,
       "category": "query-text",
       "sink": "pool.query",
       "context": "sendLedgerSummary",
@@ -8952,7 +9022,7 @@
       "findingId": "RSQL-0389",
       "id": "f42c310678975f0604e1",
       "path": "server/routes/performance/bandwidthFactoryReads.ts",
-      "line": 195,
+      "line": 196,
       "category": "query-text",
       "sink": "pool.query",
       "context": "sendLedgerDetails",
@@ -9857,7 +9927,7 @@
       "findingId": "RSQL-0431",
       "id": "da0a575ad52f1360358a",
       "path": "server/routes/stats/supplierProfitReconciliationRoutes.ts",
-      "line": 98,
+      "line": 78,
       "category": "query-text",
       "sink": "client.query",
       "context": "registerSupplierProfitReconciliationRoutes",
@@ -9875,7 +9945,7 @@
       "findingId": "RSQL-0432",
       "id": "7f9075ea43d6b973365e",
       "path": "server/routes/stats/supplierProfitReconciliationRoutes.ts",
-      "line": 111,
+      "line": 91,
       "category": "query-text",
       "sink": "client.query",
       "context": "registerSupplierProfitReconciliationRoutes",
@@ -9893,7 +9963,7 @@
       "findingId": "RSQL-0433",
       "id": "cc1aaf58ff74b42eb29e",
       "path": "server/routes/stats/supplierProfitReconciliationRoutes.ts",
-      "line": 125,
+      "line": 105,
       "category": "query-text",
       "sink": "client.query",
       "context": "registerSupplierProfitReconciliationRoutes",
@@ -9911,7 +9981,7 @@
       "findingId": "RSQL-0434",
       "id": "17d88d533c29458d9e00",
       "path": "server/routes/stats/supplierProfitReconciliationRoutes.ts",
-      "line": 138,
+      "line": 118,
       "category": "query-text",
       "sink": "client.query",
       "context": "registerSupplierProfitReconciliationRoutes",
@@ -9929,7 +9999,7 @@
       "findingId": "RSQL-0435",
       "id": "1e403af780b277ff80f7",
       "path": "server/routes/stats/supplierProfitReconciliationRoutes.ts",
-      "line": 173,
+      "line": 153,
       "category": "query-text",
       "sink": "client.query",
       "context": "registerSupplierProfitReconciliationRoutes",
@@ -9947,7 +10017,7 @@
       "findingId": "RSQL-0436",
       "id": "59f4b80d2619ae7045ad",
       "path": "server/routes/stats/supplierProfitReconciliationRoutes.ts",
-      "line": 183,
+      "line": 163,
       "category": "query-text",
       "sink": "client.query",
       "context": "registerSupplierProfitReconciliationRoutes",
@@ -10467,12 +10537,12 @@
     },
     {
       "findingId": "RSQL-0465",
-      "id": "1eb971a40bd9dfb15812",
+      "id": "68dae966f15b75eae7bb",
       "path": "server/routes/stock-transfer-export-whatsapp/stockTransferOrderWaApprovalRoutes.ts",
-      "line": 76,
+      "line": 77,
       "category": "query-text",
       "sink": "pool.query",
-      "context": "registerStockTransferOrderWaApprovalRoutes",
+      "context": "registerStockTransferOrderWaApprovalRoutes.prepareGroupDelivery",
       "dynamicInputs": [],
       "userControlled": "no",
       "validation": "All dynamic parts proven literal/const by the scanner",
@@ -11453,7 +11523,7 @@
       "findingId": "RSQL-0500",
       "id": "4f10b1ba7dc2b792d102",
       "path": "server/routes/vouchers/voucherPaginationRoutes.ts",
-      "line": 200,
+      "line": 203,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "buildConditions",
@@ -11477,7 +11547,7 @@
       "findingId": "RSQL-0501",
       "id": "dada8351cbb987b0a352",
       "path": "server/routes/vouchers/voucherPaginationRoutes.ts",
-      "line": 211,
+      "line": 214,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "buildConditions",
@@ -12312,9 +12382,9 @@
     },
     {
       "findingId": "RSQL-0537",
-      "id": "253c0b1e3762cfedc7ce",
-      "path": "server/services/accounting/cash-bank-revaluation/cashBankRevaluationService.ts",
-      "line": 53,
+      "id": "dcef7dc715c51c75f3c6",
+      "path": "server/services/accounting/cash-bank-revaluation/cashBankAggregates.ts",
+      "line": 17,
       "category": "query-text",
       "sink": "pool.query",
       "context": "loadAggregates",
@@ -16608,6 +16678,30 @@
     },
     {
       "findingId": "RSQL-0753",
+      "id": "63924456b188e6905d0a",
+      "path": "server/services/factory/historical-replay/historicalBaleSelection.ts",
+      "line": 10,
+      "category": "query-text",
+      "sink": "executor.query",
+      "context": "classifyBalesByFinalization",
+      "dynamicInputs": [
+        {
+          "expression": "finalizedIn",
+          "source": "FINALIZED_BALE_STATUSES in server/services/factory/historical-replay/types.ts",
+          "validation": "Only statuses from the fixed application constant form the SQL list. Selected record IDs remain bound parameters."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Only statuses from the fixed application constant form the SQL list. Selected record IDs remain bound parameters.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:trusted-sql-fragment",
+      "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
+    },
+    {
+      "findingId": "RSQL-0754",
       "id": "f771f9baf51bda1c97f9",
       "path": "server/services/factory/historical-replay/read-model/corrections.ts",
       "line": 175,
@@ -16631,46 +16725,22 @@
       "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
     },
     {
-      "findingId": "RSQL-0754",
-      "id": "09aab962320c583076d3",
-      "path": "server/services/factory/historical-replay/scope.ts",
-      "line": 192,
-      "category": "query-text",
-      "sink": "executor.query",
-      "context": "buildHistoricalReplayScopeInternal",
-      "dynamicInputs": [
-        {
-          "expression": "finalizedIn",
-          "source": "server/services/factory/historical-replay/scope.ts:506 finalizedIn = FINALIZED_BALE_STATUSES.map(s=>`'${s}'`).join(\",\")",
-          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
-        }
-      ],
-      "userControlled": "no",
-      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "finalizedIn is a quoted join of a code-owned \"as const\" status list; batch/bale ids and companyId are bound as $1/$2."
-    },
-    {
       "findingId": "RSQL-0755",
-      "id": "93a16c9ff6adcb37ca54",
+      "id": "306cd26a56c2ba9fc74f",
       "path": "server/services/factory/historical-replay/scope.ts",
-      "line": 258,
+      "line": 195,
       "category": "query-text",
       "sink": "executor.query",
-      "context": "classifyBalesByFinalization",
+      "context": "buildHistoricalReplayScopeInternal.collectBatchUpdates",
       "dynamicInputs": [
         {
           "expression": "finalizedIn",
-          "source": "server/services/factory/historical-replay/scope.ts:577 finalizedIn = FINALIZED_BALE_STATUSES.map(s=>`'${s}'`).join(\",\")",
-          "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const"
+          "source": "FINALIZED_BALE_STATUSES in server/services/factory/historical-replay/types.ts",
+          "validation": "Only statuses from the fixed application constant form the SQL list. Selected record IDs remain bound parameters."
         }
       ],
       "userControlled": "no",
-      "validation": "server/services/factory/historical-replay/types.ts:381-387 FINALIZED_BALE_STATUSES = [\"SOLD\",\"DISPATCHED\",\"RESERVED_FOR_DISPATCH\",\"RESERVED_FOR_ORDER\",\"FINALIZED\"] as const",
+      "validation": "Only statuses from the fixed application constant form the SQL list. Selected record IDs remain bound parameters.",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -17537,7 +17607,7 @@
       "findingId": "RSQL-0795",
       "id": "abc17efb12d50376e7a6",
       "path": "server/services/intercompany/paymentSync.ts",
-      "line": 226,
+      "line": 240,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "reversePaymentTx",
@@ -17799,16 +17869,16 @@
     },
     {
       "findingId": "RSQL-0808",
-      "id": "1b217bde7ef09db56f5c",
+      "id": "73b8a45fb7558211795d",
       "path": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts",
-      "line": 194,
+      "line": 195,
       "category": "assembled-sql-text",
       "sink": "string assembly",
-      "context": "rewindCheckpointToLegacySales.rewindMovement",
+      "context": "rewindCheckpointToLegacySales.rewindMovement.recordRewindBoundary",
       "dynamicInputs": [
         {
           "expression": "nextMovement?.movementId ?? movement.movementId",
-          "source": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:216 movement ids from in-memory replay (nextMovement from nextMovementAtKey at :154)",
+          "source": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts (rewindCheckpointToLegacySales.rewindMovement.recordRewindBoundary) movement ids from in-memory replay (nextMovement from nextMovementAtKey at :154)",
           "validation": "value is part of a check.detail data string, not SQL; persisted via bound param in persistChecks (historicalSalesCostRepairPersistProposalRows.ts:99 check.detail ?? null)"
         },
         {
@@ -17823,12 +17893,12 @@
         },
         {
           "expression": "recorded.toFixed(2)",
-          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:132)",
+          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts (rewindCheckpointToLegacySales.rewindMovement.recordRewindBoundary))",
           "validation": "Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL"
         },
         {
           "expression": "inferred.toFixed(2)",
-          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:133)",
+          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts (rewindCheckpointToLegacySales.rewindMovement.recordRewindBoundary))",
           "validation": "Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL"
         }
       ],
@@ -19755,7 +19825,7 @@
     },
     {
       "findingId": "RSQL-0894",
-      "id": "8c1a0eb8edaa358e188b",
+      "id": "b84dcc49fb0d2b3dd453",
       "path": "server/services/scheduler/materializeOneEvent.ts",
       "line": 84,
       "category": "query-text",
@@ -19893,12 +19963,12 @@
     },
     {
       "findingId": "RSQL-0900",
-      "id": "7f464d019348fae6ff86",
+      "id": "8f2b498aaba66dacdef4",
       "path": "server/services/sp-sales-form/generate.ts",
-      "line": 99,
+      "line": 100,
       "category": "assembled-sql-text",
       "sink": "string assembly",
-      "context": "generateSpSalesFormExcelStep4",
+      "context": "generateSpSalesFormExcelStep4.collectMismatches",
       "dynamicInputs": [
         {
           "expression": "S_DATE_START",
@@ -20858,7 +20928,7 @@
       "findingId": "RSQL-0943",
       "id": "632bd19dff2f80d7c998",
       "path": "server/storage/company-deletion.ts",
-      "line": 97,
+      "line": 100,
       "category": "query-text",
       "sink": "client.query",
       "context": "findTablesWithRows",
@@ -20887,7 +20957,7 @@
       "findingId": "RSQL-0944",
       "id": "b84f85ce38aa93e5e6ba",
       "path": "server/storage/company-deletion.ts",
-      "line": 242,
+      "line": 252,
       "category": "query-text",
       "sink": "client.query",
       "context": "deleteCompany",

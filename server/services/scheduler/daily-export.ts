@@ -1,3 +1,4 @@
+import { hasTodayExportSucceeded, isTodayExportRunning } from "./dailyExportRunStatus";
 import { logExportError, summarizeDelivery, recordDeliveryStatus, readDeliverySettings } from "./dailyExportDelivery";
 
 import { finishExportRunWithError } from "./finishExportRunWithError";
@@ -17,37 +18,7 @@ import { runDailyWhatsAppSend } from "./whatsapp-send";
 import { getTodayLabel } from "./daily-export-helpers";
 export { WHATSAPP_ATTACHMENT_LIMIT_MB, getTodayLabel, buildNetPositionZip } from "./daily-export-helpers";
 
-// ── Helpers: check today's scheduled export state (UTC-agnostic: last 23 h) ───
-
-export async function hasTodayExportSucceeded(): Promise<boolean> {
-  try {
-    const r = await pool.query(`
-      SELECT id FROM daily_export_runs
-       WHERE run_type = 'scheduled'
-         AND status   IN ('success', 'partial_failed')
-         AND started_at >= NOW() - INTERVAL '23 hours'
-       LIMIT 1
-    `);
-    return (r.rowCount ?? 0) > 0;
-  } catch {
-    return false;
-  }
-}
-
-export async function isTodayExportRunning(): Promise<boolean> {
-  try {
-    const r = await pool.query(`
-      SELECT id FROM daily_export_runs
-       WHERE run_type = 'scheduled'
-         AND status   = 'running'
-         AND started_at >= NOW() - INTERVAL '23 hours'
-       LIMIT 1
-    `);
-    return (r.rowCount ?? 0) > 0;
-  } catch {
-    return false;
-  }
-}
+export { hasTodayExportSucceeded, isTodayExportRunning };
 
 /**
  * Re-runs the daily export if today's scheduled run hasn't succeeded yet.
