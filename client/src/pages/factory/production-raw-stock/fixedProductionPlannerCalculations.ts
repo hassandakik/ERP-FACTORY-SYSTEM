@@ -194,3 +194,22 @@ export function sumFixedProductionRows(rows: FixedProductionPlanRow[]): FixedPro
     withOtwDays: 0, withoutOtwDays: 0, containersToOrder: 0,
   });
 }
+
+export function allocationForTons(baseKg: number, tons: number) {
+  return baseKg * tons / 20;
+}
+
+export function toBaseInput(raw: string, tons: number) {
+  if (!raw || tons === 20) return raw;
+  return String(Math.round(Number(raw) * 20000 / tons) / 1000);
+}
+
+export function projectPlan(row: FixedProductionPlanRow, tons: number): FixedProductionPlanRow {
+  const daily = allocationForTons(row.allocation20, tons);
+  return {
+    ...row,
+    withOtwDays: daily > 0 ? row.total / daily : 0,
+    withoutOtwDays: daily > 0 ? row.inHand / daily : 0,
+    containersToOrder: daily * PLANNER_WORKING_DAYS / PLANNER_CONTAINER_CAPACITY_KG,
+  };
+}
