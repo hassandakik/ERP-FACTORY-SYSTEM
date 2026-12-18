@@ -125,8 +125,8 @@ function assertTemplate(config: HmdAccountPeriodReportConfig, loaded: Awaited<Re
     throw new Error("HMD account-period template changed");
 }
 
-async function withCurrentGrant<T>(
-  config: HmdAccountPeriodReportConfig,
+export async function withCurrentGrant<T>(
+  config: Pick<HmdAccountPeriodReportConfig, "ownerCompanyId">,
   actor: ConnectorActor,
   work: (grant: ReportApiGrant) => Promise<T>
 ): Promise<T> {

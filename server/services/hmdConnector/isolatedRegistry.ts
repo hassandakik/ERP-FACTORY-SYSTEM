@@ -1,3 +1,5 @@
+import { isolatedReports } from "./isolatedReports";
+import type { HmdAccountPeriodReportConfig } from "./accountPeriodReportBinding";
 import { pressingModules } from "./modulePressing";
 import { rentModules } from "./moduleRent";
 import { physicalModules, type PhysicalEvidence } from "./modulePhysical";
@@ -56,7 +58,8 @@ export function isolatedRegistry(
   grants: readonly IsolatedGrant[],
   crypto: SecurityCrypto,
   vault: IsolatedFileVault,
-  evidence?: PhysicalEvidence
+  evidence?: PhysicalEvidence,
+  period?: HmdAccountPeriodReportConfig
 ) {
   const rules = selectedRules(grants);
   const base = {
@@ -109,7 +112,12 @@ export function isolatedRegistry(
     createPhase10Remaining({ ...base, bindings: remaining }),
   ];
   const reads = isolatedErpReads();
-  const available: McpToolDefinition<unknown>[] = [...reads.tools, ...layers.flatMap((layer) => layer.tools)];
+  const reports = isolatedReports(new Set(rules.keys()), crypto, period);
+  const available: McpToolDefinition<unknown>[] = [
+    ...reports.tools,
+    ...reads.tools,
+    ...layers.flatMap((layer) => layer.tools),
+  ];
   const registered = new Map<string, McpToolDefinition<unknown>>();
   for (const tool of available) {
     const d = tool.operation,
@@ -149,5 +157,5 @@ export function isolatedRegistry(
     const data: Json = JSON.parse(canonical(result, 512000));
     return layers.reduce<Json>((value, layer) => layer.checkProjection(intent, result, value), data);
   }
-  return { tools: [...registered.values()], match, valid, project, projectPage: reads.project };
+  return { reports, tools: [...registered.values()], match, valid, project, projectPage: reads.project };
 }

@@ -1,3 +1,5 @@
+import { canonical } from "hmd-system-connector/security";
+import type { HmdAccountPeriodReportConfig } from "./accountPeriodReportBinding";
 import type { PhysicalEvidence } from "./modulePhysical";
 import { allowErpFeatures } from "./isolatedErpReads";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -23,6 +25,7 @@ export interface IsolatedHostConfig {
   clients: readonly ClientDefinition[];
   grants: readonly IsolatedGrant[];
   physicalEvidence?: PhysicalEvidence;
+  accountPeriod?: HmdAccountPeriodReportConfig;
 
   enabled: () => boolean;
 }
@@ -87,7 +90,7 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
       );
     },
   });
-  const registry = isolatedRegistry(config.grants, crypto, vault, config.physicalEvidence);
+  const registry = isolatedRegistry(config.grants, crypto, vault, config.physicalEvidence, config.accountPeriod);
   const policy = isolatedPolicy(identity, registry, crypto, () => current.getStore());
   const host = createIsolatedMcpHost<PoolClient>({
     environment: "isolated",
@@ -119,6 +122,7 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
       !row.userId ||
       req.method !== "POST" ||
       req.headers.origin !== issuer ||
+      !row.csrfToken ||
       row.csrfToken !== req.headers["x-csrf-token"] ||
       row.currentCompanyId !== companyId
     )
@@ -130,10 +134,40 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
       return result;
     });
   }
+  const report = (req: Request, companyId: number, id: string) =>
+    file(req, companyId, ({ employeeId }) =>
+      registry.reports.retrieve(id, employeeId, companyId, async (actor, intent) => {
+        const tx = current.getStore();
+        if (!tx) return false;
+        const enrollment = await tx.get("enrollment", employeeId);
+        const person = await identity.readEmployee(tx.context, employeeId);
+        if (!enrollment?.enabled || enrollment.epoch !== actor.enrollmentEpoch || person?.authEpoch !== actor.authEpoch)
+          return false;
+        const index = crypto.sha256(canonical({ employeeId, companyId, key: intent.idempotencyKey }));
+        const committed = await tx.get("idempotency", index);
+        return (
+          committed?.receiptId === id &&
+          committed.fingerprint === crypto.sha256(canonical({ employeeId, intent })) &&
+          (await policy.allowOperation(tx.context, actor, intent))
+        );
+      })
+    );
+  const mcp = createNodeMcpHandler<Request, Response>(host, { resolveBrowserContext: browser.context });
+  async function handler(req: Request, res: Response, next?: () => void) {
+    const route = /^\/hmd\/reports\/([1-9]\d{0,9})\/([a-f0-9-]{36})$/.exec(req.url);
+    if (!route) return mcp(req, res, next);
+    res.set("Cache-Control", "private, no-store").set("X-Content-Type-Options", "nosniff");
+    try {
+      const { ref, bytes } = await report(req, Number(route[1]), route[2]);
+      res.attachment(ref.name).type(ref.mediaType).send(Buffer.from(bytes));
+    } catch {
+      res.sendStatus(403);
+    }
+  }
   return Object.freeze({
     productionEnabled: false,
     toolCount: host.toolCount,
-    handler: createNodeMcpHandler<Request, Response>(host, { resolveBrowserContext: browser.context }),
+    handler,
     administration: browser.administration(host.admin),
     upload: (req: Request, companyId: number, input: AttachmentInput) =>
       file(req, companyId, (actor) => vault.put(actor, companyId, input)),
@@ -141,6 +175,9 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
       file(req, companyId, (actor) => vault.get(actor, companyId, id)),
     remove: (req: Request, companyId: number, id: string) =>
       file(req, companyId, (actor) => vault.remove(actor, companyId, id)),
-    close: () => pool.end(),
+    close: () => {
+      registry.reports.clear();
+      return pool.end();
+    },
   });
 }

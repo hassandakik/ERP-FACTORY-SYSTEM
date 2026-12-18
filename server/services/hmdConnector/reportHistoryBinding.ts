@@ -17,7 +17,11 @@ type ConnectorIntent = {
  * It deliberately supports offset zero only because the ERP service owns its
  * opaque cursor; connector pagination must not invent database offsets.
  */
-export function createHmdReportHistoryBinding(input: { erpCommit: string; principalUserId: string }) {
+export function createHmdReportHistoryBinding(input: {
+  erpCommit: string;
+  principalUserId: string;
+  apiGrant?: Awaited<ReturnType<typeof makeReportWorkerGrant>>;
+}) {
   if (!/^[a-f0-9]{40}$/.test(input.erpCommit) || !input.principalUserId) throw new Error("Invalid HMD report binding");
   return Object.freeze({
     name: "hmd_report_history",
@@ -50,7 +54,7 @@ export function createHmdReportHistoryBinding(input: { erpCommit: string; princi
     },
     async run(_context: unknown, _actor: unknown, intent: ConnectorIntent) {
       if (intent.input.offset !== 0) throw new Error("Canonical report cursor required");
-      const grant = await makeReportWorkerGrant(input.principalUserId, intent.companyId);
+      const grant = input.apiGrant ?? (await makeReportWorkerGrant(input.principalUserId, intent.companyId));
       const page = await listReportHistory({ limit: intent.input.limit, ...intent.input.filters }, grant);
       return {
         companyId: intent.companyId,
@@ -72,7 +76,7 @@ export function createHmdReportHistoryBinding(input: { erpCommit: string; princi
       };
     },
     async authorizeRow(_context: unknown, _actor: unknown, intent: ConnectorIntent, recordId: string) {
-      const grant = await makeReportWorkerGrant(input.principalUserId, intent.companyId);
+      const grant = input.apiGrant ?? (await makeReportWorkerGrant(input.principalUserId, intent.companyId));
       return grant.canReadRun(intent.companyId, recordId);
     },
   });

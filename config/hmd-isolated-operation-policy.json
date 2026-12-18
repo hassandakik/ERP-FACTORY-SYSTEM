@@ -759,145 +759,225 @@
       "id": "phase11.report.hmd_report_history",
       "resource": "reports.builder",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "erp.analytics",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_account_period",
       "resource": "accounting.period_report",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "erp.accounts",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_erp_logistics",
       "resource": "logistics.erp",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "erp.containers",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_sp_logistics",
       "resource": "logistics.supplier_partner",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "erp.containers",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_factory_tracker",
       "resource": "factory.tracking",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "factory.containers",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_agent_adjustments",
       "resource": "inventory.agent_adjustments",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "erp.containers",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_erp_containers",
       "resource": "inventory.containers",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "erp.containers",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_factory_containers",
       "resource": "factory.containers",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "factory.containers",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_sp_containers",
       "resource": "purchasing.supplier_partner",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "erp.containers",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_sp_prepayments",
       "resource": "purchasing.supplier_partner",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "erp.accounts",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_transporter_due",
       "resource": "logistics.transporters",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "erp.accounts",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_transporter_alloc",
       "resource": "logistics.transporters",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "erp.accounts",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_retail_sales",
       "resource": "retail.sales",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "retail.pos",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_property_contracts",
       "resource": "properties.contracts",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "properties.contracts",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_stock_items",
       "resource": "inventory.items",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "erp.stock_items",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase11.report.hmd_report_factory_bales",
       "resource": "factory.bales",
       "action": "export",
-      "risk": "read",
+      "risk": "sensitive",
       "permission": "factory.bales",
       "requires": "export",
-      "registration": "blocked_bulk_export"
+      "registration": "isolated",
+      "features": [
+        "act_bulk_operations",
+        "fld_cost_price",
+        "exp_excel"
+      ]
     },
     {
       "id": "phase5.hmd_erp_customers",

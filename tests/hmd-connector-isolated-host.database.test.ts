@@ -42,14 +42,16 @@ it("assembles all reviewed descriptors and refuses arbitrary operations", async 
   } finally {
     await empty.close();
   }
-  const available = rules.operations.filter((row) => row.registration === "isolated");
+  const available = rules.operations.filter(
+    (row) => row.registration === "isolated" && row.resource !== "accounting.period_report"
+  );
   const grant = { companyId: 1, employeeId: employee, operations: available.map((row) => row.id) };
   const host = createIsolatedHmdHost({ ...options, grants: [grant] });
   try {
     expect(host.toolCount).toBe(available.length + available.filter((r) => r.risk === "sensitive").length);
-    for (const row of rules.operations.filter((r) => r.registration !== "isolated"))
+    for (const row of rules.operations.filter((r) => r.resource === "accounting.period_report"))
       expect(() => createIsolatedHmdHost({ ...options, grants: [{ ...grant, operations: [row.id] }] })).toThrow(
-        "Unreviewed operation"
+        "Missing reviewed ERP binding"
       );
     expect(() =>
       createIsolatedHmdHost({ ...options, grants: [{ ...grant, operations: ["phase6.purchase.post"] }] })
@@ -96,12 +98,14 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
   const deletion = ["phase10.remaining.draft_delete.preview", "phase10.remaining.draft_delete.post"];
   let enabled = true;
   const erp = await erpReadFixture(employee, admin, companyId);
+  const oldReportFlag = process.env.REPORT_BUILDER_ENABLED;
+  process.env.REPORT_BUILDER_ENABLED = "true";
   const start = () =>
     createIsolatedHmdHost({
       ...options,
       enabled: () => enabled,
       grants: [
-        ...erp.grants,
+        ...erp.grants.map((g) => ({ ...g, operations: [...g.operations, "phase11.report.hmd_report_history"] })),
         { companyId: shop.id, employeeId: admin, operations: deletion, approve: true, manageEnrollment: true },
         {
           companyId: shop.id,
@@ -129,6 +133,7 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
   app.get("/fixture/:role", (req, res) => {
     const id = req.params.role === "admin" ? admin : employee;
     req.session.userId = id;
+    req.session.currentCompanyId = erp.companyId;
     if (req.params.role !== "master") req.session.hmdPersonalLogin = id;
     req.session.loginAt = new Date().toISOString();
     req.session.csrfToken = csrf;
@@ -229,6 +234,49 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
           },
         });
     await erp.exercise(async (name, args, status) => await call(name, args).expect(status));
+    const reportHeaders = { ...headers, "x-csrf-token": csrf };
+    const reportArgs = {
+      companyId: erp.companyId,
+      input: { limit: 1, offset: 0, filters: {}, format: "json" },
+      idempotencyKey: "report-1",
+    };
+    const prepare = () => call("hmd_report_history_prepare", reportArgs);
+    expect((await prepare()).body.result?.structuredContent?.approvalId).toBeUndefined();
+    await db.insert(userSecurityPermissions).values(
+      [employee, admin].flatMap((userId) =>
+        ["reports.builder.use", "inventory.cost.view"].map((permission) => ({
+          userId,
+          companyId: erp.companyId,
+          permission,
+        }))
+      )
+    );
+    const approval = (await prepare()).body.result.structuredContent;
+    expect(approval).toMatchObject({ status: "approval_required" });
+    await owner.post("/review").set(reportHeaders).send({ approvalId: approval.approvalId }).expect(200);
+    await owner
+      .post("/decide")
+      .set(reportHeaders)
+      .send({ approvalId: approval.approvalId, fingerprint: approval.fingerprint, decision: "approve" })
+      .expect(200);
+    const execute = () => call("hmd_report_history_execute", { ...reportArgs, approvalId: approval.approvalId });
+    const receipt = (await execute()).body.result.structuredContent;
+    expect(receipt).toMatchObject({ status: "committed", replayed: false });
+    expect((await execute()).body.result.structuredContent).toMatchObject({
+      receiptId: receipt.receiptId,
+      replayed: true,
+    });
+    const url = "/hmd/reports/" + erp.companyId + "/" + receipt.receiptId;
+    await owner.post(url).set(reportHeaders).expect(403);
+    await staff.post(url).set(headers).expect(403);
+    expect(
+      (await staff.post(url).set(reportHeaders).expect("cache-control", "private, no-store").expect(200)).body
+    ).toMatchObject({
+      companyId: erp.companyId,
+      rows: [],
+    });
+    await db.delete(userSecurityPermissions).where(eq(userSecurityPermissions.companyId, erp.companyId));
+    await staff.post(url).set(reportHeaders).expect(403);
     const journal = async (action: string, input: object, extra: object = {}) => {
       const r = await call("hmd_accounting_journal_post_" + action, { companyId: erp.companyId, input, ...extra });
       expect(r.body.result, action).toMatchObject({ isError: false });
@@ -343,6 +391,9 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
     await db.delete(draftPosSales).where(eq(draftPosSales.userId, employee));
     await db.delete(stockItems).where(eq(stockItems.id, item.id));
     await db.delete(locations).where(eq(locations.id, location.id));
+    if (oldReportFlag === undefined) delete process.env.REPORT_BUILDER_ENABLED;
+    else process.env.REPORT_BUILDER_ENABLED = oldReportFlag;
+    await db.delete(userSecurityPermissions).where(eq(userSecurityPermissions.companyId, erp.companyId));
     await erp.dispose();
     await db.delete(userSecurityPermissions).where(eq(userSecurityPermissions.userId, employee));
     await db.delete(factorySheetsSacks).where(eq(factorySheetsSacks.companyId, companyId));

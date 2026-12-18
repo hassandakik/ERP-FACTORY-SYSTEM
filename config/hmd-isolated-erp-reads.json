@@ -1231,15 +1231,15 @@
     },
     {
       "path": "server/services/hmdConnector/isolatedHost.ts",
-      "blobSha": "aa88b0eef5b118406668cdfc1d8f0332294e7cf0"
+      "blobSha": "08c1611fb8d7387a6fb2895737fbb9aa8080d49d"
     },
     {
       "path": "server/services/hmdConnector/isolatedRegistry.ts",
-      "blobSha": "f51f77a7cfb3b369d8d1a2075c2a6874ee29f693"
+      "blobSha": "3ddcb5e5820a04bb7537296ea3a65ce3e9cf3c4b"
     },
     {
       "path": "server/services/hmdConnector/isolatedPolicy.ts",
-      "blobSha": "6a3b9a753f8d69361f4822bf660cc4f1b662abb2"
+      "blobSha": "4dacd84694d956bf8ab086d269e768120c00ef22"
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
@@ -1263,7 +1263,7 @@
     },
     {
       "path": "tests/hmd-connector-isolated-host.database.test.ts",
-      "blobSha": "e8ce024f19a3ba4e78f912f4044e6cdf4b7be878"
+      "blobSha": "893d44e038f470c27ac1d728c7757838193a863e"
     },
     {
       "path": "tests/hmd-connector-purchase-import.database.test.ts",
@@ -1348,6 +1348,22 @@
     {
       "path": "server/services/retail/retail-sale/loadRetailSaleHistory.ts",
       "blobSha": "0a98b965c14bd09ea4b0673f002bfdfef1968910"
+    },
+    {
+      "path": "server/services/hmdConnector/isolatedReports.ts",
+      "blobSha": "4c19591eec219831ca5ad70f1f6942bdb05437d0"
+    },
+    {
+      "path": "server/services/hmdConnector/accountPeriodReportBinding.ts",
+      "blobSha": "54005bba276006b2a686d9d9d3aa61b6bfa66d38"
+    },
+    {
+      "path": "server/services/hmdConnector/reportHistoryBinding.ts",
+      "blobSha": "f51c24ee5d1f1b7a4d5d1aa93868b7ee8e7cacf5"
+    },
+    {
+      "path": "server/services/hmdConnector/reportSourceBindings.ts",
+      "blobSha": "d8a4dbea171db0426b446dbdc0f48c0199900d41"
     }
   ]
 }

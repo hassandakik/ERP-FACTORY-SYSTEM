@@ -88,6 +88,7 @@ function sourceRequest(source: ReportSourceId, intent: ConnectorIntent): ReportS
 export function createHmdCurrentStateSourceBindings(input: {
   erpCommit: string;
   principalUserId: string;
+  apiGrant?: Awaited<ReturnType<typeof makeReportWorkerGrant>>;
   sources?: readonly (typeof CURRENT_STATE_SOURCES)[number][];
 }) {
   if (!/^[a-f0-9]{40}$/.test(input.erpCommit) || !input.principalUserId) throw new Error("Invalid HMD source binding");
@@ -123,7 +124,7 @@ export function createHmdCurrentStateSourceBindings(input: {
       rowSchema: { type: "object", additionalProperties: false, properties, required },
       async run(_context: unknown, _actor: unknown, intent: ConnectorIntent) {
         if (intent.input.offset !== 0) throw new Error("Canonical source cursor required");
-        const grant = await makeReportWorkerGrant(input.principalUserId, intent.companyId);
+        const grant = input.apiGrant ?? (await makeReportWorkerGrant(input.principalUserId, intent.companyId));
         const result = await readReportSource(sourceRequest(source, intent), grant);
         return {
           companyId: intent.companyId,
@@ -142,7 +143,7 @@ export function createHmdCurrentStateSourceBindings(input: {
       async authorizeRow(_context: unknown, _actor: unknown, intent: ConnectorIntent, recordId: string) {
         const id = Number(recordId);
         if (!Number.isSafeInteger(id) || id <= 0) return false;
-        const grant = await makeReportWorkerGrant(input.principalUserId, intent.companyId);
+        const grant = input.apiGrant ?? (await makeReportWorkerGrant(input.principalUserId, intent.companyId));
         return grant.canRead(
           source,
           intent.companyId,
