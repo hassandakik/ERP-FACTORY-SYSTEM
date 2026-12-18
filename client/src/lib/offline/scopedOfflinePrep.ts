@@ -1,7 +1,7 @@
 import type { CompanyType } from "@/contracts/sessionContracts";
 import { offlineError } from "./offlineError";
 import { getErrorDetails } from "@shared/errorUtils";
-import { buildPacks, type OfflineReadiness, type PrepProgress } from "../offlinePrep";
+import type { buildPacks, OfflineReadiness, PrepProgress } from "../offlinePrep";
 import {
   getOfflineReadGrant,
   getVerifiedOfflineReadScope,

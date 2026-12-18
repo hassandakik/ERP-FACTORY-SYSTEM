@@ -2,7 +2,7 @@
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { OfflinePrepDatasetDetails } from "./OfflinePrepDatasetDetails";
-import { useOfflinePrepPanelState } from "./useOfflinePrepPanelState";
+import type { useOfflinePrepPanelState } from "./useOfflinePrepPanelState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 

@@ -162,24 +162,7 @@ export function registerRentalUnitDetailRoutes(
           const outstanding = MoneyDecimal.max(0, expectedAsOfExact.minus(effectivePaid)).toNumber();
           const prepaidCredit = MoneyDecimal.max(0, effectivePaid.minus(expectedAsOfExact)).toNumber();
 
-          // Use allPostedPaid (not effectivePaidAmount) for status so that a POSTED future-dated
-          // payment is correctly labelled PAID/PREPAID rather than NOT_DUE.
-          let status: string;
-          if (scheduledAmt > 0.005 && allPostedPaid < 0.005) {
-            status = "SCHEDULED";
-          } else if (!isDue && allPostedPaid < 0.005 && scheduledAmt < 0.005) {
-            status = "NOT_DUE";
-          } else if (!isDue && allPostedPaid > 0.005) {
-            status = "PREPAID";
-          } else if (isDue && allPostedPaid < 0.005) {
-            status = "DUE";
-          } else if (isDue && allPostedPaid > 0.005 && outstanding > 0.005 && allPostedPaid < expectedAmount - 0.005) {
-            status = "PARTIALLY_PAID";
-          } else if (isDue && allPostedPaid > expectedAmount + 0.005) {
-            status = "OVERPAID";
-          } else {
-            status = "PAID";
-          }
+          const status = rentalPeriodStatus(isDue, scheduledAmt, allPostedPaid, outstanding, expectedAmount);
 
           return {
             ...r,
@@ -210,12 +193,7 @@ export function registerRentalUnitDetailRoutes(
         .orderBy(desc(propertyContracts.endDate));
 
       const receiptFingerprint =
-        process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" &&
-        module === "PROPERTIES" &&
-        !isShared &&
-        companyId === req.session.currentCompanyId &&
-        hasRolePermission(req.session.currentRole, "system.admin") &&
-        contract
+        canPrepareRentalReceipt(req, module, companyId, isShared) && contract
           ? await loadBrowserRentalReceiptFingerprint(db, companyId, contract, unit).catch(() => null)
           : null;
       res.json({
@@ -236,4 +214,25 @@ export function registerRentalUnitDetailRoutes(
     }
   });
   return {};
+}
+
+// Future-dated posted payments count for status, but not the balance as of the report date.
+function rentalPeriodStatus(isDue: boolean, scheduled: number, posted: number, outstanding: number, expected: number) {
+  if (scheduled > 0.005 && posted < 0.005) return "SCHEDULED";
+  if (!isDue && posted < 0.005 && scheduled < 0.005) return "NOT_DUE";
+  if (!isDue && posted > 0.005) return "PREPAID";
+  if (isDue && posted < 0.005) return "DUE";
+  if (isDue && posted > 0.005 && outstanding > 0.005 && posted < expected - 0.005) return "PARTIALLY_PAID";
+  if (isDue && posted > expected + 0.005) return "OVERPAID";
+  return "PAID";
+}
+
+function canPrepareRentalReceipt(req: Request, module: RentalModule, companyId: number, isShared: boolean) {
+  return (
+    process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" &&
+    module === "PROPERTIES" &&
+    !isShared &&
+    companyId === req.session.currentCompanyId &&
+    hasRolePermission(req.session.currentRole, "system.admin")
+  );
 }

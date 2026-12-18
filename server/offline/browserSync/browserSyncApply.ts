@@ -101,16 +101,7 @@ export async function applyBrowserOperation(
       // An exact receipt may be recovered after midnight; new postings must
       // still match the verified business date and the cashier's live till.
       if (options.posCashBusinessDate !== undefined) {
-        const voucherDate = isRecord(request.input) ? request.input.voucherDate : undefined;
-        if (voucherDate !== options.posCashBusinessDate) {
-          throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 422);
-        }
-        await checkPosCashReplayAccess(
-          client,
-          actor,
-          prepared.event.payload.locationId,
-          prepared.event.payload.paymentAccountId
-        );
+        await assertCashReplay(client, actor, request, prepared, options.posCashBusinessDate);
       }
 
       const override = typeof request.override === "string" && request.override ? request.override : null;
@@ -153,26 +144,34 @@ export async function applyBrowserOperation(
       return { status: "applied" as const, receipt };
     });
   } catch (error) {
-    if (error instanceof Phase9EventConflict) {
-      return {
-        status: "conflict",
-        code: error.message,
-        overridable:
-          !(options.allowEnvelope !== true && browserConflictRequiresReview(prepared.event.kind)) &&
-          phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(error.message),
-        detail: error.detail ?? {},
-      };
-    }
-    if (error instanceof Phase9StockItemNotYetSynced || error instanceof Phase9PcRecordNotYetSynced) {
-      return { status: "waiting", code: error.message };
-    }
-    // A PC sends a file's bytes before its record, so these cannot succeed on a
-    // retry: refuse the entry instead of answering "try again" forever.
-    if (error instanceof Error && PERMANENT_APPLY_REFUSALS.has(error.message)) {
-      return { status: "invalid", code: error.message };
-    }
-    throw error;
+    return classifyApplyFailure(error, prepared, options);
   }
+}
+
+function classifyApplyFailure(
+  error: unknown,
+  prepared: PreparedOperation,
+  options: BrowserApplyOptions
+): BrowserApplyResult {
+  if (error instanceof Phase9EventConflict) {
+    return {
+      status: "conflict",
+      code: error.message,
+      overridable:
+        !(options.allowEnvelope !== true && browserConflictRequiresReview(prepared.event.kind)) &&
+        phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(error.message),
+      detail: error.detail ?? {},
+    };
+  }
+  if (error instanceof Phase9StockItemNotYetSynced || error instanceof Phase9PcRecordNotYetSynced) {
+    return { status: "waiting", code: error.message };
+  }
+  // A PC sends a file's bytes before its record, so these cannot succeed on a
+  // retry: refuse the entry instead of answering "try again" forever.
+  if (error instanceof Error && PERMANENT_APPLY_REFUSALS.has(error.message)) {
+    return { status: "invalid", code: error.message };
+  }
+  throw error;
 }
 
 function resolveApplyHandler(pcRoute: boolean, kind: string) {
@@ -246,4 +245,23 @@ export async function discardBrowserOperation(
       true
     );
   });
+}
+
+async function assertCashReplay(
+  client: PoolClient,
+  actor: BrowserActor,
+  request: BrowserOperationRequest,
+  prepared: PreparedOperation,
+  businessDate: NonNullable<BrowserApplyOptions["posCashBusinessDate"]>
+) {
+  const voucherDate = isRecord(request.input) ? request.input.voucherDate : undefined;
+  if (voucherDate !== businessDate) {
+    throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 422);
+  }
+  await checkPosCashReplayAccess(
+    client,
+    actor,
+    prepared.event.payload.locationId,
+    prepared.event.payload.paymentAccountId
+  );
 }

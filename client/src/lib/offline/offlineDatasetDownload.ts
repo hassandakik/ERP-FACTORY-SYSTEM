@@ -1,7 +1,7 @@
 import type { CompanyType } from "@/contracts/sessionContracts";
 import { offlineError } from "./offlineError";
 import { getErrorDetails } from "@shared/errorUtils";
-import { buildPacks, type PrepProgress } from "../offlinePrep";
+import { buildPacks, type PrepProgress } from "../offlinePrepBuildPacks";
 import {
   getOfflineReadGrant,
   getVerifiedOfflineReadScope,
@@ -12,7 +12,7 @@ import { mergeOfflinePages, normalizeOfflineReadUrl, readPaginationPlan, offline
 import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "../companyCacheScope";
 import { db } from "../db";
-import { type PreparationDataset } from "./scopedOfflinePrep";
+import type { PreparationDataset } from "./scopedOfflinePrep";
 
 export function selectOfflinePrepPacks(companyType: CompanyType): string[] {
   switch (companyType) {
