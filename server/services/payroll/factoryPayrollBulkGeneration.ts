@@ -1,13 +1,5 @@
-/**
- * Factory payroll bulk generation (POST /api/factory/payrolls/generate-bulk).
- *
- * Replaces the payrollGenerateStep1 → payrollGenerateStep2 → transaction step
- * chain: typed request in, created count out; refusals are thrown as
- * `PayrollServiceError` or `PayrollPeriodOverlapError`.
- */
-import type Decimal from "decimal.js";
 import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
-import { factoryAttendance, factoryPayrolls, factoryWorkerDeductions, factoryWorkers } from "@shared/schema";
+import { factoryPayrolls, factoryWorkerDeductions, factoryWorkers } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../lib/money";
 import {
@@ -25,6 +17,7 @@ import {
 } from "./payrollGenerationJournal";
 import { assertNoOverlappingPayroll } from "./payrollPeriodOverlapPolicy";
 import { PayrollServiceError } from "./payrollServiceError";
+import { loadWorkerInputs } from "./loadWorkerInputs";
 import { loadApprovedMachinePayroll, lockAndVerifyMachinePayroll } from "./approvedMachinePayroll";
 
 /** A factory worker row, as the bulk generation selects it. */
@@ -116,45 +109,6 @@ async function loadTargetWorkers(
     assertNoOverlappingPayroll(existing, workerIdList, periodStart, periodEnd);
   }
   return { targetWorkers, workerIdList };
-}
-
-type AttendanceRow = typeof factoryAttendance.$inferSelect;
-
-/** Attendance and pending (unapplied) deductions per worker. */
-async function loadWorkerInputs(companyId: number, periodStart: string, periodEnd: string, workerIdList: number[]) {
-  const attendanceRecords = workerIdList.length
-    ? await db
-        .select()
-        .from(factoryAttendance)
-        .where(
-          and(
-            eq(factoryAttendance.companyId, companyId),
-            gte(factoryAttendance.attendanceDate, periodStart),
-            lte(factoryAttendance.attendanceDate, periodEnd),
-            inArray(factoryAttendance.workerId, workerIdList)
-          )
-        )
-    : [];
-  const attendanceByWorker = new Map<number, AttendanceRow[]>();
-  for (const att of attendanceRecords) {
-    const list = attendanceByWorker.get(att.workerId) || [];
-    list.push(att);
-    attendanceByWorker.set(att.workerId, list);
-  }
-
-  const allPendingDeductions = await db
-    .select()
-    .from(factoryWorkerDeductions)
-    .where(and(eq(factoryWorkerDeductions.companyId, companyId), eq(factoryWorkerDeductions.applied, false)));
-  const deductionByWorker: Record<number, number[]> = {};
-  const deductionAmtByWorker: Record<number, Decimal> = {};
-  for (const ded of allPendingDeductions) {
-    (deductionByWorker[ded.workerId] ??= []).push(ded.id);
-    deductionAmtByWorker[ded.workerId] = (deductionAmtByWorker[ded.workerId] ?? new MoneyDecimal(0)).plus(
-      toMoney(ded.amount)
-    );
-  }
-  return { attendanceByWorker, deductionByWorker, deductionAmtByWorker };
 }
 
 /**

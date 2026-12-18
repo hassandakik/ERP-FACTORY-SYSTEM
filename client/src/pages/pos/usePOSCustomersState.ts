@@ -1,4 +1,5 @@
 // Extracted from ./POSCustomers.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { searchIncludes } from "@shared/searchNormalization";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -44,12 +45,8 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
-export function usePOSCustomersState() {
-  const { t: mt } = useModuleTranslation(posCatalog);
-
-  const { toast } = useToast();
-  const { formatCashAmount, formatAmount } = useCurrencyContext();
-  const { selectedCompany } = useCompany();
+/** Whether the signed-in user is a POS cashier and may create POS customers. */
+function usePosCustomerAccess() {
   const { data: authUser } = useQuery<{
     role?: string;
     currentRole?: string;
@@ -64,6 +61,16 @@ export function usePOSCustomersState() {
       canAccessCustomers: authUser.canAccessCustomers === true,
       posViewOnly: authUser.posViewOnly === true,
     });
+  return { isPosCashier, canCreateCustomer };
+}
+
+export function usePOSCustomersState() {
+  const { t: mt } = useModuleTranslation(posCatalog);
+
+  const { toast } = useToast();
+  const { formatCashAmount, formatAmount } = useCurrencyContext();
+  const { selectedCompany } = useCompany();
+  const { isPosCashier, canCreateCustomer } = usePosCustomerAccess();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const {
     filters: { searchQuery },
@@ -93,7 +100,10 @@ export function usePOSCustomersState() {
   // Fetch transactions when a customer is selected — uses POS-specific endpoint
   const { data: ledgerTxnsRaw, isLoading: txnsLoading } = useQuery<unknown>({
     queryKey: ["/api/pos/customers", statementCustomer?.id, "transactions"],
-    queryFn: () => fetch(`/api/pos/customers/${statementCustomer!.id}/transactions`).then((r) => r.json()),
+    queryFn: () =>
+      fetch(`/api/pos/customers/${defined(statementCustomer, "statement customer").id}/transactions`).then((r) =>
+        r.json()
+      ),
     enabled: !!statementCustomer?.id,
   });
   const ledgerTxns: POSCustomerLedgerRow[] = Array.isArray(ledgerTxnsRaw) ? ledgerTxnsRaw : [];
@@ -117,7 +127,7 @@ export function usePOSCustomersState() {
         title: mt("pos.usePOSCustomersState.created"),
         description: mt("pos.usePOSCustomersState.customerCreatedSuccessfully"),
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/pos/customers"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/pos/customers"] });
       setIsCreateOpen(false);
       form.reset({ legalName: "", phone: "", openingBalance: "0", openingBalanceSide: "Dr" });
     },

@@ -1,4 +1,5 @@
 // Extracted from ./StockItemCreateDialog.tsx
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useForm, type SubmitErrorHandler } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
@@ -87,12 +88,13 @@ export function useStockItemCreateForm(
 
   // Create mutation
   const createMutation = useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: InsertStockItem) => {
       return await apiRequest("POST", API.stockItems.list.path, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({
         title: "Stock Item Created",
         description: "The stock item has been created successfully.",
@@ -101,6 +103,11 @@ export function useStockItemCreateForm(
       onOpenChange(false);
     },
     onError: (error: ClientErrorLike) => {
+      if (error.name === "OfflineQueued") {
+        form.reset();
+        onOpenChange(false);
+        return;
+      }
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
         title: "Creation Failed",

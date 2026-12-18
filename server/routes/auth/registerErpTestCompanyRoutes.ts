@@ -10,6 +10,7 @@ import { logger } from "../../lib/logger";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { companies, erpUserPageAccess, roleFeaturePermissions, userCompanyRoles, users } from "@shared/schema";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getAuthenticatedUserId } from "../../lib/httpHandlers";
 
 // The handler's own parse keeps its message for a bad name or tester username.
 const createErpTestCompanyInput = {
@@ -89,9 +90,9 @@ export function registerErpTestCompanyRoutes(app: Express) {
 
           // An Admin provisioning the sandbox must be able to switch into it to
           // administer the tester. Developer already has global company access.
-          if (req.user!.role !== "Developer") {
+          if (req.user?.role !== "Developer") {
             await tx.insert(userCompanyRoles).values({
-              userId: req.user!.id,
+              userId: getAuthenticatedUserId(req),
               companyId: company.id,
               role: "Admin",
             });

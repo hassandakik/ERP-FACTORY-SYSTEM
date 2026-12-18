@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import express, { type Request, type RequestHandler, type Response } from "express";
+import { registeredRoutes, routeChains, type RequestDouble, type RouteHandle } from "./helpers/routeCapture";
 
 const harness = vi.hoisted(() => ({
   query: vi.fn(),
@@ -9,26 +11,50 @@ vi.mock("../server/db", () => ({
 }));
 
 import ExcelJS from "exceljs";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { registerSupplierProfitAnalyzeRoutes } from "../server/routes/supplier-profit-check/analyze";
 import { consolidateProfitSourceItems } from "../server/routes/supplier-profit-check/analysis-core";
 import { registerSupplierProfitExportRoutes } from "../server/routes/supplier-profit-check/export";
+import { defined } from "@shared/defined";
 
-type Handler = (req: any, res: any) => unknown;
+type RouteRequest = RequestDouble;
+interface JsonResponseDouble {
+  statusCode: number;
+  body?: unknown;
+  status: (statusCode: number) => JsonResponseDouble;
+  json: (body: unknown) => JsonResponseDouble;
+}
+interface WorkbookResponseDouble {
+  statusCode: number;
+  sent?: Buffer;
+  setHeader: (name: string, value: string | number | readonly string[]) => void;
+  status: (statusCode: number) => WorkbookResponseDouble;
+  json: (body: unknown) => void;
+  send: (body: Buffer) => WorkbookResponseDouble;
+}
+type Handler = (req: RouteRequest, res: JsonResponseDouble | WorkbookResponseDouble) => Promise<void>;
+
+const allowAuth: RequestHandler = (_req, _res, next) => next();
+
+function asHandler(handler: RouteHandle): Handler {
+  return async (req, res) => {
+    await handler(req as Request, res as Response, () => undefined);
+  };
+}
 
 function routeHarness(): Handler {
-  let handler: Handler | undefined;
-  const app: any = {
-    post: (_path: string, ...handlers: Handler[]) => {
-      handler = handlers.at(-1);
-    },
-  };
-  registerSupplierProfitAnalyzeRoutes(app, ((_req: any, _res: any, next: any) => next()) as any);
+  const app = express();
+  registerSupplierProfitAnalyzeRoutes(app, allowAuth);
+  const handler = registeredRoutes(app)
+    .filter((route) => route.method === "POST")
+    .at(-1)
+    ?.handlers.at(-1);
   if (!handler) throw new Error("analyze route was not registered");
-  return handler;
+  return asHandler(handler);
 }
 
 function responseHarness() {
-  const res: any = {
+  const res: JsonResponseDouble = {
     statusCode: 200,
     body: undefined,
     status: vi.fn((statusCode: number) => {
@@ -49,18 +75,19 @@ function result(rows: unknown[]) {
 
 function exportRoutes() {
   const routes = new Map<string, Handler>();
-  const app: any = {
-    get: (routePath: string, ...handlers: Handler[]) => routes.set(`GET ${routePath}`, handlers.at(-1)!),
-    post: (routePath: string, ...handlers: Handler[]) => routes.set(`POST ${routePath}`, handlers.at(-1)!),
-  };
-  registerSupplierProfitExportRoutes(app, ((_req: any, _res: any, next: any) => next()) as any);
+  const app = express();
+  registerSupplierProfitExportRoutes(app, allowAuth);
+  for (const [key, handlers] of routeChains(app)) {
+    const handler = handlers.at(-1);
+    if (handler && (key.startsWith("GET ") || key.startsWith("POST "))) routes.set(key, asHandler(handler));
+  }
   return routes;
 }
 
 function workbookResponseHarness() {
-  const res: any = {
+  const res: WorkbookResponseDouble = {
     statusCode: 200,
-    sent: undefined as Buffer | undefined,
+    sent: undefined,
     setHeader: vi.fn(),
     status: vi.fn((statusCode: number) => {
       res.statusCode = statusCode;
@@ -118,7 +145,7 @@ describe("Supplier Profit Check integrity", () => {
       {
         session: { currentCompanyId: 4 },
         body: { supplierId: 2, sourceType: "proforma", proformaId: 31 },
-      } as any,
+      },
       res
     );
 
@@ -139,7 +166,7 @@ describe("Supplier Profit Check integrity", () => {
       {
         session: { currentCompanyId: 4 },
         body: { supplierId: 2, sourceType: "otw_containers", containerIds: [10, 11] },
-      } as any,
+      },
       res
     );
 
@@ -156,7 +183,10 @@ describe("Supplier Profit Check integrity", () => {
   // PO and landing-cost columns by the internal export totals below.
 
   it("keeps proforma lines whose barcode no longer resolves to a stock item", async () => {
-    const handler = exportRoutes().get("GET /api/supplier-profit-check/proforma/:proformaId/export-supplier")!;
+    const handler = defined(
+      exportRoutes().get("GET /api/supplier-profit-check/proforma/:proformaId/export-supplier"),
+      "handler"
+    );
     harness.query
       .mockReturnValueOnce(result([{ id: 31, reference: "PF-31", notes: "", supplier_name: "Supplier A" }]))
       .mockReturnValueOnce(result([]));
@@ -174,7 +204,7 @@ describe("Supplier Profit Check integrity", () => {
   });
 
   it("writes reconciliation totals at the end of the internal export", async () => {
-    const handler = exportRoutes().get("POST /api/supplier-profit-check/export-internal")!;
+    const handler = defined(exportRoutes().get("POST /api/supplier-profit-check/export-internal"), "handler");
     const res = workbookResponseHarness();
     await handler(
       {
@@ -192,8 +222,8 @@ describe("Supplier Profit Check integrity", () => {
 
     expect(res.sent).toBeInstanceOf(Buffer);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(res.sent!);
-    const sheet = workbook.getWorksheet("Analysis")!;
+    await workbook.xlsx.load(toArrayBuffer(defined(res.sent, "res.sent")));
+    const sheet = defined(workbook.getWorksheet("Analysis"), '"Analysis" worksheet');
     const totalsRow = sheet.getRow(sheet.rowCount);
 
     expect(totalsRow.getCell(1).value).toBe("TOTALS");

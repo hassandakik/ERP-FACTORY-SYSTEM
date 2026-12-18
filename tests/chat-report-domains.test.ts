@@ -9,6 +9,7 @@ vi.mock("../server/chat/reports", async (importOriginal) => ({
   runDataQuery: gateway.runDataQuery,
 }));
 
+import type { AIProvider } from "../server/chat/aiProviders";
 import { runPhase1DataQuery } from "../server/chat/dataQuery";
 import { findReportDomain, reportDomains } from "../server/chat/reports";
 import {
@@ -23,12 +24,15 @@ function implementedQueryTypes(): string[] {
   return implementedReportQueryTypes.filter((queryType) => findReportImplementation(queryType) !== undefined);
 }
 
+/** Not an AIProvider name; the gateway routing does not depend on the provider. */
+const notAProvider: string = "openai";
+
 describe("Phase 6 chat reporting architecture", () => {
   it("sends a classified chat data query through the stable report gateway", async () => {
     await runPhase1DataQuery({
       userMessage: "show me the profit and loss report",
       companyId: 7,
-      selectedProvider: "openai" as never,
+      selectedProvider: notAProvider as AIProvider,
       skip: false,
     });
     expect(gateway.runDataQuery).toHaveBeenCalledWith(

@@ -12,6 +12,7 @@ import {
   type Trade,
   type TradeData,
 } from "./tradeSyncLoadTradeTx";
+import { defined } from "@shared/defined";
 
 export async function assertTradeAccess(tradeId: number, identity: EditIdentity): Promise<Trade> {
   await requireMembership(identity);
@@ -60,7 +61,7 @@ export async function getTradeDetail(tradeId: number, identity: EditIdentity) {
       const dest = new Map(data.destination.lines.map((l) => [l.id, l] as const));
       return {
         tradeId,
-        originKind:data.originKind,
+        originKind: data.originKind,
         version: data.trade.version,
         containerNumber: data.physical.containerNumber,
         sourceCompanyId: data.trade.sourceCompanyId,
@@ -73,8 +74,8 @@ export async function getTradeDetail(tradeId: number, identity: EditIdentity) {
         sourcePos: data.source.map((g) => ({ poId: g.po.id, poNumber: g.po.poNumber, itemsTotal: g.po.itemsTotal })),
         destinationPoId: data.destination.po.id,
         lines: data.links.map((l) => {
-          const s = source.get(l.sourceLineId)!,
-            d = dest.get(l.destinationLineId)!;
+          const s = defined(source.get(l.sourceLineId), `source line ${l.sourceLineId}`),
+            d = defined(dest.get(l.destinationLineId), `destination line ${l.destinationLineId}`);
           return {
             lineLinkId: l.id,
             sourcePoId: s.po.id,

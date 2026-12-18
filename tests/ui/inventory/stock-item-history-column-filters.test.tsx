@@ -5,6 +5,7 @@
  * Excel export keep the complete authorized year or month, and the Opening
  * Balance row stays pinned above the rules.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
@@ -147,9 +148,7 @@ const desktopRows = () =>
     .getAllByRole("row")
     .map((row) => row.getAttribute("data-testid") ?? row.textContent);
 const lastWorkbookRows = () => {
-  const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [
-    { sheets: Array<{ rows: unknown[] }> },
-  ];
+  const [workbook] = defined(excel.exportOperationalWorkbook.mock.lastCall, "...portOperationalWorkbook.mock.lastCall");
   return workbook.sheets[0].rows;
 };
 async function exportExcel(page: Page) {
@@ -226,4 +225,29 @@ describe("Stock item month voucher column filters", () => {
     await exportExcel(page);
     expect(lastWorkbookRows()).toHaveLength(3);
   });
+});
+
+it.each(["months", "vouchers"])("shows one label per %s heading and keeps full mobile names", async (section) => {
+  const monthly = section === "months";
+  if (monthly) openHistory();
+  else openVouchers();
+  await screen.findByTestId("text-item-name");
+  const check = (field: string, label: string, fullName = label) => {
+    const prefix = `stock-history-${section}`;
+    const button = screen.getByTestId(`${prefix}-desktop-${field}`);
+    expect(button.closest("th")?.textContent?.trim()).toBe(label);
+    expect(button).toHaveAccessibleName(`Filter ${fullName}`);
+    expect(screen.getByTestId(`${prefix}-mobile-${field}`)).toHaveTextContent(fullName);
+  };
+  if (monthly) check("month", "Month");
+  else {
+    check("date", "Date");
+    check("particulars", "Particulars");
+    check("vchType", "Vch Type");
+  }
+  for (const [field, group] of Object.entries({ inward: "Inwards", outward: "Outwards", closing: "Closing" })) {
+    for (const metric of monthly ? ["Qty", "Value"] : ["Qty", "Rate", "Value"]) {
+      check(field + metric, metric, `${group} ${metric}`);
+    }
+  }
 });

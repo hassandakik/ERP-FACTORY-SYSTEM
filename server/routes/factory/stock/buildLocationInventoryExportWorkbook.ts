@@ -7,6 +7,7 @@ import { eq, and, inArray } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import type { loadLocationInventoryExportBales } from "./loadLocationInventoryExportBales";
+import { groupLocationInventoryBales, type GroupedLocRow } from "./groupLocationInventoryExportBales";
 
 /** Cents for a worksheet cell, rounded half up from the exact value. */
 export const cents = (value: Decimal) => value.toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_UP).toNumber();
@@ -46,7 +47,9 @@ export async function buildLocationInventoryExportWorkbook({
       : [];
 
   const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
-  const productCategoryNameMap = new Map(products.map((p) => [p.id, categoryMap.get(p.categoryId!) || ""]));
+  const productCategoryNameMap = new Map(
+    products.map((p) => [p.id, (p.categoryId === null ? undefined : categoryMap.get(p.categoryId)) || ""])
+  );
   const productProductionPriceMap = new Map(products.map((p) => [p.id, toMoney(p.productionPrice)]));
 
   const isWiperOrGarbage = (catName: string) => {
@@ -88,44 +91,13 @@ export async function buildLocationInventoryExportWorkbook({
   };
 
   // Group bales by locationId + productId, split main vs wiper/garbage
-  type GroupedLocRow = {
-    locationName: string;
-    articleCode: string;
-    productName: string;
-    category: string;
-    baleCount: number;
-    lostCount: number;
-    totalWeight: Decimal;
-    productionPrice: Decimal;
-  };
-  const mainGrouped = new Map<string, GroupedLocRow>();
-  const wgGrouped = new Map<string, GroupedLocRow>();
-
-  for (const b of bales) {
-    const locId = b.erpLocationId ?? 0;
-    const pid = b.productId ?? 0;
-    const key = `${locId}::${pid}`;
-    const weight = toMoney(b.weightKg);
-    const catName = productCategoryNameMap.get(pid) || b.category || "";
-    const target = isWiperOrGarbage(catName) ? wgGrouped : mainGrouped;
-    const existing = target.get(key);
-    if (existing) {
-      existing.totalWeight = existing.totalWeight.plus(weight);
-      existing.baleCount += 1;
-      existing.lostCount += b.status === "LOST" ? 1 : 0;
-    } else {
-      target.set(key, {
-        locationName: locationMap.get(locId) || `Location #${locId}`,
-        articleCode: b.articleCode || "",
-        productName: b.productName || "Unknown",
-        category: catName,
-        totalWeight: weight,
-        baleCount: 1,
-        lostCount: b.status === "LOST" ? 1 : 0,
-        productionPrice: productProductionPriceMap.get(pid) ?? new MoneyDecimal(0),
-      });
-    }
-  }
+  const { mainGrouped, wgGrouped } = groupLocationInventoryBales({
+    bales,
+    locationMap,
+    productCategoryNameMap,
+    productProductionPriceMap,
+    isWiperOrGarbage,
+  });
 
   const sortRows = (rows: GroupedLocRow[]) =>
     rows.sort((a, b) => a.locationName.localeCompare(b.locationName) || a.productName.localeCompare(b.productName));
@@ -147,7 +119,12 @@ export async function buildLocationInventoryExportWorkbook({
       { header: "Product Name", key: "productName", width: 38 },
       { header: "Category", key: "category", width: 22 },
       { header: "Bales", key: "baleCount", width: 10 },
-      ...(bookView ? [{ header: "Lost Bales", key: "lostCount", width: 14 }, { header: "Available Bales", key: "availableCount", width: 16 }] : []),
+      ...(bookView
+        ? [
+            { header: "Lost Bales", key: "lostCount", width: 14 },
+            { header: "Available Bales", key: "availableCount", width: 16 },
+          ]
+        : []),
       { header: "Wt/Bale (kg)", key: "weightPerBale", width: 14 },
       { header: "Total KG", key: "totalWeight", width: 14 },
     ];

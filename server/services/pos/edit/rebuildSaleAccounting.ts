@@ -19,6 +19,7 @@ import { replaceVoucherEntriesTx } from "../../accounting/replaceVoucherEntriesT
 import { toMoney } from "../../../lib/money";
 import { buildErpVoucherEntries } from "../../accounting/erp-voucher-posting/erpVoucherPosting";
 import { posSaleLines, type PosLineTarget } from "../saleAccountingLines";
+import { defined } from "@shared/defined";
 
 /**
  * Recreates voucher entries with the new total. Throws "Original voucher
@@ -110,7 +111,7 @@ export async function rebuildSaleAccountingEntries(
         },
     supplierPartner: params.isSpCompanyEdit
       ? {
-          payableAccountId: params.editSpPayableAccountId!,
+          payableAccountId: defined(params.editSpPayableAccountId, "SP POS payable account"),
           deductionClearingAccountId: params.editSpDeductionClrAccountId,
           quantitySold: params.totalQtySoldEdit,
           deductionPerQty: params.editSpDeductionPerQty,

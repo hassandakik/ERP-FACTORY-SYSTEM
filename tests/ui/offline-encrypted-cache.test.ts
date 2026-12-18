@@ -1,24 +1,26 @@
 // @vitest-environment node
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { OfflineReadGrant, OfflineReadSnapshot } from "../../client/src/lib/db";
 
 const store = vi.hoisted(() => ({
-  snapshots: new Map<string, any>(),
-  grants: new Map<string, any>(),
+  snapshots: new Map<string, OfflineReadSnapshot>(),
+  grants: new Map<string, OfflineReadGrant>(),
 }));
 
 vi.mock("../../client/src/lib/db", () => {
-  const table = (map: Map<string, any>) => ({
+  const table = <Row extends { key: string }>(map: Map<string, Row>) => ({
     get: async (key: string) => map.get(key),
-    put: async (row: any) => {
+    put: async (row: Row) => {
       map.set(row.key, { ...row });
     },
-    bulkPut: async (rows: any[]) => {
+    bulkPut: async (rows: Row[]) => {
       for (const row of rows) map.set(row.key, { ...row });
     },
   });
   return {
     db: {
-      transaction: async (_mode: string, _snapshots: any, _grants: any, cb: () => Promise<void>) => cb(),
+      transaction: async (_mode: string, _snapshots: unknown, _grants: unknown, cb: () => Promise<void>) => cb(),
       offlineReadSnapshots: table(store.snapshots),
       offlineReadGrants: table(store.grants),
     },
@@ -58,6 +60,40 @@ describe("Phase 5 encrypted read-cache integration", () => {
     expect(await cache.readPreparedOfflineResponse("GET", source)).toBeNull();
     expect(await cache.unlockVerifiedOfflineReadVault(passphrase)).toBe(true);
     expect(await (await cache.readPreparedOfflineResponse("GET", source))?.json()).toEqual(JSON.parse(body));
+  });
+
+  it("keeps the same verified vault generation across a same-passphrase refresh", async () => {
+    const cache = await api();
+    cache.activateVerifiedOfflineReadScope(actor);
+    await cache.saveVerifiedOfflineReadBatch({ ...actor, snapshots: [{ url: source, body }], total: 1 }, passphrase);
+    const firstSalt = [...store.grants.values()][0].vaultSalt;
+    await cache.saveVerifiedOfflineReadBatch(
+      {
+        ...actor,
+        snapshots: [{ url: source, body: JSON.stringify({ data: [{ batch: "REFRESHED", kg: 101 }] }) }],
+        total: 1,
+      },
+      passphrase
+    );
+    expect([...store.grants.values()][0].vaultSalt).toBe(firstSalt);
+    expect(await (await cache.readPreparedOfflineResponse("GET", source))?.json()).toEqual({
+      data: [{ batch: "REFRESHED", kg: 101 }],
+    });
+  });
+
+  it("starts a new vault generation when the preparation passphrase changes", async () => {
+    const cache = await api();
+    cache.activateVerifiedOfflineReadScope(actor);
+    await cache.saveVerifiedOfflineReadBatch({ ...actor, snapshots: [{ url: source, body }], total: 1 }, passphrase);
+    const firstSalt = [...store.grants.values()][0].vaultSalt;
+    await cache.saveVerifiedOfflineReadBatch(
+      { ...actor, snapshots: [{ url: source, body }], total: 1 },
+      "a-different-device-passphrase"
+    );
+    expect([...store.grants.values()][0].vaultSalt).not.toBe(firstSalt);
+    cache.lockVerifiedOfflineReadVault();
+    expect(await cache.unlockVerifiedOfflineReadVault(passphrase)).toBe(false);
+    expect(await cache.unlockVerifiedOfflineReadVault("a-different-device-passphrase")).toBe(true);
   });
 
   it("cannot cold-start or switch actor/company into a previous user's vault", async () => {
@@ -143,7 +179,7 @@ describe("Phase 5 encrypted read-cache integration", () => {
     await cache.saveVerifiedOfflineReadBatch({ ...actor, snapshots: [{ url: source, body }], total: 1 });
     expect(await (await cache.readPreparedOfflineResponse("GET", source))?.json()).toEqual(JSON.parse(body));
     cache.lockVerifiedOfflineReadVault();
-    store.snapshots.values().next().value.body = JSON.stringify({
+    defined(store.snapshots.values().next().value, "store.snapshots.values().next().value").body = JSON.stringify({
       format: "erp-offline-aes-gcm-v1",
       nonce: "AA==",
       ciphertext: "AA==",

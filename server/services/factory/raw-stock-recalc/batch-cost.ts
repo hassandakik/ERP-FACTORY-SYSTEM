@@ -5,6 +5,7 @@ import { factoryContainers, factoryMixBatchSources, factoryMixBatches, factoryBa
 import { COST_SCALE, costEquals } from "./cost-math";
 import { COMPLETED_BATCH_STATUSES, OPEN_BATCH_STATUSES, RecalcRow, getRawStockRecalcPreview } from "./preview";
 import { toMoney } from "../../../lib/money";
+import { defined } from "@shared/defined";
 
 export interface BatchSourceChange {
   sourceId: number;
@@ -172,7 +173,7 @@ export async function getAffectedMixBatchesPreview(
 
   const results: AffectedMixBatchPreviewRow[] = [];
   for (const batchId of touchedBatchIds) {
-    const batch = batchById.get(batchId)!;
+    const batch = defined(batchById.get(batchId), `mix batch ${batchId}`);
     const sourcesForBatch = allSourcesForTouchedBatches.filter((r) => r.src.mixBatchId === batchId);
     const calc = calculateBatchCostPreview(sourcesForBatch, correctedCostUsdByContainer);
 

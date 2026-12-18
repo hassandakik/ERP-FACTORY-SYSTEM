@@ -26,7 +26,7 @@ function observe(queryKey: QueryKey, extra: Record<string, unknown> = {}) {
     staleTime: 10 * 60_000,
     ...extra,
   });
-  const unsubscribe = observer.subscribe(() => {});
+  const unsubscribe = observer.subscribe(() => undefined);
   return { queryFn, unsubscribe };
 }
 

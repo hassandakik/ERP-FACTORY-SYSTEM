@@ -10,6 +10,7 @@ import { sendWhatsAppTextToChatIdPos } from "../../services/whatsappService";
 import { toMoney } from "../../lib/money";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { getSessionUserId } from "../../lib/requestContext";
 
 // Admins may name a location; POS users fall back to their assigned one.
 const sendShiftReportInput = {
@@ -24,7 +25,7 @@ export function registerPosWhatsAppRoutes(app: Express): void {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const userId = req.session.userId!;
+      const userId = getSessionUserId(req);
 
       // Determine location — POS users have an assigned location; admin can pass locationId
       let locationId: number | null = null;

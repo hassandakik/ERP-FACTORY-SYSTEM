@@ -13,30 +13,26 @@ import { groupErpNetPositionTransit } from "../../services/accounting/groupErpNe
 
 export async function computeNetPositionFigures(req: Request, res: Response) {
   const companyId = req.session.currentCompanyId;
-  if (!companyId)
-    return {
-      done: true as const,
-      value: { done: true as const, value: res.status(400).json({ message: "No company selected" }) },
-    };
-
+  if (!companyId) return missingCompanyResponse(res);
   // Cumulative "as of" date — same approach as /api/stats/net-profit
-  const fromDate = req.query.fromDate ? String(req.query.fromDate) : null;
-  const toDate = req.query.toDate ? String(req.query.toDate) : null;
-
-  const allCompanies = await storage.getAllCompanies();
-  const company = allCompanies.find((c) => c.id === companyId);
-  const companyName = company?.name || "Company";
+  const { company, toDate, fromDate, companyName } = await loadCompanyName(req, companyId);
   // ERP exports use the same snapshot and date-range difference as the screen.
   // Non-ERP profiles keep their existing distinct accounting policies.
   if (company?.companyType === "erp") {
     const end = toDate ?? (fromDate ? await companyBusinessDate(companyId) : null);
     const report = await readCanonicalErpPositionPeriod(companyId, fromDate, end);
     return {
-      done: false as const, companyId, companyName, fromDate, toDate: end,
+      done: false as const,
+      companyId,
+      companyName,
+      fromDate,
+      toDate: end,
       periodMovement: Boolean(fromDate),
       parties: { notInLedger: report.notInLedger },
-      forUsTotal: report.forUs.total, onUsTotal: report.onUs.total,
-      forUsAccounts: report.forUs.accounts, onUsAccounts: report.onUs.accounts,
+      forUsTotal: report.forUs.total,
+      onUsTotal: report.onUs.total,
+      forUsAccounts: report.forUs.accounts,
+      onUsAccounts: report.onUs.accounts,
       equityContribution: 0,
     };
   }
@@ -110,12 +106,7 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   });
   if (stockOtwValue > 0) {
     forUsTotal += stockOtwValue;
-    forUsAccounts.push({
-      name: "Stock On The Way",
-      code: "STOCK_OTW",
-      value: stockOtwValue,
-      category: "Stock OTW",
-    });
+    forUsAccounts.push(otwLine(stockOtwValue));
   }
 
   groupErpNetPositionTransit(company?.companyType, forUsAccounts);
@@ -134,5 +125,30 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
     onUsAccounts,
     equityContribution,
     periodMovement: false,
+  };
+}
+
+async function loadCompanyName(req: import("express").Request, companyId: number) {
+  const fromDate = req.query.fromDate ? String(req.query.fromDate) : null;
+  const toDate = req.query.toDate ? String(req.query.toDate) : null;
+
+  const allCompanies = await storage.getAllCompanies();
+  const company = allCompanies.find((c) => c.id === companyId);
+  const companyName = company?.name || "Company";
+  return { company, toDate, fromDate, companyName };
+}
+
+function otwLine(stockOtwValue: number) {
+  return {
+    name: "Stock On The Way",
+    code: "STOCK_OTW",
+    value: stockOtwValue,
+    category: "Stock OTW",
+  };
+}
+function missingCompanyResponse(res: Response) {
+  return {
+    done: true as const,
+    value: { done: true as const, value: res.status(400).json({ message: "No company selected" }) },
   };
 }

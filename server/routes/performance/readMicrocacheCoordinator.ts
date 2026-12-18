@@ -101,12 +101,7 @@ export function startReadMicrocacheCoordinator(
     reconnectTimer.unref();
   };
 
-  const detachClient = (client: PoolClient) => {
-    client.removeAllListeners("notification");
-    client.removeAllListeners("error");
-    client.removeAllListeners("end");
-    client.release(true);
-  };
+  const detachClient = buildDetachClient();
 
   const handleDisconnect = (client: PoolClient, error?: unknown) => {
     if (activeClient !== client) return;
@@ -205,5 +200,14 @@ export function startReadMicrocacheCoordinator(
       activeClient = null;
       if (client) detachClient(client);
     },
+  };
+}
+
+function buildDetachClient() {
+  return (client: PoolClient) => {
+    client.removeAllListeners("notification");
+    client.removeAllListeners("error");
+    client.removeAllListeners("end");
+    client.release(true);
   };
 }

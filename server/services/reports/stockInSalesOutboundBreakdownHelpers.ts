@@ -4,6 +4,7 @@ import Decimal from "decimal.js";
 import { inArray, or, type SQL } from "drizzle-orm";
 import { stockGroups, stockItems } from "@shared/schema";
 import type { StockInSalesReportFilters } from "./stockInSalesReportService";
+import { defined } from "@shared/defined";
 
 export interface StockInSalesOutboundMetrics {
   salesOutQty: number;
@@ -40,11 +41,14 @@ export function addItemFilters(
   if (filters.stockGroupIds.length > 0) conditions.push(inArray(stockItems.stockGroupId, filters.stockGroupIds));
   if (!filters.search) return;
   conditions.push(
-    or(
-      punctuationInsensitiveSearch(stockItems.code, filters.search),
-      punctuationInsensitiveSearch(stockItems.name, filters.search),
-      punctuationInsensitiveSearch(stockGroups.name, filters.search),
-      ...extra
-    )!
+    defined(
+      or(
+        punctuationInsensitiveSearch(stockItems.code, filters.search),
+        punctuationInsensitiveSearch(stockItems.name, filters.search),
+        punctuationInsensitiveSearch(stockGroups.name, filters.search),
+        ...extra
+      ),
+      "search condition"
+    )
   );
 }

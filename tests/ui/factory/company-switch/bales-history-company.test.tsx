@@ -11,6 +11,7 @@
  *     (company-scoped my-access, `scopedAccess`, company-keyed order-info
  *     lookup, no `placeholderData: (prev) => prev`, `setSelectedIds(new Set())`).
  */
+import { defined } from "@shared/defined";
 import { act, cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { useBalesHistoryModel } from "@/pages/factory/baleshistory/useBalesHistoryModel";
@@ -70,7 +71,7 @@ afterEach(() => cleanup());
 
 describe("Bales history permissions", () => {
   it("exposes no permissions until the access answer names the selected company", async () => {
-    let release: () => void = () => {};
+    let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
     const { api, result } = mount({
       access: (companyId) => async () => {
@@ -119,7 +120,7 @@ describe("Bales history on a company switch", () => {
   it("closes the return-to-stock bale and looks up its order again under the new company", async () => {
     const { api, result, switchCompany } = mount();
     await waitFor(() => expect(result.current.balesData).toHaveLength(1));
-    const bale = result.current.balesData![0];
+    const bale = defined(result.current.balesData, "result.current.balesData")[0];
     act(() => result.current.setReturnToStockBale(bale));
     await waitFor(() => expect(result.current.returnToStockOrderInfo).toEqual({ orderNumber: "A-ORDER" }));
     expect(api.callsTo("GET", ORDER_INFO)).toHaveLength(1);
@@ -130,7 +131,7 @@ describe("Bales history on a company switch", () => {
 
     // The same bale id under company B is a different bale: its order is read again.
     await waitFor(() => expect(result.current.balesData?.[0].bale.referenceNumber).toBe("B-REF-1"));
-    act(() => result.current.setReturnToStockBale(result.current.balesData![0]));
+    act(() => result.current.setReturnToStockBale(defined(result.current.balesData, "result.current.balesData")[0]));
     await waitFor(() => expect(result.current.returnToStockOrderInfo).toEqual({ orderNumber: "B-ORDER" }));
     expect(api.callsTo("GET", ORDER_INFO)).toHaveLength(2);
   });

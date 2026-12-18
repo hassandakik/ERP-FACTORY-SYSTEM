@@ -48,24 +48,29 @@ let requested: string[] = [];
 /** Record every request URL and answer it from `routes` or the generic seeded payload. */
 function recordFetch(routes: Record<string, () => unknown> = {}) {
   requested = [];
-  (global as any).fetch = vi.fn(async (input: unknown) => {
-    const url = String(input);
-    requested.push(url);
-    const match = Object.keys(routes).find((fragment) => url.includes(fragment));
-    const body = match ? routes[match]() : seededPayload();
-    return {
-      ok: true,
-      status: 200,
-      json: async () => body,
-      text: async () => JSON.stringify(body),
-      blob: async () => new Blob([]),
-      arrayBuffer: async () => new ArrayBuffer(0),
-      headers: new Headers({ "content-type": "application/json" }),
-      clone() {
-        return this;
-      },
-    };
-  });
+  // A minimal Response-like stub: the code under test only reads ok/status/json/text.
+  Reflect.set(
+    globalThis,
+    "fetch",
+    vi.fn(async (input: unknown) => {
+      const url = String(input);
+      requested.push(url);
+      const match = Object.keys(routes).find((fragment) => url.includes(fragment));
+      const body = match ? routes[match]() : seededPayload();
+      return {
+        ok: true,
+        status: 200,
+        json: async () => body,
+        text: async () => JSON.stringify(body),
+        blob: async () => new Blob([]),
+        arrayBuffer: async () => new ArrayBuffer(0),
+        headers: new Headers({ "content-type": "application/json" }),
+        clone() {
+          return this;
+        },
+      };
+    })
+  );
 }
 
 const wasRequested = (fragment: string) => requested.some((url) => url.includes(fragment));

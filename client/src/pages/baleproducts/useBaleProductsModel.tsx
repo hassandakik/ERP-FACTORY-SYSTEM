@@ -1,8 +1,9 @@
 import { getErrorDetails } from "@shared/errorUtils";
-import { isProductSourceOnlyRow, readProductSource } from "@shared/factoryProductSource";
-import type { GroupedProduct, ImportPreviewRow } from "./types";
+import { isProductSourceOnlyRow,readProductSource } from "@shared/factoryProductSource";
+import type { GroupedProduct,ImportPreviewRow } from "./types";
 import { useBaleProductsState } from "./useBaleProductsState";
 import { useBaleProductsMutations } from "./useBaleProductsMutations";
+import { downloadBaleProductTemplate } from "./downloadBaleProductTemplate";
 
 export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProductsState>[0]) {
   const {
@@ -120,10 +121,12 @@ export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProd
   const handleExportSources = async () => {
     try {
       const XLSX = await import("@/lib/excelHelper");
-      const rows = (products ?? []).filter((product) => product.articleCode).map((product) => ({
-        "Article Code": product.articleCode ?? "",
-        Source: product.source ?? "",
-      }));
+      const rows = (products ?? [])
+        .filter((product) => product.articleCode)
+        .map((product) => ({
+          "Article Code": product.articleCode ?? "",
+          Source: product.source ?? "",
+        }));
       if (!rows.length) {
         toast({ title: "No products to export", variant: "destructive" });
         return;
@@ -166,39 +169,7 @@ function useBaleProductsModelPart3({
   | "setImportPreview"
   | "toast"
 >) {
-  const handleDownloadTemplate = async () => {
-    try {
-      const XLSX = await import("@/lib/excelHelper");
-      const templateData = [
-        {
-          "Article Code": "HMD01000",
-          Name: "Sample Product 1",
-          Category: "Category A",
-          Source: "Source A",
-          "Weight Per Bale": "45",
-          "Production Price": "100.00",
-          "Selling Price": "120.00",
-        },
-        {
-          "Article Code": "HMD02000",
-          Name: "Sample Product 2",
-          Category: "Category B",
-          Source: "Source B",
-          "Weight Per Bale": "50",
-          "Production Price": "80.00",
-          "Selling Price": "100.00",
-        },
-      ];
-      const ws = XLSX.utils.json_to_sheet(templateData);
-      ws["!cols"] = [{ wch: 15 }, { wch: 25 }, { wch: 20 }, { wch: 20 }, { wch: 16 }, { wch: 18 }, { wch: 18 }];
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Bale Products");
-      await XLSX.writeFile(wb, "bale_products_template.xlsx");
-      toast({ title: "Template downloaded" });
-    } catch {
-      toast({ title: "Template download failed", description: "Failed to generate template", variant: "destructive" });
-    }
-  };
+  const handleDownloadTemplate = () => downloadBaleProductTemplate(toast);
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -214,6 +185,14 @@ function useBaleProductsModelPart3({
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
       const rows = XLSX.utils.sheet_to_json(worksheet);
+      // Reject legacy cost columns to ensure an import cannot silently alter stored costs.
+      const costHeaders = new Set(["productionprice", "costprice"]);
+      const importedHeaders = XLSX.utils.sheet_to_json<unknown[]>(worksheet, { header: 1 })[0] ?? [];
+      if (importedHeaders.some((header) => costHeaders.has(String(header).toLowerCase().replace(/[ _]/g, "")))) {
+        throw new Error(
+          "Remove the Production Price / Cost Price column before importing. Only selling prices can be imported here."
+        );
+      }
       const headers = XLSX.utils.sheet_to_json<unknown[]>(worksheet, { header: 1 })[0] ?? [];
       const hasSourceColumn = headers.some((header) => String(header).trim().toLowerCase() === "source");
 
@@ -227,7 +206,14 @@ function useBaleProductsModelPart3({
         const itemNumber = row.itemNumber || row.item_number || row.ItemNumber;
         const source = readProductSource(row);
         const sourceOnly = isProductSourceOnlyRow(row, hasSourceColumn);
-        let articleCode = (row["Article Code"] || row.articleCode || row.article_code || row.ArticleCode || (sourceOnly ? row.barcode || row.Barcode : "") || "")
+        let articleCode = (
+          row["Article Code"] ||
+          row.articleCode ||
+          row.article_code ||
+          row.ArticleCode ||
+          (sourceOnly ? row.barcode || row.Barcode : "") ||
+          ""
+        )
           .toString()
           .trim();
         if (!articleCode && itemNumber) {
@@ -236,14 +222,6 @@ function useBaleProductsModelPart3({
             articleCode = `HMD${String(num).padStart(2, "0")}000`;
           }
         }
-        const rawProdPrice =
-          row["Production Price"] ??
-          row["production price"] ??
-          row.productionPrice ??
-          row.production_price ??
-          row["Cost Price"] ??
-          row.costPrice ??
-          null;
         const rawSellPrice =
           row["Selling Price"] ?? row["selling price"] ?? row.sellingPrice ?? row.selling_price ?? null;
         return {
@@ -258,8 +236,6 @@ function useBaleProductsModelPart3({
           weightPerBaleKg:
             (row["Weight Per Bale"] || row.weightPerBaleKg || row.weight_per_bale_kg || row.weight || "").toString() ||
             undefined,
-          productionPrice:
-            rawProdPrice !== null && rawProdPrice !== "" ? parseFloat(String(rawProdPrice)) || undefined : undefined,
           sellingPrice:
             rawSellPrice !== null && rawSellPrice !== "" ? parseFloat(String(rawSellPrice)) || undefined : undefined,
           active: row.active === undefined ? true : Boolean(row.active),

@@ -3,6 +3,7 @@
  * whole ledger, server errors without a JSON message still say what failed, a
  * reply for a different account is refused, and a rejected due date is reported.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
@@ -66,7 +67,7 @@ describe("Transporter statement — loading edge cases", () => {
     await page.user.click(screen.getByTestId("transporter-statement-period"));
     await page.user.click(await screen.findByTestId("period-preset-all-time"));
     await waitFor(() => {
-      const last = page.api.callsTo("GET", STATEMENT_URL).at(-1)!;
+      const last = defined(page.api.callsTo("GET", STATEMENT_URL).at(-1), "....callsTo('GET', STATEMENT_URL).at(-1)");
       expect(last.query.has("dateFrom")).toBe(false);
       expect(last.query.has("dateTo")).toBe(false);
     });

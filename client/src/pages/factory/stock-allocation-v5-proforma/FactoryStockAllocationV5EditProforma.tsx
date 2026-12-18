@@ -11,6 +11,34 @@ import { toFactoryProformaAllocationArticles, FACTORY_V5_EDIT_SNAPSHOT } from "@
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useCompany } from "@/contexts/CompanyContext";
 import { invoicingProformaReturnPath } from "@/lib/factoryProformaEditRoutes";
+import { voidAsync } from "@/lib/voidAsync";
+
+function editProformaReturnPath({
+  fromInvoicing,
+  validId,
+  proformaId,
+  customerId,
+}: {
+  fromInvoicing: boolean;
+  validId: boolean;
+  proformaId: number;
+  customerId: string | null;
+}) {
+  if (fromInvoicing) return invoicingProformaReturnPath(validId ? proformaId : null, customerId);
+  return validId ? `/factory/stock-allocation-v5?proformaId=${proformaId}` : "/factory/stock-allocation-v5";
+}
+
+function EditProformaBackHeader({ back, fromInvoicing }: { back: () => void; fromInvoicing: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button variant="outline" size="sm" onClick={back}>
+        <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" />{" "}
+        {fromInvoicing ? "Back to Invoicing" : "Back to Stock Allocation"}
+      </Button>
+      <PageHeader title="Edit Proforma" />
+    </div>
+  );
+}
 
 /** Full-page V5 proforma editor, using the complete unfiltered allocation snapshot. */
 export default function FactoryStockAllocationV5EditProforma() {
@@ -24,14 +52,7 @@ export default function FactoryStockAllocationV5EditProforma() {
   const customerId = new URLSearchParams(search).get("customerId");
   // View Only / Create Only roles never edit an existing proforma.
   const recordChanges = useExistingRecordChangeAccess();
-  const back = () =>
-    navigate(
-      fromInvoicing
-        ? invoicingProformaReturnPath(validId ? proformaId : null, customerId)
-        : validId
-          ? `/factory/stock-allocation-v5?proformaId=${proformaId}`
-          : "/factory/stock-allocation-v5"
-    );
+  const back = () => navigate(editProformaReturnPath({ fromInvoicing, validId, proformaId, customerId }));
 
   const query = useQuery<V5AllocationData>({
     queryKey: companyQueryKey(FACTORY_V5_EDIT_SNAPSHOT, selectedCompany?.id, proformaId),
@@ -42,20 +63,12 @@ export default function FactoryStockAllocationV5EditProforma() {
     refetchOnWindowFocus: false,
   });
 
-  const articleRows = useMemo(
-    () => toFactoryProformaAllocationArticles(query.data?.rows ?? []),
-    [query.data?.rows]
-  );
+  const articleRows = useMemo(() => toFactoryProformaAllocationArticles(query.data?.rows ?? []), [query.data?.rows]);
 
   if (!recordChanges.allowed) {
     return (
       <div className="flex h-full flex-col gap-4 p-4" data-testid="page-v5-edit-denied">
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" size="sm" onClick={back}>
-            <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> {fromInvoicing ? "Back to Invoicing" : "Back to Stock Allocation"}
-          </Button>
-          <PageHeader title="Edit Proforma" />
-        </div>
+        <EditProformaBackHeader back={back} fromInvoicing={fromInvoicing} />
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           <AlertTriangle className="h-4 w-4" />
           {recordChanges.reason}
@@ -67,18 +80,18 @@ export default function FactoryStockAllocationV5EditProforma() {
   if (!validId || query.isError) {
     return (
       <div className="flex h-full flex-col gap-4 p-4" data-testid="page-v5-edit-error">
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" size="sm" onClick={back}>
-            <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> {fromInvoicing ? "Back to Invoicing" : "Back to Stock Allocation"}
-          </Button>
-          <PageHeader title="Edit Proforma" />
-        </div>
+        <EditProformaBackHeader back={back} fromInvoicing={fromInvoicing} />
         <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
           <AlertTriangle className="h-4 w-4" />
           {validId ? query.error?.message : "Invalid proforma ID."}
         </p>
         {validId && (
-          <Button variant="outline" onClick={() => query.refetch()} disabled={query.isFetching} className="w-fit">
+          <Button
+            variant="outline"
+            onClick={voidAsync(() => query.refetch())}
+            disabled={query.isFetching}
+            className="w-fit"
+          >
             <RefreshCw className="me-2 h-4 w-4" /> Retry
           </Button>
         )}
@@ -104,7 +117,8 @@ export default function FactoryStockAllocationV5EditProforma() {
           onClick={back}
           data-testid="button-v5-edit-back"
         >
-          <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> {fromInvoicing ? "Invoicing / Proformas" : "Stock Allocation"}
+          <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" />{" "}
+          {fromInvoicing ? "Invoicing / Proformas" : "Stock Allocation"}
         </Button>
       </div>
       <div className="min-w-0 flex-1">

@@ -37,8 +37,21 @@ let sourceLocationId: number;
 let sourceItemId: number;
 const { call } = captureRouteHandlers((app) => registerSpMigrationPhase4Routes(app));
 
-const finalize = () =>
-  call("POST /api/sp/migration/cutover/finalize", { body: pairBody(pair, { confirmation: "FINALIZE CUTOVER" }) });
+/** The finalize response fields these tests read (success, repair-blocked and recovered failure). */
+interface FinalizeBody {
+  message: string;
+  cutoverId: unknown;
+  repairBlockers: unknown;
+  verification: { blockers: { code: string }[] };
+  recovery: { stock: unknown; users: { usersRestored: unknown }; userRestoreError: unknown };
+}
+
+const finalize = async () => {
+  const result = await call("POST /api/sp/migration/cutover/finalize", {
+    body: pairBody(pair, { confirmation: "FINALIZE CUTOVER" }),
+  });
+  return { status: result.status, body: result.body as FinalizeBody };
+};
 
 async function cutover(id: number) {
   return (await pool.query(`SELECT * FROM sp_migration_cutovers WHERE id = $1`, [id])).rows[0];
@@ -145,7 +158,7 @@ describe("cutover finalization", () => {
       "Final synchronization completed, but verification is not PASS. Both companies remain locked."
     );
     expect(first.body.repairBlockers).toEqual([]);
-    expect(first.body.verification.blockers.map((issue: { code: string }) => issue.code)).toEqual(
+    expect(first.body.verification.blockers.map((issue) => issue.code)).toEqual(
       expect.arrayContaining(["SUSPENSE_REVIEW_REQUIRED", "PROFIT_OPENING_MISSING"])
     );
     // Stock was synchronized to the source (2 -> 7) and stays so while the cutover is prepared.

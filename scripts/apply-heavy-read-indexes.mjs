@@ -66,7 +66,9 @@ try {
     }
   }
 } finally {
-  await client.end().catch(() => {});
+  await client.end().catch(() => {
+    // Disconnect errors do not change the result; the process is exiting.
+  });
 }
 
 if (completed === statements.length) {

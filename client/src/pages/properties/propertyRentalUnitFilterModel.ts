@@ -17,11 +17,22 @@ export function retainRentalGroups(
 ): Array<[string, Unit[]]> {
   const rank = new Map(filteredRows.map((unit, index) => [unit, index]));
   return original.flatMap(([group, entries]) => {
-    const rows = entries.filter((unit) => rank.has(unit)).sort((a, b) => rank.get(a)! - rank.get(b)!);
+    const rows = entries.filter((unit) => rank.has(unit)).sort((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0));
     return rows.length ? [[group, rows] as [string, Unit[]]] : [];
   });
 }
 
-export function eligibleRentalContracts(units: readonly Unit[]): Unit[] {
-  return units.filter((unit) => unit.contract && !unit.isShared && !unit.isInternalLeaseProjection);
+/** Unfiltered member count of each location group, so a filtered group header can say "2 of 5". */
+export function rentalGroupSizes(units: readonly Unit[]): Map<string, number> {
+  const sizes = new Map<string, number>();
+  for (const unit of units) sizes.set(unit.locationGroup, (sizes.get(unit.locationGroup) ?? 0) + 1);
+  return sizes;
+}
+
+export type ContractedUnit = Unit & { contract: NonNullable<Unit["contract"]> };
+
+export function eligibleRentalContracts(units: readonly Unit[]): ContractedUnit[] {
+  return units.filter(
+    (unit): unit is ContractedUnit => !!unit.contract && !unit.isShared && !unit.isInternalLeaseProjection
+  );
 }

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import "./lib/zodJitless";
 import "./lib/requestStormGuard";
 import "./lib/forcedApiRefresh";
@@ -20,6 +21,12 @@ import { installWebVitals } from "./lib/webVitals";
 import { ObservabilityErrorBoundary } from "./components/ObservabilityErrorBoundary";
 import { createStaleAssetRecoveryPanel } from "./createStaleAssetRecoveryPanel";
 import { createStaleAssetRecoveryContent } from "./createStaleAssetRecoveryContent";
+import { OFFLINE_PAGE_READS_ENABLED } from "./lib/offlineReadFeature";
+
+// Build-time capability marker used by the disconnected verification harness.
+// It contains no identity or runtime state and prevents an incorrectly flagged
+// bundle from being mistaken for a cold-start product failure.
+document.documentElement.dataset.offlinePageReads = OFFLINE_PAGE_READS_ENABLED ? "enabled" : "disabled";
 
 const ASSET_RECOVERY_PREFIX = "assetRecovery:";
 const SCREEN_FEED_RECOVERY_PREFIX = "screenFeedAssetRecovery:";
@@ -255,9 +262,13 @@ if ("serviceWorker" in navigator) {
         })
       );
     } else if (event?.data?.type === "TRIGGER_SYNC") {
-      import("./lib/featureFlags").then(({ OFFLINE_MODE_ENABLED }) => {
+      void import("./lib/featureFlags").then(({ OFFLINE_MODE_ENABLED }) => {
         if (OFFLINE_MODE_ENABLED) {
-          import("./lib/syncEngine").then(({ runSync }) => runSync()).catch(() => {});
+          import("./lib/syncEngine")
+            .then(({ runSync }) => runSync())
+            .catch(() => {
+              // A failed sync leaves the queue intact; the next trigger or reconnect retries it.
+            });
         }
       });
     }
@@ -267,11 +278,15 @@ if ("serviceWorker" in navigator) {
 installClientObservability();
 installWebVitals();
 
-createRoot(document.getElementById("root")!).render(
+createRoot(defined(document.getElementById("root"), "#root element")).render(
   <ObservabilityErrorBoundary>
     <App />
   </ObservabilityErrorBoundary>
 );
 removeRecoveryMarkersAfterStableLoad();
 // Android hardware Back: close dialogs, then go back, then leave the app (no-op in browsers).
-void import("./lib/nativeBackButton").then(({ installNativeBackButton }) => installNativeBackButton()).catch(() => {});
+void import("./lib/nativeBackButton")
+  .then(({ installNativeBackButton }) => installNativeBackButton())
+  .catch(() => {
+    // Not in the native shell (or the plugin is missing): the browser handles Back itself.
+  });

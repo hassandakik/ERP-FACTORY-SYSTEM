@@ -11,6 +11,7 @@ import {
 } from "../shared/smartTransferPerformance";
 import { buildExplanation, parseQuantity, sumItemQuantity } from "./smartTransferHistoryAnalysisTypes";
 import { loadRecentMultiSourceTransferHistory } from "./loadRecentMultiSourceTransferHistory";
+import { defined } from "@shared/defined";
 
 export async function computeTransferItemPerformance(
   {
@@ -49,7 +50,7 @@ export async function computeTransferItemPerformance(
   destinationLocationId: number
 ) {
   for (const stockItemId of stockItemIds) {
-    const identity = itemIdentity.get(stockItemId)!;
+    const identity = defined(itemIdentity.get(stockItemId), `item identity ${stockItemId}`);
     const itemSales = salesByItem.get(stockItemId) ?? [];
     // newerTransferQty = most recent order only; olderTransferQty = sum of all prior orders
     const newerTransferQty = sumItemQuantity(newerTransfer, stockItemId);
@@ -57,13 +58,13 @@ export async function computeTransferItemPerformance(
 
     // olderWindowSales = everything from the oldest transfer up to (not incl.) the newest
     const olderWindowSales =
-      earliestTransferDate < newerTransfer!.voucherDate
+      earliestTransferDate < newerTransfer.voucherDate
         ? itemSales.filter(
-            (sale) => sale.voucherDate >= earliestTransferDate && sale.voucherDate < newerTransfer!.voucherDate
+            (sale) => sale.voucherDate >= earliestTransferDate && sale.voucherDate < newerTransfer.voucherDate
           )
         : [];
     const newerWindowSales = itemSales.filter(
-      (sale) => sale.voucherDate >= newerTransfer!.voucherDate && sale.voucherDate <= asOfDate
+      (sale) => sale.voucherDate >= newerTransfer.voucherDate && sale.voucherDate <= asOfDate
     );
 
     const salesAfterOlderTransfer = olderWindowSales.reduce((sum, sale) => sum + sale.quantity, 0);
@@ -117,7 +118,7 @@ export async function computeTransferItemPerformance(
       daysToSellNewerTransfer: calculateDaysToSellThrough(
         newerWindowSales,
         newerTransferQty,
-        newerTransfer!.voucherDate
+        newerTransfer.voucherDate
       ),
       classification,
       classificationLabel: performanceLabel(classification),

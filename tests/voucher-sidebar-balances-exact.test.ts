@@ -57,6 +57,7 @@ vi.mock("../server/db", async () => {
   };
 });
 
+import type { Express } from "express";
 import { registerAccountVoucherSidebarRoutes } from "../server/routes/accounts/voucher-sidebar";
 
 describe("voucher sidebar balances", () => {
@@ -66,7 +67,7 @@ describe("voucher sidebar balances", () => {
       get: (_path: string, _auth: unknown, h: typeof handler) => {
         handler = h;
       },
-    } as never);
+    } as Express);
     let body: Array<{ type: string; balance: unknown; balanceSide?: string }> = [];
     const res = {
       status: () => res,

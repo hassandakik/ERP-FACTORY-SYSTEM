@@ -92,7 +92,7 @@ export function useTransporterStatementModel() {
     mutationFn: () => apiRequest("POST", `/api/transporter-statement/${selectedAccountId}/reallocate`, {}),
     onSuccess: () => {
       toast({ title: "Allocations updated", description: "FIFO allocation has been re-run." });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["/api/transporter-statement", selectedAccountId, "statement"],
       });
     },

@@ -5,6 +5,7 @@ import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { KNOWN_SECURITY_PERMISSIONS } from "../server/services/security/namedPermissionService";
 import { cleanupTestData, closeTestServer, setupTestApp } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "retailw2cpt";
 const describeWithDatabase = process.env.DATABASE_URL ? describe : describe.skip;
@@ -298,7 +299,12 @@ describeWithDatabase("Retail Wave 2 — customers, pricing, discounts and tax", 
         openingBalance: schema.ledgerAccounts.openingBalance,
       })
       .from(schema.ledgerAccounts)
-      .where(eq(schema.ledgerAccounts.id, customerRecord!.ledgerAccountId!));
+      .where(
+        eq(
+          schema.ledgerAccounts.id,
+          defined(defined(customerRecord, "customerRecord").ledgerAccountId, "customerRecord.ledgerAccountId")
+        )
+      );
     expect(linkedAccount).toMatchObject({
       companyId,
       code: `CUST-${created.body.code}`,
@@ -310,7 +316,7 @@ describeWithDatabase("Retail Wave 2 — customers, pricing, discounts and tax", 
     expect(partyStats.status).toBe(200);
     expect(partyStats.body.find((row: { id: number }) => row.id === created.body.id)).toMatchObject({
       id: created.body.id,
-      ledgerAccountId: customerRecord!.ledgerAccountId,
+      ledgerAccountId: defined(customerRecord, "customerRecord").ledgerAccountId,
       balance: 0,
     });
 

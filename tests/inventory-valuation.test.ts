@@ -1,11 +1,12 @@
+import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
 import { applyPhase3InventoryMovement } from "../server/services/accounting/inventoryValuation";
 
 function state(quantity: string, averageRate: string, totalValue: string) {
   return {
-    quantity: new (require("decimal.js"))(quantity),
-    averageRate: new (require("decimal.js"))(averageRate),
-    totalValue: new (require("decimal.js"))(totalValue),
+    quantity: new Decimal(quantity),
+    averageRate: new Decimal(averageRate),
+    totalValue: new Decimal(totalValue),
   };
 }
 

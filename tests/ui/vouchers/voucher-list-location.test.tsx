@@ -4,6 +4,7 @@
  * all-months view, totals worked out from the rows shown, and cost columns
  * hidden from POS cashiers.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import LocationVouchers from "@/pages/location-vouchers/LocationVouchers";
@@ -26,16 +27,19 @@ function openLocation(options: RenderPageOptions & { posUser?: boolean } = {}) {
   });
 }
 
-const rowOf = (text: string) => screen.getByText(text).closest("tr")!;
+const rowOf = (text: string) => defined(screen.getByText(text).closest("tr"), "getByText(text).closest('tr')");
 const cells = (row: HTMLElement) =>
   within(row)
     .getAllByRole("cell")
     .map((cell) => cell.textContent?.trim());
 const totalsRow = () =>
-  screen
-    .getAllByText("Totals")
-    .find((el) => el.closest("tbody"))!
-    .closest("tr")!;
+  defined(
+    defined(
+      screen.getAllByText("Totals").find((el) => el.closest("tbody")),
+      "...') .find((el) => el.closest('tbody'))"
+    ).closest("tr"),
+    "... el.closest('tbody'))! .closest('tr')"
+  );
 
 describe("Location vouchers", () => {
   it("names the item and location and loads that month", async () => {

@@ -1,4 +1,5 @@
 // Extracted from ./usePosImportModel.ts to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { parseImportFile } from "../../../lib/pos/posimport/parseImportFile";
 function createImportIdentity(scope: string): string {
   if (typeof globalThis.crypto?.randomUUID === "function") {
     return `${scope}:${globalThis.crypto.randomUUID()}`;
@@ -105,7 +107,7 @@ export function usePosImportState() {
     queryKey: ["/api/exchange-rates/latest", selectedCompany?.id, "USD", "ZMW", saleDate, "pos-import"],
     queryFn: async () => {
       const query = new URLSearchParams({
-        companyId: String(selectedCompany!.id),
+        companyId: String(defined(selectedCompany, "selected company").id),
         fromCurrency: "USD",
         toCurrency: "ZMW",
         asOf: saleDate,
@@ -136,17 +138,7 @@ export function usePosImportState() {
       : items;
 
   const parseMutation = useMutation({
-    mutationFn: async (formData: FormData) => {
-      const res = await fetch("/api/pos-import/parse", {
-        method: "POST",
-        body: formData,
-      });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed to parse file");
-      }
-      return await res.json();
-    },
+    mutationFn: parseImportFile,
     onSuccess: (data) => {
       setPreview(data);
       setValidationResult(null);
@@ -225,7 +217,7 @@ export function usePosImportState() {
           totalSales: String(data.totalSales),
         }),
       });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
 
       const location = locations.find((l) => l.id === parseInt(selectedLocation));
       const itemsForPrint =

@@ -10,7 +10,7 @@ vi.mock("../server/services/screenFeedTenantGate", () => ({
   assertScreenFeedTenantAccess: async () => ({ allowed: gate.allowed, message: gate.message }),
 }));
 
-import type { WebSocket } from "ws";
+import { WebSocket } from "ws";
 import { encodeRemoteSupportBinaryPacket, REMOTE_SUPPORT_MAX_FRAME_BYTES } from "@shared/remoteSupportTransport";
 import {
   cleanupExpiredScreenFeedWebSocketFrames,
@@ -29,16 +29,25 @@ import {
 } from "../server/services/remote-support-runtime/remoteSupportRuntime";
 
 type Message = Record<string, unknown>;
+/**
+ * ws's own server builds each accepted socket as `new WebSocket(null, undefined, serverOptions)`;
+ * the declared constructor names only the address, so the server-side form is spelled out here.
+ */
+const ServerSideWebSocket: new (address: null, protocols: undefined, options: { autoPong: boolean }) => WebSocket =
+  WebSocket;
+
 function fakeSocket(open = true) {
   const json: Message[] = [];
   const binary: Buffer[] = [];
-  const socket = {
-    readyState: open ? 1 : 3,
-    send: vi.fn((payload: string | Buffer, options?: { binary?: boolean }) => {
-      if (options?.binary) binary.push(payload as Buffer);
-      else json.push(JSON.parse(payload as string));
-    }),
-  } as unknown as WebSocket;
+  // A real server-side socket (never connected), open or closed, with what it sends recorded.
+  const socket = new ServerSideWebSocket(null, undefined, { autoPong: false });
+  Object.defineProperty(socket, "readyState", { value: open ? WebSocket.OPEN : WebSocket.CLOSED });
+  vi.spyOn(socket, "send").mockImplementation((payload, options) => {
+    const sentBinary = typeof options === "object" && options.binary === true;
+    if (!sentBinary) json.push(JSON.parse(String(payload)));
+    else if (Buffer.isBuffer(payload)) binary.push(payload);
+    else throw new Error("a binary frame is sent as a Buffer");
+  });
   return { socket, json, binary };
 }
 

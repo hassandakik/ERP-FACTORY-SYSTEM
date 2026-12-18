@@ -63,7 +63,9 @@ export function useFactoryLocationInventoryEditModeEffects({
             );
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          // Prefill is a convenience; on failure the edit form starts empty.
+        });
     }
   }, [
     setEditProformaLines,

@@ -4,13 +4,12 @@ import { beforeEach, expect, it, vi } from "vitest";
 import FactoryDaybook from "@/pages/factory/daybook/FactoryDaybook";
 import { factoryDaybookExportActions } from "@/pages/factory/daybook/factoryDaybookExportActions";
 import * as operationalExcelExport from "@/lib/operationalExcelExport";
+import { createUsdReportProjection } from "@/lib/usdReportProjection";
 import { respond, type FakeHandler } from "./fakeApi";
 import { renderPage } from "./pageHarness";
 
 // A spy on the real export module (no vi.mock) records each workbook request.
-const exportOperationalWorkbook = vi
-  .spyOn(operationalExcelExport, "exportOperationalWorkbook")
-  .mockResolvedValue(undefined as never);
+const exportOperationalWorkbook = vi.spyOn(operationalExcelExport, "exportOperationalWorkbook").mockResolvedValue([]);
 
 const date = "2026-11-11";
 const entry = {
@@ -59,7 +58,7 @@ it.each(["restricted", "pending", "failed", "malformed"])(
   async (state) => {
     const replies: Record<string, FakeHandler> = {
       restricted: { hiddenErpCostFields: ["daybook_amounts"] },
-      pending: () => new Promise(() => {}),
+      pending: () => new Promise(() => undefined),
       failed: respond(503, { message: "Unavailable" }),
       malformed: { pageKeys: [] },
     };
@@ -100,6 +99,12 @@ it("rejects stale or directly invoked export actions before a read and after a p
     formatDisplayDate: String,
     setIsExportingDetailed: vi.fn(),
     toast: vi.fn(),
+    exportProjection: createUsdReportProjection({
+      selectedCurrency: "USD",
+      baseCurrency: "USD",
+      displayCurrency: "USD",
+      exchangeRate: 1,
+    }),
   });
   const before = page.api.callsTo("GET", "/api/factory/daybook").length;
   await actions.handleExportToExcel();

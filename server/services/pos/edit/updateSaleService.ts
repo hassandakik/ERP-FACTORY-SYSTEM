@@ -34,6 +34,7 @@ export type { PosSaleUpdateTransactionResult } from "./preparePosSaleUpdate";
 import { rebuildPosSaleUpdate } from "./rebuildPosSaleUpdate";
 import { postClosedPosPriceCorrectionTx } from "./postClosedPosPriceCorrection";
 import { VoucherCorrectionError } from "../../accounting/voucherCorrection";
+import { defined } from "@shared/defined";
 
 function err(result: HandlerErrorResult): { status: number; body: PosSaleUpdateResponseBody } {
   // HandlerErrorResult bodies are plain JSON message objects; the response
@@ -228,8 +229,8 @@ export async function updatePosSale(
   });
   if (transactionResult.error) return err(transactionResult.error);
 
-  const existingVoucher = transactionResult.existingVoucher!;
-  const targetLocationId = transactionResult.targetLocationId!;
+  const existingVoucher = defined(transactionResult.existingVoucher, "existing POS voucher");
+  const targetLocationId = defined(transactionResult.targetLocationId, "target POS location");
 
   const { updatedVoucher, updatedSalesItems, updatedLocation, customerAccount } = await readUpdatedPosSale(
     voucherId,

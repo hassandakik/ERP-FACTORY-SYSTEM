@@ -18,16 +18,7 @@ function postingStatus(error: PostingValidationError): number {
 }
 
 async function createCentralGenericVoucher(req: Request, res: Response, next: NextFunction): Promise<void> {
-  // Wave 12: stock adjustment types come only from POST /api/stock-adjustments.
-  const stockTypeRefusal = stockVoucherTypeRefusal(req.body?.voucher?.voucherType);
-  if (stockTypeRefusal) {
-    res.status(stockTypeRefusal.status).json(stockTypeRefusal.body);
-    return;
-  }
-  if (!supportsCentralGenericVoucher(req.body)) {
-    next();
-    return;
-  }
+  if (!isCentralVoucherRequest(req, res, next)) return;
 
   const startedAt = Date.now();
   const companyId = req.session.currentCompanyId;
@@ -86,12 +77,16 @@ async function createCentralGenericVoucher(req: Request, res: Response, next: Ne
         posted.voucher.description,
         posted.entries.map((entry) => entry.ledgerAccountId),
         posted.voucher.voucherType
-      ).catch(() => {});
+      ).catch(() => {
+        // Notifications are best-effort; the voucher is already posted.
+      });
 
       autoReallocateLoansAccounts(
         companyId,
         posted.entries.map((entry) => entry.ledgerAccountId)
-      ).catch(() => {});
+      ).catch(() => {
+        // Fire-and-forget FIFO re-allocation; it re-runs on the next posting.
+      });
     }
 
     logger.info("Central generic voucher create succeeded", {
@@ -147,4 +142,18 @@ export function registerCentralGenericVoucherCreateRoute(app: Express): void {
     requireNonPOS,
     (req, res, next) => void createCentralGenericVoucher(req, res, next)
   );
+}
+
+function isCentralVoucherRequest(req: Request, res: Response, next: NextFunction) {
+  // Wave 12: stock adjustment types come only from POST /api/stock-adjustments.
+  const stockTypeRefusal = stockVoucherTypeRefusal(req.body?.voucher?.voucherType);
+  if (stockTypeRefusal) {
+    res.status(stockTypeRefusal.status).json(stockTypeRefusal.body);
+    return false;
+  }
+  if (!supportsCentralGenericVoucher(req.body)) {
+    next();
+    return false;
+  }
+  return true;
 }

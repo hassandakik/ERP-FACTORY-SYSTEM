@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { styleSpecializedWorkbook } from "../shared/universal-excel/specializedWorkbookStyle";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { defined } from "@shared/defined";
+
+/** ExcelJS keeps a sheet's data validations on the worksheet; its typings leave the member out. */
+type WorksheetDataValidations = {
+  dataValidations: {
+    add(address: string, validation: ExcelJS.DataValidation): void;
+    model: Record<string, ExcelJS.DataValidation>;
+  };
+};
+const validationsOf = (worksheet: ExcelJS.Worksheet) =>
+  (worksheet as ExcelJS.Worksheet & WorksheetDataValidations).dataValidations;
 
 function buildThreeSheetSpForm() {
   const wb = new ExcelJS.Workbook();
@@ -24,7 +36,7 @@ function buildThreeSheetSpForm() {
   entry.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3, column: 3 } };
   entry.pageSetup.printTitlesRow = "1:3";
   entry.headerFooter.oddFooter = "&LSP Sheet&CPage &P";
-  entry.dataValidations.add("B4", {
+  validationsOf(entry).add("B4", {
     type: "list",
     allowBlank: false,
     formulae: ['"000001,000002"'],
@@ -35,7 +47,7 @@ function buildThreeSheetSpForm() {
 describe("Phase 8 specialized workbook adapter", () => {
   it("preserves hidden SP support sheets, linked formulas, validations, names and freeze panes", async () => {
     const wb = buildThreeSheetSpForm();
-    const originalFormula = wb.getWorksheet("ENTRY")!.getCell("C4").value;
+    const originalFormula = defined(wb.getWorksheet("ENTRY"), '"ENTRY" worksheet').getCell("C4").value;
     styleSpecializedWorkbook(wb, {
       expectedSheetNames: ["Costing", "Sales", "ENTRY"],
       sheets: [
@@ -46,24 +58,26 @@ describe("Phase 8 specialized workbook adapter", () => {
     });
     expect(wb.creator).toBe("DAKZO SYSTEMS");
     expect(wb.worksheets.map((s) => s.name)).toEqual(["Costing", "Sales", "ENTRY"]);
-    expect(wb.getWorksheet("Costing")!.state).toBe("hidden");
-    expect(wb.getWorksheet("Sales")!.state).toBe("hidden");
+    expect(defined(wb.getWorksheet("Costing"), '"Costing" worksheet').state).toBe("hidden");
+    expect(defined(wb.getWorksheet("Sales"), '"Sales" worksheet').state).toBe("hidden");
     expect(wb.calcProperties.fullCalcOnLoad).toBe(true);
-    const ws = wb.getWorksheet("ENTRY")!;
+    const ws = defined(wb.getWorksheet("ENTRY"), '"ENTRY" worksheet');
     expect(ws.getCell("C4").value).toEqual(originalFormula);
     expect(ws.views).toEqual([{ state: "frozen", xSplit: 2, ySplit: 3 }]);
     expect(ws.autoFilter).toEqual({ from: { row: 3, column: 1 }, to: { row: 3, column: 3 } });
     expect(ws.pageSetup.printTitlesRow).toBe("1:3");
     expect(ws.headerFooter.oddFooter).toBe("&LSP Sheet&CPage &P");
     expect(ws.headerFooter.oddHeader).toContain("DAKZO SYSTEMS");
-    expect(ws.dataValidations.model.B4).toMatchObject({ type: "list" });
+    expect(validationsOf(ws).model.B4).toMatchObject({ type: "list" });
     const parsed = new ExcelJS.Workbook();
-    await parsed.xlsx.load(Buffer.from(await wb.xlsx.writeBuffer()));
-    expect(parsed.getWorksheet("Costing")!.state).toBe("hidden");
-    expect(parsed.getWorksheet("Sales")!.state).toBe("hidden");
-    expect(parsed.getWorksheet("ENTRY")!.getCell("C4").value).toEqual(originalFormula);
-    expect(parsed.getWorksheet("ENTRY")!.getCell("B4").value).toBe("000001");
-    expect(parsed.getWorksheet("ENTRY")!.dataValidations.model.B4).toMatchObject({ type: "list" });
+    await parsed.xlsx.load(toArrayBuffer(Buffer.from(await wb.xlsx.writeBuffer())));
+    expect(defined(parsed.getWorksheet("Costing"), '"Costing" worksheet').state).toBe("hidden");
+    expect(defined(parsed.getWorksheet("Sales"), '"Sales" worksheet').state).toBe("hidden");
+    expect(defined(parsed.getWorksheet("ENTRY"), '"ENTRY" worksheet').getCell("C4").value).toEqual(originalFormula);
+    expect(defined(parsed.getWorksheet("ENTRY"), '"ENTRY" worksheet').getCell("B4").value).toBe("000001");
+    expect(validationsOf(defined(parsed.getWorksheet("ENTRY"), '"ENTRY" worksheet')).model.B4).toMatchObject({
+      type: "list",
+    });
   });
 
   it("never moves or restyles a row-1 import sheet, including numeric and leading-zero codes", () => {
@@ -200,7 +214,7 @@ describe("Phase 8 specialized workbook adapter", () => {
       })
     ).toThrow(/Invalid specialized report header/);
     expect(wb.creator).toBe(creator);
-    expect(wb.getWorksheet("ENTRY")!.headerFooter.oddHeader).toBeFalsy();
+    expect(defined(wb.getWorksheet("ENTRY"), '"ENTRY" worksheet').headerFooter.oddHeader).toBeFalsy();
   });
 
   it("brands only explicitly safe report headers, not hidden or protected formula cells", () => {

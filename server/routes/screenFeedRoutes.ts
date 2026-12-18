@@ -11,7 +11,10 @@ import {
 import { screenFeedLiveHub } from "../services/screenFeedLiveHub";
 
 import { beginScreenWatch, endScreenWatch } from "../services/screenWatchAuditService";
-import { isRemoteSupportEnabled, recordRemoteSupportMetric } from "../services/remote-support-runtime/remoteSupportRuntime";
+import {
+  isRemoteSupportEnabled,
+  recordRemoteSupportMetric,
+} from "../services/remote-support-runtime/remoteSupportRuntime";
 import {
   LIVE_STATUS_REFRESH_MS,
   LIVE_HEARTBEAT_MS,
@@ -54,19 +57,7 @@ function writeHeartbeat(res: Response): void {
 export function registerScreenFeedRoutes(app: Express) {
   registerScreenFeedAdminRoutes(app);
 
-  app.get("/api/screen-feed/capabilities", requireAuth, viewPermission, (req, res) => {
-    if (!requireSupportController(req, res)) return;
-    res.setHeader("Cache-Control", "no-store");
-    const screenFeedEnabled = isRemoteSupportEnabled("screenFeedEnabled");
-    res.json({
-      flags: {
-        screenFeedEnabled,
-        fastScreenFeed: screenFeedEnabled && isRemoteSupportEnabled("fastScreenFeed"),
-        remoteControl: screenFeedEnabled && isRemoteSupportEnabled("remoteControl"),
-        keyboardControl: screenFeedEnabled && isRemoteSupportEnabled("keyboardControl"),
-      },
-    });
-  });
+  registerGetScreenfeedCapabilities(app);
 
   // Legacy SSE recovery only. Normal status delivery is tab-scoped WebSocket.
   app.get("/api/screen-feed/live/status", requireLogin, (req, res) => {
@@ -89,7 +80,9 @@ export function registerScreenFeedRoutes(app: Express) {
     const sendStatus = () =>
       writeEvent(res, "status", { watched: isFeedBeingWatched(userId, tabId), fast: true, tabId });
     const unsubscribeStatus = screenFeedLiveHub.subscribeStatus(key, sendStatus);
-    let unsubscribeDisconnect = () => {};
+    let unsubscribeDisconnect = () => {
+      // Placeholder until the disconnect listener below is registered.
+    };
     let closed = false;
     const refreshId = setInterval(sendStatus, LIVE_STATUS_REFRESH_MS);
     const cleanup = () => {
@@ -142,7 +135,9 @@ export function registerScreenFeedRoutes(app: Express) {
     const unsubscribeFailures = screenFeedLiveHub.subscribeFailures(key, (failure) =>
       writeEvent(res, "capture-failure", serializeFailure(failure))
     );
-    let unsubscribeDisconnect = () => {};
+    let unsubscribeDisconnect = () => {
+      // Placeholder until the disconnect listener below is registered.
+    };
     let closed = false;
 
     const heartbeatId = setInterval(() => {
@@ -191,4 +186,20 @@ export function registerScreenFeedRoutes(app: Express) {
   });
 
   registerScreenFeedFrameRoutes(app);
+}
+
+function registerGetScreenfeedCapabilities(app: Express) {
+  app.get("/api/screen-feed/capabilities", requireAuth, viewPermission, (req, res) => {
+    if (!requireSupportController(req, res)) return;
+    res.setHeader("Cache-Control", "no-store");
+    const screenFeedEnabled = isRemoteSupportEnabled("screenFeedEnabled");
+    res.json({
+      flags: {
+        screenFeedEnabled,
+        fastScreenFeed: screenFeedEnabled && isRemoteSupportEnabled("fastScreenFeed"),
+        remoteControl: screenFeedEnabled && isRemoteSupportEnabled("remoteControl"),
+        keyboardControl: screenFeedEnabled && isRemoteSupportEnabled("keyboardControl"),
+      },
+    });
+  });
 }

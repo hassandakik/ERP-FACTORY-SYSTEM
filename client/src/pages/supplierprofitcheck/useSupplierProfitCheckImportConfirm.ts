@@ -109,8 +109,8 @@ export function useSupplierProfitCheckImportConfirm({
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/supplier-profit-check/analyze"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/supplier-profit-check/po-overrides", supplierId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/supplier-profit-check/analyze"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/supplier-profit-check/po-overrides", supplierId] });
       setShowAddItemDialog(false);
       setNewItemCode("");
       setNewItemName("");

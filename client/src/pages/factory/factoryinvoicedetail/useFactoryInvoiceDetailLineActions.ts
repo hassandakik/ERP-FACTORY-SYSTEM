@@ -2,7 +2,7 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useFactoryInvoiceDetailState } from "./useFactoryInvoiceDetailState";
 import { useFactoryInvoiceDetailOrderMutations } from "./useFactoryInvoiceDetailOrderMutations";
@@ -52,7 +52,7 @@ export function useFactoryInvoiceDetailLineActions({
     },
     onSuccess: () => {
       toast({ title: "Bale exchanged", description: `Replaced successfully.` });
-      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setExchangeBale(null);
       setNewRefInput("");
     },
@@ -74,7 +74,7 @@ export function useFactoryInvoiceDetailLineActions({
     },
     onSuccess: () => {
       toast({ title: "Bale removed", description: "Bale returned to stock." });
-      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setRemoveBaleState(null);
     },
     onError: (error: ClientErrorLike) => {
@@ -116,12 +116,12 @@ export function useFactoryInvoiceDetailLineActions({
 
   const handleExportExcel = () => {
     if (!orderId) return;
-    downloadExport(`/api/factory/customer-orders/${orderId}/export-excel`, exportFileName("invoice", "xlsx"));
+    void downloadExport(`/api/factory/customer-orders/${orderId}/export-excel`, exportFileName("invoice", "xlsx"));
   };
 
   const handleExportExcelNoCharges = () => {
     if (!orderId) return;
-    downloadExport(
+    void downloadExport(
       `/api/factory/customer-orders/${orderId}/export-excel?noCharges=1`,
       exportFileName("invoice no charges", "xlsx")
     );
@@ -129,12 +129,12 @@ export function useFactoryInvoiceDetailLineActions({
 
   const handleExportPdf = () => {
     if (!orderId) return;
-    downloadExport(`/api/factory/customer-orders/${orderId}/export-pdf`, exportFileName("invoice", "pdf"));
+    void downloadExport(`/api/factory/customer-orders/${orderId}/export-pdf`, exportFileName("invoice", "pdf"));
   };
 
   const handleExportPdfNoCharges = () => {
     if (!orderId) return;
-    downloadExport(
+    void downloadExport(
       `/api/factory/customer-orders/${orderId}/export-pdf?noCharges=1`,
       exportFileName("invoice no charges", "pdf")
     );
@@ -142,7 +142,7 @@ export function useFactoryInvoiceDetailLineActions({
 
   const handleExportLoadingStatus = () => {
     if (!orderId) return;
-    downloadExport(
+    void downloadExport(
       `/api/factory/customer-orders/${orderId}/loading-status-export`,
       exportFileName("loading status", "xlsx")
     );

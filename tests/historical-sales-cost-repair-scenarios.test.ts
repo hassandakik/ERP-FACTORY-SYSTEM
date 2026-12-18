@@ -16,6 +16,7 @@ import {
   reanchorHistoricalRewindAtRecordedRate,
 } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay";
 import { reverseHistoricalSalesRepairMovement } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReverse";
+import { defined } from "@shared/defined";
 
 /*
  * Historical COGS reconstruction scenarios. Every scenario asserts the actual
@@ -142,13 +143,14 @@ function rewind(
     }
     if (
       isRecordedLiveRateObservation(movement) &&
-      new Decimal(movement.unitCost!).toFixed(2) !== reversed.stateBefore.averageRate.toFixed(2)
+      new Decimal(defined(movement.unitCost, "movement.unitCost")).toFixed(2) !==
+        reversed.stateBefore.averageRate.toFixed(2)
     ) {
       return {
         ok: false,
         at: movement.movementId,
         reason: "CANONICAL_SALE_COST_EVIDENCE_MISMATCH",
-        recorded: new Decimal(movement.unitCost!).toFixed(2),
+        recorded: new Decimal(defined(movement.unitCost, "movement.unitCost")).toFixed(2),
         inferred: reversed.stateBefore.averageRate.toFixed(2),
         costs,
       };
@@ -534,9 +536,9 @@ describe("historical COGS reconstruction scenarios", () => {
 
     const drifted = rewind(state("1", "100.02", "100.02"), history);
     if (drifted.ok) {
-      const earliest = new Decimal(drifted.costs.get(160)!);
+      const earliest = new Decimal(defined(drifted.costs.get(160), "drifted.costs.get(160)"));
       expect(
-        historicalRateWithinEvidencedRange(earliest, { min: new Decimal("100.00"), max: new Decimal("100.00") })
+        historicalRateWithinEvidencedRange(earliest, { low: new Decimal("100.00"), high: new Decimal("100.00") })
       ).toBe(false);
     } else {
       expect(drifted.reason).toMatch(/INVALID|IRREVERSIBLE/);
@@ -553,8 +555,8 @@ describe("historical COGS reconstruction scenarios", () => {
     expect(result).toMatchObject({ ok: true });
     if (!result.ok) return;
     // Three receipts of 9 onto 1 unit (10/1 each) lie between sale 170 and the checkpoint.
-    expect(result.sensitivity.get(170)!.toNumber()).toBeGreaterThan(100);
-    expect(result.sensitivity.get(173)!.toNumber()).toBeLessThanOrEqual(1);
+    expect(defined(result.sensitivity.get(170), "result.sensitivity.get(170)").toNumber()).toBeGreaterThan(100);
+    expect(defined(result.sensitivity.get(173), "result.sensitivity.get(173)").toNumber()).toBeLessThanOrEqual(1);
   });
 
   it("18. several valuation eras within one key are each priced from their own era", () => {

@@ -1,3 +1,5 @@
+import { RetailOnlineOrdersButton } from "./RetailOnlineOrdersButton";
+import { ShareRetailCatalog } from "./ShareRetailCatalog";
 import { RetailSackProfitabilityLink } from "./RetailSackProfitabilityLink";
 import { useState } from "react";
 import { ArrowLeft, Boxes, Plus, RefreshCw, Upload } from "lucide-react";
@@ -59,7 +61,7 @@ export default function RetailInventory() {
 
   if (detailMatch) return <InventoryDetail state={state} />;
   return (
-    <div className="mx-auto min-w-0 max-w-[1700px] space-y-4 p-3 pb-28 sm:p-5 sm:pb-28 md:p-6 md:pb-28">
+    <div className="w-full min-w-0 space-y-4 p-3 pb-28 sm:p-5 sm:pb-28 md:p-6 md:pb-28">
       <InventoryHeader
         state={state}
         active={!!activeSackView}
@@ -211,6 +213,8 @@ function InventoryHeader({
       >
         <RefreshCw className="h-4 w-4" /> {t("retail.retailInventory.refresh")}
       </Button>
+      <ShareRetailCatalog key={state.companyKey} companyId={state.companyKey} />
+      <RetailOnlineOrdersButton key={`orders-${state.companyKey}`} companyId={state.companyKey} />
       <RetailSackProfitabilityLink companyId={state.companyKey} />
       {canViewSacks && (
         <Button

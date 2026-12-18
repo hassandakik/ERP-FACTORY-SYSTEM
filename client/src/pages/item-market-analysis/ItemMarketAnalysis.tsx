@@ -12,14 +12,16 @@ import { formatNumber } from "@/lib/formatNumber";
 import { MetricCard, type ProfitDirectionFilter } from "./itemMarketAnalysisParts";
 import { useItemMarketAnalysisModel } from "./itemMarketAnalysisModel";
 import { ItemMarketAnalysisTable } from "./ItemMarketAnalysisTable";
+import { voidAsync } from "@/lib/voidAsync";
+import { MarketStockGroupPicker } from "./MarketStockGroupPicker";
 
 export default function ItemMarketAnalysis() {
   const m = useItemMarketAnalysisModel();
 
   if (m.selectedCompany && m.selectedCompany.companyType !== "erp") {
     return (
-      <div className="container mx-auto p-4 sm:p-6">
-        <PageHeader title="Market Price Analysis" onBack={() => window.history.back()} />
+      <div className="w-full min-w-0 max-w-full p-4 sm:p-6">
+        <PageHeader title="Market Price Analysis" />
         <div className="mt-6 rounded-xl border p-6 text-sm text-muted-foreground">
           Item Market Analysis is available for ERP companies only.
         </div>
@@ -32,11 +34,12 @@ export default function ItemMarketAnalysis() {
   const reportedRevenue = m.data?.salesReportTotals?.revenue ?? 0;
   const profitClass = reportedProfit < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground";
 
+  const isExportUnavailable = () =>
+    m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch;
   return (
-    <div className="container mx-auto space-y-5 p-0 sm:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-5 p-0 sm:p-6">
       <PageHeader
         title="Market Price Analysis"
-        onBack={() => window.history.back()}
         meta={
           <span>
             Imports, sales and modeled profit at the selected purchase cost
@@ -51,8 +54,8 @@ export default function ItemMarketAnalysis() {
         <ErpPendingButton
           variant="outline"
           size="sm"
-          onClick={m.handleExportExcel}
-          disabled={m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch}
+          onClick={voidAsync(m.handleExportExcel)}
+          disabled={isExportUnavailable()}
           pending={m.isExporting}
           pendingLabel="Exporting..."
           data-testid="button-item-market-export-excel"
@@ -60,7 +63,7 @@ export default function ItemMarketAnalysis() {
           {!m.isExporting && <Download className="me-2 h-4 w-4" />}
           Export Excel
         </ErpPendingButton>
-        <Button variant="outline" size="sm" onClick={() => m.refetch()} disabled={m.isFetching}>
+        <Button variant="outline" size="sm" onClick={voidAsync(() => m.refetch())} disabled={m.isFetching}>
           <RefreshCw className={`me-2 h-4 w-4 ${m.isFetching ? "animate-spin" : ""}`} />
           Refresh
         </Button>
@@ -146,53 +149,7 @@ export default function ItemMarketAnalysis() {
             </div>
           </PopoverContent>
         </Popover>
-        <Popover open={m.stockGroupPopoverOpen} onOpenChange={m.setStockGroupPopoverOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              className="w-full sm:w-[190px] justify-between"
-              data-testid="button-item-market-groups"
-            >
-              <span className="min-w-0 truncate">
-                {m.selectedStockGroupNames.length === 0
-                  ? "All Stock Groups"
-                  : m.selectedStockGroupNames.length === 1
-                    ? m.selectedStockGroupNames[0]
-                    : `${m.selectedStockGroupNames.length} Stock Groups`}
-              </span>
-              <ChevronDown className="ms-2 h-4 w-4 shrink-0" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-72 p-2" align="start">
-            <button
-              type="button"
-              className="mb-1 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-muted"
-              onClick={() => {
-                m.setSelectedStockGroupNames([]);
-                m.setExpandedItemCode(null);
-                m.setExpandedSalePriceKey(null);
-              }}
-              data-testid="option-item-market-group-all"
-            >
-              <Checkbox checked={m.selectedStockGroupNames.length === 0} className="h-4 w-4" />
-              <span className="text-sm">All Stock Groups</span>
-            </button>
-            <div className="max-h-72 space-y-1 overflow-y-auto">
-              {m.stockGroups.map((groupName) => (
-                <button
-                  type="button"
-                  key={groupName}
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-muted"
-                  onClick={() => m.toggleStockGroup(groupName)}
-                  data-testid={`option-item-market-group-${groupName}`}
-                >
-                  <Checkbox checked={m.selectedStockGroupNames.includes(groupName)} className="h-4 w-4" />
-                  <span className="min-w-0 flex-1 truncate text-sm">{groupName}</span>
-                </button>
-              ))}
-            </div>
-          </PopoverContent>
-        </Popover>
+        <MarketStockGroupPicker {...{ m }} />
         <Select
           value={m.profitDirection}
           onValueChange={(value) => {
@@ -201,13 +158,7 @@ export default function ItemMarketAnalysis() {
             m.setExpandedSalePriceKey(null);
           }}
         >
-          <SelectTrigger
-            className="w-[150px]"
-            aria-label="Profit direction"
-            data-testid="select-item-market-profit-direction"
-          >
-            <SelectValue placeholder="All Profit" />
-          </SelectTrigger>
+          {renderProfitDirection()}
           <SelectContent>
             <SelectItem value="all">All Profit</SelectItem>
             <SelectItem value="gaining">Gaining</SelectItem>
@@ -282,7 +233,7 @@ export default function ItemMarketAnalysis() {
             variant="outline"
             size="sm"
             className="ms-auto shrink-0 lg:ms-0"
-            onClick={m.handleExportExcel}
+            onClick={voidAsync(m.handleExportExcel)}
             disabled={m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch}
             pending={m.isExporting}
             pendingLabel="Exporting..."
@@ -307,5 +258,17 @@ export default function ItemMarketAnalysis() {
         )}
       </div>
     </div>
+  );
+}
+
+function renderProfitDirection() {
+  return (
+    <SelectTrigger
+      className="w-[150px]"
+      aria-label="Profit direction"
+      data-testid="select-item-market-profit-direction"
+    >
+      <SelectValue placeholder="All Profit" />
+    </SelectTrigger>
   );
 }

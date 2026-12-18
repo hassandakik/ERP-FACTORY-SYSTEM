@@ -6,6 +6,7 @@ import { LEGACY_PRICE_DESTINATION } from "./statementHelpers";
 import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
 import { labelled } from "../shared/factoryA11yProps";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryCustomerPriceListTab({
   addPriceDestination,
@@ -52,7 +53,7 @@ export function FactoryCustomerPriceListTab({
           <Button
             variant="outline"
             size="sm"
-            onClick={handlePriceListTemplateDownload}
+            onClick={voidAsync(handlePriceListTemplateDownload)}
             data-testid="button-download-pricelist-template"
           >
             <Download className="h-4 w-4 me-2" /> Download Template

@@ -1,3 +1,4 @@
+import { guaranteePaid, rentPaid } from "../paidStatus";
 import { format } from "date-fns";
 import { Trash2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -99,44 +100,12 @@ function RentalUnitCard({
   const deleteDisabledReason = useExistingRecordChangeAccess().reason;
   const contract = unit.contract;
   const currency = contract?.currency;
-  const outstanding = unit.outstanding ?? 0;
   const credit = unit.prepaidCredit ?? 0;
   const guarantee = unit.guaranteeRemaining ?? contract?.guaranteeAmount;
   const selectable = !!contract && !unit.isShared && !unit.isInternalLeaseProjection;
   const dimensions = unit.dimensions || unit.size;
 
-  const balance =
-    unit.outstanding === null
-      ? null
-      : outstanding > 0
-        ? {
-            label: unit.isInternalLeaseProjection
-              ? "Source balance (reference)"
-              : landlordView
-                ? "To collect"
-                : "Outstanding",
-            text: fmtMoneyCurrency(outstanding, currency),
-            tone: unit.isInternalLeaseProjection
-              ? "text-muted-foreground"
-              : landlordView
-                ? "text-success-soft-foreground"
-                : "text-destructive-soft-foreground",
-          }
-        : credit > 0 && landlordView
-          ? {
-              label: unit.isInternalLeaseProjection
-                ? "Source credit (reference)"
-                : landlordView
-                  ? "Owed to tenant"
-                  : "Credit",
-              text: fmtMoneyCurrency(credit, currency),
-              tone: unit.isInternalLeaseProjection
-                ? "text-muted-foreground"
-                : landlordView
-                  ? "text-destructive-soft-foreground"
-                  : "text-success-soft-foreground",
-            }
-          : { label: "Outstanding", text: fmtMoneyCurrency(0, currency), tone: "text-muted-foreground" };
+  const balance = rentalUnitBalance(unit, landlordView, fmtMoneyCurrency);
 
   return (
     <ErpMobileRecordCard
@@ -183,7 +152,12 @@ function RentalUnitCard({
               },
               {
                 label: landlordView ? "Guarantee held" : "Guarantee",
-                value: guarantee != null ? fmtMoneyCurrency(guarantee, currency) : "—",
+                value:
+                  !landlordView && guaranteePaid(contract) && Number(guarantee) === Number(contract.guaranteeAmount)
+                    ? `Paid · ${fmtMoneyCurrency(guarantee, currency)}`
+                    : guarantee != null
+                      ? fmtMoneyCurrency(guarantee, currency)
+                      : "—",
                 numeric: true,
               },
               { label: "Start", value: format(new Date(contract.startDate), "dd MMM yyyy") },
@@ -260,4 +234,48 @@ function RentalUnitCard({
       }
     />
   );
+}
+
+function rentalUnitBalance(
+  unit: Unit,
+  landlordView: boolean,
+  fmtMoneyCurrency: ReturnType<typeof useRentalDisplayMoney>
+) {
+  const currency = unit.contract?.currency;
+  const outstanding = unit.outstanding ?? 0;
+  const credit = unit.prepaidCredit ?? 0;
+  if (unit.outstanding === null) return null;
+  if (outstanding > 0) return outstandingUnitBalance(unit, landlordView, fmtMoneyCurrency, outstanding);
+  if (credit > 0 && landlordView) return creditUnitBalance(unit, fmtMoneyCurrency(credit, currency));
+  return {
+    label: !landlordView && rentPaid(unit) ? "Paid" : "Outstanding",
+    text: fmtMoneyCurrency(0, currency),
+    tone: "text-muted-foreground",
+  };
+}
+
+function outstandingUnitBalance(
+  unit: Unit,
+  landlordView: boolean,
+  fmtMoneyCurrency: ReturnType<typeof useRentalDisplayMoney>,
+  outstanding: number
+) {
+  const currency = unit.contract?.currency;
+  return {
+    label: unit.isInternalLeaseProjection ? "Source balance (reference)" : landlordView ? "To collect" : "Outstanding",
+    text: fmtMoneyCurrency(outstanding, currency),
+    tone: unit.isInternalLeaseProjection
+      ? "text-muted-foreground"
+      : landlordView
+        ? "text-success-soft-foreground"
+        : "text-destructive-soft-foreground",
+  };
+}
+
+function creditUnitBalance(unit: Unit, text: string) {
+  return {
+    label: unit.isInternalLeaseProjection ? "Source credit (reference)" : "Owed to tenant",
+    text,
+    tone: unit.isInternalLeaseProjection ? "text-muted-foreground" : "text-destructive-soft-foreground",
+  };
 }

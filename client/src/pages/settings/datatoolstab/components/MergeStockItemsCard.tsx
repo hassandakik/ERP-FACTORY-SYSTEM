@@ -21,6 +21,7 @@ import { formatNumber } from "@/lib/formatNumber";
 
 import type { MergePreviewResult } from "../types";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolean } = {}) {
   const { toast } = useToast();
@@ -75,10 +76,10 @@ export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolea
         throw new Error(data.message || "Merge failed");
       }
       toast({ title: "Merge complete", description: `"${dupItem.name}" has been merged into "${keptItem.name}".` });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
       setKeptItem(null);
       setDupItem(null);
       setPreview(null);
@@ -139,7 +140,7 @@ export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolea
 
         <Button
           variant="outline"
-          onClick={handlePreview}
+          onClick={voidAsync(handlePreview)}
           disabled={!keptItem || !dupItem || isLoadingPreview}
           data-testid="button-merge-preview"
         >
@@ -226,7 +227,7 @@ export function MergeStockItemsCard({ embedded: _embedded }: { embedded?: boolea
                     data-testid="input-merge-confirm"
                   />
                   <Button
-                    onClick={handleMerge}
+                    onClick={voidAsync(handleMerge)}
                     disabled={confirmText !== "MERGE" || isMerging}
                     data-testid="button-confirm-merge"
                   >

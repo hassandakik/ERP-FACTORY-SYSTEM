@@ -1,7 +1,18 @@
-import React, { createContext, useContext } from "react";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import type { ComponentProps,ReactNode } from "react";
+import { createContext,useContext } from "react";
+import { fireEvent,screen,waitFor } from "@testing-library/react";
 import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach,describe,expect,it,vi } from "vitest";
+
+/** Props of the stand-in components below that only render their children. */
+type ChildrenProps = { children?: ReactNode };
+/** The useMutation options these page tests drive through the stubbed hook. */
+type MutationConfig = {
+  mutationFn: (value?: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown, value?: unknown) => void;
+  onError?: (error: unknown) => void;
+  onSettled?: () => void;
+};
 
 const harness = vi.hoisted(() => ({
   currentRole: "Admin",
@@ -69,7 +80,7 @@ vi.mock("@/contexts/CompanyContext", () => {
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   // The real client classes stay available to the request pipeline the page imports.
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
-  useQuery: ({ queryKey }: any) => {
+  useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => {
     const root = queryKey?.[0];
     if (root === "/api/auth/me")
       return { data: { id: "user-1", role: harness.currentRole, currentRole: harness.currentRole } };
@@ -87,9 +98,9 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
     }
     return { data: [] };
   },
-  useMutation: (config: any) => ({
+  useMutation: (config: MutationConfig) => ({
     isPending: false,
-    mutate: vi.fn(async (value?: any) => {
+    mutate: vi.fn(async (value?: unknown) => {
       try {
         const result = await config.mutationFn(value);
         config.onSuccess?.(result, value);
@@ -121,7 +132,7 @@ vi.mock("@/hooks/useLabelDesignColors", () => ({
   useLabelDesignColors: () => ({ colors: [{ value: "blue", label: "Blue", color: "#0000ff" }] }),
 }));
 vi.mock("@shared/factoryProductSearch", () => ({
-  productMatchesSearch: (product: any, query: string) => {
+  productMatchesSearch: (product: { name?: unknown; articleCode?: unknown; code?: unknown }, query: string) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return [product.name, product.articleCode, product.code]
@@ -131,26 +142,29 @@ vi.mock("@shared/factoryProductSearch", () => ({
 }));
 vi.mock("@/pages/baleproducts/utils", () => ({ hmdLogoPath: "/logo.png" }));
 vi.mock("@/pages/baleproducts/components/EmptyState", () => ({
-  EmptyState: ({ onCreateClick }: any) => <button onClick={onCreateClick}>Create first product</button>,
+  EmptyState: ({ onCreateClick }: { onCreateClick?: () => void }) => (
+    <button onClick={onCreateClick}>Create first product</button>
+  ),
 }));
 vi.mock("@/components/CreateBaleProductDialog", () => ({
-  CreateBaleProductDialog: ({ open }: any) =>
+  CreateBaleProductDialog: ({ open }: { open?: boolean }) =>
     open ? <div data-testid="create-product-dialog">Create product dialog</div> : null,
 }));
 vi.mock("@/components/AdminAuthDialog", () => ({
-  AdminAuthDialog: ({ open }: any) => (open ? <div data-testid="admin-auth-dialog">Admin auth</div> : null),
+  AdminAuthDialog: ({ open }: { open?: boolean }) =>
+    open ? <div data-testid="admin-auth-dialog">Admin auth</div> : null,
 }));
 vi.mock("@/components/ConfirmationDialog", () => ({ DeleteConfirmDialog: () => null }));
 
-const SelectContext = createContext<((value: string) => void) | null>(null);
+const SelectContext = createContext<((value: string) => void) | null | undefined>(null);
 vi.mock("@/components/ui/select", () => ({
-  Select: ({ children, onValueChange }: any) => (
+  Select: ({ children, onValueChange }: { children?: ReactNode; onValueChange?: (value: string) => void }) => (
     <SelectContext.Provider value={onValueChange}>{children}</SelectContext.Provider>
   ),
-  SelectTrigger: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  SelectValue: ({ placeholder }: any) => <span>{placeholder ?? "selected"}</span>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children, value }: any) => {
+  SelectTrigger: ({ children, ...props }: ComponentProps<"div">) => <div {...props}>{children}</div>,
+  SelectValue: ({ placeholder }: { placeholder?: ReactNode }) => <span>{placeholder ?? "selected"}</span>,
+  SelectContent: ({ children }: ChildrenProps) => <div>{children}</div>,
+  SelectItem: ({ children, value }: { children?: ReactNode; value: string }) => {
     const onValueChange = useContext(SelectContext);
     return (
       <button type="button" onClick={() => onValueChange?.(value)}>
@@ -160,24 +174,28 @@ vi.mock("@/components/ui/select", () => ({
   },
 }));
 vi.mock("@/components/ui/dropdown-menu", () => ({
-  DropdownMenu: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuTrigger: ({ children }: any) => <>{children}</>,
-  DropdownMenuContent: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuItem: ({ children, ...props }: any) => <button {...props}>{children}</button>,
-  DropdownMenuLabel: ({ children }: any) => <span>{children}</span>,
+  DropdownMenu: ({ children }: ChildrenProps) => <div>{children}</div>,
+  DropdownMenuTrigger: ({ children }: ChildrenProps) => <>{children}</>,
+  DropdownMenuContent: ({ children }: ChildrenProps) => <div>{children}</div>,
+  DropdownMenuItem: ({ children, ...props }: ComponentProps<"button">) => <button {...props}>{children}</button>,
+  DropdownMenuLabel: ({ children }: ChildrenProps) => <span>{children}</span>,
   DropdownMenuSeparator: () => <hr />,
 }));
 vi.mock("@/components/ui/checkbox", () => ({
-  Checkbox: ({ checked, onCheckedChange, ...props }: any) => (
+  Checkbox: ({
+    checked,
+    onCheckedChange,
+    ...props
+  }: ComponentProps<"input"> & { checked?: boolean; onCheckedChange?: (checked: boolean) => void }) => (
     <input type="checkbox" checked={Boolean(checked)} onChange={() => onCheckedChange?.(!checked)} {...props} />
   ),
 }));
 vi.mock("@/components/ui/dialog", () => ({
-  Dialog: ({ open, children }: any) => (open ? <div>{children}</div> : null),
-  DialogContent: ({ children }: any) => <div>{children}</div>,
-  DialogDescription: ({ children }: any) => <p>{children}</p>,
-  DialogHeader: ({ children }: any) => <div>{children}</div>,
-  DialogTitle: ({ children }: any) => <h2>{children}</h2>,
+  Dialog: ({ open, children }: { open?: boolean; children?: ReactNode }) => (open ? <div>{children}</div> : null),
+  DialogContent: ({ children }: ChildrenProps) => <div>{children}</div>,
+  DialogDescription: ({ children }: ChildrenProps) => <p>{children}</p>,
+  DialogHeader: ({ children }: ChildrenProps) => <div>{children}</div>,
+  DialogTitle: ({ children }: ChildrenProps) => <h2>{children}</h2>,
 }));
 
 import BaleProducts from "@/pages/baleproducts/BaleProducts";
@@ -325,35 +343,36 @@ describe("bale products page behavior", () => {
     );
   });
 
-  it("saves a cost price without resending null color, unchanged weight, category or grade", async () => {
+  it("saves a selling price without resending null color, unchanged weight, category or grade", async () => {
     render(<BaleProducts />);
     fireEvent.click(screen.getByTestId("button-edit-product-2"));
-    expect(screen.getByTestId("input-edit-product-production-price")).toHaveValue("80");
+    expect(screen.queryByTestId("input-edit-product-production-price")).toBeNull();
+    expect(screen.getByTestId("input-edit-product-selling-price")).toHaveValue("");
 
-    fireEvent.change(screen.getByTestId("input-edit-product-production-price"), {
+    fireEvent.change(screen.getByTestId("input-edit-product-selling-price"), {
       target: { value: "94.35" },
     });
     fireEvent.click(screen.getByTestId("button-save-edit-product"));
 
     await waitFor(() =>
       expect(harness.apiRequest).toHaveBeenCalledWith("POST", "/api/factory/bale-products/2/cascade-update", {
-        productionPrice: "94.35",
+        sellingPrice: "94.35",
       })
     );
     expect(harness.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Product updated" }));
   });
 
-  it("clears an existing cost price to zero without changing unrelated product fields", async () => {
+  it("clears an existing selling price to zero without changing unrelated product fields", async () => {
     render(<BaleProducts />);
     fireEvent.click(screen.getByTestId("button-edit-product-1"));
-    fireEvent.change(screen.getByTestId("input-edit-product-production-price"), {
+    fireEvent.change(screen.getByTestId("input-edit-product-selling-price"), {
       target: { value: "" },
     });
     fireEvent.click(screen.getByTestId("button-save-edit-product"));
 
     await waitFor(() =>
       expect(harness.apiRequest).toHaveBeenCalledWith("POST", "/api/factory/bale-products/1/cascade-update", {
-        productionPrice: "0",
+        sellingPrice: "0",
       })
     );
   });

@@ -31,7 +31,7 @@ function buildCorrectionBody(data: CorrectionData, stock: CorrectionStock, value
       reason: values.reason,
       allocations: stock.map((r) => ({
         stockItemId: r.stockItemId,
-        locationId: r.locationId!,
+        locationId: r.locationId,
         quantity: values.quantities[r.stockItemId + "_" + r.locationId] || "0",
       })),
     },

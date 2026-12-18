@@ -10,6 +10,7 @@ import type { StockTransferRevision } from "../stocktransferorder/types";
 import { confirmAction } from "@/components/ConfirmHost";
 import { RevisionHistoryLines } from "./RevisionHistoryLines";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 type RevisionHistoryPanelProps = {
   editVoucherId: number | null;
@@ -18,6 +19,32 @@ type RevisionHistoryPanelProps = {
   revisionsExpanded: boolean;
   setRevisionsExpanded: Dispatch<SetStateAction<boolean>>;
 };
+
+async function setRevisionOptional(revisionId: number, transferId: number, checked: boolean) {
+  try {
+    await apiRequest("PATCH", `/api/stock-transfer-revisions/${revisionId}/optional`, {
+      optional: checked,
+    });
+  } finally {
+    void queryClient.invalidateQueries({
+      queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
+    });
+  }
+}
+
+async function deleteRevision(revision: StockTransferRevision, transferId: number) {
+  if (
+    !(await confirmAction({
+      title: `Delete Rev ${revision.revisionNumber}? This cannot be undone.`,
+      tone: "destructive",
+    }))
+  )
+    return;
+  await apiRequest("DELETE", `/api/stock-transfer-revisions/${revision.id}`);
+  void queryClient.invalidateQueries({
+    queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
+  });
+}
 
 export function RevisionHistoryPanel({
   editVoucherId,
@@ -80,17 +107,7 @@ export function RevisionHistoryPanel({
                       <Switch
                         aria-label="Reference Only"
                         checked={revision.optional}
-                        onCheckedChange={async (checked) => {
-                          try {
-                            await apiRequest("PATCH", `/api/stock-transfer-revisions/${revision.id}/optional`, {
-                              optional: checked,
-                            });
-                          } finally {
-                            queryClient.invalidateQueries({
-                              queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
-                            });
-                          }
-                        }}
+                        onCheckedChange={voidAsync((checked) => setRevisionOptional(revision.id, transferId, checked))}
                         data-testid={`switch-revision-optional-${revision.id}`}
                       />
                     </div>
@@ -99,19 +116,7 @@ export function RevisionHistoryPanel({
                       variant="ghost"
                       className="text-destructive hover:text-destructive"
                       aria-label="Delete"
-                      onClick={async () => {
-                        if (
-                          !(await confirmAction({
-                            title: `Delete Rev ${revision.revisionNumber}? This cannot be undone.`,
-                            tone: "destructive",
-                          }))
-                        )
-                          return;
-                        await apiRequest("DELETE", `/api/stock-transfer-revisions/${revision.id}`);
-                        queryClient.invalidateQueries({
-                          queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
-                        });
-                      }}
+                      onClick={voidAsync(() => deleteRevision(revision, transferId))}
                       data-testid={`button-delete-revision-${revision.id}`}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -120,9 +125,12 @@ export function RevisionHistoryPanel({
                 </div>
 
                 {revision.items && revision.items.length > 0 && (
-                  <RevisionHistoryLines rows={revision.items} scope={JSON.stringify([transferId, revision.id])}
+                  <RevisionHistoryLines
+                    rows={revision.items}
+                    scope={JSON.stringify([transferId, revision.id])}
                     readOnly={revision.status ? revision.status !== "pending" : !revision.optional}
-                    formatNumber={formatNumber} />
+                    formatNumber={formatNumber}
+                  />
                 )}
               </div>
             ))

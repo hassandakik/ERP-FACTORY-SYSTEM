@@ -1,3 +1,4 @@
+import { rentPaid } from "./property-rental/paidStatus";
 // Extracted from ./PropertyRentalPage.tsx: the units table.
 import { Fragment } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { PropertyRentalUnitsTableHead } from "./PropertyRentalUnitsTableHead";
 import { PropertyRentalGroupHeaderRow } from "./PropertyRentalGroupHeaderRow";
 import { PropertyRentalTenantCell } from "./PropertyRentalTenantCell";
 import { PropertyRentalGuaranteeCell } from "./PropertyRentalGuaranteeCell";
+import { rentalGroupSizes } from "./propertyRentalUnitFilterModel";
 
 export function PropertyRentalUnitsTable({
   m,
@@ -25,6 +27,7 @@ export function PropertyRentalUnitsTable({
     showGroupUnitCount,
     isPropertiesRental,
     grouped,
+    units,
     unitHeaderFilters,
     contractedUnits,
     selectedContractIds,
@@ -38,6 +41,7 @@ export function PropertyRentalUnitsTable({
   } = m;
 
   const fmtMoneyCurrency = useRentalDisplayMoney();
+  const groupSizes = showGroupUnitCount && unitHeaderFilters?.active ? rentalGroupSizes(units) : null;
   if (unitsState) {
     return (
       <Card>
@@ -62,6 +66,7 @@ export function PropertyRentalUnitsTable({
             <PropertyRentalGroupHeaderRow
               group={group}
               count={showGroupUnitCount ? groupUnits.length : undefined}
+              total={groupSizes?.get(group)}
               columnCount={isPropertiesRental ? 12 : 13}
               onRename={
                 isPropertiesRental && editableUnitInGroup(groupUnits)
@@ -76,14 +81,7 @@ export function PropertyRentalUnitsTable({
               const selected = contract && selectedContractIds.has(contract.id);
               const outstanding = u.outstanding ?? 0;
               const prepaid = u.prepaidCredit ?? 0;
-              const balanceClass =
-                outstanding > 0
-                  ? isPropertiesRental
-                    ? "text-success-soft-foreground"
-                    : "text-destructive-soft-foreground"
-                  : prepaid > 0 && isPropertiesRental
-                    ? "text-destructive-soft-foreground"
-                    : "text-muted-foreground";
+              const balanceClass = unitBalanceClass(outstanding, prepaid, isPropertiesRental);
               return (
                 <TableRow
                   key={u.id}
@@ -96,12 +94,7 @@ export function PropertyRentalUnitsTable({
                     {contract && canManageUnit && (
                       <Checkbox
                         checked={selectedContractIds.has(contract.id)}
-                        onCheckedChange={() =>
-                          toggleSelect(contract.id, { stopPropagation: () => {} } as React.MouseEvent<
-                            Element,
-                            MouseEvent
-                          >)
-                        }
+                        onCheckedChange={() => toggleSelect(contract.id)}
                         data-testid={`checkbox-unit-${u.id}`}
                         aria-label={`Select ${u.unitNumber}`}
                       />
@@ -124,6 +117,9 @@ export function PropertyRentalUnitsTable({
                   </TableCell>
                   <PropertyRentalGuaranteeCell u={u} isPropertiesRental={isPropertiesRental} />
                   <TableCell className={`text-end tabular-nums font-semibold ${balanceClass}`}>
+                    {!isPropertiesRental && rentPaid(u) && (
+                      <span className="block text-xs text-success-soft-foreground">Paid</span>
+                    )}
                     {u.outstanding !== null
                       ? fmtMoneyCurrency(
                           isPropertiesRental && outstanding <= 0 ? Math.max(prepaid, 0) : outstanding,
@@ -180,4 +176,14 @@ export function PropertyRentalUnitsTable({
       </TableBody>
     </Table>
   );
+}
+
+function unitBalanceClass(outstanding: number, prepaid: number, isPropertiesRental: boolean) {
+  return outstanding > 0
+    ? isPropertiesRental
+      ? "text-success-soft-foreground"
+      : "text-destructive-soft-foreground"
+    : prepaid > 0 && isPropertiesRental
+      ? "text-destructive-soft-foreground"
+      : "text-muted-foreground";
 }

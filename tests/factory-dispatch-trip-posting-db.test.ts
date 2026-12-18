@@ -204,6 +204,30 @@ const BALES: Bale[] = [
 ];
 
 describe("postDispatchTripFinancialTx", () => {
+  it("reviews and saves current selling prices only for missing trip prices", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const trip = await closedTrip(tx, [
+        { code: "ART-A", weight: "45.500", price: "0.00" },
+        { code: "ART-B", weight: "50.000", price: "50.40" },
+      ]);
+      const { companyId, orderId, dispatchId, scope } = trip;
+      await tx.execute(sql`INSERT INTO factory_bale_products (company_id, code, name, article_code, selling_price)
+        VALUES (${companyId}, 'A', 'Product A', 'ART-A', 25), (${companyId}, 'B', 'Product B', 'ART-B', 99)`);
+      const preview = () => loadDispatchTripFinancialSource(tx, companyId, orderId, dispatchId);
+      expect((await preview()).goodsSubtotal).toBe("75.40");
+      const stale = await signedRequest(tx, scope, null);
+      await tx.execute(sql`UPDATE factory_bale_products SET selling_price = 30
+        WHERE company_id = ${companyId} AND article_code = 'ART-A'`);
+      expect(await refusal(postDispatchTripFinancialTx(tx, scope, stale))).toBe("TRIP_SOURCE_CHANGED");
+      const request = await signedRequest(tx, scope, null);
+      expect((await postDispatchTripFinancialTx(tx, scope, request)).goodsSubtotal).toBe("80.40");
+      const saved = await one(tx, sql`SELECT price_used AS price FROM customer_order_bales
+        WHERE order_id = ${orderId} AND article_code = 'ART-A'`);
+      expect(Number(saved.price)).toBe(30);
+      expect((await preview()).sourceFingerprint).toBe(request.sourceFingerprint);
+    });
+  });
+
   it("posts goods to the dispatch clearing account and the receivable to the customer", async () => {
     await inRolledBackTransaction(async (tx) => {
       const trip = await closedTrip(tx, BALES);

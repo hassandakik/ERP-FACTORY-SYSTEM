@@ -54,8 +54,8 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  refetchRateAudit();
-                  refetchUndoLog();
+                  void refetchRateAudit();
+                  void refetchUndoLog();
                 }}
                 className="gap-2 shrink-0"
               >

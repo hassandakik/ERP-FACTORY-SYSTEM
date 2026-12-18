@@ -2,8 +2,10 @@
  * Phase 5 regression: the shared operational adapter must not corrupt
  * import-compatible sheets, typed ERP values or per-sheet ordering.
  */
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ExcelJS from "exceljs";
+import { toArrayBuffer } from "../../server/lib/bufferCompatibility";
 import { canSeePosExcelFinancials } from "../../client/src/pages/pos/hooks/posExcelPermissions";
 import { columnsFromOperationalRows, exportOperationalWorkbook } from "../../client/src/lib/operationalExcelExport";
 import { buildUniversalExcelWorkbook, type UniversalExcelWorkbookSpec } from "../../shared/universal-excel/engine";
@@ -35,7 +37,7 @@ describe("Phase 5 operational workbook adapter", () => {
       sheets: [{ name: "Stock", kind: "table", columns, rows }],
     };
     const { workbook } = buildUniversalExcelWorkbook(spec);
-    expect(workbook.getWorksheet("Stock")!.getCell("C210").value).toBe(5.25);
+    expect(defined(workbook.getWorksheet("Stock"), "workbook.getWorksheet('Stock')").getCell("C210").value).toBe(5.25);
   });
 
   it("protects text codes and formula-looking notes while preserving native numeric cells", async () => {
@@ -62,7 +64,7 @@ describe("Phase 5 operational workbook adapter", () => {
         },
       ],
     });
-    const first = workbook.getWorksheet("Stock")!;
+    const first = defined(workbook.getWorksheet("Stock"), "workbook.getWorksheet('Stock')");
     expect(first.getCell("A6").value).toBe("0000123");
     expect(first.getCell("B6").value).toBe(3);
     expect(first.getCell("C6").value).toBe(24.5);
@@ -70,9 +72,11 @@ describe("Phase 5 operational workbook adapter", () => {
     const bytes = Buffer.from(await workbook.xlsx.writeBuffer());
     expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
     const reopened = new ExcelJS.Workbook();
-    await reopened.xlsx.load(bytes);
-    expect(reopened.getWorksheet("Stock")!.getCell("A6").value).toBe("0000123");
-    expect(reopened.getWorksheet("Stock")!.getCell("C6").value).toBe(24.5);
+    await reopened.xlsx.load(toArrayBuffer(bytes));
+    expect(defined(reopened.getWorksheet("Stock"), "reopened.getWorksheet('Stock')").getCell("A6").value).toBe(
+      "0000123"
+    );
+    expect(defined(reopened.getWorksheet("Stock"), "reopened.getWorksheet('Stock')").getCell("C6").value).toBe(24.5);
   });
 
   it("passes explicit per-field precision and currency metadata to the workbook", () => {
@@ -92,7 +96,7 @@ describe("Phase 5 operational workbook adapter", () => {
       currencyCode: "USD",
       sheets: [{ kind: "table", name: "Stock", columns, rows }],
     });
-    const ws = workbook.getWorksheet("Stock")!;
+    const ws = defined(workbook.getWorksheet("Stock"), "workbook.getWorksheet('Stock')");
     expect(ws.getCell("A6").value).toBe("001278");
     expect(ws.getCell("B6").numFmt).toContain("0.0##");
     expect(ws.getCell("C6").numFmt).toContain('"€"');
@@ -146,7 +150,7 @@ describe("Phase 5 operational workbook adapter", () => {
           },
         ],
       });
-      const ws = workbook.getWorksheet(testCase.name)!;
+      const ws = defined(workbook.getWorksheet(testCase.name), "workbook.getWorksheet(testCase.name)");
       expect(ws.getCell("A1").value).toBe(Object.keys(testCase.record)[0]);
       expect(ws.getCell("A2").value).toBe(Object.values(testCase.record)[0]);
       expect(ws.getCell("A4").value).toBeNull();
@@ -176,8 +180,10 @@ describe("Phase 5 operational workbook adapter", () => {
     };
     const wb = buildUniversalExcelWorkbook(spec).workbook;
     expect(wb.worksheets.map((ws) => ws.name)).toEqual(["Summary", "Container Stock In", "Stock Adjustments", "Sales"]);
-    expect(wb.getWorksheet("Summary")!.getCell("B6").value).toBe(-450.25);
-    expect(wb.getWorksheet("Stock Adjustments")!.getCell("C6").value).toBe(-2);
+    expect(defined(wb.getWorksheet("Summary"), "wb.getWorksheet('Summary')").getCell("B6").value).toBe(-450.25);
+    expect(
+      defined(wb.getWorksheet("Stock Adjustments"), "wb.getWorksheet('Stock Adjustments')").getCell("C6").value
+    ).toBe(-2);
   });
 
   it("includes correctly ordered headers for an explicitly empty ERP report", () => {
@@ -190,7 +196,7 @@ describe("Phase 5 operational workbook adapter", () => {
       title: "Empty",
       sheets: [{ kind: "table", name: "Inventory", columns, rows: [] }],
     });
-    const ws = workbook.getWorksheet("Inventory")!;
+    const ws = defined(workbook.getWorksheet("Inventory"), "workbook.getWorksheet('Inventory')");
     expect([1, 2, 3].map((i) => ws.getRow(5).getCell(i).value)).toEqual(["Code", "Item", "Qty"]);
     expect(ws.getCell("A6").value).toBeNull();
   });

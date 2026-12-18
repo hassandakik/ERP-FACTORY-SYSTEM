@@ -1,10 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach,describe,expect,it,vi } from "vitest";
 
 const harness = vi.hoisted(() => {
   const executeResults: unknown[] = [];
   const selectResults: unknown[][] = [];
   const makeBuilder = (result: unknown[]) => {
-    const builder: any = {
+    interface QueryBuilder {
+      from: () => QueryBuilder;
+      where: () => QueryBuilder;
+      orderBy: () => QueryBuilder;
+      limit: () => QueryBuilder;
+      then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+    }
+    const builder: QueryBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
       orderBy: vi.fn(() => builder),
@@ -27,12 +34,16 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock("../server/db", () => ({ db: harness.db }));
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
+vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/inventoryHelper", () => ({ adjustInventory: harness.adjustInventory }));
 vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: harness.writeDaybookEntry }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
+}));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
-vi.mock("../server/lib/queryResult", () => ({ resultRows: (value: any) => value?.rows ?? [] }));
+vi.mock("../server/lib/queryResult", () => ({
+  resultRows: (value: unknown) => (value as { rows?: unknown[] } | null)?.rows ?? [],
+}));
 vi.mock("drizzle-orm", () => ({
   eq: (column: unknown, value: unknown) => ({ type: "eq", column, value }),
   and: (...conditions: unknown[]) => ({ type: "and", conditions }),
@@ -47,7 +58,7 @@ vi.mock("@shared/schema", () => ({
     name: "products.name",
     articleCode: "products.articleCode",
     categoryId: "products.categoryId",
-    productionPrice: "products.productionPrice",
+    sellingPrice: "products.sellingPrice",
     companyId: "products.companyId",
   },
   factoryBales: { id: "bales.id" },
@@ -57,33 +68,42 @@ vi.mock("@shared/schema", () => ({
   factoryBaleWasteDispatches: { id: "waste.id", companyId: "waste.companyId", dispatchNumber: "waste.dispatchNumber" },
 }));
 
+import type { Request,Response } from "express";
 import { registerEmployeeLedgerWasteRoutes } from "../server/routes/factory/employee-pos/employeeLedgerWasteRoutes";
+import { appWithRoutes,routeHandler } from "./helpers/routeCapture";
 
-type Handler = (req: any, res: any) => unknown;
+/** The JSON a route answered with; the ledger sections are read by name. */
+interface ResponseBody {
+  totals: { grand: unknown };
+  [key: string]: unknown;
+}
 
-function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const register =
-    (method: string) =>
-    (path: string, ...handlers: any[]) =>
-      routes.set(`${method} ${path}`, handlers.at(-1));
-  const app: any = {
-    get: register("GET"),
-    post: register("POST"),
-    patch: register("PATCH"),
-    delete: register("DELETE"),
-  };
-  registerEmployeeLedgerWasteRoutes(app);
-  return routes;
+interface ResHarness {
+  statusCode: number;
+  body?: unknown;
+  status: (code: number) => ResHarness;
+  json: (body: unknown) => ResHarness;
+  set: (name: string, value?: string | string[]) => ResHarness;
+  headers?: Map<string, unknown>;
+}
+
+function bodyOf(res: ResHarness): ResponseBody {
+  return res.body as ResponseBody;
+}
+
+const app = appWithRoutes(registerEmployeeLedgerWasteRoutes);
+
+async function invoke(key: string, request: Request, res: ResHarness) {
+  await routeHandler(app, key)(request, res as Response, vi.fn());
 }
 
 function req(overrides: Record<string, unknown> = {}) {
-  return { session: { currentCompanyId: 4 }, query: {}, params: {}, body: {}, ...overrides } as any;
+  return { session: { currentCompanyId: 4 }, query: {}, params: {}, body: {}, ...overrides } as Request;
 }
 
 function resHarness() {
   const headers = new Map<string, unknown>();
-  const res: any = {
+  const res: ResHarness = {
     statusCode: 200,
     body: undefined,
     status: vi.fn((code: number) => {
@@ -94,7 +114,7 @@ function resHarness() {
       res.body = body;
       return res;
     }),
-    set: vi.fn((name: string, value: unknown) => {
+    set: vi.fn((name: string, value?: string | string[]) => {
       headers.set(name, value);
       return res;
     }),
@@ -104,8 +124,6 @@ function resHarness() {
 }
 
 describe("factory bale ledger route behavior", () => {
-  const routes = buildRoutes();
-
   beforeEach(() => {
     vi.clearAllMocks();
     harness.executeResults.splice(0);
@@ -157,8 +175,8 @@ describe("factory bale ledger route behavior", () => {
     );
     harness.selectResults.push(
       [
-        { id: 1, name: "Shirts", articleCode: "SH-1", categoryId: 10, productionPrice: "10" },
-        { id: 2, name: "Wipers", articleCode: "WP-1", categoryId: 20, productionPrice: "5" },
+        { id: 1, name: "Shirts", articleCode: "SH-1", categoryId: 10, productionPrice: "999", sellingPrice: "10" },
+        { id: 2, name: "Wipers", articleCode: "WP-1", categoryId: 20, productionPrice: "999", sellingPrice: "5" },
       ],
       [
         { id: 10, name: "Clothing" },
@@ -167,29 +185,29 @@ describe("factory bale ledger route behavior", () => {
     );
 
     const res = resHarness();
-    await routes.get("GET /api/factory/bale-ledger")!(req(), res);
+    await invoke("GET /api/factory/bale-ledger", req(), res);
 
-    expect(res.headers.get("Cache-Control")).toBe("private, max-age=120");
-    expect(res.body.currentStock).toEqual([
+    expect(res.headers?.get("Cache-Control")).toBe("private, max-age=120");
+    expect(bodyOf(res).currentStock).toEqual([
       expect.objectContaining({ productName: "Shirts", baleCount: 1, totalWeightKg: 40, totalCost: 10 }),
     ]);
-    expect(res.body.wasteStock).toEqual([
+    expect(bodyOf(res).wasteStock).toEqual([
       expect.objectContaining({ productName: "Waste", baleCount: 1, totalWeightKg: 15 }),
       expect.objectContaining({ productName: "Wipers", baleCount: 1, totalWeightKg: 20, totalCost: 5 }),
     ]);
-    expect(res.body.pendingLoading).toEqual([
+    expect(bodyOf(res).pendingLoading).toEqual([
       expect.objectContaining({ productName: "Shirts", baleCount: 3, totalWeightKg: 120, totalCost: 30 }),
     ]);
-    expect(res.body.sold).toEqual([
+    expect(bodyOf(res).sold).toEqual([
       expect.objectContaining({ productName: "Shirts", baleCount: 3, totalWeightKg: 120, totalCost: 30 }),
     ]);
-    expect(res.body.wasteDispatched).toEqual([
+    expect(bodyOf(res).wasteDispatched).toEqual([
       expect.objectContaining({ productName: "Wipers", baleCount: 1, totalWeightKg: 20, totalCost: 5 }),
     ]);
-    expect(res.body.totals.grand).toEqual({ baleCount: 10, totalWeightKg: 335, totalCost: 80 });
+    expect(bodyOf(res).totals.grand).toEqual({ baleCount: 10, totalWeightKg: 335, totalCost: 80 });
     // The summary carries no per-bale rows; they load lazily from /api/factory/bale-ledger/details.
     for (const section of ["currentStock", "wasteStock", "pendingLoading", "sold", "wasteDispatched"]) {
-      for (const row of res.body[section]) expect(row, section).not.toHaveProperty("baleDetails");
+      for (const row of bodyOf(res)[section] as unknown[]) expect(row, section).not.toHaveProperty("baleDetails");
     }
   });
 
@@ -212,9 +230,9 @@ describe("factory bale ledger route behavior", () => {
     );
     harness.selectResults.push([], []);
     const res = resHarness();
-    await routes.get("GET /api/factory/bale-ledger")!(req(), res);
-    expect(res.body.currentStock).toEqual([]);
-    expect(res.body.wasteStock).toEqual([
+    await invoke("GET /api/factory/bale-ledger", req(), res);
+    expect(bodyOf(res).currentStock).toEqual([]);
+    expect(bodyOf(res).wasteStock).toEqual([
       expect.objectContaining({ productName: "Loose Waste", articleCode: "HMD16099", baleCount: 1, totalWeightKg: 12 }),
     ]);
   });
@@ -233,8 +251,8 @@ describe("factory bale ledger route behavior", () => {
     );
     harness.selectResults.push(
       [
-        { id: 1, categoryId: 10, productionPrice: "12.50" },
-        { id: 2, categoryId: 20, productionPrice: "4.25" },
+        { id: 1, categoryId: 10, productionPrice: "999", sellingPrice: "12.50" },
+        { id: 2, categoryId: 20, productionPrice: "999", sellingPrice: "4.25" },
       ],
       [
         { id: 10, name: "Clothing" },
@@ -243,7 +261,8 @@ describe("factory bale ledger route behavior", () => {
     );
 
     const res = resHarness();
-    await routes.get("GET /api/factory/bale-ledger/details")!(
+    await invoke(
+      "GET /api/factory/bale-ledger/details",
       req({ query: { section: "pendingLoading", productId: "1" } }),
       res
     );
@@ -257,7 +276,7 @@ describe("factory bale ledger route behavior", () => {
     harness.selectResults.push([{ id: 20, name: "Wiper Waste" }], []);
     const res = resHarness();
 
-    await routes.get("GET /api/factory/waste-dispatch/bales")!(req({ query: { search: "wipe" } }), res);
+    await invoke("GET /api/factory/waste-dispatch/bales", req({ query: { search: "wipe" } }), res);
 
     expect(res.body).toEqual({ bales: [], categories: [{ id: 20, name: "Wiper Waste" }] });
     expect(harness.db.select).toHaveBeenCalledTimes(2);
@@ -276,7 +295,7 @@ describe("factory bale ledger route behavior", () => {
     });
     const res = resHarness();
 
-    await routes.get("GET /api/factory/waste-dispatch/history")!(req(), res);
+    await invoke("GET /api/factory/waste-dispatch/history", req(), res);
 
     expect(res.body).toEqual([
       expect.objectContaining({
@@ -289,12 +308,13 @@ describe("factory bale ledger route behavior", () => {
 
   it("requires a selected company and validates lazy-detail section names", async () => {
     const noCompany = resHarness();
-    await routes.get("GET /api/factory/bale-ledger")!(req({ session: {} }), noCompany);
+    await invoke("GET /api/factory/bale-ledger", req({ session: {} }), noCompany);
     expect(noCompany.statusCode).toBe(400);
     expect(noCompany.body).toEqual({ message: "No company selected" });
 
     const invalidSection = resHarness();
-    await routes.get("GET /api/factory/bale-ledger/details")!(
+    await invoke(
+      "GET /api/factory/bale-ledger/details",
       req({ query: { section: "other", productId: "1" } }),
       invalidSection
     );
@@ -304,13 +324,13 @@ describe("factory bale ledger route behavior", () => {
 
   it("validates waste-dispatch delete identifiers and company-scoped existence", async () => {
     const invalid = resHarness();
-    await routes.get("DELETE /api/factory/waste-dispatch/:id")!(req({ params: { id: "bad" } }), invalid);
+    await invoke("DELETE /api/factory/waste-dispatch/:id", req({ params: { id: "bad" } }), invalid);
     expect(invalid.statusCode).toBe(400);
     expect(invalid.body).toEqual({ message: "Invalid dispatch id" });
 
     harness.selectResults.push([]);
     const missing = resHarness();
-    await routes.get("DELETE /api/factory/waste-dispatch/:id")!(req({ params: { id: "77" } }), missing);
+    await invoke("DELETE /api/factory/waste-dispatch/:id", req({ params: { id: "77" } }), missing);
     expect(missing.statusCode).toBe(404);
     expect(missing.body).toEqual({ message: "Dispatch not found" });
   });
@@ -324,7 +344,7 @@ describe("factory bale ledger route behavior", () => {
         { id: 2, status: "IN_STOCK", referenceNumber: "B-2", weightKg: "0.2", totalCost: "0.20", productId: null },
       ],
     ];
-    const tx: any = {
+    const tx = {
       select: () => ({ from: () => ({ where: async () => txSelects.shift() ?? [] }) }),
       insert: () => ({
         values: (values: Record<string, unknown>) => {
@@ -334,10 +354,11 @@ describe("factory bale ledger route behavior", () => {
       }),
       execute: async () => ({ rows: [] }),
     };
-    (harness.db as any).transaction = vi.fn(async (callback: (t: unknown) => unknown) => callback(tx));
+    Object.assign(harness.db, { transaction: vi.fn(async (callback: (t: unknown) => unknown) => callback(tx)) });
 
     const res = resHarness();
-    await routes.get("POST /api/factory/waste-dispatch/submit")!(
+    await invoke(
+      "POST /api/factory/waste-dispatch/submit",
       req({ session: { currentCompanyId: 4, userId: "u1" }, body: { baleIds: [1, 2], dispatchDate: "2026-09-17" } }),
       res
     );
@@ -354,7 +375,8 @@ describe("factory bale ledger route behavior", () => {
 
   it("validates waste-dispatch submit payloads before numbering or stock mutations", async () => {
     const noBales = resHarness();
-    await routes.get("POST /api/factory/waste-dispatch/submit")!(
+    await invoke(
+      "POST /api/factory/waste-dispatch/submit",
       req({ body: { baleIds: [], dispatchDate: "2026-09-17" } }),
       noBales
     );
@@ -362,7 +384,7 @@ describe("factory bale ledger route behavior", () => {
     expect(noBales.body).toEqual({ message: "baleIds array is required" });
 
     const noDate = resHarness();
-    await routes.get("POST /api/factory/waste-dispatch/submit")!(req({ body: { baleIds: [1] } }), noDate);
+    await invoke("POST /api/factory/waste-dispatch/submit", req({ body: { baleIds: [1] } }), noDate);
     expect(noDate.statusCode).toBe(400);
     expect(noDate.body).toEqual({ message: "dispatchDate is required" });
   });

@@ -75,7 +75,7 @@ export default function MixBatches() {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="w-full min-w-0 max-w-full p-6 space-y-6">
       <MixBatchesHeader
         handleExportReport={handleExportReport}
         recordChanges={recordChanges}

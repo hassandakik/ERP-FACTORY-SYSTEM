@@ -13,13 +13,13 @@ function response(status: number): Response {
 }
 
 function authMe401(): typeof window.fetch {
-  return vi.fn(async () => response(401)) as unknown as typeof window.fetch;
+  return vi.fn(async () => response(401)) as typeof window.fetch;
 }
 
 describe("session expiry traffic quiescence", () => {
   beforeEach(() => {
     _testOnly_resetSessionExpired();
-    _testOnly_setRedirectFn(() => {});
+    _testOnly_setRedirectFn(() => undefined);
   });
 
   it("blocks protected traffic and cancels active queries after confirmed expiry", async () => {

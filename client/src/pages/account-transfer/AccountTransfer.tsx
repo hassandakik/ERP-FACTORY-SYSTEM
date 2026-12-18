@@ -40,7 +40,7 @@ export default function AccountTransfer() {
   } = useAccountTransferState();
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
+    <div className="p-3 sm:p-6 w-full min-w-0 max-w-full space-y-6">
       <PageHeader
         title="Account Transfer"
         subtitle="Move voucher entries from one ledger account to another"

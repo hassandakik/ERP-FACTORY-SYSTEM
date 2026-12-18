@@ -17,6 +17,8 @@ import { ensureRetailVariant } from "../../services/retail/retail-sale/retailSal
 import { addMovement, lockInventoryRow, setInventoryQuantity } from "../../services/retail/retailStockLedger";
 import { retailAllowedLocationIds, retailLocationRefusal } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
+import { defined } from "@shared/defined";
+import { dispatchInTransitValue, transferImageUrls } from "./retailTransferDispatchValues";
 
 export const IN_TRANSIT_ASSET = "RETAIL-IN-TRANSIT";
 
@@ -179,9 +181,7 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
           if (!moved) await setInventoryQuantity(tx, companyId, body.variantId, body.fromLocationId, after);
           const allocation = moved?.allocation;
           const booked = allocation && "trackedBookedCost" in allocation ? allocation : null;
-          const inTransitValue = booked
-            ? new MoneyDecimal(booked.trackedBookedCost!).plus(booked.legacyBookedCost!)
-            : new MoneyDecimal(source.averageCost).times(body.quantity).toDecimalPlaces(2);
+          const inTransitValue = dispatchInTransitValue(booked, source.averageCost, body.quantity);
           const details: TransferMeta = {
             status: "otw",
             variantId: body.variantId,
@@ -189,15 +189,12 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
             color: variant.color,
             size: variant.size,
             barcode: variant.barcode,
-            imageUrls: [
-              ...(Array.isArray(variantPhotos?.imageUrls) ? variantPhotos.imageUrls : []),
-              ...(Array.isArray(variantPhotos?.productImageUrls) ? variantPhotos.productImageUrls : []),
-            ],
+            imageUrls: transferImageUrls(variantPhotos),
             fromLocationId: body.fromLocationId,
             toLocationId: body.toLocationId,
             quantity: body.quantity,
             sourceUnitCost: booked
-              ? new MoneyDecimal(booked.exactCost!).div(body.quantity).toFixed(6)
+              ? new MoneyDecimal(defined(booked.exactCost, "exact booked cost")).div(body.quantity).toFixed(6)
               : String(source.averageCost),
             ...(booked ? { sackStock: booked } : {}),
             inTransitValue: inTransitValue.toFixed(2),
@@ -232,7 +229,9 @@ export function registerRetailTransferDispatchRoutes(app: Express) {
             contra: [
               {
                 accountCode: IN_TRANSIT_ASSET,
-                amount: booked ? new MoneyDecimal(booked.legacyBookedCost!) : inTransitValue,
+                amount: booked
+                  ? new MoneyDecimal(defined(booked.legacyBookedCost, "legacy booked cost"))
+                  : inTransitValue,
                 narration: `Retail transfer #${created.id}: in-transit stock asset`,
               },
             ],

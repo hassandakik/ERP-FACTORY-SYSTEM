@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { HttpError } from "../server/lib/httpError";
+import type { FactoryAccessDecision } from "../server/lib/factoryAccessControl";
 import { FactoryPosSaleRefusalError } from "../server/services/accounting/factoryPosReceipt";
 import {
   FactoryPosAccessDeniedError,
@@ -18,7 +19,7 @@ import { voidFactoryPosSale } from "../server/services/factory/factoryPosSale/fa
 import { preparePosImport } from "../server/services/pos/posImport/preparePosImport";
 
 const MISSING = 2_000_000_000;
-const NO_SESSION = {} as never;
+const NO_SESSION = {};
 const refSacNeverAsked = {
   authorize: () => Promise.reject(new Error("REF SAC access must not be checked")),
   permissionContext: () => Promise.reject(new Error("REF SAC context must not be read")),
@@ -72,16 +73,23 @@ describe("factory POS sale create", () => {
   });
 
   it("keeps the factory page guard's 403 body for a REF SAC line", async () => {
+    const legacyDeniedCode: string = "FACTORY_PAGE_DENIED";
     const result = await refusal(
       prepareFactoryPosSale({
         companyId: 7,
         userId: null,
-        body: { items: [{ productName: "Sack", quantity: 1, unitPrice: "25.00", refSacReference: "REFSAC-1" }], currencyCode: "USD" },
+        body: {
+          items: [{ productName: "Sack", quantity: 1, unitPrice: "25.00", refSacReference: "REFSAC-1" }],
+          currencyCode: "USD",
+        },
         session: NO_SESSION,
         clientDate: "2026-12-01",
         refSac: {
-          authorize: async () =>
-            ({ allowed: false, message: "No access to Factory POS", code: "FACTORY_PAGE_DENIED" }) as never,
+          authorize: async (): Promise<FactoryAccessDecision> => ({
+            allowed: false,
+            message: "No access to Factory POS",
+            code: legacyDeniedCode as Extract<FactoryAccessDecision, { allowed: false }>["code"],
+          }),
           permissionContext: refSacNeverAsked.permissionContext,
         },
       }).catch((error: unknown) => {

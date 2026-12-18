@@ -20,6 +20,14 @@ export interface CanonicalErpPosition {
   netPosition: number;
   netPositionLabel: string;
   notInLedger: NotInLedgerSection;
+  // Further report sections the pipeline passes through untyped; the
+  // management period lock hashes and checks them.
+  income?: unknown;
+  expenses?: unknown;
+  erpReconciliation?: unknown;
+  stockAdjustmentNet?: unknown;
+  reportTotalsProvisional?: unknown;
+  currencyRevaluation?: unknown;
 }
 
 /** The same server pipeline used by the screen and Group Net Position,

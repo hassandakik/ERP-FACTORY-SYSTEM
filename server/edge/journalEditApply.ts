@@ -12,10 +12,7 @@
  * removed or optional one, a closed period, or any other refusal of the
  * posting code; those can only be rejected.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
-import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { buildManualJournalPostingRequest } from "../services/accounting/manualJournalPosting";
 import { updateActiveJournalTx } from "../routes/vouchers/updateActiveJournalTx";
@@ -29,6 +26,7 @@ import {
 } from "./journalEnvelope.mjs";
 import { phase9VoucherSnapshotTx } from "./paymentSnapshot";
 import { throwIfClosedPeriod } from "./closedPeriod";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 type Context = { readonly overrideConflicts: readonly string[]; readonly siteId: string };
@@ -51,7 +49,7 @@ interface Result {
 }
 
 const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
-const txOf = (client: Queryable) => drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+const txOf = (client: Queryable) => clientTransaction(client as PoolClient);
 
 /** CURRENT cloud access: the edit route is non-POS. */
 async function authorize(client: Queryable, event: Phase9JournalEditEvent): Promise<void> {

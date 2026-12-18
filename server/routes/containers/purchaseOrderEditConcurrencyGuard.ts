@@ -140,10 +140,10 @@ type MutableRouteLayer = {
  * lock for the complete original PATCH request.
  */
 export function installPurchaseOrderEditConcurrencyGuard(app: Express): void {
-  const expressApp = app as unknown as {
+  const expressApp: {
     router?: { stack?: MutableRouteLayer[] };
     _router?: { stack?: MutableRouteLayer[] };
-  };
+  } = app;
   const stack = expressApp.router?.stack ?? expressApp._router?.stack;
   const routeLayer = stack?.find(
     (layer) => layer.route?.path === "/api/purchase-orders/:id" && layer.route.methods?.patch === true

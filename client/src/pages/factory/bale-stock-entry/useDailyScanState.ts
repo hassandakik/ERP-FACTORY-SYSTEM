@@ -1,5 +1,8 @@
 // Extracted from ./DailyScan.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { isKnownOffline } from "@/lib/offline/connectivityState";
+import { queueFactoryBrowserScan } from "@/lib/offline/factoryBrowserScanCapture";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -102,6 +105,17 @@ export function useDailyScanState() {
     try {
       // The server resolves article/name/weight from the authoritative bale row,
       // so the scan request only sends the two identifiers it actually needs.
+      if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
+        if (!bale.company_id || bale.is_deleted || bale.date_bale_produced !== selectedDate)
+          throw new Error("Prepare this production day online first.");
+        await queueFactoryBrowserScan({
+          scanType: "daily",
+          companyId: bale.company_id,
+          businessDate: selectedDate,
+          baleId: bale.id,
+          referenceNumber: ref,
+        });
+      }
       const saveRes = await apiRequest("POST", "/api/factory/daily-bale-scans", {
         scanDate: selectedDate,
         referenceNumber: ref,
@@ -124,6 +138,16 @@ export function useDailyScanState() {
         message: `${bale.weight_kg ? formatNumber(parseFloat(bale.weight_kg)) + " kg · " : ""}Verified`,
       });
     } catch (error) {
+      if (error instanceof Error && error.name === "OfflineQueued") {
+        showFeedback({
+          type: "warn",
+          refCode: ref,
+          productName: bale.product_name,
+          articleCode: bale.article_code,
+          message: "Saved offline — pending verification (not counted as scanned yet)",
+        });
+        return;
+      }
       showFeedback({
         type: "error",
         refCode: ref,
@@ -150,73 +174,8 @@ export function useDailyScanState() {
   const removeMutate = removeMutation.mutate;
   const removeScan = useCallback((id: number) => removeMutate(id), [removeMutate]);
 
-  const handleExport = async () => {
-    if (dayBales.length === 0) {
-      toast({ title: "Nothing to export", description: "No bales produced on this day." });
-      return;
-    }
-
-    try {
-      const { exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
-      // Use the same order visible in the scanner: scanned first, then missing.
-      const rows = [...scanned, ...unscanned].map((b, i) => {
-        const scan = scannedRefMap.get(b.reference_number);
-        return {
-          number: i + 1,
-          reference: b.reference_number,
-          article: b.article_code || "",
-          product: b.product_name || "",
-          weight: b.weight_kg ? Number(b.weight_kg) : null,
-          produced: b.date_bale_produced || "",
-          worker: b.worker_name || "",
-          status: scan ? "Scanned" : "Missing",
-          scannedAt: scan ? new Date(scan.scanned_at).toLocaleTimeString("en-GB") : "",
-        };
-      });
-      await exportOperationalWorkbook({
-        title: "Factory Daily Scan",
-        fileName: "daily-scan-" + selectedDate + ".xlsx",
-        filters: [
-          { label: "Production date", value: formatDisplay(selectedDate) },
-          { label: "Scanned", value: scanned.length + "/" + totalBales },
-        ],
-        sheets: [
-          {
-            name: formatDisplay(selectedDate).replaceAll("/", "-"),
-            columns: [
-              { key: "number", header: "#", type: "integer", width: 6 },
-              { key: "reference", header: "Ref Code", width: 18 },
-              { key: "article", header: "Article Code", width: 16 },
-              { key: "product", header: "Product Name", width: 32 },
-              { key: "weight", header: "Weight (kg)", type: "decimal", width: 14, numFmt: "#,##0.000" },
-              { key: "produced", header: "Date Produced", width: 16 },
-              { key: "worker", header: "Worker", width: 20 },
-              { key: "status", header: "Status", width: 12 },
-              { key: "scannedAt", header: "Scanned At", width: 14 },
-            ],
-            rows,
-            footer: {
-              number: null,
-              reference: "TOTAL",
-              article: "",
-              product: "",
-              weight: totalKg,
-              produced: "",
-              worker: "",
-              status: scanned.length + "/" + totalBales + " scanned",
-              scannedAt: "",
-            },
-          },
-        ],
-      });
-    } catch (error: unknown) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Could not prepare daily scan workbook",
-        variant: "destructive",
-      });
-    }
-  };
+  const handleExport = () =>
+    exportDailyScans({ dayBales, scanned, unscanned, scannedRefMap, totalKg, totalBales, selectedDate, toast });
   return {
     refetch,
     isError,
@@ -246,4 +205,93 @@ export function useDailyScanState() {
     totalKg,
     unscanned,
   };
+}
+
+async function exportDailyScans({
+  dayBales,
+  scanned,
+  unscanned,
+  scannedRefMap,
+  totalKg,
+  totalBales,
+  selectedDate,
+  toast,
+}: Pick<ReturnType<typeof deriveDailyScanView>, "dayBales" | "scanned" | "unscanned" | "scannedRefMap" | "totalKg"> & {
+  totalBales: number;
+  selectedDate: string;
+  toast: ReturnType<typeof useToast>["toast"];
+}) {
+  if (dayBales.length === 0) {
+    toast({ title: "Nothing to export", description: "No bales produced on this day." });
+    return;
+  }
+
+  try {
+    const { exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
+    const rows = buildDailyScanExportRows({ scanned, unscanned, scannedRefMap });
+    await exportOperationalWorkbook({
+      title: "Factory Daily Scan",
+      fileName: "daily-scan-" + selectedDate + ".xlsx",
+      filters: [
+        { label: "Production date", value: formatDisplay(selectedDate) },
+        { label: "Scanned", value: scanned.length + "/" + totalBales },
+      ],
+      sheets: [
+        {
+          name: formatDisplay(selectedDate).replaceAll("/", "-"),
+          columns: [
+            { key: "number", header: "#", type: "integer", width: 6 },
+            { key: "reference", header: "Ref Code", width: 18 },
+            { key: "article", header: "Article Code", width: 16 },
+            { key: "product", header: "Product Name", width: 32 },
+            { key: "weight", header: "Weight (kg)", type: "decimal", width: 14, numFmt: "#,##0.000" },
+            { key: "produced", header: "Date Produced", width: 16 },
+            { key: "worker", header: "Worker", width: 20 },
+            { key: "status", header: "Status", width: 12 },
+            { key: "scannedAt", header: "Scanned At", width: 14 },
+          ],
+          rows,
+          footer: {
+            number: null,
+            reference: "TOTAL",
+            article: "",
+            product: "",
+            weight: totalKg,
+            produced: "",
+            worker: "",
+            status: scanned.length + "/" + totalBales + " scanned",
+            scannedAt: "",
+          },
+        },
+      ],
+    });
+  } catch (error: unknown) {
+    toast({
+      title: "Export failed",
+      description: error instanceof Error ? error.message : "Could not prepare daily scan workbook",
+      variant: "destructive",
+    });
+  }
+}
+
+function buildDailyScanExportRows({
+  scanned,
+  unscanned,
+  scannedRefMap,
+}: Pick<ReturnType<typeof deriveDailyScanView>, "scanned" | "unscanned" | "scannedRefMap">) {
+  // Use the same order visible in the scanner: scanned first, then missing.
+  return [...scanned, ...unscanned].map((b, i) => {
+    const scan = scannedRefMap.get(b.reference_number);
+    return {
+      number: i + 1,
+      reference: b.reference_number,
+      article: b.article_code || "",
+      product: b.product_name || "",
+      weight: b.weight_kg ? Number(b.weight_kg) : null,
+      produced: b.date_bale_produced || "",
+      worker: b.worker_name || "",
+      status: scan ? "Scanned" : "Missing",
+      scannedAt: scan ? new Date(scan.scanned_at).toLocaleTimeString("en-GB") : "",
+    };
+  });
 }

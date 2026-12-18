@@ -11,7 +11,7 @@ import { computeHistoricalFactoryAssetLiabilityOperations } from "../server/serv
 import { FACTORY_ROW_HISTORY_VERSION } from "../server/services/audit/factoryRowHistory";
 import type { FactoryNetPositionAsOf } from "../shared/factoryNetPositionAsOf";
 
-type Q = <T = Record<string, any>>(text: string, params?: unknown[]) => Promise<T[]>;
+type Q = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
 let seq = 0;
 
 const scope = (asOf: string, isHistorical = true): FactoryNetPositionAsOf => ({
@@ -268,8 +268,17 @@ describe("historical net position assets from recorded row history", () => {
     await world(async (q, companyId, one) => {
       await baselines(q);
       await seedCalendarAndAnniversaryDecemberRent(q, companyId, one);
-      // Dec 14 is after this test's recorded-at timestamp while still before
-      // the anniversary contract's Dec 15 due date.
+      // The row-history triggers stamp the wall clock, which is after Dec 14
+      // once that date has passed. Record the same rows as known on Nov 1
+      // (their created_at), so the Dec 14 cut-off sees them on any run date
+      // while still falling before the anniversary contract's Dec 15 due date.
+      await q(
+        `INSERT INTO factory_row_history (table_name, record_id, company_id, op, recorded_at, actor, old_values, new_values)
+         SELECT table_name, record_id, company_id, op, '2026-11-01', actor, old_values, new_values
+           FROM factory_row_history
+          WHERE company_id = $1 AND table_name IN ('property_units', 'property_contracts', 'property_monthly_ledger')`,
+        [companyId]
+      );
       const result = await computeHistoricalFactoryAssetLiabilityOperations(companyId, scope("2026-12-14"));
       // Calendar: Nov 50 + Dec 100. Anniversary: Nov 50 only; Dec is due Dec 15.
       expect(result).toEqual({ workerAdvancesValue: 0, prepaidRent: 0, rentPayable: 200, warnings: [] });

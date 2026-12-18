@@ -70,11 +70,9 @@ export function shouldSendScheduledMessage(row: ScheduledMessageRow, now: Date) 
   const local = getScheduledMessageLocalParts(now, row.timezone);
   const sendTime = row.weekly_times?.[String(local.dayOfWeek)];
   if (!sendTime || local.localTime < sendTime) return null;
-  if (
-    (dateString(row.start_date) && local.localDate < dateString(row.start_date)!) ||
-    (dateString(row.end_date) && local.localDate > dateString(row.end_date)!)
-  )
-    return null;
+  const startDate = dateString(row.start_date);
+  const endDate = dateString(row.end_date);
+  if ((startDate && local.localDate < startDate) || (endDate && local.localDate > endDate)) return null;
   // Creating/changing a schedule after its time today must not unexpectedly send
   // an already elapsed occurrence. Downtime after a legitimately due time CAN catch up.
   const changed = getScheduledMessageLocalParts(new Date(row.updated_at || row.created_at), row.timezone);

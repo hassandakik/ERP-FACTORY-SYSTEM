@@ -3,6 +3,7 @@ import { exactCfaSaleAmounts, resolvePostedCfaUnitPrices } from "../shared/posCf
 import { posSaleLines } from "../server/services/pos/saleAccountingLines";
 import { buildErpVoucherEntries } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { posNativeSaleAmounts } from "../server/services/pos/posZmwRatePolicy";
+import { defined } from "@shared/defined";
 
 const usd = (cfa: number, rate: number) => (cfa / rate).toFixed(6);
 
@@ -16,14 +17,14 @@ describe("Mali POS exact CFA totals", () => {
       { quantity: "4", rate: usd(55000, 613), originalCurrencyRate: "55000.00" },
       { quantity: "2", rate: usd(75000, 613), originalCurrencyRate: "75000.00" },
     ];
-    const amounts = exactCfaSaleAmounts(lines, "613");
+    const amounts = defined(exactCfaSaleAmounts(lines, "613"), "amounts");
     expect(amounts).toEqual({ nativeTotal: "4350000.00", usdTotal: 7096.25 });
-    expect(amounts!.usdTotal * 613).not.toBe(4350000);
+    expect(amounts.usdTotal * 613).not.toBe(4350000);
 
     const entries = buildErpVoucherEntries(
       posSaleLines({
-        grandTotal: amounts!.usdTotal,
-        nativeZmwTotal: amounts!.nativeTotal,
+        grandTotal: amounts.usdTotal,
+        nativeZmwTotal: amounts.nativeTotal,
         payment: { ledgerAccountId: 7 },
         paymentNarration: "POS sale",
         revenue: { target: { ledgerAccountId: 8 }, narration: "Sales" },
@@ -67,7 +68,9 @@ describe("Mali POS exact CFA totals", () => {
 
 describe("Mali POS reading a posted sale back in CFA", () => {
   const prices = (lines: { quantity: number; sellingPrice: string }[], rate: string, posted: string | null) =>
-    resolvePostedCfaUnitPrices(lines, rate, posted)!.map((unit) => unit.toFixed(0));
+    defined(resolvePostedCfaUnitPrices(lines, rate, posted), "resolvePostedCfaUnitPrices(li...").map((unit) =>
+      unit.toFixed(0)
+    );
 
   // A real legacy sale: cent-rounded USD prices at 605, posted as 700,003.15 CFA.
   const legacy = [
@@ -96,14 +99,23 @@ describe("Mali POS reading a posted sale back in CFA", () => {
     expect(prices([{ quantity: 40, sellingPrice: "65.252855" }], "613", "1600000.00")).toEqual(["40000"]);
     expect(prices([{ quantity: 1, sellingPrice: "65.257749" }], "613", null)).toEqual(["40003"]);
     const typed = [{ quantity: 1, sellingPrice: "66.12", originalCurrencyRate: "40001" }];
-    expect(resolvePostedCfaUnitPrices(typed, "605", null)![0].toFixed(0)).toBe("40001");
+    expect(
+      defined(resolvePostedCfaUnitPrices(typed, "605", null), "resolvePostedCfaUnitPrices(ty...")[0].toFixed(0)
+    ).toBe("40001");
   });
 
   it("keeps a CFA price that was sold with decimals exactly as it posted", () => {
     // 100 x 40,000.50 at 605 is stored as $66.116529 and posted 4,000,050 CFA.
     const fractional = [{ quantity: 100, sellingPrice: "66.116529" }];
-    expect(resolvePostedCfaUnitPrices(fractional, "605", "4000050.00")![0].toFixed(2)).toBe("40000.50");
-    expect(resolvePostedCfaUnitPrices(fractional, "605", null)![0].toFixed(2)).toBe("40000.50");
+    expect(
+      defined(
+        resolvePostedCfaUnitPrices(fractional, "605", "4000050.00"),
+        "resolvePostedCfaUnitPrices(fr..."
+      )[0].toFixed(2)
+    ).toBe("40000.50");
+    expect(
+      defined(resolvePostedCfaUnitPrices(fractional, "605", null), "resolvePostedCfaUnitPrices(fr...")[0].toFixed(2)
+    ).toBe("40000.50");
     expect(exactCfaSaleAmounts([{ ...fractional[0], originalCurrencyRate: "40000.50" }], "605")).toEqual({
       nativeTotal: "4000050.00",
       usdTotal: 6611.65,

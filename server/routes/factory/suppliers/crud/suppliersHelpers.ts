@@ -6,6 +6,7 @@ import { accountHistoryErrorResponse, requestRole } from "../../../../services/a
 import { FactorySupplierWriteError } from "./factorySupplierWrites";
 import type { DbTransaction } from "../../../../db";
 import { sql } from "drizzle-orm";
+import { getSessionUserId } from "../../../../lib/requestContext";
 
 export const FACTORY_SUPPLIER_HAS_HISTORY_CODE = "FACTORY_SUPPLIER_HAS_HISTORY" as const;
 
@@ -51,7 +52,7 @@ export async function factorySupplierHistoryCountsTx(
 
 export function factorySupplierActor(req: Request) {
   return {
-    userId: req.session.userId!,
+    userId: getSessionUserId(req),
     username: req.session.username || "unknown",
     role: requestRole(req),
   };

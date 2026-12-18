@@ -26,7 +26,7 @@
      correctly fill the safe viewport without causing body overflow.
      viewport-fit=cover in index.html makes these insets non-zero on iOS. */
   #root {
-    height: 100dvh;
+    height: var(--app-viewport-height, 100vh);
     box-sizing: border-box;
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);

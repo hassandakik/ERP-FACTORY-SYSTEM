@@ -33,10 +33,14 @@ import {
   postLinkedJournalTx,
   removeLinkedJournalTx,
 } from "../server/services/accounting/perpetualInventory/linkedJournal";
-import { isRetiredVoucherNumber, retiredVoucherNumber } from "../server/services/accounting/voucher-retirement/voucherRetirement";
+import {
+  isRetiredVoucherNumber,
+  retiredVoucherNumber,
+} from "../server/services/accounting/voucher-retirement/voucherRetirement";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "w16a";
 let ctx: TestContext;
@@ -163,7 +167,12 @@ describe("voucher retirement and linked journals posted again (decision 2)", () 
       [ctx.companyId, [firstId, secondId]]
     );
     expect(rows).toEqual([
-      { id: firstId, voucher_number: retiredVoucherNumber(number, firstId!), deleted: true, lines: 2 },
+      {
+        id: firstId,
+        voucher_number: retiredVoucherNumber(number, defined(firstId, "firstId")),
+        deleted: true,
+        lines: 2,
+      },
       { id: secondId, voucher_number: number, deleted: false, lines: 2 },
     ]);
     expect(isRetiredVoucherNumber(rows[0].voucher_number)).toBe(true);
@@ -183,7 +192,10 @@ describe("voucher retirement and linked journals posted again (decision 2)", () 
       reason: { new: string };
     };
     expect(changes.entries.old).toHaveLength(2);
-    expect(changes.voucherNumber).toEqual({ old: number, new: retiredVoucherNumber(number, firstId!) });
+    expect(changes.voucherNumber).toEqual({
+      old: number,
+      new: retiredVoucherNumber(number, defined(firstId, "firstId")),
+    });
     expect(changes.reason.new).toBe("linked-journal-replaced");
 
     // A retired voucher is not restorable from Deleted Items.

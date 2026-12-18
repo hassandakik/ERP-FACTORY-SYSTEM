@@ -14,6 +14,7 @@ import type { DbTransaction } from "../../../db";
 import type { parseMixBatchCreateRequest } from "./parseMixBatchCreateRequest";
 import type { insertMixBatchTx } from "./insertMixBatchTx";
 import { storedRate } from "./insertMixBatchTx";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 export async function consumeMixBatchSourcesTx(
   {
@@ -189,8 +190,8 @@ export async function consumeMixBatchSourcesTx(
   const created = { ...mixBatch, unvalued: settled.unvalued };
   await logAudit(
     {
-      userId: req.session.userId!,
-      username: req.session.username || req.session.userId!,
+      userId: getSessionUserId(req),
+      username: req.session.username || getSessionUserId(req),
       companyId,
       action: "create",
       tableName: "factory_mix_batches",

@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Lock, ShieldAlert } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface ConfirmPasswordDialogProps {
   open: boolean;
@@ -60,7 +61,7 @@ export function ConfirmPasswordDialog({ open, onClose, onConfirmed, action, desc
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={voidAsync(handleSubmit)} className="space-y-4">
           <div className="rounded-md border border-warning-soft-border bg-warning-soft p-3 flex gap-2">
             <ShieldAlert className="h-4 w-4 text-warning-soft-foreground shrink-0 mt-0.5" />
             <div className="text-sm text-warning-soft-foreground">

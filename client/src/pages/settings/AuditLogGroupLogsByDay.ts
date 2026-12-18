@@ -31,8 +31,12 @@ export function groupLogsByDay(logs: SettingsAuditLogRow[]): DayGroup[] {
   for (const log of logs) {
     const date = new Date(log.createdAt);
     const dateKey = toIsoLocalDate(date);
-    if (!dayMap.has(dateKey)) dayMap.set(dateKey, []);
-    dayMap.get(dateKey)!.push(log);
+    let dayLogs = dayMap.get(dateKey);
+    if (!dayLogs) {
+      dayLogs = [];
+      dayMap.set(dateKey, dayLogs);
+    }
+    dayLogs.push(log);
   }
 
   return [...dayMap.entries()].map(([dateKey, dayLogs]) => {

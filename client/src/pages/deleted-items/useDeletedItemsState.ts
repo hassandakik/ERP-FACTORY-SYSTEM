@@ -1,4 +1,5 @@
 // Extracted from ./DeletedItems.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -79,7 +80,7 @@ export function useDeletedItemsState() {
     queryKey: [API.vouchers.root.path, detailItem?.id, "view-entries"],
     queryFn: async () => {
       try {
-        const res = await apiRequest("GET", `/api/vouchers/${detailItem!.id}/view-entries`);
+        const res = await apiRequest("GET", `/api/vouchers/${defined(detailItem, "deleted item").id}/view-entries`);
         return res.json();
       } catch {
         return [];
@@ -93,17 +94,17 @@ export function useDeletedItemsState() {
       return modeApiRequest("POST", `/api/deleted-items/${type}/${id}/restore`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/deleted-items"] });
-      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockGroups.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.employees.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.customers.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/deleted-items"] });
+      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockGroups.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.employees.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.customers.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
       toast({
         title: "Item Restored",
         description: "The item has been restored successfully.",
@@ -120,28 +121,7 @@ export function useDeletedItemsState() {
     },
   });
 
-  const permanentDeleteMutation = useMutation({
-    mutationFn: async ({ type, id }: { type: string; id: number }) => {
-      return modeApiRequest("DELETE", `/api/deleted-items/${type}/${id}/permanent`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/deleted-items"] });
-      toast({
-        title: "Permanently Deleted",
-        description: "The item has been permanently removed.",
-        variant: "destructive",
-      });
-      setConfirmDialog({ open: false, action: "delete", item: null });
-    },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({
-        title: "Delete failed",
-        description: error.message || "Failed to permanently delete item",
-        variant: "destructive",
-      });
-    },
-  });
+  const permanentDeleteMutation = usePermanentDeleteMutation(modeApiRequest, toast, setConfirmDialog);
 
   const bulkDeleteMutation = useMutation({
     mutationFn: async (itemsToDelete: { type: string; id: number }[]) => {
@@ -150,7 +130,7 @@ export function useDeletedItemsState() {
       );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/deleted-items"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/deleted-items"] });
       setSelectedItems(new Set());
       setShowBulkDeleteDialog(false);
       toast({
@@ -278,4 +258,35 @@ export function useDeletedItemsState() {
     toggleItem,
     voucherEntries,
   };
+}
+
+function usePermanentDeleteMutation(
+  modeApiRequest: import("../../lib/factoryApiHelpers").RequestDelegate,
+  toast: ReturnType<typeof useToast>["toast"],
+  setConfirmDialog: React.Dispatch<
+    React.SetStateAction<{ open: boolean; action: "restore" | "delete"; item: DeletedItem | null }>
+  >
+) {
+  return useMutation({
+    mutationFn: async ({ type, id }: { type: string; id: number }) => {
+      return modeApiRequest("DELETE", `/api/deleted-items/${type}/${id}/permanent`);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["/api/deleted-items"] });
+      toast({
+        title: "Permanently Deleted",
+        description: "The item has been permanently removed.",
+        variant: "destructive",
+      });
+      setConfirmDialog({ open: false, action: "delete", item: null });
+    },
+    onError: (error: ClientErrorLike) => {
+      if (error?._handledGlobally) return;
+      toast({
+        title: "Delete failed",
+        description: error.message || "Failed to permanently delete item",
+        variant: "destructive",
+      });
+    },
+  });
 }

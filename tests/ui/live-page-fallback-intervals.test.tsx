@@ -4,6 +4,7 @@
  * Daily Scan (today) falls back every 90 s, Ground Scan every 15 s, Active
  * Users every 30 s, none of them below 15 s, and none poll a hidden tab.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { cleanup, render, renderHook, waitFor } from "@testing-library/react";
 import { QueryClientProvider, type Query } from "@tanstack/react-query";
@@ -48,7 +49,10 @@ async function fallback(prefix: string) {
       .find((candidate) => String(candidate.queryKey[0]).startsWith(prefix));
     expect(query).toBeDefined();
   });
-  const options = query!.options as { refetchInterval?: unknown; refetchIntervalInBackground?: boolean };
+  const options = defined(query, "query").options as {
+    refetchInterval?: unknown;
+    refetchIntervalInBackground?: boolean;
+  };
   const interval = () =>
     typeof options.refetchInterval === "function" ? options.refetchInterval(query) : options.refetchInterval;
   visibility = "visible";

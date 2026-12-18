@@ -31,6 +31,7 @@ import { syncFactoryStockJournalTx } from "../../services/accounting/perpetualIn
 import { listUnpostedFactoryInvoices } from "../../services/accounting/perpetualInventory/factoryInvoice";
 import { reconcilePerpetualInventory } from "../../services/accounting/perpetualInventory/reconciliation";
 import { registerAccountingIntegrityCheckRoutes, ISO_DATE } from "./registerAccountingIntegrityCheckRoutes";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const factoryFxRepairApplyInput = {
   query: emptyQuery,
@@ -74,7 +75,7 @@ export function registerAccountingIntegrityRoutes(app: Express) {
         // applied to unrelated companies or current ordinary accounting.
         const useFixedHistoricalRates = req.body?.fixedRates === true;
         const plan = await applyFactoryFxLegacyRepair(companyId, {
-          actor: { userId: req.session.userId!, username: req.session.username || "unknown" },
+          actor: { userId: getSessionUserId(req), username: req.session.username || "unknown" },
           expectedPlanHash,
           useFixedHistoricalRates,
         });
@@ -181,7 +182,7 @@ export function registerAccountingIntegrityRoutes(app: Express) {
           auditTx: async (tx, applied) => {
             await logAudit(
               {
-                userId: req.session.userId!,
+                userId: getSessionUserId(req),
                 username: req.session.username || "unknown",
                 companyId,
                 action: "create",

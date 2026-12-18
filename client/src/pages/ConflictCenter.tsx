@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { PageHeader } from "@/components/PageHeader";
 import { NEGATIVE_STOCK_FLAGS_URL, NegativeStockFlagsCard } from "@/components/NegativeStockFlagsCard";
 import { getUnresolvedConflicts, resolveConflict, addToSyncQueue, type Conflict } from "@/lib/db";
+import { voidAsync } from "@/lib/voidAsync";
 
 function formatTime(ts: number): string {
   return new Intl.DateTimeFormat("en-PK", {
@@ -96,7 +97,7 @@ function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved
             <Button
               size="sm"
               variant="outline"
-              onClick={handleAcceptServer}
+              onClick={voidAsync(handleAcceptServer)}
               data-testid={`btn-accept-server-${conflict.id}`}
             >
               Accept server version
@@ -104,7 +105,7 @@ function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved
             <Button
               size="sm"
               variant="default"
-              onClick={handleAcceptLocal}
+              onClick={voidAsync(handleAcceptLocal)}
               data-testid={`btn-accept-local-${conflict.id}`}
             >
               <RotateCcw className="h-3 w-3 me-1" />
@@ -113,7 +114,7 @@ function ConflictCard({ conflict, onResolved }: { conflict: Conflict; onResolved
             <Button
               size="icon"
               variant="ghost"
-              onClick={handleDiscard}
+              onClick={voidAsync(handleDiscard)}
               data-testid={`btn-discard-${conflict.id}`}
               title="Discard local change"
             >
@@ -183,13 +184,13 @@ export default function ConflictCenter() {
       await Promise.all(all.map((c) => (c.id ? resolveConflict(c.id, "server") : Promise.resolve())));
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["conflicts"] });
+      void queryClient.invalidateQueries({ queryKey: ["conflicts"] });
       toast({ title: "All conflicts dismissed", description: "All conflicts marked as resolved." });
     },
   });
 
   const handleResolved = () => {
-    queryClient.invalidateQueries({ queryKey: ["conflicts"] });
+    void queryClient.invalidateQueries({ queryKey: ["conflicts"] });
   };
 
   return (
@@ -203,8 +204,8 @@ export default function ConflictCenter() {
           variant="outline"
           size="sm"
           onClick={() => {
-            refetch();
-            queryClient.invalidateQueries({ queryKey: [NEGATIVE_STOCK_FLAGS_URL] });
+            void refetch();
+            void queryClient.invalidateQueries({ queryKey: [NEGATIVE_STOCK_FLAGS_URL] });
           }}
           data-testid="btn-refresh-conflicts"
         >

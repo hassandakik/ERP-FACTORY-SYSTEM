@@ -198,15 +198,13 @@ export function useRetailInventoryState() {
   return {
     actionDialogs,
     companyKey,
-    canManageLocations: recordChanges.allowed && ["Admin", "Owner", "Manager", "Developer"].includes(selectedCompany?.role ?? ""),
+    canManageLocations:
+      recordChanges.allowed && ["Admin", "Owner", "Manager", "Developer"].includes(selectedCompany?.role ?? ""),
     catalogBaseParams: appendReceiptFilters(
       new URLSearchParams(catalogQueryString({ ...catalogPageValues, headerFilters: undefined })),
       receiptFilters
     ).toString(),
-    headerFilters: view.headerFilters,
-    setHeaderFilters: view.setHeaderFilters,
-    receiptFilters,
-    setReceiptFilters: view.setReceiptFilters,
+    ...extractCatalogFilters(view),
     brands,
     bulkBar,
     bulkSelecting: view.bulkSelecting,
@@ -278,5 +276,14 @@ export function useRetailInventoryState() {
     toggleVariant,
     toggleVariants,
     viewAll,
+  };
+}
+
+function extractCatalogFilters(view: ReturnType<typeof useRetailInventoryViewState>) {
+  return {
+    headerFilters: view.headerFilters,
+    setHeaderFilters: view.setHeaderFilters,
+    receiptFilters: view.receiptFilters,
+    setReceiptFilters: view.setReceiptFilters,
   };
 }

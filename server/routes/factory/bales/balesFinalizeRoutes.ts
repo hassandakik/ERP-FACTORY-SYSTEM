@@ -24,6 +24,7 @@ import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../
 import { finalizeInput } from "./balesPressingRoutesSchemas";
 import { validateFinalizeRequest } from "./validateFinalizeRequest";
 import { finalizePressingBalesTx } from "./finalizePressingBalesTx";
+import { factoryStockGroupCode } from "./factoryStockGroupCode";
 
 // The retired backfill takes no input.
 const backfillCostsInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -106,13 +107,7 @@ export function registerBalesFinalizeRoutes(app: Express) {
                     stockGroupId = existingGroup.id;
                   } else {
                     // Use the category's own ID for a collision-free code
-                    const groupCode = catId
-                      ? `FCAT-${catId}`
-                      : "F-" +
-                        catName
-                          .replace(/[^A-Z0-9]/gi, "")
-                          .substring(0, 10)
-                          .toUpperCase();
+                    const groupCode = factoryStockGroupCode(catId, catName);
                     const [created] = await tx
                       .insert(stockGroups)
                       .values({ companyId, name: catName, code: groupCode })
@@ -128,7 +123,7 @@ export function registerBalesFinalizeRoutes(app: Express) {
                       stockGroupId = byCode?.id;
                     }
                   }
-                  stockGroupCache.set(cacheKey, stockGroupId!);
+                  if (stockGroupId !== undefined) stockGroupCache.set(cacheKey, stockGroupId);
                 }
               }
             }
@@ -160,12 +155,12 @@ export function registerBalesFinalizeRoutes(app: Express) {
                   .returning({ id: stockItems.id });
                 erpStockItemId = created.id;
               }
-              stockItemCache.set(itemCode, erpStockItemId!);
+              stockItemCache.set(itemCode, erpStockItemId);
             }
 
             // The ERP mirror of factory bales is quantity only (wave 11): the
             // factory values its bales, so the mirror receives at rate 0.
-            await adjustInventory(tx, erpLocationId, erpStockItemId!, 1, companyId, 0);
+            await adjustInventory(tx, erpLocationId, erpStockItemId, 1, companyId, 0);
 
             // Canonical evidence for the bale this finalisation brought into ERP
             // stock, on the same transaction that raised the inventory. A bale is
@@ -175,7 +170,7 @@ export function registerBalesFinalizeRoutes(app: Express) {
               tx,
               {
                 companyId,
-                stockItemId: erpStockItemId!,
+                stockItemId: erpStockItemId,
                 kind: "receipt",
                 quantity: "1",
                 unitCost: "0",

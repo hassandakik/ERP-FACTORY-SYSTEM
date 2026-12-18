@@ -146,14 +146,14 @@ export async function lookupBaleByReference({
               .from(factoryMixBatchSources)
               .where(eq(factoryMixBatchSources.mixBatchId, mb.id));
 
-            const containerIds = [...new Set(sources.filter((s) => s.containerId).map((s) => s.containerId!))];
+            const containerIds = [...new Set(sources.flatMap((s) => (s.containerId ? [s.containerId] : [])))];
             if (containerIds.length > 0) {
               const containerRows = await db
                 .select()
                 .from(factoryContainers)
                 .where(inArray(factoryContainers.id, containerIds));
 
-              const supplierIds = [...new Set(containerRows.filter((c) => c.supplierId).map((c) => c.supplierId!))];
+              const supplierIds = [...new Set(containerRows.flatMap((c) => (c.supplierId ? [c.supplierId] : [])))];
               const supplierRows =
                 supplierIds.length > 0
                   ? await db.select().from(factorySuppliers).where(inArray(factorySuppliers.id, supplierIds))

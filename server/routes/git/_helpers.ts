@@ -12,4 +12,4 @@ export {
 } from "./_helpersFifoAllocate";
 export type { AllocStatus, AllocatedRow, ContainerRow, PreviewRow, WarningCode } from "./_helpersFifoAllocate";
 export { buildAgentsForCompany } from "./_helpersBuildAgentsForCompany";
-(importUndoCleanupTimer as unknown as { unref?: () => void }).unref?.();
+importUndoCleanupTimer.unref?.();

@@ -16,9 +16,14 @@ import {
 } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import { toMoney } from "../../../../lib/money";
 import { editPostedFactoryVoucherTx } from "../../../../services/factory/factoryVoucherCorrection";
-import { finalizedChargeVoucherNumber, postOrderChargeVoucherTx, preChargeVoucherNumber } from "../shared/orderChargeLedger";
+import {
+  finalizedChargeVoucherNumber,
+  postOrderChargeVoucherTx,
+  preChargeVoucherNumber,
+} from "../shared/orderChargeLedger";
 import type { DbTransaction } from "../../../../db";
 import type { prepareOrderInvoiceTx } from "./prepareOrderInvoiceTx";
+import { defined } from "@shared/defined";
 
 export async function completeOrderFinalizationTx(
   {
@@ -109,7 +114,7 @@ export async function completeOrderFinalizationTx(
           description: chargeDesc,
           customerId: order.customerId,
           customerLedgerAccountId: customerLedgerId,
-          chargeLedgerAccountId: charge.ledgerAccountId!,
+          chargeLedgerAccountId: defined(charge.ledgerAccountId, "charge ledger account"),
           amount: chargeAmountDecimal,
         });
       }

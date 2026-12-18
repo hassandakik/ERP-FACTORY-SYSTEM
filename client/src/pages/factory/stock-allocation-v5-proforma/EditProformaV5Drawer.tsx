@@ -13,6 +13,7 @@ import { EditProformaV5LinesTable } from "./EditProformaV5LinesTable";
 import { EditProformaV5StockToolbar } from "./EditProformaV5StockToolbar";
 import { CATALOG_TRIGGER, V5_EDIT_ACTIVE_SWITCH } from "../shared/proformaA11y";
 import { formatNumber } from "@/lib/format/numbers";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function EditProformaV5Drawer(props: Props) {
   const m = useEditProformaV5DrawerModel(props);
@@ -36,14 +37,18 @@ export default function EditProformaV5Drawer(props: Props) {
               <Boxes className="hidden h-9 w-9 shrink-0 rounded-lg bg-success-soft p-2 text-success-soft-foreground sm:block" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Qty / Container</p>
-                <p className="mt-1 text-2xl font-bold tabular-nums text-success-soft-foreground">{m.totalQty.toLocaleString()}</p>
+                <p className="mt-1 text-2xl font-bold tabular-nums text-success-soft-foreground">
+                  {m.totalQty.toLocaleString()}
+                </p>
               </div>
             </div>
             <div className="flex min-w-0 items-center gap-3 rounded-xl border border-warning-soft-border bg-amber-500/[0.07] p-3.5 shadow-sm">
               <Scale className="hidden h-9 w-9 shrink-0 rounded-lg bg-warning-soft p-2 text-warning-soft-foreground sm:block" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Total KG</p>
-                <p className="mt-1 text-2xl font-bold tabular-nums text-warning-soft-foreground">{m.totalKg.toLocaleString()}</p>
+                <p className="mt-1 text-2xl font-bold tabular-nums text-warning-soft-foreground">
+                  {m.totalKg.toLocaleString()}
+                </p>
               </div>
             </div>
             <div className="flex min-w-0 items-center gap-3 rounded-xl border border-sky-500/25 bg-sky-500/[0.07] p-3.5 shadow-sm">
@@ -57,7 +62,9 @@ export default function EditProformaV5Drawer(props: Props) {
               <AlertTriangle className="hidden h-9 w-9 shrink-0 rounded-lg bg-destructive-soft p-2 text-destructive-soft-foreground sm:block" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Shortages</p>
-                <p className="mt-1 text-2xl font-bold tabular-nums text-destructive-soft-foreground">{m.warningCount.toLocaleString()}</p>
+                <p className="mt-1 text-2xl font-bold tabular-nums text-destructive-soft-foreground">
+                  {m.warningCount.toLocaleString()}
+                </p>
               </div>
             </div>
           </div>
@@ -72,7 +79,7 @@ export default function EditProformaV5Drawer(props: Props) {
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-5 text-center" role="alert">
           <AlertTriangle className="h-6 w-6 text-destructive" />
           <p className="text-sm text-destructive">Could not load this proforma: {m.proformaQuery.error.message}</p>
-          <Button variant="outline" onClick={() => m.proformaQuery.refetch()}>
+          <Button variant="outline" onClick={voidAsync(() => m.proformaQuery.refetch())}>
             Retry
           </Button>
         </div>
@@ -181,52 +188,58 @@ export default function EditProformaV5Drawer(props: Props) {
           <EditProformaV5LinesTable m={m} />
 
           {/* Footer */}
-          <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card/90 px-4 py-3 shadow-sm sm:mx-5">
-            <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
-              <span>
-                <span className="font-semibold text-foreground">{m.filledLines}</span> line
-                {m.filledLines !== 1 ? "s" : ""} visible
-              </span>
-              <span>
-                <span className="font-semibold text-foreground">{m.totalQty}</span> visible bales
-              </span>
-              {m.totalKg > 0 && (
-                <span>
-                  <span className="font-semibold text-foreground">
-                    {formatNumber(m.totalKg, { maximumFractionDigits: 1 })}
-                  </span>{" "}
-                  kg
-                </span>
-              )}
-              {m.warningCount > 0 && (
-                <span className="flex items-center gap-1 text-destructive">
-                  <AlertTriangle className="h-3 w-3" />
-                  {m.warningCount} product{m.warningCount !== 1 ? "s" : ""} with shortage
-                </span>
-              )}
-              <span className="text-[11px] text-muted-foreground/60">Ctrl/⌘+S to save</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={m.onClose} data-testid="button-edit-v5-cancel">
-                Cancel
-              </Button>
-              <Button
-                onClick={() => m.saveMutation.mutate()}
-                disabled={m.saveMutation.isPending || !m.proformaName.trim()}
-                data-testid="button-edit-v5-save"
-                className="bg-violet-600 text-white hover:bg-violet-700"
-              >
-                {m.saveMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin me-2" />
-                ) : (
-                  <Save className="h-4 w-4 me-2" />
-                )}
-                Save
-              </Button>
-            </div>
-          </div>
+          <EditProformaV5Footer m={m} />
         </>
       )}
+    </div>
+  );
+}
+
+function EditProformaV5Footer({ m }: { m: ReturnType<typeof useEditProformaV5DrawerModel> }) {
+  return (
+    <div className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card/90 px-4 py-3 shadow-sm sm:mx-5">
+      <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
+        <span>
+          <span className="font-semibold text-foreground">{m.filledLines}</span> line
+          {m.filledLines !== 1 ? "s" : ""} visible
+        </span>
+        <span>
+          <span className="font-semibold text-foreground">{m.totalQty}</span> visible bales
+        </span>
+        {m.totalKg > 0 && (
+          <span>
+            <span className="font-semibold text-foreground">
+              {formatNumber(m.totalKg, { maximumFractionDigits: 1 })}
+            </span>{" "}
+            kg
+          </span>
+        )}
+        {m.warningCount > 0 && (
+          <span className="flex items-center gap-1 text-destructive">
+            <AlertTriangle className="h-3 w-3" />
+            {m.warningCount} product{m.warningCount !== 1 ? "s" : ""} with shortage
+          </span>
+        )}
+        <span className="text-[11px] text-muted-foreground/60">Ctrl/⌘+S to save</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <Button variant="outline" onClick={m.onClose} data-testid="button-edit-v5-cancel">
+          Cancel
+        </Button>
+        <Button
+          onClick={() => m.saveMutation.mutate()}
+          disabled={m.saveMutation.isPending || !m.proformaName.trim()}
+          data-testid="button-edit-v5-save"
+          className="bg-violet-600 text-white hover:bg-violet-700"
+        >
+          {m.saveMutation.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin me-2" />
+          ) : (
+            <Save className="h-4 w-4 me-2" />
+          )}
+          Save
+        </Button>
+      </div>
     </div>
   );
 }

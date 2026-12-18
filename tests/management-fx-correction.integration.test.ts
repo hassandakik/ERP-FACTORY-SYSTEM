@@ -9,6 +9,7 @@ import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactory
 import { postErpEntriesTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { correctClosedManagementLedgerTx } from "../server/services/accounting/closedManagementLedgerCorrection";
 import { readVoucherEditVersion } from "../server/services/accounting/voucher/voucherEditVersion";
+import { defined } from "@shared/defined";
 
 async function lockManagement(w: FactoryWorld, through: string) {
   await w.q(
@@ -48,7 +49,7 @@ describe("historical foreign-currency correction", () => {
           currency: "ZMW",
           exchangeRate: "25",
           description: "ZMW expense",
-          entries: [zmw(exp, "debit", "2500", "25"), zmw(cash, "credit", "2500", "25")] as never,
+          entries: [zmw(exp, "debit", "2500", "25"), zmw(cash, "credit", "2500", "25")],
           source: { type: "manual-journal", id: "fx-" + w.tag },
           actor,
         })
@@ -78,22 +79,29 @@ describe("historical foreign-currency correction", () => {
                 totalAmount: "0",
                 description: "Corrected ZMW expense",
               },
-              entries: [zmw(exp, "debit", native, rate), zmw(cash, "credit", native, rate)] as never,
+              entries: [zmw(exp, "debit", native, rate), zmw(cash, "credit", native, rate)],
             },
           })
         );
       await expect(correct("3000", "20")).rejects.toMatchObject({ code: "MANAGEMENT_CORRECTION_REVIEW_REQUIRED" });
-      const corrected = await correct("3000", "25");
+      const corrected = defined(await correct("3000", "25"), "corrected");
       expect(corrected?.closedPeriodCorrection).toBe(true);
       expect(await w.q("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id", [original.voucher.id])).toEqual(
         before
       );
-      const rows = await w.q(
+      const rows = await w.q<{
+        currency: string;
+        date: string;
+        account: number | null;
+        native: string;
+        base: string;
+        rate: string;
+      }>(
         `SELECT v.id, v.currency, v.voucher_date::text AS date, e.ledger_account_id AS account,
            e.transaction_debit_amount::numeric - e.transaction_credit_amount::numeric AS native,
            e.base_debit_amount::numeric - e.base_credit_amount::numeric AS base, e.historical_exchange_rate::numeric AS rate
          FROM vouchers v JOIN voucher_entries e ON e.voucher_id=v.id WHERE v.id IN ($1,$2) ORDER BY v.id,e.id`,
-        [corrected!.reversalVoucherId, corrected!.voucher.id]
+        [corrected.reversalVoucherId, corrected.voucher.id]
       );
       expect(rows.every((r) => r.currency === "ZMW" && Number(r.rate) === 25 && r.date > "2026-01-31")).toBe(true);
       const expense = rows.filter((r) => r.account === exp);

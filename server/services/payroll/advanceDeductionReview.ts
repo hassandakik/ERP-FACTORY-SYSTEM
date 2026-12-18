@@ -8,6 +8,7 @@ import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { companyClosedThroughTx } from "../accounting/voucherCorrectionHelpers";
 import { PayrollServiceError } from "./payrollServiceError";
 import { recordDeductionSourceTx } from "./advanceDeductionSources";
+import { defined } from "@shared/defined";
 
 /**
  * Review queue for legacy salary-advance deductions that have no provable
@@ -45,7 +46,7 @@ export async function readDeductionReviewQueue(
   companyId: number
 ): Promise<DeductionReviewQueue> {
   const executor = source ?? db;
-  const unlinked = await executor.execute(sql`
+  const unlinked = await executor.execute<DeductionReviewQueue["unlinked"][number]>(sql`
     SELECT d.id AS "deductionId", d.salary_advance_id AS "salaryAdvanceId", a.employee_id AS "employeeId", btrim(concat_ws(' ',e.first_name,e.last_name)) AS "employeeName",
       d.payroll_month AS "payrollMonth", d.deduction_amount::text AS amount, d.created_at::text AS "createdAt",
       COALESCE((SELECT json_agg(json_build_object('runId',r.id,'runItemId',i.id,'runDate',r.date,'withheld',i.deduction::text,
@@ -61,7 +62,7 @@ export async function readDeductionReviewQueue(
       AND NOT EXISTS (SELECT 1 FROM salary_advance_deduction_sources s WHERE s.deduction_id=d.id)
     ORDER BY d.payroll_month, a.employee_id, d.id
   `);
-  const shortfalls = await executor.execute(sql`
+  const shortfalls = await executor.execute<DeductionReviewQueue["shortfalls"][number]>(sql`
     SELECT r.id AS "runId", i.id AS "runItemId", i.employee_id AS "employeeId", i.employee_name AS "employeeName", r.date AS "runDate",
       i.deduction::text AS withheld,
       COALESCE((SELECT sum(d.deduction_amount) FROM salary_advance_deduction_sources s JOIN salary_advance_deductions d ON d.id=s.deduction_id
@@ -73,8 +74,8 @@ export async function readDeductionReviewQueue(
     ORDER BY r.date, r.id, i.id
   `);
   return {
-    unlinked: unlinked.rows as unknown as DeductionReviewQueue["unlinked"],
-    shortfalls: shortfalls.rows as unknown as DeductionReviewQueue["shortfalls"],
+    unlinked: unlinked.rows,
+    shortfalls: shortfalls.rows,
   };
 }
 
@@ -162,7 +163,7 @@ async function linkReviewedDeductionTx(
     deductionId: row.id,
     kind: decision.kind,
     runId,
-    runItemId: decision.kind === "payroll" ? decision.runItemId! : null,
+    runItemId: decision.kind === "payroll" ? defined(decision.runItemId, "payroll run item id") : null,
     evidence: `reviewed allocation by ${actor.username}`,
     linkedBy: actor.userId,
     reason,
@@ -263,7 +264,10 @@ export async function resolveDeductionReviewTx(
     await linkReviewedDeductionTx(
       ctx,
       decision,
-      rows.find((r) => r.id === decision.deductionId)!
+      defined(
+        rows.find((r) => r.id === decision.deductionId),
+        `locked deduction ${decision.deductionId}`
+      )
     );
   for (const decision of missing) await recordMissingDeductionTx(ctx, decision);
   await writeAuditEvent(

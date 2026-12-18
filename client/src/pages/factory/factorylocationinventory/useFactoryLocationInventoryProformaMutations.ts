@@ -5,6 +5,16 @@ import type { FactoryProformaLine, ProformaMutationResult, RemoveBalesResult } f
 import { useFactoryLocationInventoryState } from "./useFactoryLocationInventoryState";
 import { API } from "@/lib/api/endpoints";
 
+function invalidateAfterBaleRemoval(locationId: number | undefined) {
+  void queryClient.invalidateQueries({ queryKey: [`/api/factory/location-inventory/${locationId}`] });
+  void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
+  void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+  void queryClient.invalidateQueries({
+    queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
+  });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
+}
+
 export function useFactoryLocationInventoryProformaMutations({
   isSilentAutoSaveRef,
   modeApiRequest,
@@ -52,8 +62,8 @@ export function useFactoryLocationInventoryProformaMutations({
     },
     onSuccess: (result: ProformaMutationResult) => {
       setSavedProformaId(result.id);
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-proformas") });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-proformas") });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;
@@ -72,8 +82,8 @@ export function useFactoryLocationInventoryProformaMutations({
     onSuccess: (result: ProformaMutationResult) => {
       const silent = isSilentAutoSaveRef.current;
       isSilentAutoSaveRef.current = false;
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-proformas") });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-proformas") });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
       setSavedProformaId(result.id);
       if (silent) {
         toast({ title: "Auto-saved", description: "Proforma saved automatically" });
@@ -106,11 +116,7 @@ export function useFactoryLocationInventoryProformaMutations({
     },
     onSuccess: (result: RemoveBalesResult) => {
       toast({ title: "Removed", description: `${result.removed} bale(s) removed from stock.` });
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/location-inventory/${selectedLocation?.id}`] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
+      invalidateAfterBaleRemoval(selectedLocation?.id);
       setDeleteDialogOpen(false);
       setDeleteProduct(null);
       setDeleteQty(1);
@@ -132,8 +138,8 @@ export function useFactoryLocationInventoryProformaMutations({
     },
     onSuccess: (updated) => {
       toast({ title: "Location renamed", description: `Renamed to "${updated.name}".` });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/locations"] });
-      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/locations"] });
+      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       if (selectedLocation?.id === updated.id) {
         setSelectedLocation(updated);
       }

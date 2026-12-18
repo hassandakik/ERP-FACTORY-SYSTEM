@@ -26,6 +26,7 @@ import { SaveAsRevisionDialog } from "./dialogs/SaveAsRevisionDialog";
 import { VoucherActionBar, VoucherOptionalSwitch } from "../VoucherActionBar";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
 import { PosStockTransferImportDialog } from "./PosStockTransferImportDialog";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function StockTransferFooterAndDialogs({ model }: { model: StockTransferFormModel }) {
   const {
@@ -158,13 +159,13 @@ export function StockTransferFooterAndDialogs({ model }: { model: StockTransferF
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
-                  onClick={() => handleExportStockTransfer(false)}
+                  onClick={voidAsync(() => handleExportStockTransfer(false))}
                   data-testid="export-transfer-summary"
                 >
                   Summary Export
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onClick={() => handleExportStockTransfer(true)}
+                  onClick={voidAsync(() => handleExportStockTransfer(true))}
                   data-testid="export-transfer-detailed"
                 >
                   Detailed Export

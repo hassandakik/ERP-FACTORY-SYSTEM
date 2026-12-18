@@ -63,8 +63,8 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/company-settings"] });
-      queryClient.invalidateQueries({ queryKey: [API.companies.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/company-settings"] });
+      void queryClient.invalidateQueries({ queryKey: [API.companies.list.path] });
       toast({ title: "Saved", description: "Parent credit account updated" });
     },
     onError: (error: ClientErrorLike) => {
@@ -84,7 +84,7 @@ export function ParentCreditAccountSelect({ company }: { company: Pick<Company, 
       return res.json();
     },
     onSuccess: (newAccount) => {
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       updateSettingsMutation.mutate(newAccount.id);
       setIsCreating(false);
       setNewAccountName("");

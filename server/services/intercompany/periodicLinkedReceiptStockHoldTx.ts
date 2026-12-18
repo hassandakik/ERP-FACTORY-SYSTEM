@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
-import { receiveInventoryAtValue, reverseInventoryByExactValue } from "../../inventoryHelper";
+import { reverseInventoryByExactValue } from "../../inventoryHelper";
+import { restoreHeldInventoryByExactValue } from "../inventory/value-exact-reversal/exactValueInventory";
 import { MoneyDecimal } from "../../lib/money";
 import { isPerpetualInventoryActive } from "../accounting/perpetualInventory/cutover";
 import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMovementAdapter";
@@ -84,9 +85,9 @@ export async function suspendPeriodicLinkedReceiptStockTx(tx: DbTransaction, inp
     throw blocked("The receiving location or hold date is invalid.");
   const stock: PeriodicHoldStock[] = [];
   for (const item of proof.plan) {
-    if (money(item.before.quantity).lt(0)) {
-      throw blocked("A pre-existing shortage at the receiving shop must be reconciled before changing this offload.");
-    }
+    // A reviewed receipt reversal may create a negative on-hand balance.
+    // reverseInventoryByExactValue records only the incremental shortage in
+    // inventory_negative_layers and preserves the stock-cost memory.
     if (proof.evidenceVersion === "linked-receipt-stock-v1") {
       // Standard linked receipts had no dated value row. Add their verified
       // original evidence exactly once so the historical reader can replay
@@ -103,6 +104,16 @@ export async function suspendPeriodicLinkedReceiptStockTx(tx: DbTransaction, inp
             AND source_number=${original})
       `);
     }
+    // Seed the original pre-receipt cost memory before exact reversal. When
+    // the receipt removal takes on-hand below zero, the negative layer must
+    // inherit that original memory rather than the rate of later stock usage.
+    const memory = await tx.execute(sql`UPDATE public.inventory
+      SET average_rate=${item.after.costMemory}
+      WHERE company_id=${input.companyId} AND location_id=${input.locationId}
+        AND stock_item_id=${item.stockItemId}
+        AND quantity=${item.before.quantity} AND total_value=${item.before.totalValue}
+      RETURNING id`);
+    if (memory.rows.length !== 1) throw blocked("Stock changed before the receipt reversal.");
     const change = await reverseInventoryByExactValue(
       tx,
       input.locationId,
@@ -110,7 +121,9 @@ export async function suspendPeriodicLinkedReceiptStockTx(tx: DbTransaction, inp
       Number(item.quantity),
       item.inventoryValue,
       input.companyId,
-      `${source}:${input.receiptId}:${input.version}`
+      `${source}:${input.receiptId}:${input.version}`,
+      undefined,
+      money(item.inventoryValue).div(item.quantity).toFixed(7)
     );
     if (
       !change ||
@@ -164,13 +177,15 @@ export async function restorePeriodicLinkedReceiptStockTx(
     `);
     if (matching.rows.length !== 1)
       throw blocked("Stock changed while suspended; review the receiving shop before restoring.");
-    const received = await receiveInventoryAtValue(tx, {
-      companyId: input.companyId,
-      locationId: input.locationId,
-      stockItemId: item.stockItemId,
-      quantity: item.quantity,
-      value: item.grossValue,
-    });
+    // Undo this hold, not a fresh purchase. Restore the archived net value
+    // without re-averaging an unrelated shortage or settling its FIFO layers.
+    const received = await restoreHeldInventoryByExactValue(
+      tx,
+      { companyId: input.companyId, locationId: input.locationId, stockItemId: item.stockItemId },
+      Number(item.quantity),
+      item.inventoryValue,
+      `${source}:${input.receiptId}:${input.version - 1}`
+    );
     if (
       !money(received.valueDelta).eq(item.inventoryValue) ||
       !money(received.newQuantity).eq(item.before.quantity) ||

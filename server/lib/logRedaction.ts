@@ -1,5 +1,5 @@
 const FULLY_SENSITIVE_KEY_PATTERN =
-  /(?:password|passwd|secret|token|authorization|cookie|session|csrf|api[-_]?key|private[-_]?key|credential)/i;
+  /(?:password|passwd|secret|token|otp|verificationcode|authorization|cookie|session|csrf|api[-_]?key|private[-_]?key|credential)/i;
 const PHONE_KEY_PATTERN = /(?:phone|mobile|msisdn|whatsapp|chat[-_]?id|recipient)/i;
 const EMAIL_KEY_PATTERN = /email/i;
 const URL_KEY_PATTERN = /(?:url|uri|link|download|upload)/i;

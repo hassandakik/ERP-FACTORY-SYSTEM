@@ -38,13 +38,13 @@ let orderId: number;
 let containerId: number;
 const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("perpetual-factory-test", work);
 
-type Q = (text: string, values?: unknown[]) => Promise<{ rows: any[] }>;
+type Q = (text: string, values?: unknown[]) => Promise<{ rows: Array<{ id: number }> }>;
 async function maintenance(work: (q: Q) => Promise<void>) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     await client.query("SELECT set_config('app.company_scope_maintenance', 'on', true)");
-    await work((text, values) => client.query(text, values) as never);
+    await work((text, values) => client.query<{ id: number }>(text, values));
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");

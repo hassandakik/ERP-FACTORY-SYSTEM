@@ -2,7 +2,7 @@
 
 Scope: Factory Mode only (company types factory and factory_v2). No ERP mode routes, attendance status changes, payroll calculation changes, or deployment. Target device: SpeedFace-V5L with TA Push/ADMS.
 
-Migration 0080 adds three FORCE-RLS tables:
+Migration 0093 adds three FORCE-RLS tables:
 - factory_attendance_devices: globally unique serial, factory company and its location, timezone, model/firmware, disabled by default, credential hash and heartbeat/sync timestamps.
 - factory_attendance_device_people: a device PIN links to exactly one existing worker or Employee in the same company. Preserve leading zeros. A PIN must never be reused for another person; Phase 4 must enforce immutable binding and retire (not delete) mappings. Unmapped scans are retained.
 - factory_attendance_scan_events: original wall-clock time, timezone snapshot, optional normalized UTC time, receipt time and punch/verification/work codes. Exact retransmissions are deduplicated by the unique tuple. Keep distinct events; do not infer attendance from scan order alone. Store no raw payloads, templates or facial images. Serialize bigint IDs as strings at API boundaries.

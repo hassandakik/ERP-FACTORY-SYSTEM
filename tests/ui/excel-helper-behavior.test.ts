@@ -23,7 +23,7 @@ it("cancels the download if the company changes while the workbook is encoded", 
   }
 });
 
-async function xlsxBytes(build: (workbook: ExcelJS.Workbook) => void): Promise<Uint8Array> {
+async function xlsxBytes(build: (workbook: ExcelJS.Workbook) => void): Promise<Uint8Array<ArrayBuffer>> {
   const workbook = utils.book_new();
   build(workbook);
   return new Uint8Array(await workbook.xlsx.writeBuffer());
@@ -51,7 +51,8 @@ describe("building sheets", () => {
   });
 
   it("starts an array sheet that has none", () => {
-    const sheet = utils.sheet_add_aoa({} as never, [["x"]]);
+    const noRows = {} as Parameters<typeof utils.sheet_add_aoa>[0];
+    const sheet = utils.sheet_add_aoa(noRows, [["x"]]);
     expect(sheet.aoa).toEqual([["x"]]);
   });
 
@@ -159,7 +160,8 @@ describe("reading uploads", () => {
 
   it("refuses missing and unsupported input", async () => {
     await expect(read(null)).rejects.toThrow("no data provided");
-    await expect(read(42 as never)).rejects.toThrow("unsupported data type");
+    const unsupported: unknown = 42;
+    await expect(read(unsupported as Parameters<typeof read>[0])).rejects.toThrow("unsupported data type");
   });
 
   it("recovers the newest complete workbook from a Buffer's backing slab", async () => {

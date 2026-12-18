@@ -16,6 +16,7 @@ import { eq } from "drizzle-orm";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "initbalexact";
 
@@ -93,23 +94,28 @@ describe("initialize accounting balances", () => {
   it("sums ledger lines exactly and reports, without writing, the closing difference", async () => {
     const response = await agent.post("/api/admin/initialize-accounting-balances").send({});
     expect(response.status).toBe(200);
-    const result = (response.body.results as CompanyResult[]).find((row) => row.companyId === ctx.companyId);
+    const result = defined(
+      (response.body.results as CompanyResult[]).find((row) => row.companyId === ctx.companyId),
+      "result"
+    );
     expect(result?.components).toBeDefined();
 
-    const supplier = result!.components!.liabilities.find((component) => component.name === "Supplier Balance");
+    const supplier = defined(result.components, "result.components").liabilities.find(
+      (component) => component.name === "Supplier Balance"
+    );
     expect(supplier?.value).toBe(1);
 
-    const { totalAssets, totalLiabilities } = result!.components!;
+    const { totalAssets, totalLiabilities } = defined(result.components, "result.components");
     const expectedCents = Math.round(totalAssets * 100) - Math.round(totalLiabilities * 100);
     const [profit] = await db.select().from(schema.ledgerAccounts).where(eq(schema.ledgerAccounts.id, profitAccountId));
     expect(profit.openingBalance).toBe("0.00");
     expect(profit.openingBalanceSide).toBe("Cr");
     if (Math.abs(expectedCents) < 100) {
-      expect(result!.proposedOpeningBalance).toBeUndefined();
+      expect(result.proposedOpeningBalance).toBeUndefined();
       return;
     }
-    expect(result!.accountUpdated).toBe(false);
-    expect(result!.proposedOpeningBalance).toBe((Math.abs(expectedCents) / 100).toFixed(2));
-    expect(result!.proposedOpeningBalanceSide).toBe(expectedCents >= 0 ? "Cr" : "Dr");
+    expect(result.accountUpdated).toBe(false);
+    expect(result.proposedOpeningBalance).toBe((Math.abs(expectedCents) / 100).toFixed(2));
+    expect(result.proposedOpeningBalanceSide).toBe(expectedCents >= 0 ? "Cr" : "Dr");
   });
 });

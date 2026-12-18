@@ -75,7 +75,7 @@ for (const declaration of [
   test(`YAML syntax cannot disguise a restricted producer: ${JSON.stringify(declaration)}`, (t) => {
     const f = fixture(t);
     f.change(".github/workflows/pr-checks.yml", (source) =>
-      source.replace(/  pull_request:\n    branches:\n      - main\n/, declaration)
+      source.replace(/ {2}pull_request:\n {4}branches:\n {6}- main\n/, declaration)
     );
     assert.notEqual(f.run().status, 0);
   });
@@ -98,7 +98,7 @@ test("a required producer cannot exclude main or synchronization events", (t) =>
   ]) {
     const f = fixture(t);
     f.change(".github/workflows/pr-checks.yml", (source) =>
-      source.replace(/    branches:\n      - main\n/, `    ${setting}\n`)
+      source.replace(/ {4}branches:\n {6}- main\n/, `    ${setting}\n`)
     );
     assert.notEqual(f.run().status, 0);
   }

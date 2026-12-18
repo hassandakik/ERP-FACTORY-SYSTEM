@@ -1,23 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { OfflineReadGrant, OfflineReadSnapshot } from "../../client/src/lib/db";
 
 const state = vi.hoisted(() => ({
-  rows: new Map<string, any>(),
-  grants: new Map<string, any>(),
+  rows: new Map<string, OfflineReadSnapshot>(),
+  grants: new Map<string, OfflineReadGrant>(),
 }));
 
 vi.mock("../../client/src/lib/db", () => {
-  const table = (map: Map<string, any>) => ({
+  const table = <T extends { key: string }>(map: Map<string, T>) => ({
     get: async (key: string) => map.get(key),
-    put: async (row: any) => {
+    put: async (row: T) => {
       map.set(row.key, { ...row });
     },
-    bulkPut: async (rows: any[]) => {
+    bulkPut: async (rows: T[]) => {
       for (const row of rows) map.set(row.key, { ...row });
     },
   });
   return {
     db: {
-      transaction: async (_mode: string, _t1: any, _t2: any, cb: () => Promise<unknown>) => cb(),
+      transaction: async (_mode: string, _t1: unknown, _t2: unknown, cb: () => Promise<unknown>) => cb(),
       offlineReadSnapshots: table(state.rows),
       offlineReadGrants: table(state.grants),
     },

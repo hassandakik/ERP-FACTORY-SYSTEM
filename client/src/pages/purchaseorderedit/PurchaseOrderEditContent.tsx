@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, RefreshCw } from "lucide-react";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function PurchaseOrderEditContent({
   currency,
@@ -49,11 +50,11 @@ export function PurchaseOrderEditContent({
               variant="outline"
               data-testid="button-generate-po-number"
               title="Generate a new PO number"
-              onClick={() =>
+              onClick={voidAsync(() =>
                 refetchNextPo().then((result) => {
                   if (result.data?.poNumber) setPoNumber(result.data.poNumber);
                 })
-              }
+              )}
               disabled={isFetchingNextPo}
             >
               {isFetchingNextPo ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}

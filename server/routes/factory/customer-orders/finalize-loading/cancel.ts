@@ -25,6 +25,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import { getSessionUserId } from "../../../../lib/requestContext";
 
 type CustomerOrder = typeof customerOrders.$inferSelect;
 
@@ -67,8 +68,8 @@ async function writeCancelAuditTx(
 ): Promise<void> {
   await logAudit(
     {
-      userId: req.session.userId!,
-      username: req.session.username || req.session.userId!,
+      userId: getSessionUserId(req),
+      username: req.session.username || getSessionUserId(req),
       companyId,
       action: "update",
       tableName: "factory_customer_orders",
@@ -259,8 +260,8 @@ export function registerOrderCancelRoutes(app: Express) {
 
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "update",
               tableName: "factory_customer_orders",

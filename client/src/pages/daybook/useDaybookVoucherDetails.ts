@@ -1,4 +1,5 @@
 // Extracted from ./DaybookFiltersModel.ts
+import { defined } from "@shared/defined";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -6,6 +7,33 @@ import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchite
 import type { DaybookViewEntriesResponse, ViewVoucherEntry } from "./types";
 import { entryBalanceUrl, selectBalanceDisplayEntries, selectCashAccountId } from "./voucherBalanceSelection";
 import type { useDaybookFiltersState } from "./useDaybookFiltersState";
+
+function entriesOf(raw: DaybookViewEntriesResponse | undefined): ViewVoucherEntry[] {
+  if (!raw) return [];
+  return Array.isArray(raw) ? raw : raw.entries || [];
+}
+
+async function fetchEntryBalances(
+  displayEntries: ReturnType<typeof selectBalanceDisplayEntries>
+): Promise<Record<number, string>> {
+  const results: Record<number, string> = {};
+  await Promise.all(
+    displayEntries.map(async (entry) => {
+      const url = entryBalanceUrl(entry);
+      if (!url) return;
+      try {
+        const res = await fetch(url, { credentials: "include", cache: "no-store" });
+        if (res.ok) {
+          const d = await res.json();
+          results[entry.id] = d.balance?.toString() || "0";
+        }
+      } catch {
+        // Failure here is non-fatal and the surrounding flow continues deliberately.
+      }
+    })
+  );
+  return results;
+}
 
 export function useDaybookVoucherDetails({
   setBalanceRefreshKey,
@@ -51,10 +79,10 @@ export function useDaybookVoucherDetails({
     ...frontendQueryPolicies.live,
   });
 
-  const viewVoucherEntries: ViewVoucherEntry[] = useMemo(() => {
-    if (!viewVoucherEntriesRaw) return [];
-    return Array.isArray(viewVoucherEntriesRaw) ? viewVoucherEntriesRaw : viewVoucherEntriesRaw.entries || [];
-  }, [viewVoucherEntriesRaw]);
+  const viewVoucherEntries: ViewVoucherEntry[] = useMemo(
+    () => entriesOf(viewVoucherEntriesRaw),
+    [viewVoucherEntriesRaw]
+  );
 
   const expandedEntriesUrl = expandedVoucherId ? `/api/vouchers/${expandedVoucherId}/view-entries` : "";
   const { data: expandedEntriesRaw, isLoading: expandedLoading } = useQuery<DaybookViewEntriesResponse>({
@@ -64,10 +92,7 @@ export function useDaybookVoucherDetails({
     enabled: !!expandedVoucherId,
     ...frontendQueryPolicies.live,
   });
-  const expandedEntries: ViewVoucherEntry[] = useMemo(() => {
-    if (!expandedEntriesRaw) return [];
-    return Array.isArray(expandedEntriesRaw) ? expandedEntriesRaw : expandedEntriesRaw.entries || [];
-  }, [expandedEntriesRaw]);
+  const expandedEntries: ViewVoucherEntry[] = useMemo(() => entriesOf(expandedEntriesRaw), [expandedEntriesRaw]);
 
   const isStockTransferVoucher = !!(
     selectedVoucher &&
@@ -91,7 +116,10 @@ export function useDaybookVoucherDetails({
           )
         : [],
     queryFn: async () => {
-      const response = await apiRequest("GET", `/api/stock-transfers/by-voucher/${selectedVoucher!.id}/revisions`);
+      const response = await apiRequest(
+        "GET",
+        `/api/stock-transfers/by-voucher/${defined(selectedVoucher, "selected voucher").id}/revisions`
+      );
       if (!response.ok) throw new Error("Could not load revision history");
       const data = await response.json();
       return Array.isArray(data) ? data : (data?.revisions ?? []);
@@ -129,7 +157,9 @@ export function useDaybookVoucherDetails({
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => setCashAccountBalance(data?.balance?.toString() || "0"))
-      .catch(() => {});
+      .catch(() => {
+        // The cash balance is informational; the dialog keeps its previous value on failure.
+      });
   }, [cashAccountId, viewDialogOpen, balanceRefreshKey]);
 
   useEffect(() => {
@@ -141,22 +171,7 @@ export function useDaybookVoucherDetails({
 
     const displayEntries = selectBalanceDisplayEntries(vt, viewVoucherEntries);
 
-    const results: Record<number, string> = {};
-    Promise.all(
-      displayEntries.map(async (entry) => {
-        const url = entryBalanceUrl(entry);
-        if (!url) return;
-        try {
-          const res = await fetch(url, { credentials: "include", cache: "no-store" });
-          if (res.ok) {
-            const d = await res.json();
-            results[entry.id] = d.balance?.toString() || "0";
-          }
-        } catch {
-          // Failure here is non-fatal and the surrounding flow continues deliberately.
-        }
-      })
-    ).then(() => setEntryBalances(results));
+    void fetchEntryBalances(displayEntries).then(setEntryBalances);
   }, [viewDialogOpen, selectedVoucher, viewVoucherEntries, balanceRefreshKey]);
 
   useEffect(() => {

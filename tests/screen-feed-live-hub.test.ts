@@ -3,13 +3,15 @@ import type { ScreenFeedCursor, ScreenFrame } from "../server/screenFeedStore";
 import { ScreenFeedLiveHub } from "../server/services/screenFeedLiveHub";
 
 function buildFrame(): ScreenFrame {
-  return {
+  // A frame from a client that reported no tab id.
+  const frame: Omit<ScreenFrame, "tabId"> = {
     dataUrl: "data:image/jpeg;base64,abc",
     capturedAt: new Date("2026-08-03T10:00:00.000Z"),
     userId: "42",
     username: "employee",
     clicks: [],
   };
+  return frame as ScreenFrame;
 }
 
 describe("screen feed live hub", () => {

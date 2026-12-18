@@ -21,7 +21,14 @@ export function FactoryEdgeOperatorPanel() {
   const company = useOptionalCompany();
   const selected = company?.selectedCompany;
   // Never keep site-wide evidence or an open control dialog across company/role changes.
-  if (!selected || company?.isLoading || company?.isSyncingCompany || company?.isCheckingCompanySession || company?.error) return null;
+  if (
+    !selected ||
+    company?.isLoading ||
+    company?.isSyncingCompany ||
+    company?.isCheckingCompanySession ||
+    company?.error
+  )
+    return null;
   return <ScopedFactoryEdgeOperatorPanel key={JSON.stringify([selected.id, selected.role, selected.posViewOnly])} />;
 }
 
@@ -70,19 +77,7 @@ function ScopedFactoryEdgeOperatorPanel() {
   if (!status) return null;
 
   const action = status.relayPaused ? "resume" : "pause";
-  const control = async ({ reason, password }: { reason: string; password: string }) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await apiRequestPrivileged("POST", "/api/edge/operator/sync-control", { action, reason, password });
-      setConfirming(false);
-      reload();
-    } catch (failure) {
-      setError(operatorErrorCode(failure));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const control = loadControl(setBusy, setError, action, setConfirming, reload);
 
   return (
     <section
@@ -165,4 +160,26 @@ function ScopedFactoryEdgeOperatorPanel() {
       />
     </section>
   );
+}
+
+function loadControl(
+  setBusy: React.Dispatch<React.SetStateAction<boolean>>,
+  setError: React.Dispatch<React.SetStateAction<string | null>>,
+  action: "resume" | "pause",
+  setConfirming: React.Dispatch<React.SetStateAction<boolean>>,
+  reload: () => void
+) {
+  return async ({ reason, password }: { reason: string; password: string }) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await apiRequestPrivileged("POST", "/api/edge/operator/sync-control", { action, reason, password });
+      setConfirming(false);
+      reload();
+    } catch (failure) {
+      setError(operatorErrorCode(failure));
+    } finally {
+      setBusy(false);
+    }
+  };
 }

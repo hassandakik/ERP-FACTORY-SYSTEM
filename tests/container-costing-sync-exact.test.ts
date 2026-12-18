@@ -37,16 +37,12 @@ vi.mock("../server/db", () => {
   };
 });
 
+import type { Request, Response } from "express";
 import { registerContainerCostingRoutes } from "../server/routes/containers/accounting/costing";
+import { captureRoutes, routeHandler, type RequestDouble } from "./helpers/fakeRouteApp";
 
 function syncAllHandler() {
-  let handler: ((req: unknown, res: unknown) => Promise<unknown>) | undefined;
-  registerContainerCostingRoutes({
-    post: (path: string, ...handlers: never[]) => {
-      if (path === "/api/containers/sync-all-vouchers") handler = handlers.at(-1);
-    },
-  } as never);
-  return handler!;
+  return routeHandler(captureRoutes(registerContainerCostingRoutes), "POST /api/containers/sync-all-vouchers");
 }
 
 describe("container costing sync-all-vouchers", () => {
@@ -74,10 +70,16 @@ describe("container costing sync-all-vouchers", () => {
     harness.updates = [];
     harness.inserts = [];
     let body: { errors: string[]; updatedContainers: number } | undefined;
-    await syncAllHandler()(
-      { session: { currentCompanyId: 7 } },
-      { status: () => ({ json: () => undefined }), json: (b: typeof body) => (body = b) }
-    );
+    const req: RequestDouble = { session: { currentCompanyId: 7 } };
+    const double: Pick<Response, "status" | "json"> = {
+      status: () => res,
+      json: (b: typeof body) => {
+        body = b;
+        return res;
+      },
+    };
+    const res = double as Response;
+    await syncAllHandler()(req as Request, res, () => undefined);
 
     expect(body?.errors).toEqual([]);
     expect(body?.updatedContainers).toBe(1);

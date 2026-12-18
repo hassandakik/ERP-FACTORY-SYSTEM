@@ -8,6 +8,7 @@ import { getRawStockErrorMessage } from "../useRawStockRecalculate";
 import type { RawStockReplayPanelModel } from "./RawStockReplayPanelModel";
 import { RawStockReplaySelectionControls } from "./RawStockReplaySelectionControls";
 import { RawStockReplayPrepareControls } from "./RawStockReplayPrepareControls";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
   const { replayPreview } = m;
@@ -26,7 +27,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
               size="sm"
               variant="outline"
               disabled={m.replayLoading}
-              onClick={() => m.refetchReplay()}
+              onClick={voidAsync(() => m.refetchReplay())}
               className="gap-2"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -40,7 +41,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
               <div className="text-xs">
                 {getRawStockErrorMessage(m.replayErrorMsg, "An unexpected error occurred. Check server logs.")}
               </div>
-              <Button size="sm" variant="outline" onClick={() => m.refetchReplay()}>
+              <Button size="sm" variant="outline" onClick={voidAsync(() => m.refetchReplay())}>
                 Retry
               </Button>
             </div>

@@ -9,6 +9,7 @@ import { inventory, stockItems, companies, stockGroups } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { registerLocationInventoryListRoutes, canViewInventoryCost } from "./registerLocationInventoryListRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 const MAX_INVENTORY_RATE_STOCK_ITEM_IDS = 250;
 
@@ -88,7 +89,7 @@ export function registerLocationInventoryRoutes(app: Express) {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      const companyId = req.session.currentCompanyId!;
+      const companyId = getSessionCompanyId(req);
       const [co] = await db
         .select({ name: companies.name })
         .from(companies)
@@ -142,7 +143,7 @@ export function registerLocationInventoryRoutes(app: Express) {
           return res.status(403).json({ message: "Access denied" });
         }
 
-        const companyId = req.session.currentCompanyId!;
+        const companyId = getSessionCompanyId(req);
         const [co] = await db
           .select({ name: companies.name })
           .from(companies)

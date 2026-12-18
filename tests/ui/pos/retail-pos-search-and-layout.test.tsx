@@ -4,6 +4,7 @@
  * barcode scans add each scanned variant, and a price override being typed
  * survives the screen switching between the desktop and phone layouts.
  */
+import { defined } from "@shared/defined";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { addToSale, openPos, scanFieldFocused } from "./retailPosPage";
@@ -30,12 +31,14 @@ describe("Retail POS search, scans and layout switches", () => {
     for (const value of ["s", "sl", "sli", "slim"]) fireEvent.change(input, { target: { value } });
 
     await waitFor(() => expect(page.api.callsTo("GET", ITEMS).filter((c) => c.query.get("search"))).toHaveLength(1));
-    expect(page.api.callsTo("GET", ITEMS).at(-1)!.query.get("search")).toBe("slim");
+    expect(
+      defined(page.api.callsTo("GET", ITEMS).at(-1), "page.api.callsTo('GET', ITEMS).at(-1)").query.get("search")
+    ).toBe("slim");
     // While "slim" is loading the cashier still sees (and can pick from) the previous list.
     expect(screen.queryByText("Loading variants…")).toBeNull();
     expect(screen.getByRole("button", { name: /Add Linen Shirt/ })).toBeInTheDocument();
 
-    await act(async () => release!());
+    await act(async () => defined(release, "release")());
     await waitFor(() => expect(screen.queryByRole("button", { name: /Add Linen Shirt/ })).toBeNull());
     expect(screen.getByRole("button", { name: /Add Slim Jeans/ })).toBeInTheDocument();
   });

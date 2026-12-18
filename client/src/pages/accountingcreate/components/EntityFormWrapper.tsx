@@ -9,6 +9,7 @@ import { zodResolver } from "@/lib/form-resolver";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -42,6 +43,7 @@ function EntityFormWrapper({
   });
 
   const createMutation = useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: AccountingFormValues) => {
       if (!selectedCompany?.id) throw new Error("No company selected");
       const payload = buildMasterDataCreatePayload(entityType, data, selectedCompany.id);
@@ -55,15 +57,15 @@ function EntityFormWrapper({
         duration: 3500,
         className: "max-w-sm rounded-xl border-primary/20 px-4 py-3 pe-8 shadow-lg",
       });
-      queryClient.invalidateQueries({ queryKey: [config.endpoint] });
+      void queryClient.invalidateQueries({ queryKey: [config.endpoint] });
 
       // invalidate by the companyId that the backend actually stored
       if (data?.companyId != null) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: [config.endpoint, data.companyId],
         });
       } else if (selectedCompany?.id != null) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: [config.endpoint, selectedCompany.id],
         });
       }
@@ -71,6 +73,10 @@ function EntityFormWrapper({
       form.reset(getDefaultValues(entityType));
     },
     onError: (error: ClientErrorLike) => {
+      if ((error as { name?: string }).name === "OfflineQueued") {
+        form.reset(getDefaultValues(entityType));
+        return;
+      }
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
         title: "Save failed",

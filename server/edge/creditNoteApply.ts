@@ -7,14 +7,12 @@
  * (e.g. a location of another company, a rate the Kwacha policy refuses) is
  * held for an Admin or Developer and can only be rejected.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
-import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { createCreditNoteTx } from "../services/inventory/credit-note-create/creditNoteCreate";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import type { Phase9CreditNoteCreatePayload } from "./creditNoteEnvelope.mjs";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -58,7 +56,7 @@ async function authorize(client: Queryable, event: Phase9CreditNoteEvent): Promi
 
 async function apply(client: Queryable, event: Phase9CreditNoteEvent): Promise<Result> {
   const p = event.payload;
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx = clientTransaction(client as PoolClient);
   let createdId: number;
   try {
     const created = await createCreditNoteTx(tx, event.companyId, p.note, {

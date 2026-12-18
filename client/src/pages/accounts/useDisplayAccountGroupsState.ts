@@ -1,4 +1,5 @@
 // Extracted from ./DisplayAccountGroups.tsx
+import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -13,6 +14,19 @@ import {
   type AccountDisplayLayout,
   type LedgerOption,
 } from "./DisplayAccountGroupsHelpers";
+
+async function fetchLedgerOptions(companyId: number): Promise<LedgerOption[]> {
+  const r = await fetch(`/api/ledger-accounts?companyId=${companyId}`, { credentials: "include" });
+  if (!r.ok) throw new Error("Cannot load ledger accounts");
+  return r.json();
+}
+
+function withPositions(nodes: AccountDisplayNode[], pos: Map<string, number>): AccountDisplayNode[] {
+  return nodes.map((n) => {
+    const order = pos.get(n.key);
+    return order === undefined ? n : { ...n, order };
+  });
+}
 
 export function useDisplayAccountGroupsState() {
   const { selectedCompany } = useCompany();
@@ -54,11 +68,7 @@ export function useDisplayAccountGroupsState() {
 
   const { data: accounts = [], isLoading: loadingAccounts } = useQuery<LedgerOption[]>({
     queryKey: ["/api/ledger-accounts/display-group-picker", selectedCompany?.id],
-    queryFn: async () => {
-      const r = await fetch(`/api/ledger-accounts?companyId=${selectedCompany!.id}`, { credentials: "include" });
-      if (!r.ok) throw new Error("Cannot load ledger accounts");
-      return r.json();
-    },
+    queryFn: async () => fetchLedgerOptions(defined(selectedCompany, "selected company").id),
     enabled: !!selectedCompany,
     staleTime: 30000,
     refetchOnWindowFocus: false,
@@ -155,7 +165,7 @@ export function useDisplayAccountGroupsState() {
     const reordered = [...siblings];
     [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
     const pos = new Map(reordered.map((n, i) => [n.key, i]));
-    mutate(nodes.map((n) => (pos.has(n.key) ? { ...n, order: pos.get(n.key)! } : n)));
+    mutate(withPositions(nodes, pos));
   };
   const drop = (targetKey: string, parentKey: string | null) => {
     if (!draggedKey || draggedKey === targetKey) return;

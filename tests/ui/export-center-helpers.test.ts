@@ -11,6 +11,12 @@ import {
   scheduleLabel,
   tzLabel,
 } from "../../client/src/pages/settings/ExportCenterHelpers";
+import type { NpSettings } from "../../client/src/pages/settings/ExportCenterTypes";
+
+/** scheduleLabel reads only the schedule fields; recipient/lastSent are irrelevant. */
+function schedule(fields: Partial<NpSettings>): NpSettings {
+  return fields as NpSettings;
+}
 
 describe("ExportCenterHelpers behavioral formatting", () => {
   it("shows the all-company WhatsApp export only to roles the server admits", () => {
@@ -70,48 +76,58 @@ describe("ExportCenterHelpers behavioral formatting", () => {
 
   it("describes disabled, daily, monthly, weekly, and future schedules", () => {
     expect(scheduleLabel(undefined)).toBe("");
-    expect(scheduleLabel({ enabled: true, autoSend: false } as any)).toBe("");
+    expect(scheduleLabel(schedule({ enabled: true, autoSend: false }))).toBe("");
     expect(
-      scheduleLabel({
-        enabled: true,
-        autoSend: true,
-        frequency: "daily",
-        sendHour: 0,
-      } as any)
+      scheduleLabel(
+        schedule({
+          enabled: true,
+          autoSend: true,
+          frequency: "daily",
+          sendHour: 0,
+        })
+      )
     ).toBe("Daily at 12:00 AM EST");
     expect(
-      scheduleLabel({
-        enabled: true,
-        autoSend: true,
-        frequency: "monthly",
-        sendHour: 12,
-      } as any)
+      scheduleLabel(
+        schedule({
+          enabled: true,
+          autoSend: true,
+          frequency: "monthly",
+          sendHour: 12,
+        })
+      )
     ).toBe("Monthly (1st) at 12:00 PM EST");
     expect(
-      scheduleLabel({
-        enabled: true,
-        autoSend: true,
-        frequency: "weekly",
-        sendHour: 18,
-        sendDayOfWeek: 5,
-      } as any)
+      scheduleLabel(
+        schedule({
+          enabled: true,
+          autoSend: true,
+          frequency: "weekly",
+          sendHour: 18,
+          sendDayOfWeek: 5,
+        })
+      )
     ).toBe("Every Friday at 6:00 PM EST");
     expect(
-      scheduleLabel({
-        enabled: true,
-        autoSend: true,
-        frequency: "weekly",
-        sendHour: 18,
-        sendDayOfWeek: 99,
-      } as any)
+      scheduleLabel(
+        schedule({
+          enabled: true,
+          autoSend: true,
+          frequency: "weekly",
+          sendHour: 18,
+          sendDayOfWeek: 99,
+        })
+      )
     ).toBe("Every Monday at 6:00 PM EST");
     expect(
-      scheduleLabel({
-        enabled: true,
-        autoSend: true,
-        frequency: "yearly",
-        sendHour: 18,
-      } as any)
+      scheduleLabel(
+        schedule({
+          enabled: true,
+          autoSend: true,
+          frequency: "yearly",
+          sendHour: 18,
+        })
+      )
     ).toBe("Auto-Send On");
   });
 

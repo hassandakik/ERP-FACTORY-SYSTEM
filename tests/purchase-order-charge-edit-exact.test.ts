@@ -6,6 +6,7 @@
  * which is "1.00", leaving the PO and its ledger a cent apart.
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 vi.mock("../server/services/security/parentCompanyPostingScope", () => ({
   runWithVerifiedPoParentScope: async (_companyId: number, run: (parentCompanyId: number | null) => Promise<unknown>) =>
     run(null),
@@ -95,23 +96,25 @@ vi.mock("../server/db", async () => {
 });
 
 import { registerContainerFreightWriteRoutes } from "../server/routes/containers/containerFreightWriteRoutes";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+/** The part of Express's response the PO edit route writes to. */
+interface StatusResponse {
+  status(code: number): { json(body: unknown): unknown };
+  json(body: unknown): unknown;
+}
 
 async function patchPurchaseOrder(body: Record<string, unknown>) {
-  let handler: ((req: unknown, res: unknown) => Promise<unknown>) | undefined;
-  registerContainerFreightWriteRoutes({
-    patch: (path: string, ...handlers: never[]) => {
-      if (path === "/api/purchase-orders/:id") handler = handlers.at(-1);
-    },
-    delete: () => undefined,
-    post: () => undefined,
-    get: () => undefined,
-  } as never);
+  const handler = routeHandler(appWithRoutes(registerContainerFreightWriteRoutes), "PATCH /api/purchase-orders/:id");
   harness.writes = [];
   let status = 200;
-  await handler!(
-    { params: { id: "11" }, body, session: { currentCompanyId: 7, currentRole: "Admin", userId: 1 } },
-    { status: (code: number) => ((status = code), { json: () => undefined }), json: () => undefined }
-  );
+  const req: RequestDouble = {
+    params: { id: "11" },
+    body,
+    session: { currentCompanyId: 7, currentRole: "Admin", userId: "1" },
+  };
+  const res: StatusResponse = { status: (code) => ((status = code), { json: () => undefined }), json: () => undefined };
+  await handler(req as Request, res as Response, () => undefined);
   return status;
 }
 

@@ -11,7 +11,9 @@ export type TabsContextValue = {
 export const TabsContext = React.createContext<TabsContextValue>({
   id: "tabs",
   value: undefined,
-  onValueChange: () => {},
+  onValueChange: () => {
+    // Default before a Tabs provider mounts: there is no tab state to change.
+  },
 });
 
 /** True inside a TabsContent, so nested bars do not also stick to the top. */

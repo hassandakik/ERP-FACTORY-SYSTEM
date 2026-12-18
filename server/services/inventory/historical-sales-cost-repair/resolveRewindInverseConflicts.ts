@@ -13,6 +13,7 @@ import type { HistoricalSalesRepairMovement } from "../historical-sales-cost-rep
 import type { historicalSalesCostRepairRewindStep } from "./historicalSalesCostRepairRewindStep";
 import type { rewindMovementState } from "./rewindMovementState";
 import type { RewindCheckpointArgs } from "./historicalSalesCostRepairRewindTypes";
+import { defined } from "@shared/defined";
 
 export function resolveRewindInverseConflicts({
   hrw2,
@@ -74,7 +75,7 @@ export function resolveRewindInverseConflicts({
     const unresolvedSales = (targetLegacySaleMovementsByKey.get(key) ?? []).filter(
       (saleMovement) =>
         compareMovementMutationAscending(saleMovement, movement) <= 0 &&
-        !forwardResetProvenSaleIds.has(saleMovement.sale!.salesItemId)
+        !forwardResetProvenSaleIds.has(defined(saleMovement.sale, "legacy sale").salesItemId)
     );
     rewindBoundaryReached.add(key);
 
@@ -91,8 +92,8 @@ export function resolveRewindInverseConflicts({
       const pricedAbove = (targetLegacySaleMovementsByKey.get(key) ?? []).filter(
         (saleMovement) =>
           compareMovementMutationAscending(saleMovement, movement) > 0 &&
-          proposalsBySaleId.has(saleMovement.sale!.salesItemId) &&
-          !forwardResetProvenSaleIds.has(saleMovement.sale!.salesItemId)
+          proposalsBySaleId.has(defined(saleMovement.sale, "legacy sale").salesItemId) &&
+          !forwardResetProvenSaleIds.has(defined(saleMovement.sale, "legacy sale").salesItemId)
       );
       if (pricedAbove.length > 0) {
         const delta = repairQuantity(movement.quantityDelta);
@@ -125,8 +126,8 @@ export function resolveRewindInverseConflicts({
         }
         let agreed = 0;
         for (const saleMovement of pricedAbove) {
-          const salesItemId = saleMovement.sale!.salesItemId;
-          const rewound = proposalsBySaleId.get(salesItemId)!.proposedCostPrice;
+          const salesItemId = defined(saleMovement.sale, "legacy sale").salesItemId;
+          const rewound = defined(proposalsBySaleId.get(salesItemId), "rewound proposal").proposedCostPrice;
           const forward = forwardCost.get(salesItemId);
           if (forward !== undefined && forward === rewound) {
             agreed += 1;
@@ -178,10 +179,10 @@ export function resolveRewindInverseConflicts({
         companyId,
         locationId: saleMovement.locationId,
         stockItemId: saleMovement.stockItemId,
-        salesItemId: saleMovement.sale!.salesItemId,
+        salesItemId: defined(saleMovement.sale, "legacy sale").salesItemId,
         code: `${movement.evidence === "canonical" ? "CHECKPOINT" : "LEGACY"}_REWIND_${reversed.reason}`,
         status: "block",
-        detail: `Sales item ${saleMovement.sale!.salesItemId} predates irreversible valuation boundary ${movement.movementId}`,
+        detail: `Sales item ${defined(saleMovement.sale, "legacy sale").salesItemId} predates irreversible valuation boundary ${movement.movementId}`,
       });
     }
     return { done: true as const, value: undefined };

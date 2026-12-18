@@ -144,12 +144,7 @@ export async function enforceCompanyUserRoleScope(req: Request, res: Response): 
 
   const userMatch = path.match(/^\/api\/users\/([^/]+)$/);
   const resetPasswordMatch = path.match(/^\/api\/admin\/reset-password\/([^/]+)$/);
-  const globalUserMutationId =
-    userMatch && ["PATCH", "DELETE"].includes(method)
-      ? decodeURIComponent(userMatch[1])
-      : resetPasswordMatch && method === "POST"
-        ? decodeURIComponent(resetPasswordMatch[1])
-        : null;
+  const globalUserMutationId = buildGlobalUserMutationId(userMatch, method, resetPasswordMatch);
 
   if (globalUserMutationId) {
     const targetRows = await loadRoleRows(globalUserMutationId);
@@ -223,4 +218,16 @@ export async function enforceCompanyUserRoleScope(req: Request, res: Response): 
   }
 
   return true;
+}
+
+function buildGlobalUserMutationId(
+  userMatch: RegExpMatchArray | null,
+  method: string,
+  resetPasswordMatch: RegExpMatchArray | null
+) {
+  return userMatch && ["PATCH", "DELETE"].includes(method)
+    ? decodeURIComponent(userMatch[1])
+    : resetPasswordMatch && method === "POST"
+      ? decodeURIComponent(resetPasswordMatch[1])
+      : null;
 }

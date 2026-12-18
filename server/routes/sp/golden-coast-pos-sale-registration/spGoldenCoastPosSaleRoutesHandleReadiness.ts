@@ -31,6 +31,7 @@ import {
   type DatabaseTransaction,
   type Phase6ResolvedAccounts,
 } from "./ensureCurrentInventoryLots";
+import { defined } from "@shared/defined";
 
 export async function consumeFifoLot(
   tx: DatabaseTransaction,
@@ -197,7 +198,7 @@ export async function findReplayedSale(input: {
 
   const postings = await Promise.all(
     phase5.map(async (item) => {
-      const voucher = item.marker!.voucher;
+      const voucher = defined(item.marker, "verified posting marker").voucher;
       return { role: item.role as string, voucher, entries: await loadVoucherEntries(input.tx, voucher.id) };
     })
   );

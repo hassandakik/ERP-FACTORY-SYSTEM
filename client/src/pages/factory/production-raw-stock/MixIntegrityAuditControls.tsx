@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Download, Loader2, ShieldCheck } from "lucide-react";
 import type { MixIntegrityAudits } from "./useMixIntegrityAudits";
+import { voidAsync } from "@/lib/voidAsync";
 
 /** Header actions that run and download the read-only mix integrity audits. */
 export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudits }) {
@@ -42,7 +43,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               variant="outline"
               size="sm"
               disabled={isAuditingMixes}
-              onClick={handleRunHistoricalAudit}
+              onClick={voidAsync(handleRunHistoricalAudit)}
               data-testid="button-run-mix-historical-audit"
               className="gap-2"
             >
@@ -54,7 +55,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               variant="outline"
               size="sm"
               disabled={auditExportLevel !== null}
-              onClick={() => handleDownloadHistoricalAudit("batches")}
+              onClick={voidAsync(() => handleDownloadHistoricalAudit("batches"))}
               className="gap-2"
               data-testid="button-download-mix-batch-audit"
             >
@@ -65,7 +66,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               variant="outline"
               size="sm"
               disabled={auditExportLevel !== null}
-              onClick={() => handleDownloadHistoricalAudit("sources")}
+              onClick={voidAsync(() => handleDownloadHistoricalAudit("sources"))}
               className="gap-2"
               data-testid="button-download-mix-source-audit"
             >
@@ -76,7 +77,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               variant="outline"
               size="sm"
               disabled={isAuditingDownstream}
-              onClick={handleRunDownstreamAudit}
+              onClick={voidAsync(handleRunDownstreamAudit)}
               className="gap-2"
               data-testid="button-audit-mix-bale-gl"
             >
@@ -92,7 +93,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               variant="outline"
               size="sm"
               disabled={isExportingDownstream}
-              onClick={handleExportDownstreamAudit}
+              onClick={voidAsync(handleExportDownstreamAudit)}
               className="gap-2"
               data-testid="button-export-mix-bale-gl-audit"
             >
@@ -103,7 +104,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               variant="outline"
               size="sm"
               disabled={isAuditingLifecycle}
-              onClick={handleRunLifecycleAudit}
+              onClick={voidAsync(handleRunLifecycleAudit)}
               className="gap-2"
               data-testid="button-audit-mix-lifecycle"
             >
@@ -115,7 +116,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               variant="outline"
               size="sm"
               disabled={isExportingLifecycle}
-              onClick={handleExportLifecycleAudit}
+              onClick={voidAsync(handleExportLifecycleAudit)}
               className="gap-2"
               data-testid="button-export-mix-lifecycle-audit"
             >
@@ -142,7 +143,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
               variant="outline"
               size="sm"
               disabled={isAuditingProvenance}
-              onClick={handleRunProvenanceAudit}
+              onClick={voidAsync(handleRunProvenanceAudit)}
               data-testid="button-audit-mix-raw-provenance"
             >
               {isAuditingProvenance ? (
@@ -159,7 +160,7 @@ export function MixIntegrityAuditControls({ audits }: { audits: MixIntegrityAudi
                 variant="outline"
                 size="sm"
                 disabled={provenanceExport !== null}
-                onClick={() => handleDownloadProvenanceAudit(section)}
+                onClick={voidAsync(() => handleDownloadProvenanceAudit(section))}
                 data-testid={`button-export-mix-${section}-audit`}
               >
                 <Download className="me-1 h-4 w-4" />{" "}

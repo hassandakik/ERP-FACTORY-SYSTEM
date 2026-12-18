@@ -32,7 +32,7 @@ export async function cancelRetailStockCount(input: {
   });
 }
 
-export interface RetailStockCountFinalizeResult {
+export type RetailStockCountFinalizeResult = {
   sessionId: number;
   status: "finalized";
   replayed: boolean;
@@ -43,4 +43,4 @@ export interface RetailStockCountFinalizeResult {
   uncountedLineCount: number;
   varianceQuantityTotal: number;
   varianceValueTotal: number;
-}
+};

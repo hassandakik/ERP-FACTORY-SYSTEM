@@ -36,7 +36,13 @@ async function lines(voucherId: number) {
   return rows;
 }
 
-const idOf = (body: Record<string, any>) => Number(body?.voucher?.id ?? body?.voucherId ?? body?.sale?.id ?? body?.id);
+interface CreatedVoucherBody {
+  voucher?: { id?: number };
+  voucherId?: number;
+  sale?: { id?: number };
+  id?: number;
+}
+const idOf = (body: CreatedVoucherBody) => Number(body?.voucher?.id ?? body?.voucherId ?? body?.sale?.id ?? body?.id);
 
 beforeAll(async () => {
   ctx = await seedTestData(TEST_PREFIX);

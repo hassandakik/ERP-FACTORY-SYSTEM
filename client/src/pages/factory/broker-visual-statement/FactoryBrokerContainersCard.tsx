@@ -103,10 +103,7 @@ export function FactoryBrokerContainersCard({
                     ))}
                     {/* Freight */}
                     {allCurrencies.map((cc) => (
-                      <TableCell
-                        key={`f-${cc}`}
-                        className="py-1.5 text-end tabular-nums text-warning-soft-foreground"
-                      >
+                      <TableCell key={`f-${cc}`} className="py-1.5 text-end tabular-nums text-warning-soft-foreground">
                         {c.freightCurrency === cc && c.freightAmount > 0 ? fmt(c.freightAmount) : ""}
                       </TableCell>
                     ))}
@@ -122,7 +119,7 @@ export function FactoryBrokerContainersCard({
                     {/* Grand Total */}
                     {allCurrencies.map((cc) => (
                       <TableCell key={`t-${cc}`} className="py-1.5 text-end tabular-nums font-semibold">
-                        {grandTotal[cc] ? fmt(grandTotal[cc]!) : ""}
+                        {grandTotal[cc] ? fmt(grandTotal[cc] ?? 0) : ""}
                       </TableCell>
                     ))}
                   </TableRow>
@@ -147,19 +144,13 @@ export function FactoryBrokerContainersCard({
                 </TableCell>
                 {/* Goods totals */}
                 {allCurrencies.map((cc) => (
-                  <TableCell
-                    key={`gt-g-${cc}`}
-                    className="py-2 text-end tabular-nums text-blue-700 dark:text-blue-400"
-                  >
+                  <TableCell key={`gt-g-${cc}`} className="py-2 text-end tabular-nums text-blue-700 dark:text-blue-400">
                     {containerTotals[cc]?.goods ? fmt(containerTotals[cc].goods) : ""}
                   </TableCell>
                 ))}
                 {/* Freight totals */}
                 {allCurrencies.map((cc) => (
-                  <TableCell
-                    key={`gt-f-${cc}`}
-                    className="py-2 text-end tabular-nums text-warning-soft-foreground"
-                  >
+                  <TableCell key={`gt-f-${cc}`} className="py-2 text-end tabular-nums text-warning-soft-foreground">
                     {containerTotals[cc]?.freight ? fmt(containerTotals[cc].freight) : ""}
                   </TableCell>
                 ))}

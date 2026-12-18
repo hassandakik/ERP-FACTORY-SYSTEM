@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./ERPRunPayrollView.tsx to keep that module under the source-size cap.
 import { ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -151,7 +152,7 @@ export function ERPRunPayrollViewSection({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label>Payroll Date</Label>
+          <Label>{uiLabel("payrollDate")}</Label>
           <Input
             type="date"
             value={previewDate}
@@ -174,12 +175,12 @@ export function ERPRunPayrollViewSection({
         <Table mobileLayout="cards">
           <TableHeader>
             <TableRow>
-              <TableHead>Worker</TableHead>
-              <TableHead className="text-muted-foreground text-xs font-medium">Group</TableHead>
+              <TableHead>{uiLabel("worker")}</TableHead>
+              <TableHead className="text-muted-foreground text-xs font-medium">{uiLabel("group")}</TableHead>
               <TableHead className="text-end">Base Salary</TableHead>
-              <TableHead className="text-end w-40">Advance Deduction</TableHead>
+              <TableHead className="text-end w-40">{uiLabel("advanceDeduction")}</TableHead>
               <TableHead className="text-end">Deductions</TableHead>
-              <TableHead className="text-end">Net Pay</TableHead>
+              <TableHead className="text-end">{uiLabel("netPay")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

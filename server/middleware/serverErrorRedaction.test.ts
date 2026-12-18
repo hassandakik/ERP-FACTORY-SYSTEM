@@ -6,7 +6,7 @@ import { SERVER_ERROR_MESSAGE, redactServerErrorBody, serverErrorRedaction } fro
 function app(enabled: boolean) {
   const server = express();
   server.use((req, _res, next) => {
-    (req as unknown as { requestId: string }).requestId = "req-123";
+    Object.assign(req, { requestId: "req-123" });
     next();
   });
   server.use(serverErrorRedaction({ enabled }));

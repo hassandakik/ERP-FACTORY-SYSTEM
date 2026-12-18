@@ -12,6 +12,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import capacitorConfig from "../capacitor.config";
+import type { UserConfigExport } from "vite";
 
 const root = path.resolve(import.meta.dirname, "..");
 const read = (relative: string) => readFileSync(path.join(root, relative), "utf8");
@@ -90,8 +91,9 @@ describe("native application identity", () => {
 describe("native web payload wiring", () => {
   it("ships the directory the Vite build writes", async () => {
     const { default: viteConfig } = await import("../vite.config");
-    const resolved =
-      typeof viteConfig === "function" ? await viteConfig({ command: "build", mode: "capacitor" }) : viteConfig;
+    const resolveViteConfig = async (config: UserConfigExport) =>
+      typeof config === "function" ? await config({ command: "build", mode: "capacitor" }) : await config;
+    const resolved = await resolveViteConfig(viteConfig);
     const outDir = (resolved as { build?: { outDir?: string } }).build?.outDir;
 
     expect(outDir).toBeTruthy();

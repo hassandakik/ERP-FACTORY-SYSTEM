@@ -1,4 +1,5 @@
 // Extracted from ./syncEngine.ts
+import { defined } from "@shared/defined";
 import { getErrorDetails } from "@shared/errorUtils";
 import { db, appendSyncLog, addConflict, type SyncQueueItem } from "./db";
 
@@ -22,14 +23,26 @@ function classifyStatus(status: number): ErrorAction {
   return "retry";
 }
 
+function serverErrorMessage(errText: string): string {
+  let errMsg = errText;
+  try {
+    errMsg = JSON.parse(errText)?.message || errText;
+  } catch {
+    // Malformed or absent payload — fall through to the default rather than surface a parse error.
+  }
+  return errMsg;
+}
+
 export async function processIdbItem(item: SyncQueueItem): Promise<"ok" | "failed" | "conflict" | "auth" | "skipped"> {
   const now = Date.now();
 
   if (item.nextRetryAt && item.nextRetryAt > now) return "skipped";
+  // Items come from the auto-increment syncQueue table, so they always carry an id.
+  const id = defined(item.id, "sync queue item id");
 
   if (item.retryCount >= MAX_RETRY_COUNT) {
     if (item.status !== "failed") {
-      await db.syncQueue.update(item.id!, {
+      await db.syncQueue.update(id, {
         status: "failed",
         lastError: `Exceeded max retries (${MAX_RETRY_COUNT})`,
       });
@@ -48,18 +61,13 @@ export async function processIdbItem(item: SyncQueueItem): Promise<"ok" | "faile
     if (res.status === 401) return "auth";
 
     if (res.ok) {
-      await db.syncQueue.delete(item.id!);
+      await db.syncQueue.delete(id);
       await appendSyncLog("item_success", `Synced: ${item.description}`, { url: item.url });
       return "ok";
     }
 
     const errText = await res.text().catch(() => `HTTP ${res.status}`);
-    let errMsg = errText;
-    try {
-      errMsg = JSON.parse(errText)?.message || errText;
-    } catch {
-      // Malformed or absent payload — fall through to the default rather than surface a parse error.
-    }
+    const errMsg = serverErrorMessage(errText);
 
     const action = classifyStatus(res.status);
 
@@ -74,13 +82,13 @@ export async function processIdbItem(item: SyncQueueItem): Promise<"ok" | "faile
         url: item.url,
         method: item.method,
       });
-      await db.syncQueue.delete(item.id!);
+      await db.syncQueue.delete(id);
       await appendSyncLog("item_failed", `Conflict: ${item.description}`, { url: item.url, reason: errMsg });
       return "conflict";
     }
 
     if (action === "permanent-fail") {
-      await db.syncQueue.update(item.id!, {
+      await db.syncQueue.update(id, {
         status: "failed",
         lastError: errMsg,
         retryCount: MAX_RETRY_COUNT,
@@ -91,7 +99,7 @@ export async function processIdbItem(item: SyncQueueItem): Promise<"ok" | "faile
     }
 
     const newCount = (item.retryCount || 0) + 1;
-    await db.syncQueue.update(item.id!, {
+    await db.syncQueue.update(id, {
       status: newCount >= MAX_RETRY_COUNT ? "failed" : "pending",
       lastError: errMsg,
       retryCount: newCount,
@@ -102,7 +110,7 @@ export async function processIdbItem(item: SyncQueueItem): Promise<"ok" | "faile
   } catch (err) {
     const msg = getErrorDetails(err).optionalMessage || "Network error";
     const newCount = (item.retryCount || 0) + 1;
-    await db.syncQueue.update(item.id!, {
+    await db.syncQueue.update(id, {
       status: newCount >= MAX_RETRY_COUNT ? "failed" : "pending",
       lastError: msg,
       retryCount: newCount,

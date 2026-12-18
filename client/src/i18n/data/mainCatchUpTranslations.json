@@ -7605,6 +7605,856 @@
     "fr": "Les corrections de période clôturée nécessitent l’ERP en ligne."
   },
   {
+    "en": "How profit connects to Net Position",
+    "ar": "كيف يرتبط الربح بصافي المركز",
+    "fr": "Lien entre le bénéfice et la position nette"
+  },
+  {
+    "en": "Zambia Net Position comparison",
+    "ar": "مقارنة صافي المركز في زامبيا",
+    "fr": "Comparaison de la position nette de la Zambie"
+  },
+  {
+    "en": "Show the amounts behind this calculation",
+    "ar": "عرض المبالغ التي يقوم عليها هذا الحساب",
+    "fr": "Afficher les montants à l’origine de ce calcul"
+  },
+  {
+    "en": "What we have and what we owe by category",
+    "ar": "ما نملكه وما علينا حسب الفئة",
+    "fr": "Ce que nous possédons et ce que nous devons, par catégorie"
+  },
+  {
+    "en": "Sales cost profit is unavailable for this period.",
+    "ar": "ربح تكلفة المبيعات غير متاح لهذه الفترة.",
+    "fr": "Le bénéfice sur coût des ventes n’est pas disponible pour cette période."
+  },
+  {
+    "en": "Net Position shows balance-sheet balances or movements. Select a date range to compare period activity.",
+    "ar": "يعرض صافي المركز أرصدة الميزانية العمومية أو حركاتها. اختر نطاقًا زمنيًا لمقارنة نشاط الفترة.",
+    "fr": "La position nette affiche les soldes ou les mouvements du bilan. Sélectionnez une plage de dates pour comparer l’activité de la période."
+  },
+  {
+    "en": "Cost profit minus net deductions",
+    "ar": "ربح التكلفة مطروحًا منه صافي الخصومات",
+    "fr": "Bénéfice sur coût moins les déductions nettes"
+  },
+  {
+    "en": "Net opening balances",
+    "ar": "صافي الأرصدة الافتتاحية",
+    "fr": "Soldes d’ouverture nets"
+  },
+  {
+    "en": "Purchases reclassified to supplier clearing",
+    "ar": "مشتريات أعيد تصنيفها إلى حساب تسوية الموردين",
+    "fr": "Achats reclassés en compte d’attente fournisseurs"
+  },
+  {
+    "en": "Stock and purchase-cost difference",
+    "ar": "فرق المخزون وتكلفة الشراء",
+    "fr": "Écart de stock et de coût d’achat"
+  },
+  {
+    "en": "Posted sales compared with Sales Report",
+    "ar": "المبيعات المرحّلة مقارنة بتقرير المبيعات",
+    "fr": "Ventes comptabilisées comparées au rapport des ventes"
+  },
+  {
+    "en": "Access Cash (indirect income)",
+    "ar": "Access Cash (إيرادات غير مباشرة)",
+    "fr": "Access Cash (produits indirects)"
+  },
+  {
+    "en": "Unrealized FX gain or loss",
+    "ar": "ربح أو خسارة فروقات العملة غير المحققة",
+    "fr": "Gain ou perte de change latent"
+  },
+  {
+    "en": "Access Money income",
+    "ar": "إيرادات Access Money",
+    "fr": "Produits Access Money"
+  },
+  {
+    "en": "Sales returns and allowances",
+    "ar": "مردودات ومسموحات المبيعات",
+    "fr": "Retours et rabais sur ventes"
+  },
+  {
+    "en": "Recorded versus exact sales cost",
+    "ar": "تكلفة المبيعات المسجلة مقابل الفعلية",
+    "fr": "Coût des ventes enregistré par rapport au coût exact"
+  },
+  {
+    "en": "Access Cash income",
+    "ar": "إيرادات Access Cash",
+    "fr": "Produits Access Cash"
+  },
+  {
+    "en": "Historical stock difference",
+    "ar": "فرق المخزون التاريخي",
+    "fr": "Écart de stock historique"
+  },
+  {
+    "en": "Offload allocation rounding · TLLU7562412",
+    "ar": "تقريب توزيع التفريغ · TLLU7562412",
+    "fr": "Arrondi de répartition du déchargement · TLLU7562412"
+  },
+  {
+    "en": "Stock value difference · HS0173 and HS0085",
+    "ar": "فرق قيمة المخزون · HS0173 و HS0085",
+    "fr": "Écart de valeur du stock · HS0173 et HS0085"
+  },
+  {
+    "en": "Sales cost field difference · six lines",
+    "ar": "فرق حقل تكلفة المبيعات · ستة أسطر",
+    "fr": "Écart du champ coût des ventes · six lignes"
+  },
+  {
+    "en": "Supplier source",
+    "ar": "مصدر المورد",
+    "fr": "Source fournisseur"
+  },
+  {
+    "en": "Clear all column filters",
+    "ar": "مسح جميع عوامل تصفية الأعمدة",
+    "fr": "Effacer tous les filtres de colonne"
+  },
+  {
+    "en": "Closing Rate",
+    "ar": "سعر الإقفال",
+    "fr": "Taux de clôture"
+  },
+  {
+    "en": "Column configuration changed. Clear outdated filters to reload the authorized records.",
+    "ar": "تغيّر إعداد الأعمدة. امسح عوامل التصفية القديمة لإعادة تحميل السجلات المصرّح بها.",
+    "fr": "La configuration des colonnes a changé. Effacez les filtres obsolètes pour recharger les enregistrements autorisés."
+  },
+  {
+    "en": "Column filters require the complete adjustment report.",
+    "ar": "تتطلب عوامل تصفية الأعمدة تقرير التسويات الكامل.",
+    "fr": "Les filtres de colonne nécessitent le rapport d’ajustements complet."
+  },
+  {
+    "en": "Column filters unavailable until the complete report is loaded.",
+    "ar": "عوامل تصفية الأعمدة غير متاحة حتى يُحمَّل التقرير الكامل.",
+    "fr": "Filtres de colonne indisponibles tant que le rapport complet n’est pas chargé."
+  },
+  {
+    "en": "Company scope changed",
+    "ar": "تغيّر نطاق الشركة",
+    "fr": "Le périmètre de la société a changé"
+  },
+  {
+    "en": "Company scope mismatch",
+    "ar": "عدم تطابق نطاق الشركة",
+    "fr": "Périmètre de société incohérent"
+  },
+  {
+    "en": "Complete history count does not match",
+    "ar": "عدد السجل الكامل غير مطابق",
+    "fr": "Le nombre total de l’historique ne correspond pas"
+  },
+  {
+    "en": "Complete worker deductions are unavailable",
+    "ar": "خصومات العمال الكاملة غير متاحة",
+    "fr": "Les retenues complètes des ouvriers sont indisponibles"
+  },
+  {
+    "en": "Deduction company or identity mismatch",
+    "ar": "عدم تطابق شركة الخصم أو هويته",
+    "fr": "Société ou identité de la retenue incohérente"
+  },
+  {
+    "en": "Detail data is incomplete. Refresh or narrow the reporting period before exporting.",
+    "ar": "بيانات التفاصيل غير مكتملة. حدّث أو ضيّق فترة التقرير قبل التصدير.",
+    "fr": "Les données détaillées sont incomplètes. Actualisez ou réduisez la période avant d’exporter."
+  },
+  {
+    "en": "Detailed audit could not be loaded",
+    "ar": "تعذّر تحميل التدقيق المفصّل",
+    "fr": "Impossible de charger l’audit détaillé"
+  },
+  {
+    "en": "Detailed audit response is incomplete",
+    "ar": "استجابة التدقيق المفصّل غير مكتملة",
+    "fr": "La réponse de l’audit détaillé est incomplète"
+  },
+  {
+    "en": "Detailed reconciliation audit",
+    "ar": "تدقيق التسوية المفصّل",
+    "fr": "Audit détaillé du rapprochement"
+  },
+  {
+    "en": "Duplicate archive rows",
+    "ar": "صفوف أرشيف مكررة",
+    "fr": "Lignes d’archive en double"
+  },
+  {
+    "en": "Duplicate barcode rows",
+    "ar": "صفوف باركود مكررة",
+    "fr": "Lignes de code-barres en double"
+  },
+  {
+    "en": "Duplicate or invalid history row; reload the report",
+    "ar": "صف سجل مكرر أو غير صالح؛ أعد تحميل التقرير",
+    "fr": "Ligne d’historique en double ou invalide ; rechargez le rapport"
+  },
+  {
+    "en": "Financial figures in this report are restricted for your account.",
+    "ar": "الأرقام المالية في هذا التقرير مقيّدة لحسابك.",
+    "fr": "Les montants financiers de ce rapport sont restreints pour votre compte."
+  },
+  {
+    "en": "History page is incomplete or inconsistent; reload the report",
+    "ar": "صفحة السجل غير مكتملة أو غير متسقة؛ أعد تحميل التقرير",
+    "fr": "La page d’historique est incomplète ou incohérente ; rechargez le rapport"
+  },
+  {
+    "en": "History scope or snapshot changed; reload the report",
+    "ar": "تغيّر نطاق السجل أو لقطته؛ أعد تحميل التقرير",
+    "fr": "Le périmètre ou l’instantané de l’historique a changé ; rechargez le rapport"
+  },
+  {
+    "en": "Import barcode file",
+    "ar": "استيراد ملف الباركود",
+    "fr": "Importer un fichier de codes-barres"
+  },
+  {
+    "en": "Incomplete stock-flow snapshot",
+    "ar": "لقطة حركة المخزون غير مكتملة",
+    "fr": "Instantané des flux de stock incomplet"
+  },
+  {
+    "en": "Incomplete worker deductions",
+    "ar": "خصومات العمال غير مكتملة",
+    "fr": "Retenues des ouvriers incomplètes"
+  },
+  {
+    "en": "Invalid archive company or row scope",
+    "ar": "شركة الأرشيف أو نطاق الصف غير صالح",
+    "fr": "Société ou périmètre de ligne d’archive invalide"
+  },
+  {
+    "en": "Invalid barcode company or row scope",
+    "ar": "شركة الباركود أو نطاق الصف غير صالح",
+    "fr": "Société ou périmètre de ligne de code-barres invalide"
+  },
+  {
+    "en": "Invalid history endpoint",
+    "ar": "نقطة نهاية السجل غير صالحة",
+    "fr": "Point d’accès de l’historique invalide"
+  },
+  {
+    "en": "Invalid history response",
+    "ar": "استجابة السجل غير صالحة",
+    "fr": "Réponse d’historique invalide"
+  },
+  {
+    "en": "Invalid location or stock item",
+    "ar": "موقع أو صنف مخزون غير صالح",
+    "fr": "Emplacement ou article de stock invalide"
+  },
+  {
+    "en": "Invalid report date range",
+    "ar": "نطاق تاريخ التقرير غير صالح",
+    "fr": "Plage de dates du rapport invalide"
+  },
+  {
+    "en": "Invalid stock flow row",
+    "ar": "صف حركة مخزون غير صالح",
+    "fr": "Ligne de flux de stock invalide"
+  },
+  {
+    "en": "Inventory changed during loading; refresh and retry.",
+    "ar": "تغيّر المخزون أثناء التحميل؛ حدّث وأعد المحاولة.",
+    "fr": "L’inventaire a changé pendant le chargement ; actualisez et réessayez."
+  },
+  {
+    "en": "Inventory cost access changed; export again.",
+    "ar": "تغيّرت صلاحية الوصول إلى تكلفة المخزون؛ صدّر مرة أخرى.",
+    "fr": "L’accès au coût de l’inventaire a changé ; exportez à nouveau."
+  },
+  {
+    "en": "Inventory history authorization is unavailable",
+    "ar": "تفويض سجل المخزون غير متاح",
+    "fr": "L’autorisation de l’historique d’inventaire est indisponible"
+  },
+  {
+    "en": "Inventory is incomplete; refresh and retry.",
+    "ar": "المخزون غير مكتمل؛ حدّث وأعد المحاولة.",
+    "fr": "L’inventaire est incomplet ; actualisez et réessayez."
+  },
+  {
+    "en": "Inventory page is incomplete or inconsistent; refresh and retry.",
+    "ar": "صفحة المخزون غير مكتملة أو غير متسقة؛ حدّث وأعد المحاولة.",
+    "fr": "La page d’inventaire est incomplète ou incohérente ; actualisez et réessayez."
+  },
+  {
+    "en": "Inventory preview is incomplete or inconsistent; refresh and retry.",
+    "ar": "معاينة المخزون غير مكتملة أو غير متسقة؛ حدّث وأعد المحاولة.",
+    "fr": "L’aperçu de l’inventaire est incomplet ou incohérent ; actualisez et réessayez."
+  },
+  {
+    "en": "Inventory returned an invalid or repeated row; refresh and retry.",
+    "ar": "أعاد المخزون صفًا غير صالح أو مكررًا؛ حدّث وأعد المحاولة.",
+    "fr": "L’inventaire a renvoyé une ligne invalide ou répétée ; actualisez et réessayez."
+  },
+  {
+    "en": "Inventory source data is still loading or unavailable; refresh before exporting",
+    "ar": "بيانات مصدر المخزون لا تزال قيد التحميل أو غير متاحة؛ حدّث قبل التصدير",
+    "fr": "Les données source de l’inventaire sont en cours de chargement ou indisponibles ; actualisez avant d’exporter"
+  },
+  {
+    "en": "Load the complete report before exporting.",
+    "ar": "حمّل التقرير الكامل قبل التصدير.",
+    "fr": "Chargez le rapport complet avant d’exporter."
+  },
+  {
+    "en": "Location is outside your assigned scope",
+    "ar": "الموقع خارج النطاق المخصص لك",
+    "fr": "L’emplacement est hors de votre périmètre attribué"
+  },
+  {
+    "en": "No archives match these filters.",
+    "ar": "لا توجد أرشيفات تطابق عوامل التصفية هذه.",
+    "fr": "Aucune archive ne correspond à ces filtres."
+  },
+  {
+    "en": "No items match the column filters",
+    "ar": "لا توجد أصناف تطابق عوامل تصفية الأعمدة",
+    "fr": "Aucun article ne correspond aux filtres de colonne"
+  },
+  {
+    "en": "No items match the column filters.",
+    "ar": "لا توجد أصناف تطابق عوامل تصفية الأعمدة.",
+    "fr": "Aucun article ne correspond aux filtres de colonne."
+  },
+  {
+    "en": "No matching containers.",
+    "ar": "لا توجد حاويات مطابقة.",
+    "fr": "Aucun conteneur correspondant."
+  },
+  {
+    "en": "No matching months.",
+    "ar": "لا توجد أشهر مطابقة.",
+    "fr": "Aucun mois correspondant."
+  },
+  {
+    "en": "No matching revision lines.",
+    "ar": "لا توجد أسطر مراجعة مطابقة.",
+    "fr": "Aucune ligne de révision correspondante."
+  },
+  {
+    "en": "No matching stock groups",
+    "ar": "لا توجد مجموعات مخزون مطابقة",
+    "fr": "Aucun groupe de stock correspondant"
+  },
+  {
+    "en": "No matching stock items",
+    "ar": "لا توجد أصناف مخزون مطابقة",
+    "fr": "Aucun article de stock correspondant"
+  },
+  {
+    "en": "No matching transactions.",
+    "ar": "لا توجد معاملات مطابقة.",
+    "fr": "Aucune transaction correspondante."
+  },
+  {
+    "en": "No pending barcodes match.",
+    "ar": "لا توجد رموز باركود معلّقة مطابقة.",
+    "fr": "Aucun code-barres en attente ne correspond."
+  },
+  {
+    "en": "No used barcodes match.",
+    "ar": "لا توجد رموز باركود مستخدمة مطابقة.",
+    "fr": "Aucun code-barres utilisé ne correspond."
+  },
+  {
+    "en": "Period filters require the complete comparison.",
+    "ar": "تتطلب عوامل تصفية الفترة المقارنة الكاملة.",
+    "fr": "Les filtres de période nécessitent la comparaison complète."
+  },
+  {
+    "en": "Report authorization is temporarily unavailable.",
+    "ar": "تفويض التقرير غير متاح مؤقتًا.",
+    "fr": "L’autorisation du rapport est temporairement indisponible."
+  },
+  {
+    "en": "Report company changed",
+    "ar": "تغيّرت شركة التقرير",
+    "fr": "La société du rapport a changé"
+  },
+  {
+    "en": "Show more",
+    "ar": "عرض المزيد",
+    "fr": "Afficher plus"
+  },
+  {
+    "en": "Stock In Rate",
+    "ar": "سعر الوارد",
+    "fr": "Taux d’entrée de stock"
+  },
+  {
+    "en": "Stock Out Rate",
+    "ar": "سعر الصادر",
+    "fr": "Taux de sortie de stock"
+  },
+  {
+    "en": "Stock Out Value",
+    "ar": "قيمة الصادر",
+    "fr": "Valeur de sortie de stock"
+  },
+  {
+    "en": "Stock item or location not found",
+    "ar": "لم يُعثر على صنف المخزون أو الموقع",
+    "fr": "Article de stock ou emplacement introuvable"
+  },
+  {
+    "en": "Stock-flow location is outside your assigned scope",
+    "ar": "موقع حركة المخزون خارج النطاق المخصص لك",
+    "fr": "L’emplacement du flux de stock est hors de votre périmètre attribué"
+  },
+  {
+    "en": "Stock-flow section count does not match",
+    "ar": "عدد أقسام حركة المخزون غير مطابق",
+    "fr": "Le nombre de sections du flux de stock ne correspond pas"
+  },
+  {
+    "en": "Stock-flow summary missing",
+    "ar": "ملخص حركة المخزون مفقود",
+    "fr": "Résumé du flux de stock manquant"
+  },
+  {
+    "en": "Switch the active company to view its report",
+    "ar": "بدّل الشركة النشطة لعرض تقريرها",
+    "fr": "Changez de société active pour afficher son rapport"
+  },
+  {
+    "en": "The detailed audit could not be loaded. Retry or check access.",
+    "ar": "تعذّر تحميل التدقيق المفصّل. أعد المحاولة أو تحقق من الصلاحيات.",
+    "fr": "Impossible de charger l’audit détaillé. Réessayez ou vérifiez l’accès."
+  },
+  {
+    "en": "This report requires authorized company-wide or location-specific financial access.",
+    "ar": "يتطلب هذا التقرير صلاحية مالية مصرّحًا بها على مستوى الشركة أو الموقع.",
+    "fr": "Ce rapport nécessite un accès financier autorisé à l’échelle de la société ou de l’emplacement."
+  },
+  {
+    "en": "Unable to load barcodes",
+    "ar": "تعذّر تحميل رموز الباركود",
+    "fr": "Impossible de charger les codes-barres"
+  },
+  {
+    "en": "Unable to load stock archives",
+    "ar": "تعذّر تحميل أرشيفات المخزون",
+    "fr": "Impossible de charger les archives de stock"
+  },
+  {
+    "en": "Unable to resolve report field visibility",
+    "ar": "تعذّر تحديد ظهور حقول التقرير",
+    "fr": "Impossible de déterminer la visibilité des champs du rapport"
+  },
+  {
+    "en": "Inventory page ${page} failed",
+    "ar": "فشل تحميل صفحة المخزون {{0}}",
+    "fr": "Échec de la page d’inventaire {{0}}"
+  },
+  {
+    "en": "Warehouse balance summary is unavailable.",
+    "ar": "ملخص رصيد المستودع غير متاح.",
+    "fr": "Le récapitulatif du solde de l’entrepôt n’est pas disponible."
+  },
+  {
+    "en": "Your personal Christmas Mode preference — controlled by the Developer master setting",
+    "ar": "تفضيلك الشخصي لوضع عيد الميلاد — يتحكم فيه إعداد المطوّر الرئيسي",
+    "fr": "Votre préférence personnelle du mode Noël — contrôlée par le réglage principal Développeur"
+  },
+  {
+    "en": "Show Christmas Mode on my account",
+    "ar": "إظهار وضع عيد الميلاد على حسابي",
+    "fr": "Afficher le mode Noël sur mon compte"
+  },
+  {
+    "en": "Focus container search",
+    "ar": "التركيز على البحث عن الحاويات",
+    "fr": "Activer la recherche de conteneurs"
+  },
+  {
+    "en": "Christmas Mode",
+    "ar": "وضع عيد الميلاد",
+    "fr": "Mode Noël"
+  },
+  {
+    "en": "Search containers, suppliers, trucks...",
+    "ar": "البحث عن الحاويات والموردين والشاحنات...",
+    "fr": "Rechercher conteneurs, fournisseurs, camions..."
+  },
+  {
+    "en": "Could not change Christmas Mode",
+    "ar": "تعذّر تغيير وضع عيد الميلاد",
+    "fr": "Impossible de modifier le mode Noël"
+  },
+  {
+    "en": "Additional point of sale tools",
+    "ar": "أدوات إضافية لنقطة البيع",
+    "fr": "Outils supplémentaires du point de vente"
+  },
+  {
+    "en": "More tools",
+    "ar": "أدوات إضافية",
+    "fr": "Plus d’outils"
+  },
+  {
+    "en": "Retail POS purchases and returns",
+    "ar": "مشتريات ومرتجعات نقطة بيع التجزئة",
+    "fr": "Achats et retours de la caisse détail"
+  },
+  {
+    "en": "Could not load Retail POS purchase history.",
+    "ar": "تعذّر تحميل سجل مشتريات نقطة بيع التجزئة.",
+    "fr": "Impossible de charger l’historique des achats de la caisse détail."
+  },
+  {
+    "en": "No Retail POS purchases or returns yet.",
+    "ar": "لا توجد مشتريات أو مرتجعات في نقطة بيع التجزئة بعد.",
+    "fr": "Aucun achat ni retour en caisse détail pour le moment."
+  },
+  {
+    "en": "Sale #${sale.id}",
+    "ar": "بيع رقم {{0}}",
+    "fr": "Vente n° {{0}}"
+  },
+  {
+    "en": "Return #${entry.id} (sale #${entry.saleId ?? \"—\"})",
+    "ar": "مرتجع رقم {{0}} (بيع رقم {{1}})",
+    "fr": "Retour n° {{0}} (vente n° {{1}})"
+  },
+  {
+    "en": "Add Customer",
+    "ar": "إضافة عميل",
+    "fr": "Ajouter un client"
+  },
+  {
+    "en": "Thank you for shopping!",
+    "ar": "شكرًا لتسوقكم!",
+    "fr": "Merci pour vos achats !"
+  },
+  {
+    "en": "Import commercial invoice by sack",
+    "ar": "استيراد الفاتورة التجارية حسب الكيس",
+    "fr": "Importer la facture commerciale par sac"
+  },
+  {
+    "en": "Reading invoice…",
+    "ar": "جارٍ قراءة الفاتورة…",
+    "fr": "Lecture de la facture…"
+  },
+  {
+    "en": "Clear invoice",
+    "ar": "مسح الفاتورة",
+    "fr": "Effacer la facture"
+  },
+  {
+    "en": "Enter a valid name and a unique barcode for each sack.",
+    "ar": "أدخل اسمًا صالحًا وباركودًا فريدًا لكل كيس.",
+    "fr": "Saisissez un nom valide et un code-barres unique pour chaque sac."
+  },
+  {
+    "en": "Invoice must be less than 10 MB",
+    "ar": "يجب أن يكون حجم الفاتورة أقل من 10 ميغابايت",
+    "fr": "La facture doit faire moins de 10 Mo"
+  },
+  {
+    "en": "Commercial invoice columns not found (Article Code, Product, Qty, Price/Bale, Total)",
+    "ar": "لم يتم العثور على أعمدة الفاتورة التجارية (رمز الصنف، المنتج، الكمية، السعر/البالة، الإجمالي)",
+    "fr": "Colonnes de la facture commerciale introuvables (Code article, Produit, Qté, Prix/balle, Total)"
+  },
+  {
+    "en": "Invoice number and ISO invoice date are required",
+    "ar": "رقم الفاتورة وتاريخها بصيغة ISO مطلوبان",
+    "fr": "Le numéro de facture et la date ISO de la facture sont requis"
+  },
+  {
+    "en": "Only finalized invoices can be used",
+    "ar": "يمكن استخدام الفواتير النهائية فقط",
+    "fr": "Seules les factures finalisées peuvent être utilisées"
+  },
+  {
+    "en": "Invoice item totals do not reconcile",
+    "ar": "إجماليات بنود الفاتورة غير متطابقة",
+    "fr": "Les totaux des lignes de la facture ne concordent pas"
+  },
+  {
+    "en": "Invalid bale line on row",
+    "ar": "سطر بالة غير صالح في الصف",
+    "fr": "Ligne de balle invalide à la ligne"
+  },
+  {
+    "en": "Commercial invoice exceeds import limits",
+    "ar": "الفاتورة التجارية تتجاوز حدود الاستيراد",
+    "fr": "La facture commerciale dépasse les limites d’importation"
+  },
+  {
+    "en": "Invoice bale lines or reconciled Totals row missing",
+    "ar": "أسطر البالات أو صف الإجماليات المطابق مفقودة في الفاتورة",
+    "fr": "Lignes de balles ou ligne Totaux rapprochée manquantes dans la facture"
+  },
+  {
+    "en": "Invoice subtotal does not reconcile",
+    "ar": "المجموع الفرعي للفاتورة غير متطابق",
+    "fr": "Le sous-total de la facture ne concorde pas"
+  },
+  {
+    "en": "Invoice grand total does not reconcile with goods and additional charges",
+    "ar": "الإجمالي العام للفاتورة لا يتطابق مع البضائع والرسوم الإضافية",
+    "fr": "Le total général de la facture ne concorde pas avec les marchandises et les frais supplémentaires"
+  },
+  {
+    "en": "Sack invoice totals do not reconcile",
+    "ar": "إجماليات فاتورة الأكياس غير متطابقة",
+    "fr": "Les totaux de la facture des sacs ne concordent pas"
+  },
+  {
+    "en": "${c.name} · Qty Sold",
+    "ar": "{{0}} · الكمية المباعة",
+    "fr": "{{0}} · Qté vendue"
+  },
+  {
+    "en": "${c.name} · Av Price",
+    "ar": "{{0}} · متوسط السعر",
+    "fr": "{{0}} · Prix moyen"
+  },
+  {
+    "en": "${c.name} · Profit",
+    "ar": "{{0}} · الربح",
+    "fr": "{{0}} · Bénéfice"
+  },
+  {
+    "en": "Related sales reports",
+    "ar": "تقارير المبيعات ذات الصلة",
+    "fr": "Rapports de ventes associés"
+  },
+  {
+    "en": "Item Replacement",
+    "ar": "استبدال الصنف",
+    "fr": "Remplacement d’article"
+  },
+  {
+    "en": "Could not load sales details",
+    "ar": "تعذّر تحميل تفاصيل المبيعات",
+    "fr": "Impossible de charger le détail des ventes"
+  },
+  {
+    "en": "Loading sales details…",
+    "ar": "جارٍ تحميل تفاصيل المبيعات…",
+    "fr": "Chargement du détail des ventes…"
+  },
+  {
+    "en": "Invalid sales report response",
+    "ar": "استجابة تقرير المبيعات غير صالحة",
+    "fr": "Réponse du rapport de ventes invalide"
+  },
+  {
+    "en": "Global Ledger",
+    "ar": "دفتر الأستاذ العام المشترك",
+    "fr": "Grand livre global"
+  },
+  {
+    "en": "Search name, account code, type or amount…",
+    "ar": "ابحث بالاسم أو رمز الحساب أو النوع أو المبلغ…",
+    "fr": "Rechercher par nom, code de compte, type ou montant…"
+  },
+  {
+    "en": "Add Account to Global Ledger",
+    "ar": "إضافة حساب إلى دفتر الأستاذ العام المشترك",
+    "fr": "Ajouter un compte au grand livre global"
+  },
+  {
+    "en": "Choose a company and add individual accounts to the shared ledger.",
+    "ar": "اختر شركة وأضف حسابات فردية إلى الدفتر المشترك.",
+    "fr": "Choisissez une société et ajoutez des comptes individuels au grand livre partagé."
+  },
+  {
+    "en": "Unable to add account.",
+    "ar": "تعذّرت إضافة الحساب.",
+    "fr": "Impossible d’ajouter le compte."
+  },
+  {
+    "en": "Global Ledger is unavailable in this workspace",
+    "ar": "دفتر الأستاذ العام المشترك غير متاح في مساحة العمل هذه",
+    "fr": "Le grand livre global n’est pas disponible dans cet espace de travail"
+  },
+  {
+    "en": "Unable to open Global Ledger",
+    "ar": "تعذّر فتح دفتر الأستاذ العام المشترك",
+    "fr": "Impossible d’ouvrir le grand livre global"
+  },
+  {
+    "en": "Opening Global Ledger…",
+    "ar": "جارٍ فتح دفتر الأستاذ العام المشترك…",
+    "fr": "Ouverture du grand livre global…"
+  },
+  {
+    "en": "Unable to load some accounts",
+    "ar": "تعذّر تحميل بعض الحسابات",
+    "fr": "Impossible de charger certains comptes"
+  },
+  {
+    "en": "Opening account statement…",
+    "ar": "جارٍ فتح كشف الحساب…",
+    "fr": "Ouverture du relevé de compte…"
+  },
+  {
+    "en": "No account selected",
+    "ar": "لم يتم اختيار أي حساب",
+    "fr": "Aucun compte sélectionné"
+  },
+  {
+    "en": "Some saved accounts are unavailable or no longer permitted.",
+    "ar": "بعض الحسابات المحفوظة غير متاحة أو لم تعد مسموحة.",
+    "fr": "Certains comptes enregistrés sont indisponibles ou ne sont plus autorisés."
+  },
+  {
+    "en": "Pick an account from the list to view its ledger statement.",
+    "ar": "اختر حسابًا من القائمة لعرض كشف دفتره.",
+    "fr": "Choisissez un compte dans la liste pour afficher son relevé."
+  },
+  {
+    "en": "Could not save selection",
+    "ar": "تعذّر حفظ الاختيار",
+    "fr": "Impossible d’enregistrer la sélection"
+  },
+  {
+    "en": "Shared account groups updated",
+    "ar": "تم تحديث مجموعات الحسابات المشتركة",
+    "fr": "Groupes de comptes partagés mis à jour"
+  },
+  {
+    "en": "Could not move account",
+    "ar": "تعذّر نقل الحساب",
+    "fr": "Impossible de déplacer le compte"
+  },
+  {
+    "en": "Previous selections shared",
+    "ar": "تمت مشاركة الاختيارات السابقة",
+    "fr": "Sélections précédentes partagées"
+  },
+  {
+    "en": "Remove account group",
+    "ar": "إزالة مجموعة الحسابات",
+    "fr": "Supprimer le groupe de comptes"
+  },
+  {
+    "en": "Global Ledger account groups",
+    "ar": "مجموعات حسابات دفتر الأستاذ العام المشترك",
+    "fr": "Groupes de comptes du grand livre global"
+  },
+  {
+    "en": "No groups yet.",
+    "ar": "لا توجد مجموعات بعد.",
+    "fr": "Aucun groupe pour le moment."
+  },
+  {
+    "en": "e.g. Transport agents",
+    "ar": "مثال: وكلاء النقل",
+    "fr": "p. ex. Agents de transport"
+  },
+  {
+    "en": "Account actions",
+    "ar": "إجراءات الحساب",
+    "fr": "Actions du compte"
+  },
+  {
+    "en": "Remove from Global Ledger",
+    "ar": "إزالة من دفتر الأستاذ العام المشترك",
+    "fr": "Retirer du grand livre global"
+  },
+  {
+    "en": "Filter by account group",
+    "ar": "التصفية حسب مجموعة الحسابات",
+    "fr": "Filtrer par groupe de comptes"
+  },
+  {
+    "en": "Search name, group, amount, company…",
+    "ar": "ابحث بالاسم أو المجموعة أو المبلغ أو الشركة…",
+    "fr": "Rechercher par nom, groupe, montant, société…"
+  },
+  {
+    "en": "Share your previous account selections?",
+    "ar": "هل تريد مشاركة اختيارات الحسابات السابقة؟",
+    "fr": "Partager vos sélections de comptes précédentes ?"
+  },
+  {
+    "en": "Resize Global Ledger account list",
+    "ar": "تغيير حجم قائمة حسابات دفتر الأستاذ العام المشترك",
+    "fr": "Redimensionner la liste des comptes du grand livre global"
+  },
+  {
+    "en": "Drag to resize; double-click to reset",
+    "ar": "اسحب لتغيير الحجم؛ انقر نقرًا مزدوجًا لإعادة التعيين",
+    "fr": "Faites glisser pour redimensionner ; double-cliquez pour réinitialiser"
+  },
+  {
+    "en": "The shared selection was not confirmed by the server.",
+    "ar": "لم يؤكد الخادم الاختيار المشترك.",
+    "fr": "La sélection partagée n’a pas été confirmée par le serveur."
+  },
+  {
+    "en": "Invalid account.",
+    "ar": "حساب غير صالح.",
+    "fr": "Compte invalide."
+  },
+  {
+    "en": "You cannot change shared selections.",
+    "ar": "لا يمكنك تغيير الاختيارات المشتركة.",
+    "fr": "Vous ne pouvez pas modifier les sélections partagées."
+  },
+  {
+    "en": "Invalid statement row",
+    "ar": "صف كشف غير صالح",
+    "fr": "Ligne de relevé invalide"
+  },
+  {
+    "en": "Incomplete statement totals",
+    "ar": "إجماليات الكشف غير مكتملة",
+    "fr": "Totaux du relevé incomplets"
+  },
+  {
+    "en": "Rename or delete location",
+    "ar": "إعادة تسمية الموقع أو حذفه",
+    "fr": "Renommer ou supprimer l’emplacement"
+  },
+  {
+    "en": "Could not update location",
+    "ar": "تعذّر تحديث الموقع",
+    "fr": "Impossible de mettre à jour l’emplacement"
+  },
+  {
+    "en": "Location management is not permitted.",
+    "ar": "إدارة المواقع غير مسموح بها.",
+    "fr": "La gestion des emplacements n’est pas autorisée."
+  },
+  {
+    "en": "Manage location",
+    "ar": "إدارة الموقع",
+    "fr": "Gérer l’emplacement"
+  },
+  {
+    "en": "Recent approval requests",
+    "ar": "طلبات الموافقة الأخيرة",
+    "fr": "Demandes d’approbation récentes"
+  },
+  {
+    "en": "Approval request cancelled",
+    "ar": "تم إلغاء طلب الموافقة",
+    "fr": "Demande d’approbation annulée"
+  },
+  {
+    "en": "Could not cancel approval request",
+    "ar": "تعذّر إلغاء طلب الموافقة",
+    "fr": "Impossible d’annuler la demande d’approbation"
+  },
+  {
     "en": "Native currency balance is separate from the translated historical USD journal totals shown below.",
     "ar": "رصيد العملة الأصلية منفصل عن إجماليات القيود التاريخية بالدولار الأمريكي المحوّلة المعروضة أدناه.",
     "fr": "Le solde en devise d’origine est distinct des totaux historiques des écritures en USD convertis ci-dessous."
@@ -7760,11 +8610,6 @@
     "fr": "Déjà dans le lot"
   },
   {
-    "en": "Recent approval requests",
-    "ar": "طلبات الموافقة الأخيرة",
-    "fr": "Demandes d’approbation récentes"
-  },
-  {
     "en": "Current cost / kg",
     "ar": "التكلفة الحالية لكل كغ",
     "fr": "Coût actuel par kg"
@@ -7795,16 +8640,6 @@
     "fr": "Recherche de valeurs de colonne non valide"
   },
   {
-    "en": "Clear all column filters",
-    "ar": "مسح جميع عوامل تصفية الأعمدة",
-    "fr": "Effacer tous les filtres de colonne"
-  },
-  {
-    "en": "Column filters unavailable until the complete report is loaded.",
-    "ar": "عوامل تصفية الأعمدة غير متاحة حتى تحميل التقرير الكامل.",
-    "fr": "Les filtres de colonne sont indisponibles tant que le rapport complet n’est pas chargé."
-  },
-  {
     "en": "Invalid stock item column filters",
     "ar": "عوامل تصفية أعمدة أصناف المخزون غير صالحة",
     "fr": "Filtres de colonnes des articles en stock non valides"
@@ -7815,11 +8650,6 @@
     "fr": "Colonne d’article en stock non valide"
   },
   {
-    "en": "Stock-flow location is outside your assigned scope",
-    "ar": "موقع حركة المخزون خارج نطاقك المخصص",
-    "fr": "L’emplacement des mouvements de stock est hors de votre périmètre attribué"
-  },
-  {
     "en": "WhatsApp is disconnected. Ask the administrator to reconnect it before approving.",
     "ar": "واتساب غير متصل. اطلب من المسؤول إعادة توصيله قبل الموافقة.",
     "fr": "WhatsApp est déconnecté. Demandez à l’administrateur de le reconnecter avant d’approuver."
@@ -7828,61 +8658,6 @@
     "en": "Choose a destination.",
     "ar": "اختر وجهة.",
     "fr": "Choisissez une destination."
-  },
-  {
-    "en": "No items match the column filters",
-    "ar": "لا توجد أصناف تطابق عوامل تصفية الأعمدة",
-    "fr": "Aucun article ne correspond aux filtres de colonne"
-  },
-  {
-    "en": "No items match the column filters.",
-    "ar": "لا توجد أصناف تطابق عوامل تصفية الأعمدة.",
-    "fr": "Aucun article ne correspond aux filtres de colonne."
-  },
-  {
-    "en": "No archives match these filters.",
-    "ar": "لا توجد سجلات مؤرشفة تطابق هذه العوامل.",
-    "fr": "Aucune archive ne correspond à ces filtres."
-  },
-  {
-    "en": "Period filters require the complete comparison.",
-    "ar": "تتطلب عوامل تصفية الفترة المقارنة الكاملة.",
-    "fr": "Les filtres de période nécessitent la comparaison complète."
-  },
-  {
-    "en": "Column filters require the complete adjustment report.",
-    "ar": "تتطلب عوامل تصفية الأعمدة تقرير التسويات الكامل.",
-    "fr": "Les filtres de colonne nécessitent le rapport complet des ajustements."
-  },
-  {
-    "en": "Detail data is incomplete. Refresh or narrow the reporting period before exporting.",
-    "ar": "البيانات التفصيلية غير مكتملة. حدّث التقرير أو قلّص الفترة قبل التصدير.",
-    "fr": "Les données détaillées sont incomplètes. Actualisez ou réduisez la période avant l’exportation."
-  },
-  {
-    "en": "Load the complete report before exporting.",
-    "ar": "حمّل التقرير الكامل قبل التصدير.",
-    "fr": "Chargez le rapport complet avant l’exportation."
-  },
-  {
-    "en": "Invalid stock flow row",
-    "ar": "صف حركة مخزون غير صالح",
-    "fr": "Ligne de mouvement de stock non valide"
-  },
-  {
-    "en": "Stock-flow summary missing",
-    "ar": "ملخص حركة المخزون مفقود",
-    "fr": "Synthèse des mouvements de stock manquante"
-  },
-  {
-    "en": "Stock-flow section count does not match",
-    "ar": "عدد أقسام حركة المخزون غير متطابق",
-    "fr": "Le nombre de sections des mouvements de stock ne correspond pas"
-  },
-  {
-    "en": "No matching revision lines.",
-    "ar": "لا توجد بنود مراجعة مطابقة.",
-    "fr": "Aucune ligne de révision correspondante."
   },
   {
     "en": "Older saved Stock Transfer Orders",
@@ -7910,89 +8685,9 @@
     "fr": "Lancer une autre demande"
   },
   {
-    "en": "No matching transactions.",
-    "ar": "لا توجد معاملات مطابقة.",
-    "fr": "Aucune transaction correspondante."
-  },
-  {
-    "en": "No matching months.",
-    "ar": "لا توجد أشهر مطابقة.",
-    "fr": "Aucun mois correspondant."
-  },
-  {
-    "en": "Stock In Rate",
-    "ar": "سعر وحدة المخزون الوارد",
-    "fr": "Coût unitaire des entrées de stock"
-  },
-  {
-    "en": "Stock Out Rate",
-    "ar": "سعر وحدة المخزون الصادر",
-    "fr": "Coût unitaire des sorties de stock"
-  },
-  {
-    "en": "Stock Out Value",
-    "ar": "قيمة المخزون الصادر",
-    "fr": "Valeur des sorties de stock"
-  },
-  {
-    "en": "Closing Rate",
-    "ar": "سعر وحدة المخزون الختامي",
-    "fr": "Coût unitaire du stock final"
-  },
-  {
-    "en": "No matching stock groups",
-    "ar": "لا توجد مجموعات مخزون مطابقة",
-    "fr": "Aucun groupe de stock correspondant"
-  },
-  {
-    "en": "No matching stock items",
-    "ar": "لا توجد أصناف مخزون مطابقة",
-    "fr": "Aucun article en stock correspondant"
-  },
-  {
-    "en": "No matching containers.",
-    "ar": "لا توجد حاويات مطابقة.",
-    "fr": "Aucun conteneur correspondant."
-  },
-  {
-    "en": "Inventory page is incomplete or inconsistent; refresh and retry.",
-    "ar": "صفحة المخزون غير مكتملة أو غير متسقة؛ حدّث الصفحة وأعد المحاولة.",
-    "fr": "La page de stock est incomplète ou incohérente ; actualisez et réessayez."
-  },
-  {
     "en": "Edit Offload Date",
     "ar": "تعديل تاريخ التفريغ",
     "fr": "Modifier la date de déchargement"
-  },
-  {
-    "en": "Invalid history response",
-    "ar": "استجابة السجل غير صالحة",
-    "fr": "Réponse d’historique non valide"
-  },
-  {
-    "en": "History scope or snapshot changed; reload the report",
-    "ar": "تغيّر نطاق السجل أو لقطته؛ أعد تحميل التقرير",
-    "fr": "Le périmètre ou l’instantané de l’historique a changé ; rechargez le rapport"
-  },
-  {
-    "en": "History page is incomplete or inconsistent; reload the report",
-    "ar": "صفحة السجل غير مكتملة أو غير متسقة؛ أعد تحميل التقرير",
-    "fr": "La page d’historique est incomplète ou incohérente ; rechargez le rapport"
-  },
-  {
-    "en": "Duplicate or invalid history row; reload the report",
-    "ar": "صف مكرر أو غير صالح في السجل؛ أعد تحميل التقرير",
-    "fr": "Ligne d’historique dupliquée ou non valide ; rechargez le rapport"
-  },
-  {
-    "en": "Invalid history endpoint",
-    "ar": "نقطة وصول السجل غير صالحة",
-    "fr": "Point d’accès à l’historique non valide"
-  },
-  {
-    "en": "Complete history count does not match",
-    "ar": "عدد سجلات التاريخ الكامل غير متطابق",
-    "fr": "Le nombre total de lignes d’historique ne correspond pas"
   },
   {
     "en": "Complete stock suspension",
@@ -8008,36 +8703,6 @@
     "en": "Linked offload not changed",
     "ar": "لم يتغير التفريغ المرتبط",
     "fr": "Le déchargement lié n’a pas été modifié"
-  },
-  {
-    "en": "Import barcode file",
-    "ar": "استيراد ملف الباركود",
-    "fr": "Importer un fichier de codes-barres"
-  },
-  {
-    "en": "No pending barcodes match.",
-    "ar": "لا توجد باركودات معلقة مطابقة.",
-    "fr": "Aucun code-barres en attente correspondant."
-  },
-  {
-    "en": "No used barcodes match.",
-    "ar": "لا توجد باركودات مستخدمة مطابقة.",
-    "fr": "Aucun code-barres utilisé correspondant."
-  },
-  {
-    "en": "Show more",
-    "ar": "عرض المزيد",
-    "fr": "Afficher plus"
-  },
-  {
-    "en": "Invalid barcode company or row scope",
-    "ar": "شركة الباركود أو نطاق الصف غير صالح",
-    "fr": "Société du code-barres ou périmètre de ligne non valide"
-  },
-  {
-    "en": "Duplicate barcode rows",
-    "ar": "صفوف باركود مكررة",
-    "fr": "Lignes de codes-barres dupliquées"
   },
   {
     "en": "No references match the column filters.",
@@ -8090,26 +8755,6 @@
     "fr": "Statut de la ligne"
   },
   {
-    "en": "Detailed reconciliation audit",
-    "ar": "تدقيق المطابقة التفصيلي",
-    "fr": "Audit détaillé du rapprochement"
-  },
-  {
-    "en": "Company scope mismatch",
-    "ar": "عدم تطابق نطاق الشركة",
-    "fr": "Le périmètre de la société ne correspond pas"
-  },
-  {
-    "en": "Deduction company or identity mismatch",
-    "ar": "عدم تطابق شركة الخصم أو هويته",
-    "fr": "La société ou l’identité de la retenue ne correspond pas"
-  },
-  {
-    "en": "Complete worker deductions are unavailable",
-    "ar": "بيانات خصومات العمال الكاملة غير متاحة",
-    "fr": "Les retenues complètes des ouvriers sont indisponibles"
-  },
-  {
     "en": "Kwacha salary must belong to the active company.",
     "ar": "يجب أن يكون راتب الكواشا تابعًا للشركة النشطة.",
     "fr": "Le salaire en kwachas doit appartenir à la société active."
@@ -8120,11 +8765,6 @@
     "fr": "Seuls l’administrateur, le propriétaire ou le développeur peuvent réaffecter les avances"
   },
   {
-    "en": "Incomplete worker deductions",
-    "ar": "خصومات العمال غير مكتملة",
-    "fr": "Retenues des ouvriers incomplètes"
-  },
-  {
     "en": "Employee creation did not return an employee",
     "ar": "لم تُرجع عملية إنشاء الموظف سجل موظف",
     "fr": "La création de l’employé n’a renvoyé aucun employé"
@@ -8133,16 +8773,6 @@
     "en": "Approved salary exchange rate required",
     "ar": "يلزم سعر صرف معتمد للراتب",
     "fr": "Un taux de change salarial approuvé est requis"
-  },
-  {
-    "en": "Column configuration changed. Clear outdated filters to reload the authorized records.",
-    "ar": "تغيّرت إعدادات الأعمدة. امسح عوامل التصفية القديمة لإعادة تحميل السجلات المصرح بها.",
-    "fr": "La configuration des colonnes a changé. Effacez les filtres obsolètes pour recharger les enregistrements autorisés."
-  },
-  {
-    "en": "Report company changed",
-    "ar": "تغيّرت شركة التقرير",
-    "fr": "La société du rapport a changé"
   },
   {
     "en": "The report may be incomplete because it reached the 2,000-row limit. Narrow the report above to enable column filters.",
@@ -8185,21 +8815,6 @@
     "fr": "Demande de valeur de colonne de suivi non valide"
   },
   {
-    "en": "Switch the active company to view its report",
-    "ar": "بدّل الشركة النشطة لعرض تقريرها",
-    "fr": "Changez de société active pour consulter son rapport"
-  },
-  {
-    "en": "Invalid report date range",
-    "ar": "نطاق تاريخ التقرير غير صالح",
-    "fr": "Plage de dates du rapport non valide"
-  },
-  {
-    "en": "Company scope changed",
-    "ar": "تغيّر نطاق الشركة",
-    "fr": "Le périmètre de la société a changé"
-  },
-  {
     "en": "Export job not found",
     "ar": "مهمة التصدير غير موجودة",
     "fr": "Tâche d’exportation introuvable"
@@ -8215,21 +8830,6 @@
     "fr": "Filtres de rapport non valides"
   },
   {
-    "en": "How profit connects to Net Position",
-    "ar": "كيف يرتبط الربح بصافي المركز المالي",
-    "fr": "Lien entre le bénéfice et la position nette"
-  },
-  {
-    "en": "Posted sales compared with Sales Report",
-    "ar": "المبيعات المرحلة مقارنة بتقرير المبيعات",
-    "fr": "Ventes comptabilisées comparées au rapport des ventes"
-  },
-  {
-    "en": "Sales returns and allowances",
-    "ar": "مردودات المبيعات والمسموحات",
-    "fr": "Retours et rabais sur ventes"
-  },
-  {
     "en": "Invalid column filters",
     "ar": "عوامل تصفية الأعمدة غير صالحة",
     "fr": "Filtres de colonne non valides"
@@ -8240,294 +8840,9 @@
     "fr": "Fuseau horaire non valide"
   },
   {
-    "en": "Your personal Christmas Mode preference — controlled by the Developer master setting",
-    "ar": "تفضيلك الشخصي لوضع عيد الميلاد — يتحكم فيه الإعداد الرئيسي للمطور",
-    "fr": "Votre préférence personnelle pour le mode Noël — contrôlée par le paramètre principal du développeur"
-  },
-  {
-    "en": "Show Christmas Mode on my account",
-    "ar": "عرض وضع عيد الميلاد في حسابي",
-    "fr": "Afficher le mode Noël sur mon compte"
-  },
-  {
-    "en": "Focus container search",
-    "ar": "الانتقال إلى البحث عن الحاويات",
-    "fr": "Placer le curseur dans la recherche de conteneurs"
-  },
-  {
-    "en": "Christmas Mode",
-    "ar": "وضع عيد الميلاد",
-    "fr": "Mode Noël"
-  },
-  {
-    "en": "Search containers, suppliers, trucks...",
-    "ar": "ابحث عن الحاويات والموردين والشاحنات...",
-    "fr": "Rechercher des conteneurs, fournisseurs, camions..."
-  },
-  {
-    "en": "Could not change Christmas Mode",
-    "ar": "تعذر تغيير وضع عيد الميلاد",
-    "fr": "Impossible de modifier le mode Noël"
-  },
-  {
-    "en": "Additional point of sale tools",
-    "ar": "أدوات إضافية لنقطة البيع",
-    "fr": "Outils supplémentaires du point de vente"
-  },
-  {
-    "en": "More tools",
-    "ar": "المزيد من الأدوات",
-    "fr": "Plus d’outils"
-  },
-  {
-    "en": "Zambia Net Position comparison",
-    "ar": "مقارنة صافي المركز المالي لزامبيا",
-    "fr": "Comparaison de la position nette de la Zambie"
-  },
-  {
-    "en": "Sales cost profit is unavailable for this period.",
-    "ar": "ربح المبيعات بعد التكلفة غير متاح لهذه الفترة.",
-    "fr": "La marge sur coût des ventes est indisponible pour cette période."
-  },
-  {
-    "en": "Show the amounts behind this calculation",
-    "ar": "عرض المبالغ التي يستند إليها هذا الحساب",
-    "fr": "Afficher les montants utilisés pour ce calcul"
-  },
-  {
-    "en": "What we have and what we owe by category",
-    "ar": "ما لنا وما علينا حسب الفئة",
-    "fr": "Nos avoirs et nos dettes par catégorie"
-  },
-  {
-    "en": "Net Position shows balance-sheet balances or movements. Select a date range to compare period activity.",
-    "ar": "يعرض صافي المركز المالي أرصدة الميزانية أو حركاتها. اختر نطاقًا زمنيًا لمقارنة نشاط الفترة.",
-    "fr": "La position nette présente les soldes ou les mouvements du bilan. Sélectionnez une période pour comparer l’activité."
-  },
-  {
-    "en": "Cost profit minus net deductions",
-    "ar": "ربح المبيعات بعد التكلفة مطروحًا منه صافي الخصومات",
-    "fr": "Marge sur coût des ventes moins les déductions nettes"
-  },
-  {
-    "en": "Net opening balances",
-    "ar": "صافي الأرصدة الافتتاحية",
-    "fr": "Soldes d’ouverture nets"
-  },
-  {
-    "en": "Purchases reclassified to supplier clearing",
-    "ar": "مشتريات أعيد تصنيفها إلى حساب تسوية الموردين",
-    "fr": "Achats reclassés dans le compte de compensation fournisseurs"
-  },
-  {
-    "en": "Stock and purchase-cost difference",
-    "ar": "فرق المخزون وتكلفة الشراء",
-    "fr": "Écart entre stock et coût d’achat"
-  },
-  {
-    "en": "Access Cash (indirect income)",
-    "ar": "Access Cash (إيراد غير مباشر)",
-    "fr": "Access Cash (revenu indirect)"
-  },
-  {
-    "en": "Unrealized FX gain or loss",
-    "ar": "ربح أو خسارة غير محققة من فروقات الصرف",
-    "fr": "Gain ou perte de change latent"
-  },
-  {
-    "en": "Access Cash income",
-    "ar": "إيراد Access Cash",
-    "fr": "Revenu Access Cash"
-  },
-  {
-    "en": "Recorded versus exact sales cost",
-    "ar": "تكلفة المبيعات المسجلة مقارنة بالتكلفة الدقيقة",
-    "fr": "Coût des ventes enregistré comparé au coût exact"
-  },
-  {
-    "en": "Access Money income",
-    "ar": "إيراد Access Money",
-    "fr": "Revenu Access Money"
-  },
-  {
-    "en": "Historical stock difference",
-    "ar": "فرق المخزون التاريخي",
-    "fr": "Écart historique de stock"
-  },
-  {
-    "en": "Retail POS purchases and returns",
-    "ar": "مشتريات ومرتجعات نقطة بيع التجزئة",
-    "fr": "Achats et retours du point de vente au détail"
-  },
-  {
-    "en": "Could not load Retail POS purchase history.",
-    "ar": "تعذر تحميل سجل مشتريات نقطة بيع التجزئة.",
-    "fr": "Impossible de charger l’historique des achats au point de vente de détail."
-  },
-  {
-    "en": "No Retail POS purchases or returns yet.",
-    "ar": "لا توجد مشتريات أو مرتجعات في نقطة بيع التجزئة حتى الآن.",
-    "fr": "Aucun achat ni retour au point de vente de détail pour le moment."
-  },
-  {
-    "en": "Thank you for shopping!",
-    "ar": "شكرًا لتسوقكم!",
-    "fr": "Merci pour votre achat !"
-  },
-  {
-    "en": "Could not load sales details",
-    "ar": "تعذر تحميل تفاصيل المبيعات",
-    "fr": "Impossible de charger le détail des ventes"
-  },
-  {
-    "en": "Loading sales details…",
-    "ar": "جارٍ تحميل تفاصيل المبيعات…",
-    "fr": "Chargement du détail des ventes…"
-  },
-  {
-    "en": "Invalid sales report response",
-    "ar": "استجابة تقرير المبيعات غير صالحة",
-    "fr": "Réponse du rapport des ventes non valide"
-  },
-  {
     "en": "Location is outside your report scope",
     "ar": "الموقع خارج نطاق تقريرك",
     "fr": "L’emplacement est hors du périmètre de votre rapport"
-  },
-  {
-    "en": "Offload allocation rounding · TLLU7562412",
-    "ar": "تقريب توزيع التفريغ · TLLU7562412",
-    "fr": "Arrondi de répartition du déchargement · TLLU7562412"
-  },
-  {
-    "en": "Stock value difference · HS0173 and HS0085",
-    "ar": "فرق قيمة المخزون · HS0173 و HS0085",
-    "fr": "Écart de valeur du stock · HS0173 et HS0085"
-  },
-  {
-    "en": "Sales cost field difference · six lines",
-    "ar": "فرق حقل تكلفة المبيعات · ستة أسطر",
-    "fr": "Écart du champ coût des ventes · six lignes"
-  },
-  {
-    "en": "Supplier source",
-    "ar": "مصدر المورد",
-    "fr": "Source fournisseur"
-  },
-  {
-    "en": "Detailed audit could not be loaded",
-    "ar": "تعذّر تحميل التدقيق المفصّل",
-    "fr": "Impossible de charger l’audit détaillé"
-  },
-  {
-    "en": "Detailed audit response is incomplete",
-    "ar": "استجابة التدقيق المفصّل غير مكتملة",
-    "fr": "La réponse de l’audit détaillé est incomplète"
-  },
-  {
-    "en": "Duplicate archive rows",
-    "ar": "صفوف أرشيف مكررة",
-    "fr": "Lignes d’archive en double"
-  },
-  {
-    "en": "Financial figures in this report are restricted for your account.",
-    "ar": "الأرقام المالية في هذا التقرير مقيّدة لحسابك.",
-    "fr": "Les montants financiers de ce rapport sont restreints pour votre compte."
-  },
-  {
-    "en": "Incomplete stock-flow snapshot",
-    "ar": "لقطة حركة المخزون غير مكتملة",
-    "fr": "Instantané des flux de stock incomplet"
-  },
-  {
-    "en": "Invalid archive company or row scope",
-    "ar": "شركة الأرشيف أو نطاق الصف غير صالح",
-    "fr": "Société ou périmètre de ligne d’archive invalide"
-  },
-  {
-    "en": "Invalid location or stock item",
-    "ar": "موقع أو صنف مخزون غير صالح",
-    "fr": "Emplacement ou article de stock invalide"
-  },
-  {
-    "en": "Inventory changed during loading; refresh and retry.",
-    "ar": "تغيّر المخزون أثناء التحميل؛ حدّث وأعد المحاولة.",
-    "fr": "L’inventaire a changé pendant le chargement ; actualisez et réessayez."
-  },
-  {
-    "en": "Inventory cost access changed; export again.",
-    "ar": "تغيّرت صلاحية الوصول إلى تكلفة المخزون؛ صدّر مرة أخرى.",
-    "fr": "L’accès au coût de l’inventaire a changé ; exportez à nouveau."
-  },
-  {
-    "en": "Inventory history authorization is unavailable",
-    "ar": "تفويض سجل المخزون غير متاح",
-    "fr": "L’autorisation de l’historique d’inventaire est indisponible"
-  },
-  {
-    "en": "Inventory is incomplete; refresh and retry.",
-    "ar": "المخزون غير مكتمل؛ حدّث وأعد المحاولة.",
-    "fr": "L’inventaire est incomplet ; actualisez et réessayez."
-  },
-  {
-    "en": "Inventory preview is incomplete or inconsistent; refresh and retry.",
-    "ar": "معاينة المخزون غير مكتملة أو غير متسقة؛ حدّث وأعد المحاولة.",
-    "fr": "L’aperçu de l’inventaire est incomplet ou incohérent ; actualisez et réessayez."
-  },
-  {
-    "en": "Inventory returned an invalid or repeated row; refresh and retry.",
-    "ar": "أعاد المخزون صفًا غير صالح أو مكررًا؛ حدّث وأعد المحاولة.",
-    "fr": "L’inventaire a renvoyé une ligne invalide ou répétée ; actualisez et réessayez."
-  },
-  {
-    "en": "Inventory source data is still loading or unavailable; refresh before exporting",
-    "ar": "بيانات مصدر المخزون لا تزال قيد التحميل أو غير متاحة؛ حدّث قبل التصدير",
-    "fr": "Les données source de l’inventaire sont en cours de chargement ou indisponibles ; actualisez avant d’exporter"
-  },
-  {
-    "en": "Location is outside your assigned scope",
-    "ar": "الموقع خارج النطاق المخصص لك",
-    "fr": "L’emplacement est hors de votre périmètre attribué"
-  },
-  {
-    "en": "Report authorization is temporarily unavailable.",
-    "ar": "تفويض التقرير غير متاح مؤقتًا.",
-    "fr": "L’autorisation du rapport est temporairement indisponible."
-  },
-  {
-    "en": "Stock item or location not found",
-    "ar": "لم يُعثر على صنف المخزون أو الموقع",
-    "fr": "Article de stock ou emplacement introuvable"
-  },
-  {
-    "en": "The detailed audit could not be loaded. Retry or check access.",
-    "ar": "تعذّر تحميل التدقيق المفصّل. أعد المحاولة أو تحقق من الصلاحيات.",
-    "fr": "Impossible de charger l’audit détaillé. Réessayez ou vérifiez l’accès."
-  },
-  {
-    "en": "This report requires authorized company-wide or location-specific financial access.",
-    "ar": "يتطلب هذا التقرير صلاحية مالية مصرّحًا بها على مستوى الشركة أو الموقع.",
-    "fr": "Ce rapport nécessite un accès financier autorisé à l’échelle de la société ou de l’emplacement."
-  },
-  {
-    "en": "Unable to load barcodes",
-    "ar": "تعذّر تحميل رموز الباركود",
-    "fr": "Impossible de charger les codes-barres"
-  },
-  {
-    "en": "Unable to load stock archives",
-    "ar": "تعذّر تحميل أرشيفات المخزون",
-    "fr": "Impossible de charger les archives de stock"
-  },
-  {
-    "en": "Unable to resolve report field visibility",
-    "ar": "تعذّر تحديد ظهور حقول التقرير",
-    "fr": "Impossible de déterminer la visibilité des champs du rapport"
-  },
-  {
-    "en": "Inventory page ${page} failed",
-    "ar": "فشل تحميل صفحة المخزون {{0}}",
-    "fr": "Échec de la page d’inventaire {{0}}"
   },
   {
     "en": "Historical USD amount unavailable",
@@ -8535,94 +8850,9 @@
     "fr": "Montant historique en USD indisponible"
   },
   {
-    "en": "Global Ledger",
-    "ar": "الدفتر العام الموحّد",
-    "fr": "Grand livre global"
-  },
-  {
-    "en": "Add Account to Global Ledger",
-    "ar": "إضافة حساب إلى الدفتر العام الموحّد",
-    "fr": "Ajouter un compte au grand livre global"
-  },
-  {
-    "en": "Choose a company and add individual accounts to the shared ledger.",
-    "ar": "اختر شركة وأضف الحسابات بشكل فردي إلى الدفتر المشترك.",
-    "fr": "Choisissez une société et ajoutez des comptes individuellement au grand livre partagé."
-  },
-  {
-    "en": "Search name, account code, type or amount…",
-    "ar": "ابحث بالاسم أو رمز الحساب أو النوع أو المبلغ…",
-    "fr": "Rechercher par nom, code de compte, type ou montant…"
-  },
-  {
-    "en": "Unable to add account.",
-    "ar": "تعذّرت إضافة الحساب.",
-    "fr": "Impossible d’ajouter le compte."
-  },
-  {
-    "en": "Global Ledger is unavailable in this workspace",
-    "ar": "الدفتر العام الموحّد غير متاح في مساحة العمل هذه",
-    "fr": "Le grand livre global n’est pas disponible dans cet espace de travail"
-  },
-  {
-    "en": "Unable to open Global Ledger",
-    "ar": "تعذّر فتح الدفتر العام الموحّد",
-    "fr": "Impossible d’ouvrir le grand livre global"
-  },
-  {
-    "en": "Opening Global Ledger…",
-    "ar": "جارٍ فتح الدفتر العام الموحّد…",
-    "fr": "Ouverture du grand livre global…"
-  },
-  {
-    "en": "Unable to load some accounts",
-    "ar": "تعذّر تحميل بعض الحسابات",
-    "fr": "Impossible de charger certains comptes"
-  },
-  {
-    "en": "Opening account statement…",
-    "ar": "جارٍ فتح كشف الحساب…",
-    "fr": "Ouverture du relevé de compte…"
-  },
-  {
-    "en": "Some saved accounts are unavailable or no longer permitted.",
-    "ar": "بعض الحسابات المحفوظة غير متاحة أو لم تعد مسموحًا بها.",
-    "fr": "Certains comptes enregistrés ne sont pas disponibles ou ne sont plus autorisés."
-  },
-  {
-    "en": "No account selected",
-    "ar": "لم يتم اختيار حساب",
-    "fr": "Aucun compte sélectionné"
-  },
-  {
-    "en": "Pick an account from the list to view its ledger statement.",
-    "ar": "اختر حسابًا من القائمة لعرض كشف حسابه.",
-    "fr": "Choisissez un compte dans la liste pour afficher son relevé."
-  },
-  {
-    "en": "Could not save selection",
-    "ar": "تعذّر حفظ الاختيار",
-    "fr": "Impossible d’enregistrer la sélection"
-  },
-  {
-    "en": "Shared account groups updated",
-    "ar": "تم تحديث مجموعات الحسابات المشتركة",
-    "fr": "Groupes de comptes partagés mis à jour"
-  },
-  {
-    "en": "Could not move account",
-    "ar": "تعذّر نقل الحساب",
-    "fr": "Impossible de déplacer le compte"
-  },
-  {
-    "en": "Previous selections shared",
-    "ar": "تمت مشاركة الاختيارات السابقة",
-    "fr": "Sélections précédentes partagées"
-  },
-  {
-    "en": "Remove account group",
-    "ar": "إزالة مجموعة الحسابات",
-    "fr": "Supprimer le groupe de comptes"
+    "en": "Only the first 2,000 matching rows are shown. Narrow the report or the column filters to see the rest.",
+    "ar": "تُعرض أول 2,000 صف مطابق فقط. ضيّق التقرير أو عوامل تصفية الأعمدة لرؤية الباقي.",
+    "fr": "Seules les 2 000 premières lignes correspondantes sont affichées. Affinez le rapport ou les filtres de colonnes pour voir le reste."
   },
   {
     "en": "Remove group",
@@ -8630,24 +8860,9 @@
     "fr": "Supprimer le groupe"
   },
   {
-    "en": "Global Ledger account groups",
-    "ar": "مجموعات حسابات الدفتر العام الموحّد",
-    "fr": "Groupes de comptes du grand livre global"
-  },
-  {
     "en": "Groups are shared with other authorized users. Deleting a group does not remove its accounts from the ledger.",
     "ar": "تتم مشاركة المجموعات مع المستخدمين المصرّح لهم الآخرين. حذف مجموعة لا يزيل حساباتها من الدفتر.",
     "fr": "Les groupes sont partagés avec les autres utilisateurs autorisés. Supprimer un groupe ne retire pas ses comptes du grand livre."
-  },
-  {
-    "en": "No groups yet.",
-    "ar": "لا توجد مجموعات بعد.",
-    "fr": "Aucun groupe pour le moment."
-  },
-  {
-    "en": "e.g. Transport agents",
-    "ar": "مثال: وكلاء النقل",
-    "fr": "p. ex. Agents de transport"
   },
   {
     "en": "Add group",
@@ -8690,69 +8905,9 @@
     "fr": "Nom du compte ↑"
   },
   {
-    "en": "Account actions",
-    "ar": "إجراءات الحساب",
-    "fr": "Actions du compte"
-  },
-  {
-    "en": "Remove from Global Ledger",
-    "ar": "إزالة من الدفتر العام الموحّد",
-    "fr": "Retirer du grand livre global"
-  },
-  {
-    "en": "Filter by account group",
-    "ar": "التصفية حسب مجموعة الحسابات",
-    "fr": "Filtrer par groupe de comptes"
-  },
-  {
-    "en": "Search name, group, amount, company…",
-    "ar": "ابحث بالاسم أو المجموعة أو المبلغ أو الشركة…",
-    "fr": "Rechercher par nom, groupe, montant, société…"
-  },
-  {
-    "en": "Share your previous account selections?",
-    "ar": "هل تريد مشاركة اختياراتك السابقة للحسابات؟",
-    "fr": "Partager vos sélections de comptes précédentes ?"
-  },
-  {
     "en": "Add Account",
     "ar": "إضافة حساب",
     "fr": "Ajouter un compte"
-  },
-  {
-    "en": "Resize Global Ledger account list",
-    "ar": "تغيير حجم قائمة حسابات الدفتر العام الموحّد",
-    "fr": "Redimensionner la liste des comptes du grand livre global"
-  },
-  {
-    "en": "Drag to resize; double-click to reset",
-    "ar": "اسحب لتغيير الحجم؛ انقر نقرًا مزدوجًا لإعادة الضبط",
-    "fr": "Faites glisser pour redimensionner ; double-cliquez pour réinitialiser"
-  },
-  {
-    "en": "The shared selection was not confirmed by the server.",
-    "ar": "لم يؤكد الخادم الاختيار المشترك.",
-    "fr": "Le serveur n’a pas confirmé la sélection partagée."
-  },
-  {
-    "en": "Invalid account.",
-    "ar": "حساب غير صالح.",
-    "fr": "Compte non valide."
-  },
-  {
-    "en": "You cannot change shared selections.",
-    "ar": "لا يمكنك تغيير الاختيارات المشتركة.",
-    "fr": "Vous ne pouvez pas modifier les sélections partagées."
-  },
-  {
-    "en": "Invalid statement row",
-    "ar": "سطر كشف غير صالح",
-    "fr": "Ligne de relevé non valide"
-  },
-  {
-    "en": "Incomplete statement totals",
-    "ar": "إجماليات الكشف غير مكتملة",
-    "fr": "Totaux du relevé incomplets"
   },
   {
     "en": "Global Ledger is not available for this company or your permissions.",
@@ -8790,21 +8945,6 @@
     "fr": "Clé de compte du grand livre global non valide"
   },
   {
-    "en": "Clear invoice",
-    "ar": "مسح الفاتورة",
-    "fr": "Effacer la facture"
-  },
-  {
-    "en": "Enter a valid name and a unique barcode for each sack.",
-    "ar": "أدخل اسمًا صالحًا وباركودًا فريدًا لكل كيس.",
-    "fr": "Saisissez un nom valide et un code-barres unique pour chaque sac."
-  },
-  {
-    "en": "Sack invoice totals do not reconcile",
-    "ar": "إجماليات فاتورة الأكياس غير متطابقة",
-    "fr": "Les totaux de la facture des sacs ne concordent pas"
-  },
-  {
     "en": "Every physical sack must have a different barcode",
     "ar": "يجب أن يكون لكل كيس فعلي باركود مختلف",
     "fr": "Chaque sac physique doit avoir un code-barres différent"
@@ -8830,11 +8970,6 @@
     "fr": "L’identité du brouillon de facture de sacs existe déjà"
   },
   {
-    "en": "Warehouse balance summary is unavailable.",
-    "ar": "ملخص رصيد المستودع غير متاح.",
-    "fr": "Le récapitulatif du solde de l’entrepôt n’est pas disponible."
-  },
-  {
     "en": "Permanent transfers are disabled on this service.",
     "ar": "التحويلات الدائمة معطّلة في هذه الخدمة.",
     "fr": "Les transferts permanents sont désactivés sur ce service."
@@ -8843,5 +8978,1820 @@
     "en": "Guarantee amount must be a non-negative number with at most two decimals",
     "ar": "يجب أن يكون مبلغ الضمان رقمًا غير سالب بخانتين عشريتين كحد أقصى",
     "fr": "Le montant de la garantie doit être un nombre positif ou nul avec au plus deux décimales"
+  },
+  {
+    "en": "Zero-balance accounts hidden",
+    "ar": "الحسابات ذات الرصيد الصفري مخفية",
+    "fr": "Comptes à solde nul masqués"
+  },
+  {
+    "en": "Try a different search or group.",
+    "ar": "جرّب بحثًا أو مجموعة مختلفة.",
+    "fr": "Essayez une autre recherche ou un autre groupe."
+  },
+  {
+    "en": "No accounts yet",
+    "ar": "لا توجد حسابات بعد",
+    "fr": "Aucun compte pour le moment"
+  },
+  {
+    "en": "Use Add Account to select accounts from different companies.",
+    "ar": "استخدم «إضافة حساب» لاختيار حسابات من شركات مختلفة.",
+    "fr": "Utilisez Ajouter un compte pour sélectionner des comptes de différentes sociétés."
+  },
+  {
+    "en": "Removed from Daybook",
+    "ar": "أُزيل من دفتر اليومية",
+    "fr": "Retiré du journal"
+  },
+  {
+    "en": "This local payment was already reversed. Its audit history is preserved.",
+    "ar": "تم عكس هذه الدفعة المحلية بالفعل. سجل التدقيق الخاص بها محفوظ.",
+    "fr": "Ce paiement local a déjà été annulé. Son historique d’audit est conservé."
+  },
+  {
+    "en": "The proforma is still loading. Try again in a moment.",
+    "ar": "لا تزال الفاتورة المبدئية قيد التحميل. حاول مرة أخرى بعد لحظة.",
+    "fr": "La proforma est encore en cours de chargement. Réessayez dans un instant."
+  },
+  {
+    "en": "Broker payment column filters",
+    "ar": "عوامل تصفية أعمدة مدفوعات الوسيط",
+    "fr": "Filtres de colonnes des paiements du courtier"
+  },
+  {
+    "en": "Payments and conversions",
+    "ar": "المدفوعات والتحويلات",
+    "fr": "Paiements et conversions"
+  },
+  {
+    "en": "No accounts match these filters.",
+    "ar": "لا توجد حسابات تطابق عوامل التصفية هذه.",
+    "fr": "Aucun compte ne correspond à ces filtres."
+  },
+  {
+    "en": "Container cost column filters",
+    "ar": "مرشحات أعمدة تكلفة الحاويات",
+    "fr": "Filtres de colonnes du coût des conteneurs"
+  },
+  {
+    "en": "Sales transaction column filters",
+    "ar": "مرشحات أعمدة معاملات المبيعات",
+    "fr": "Filtres de colonnes des transactions de vente"
+  },
+  {
+    "en": "No containers match the column filters.",
+    "ar": "لا توجد حاويات تطابق مرشحات الأعمدة.",
+    "fr": "Aucun conteneur ne correspond aux filtres de colonnes."
+  },
+  {
+    "en": "No transactions match the column filters.",
+    "ar": "لا توجد معاملات تطابق مرشحات الأعمدة.",
+    "fr": "Aucune transaction ne correspond aux filtres de colonnes."
+  },
+  {
+    "en": "Sales transactions",
+    "ar": "معاملات المبيعات",
+    "fr": "Transactions de vente"
+  },
+  {
+    "en": "${count} of ${total}",
+    "ar": "{{0}} من {{1}}",
+    "fr": "{{0}} sur {{1}}"
+  },
+  {
+    "en": "Agent statement filters",
+    "ar": "عوامل تصفية كشف حساب الوكيل",
+    "fr": "Filtres du relevé de l’agent"
+  },
+  {
+    "en": "Invalid bale column filters",
+    "ar": "عوامل تصفية أعمدة البالات غير صالحة",
+    "fr": "Filtres de colonnes des balles non valides"
+  },
+  {
+    "en": "Invalid master bale column filters",
+    "ar": "عوامل تصفية أعمدة البالات الرئيسية غير صالحة",
+    "fr": "Filtres de colonnes des balles mères non valides"
+  },
+  {
+    "en": "Bale column filters",
+    "ar": "عوامل تصفية أعمدة البالات",
+    "fr": "Filtres des colonnes des balles"
+  },
+  {
+    "en": "Master bale column filters",
+    "ar": "عوامل تصفية أعمدة البالات الرئيسية",
+    "fr": "Filtres des colonnes des balles mères"
+  },
+  {
+    "en": "Could not load column values",
+    "ar": "تعذر تحميل قيم العمود",
+    "fr": "Impossible de charger les valeurs de la colonne"
+  },
+  {
+    "en": "Showing ${shown} of ${all} bales. The overview cards keep the list without column filters.",
+    "ar": "عرض {{0}} من {{1}} بالة. تحتفظ بطاقات النظرة العامة بالقائمة دون عوامل تصفية الأعمدة.",
+    "fr": "Affichage de {{0}} balles sur {{1}}. Les cartes de synthèse conservent la liste sans filtres de colonnes."
+  },
+  {
+    "en": "Showing ${matching} of ${total} master bales.",
+    "ar": "عرض {{0}} من {{1}} بالة رئيسية.",
+    "fr": "Affichage de {{0}} balles mères sur {{1}}."
+  },
+  {
+    "en": "Incomplete employee statement",
+    "ar": "كشف حساب الموظف غير مكتمل",
+    "fr": "Relevé de l’employé incomplet"
+  },
+  {
+    "en": "The cards keep every movement of the period.",
+    "ar": "تحتفظ البطاقات بكل حركات الفترة.",
+    "fr": "Les cartes conservent tous les mouvements de la période."
+  },
+  {
+    "en": "Column filters need a paged request",
+    "ar": "تتطلب عوامل تصفية الأعمدة طلبًا مقسّمًا إلى صفحات",
+    "fr": "Les filtres de colonne nécessitent une requête paginée"
+  },
+  {
+    "en": "Lubumbashi management position",
+    "ar": "صافي المركز الإداري للوبومباشي",
+    "fr": "Position de gestion de Lubumbashi"
+  },
+  {
+    "en": "Management from Dec 9, 2026",
+    "ar": "الإدارة من 9 ديسمبر 2026",
+    "fr": "Gestion depuis le 9 décembre 2026"
+  },
+  {
+    "en": "Management opening on Dec 9, 2026",
+    "ar": "الرصيد الإداري الافتتاحي في 9 ديسمبر 2026",
+    "fr": "Solde initial de gestion au 9 décembre 2026"
+  },
+  {
+    "en": "Management balance through",
+    "ar": "الرصيد الإداري حتى",
+    "fr": "Solde de gestion au"
+  },
+  {
+    "en": "Management balance",
+    "ar": "الرصيد الإداري",
+    "fr": "Solde de gestion"
+  },
+  {
+    "en": "Accounting balance at Dec 8 close",
+    "ar": "الرصيد المحاسبي عند إقفال 8 ديسمبر",
+    "fr": "Solde comptable à la clôture du 8 décembre"
+  },
+  {
+    "en": "Accounting Net Position at the end",
+    "ar": "صافي المركز المحاسبي في نهاية الفترة",
+    "fr": "Position nette comptable en fin de période"
+  },
+  {
+    "en": "Opening Balance Net Position",
+    "ar": "الرصيد الافتتاحي لصافي المركز",
+    "fr": "Solde initial de la position nette"
+  },
+  {
+    "en": "Posted income compared with sales",
+    "ar": "الإيرادات المسجّلة مقارنة بالمبيعات",
+    "fr": "Produits comptabilisés par rapport aux ventes"
+  },
+  {
+    "en": "Stock adjustment",
+    "ar": "تسوية مخزون",
+    "fr": "Ajustement de stock"
+  },
+  {
+    "en": "Worker advances compared with postings",
+    "ar": "سلف العمال مقارنة بالقيود",
+    "fr": "Avances aux ouvriers par rapport aux écritures"
+  },
+  {
+    "en": "Rent balances compared with postings",
+    "ar": "أرصدة الإيجار مقارنة بالقيود",
+    "fr": "Soldes des loyers par rapport aux écritures"
+  },
+  {
+    "en": "Capital movements",
+    "ar": "حركات رأس المال",
+    "fr": "Mouvements de capitaux"
+  },
+  {
+    "en": "Account migration clearing",
+    "ar": "تسوية ترحيل الحسابات",
+    "fr": "Compensation des comptes transférés"
+  },
+  {
+    "en": "GC movement excluded before Dec 9",
+    "ar": "حركة GC المستبعدة قبل 9 ديسمبر",
+    "fr": "Mouvement GC exclu avant le 9 décembre"
+  },
+  {
+    "en": "Entries without a matching company ledger",
+    "ar": "قيود بلا حساب مطابق في دفتر الشركة",
+    "fr": "Écritures sans compte correspondant dans la société"
+  },
+  {
+    "en": "Unassigned entries",
+    "ar": "قيود غير مخصصة",
+    "fr": "Écritures non affectées"
+  },
+  {
+    "en": "Inventory controls and voucher imbalance",
+    "ar": "حسابات مراقبة المخزون وفروق توازن السندات",
+    "fr": "Contrôle des stocks et déséquilibre des pièces"
+  },
+  {
+    "en": "Missing Lubumbashi balance sources",
+    "ar": "مصادر أرصدة لوبومباشي غير متوفرة",
+    "fr": "Sources des soldes de Lubumbashi manquantes"
+  },
+  {
+    "en": "Historical PO edit requires an authorized trade operation",
+    "ar": "يتطلب تعديل أمر شراء سابق عملية تجارية مصرّحاً بها",
+    "fr": "La modification d’une ancienne commande exige une opération commerciale autorisée"
+  },
+  {
+    "en": "Only a freight amount change on the current open business day is allowed",
+    "ar": "يُسمح فقط بتعديل مبلغ الشحن في يوم العمل الحالي المفتوح",
+    "fr": "Seule la modification du montant du fret pour la journée ouvrée en cours est autorisée"
+  },
+  {
+    "en": "Locked freight requires the original Properties to Lubumbashi trade",
+    "ar": "يتطلب تعديل الشحن المقفل العملية الأصلية من Properties إلى لوبومباشي",
+    "fr": "Le fret verrouillé exige la transaction initiale de Properties vers Lubumbashi"
+  },
+  {
+    "en": "Verified primary production database required",
+    "ar": "يجب التحقق من قاعدة بيانات الإنتاج الرئيسية",
+    "fr": "La base de production principale doit être vérifiée"
+  },
+  {
+    "en": "An unreceived PO with a locked original voucher is required",
+    "ar": "يلزم أمر شراء لم يُستلم بعد وسنده الأصلي مقفل",
+    "fr": "Une commande non réceptionnée avec une pièce initiale verrouillée est requise"
+  },
+  {
+    "en": "Locked freight cannot replace articles or reassign a creditor",
+    "ar": "لا يمكن استبدال الأصناف أو تغيير الدائن عند تعديل الشحن المقفل",
+    "fr": "Le fret verrouillé ne permet ni de remplacer des articles ni de changer de créancier"
+  },
+  {
+    "en": "Opening accounts",
+    "ar": "أرصدة الحسابات الافتتاحية",
+    "fr": "Soldes initiaux des comptes"
+  },
+  {
+    "en": "Stock movement including goods in transit",
+    "ar": "حركة المخزون بما فيها البضائع قيد النقل",
+    "fr": "Variation du stock incluant les marchandises en transit"
+  },
+  {
+    "en": "Purchases, transit and direct costs",
+    "ar": "المشتريات والنقل والتكاليف المباشرة",
+    "fr": "Achats, transit et coûts directs"
+  },
+  {
+    "en": "Posted income",
+    "ar": "الإيرادات المسجّلة",
+    "fr": "Produits comptabilisés"
+  },
+  {
+    "en": "Source balances are unavailable. The difference is unresolved.",
+    "ar": "أرصدة المصدر غير متاحة. لا يزال الفرق غير مفسّر.",
+    "fr": "Les soldes sources sont indisponibles. L’écart reste inexpliqué."
+  },
+  {
+    "en": "Stock adjustment equals stock movement plus cost of sales minus purchases, transit and direct costs. GC from December 9 is already included under Intercompany.",
+    "ar": "تسوية المخزون تساوي حركة المخزون مضافاً إليها تكلفة المبيعات ومطروحاً منها المشتريات والنقل والتكاليف المباشرة. حركة GC من 9 ديسمبر مدرجة ضمن الحسابات بين الشركات.",
+    "fr": "L’ajustement correspond à la variation du stock majorée du coût des ventes, moins les achats, le transit et les coûts directs. Les mouvements GC depuis le 9 décembre sont inclus dans les opérations intersociétés."
+  },
+  {
+    "en": "Offload accounting journal",
+    "ar": "قيد التفريغ المحاسبي",
+    "fr": "Écriture comptable de déchargement"
+  },
+  {
+    "en": "Loading journal…",
+    "ar": "جارٍ تحميل القيد…",
+    "fr": "Chargement de l’écriture…"
+  },
+  {
+    "en": "The journal is not available in this view.",
+    "ar": "القيد غير متاح في هذا العرض.",
+    "fr": "Cette écriture n’est pas disponible dans cette vue."
+  },
+  {
+    "en": "You do not have access to this company’s loading.",
+    "ar": "ليس لديك صلاحية الوصول إلى عملية التحميل الخاصة بهذه الشركة.",
+    "fr": "Vous n’avez pas accès au chargement de cette société."
+  },
+  {
+    "en": "Hassan Trading to Jnah requires exactly one active JNAH GOODS CREDIT supplier (JNAHGO)",
+    "ar": "يتطلب التحويل من Hassan Trading إلى جناح وجود مورّد نشط واحد فقط باسم JNAH GOODS CREDIT ‏(JNAHGO)",
+    "fr": "Le transfert de Hassan Trading vers Jnah nécessite un seul fournisseur actif JNAH GOODS CREDIT (JNAHGO)."
+  },
+  {
+    "en": "Equal discount exceeds a sack's cost",
+    "ar": "الخصم الموزّع بالتساوي يتجاوز تكلفة أحد الأكياس.",
+    "fr": "La remise répartie à parts égales dépasse le coût d’un sac."
+  },
+  {
+    "en": "Remove the Production Price / Cost Price column before importing. Only selling prices can be imported here.",
+    "ar": "أزل عمود سعر الإنتاج / سعر التكلفة قبل الاستيراد. يمكن استيراد أسعار البيع فقط هنا.",
+    "fr": "Supprimez la colonne Prix de production / Prix de revient avant l’importation. Seuls les prix de vente peuvent être importés ici."
+  },
+  {
+    "en": "${result.updated || 0} updated, ${result.created || 0} created. Column detected: ${detectedInfo}. No price columns found — add \"Selling Price\" columns to your file.",
+    "ar": "تم تحديث {{0}} وإنشاء {{1}}. العمود المكتشف: {{2}}. لم يتم العثور على أعمدة الأسعار — أضف عمود \"Selling Price\" إلى ملفك.",
+    "fr": "{{0}} mis à jour, {{1}} créés. Colonne détectée : {{2}}. Aucune colonne de prix trouvée — ajoutez la colonne « Selling Price » à votre fichier."
+  },
+  {
+    "en": "Posted Amount",
+    "ar": "المبلغ المرحّل",
+    "fr": "Montant comptabilisé"
+  },
+  {
+    "en": "Upload selling-price spreadsheet",
+    "ar": "تحميل جدول أسعار البيع",
+    "fr": "Téléverser le fichier des prix de vente"
+  },
+  {
+    "en": "Filter by category",
+    "ar": "تصفية حسب الفئة",
+    "fr": "Filtrer par catégorie"
+  },
+  {
+    "en": "Posted sales",
+    "ar": "المبيعات المرحّلة",
+    "fr": "Ventes comptabilisées"
+  },
+  {
+    "en": "Sales Report item total",
+    "ar": "إجمالي البنود في تقرير المبيعات",
+    "fr": "Total des articles du rapport des ventes"
+  },
+  {
+    "en": "Zambia uses posted sales less Sales Report costs. Sales returns, Access Cash and unrealized FX are included once.",
+    "ar": "تستخدم زامبيا المبيعات المرحّلة ناقص تكلفة المبيعات في التقرير. تُحتسب مرتجعات المبيعات والفائض النقدي وفروقات الصرف غير المحققة مرة واحدة.",
+    "fr": "En Zambie, le coût des ventes du rapport est déduit des ventes comptabilisées. Les retours, les excédents de caisse et les écarts de change latents sont comptés une seule fois."
+  },
+  {
+    "en": "Save these inputs as an offline draft, replacing the previous draft for this form?",
+    "ar": "هل تريد حفظ هذه المدخلات كمسودة دون اتصال، لتحل محل المسودة السابقة لهذا النموذج؟",
+    "fr": "Enregistrer ces saisies comme brouillon hors ligne, en remplaçant le brouillon précédent de ce formulaire ?"
+  },
+  {
+    "en": "Replace the current form inputs with the saved draft?",
+    "ar": "هل تريد استبدال مدخلات النموذج الحالية بالمسودة المحفوظة؟",
+    "fr": "Remplacer les saisies actuelles du formulaire par le brouillon enregistré ?"
+  },
+  {
+    "en": "Discard this device's saved draft? This will not change any posted record.",
+    "ar": "هل تريد تجاهل المسودة المحفوظة على هذا الجهاز؟ لن يؤدي ذلك إلى تغيير أي سجل مرحّل.",
+    "fr": "Supprimer le brouillon enregistré sur cet appareil ? Aucun enregistrement comptabilisé ne sera modifié."
+  },
+  {
+    "en": "Online retail order",
+    "ar": "طلب تجزئة عبر الإنترنت",
+    "fr": "Commande de détail en ligne"
+  },
+  {
+    "en": "Could not switch workspace. Try again.",
+    "ar": "تعذّر تبديل مساحة العمل. حاول مرة أخرى.",
+    "fr": "Impossible de changer d’espace de travail. Réessayez."
+  },
+  {
+    "en": "You do not have access to review orders in this workspace.",
+    "ar": "ليست لديك صلاحية لمراجعة الطلبات في مساحة العمل هذه.",
+    "fr": "Vous n’avez pas accès à la revue des commandes dans cet espace de travail."
+  },
+  {
+    "en": "Back to ERP",
+    "ar": "العودة إلى نظام ERP",
+    "fr": "Retour à l’ERP"
+  },
+  {
+    "en": "Reconnect to switch companies",
+    "ar": "أعد الاتصال لتبديل الشركات",
+    "fr": "Reconnectez-vous pour changer de société"
+  },
+  {
+    "en": "While offline, open a prepared company from the read-only saved workspace instead.",
+    "ar": "أثناء العمل دون اتصال، افتح بدلاً من ذلك شركة مُجهّزة من مساحة العمل المحفوظة للقراءة فقط.",
+    "fr": "Hors ligne, ouvrez plutôt une société préparée depuis l’espace de travail enregistré en lecture seule."
+  },
+  {
+    "en": "Automatic offline data preparation",
+    "ar": "التجهيز التلقائي للبيانات دون اتصال",
+    "fr": "Préparation automatique des données hors ligne"
+  },
+  {
+    "en": "Prepared offline scopes",
+    "ar": "النطاقات المُجهّزة دون اتصال",
+    "fr": "Périmètres préparés hors ligne"
+  },
+  {
+    "en": "Cancel preparation",
+    "ar": "إلغاء التجهيز",
+    "fr": "Annuler la préparation"
+  },
+  {
+    "en": "Choose offline data scope",
+    "ar": "اختر نطاق البيانات دون اتصال",
+    "fr": "Choisir le périmètre des données hors ligne"
+  },
+  {
+    "en": "Blank means all permitted locations",
+    "ar": "الترك فارغًا يعني جميع المواقع المسموح بها",
+    "fr": "Vide signifie tous les emplacements autorisés"
+  },
+  {
+    "en": "Choose bounded data to prepare",
+    "ar": "اختر بيانات محددة النطاق لتجهيزها",
+    "fr": "Choisir des données délimitées à préparer"
+  },
+  {
+    "en": "Active and inactive",
+    "ar": "النشطة وغير النشطة",
+    "fr": "Actifs et inactifs"
+  },
+  {
+    "en": "Active only",
+    "ar": "النشطة فقط",
+    "fr": "Actifs uniquement"
+  },
+  {
+    "en": "Inactive only",
+    "ar": "غير النشطة فقط",
+    "fr": "Inactifs uniquement"
+  },
+  {
+    "en": "Stock group IDs (comma-separated)",
+    "ar": "معرّفات مجموعات المخزون (مفصولة بفواصل)",
+    "fr": "ID des groupes de stock (séparés par des virgules)"
+  },
+  {
+    "en": "Complete authorized directories",
+    "ar": "الأدلة المصرّح بها كاملة",
+    "fr": "Répertoires autorisés complets"
+  },
+  {
+    "en": "ready",
+    "ar": "جاهز",
+    "fr": "prêt"
+  },
+  {
+    "en": "Price List ready",
+    "ar": "قائمة الأسعار جاهزة",
+    "fr": "Liste des prix prête"
+  },
+  {
+    "en": "Net Position ready",
+    "ar": "صافي المركز المالي جاهز",
+    "fr": "Position nette prête"
+  },
+  {
+    "en": "Net Profit and Analytics statement ready",
+    "ar": "بيان صافي الربح والتحليلات جاهز",
+    "fr": "État du bénéfice net et des analyses prêt"
+  },
+  {
+    "en": "Save exact Supplier Profit",
+    "ar": "حفظ ربح المورد بدقة",
+    "fr": "Enregistrer le bénéfice fournisseur exact"
+  },
+  {
+    "en": "Supplier ID",
+    "ar": "معرّف المورد",
+    "fr": "ID fournisseur"
+  },
+  {
+    "en": "Group ID (optional)",
+    "ar": "معرّف المجموعة (اختياري)",
+    "fr": "ID du groupe (facultatif)"
+  },
+  {
+    "en": "Supplier Profit start date",
+    "ar": "تاريخ بداية ربح المورد",
+    "fr": "Date de début du bénéfice fournisseur"
+  },
+  {
+    "en": "Supplier Profit end date",
+    "ar": "تاريخ نهاية ربح المورد",
+    "fr": "Date de fin du bénéfice fournisseur"
+  },
+  {
+    "en": "Save exact Sales Comparison",
+    "ar": "حفظ مقارنة المبيعات بدقة",
+    "fr": "Enregistrer la comparaison des ventes exacte"
+  },
+  {
+    "en": "Company codes (comma-separated)",
+    "ar": "رموز الشركات (مفصولة بفواصل)",
+    "fr": "Codes des sociétés (séparés par des virgules)"
+  },
+  {
+    "en": "Comparison start date",
+    "ar": "تاريخ بداية المقارنة",
+    "fr": "Date de début de la comparaison"
+  },
+  {
+    "en": "Comparison end date",
+    "ar": "تاريخ نهاية المقارنة",
+    "fr": "Date de fin de la comparaison"
+  },
+  {
+    "en": "Save exact Sales Summary",
+    "ar": "حفظ ملخص المبيعات بدقة",
+    "fr": "Enregistrer le résumé des ventes exact"
+  },
+  {
+    "en": "Sales Summary start date",
+    "ar": "تاريخ بداية ملخص المبيعات",
+    "fr": "Date de début du résumé des ventes"
+  },
+  {
+    "en": "Sales Summary end date",
+    "ar": "تاريخ نهاية ملخص المبيعات",
+    "fr": "Date de fin du résumé des ventes"
+  },
+  {
+    "en": "Sales Summary grouping",
+    "ar": "تجميع ملخص المبيعات",
+    "fr": "Regroupement du résumé des ventes"
+  },
+  {
+    "en": "Sales Summary profit filter",
+    "ar": "عامل تصفية الربح في ملخص المبيعات",
+    "fr": "Filtre de bénéfice du résumé des ventes"
+  },
+  {
+    "en": "Positive profit",
+    "ar": "ربح موجب",
+    "fr": "Bénéfice positif"
+  },
+  {
+    "en": "Negative profit",
+    "ar": "ربح سالب",
+    "fr": "Bénéfice négatif"
+  },
+  {
+    "en": "Sales Summary search",
+    "ar": "بحث ملخص المبيعات",
+    "fr": "Recherche du résumé des ventes"
+  },
+  {
+    "en": "Sales Summary location IDs",
+    "ar": "معرّفات مواقع ملخص المبيعات",
+    "fr": "ID des emplacements du résumé des ventes"
+  },
+  {
+    "en": "Sales Summary stock group IDs",
+    "ar": "معرّفات مجموعات المخزون في ملخص المبيعات",
+    "fr": "ID des groupes de stock du résumé des ventes"
+  },
+  {
+    "en": "Merge cash and credit sales",
+    "ar": "دمج المبيعات النقدية والآجلة",
+    "fr": "Fusionner les ventes au comptant et à crédit"
+  },
+  {
+    "en": "Sales Summary ready",
+    "ar": "ملخص المبيعات جاهز",
+    "fr": "Résumé des ventes prêt"
+  },
+  {
+    "en": "Save Opening Stock summary and grouped detail",
+    "ar": "حفظ ملخص المخزون الافتتاحي والتفاصيل المجمّعة",
+    "fr": "Enregistrer le résumé du stock initial et le détail groupé"
+  },
+  {
+    "en": "Opening Stock location IDs",
+    "ar": "معرّفات مواقع المخزون الافتتاحي",
+    "fr": "ID des emplacements du stock initial"
+  },
+  {
+    "en": "Opening Stock ready",
+    "ar": "المخزون الافتتاحي جاهز",
+    "fr": "Stock initial prêt"
+  },
+  {
+    "en": "Save exact Stock Transfer History",
+    "ar": "حفظ سجل تحويلات المخزون بدقة",
+    "fr": "Enregistrer l’historique exact des transferts de stock"
+  },
+  {
+    "en": "Transfer History start date",
+    "ar": "تاريخ بداية سجل التحويلات",
+    "fr": "Date de début de l’historique des transferts"
+  },
+  {
+    "en": "Transfer History end date",
+    "ar": "تاريخ نهاية سجل التحويلات",
+    "fr": "Date de fin de l’historique des transferts"
+  },
+  {
+    "en": "Stock Transfer History ready",
+    "ar": "سجل تحويلات المخزون جاهز",
+    "fr": "Historique des transferts de stock prêt"
+  },
+  {
+    "en": "Save exact active-company Item Market",
+    "ar": "حفظ سوق الأصناف للشركة النشطة بدقة",
+    "fr": "Enregistrer le marché des articles exact de la société active"
+  },
+  {
+    "en": "Item Market start date",
+    "ar": "تاريخ بداية سوق الأصناف",
+    "fr": "Date de début du marché des articles"
+  },
+  {
+    "en": "Item Market end date",
+    "ar": "تاريخ نهاية سوق الأصناف",
+    "fr": "Date de fin du marché des articles"
+  },
+  {
+    "en": "Item Market stock group names",
+    "ar": "أسماء مجموعات المخزون في سوق الأصناف",
+    "fr": "Noms des groupes de stock du marché des articles"
+  },
+  {
+    "en": "Item Market search",
+    "ar": "بحث سوق الأصناف",
+    "fr": "Recherche du marché des articles"
+  },
+  {
+    "en": "Item Market ready",
+    "ar": "سوق الأصناف جاهز",
+    "fr": "Marché des articles prêt"
+  },
+  {
+    "en": "Save exact Stock Query page",
+    "ar": "حفظ صفحة استعلام المخزون بدقة",
+    "fr": "Enregistrer la page exacte de la requête de stock"
+  },
+  {
+    "en": "Stock Query page",
+    "ar": "صفحة استعلام المخزون",
+    "fr": "Page de la requête de stock"
+  },
+  {
+    "en": "Stock Query search",
+    "ar": "بحث استعلام المخزون",
+    "fr": "Recherche de la requête de stock"
+  },
+  {
+    "en": "Exact Stock Query page ready",
+    "ar": "صفحة استعلام المخزون الدقيقة جاهزة",
+    "fr": "Page exacte de la requête de stock prête"
+  },
+  {
+    "en": "Save exact Offload Search",
+    "ar": "حفظ بحث التفريغ بدقة",
+    "fr": "Enregistrer la recherche de déchargement exacte"
+  },
+  {
+    "en": "Offload search",
+    "ar": "بحث التفريغ",
+    "fr": "Recherche de déchargement"
+  },
+  {
+    "en": "Exact Offload Search ready",
+    "ar": "بحث التفريغ الدقيق جاهز",
+    "fr": "Recherche de déchargement exacte prête"
+  },
+  {
+    "en": "Save exact Location Stock Movements month",
+    "ar": "حفظ شهر حركات مخزون الموقع بدقة",
+    "fr": "Enregistrer le mois exact des mouvements de stock de l’emplacement"
+  },
+  {
+    "en": "Movement location ID",
+    "ar": "معرّف موقع الحركة",
+    "fr": "ID de l’emplacement du mouvement"
+  },
+  {
+    "en": "Movement stock item ID",
+    "ar": "معرّف صنف المخزون للحركة",
+    "fr": "ID de l’article de stock du mouvement"
+  },
+  {
+    "en": "Movement year",
+    "ar": "سنة الحركة",
+    "fr": "Année du mouvement"
+  },
+  {
+    "en": "Movement month",
+    "ar": "شهر الحركة",
+    "fr": "Mois du mouvement"
+  },
+  {
+    "en": "Location Stock Movements ready",
+    "ar": "حركات مخزون الموقع جاهزة",
+    "fr": "Mouvements de stock de l’emplacement prêts"
+  },
+  {
+    "en": "Save exact Account Monthly Summary",
+    "ar": "حفظ الملخص الشهري للحساب بدقة",
+    "fr": "Enregistrer le résumé mensuel exact du compte"
+  },
+  {
+    "en": "Monthly summary account ID",
+    "ar": "معرّف حساب الملخص الشهري",
+    "fr": "ID du compte du résumé mensuel"
+  },
+  {
+    "en": "Calendar year",
+    "ar": "السنة الميلادية",
+    "fr": "Année civile"
+  },
+  {
+    "en": "Account Monthly Summary ready",
+    "ar": "الملخص الشهري للحساب جاهز",
+    "fr": "Résumé mensuel du compte prêt"
+  },
+  {
+    "en": "Save exact Account Period Summary",
+    "ar": "حفظ ملخص فترة الحساب بدقة",
+    "fr": "Enregistrer le résumé exact de période du compte"
+  },
+  {
+    "en": "Period summary account ID",
+    "ar": "معرّف حساب ملخص الفترة",
+    "fr": "ID du compte du résumé de période"
+  },
+  {
+    "en": "Account Period Summary ready",
+    "ar": "ملخص فترة الحساب جاهز",
+    "fr": "Résumé de période du compte prêt"
+  },
+  {
+    "en": "Save exact POS Daybook day",
+    "ar": "حفظ يوم دفتر يومية نقطة البيع بدقة",
+    "fr": "Enregistrer le jour exact du journal du point de vente"
+  },
+  {
+    "en": "Permitted POS location ID",
+    "ar": "معرّف موقع نقطة البيع المسموح به",
+    "fr": "ID de l’emplacement de point de vente autorisé"
+  },
+  {
+    "en": "POS Daybook date",
+    "ar": "تاريخ دفتر يومية نقطة البيع",
+    "fr": "Date du journal du point de vente"
+  },
+  {
+    "en": "POS Daybook ready",
+    "ar": "دفتر يومية نقطة البيع جاهز",
+    "fr": "Journal du point de vente prêt"
+  },
+  {
+    "en": "Location ID (blank means all permitted locations)",
+    "ar": "معرّف الموقع (الترك فارغًا يعني جميع المواقع المسموح بها)",
+    "fr": "ID de l’emplacement (vide signifie tous les emplacements autorisés)"
+  },
+  {
+    "en": "Search (blank means all items)",
+    "ar": "البحث (الترك فارغًا يعني جميع الأصناف)",
+    "fr": "Recherche (vide signifie tous les articles)"
+  },
+  {
+    "en": "Price List location ID (blank means do not prepare)",
+    "ar": "معرّف موقع قائمة الأسعار (الترك فارغًا يعني عدم التجهيز)",
+    "fr": "ID de l’emplacement de la liste des prix (vide signifie ne pas préparer)"
+  },
+  {
+    "en": "Net Position as-of date (blank means do not prepare)",
+    "ar": "تاريخ صافي المركز المالي (الترك فارغًا يعني عدم التجهيز)",
+    "fr": "Date d’arrêté de la position nette (vide signifie ne pas préparer)"
+  },
+  {
+    "en": "Net Profit start date (leave both blank to skip)",
+    "ar": "تاريخ بداية صافي الربح (اترك الحقلين فارغين للتخطي)",
+    "fr": "Date de début du bénéfice net (laissez les deux vides pour ignorer)"
+  },
+  {
+    "en": "Net Profit end date",
+    "ar": "تاريخ نهاية صافي الربح",
+    "fr": "Date de fin du bénéfice net"
+  },
+  {
+    "en": "Save preparation scope",
+    "ar": "حفظ نطاق التجهيز",
+    "fr": "Enregistrer le périmètre de préparation"
+  },
+  {
+    "en": "This page is unavailable offline.",
+    "ar": "هذه الصفحة غير متاحة دون اتصال.",
+    "fr": "Cette page n’est pas disponible hors ligne."
+  },
+  {
+    "en": "Offline review draft",
+    "ar": "مسودة مراجعة دون اتصال",
+    "fr": "Brouillon de revue hors ligne"
+  },
+  {
+    "en": "Save offline draft",
+    "ar": "حفظ مسودة دون اتصال",
+    "fr": "Enregistrer le brouillon hors ligne"
+  },
+  {
+    "en": "Restore draft",
+    "ar": "استعادة المسودة",
+    "fr": "Restaurer le brouillon"
+  },
+  {
+    "en": "Keep the form on this device. This draft does not post or sync automatically. Restore it and review live data before submitting online.",
+    "ar": "احتفظ بالنموذج على هذا الجهاز. لا تُرحَّل هذه المسودة ولا تتم مزامنتها تلقائيًا. استعدها وراجع البيانات الحية قبل الإرسال عبر الإنترنت.",
+    "fr": "Conservez le formulaire sur cet appareil. Ce brouillon n’est ni comptabilisé ni synchronisé automatiquement. Restaurez-le et vérifiez les données en direct avant de l’envoyer en ligne."
+  },
+  {
+    "en": "Independently saved page",
+    "ar": "صفحة محفوظة بشكل مستقل",
+    "fr": "Page enregistrée indépendamment"
+  },
+  {
+    "en": "Search saved records",
+    "ar": "البحث في السجلات المحفوظة",
+    "fr": "Rechercher dans les enregistrements sauvegardés"
+  },
+  {
+    "en": "Offline passphrase",
+    "ar": "عبارة المرور دون اتصال",
+    "fr": "Phrase secrète hors ligne"
+  },
+  {
+    "en": "Open a prepared company",
+    "ar": "فتح شركة مُجهّزة",
+    "fr": "Ouvrir une société préparée"
+  },
+  {
+    "en": "Offline saved workspace — read only. No transactions can be posted here.",
+    "ar": "مساحة العمل المحفوظة دون اتصال — للقراءة فقط. لا يمكن ترحيل أي معاملات هنا.",
+    "fr": "Espace de travail enregistré hors ligne — lecture seule. Aucune transaction ne peut être comptabilisée ici."
+  },
+  {
+    "en": "Reconnect / reload",
+    "ar": "إعادة الاتصال / إعادة التحميل",
+    "fr": "Se reconnecter / recharger"
+  },
+  {
+    "en": "Lock / switch company",
+    "ar": "قفل / تبديل الشركة",
+    "fr": "Verrouiller / changer de société"
+  },
+  {
+    "en": "Offline ERP pages",
+    "ar": "صفحات ERP دون اتصال",
+    "fr": "Pages ERP hors ligne"
+  },
+  {
+    "en": "Inventory by Location",
+    "ar": "المخزون حسب الموقع",
+    "fr": "Inventaire par emplacement"
+  },
+  {
+    "en": "POS Customers",
+    "ar": "عملاء نقطة البيع",
+    "fr": "Clients du point de vente"
+  },
+  {
+    "en": "Item Market",
+    "ar": "سوق الأصناف",
+    "fr": "Marché des articles"
+  },
+  {
+    "en": "Draft not changed",
+    "ar": "لم تتغير المسودة",
+    "fr": "Brouillon inchangé"
+  },
+  {
+    "en": "Unable to access the saved draft.",
+    "ar": "تعذّر الوصول إلى المسودة المحفوظة.",
+    "fr": "Impossible d’accéder au brouillon enregistré."
+  },
+  {
+    "en": "Draft saved on device",
+    "ar": "تم حفظ المسودة على الجهاز",
+    "fr": "Brouillon enregistré sur l’appareil"
+  },
+  {
+    "en": "Not posted. Restore and submit online after reviewing.",
+    "ar": "لم يتم الترحيل. استعدها وأرسلها عبر الإنترنت بعد المراجعة.",
+    "fr": "Non comptabilisé. Restaurez et envoyez en ligne après vérification."
+  },
+  {
+    "en": "No saved draft for this form",
+    "ar": "لا توجد مسودة محفوظة لهذا النموذج",
+    "fr": "Aucun brouillon enregistré pour ce formulaire"
+  },
+  {
+    "en": "Not posted. Review and validate the current data online.",
+    "ar": "لم يتم الترحيل. راجع البيانات الحالية وتحقق منها عبر الإنترنت.",
+    "fr": "Non comptabilisé. Vérifiez et validez les données actuelles en ligne."
+  },
+  {
+    "en": "The saved receipt is no longer eligible. Reopen the container and review live status.",
+    "ar": "لم يعد الاستلام المحفوظ مؤهلاً. أعد فتح الحاوية وراجع الحالة الحية.",
+    "fr": "La réception enregistrée n’est plus éligible. Rouvrez le conteneur et vérifiez son état en direct."
+  },
+  {
+    "en": "Reconnect and verify the container before posting.",
+    "ar": "أعد الاتصال وتحقق من الحاوية قبل الترحيل.",
+    "fr": "Reconnectez-vous et vérifiez le conteneur avant de comptabiliser."
+  },
+  {
+    "en": "Live receiving status could not be verified. Nothing was posted.",
+    "ar": "تعذّر التحقق من حالة الاستلام الحية. لم يتم ترحيل أي شيء.",
+    "fr": "L’état de réception en direct n’a pas pu être vérifié. Rien n’a été comptabilisé."
+  },
+  {
+    "en": "The container is no longer an ordinary OTW receipt. Review its live status before continuing.",
+    "ar": "لم تعد الحاوية استلامًا عاديًا قيد الشحن (OTW). راجع حالتها الحية قبل المتابعة.",
+    "fr": "Le conteneur n’est plus une réception OTW ordinaire. Vérifiez son état en direct avant de continuer."
+  },
+  {
+    "en": "Use Save offline draft and reconnect to post the receipt.",
+    "ar": "استخدم حفظ مسودة دون اتصال ثم أعد الاتصال لترحيل الاستلام.",
+    "fr": "Utilisez Enregistrer le brouillon hors ligne et reconnectez-vous pour comptabiliser la réception."
+  },
+  {
+    "en": "This receipt needs live verification. Save a draft instead.",
+    "ar": "يحتاج هذا الاستلام إلى تحقق مباشر. احفظ مسودة بدلاً من ذلك.",
+    "fr": "Cette réception nécessite une vérification en direct. Enregistrez plutôt un brouillon."
+  },
+  {
+    "en": "An earlier save is unconfirmed. Reconnect and verify it before trying again.",
+    "ar": "عملية حفظ سابقة غير مؤكدة. أعد الاتصال وتحقق منها قبل المحاولة مرة أخرى.",
+    "fr": "Un enregistrement précédent n’est pas confirmé. Reconnectez-vous et vérifiez-le avant de réessayer."
+  },
+  {
+    "en": "The prepared factory company or connection changed.",
+    "ar": "تغيّرت شركة المصنع المُجهّزة أو الاتصال.",
+    "fr": "La société d’usine préparée ou la connexion a changé."
+  },
+  {
+    "en": "Reconnect and synchronize truck scans before dispatching.",
+    "ar": "أعد الاتصال وزامِن مسوح الشاحنة قبل الإرسال.",
+    "fr": "Reconnectez-vous et synchronisez les scans du camion avant l’expédition."
+  },
+  {
+    "en": "Verify your company and sign-in before dispatching.",
+    "ar": "تحقق من شركتك وتسجيل دخولك قبل الإرسال.",
+    "fr": "Vérifiez votre société et votre connexion avant l’expédition."
+  },
+  {
+    "en": "Synchronize or resolve the pending Factory scans in Offline mode before dispatching.",
+    "ar": "زامِن مسوح المصنع المعلّقة أو عالجها في وضع عدم الاتصال قبل الإرسال.",
+    "fr": "Synchronisez ou résolvez les scans d’usine en attente en mode hors ligne avant l’expédition."
+  },
+  {
+    "en": "New customer (zero opening balance)",
+    "ar": "عميل جديد (رصيد افتتاحي صفر)",
+    "fr": "Nouveau client (solde d’ouverture nul)"
+  },
+  {
+    "en": "New supplier (zero opening balance)",
+    "ar": "مورد جديد (رصيد افتتاحي صفر)",
+    "fr": "Nouveau fournisseur (solde d’ouverture nul)"
+  },
+  {
+    "en": "Properties rent receipt (ordinary USD warehouse lease)",
+    "ar": "إيصال إيجار العقارات (إيجار مستودع عادي بالدولار الأمريكي)",
+    "fr": "Reçu de loyer immobilier (bail d’entrepôt ordinaire en USD)"
+  },
+  {
+    "en": "Container offload (ordinary ERP)",
+    "ar": "تفريغ الحاوية (ERP عادي)",
+    "fr": "Déchargement de conteneur (ERP ordinaire)"
+  },
+  {
+    "en": "Factory production / truck scan",
+    "ar": "إنتاج المصنع / مسح الشاحنة",
+    "fr": "Production d’usine / scan du camion"
+  },
+  {
+    "en": "Reload online once so this browser can save the offline app shell.",
+    "ar": "أعد التحميل مرة واحدة أثناء الاتصال ليتمكن هذا المتصفح من حفظ واجهة التطبيق للعمل دون اتصال.",
+    "fr": "Rechargez une fois en ligne pour que ce navigateur puisse enregistrer l’application hors ligne."
+  },
+  {
+    "en": "The current app build couldn't be identified.",
+    "ar": "تعذّر تحديد إصدار التطبيق الحالي.",
+    "fr": "La version actuelle de l’application n’a pas pu être identifiée."
+  },
+  {
+    "en": "The saved workspace couldn't be made reopenable. Reload online and try again.",
+    "ar": "تعذّر جعل مساحة العمل المحفوظة قابلة لإعادة الفتح. أعد التحميل أثناء الاتصال وحاول مرة أخرى.",
+    "fr": "L’espace de travail enregistré n’a pas pu être rendu réouvrable. Rechargez en ligne et réessayez."
+  },
+  {
+    "en": "Not authorized for this account",
+    "ar": "غير مصرّح به لهذا الحساب",
+    "fr": "Non autorisé pour ce compte"
+  },
+  {
+    "en": "No complete Combined Inventory snapshot was saved for offline use.",
+    "ar": "لم تُحفظ لقطة كاملة للمخزون المشترك للاستخدام دون اتصال.",
+    "fr": "Aucun instantané complet de l’inventaire combiné n’a été enregistré pour une utilisation hors ligne."
+  },
+  {
+    "en": "In hand",
+    "ar": "في اليد",
+    "fr": "En main"
+  },
+  {
+    "en": "No exact active-company Item Market summary was saved for offline use.",
+    "ar": "لم يُحفظ ملخص دقيق لسوق الأصناف للشركة النشطة للاستخدام دون اتصال.",
+    "fr": "Aucun résumé exact du marché des articles de la société active n’a été enregistré pour une utilisation hors ligne."
+  },
+  {
+    "en": "Ledger Period Summary",
+    "ar": "ملخص فترة دفتر الأستاذ",
+    "fr": "Résumé de période du grand livre"
+  },
+  {
+    "en": "Location Stock Movements",
+    "ar": "حركات مخزون الموقع",
+    "fr": "Mouvements de stock de l’emplacement"
+  },
+  {
+    "en": "For us",
+    "ar": "لنا",
+    "fr": "En notre faveur"
+  },
+  {
+    "en": "On us",
+    "ar": "علينا",
+    "fr": "À notre charge"
+  },
+  {
+    "en": "Net position",
+    "ar": "صافي المركز",
+    "fr": "Position nette"
+  },
+  {
+    "en": "No authorized Net Profit statement was saved for this company.",
+    "ar": "لم يُحفظ بيان صافي ربح مصرّح به لهذه الشركة.",
+    "fr": "Aucun état du bénéfice net autorisé n’a été enregistré pour cette société."
+  },
+  {
+    "en": "Net Profit — saved read-only statement",
+    "ar": "صافي الربح — بيان محفوظ للقراءة فقط",
+    "fr": "Bénéfice net — état enregistré en lecture seule"
+  },
+  {
+    "en": "This is one complete saved calculation. It is not combined with any other capture.",
+    "ar": "هذه عملية حساب محفوظة واحدة كاملة. ولا تُدمج مع أي لقطة أخرى.",
+    "fr": "Il s’agit d’un calcul enregistré complet unique. Il n’est combiné avec aucune autre capture."
+  },
+  {
+    "en": "Filter this saved result",
+    "ar": "تصفية هذه النتيجة المحفوظة",
+    "fr": "Filtrer ce résultat enregistré"
+  },
+  {
+    "en": "No Offload Item Search was saved for offline use.",
+    "ar": "لم يُحفظ بحث أصناف التفريغ للاستخدام دون اتصال.",
+    "fr": "Aucune recherche d’articles de déchargement n’a été enregistrée pour une utilisation hors ligne."
+  },
+  {
+    "en": "Saved search",
+    "ar": "البحث المحفوظ",
+    "fr": "Recherche enregistrée"
+  },
+  {
+    "en": "Opening quantity",
+    "ar": "الكمية الافتتاحية",
+    "fr": "Quantité initiale"
+  },
+  {
+    "en": "Closing quantity",
+    "ar": "الكمية الختامية",
+    "fr": "Quantité finale"
+  },
+  {
+    "en": "Opening Stock Detail",
+    "ar": "تفاصيل المخزون الافتتاحي",
+    "fr": "Détail du stock initial"
+  },
+  {
+    "en": "No authorized location price list was saved for offline use.",
+    "ar": "لم تُحفظ قائمة أسعار موقع مصرّح بها للاستخدام دون اتصال.",
+    "fr": "Aucune liste des prix d’emplacement autorisée n’a été enregistrée pour une utilisation hors ligne."
+  },
+  {
+    "en": "No exact saved transfer history is available for this date range.",
+    "ar": "لا يتوفر سجل تحويلات محفوظ دقيق لهذا النطاق الزمني.",
+    "fr": "Aucun historique exact des transferts enregistré n’est disponible pour cette période."
+  },
+  {
+    "en": "Stock Transfer History",
+    "ar": "سجل تحويلات المخزون",
+    "fr": "Historique des transferts de stock"
+  },
+  {
+    "en": "Saved Vouchers",
+    "ar": "السندات المحفوظة",
+    "fr": "Pièces enregistrées"
+  },
+  {
+    "en": "No exact saved voucher-history period is available. Daybook rows are not substituted.",
+    "ar": "لا تتوفر فترة محفوظة دقيقة لسجل السندات. لا يتم استخدام صفوف دفتر اليومية بديلاً عنها.",
+    "fr": "Aucune période exacte d’historique des pièces enregistrée n’est disponible. Les lignes du journal ne sont pas utilisées en remplacement."
+  },
+  {
+    "en": "Invalid catalog response",
+    "ar": "استجابة الكتالوج غير صالحة",
+    "fr": "Réponse du catalogue invalide"
+  },
+  {
+    "en": "Amounts, balances, and voucher details require a connection.",
+    "ar": "تتطلب المبالغ والأرصدة وتفاصيل السندات اتصالاً.",
+    "fr": "Les montants, soldes et détails des pièces nécessitent une connexion."
+  },
+  {
+    "en": "Saved date range",
+    "ar": "النطاق الزمني المحفوظ",
+    "fr": "Période enregistrée"
+  },
+  {
+    "en": "Selected range unavailable",
+    "ar": "النطاق المحدد غير متاح",
+    "fr": "Période sélectionnée indisponible"
+  },
+  {
+    "en": "No records in this saved result.",
+    "ar": "لا توجد سجلات في هذه النتيجة المحفوظة.",
+    "fr": "Aucun enregistrement dans ce résultat enregistré."
+  },
+  {
+    "en": "Saved offline — pending verification (not counted as scanned yet)",
+    "ar": "محفوظ دون اتصال — بانتظار التحقق (لم يُحتسب كممسوح بعد)",
+    "fr": "Enregistré hors ligne — en attente de vérification (pas encore compté comme scanné)"
+  },
+  {
+    "en": "Prepare this production day online first.",
+    "ar": "جهّز يوم الإنتاج هذا أثناء الاتصال أولاً.",
+    "fr": "Préparez d’abord cette journée de production en ligne."
+  },
+  {
+    "en": "A saved product is unavailable or renamed. Review the catalogue before restoring.",
+    "ar": "منتج محفوظ غير متاح أو تمت إعادة تسميته. راجع الكتالوج قبل الاستعادة.",
+    "fr": "Un produit enregistré est indisponible ou renommé. Vérifiez le catalogue avant de restaurer."
+  },
+  {
+    "en": "The saved location is unavailable. Load the company locations before restoring.",
+    "ar": "الموقع المحفوظ غير متاح. حمّل مواقع الشركة قبل الاستعادة.",
+    "fr": "L’emplacement enregistré est indisponible. Chargez les emplacements de la société avant de restaurer."
+  },
+  {
+    "en": "Connection required to post production",
+    "ar": "يلزم اتصال لترحيل الإنتاج",
+    "fr": "Connexion requise pour comptabiliser la production"
+  },
+  {
+    "en": "Save an offline draft. Restore it and review live costs, worker assignments and labels when connected.",
+    "ar": "احفظ مسودة دون اتصال. استعدها وراجع التكاليف الحية وتعيينات العمال والملصقات عند الاتصال.",
+    "fr": "Enregistrez un brouillon hors ligne. Restaurez-le et vérifiez les coûts en direct, les affectations des ouvriers et les étiquettes une fois connecté."
+  },
+  {
+    "en": "Save an offline draft instead of posting production without a connection.",
+    "ar": "احفظ مسودة دون اتصال بدلاً من ترحيل الإنتاج بدون اتصال.",
+    "fr": "Enregistrez un brouillon hors ligne au lieu de comptabiliser la production sans connexion."
+  },
+  {
+    "en": "Wait until the draft operation finishes.",
+    "ar": "انتظر حتى تكتمل عملية المسودة.",
+    "fr": "Attendez la fin de l’opération sur le brouillon."
+  },
+  {
+    "en": "Monitor production, batches, costs and profitability",
+    "ar": "متابعة الإنتاج والدفعات والتكاليف والربحية",
+    "fr": "Suivre la production, les lots, les coûts et la rentabilité"
+  },
+  {
+    "en": "Prepare this truck ride while connected before scanning offline.",
+    "ar": "جهّز رحلة الشاحنة هذه أثناء الاتصال قبل المسح دون اتصال.",
+    "fr": "Préparez ce trajet de camion en ligne avant de scanner hors ligne."
+  },
+  {
+    "en": "Financial reconciliation unavailable",
+    "ar": "التسوية المالية غير متاحة",
+    "fr": "Rapprochement financier indisponible"
+  },
+  {
+    "en": "No locations in this saved directory.",
+    "ar": "لا توجد مواقع في هذا الدليل المحفوظ.",
+    "fr": "Aucun emplacement dans ce répertoire enregistré."
+  },
+  {
+    "en": "Saved stock rows",
+    "ar": "صفوف المخزون المحفوظة",
+    "fr": "Lignes de stock enregistrées"
+  },
+  {
+    "en": "No stock rows in this saved capture.",
+    "ar": "لا توجد صفوف مخزون في هذه اللقطة المحفوظة.",
+    "fr": "Aucune ligne de stock dans cette capture enregistrée."
+  },
+  {
+    "en": "Open inventory to check matches",
+    "ar": "افتح المخزون للتحقق من المطابقات",
+    "fr": "Ouvrez l’inventaire pour vérifier les correspondances"
+  },
+  {
+    "en": "Unmatched items",
+    "ar": "أصناف غير مطابقة",
+    "fr": "Articles non appariés"
+  },
+  {
+    "en": "Draft name",
+    "ar": "اسم المسودة",
+    "fr": "Nom du brouillon"
+  },
+  {
+    "en": "Open draft",
+    "ar": "فتح المسودة",
+    "fr": "Ouvrir le brouillon"
+  },
+  {
+    "en": "Selected items",
+    "ar": "الأصناف المحددة",
+    "fr": "Articles sélectionnés"
+  },
+  {
+    "en": "Enter quantities in inventory to add items.",
+    "ar": "أدخل الكميات في المخزون لإضافة الأصناف.",
+    "fr": "Saisissez les quantités dans l’inventaire pour ajouter des articles."
+  },
+  {
+    "en": "Suggestions",
+    "ar": "الاقتراحات",
+    "fr": "Suggestions"
+  },
+  {
+    "en": "Add items in inventory",
+    "ar": "أضف الأصناف من المخزون",
+    "fr": "Ajoutez des articles depuis l’inventaire"
+  },
+  {
+    "en": "Excel export permission required",
+    "ar": "يلزم إذن التصدير إلى Excel",
+    "fr": "Autorisation d’export Excel requise"
+  },
+  {
+    "en": "Avg low",
+    "ar": "متوسط الأدنى",
+    "fr": "Moy. basse"
+  },
+  {
+    "en": "Avg high",
+    "ar": "متوسط الأعلى",
+    "fr": "Moy. haute"
+  },
+  {
+    "en": "Lows and highs averaged across selling locations. Sold includes returns.",
+    "ar": "متوسط القيم الدنيا والعليا عبر مواقع البيع. تشمل الكمية المباعة المرتجعات.",
+    "fr": "Moyenne des minimums et maximums sur les emplacements de vente. Les ventes incluent les retours."
+  },
+  {
+    "en": "Sales from",
+    "ar": "المبيعات من",
+    "fr": "Ventes du"
+  },
+  {
+    "en": "Sales through",
+    "ar": "المبيعات حتى",
+    "fr": "Ventes jusqu’au"
+  },
+  {
+    "en": "Review all lines before exporting",
+    "ar": "راجع جميع البنود قبل التصدير",
+    "fr": "Vérifiez toutes les lignes avant l’export"
+  },
+  {
+    "en": "No preview for the active company.",
+    "ar": "لا توجد معاينة للشركة النشطة.",
+    "fr": "Aucun aperçu pour la société active."
+  },
+  {
+    "en": "Reconnect to parse, validate or import. You can save an existing preview as an offline draft.",
+    "ar": "أعد الاتصال للتحليل أو التحقق أو الاستيراد. يمكنك حفظ معاينة موجودة كمسودة دون اتصال.",
+    "fr": "Reconnectez-vous pour analyser, valider ou importer. Vous pouvez enregistrer un aperçu existant comme brouillon hors ligne."
+  },
+  {
+    "en": "Wait for the draft operation to finish.",
+    "ar": "انتظر انتهاء عملية المسودة.",
+    "fr": "Attendez que l’opération sur le brouillon se termine."
+  },
+  {
+    "en": "PO preview company changed.",
+    "ar": "تغيّرت شركة معاينة أمر الشراء.",
+    "fr": "La société de l’aperçu du bon de commande a changé."
+  },
+  {
+    "en": "Live PO validation required.",
+    "ar": "يلزم التحقق المباشر من أمر الشراء.",
+    "fr": "Validation en direct du bon de commande requise."
+  },
+  {
+    "en": "PO validation changed. Review the current stock and supplier mapping before importing.",
+    "ar": "تغيّر التحقق من أمر الشراء. راجع المخزون الحالي وربط الموردين قبل الاستيراد.",
+    "fr": "La validation du bon de commande a changé. Vérifiez le stock actuel et la correspondance des fournisseurs avant d’importer."
+  },
+  {
+    "en": "Saved period",
+    "ar": "الفترة المحفوظة",
+    "fr": "Période enregistrée"
+  },
+  {
+    "en": "Date / time",
+    "ar": "التاريخ / الوقت",
+    "fr": "Date / heure"
+  },
+  {
+    "en": "Customer details, reserved items and decision history",
+    "ar": "تفاصيل العميل والأصناف المحجوزة وسجل القرارات",
+    "fr": "Coordonnées du client, articles réservés et historique des décisions"
+  },
+  {
+    "en": "Reject and release",
+    "ar": "رفض وتحرير",
+    "fr": "Rejeter et libérer"
+  },
+  {
+    "en": "Cancel and release",
+    "ar": "إلغاء وتحرير",
+    "fr": "Annuler et libérer"
+  },
+  {
+    "en": "Calculating total…",
+    "ar": "جارٍ حساب الإجمالي…",
+    "fr": "Calcul du total…"
+  },
+  {
+    "en": "Unable to price this sale.",
+    "ar": "تعذّر تسعير هذا البيع.",
+    "fr": "Impossible de calculer le prix de cette vente."
+  },
+  {
+    "en": "This sale requires pricing approval and cannot be completed here.",
+    "ar": "يتطلب هذا البيع موافقة على التسعير ولا يمكن إكماله هنا.",
+    "fr": "Cette vente nécessite une approbation de prix et ne peut pas être finalisée ici."
+  },
+  {
+    "en": "Confirm payment received before posting. Current POS prices, promotions and taxes apply.",
+    "ar": "أكّد استلام الدفعة قبل الترحيل. تُطبَّق أسعار نقطة البيع والعروض والضرائب الحالية.",
+    "fr": "Confirmez la réception du paiement avant de comptabiliser. Les prix, promotions et taxes actuels du point de vente s’appliquent."
+  },
+  {
+    "en": "Online orders",
+    "ar": "الطلبات عبر الإنترنت",
+    "fr": "Commandes en ligne"
+  },
+  {
+    "en": "Unable to load online orders. Check your access and refresh.",
+    "ar": "تعذّر تحميل الطلبات عبر الإنترنت. تحقق من صلاحياتك وحدّث الصفحة.",
+    "fr": "Impossible de charger les commandes en ligne. Vérifiez votre accès et actualisez."
+  },
+  {
+    "en": "Review customer reservations and release or approve stock. Approval does not post a sale.",
+    "ar": "راجع حجوزات العملاء وحرّر المخزون أو وافق عليه. الموافقة لا ترحّل عملية بيع.",
+    "fr": "Examinez les réservations des clients et libérez ou approuvez le stock. L’approbation ne comptabilise pas de vente."
+  },
+  {
+    "en": "Refresh inbox",
+    "ar": "تحديث صندوق الوارد",
+    "fr": "Actualiser la boîte de réception"
+  },
+  {
+    "en": "Customer, phone or reference",
+    "ar": "العميل أو الهاتف أو المرجع",
+    "fr": "Client, téléphone ou référence"
+  },
+  {
+    "en": "Invalid inventory response",
+    "ar": "استجابة المخزون غير صالحة",
+    "fr": "Réponse d’inventaire invalide"
+  },
+  {
+    "en": "Invalid inventory quantity",
+    "ar": "كمية المخزون غير صالحة",
+    "fr": "Quantité d’inventaire invalide"
+  },
+  {
+    "en": "No items in this saved result.",
+    "ar": "لا توجد أصناف في هذه النتيجة المحفوظة.",
+    "fr": "Aucun article dans ce résultat enregistré."
+  },
+  {
+    "en": "USD source ledger",
+    "ar": "حساب المصدر بالدولار الأمريكي",
+    "fr": "Compte source en USD"
+  },
+  {
+    "en": "Destination EUR wallet",
+    "ar": "محفظة اليورو الوجهة",
+    "fr": "Portefeuille EUR de destination"
+  },
+  {
+    "en": "Choose wallet",
+    "ar": "اختر المحفظة",
+    "fr": "Choisir le portefeuille"
+  },
+  {
+    "en": "USD paid",
+    "ar": "المدفوع بالدولار الأمريكي",
+    "fr": "USD payés"
+  },
+  {
+    "en": "EUR received",
+    "ar": "المستلم باليورو",
+    "fr": "EUR reçus"
+  },
+  {
+    "en": "Wallet transfers require an online connection",
+    "ar": "تتطلب تحويلات المحفظة اتصالاً بالإنترنت",
+    "fr": "Les transferts de portefeuille nécessitent une connexion en ligne"
+  },
+  {
+    "en": "EUR wallet funded",
+    "ar": "تم تمويل محفظة اليورو",
+    "fr": "Portefeuille EUR approvisionné"
+  },
+  {
+    "en": "Payment voucher ID",
+    "ar": "معرّف سند الدفع",
+    "fr": "ID de la pièce de paiement"
+  },
+  {
+    "en": "Payment voucher ID ${result.voucherId}",
+    "ar": "معرّف سند الدفع {{0}}",
+    "fr": "ID de la pièce de paiement {{0}}"
+  },
+  {
+    "en": "Wallet transfer failed",
+    "ar": "فشل تحويل المحفظة",
+    "fr": "Échec du transfert de portefeuille"
+  },
+  {
+    "en": "Reconnect to revise a transfer.",
+    "ar": "أعد الاتصال لتعديل التحويل.",
+    "fr": "Reconnectez-vous pour réviser un transfert."
+  },
+  {
+    "en": "Reconnect to edit a voucher or save a linked payment.",
+    "ar": "أعد الاتصال لتعديل سند أو حفظ دفعة مرتبطة.",
+    "fr": "Reconnectez-vous pour modifier une pièce ou enregistrer un paiement lié."
+  },
+  {
+    "en": "Not a linked receipt",
+    "ar": "ليس استلامًا مرتبطًا",
+    "fr": "Ce n’est pas une réception liée"
+  },
+  {
+    "en": "Positive USD and EUR amounts and a valid wallet are required",
+    "ar": "يلزم إدخال مبالغ موجبة بالدولار الأمريكي واليورو ومحفظة صالحة",
+    "fr": "Des montants positifs en USD et en EUR et un portefeuille valide sont requis"
+  },
+  {
+    "en": "Unsupported scope",
+    "ar": "نطاق غير مدعوم",
+    "fr": "Périmètre non pris en charge"
+  },
+  {
+    "en": "Failed to prepare inventory",
+    "ar": "فشل تجهيز المخزون",
+    "fr": "Échec de la préparation de l’inventaire"
+  },
+  {
+    "en": "Unsupported offline Stock Query scope",
+    "ar": "نطاق استعلام المخزون دون اتصال غير مدعوم",
+    "fr": "Périmètre hors ligne de la requête de stock non pris en charge"
+  },
+  {
+    "en": "Invalid Stock Query page",
+    "ar": "صفحة استعلام المخزون غير صالحة",
+    "fr": "Page de la requête de stock invalide"
+  },
+  {
+    "en": "Unsupported Stock Query page size",
+    "ar": "حجم صفحة استعلام المخزون غير مدعوم",
+    "fr": "Taille de page de la requête de stock non prise en charge"
+  },
+  {
+    "en": "Invalid Stock Query search",
+    "ar": "بحث استعلام المخزون غير صالح",
+    "fr": "Recherche de la requête de stock invalide"
+  },
+  {
+    "en": "Invalid Stock Query column filters",
+    "ar": "عوامل تصفية أعمدة استعلام المخزون غير صالحة",
+    "fr": "Filtres de colonnes de la requête de stock invalides"
+  },
+  {
+    "en": "Unsupported offline Stock Items scope",
+    "ar": "نطاق أصناف المخزون دون اتصال غير مدعوم",
+    "fr": "Périmètre hors ligne des articles en stock non pris en charge"
+  },
+  {
+    "en": "Unsupported offline Stock Items page size",
+    "ar": "حجم صفحة أصناف المخزون دون اتصال غير مدعوم",
+    "fr": "Taille de page hors ligne des articles en stock non prise en charge"
+  },
+  {
+    "en": "Stock Items search is too long",
+    "ar": "بحث أصناف المخزون طويل جدًا",
+    "fr": "La recherche des articles en stock est trop longue"
+  },
+  {
+    "en": "Invalid stock group",
+    "ar": "مجموعة مخزون غير صالحة",
+    "fr": "Groupe de stock invalide"
+  },
+  {
+    "en": "Invalid active filter",
+    "ar": "عامل تصفية الحالة النشطة غير صالح",
+    "fr": "Filtre d’activité invalide"
+  },
+  {
+    "en": "Stock Items scope exceeds the offline preparation limit",
+    "ar": "نطاق أصناف المخزون يتجاوز حد التجهيز دون اتصال",
+    "fr": "Le périmètre des articles en stock dépasse la limite de préparation hors ligne"
+  },
+  {
+    "en": "Financial sack confirmation is disabled",
+    "ar": "التأكيد المالي للأكياس معطّل",
+    "fr": "La confirmation financière des sacs est désactivée"
+  },
+  {
+    "en": "Voucher posting permission is required for invoice sack imports",
+    "ar": "يلزم إذن ترحيل السندات لاستيراد أكياس الفواتير",
+    "fr": "L’autorisation de comptabiliser les pièces est requise pour les importations de sacs de factures"
+  },
+  {
+    "en": "POS Daybook access required",
+    "ar": "يلزم الوصول إلى دفتر يومية نقطة البيع",
+    "fr": "Accès au journal du point de vente requis"
+  },
+  {
+    "en": "An exact date and permitted location are required",
+    "ar": "يلزم تاريخ محدد وموقع مسموح به",
+    "fr": "Une date exacte et un emplacement autorisé sont requis"
+  },
+  {
+    "en": "Selected POS Daybook day is too large for offline preparation",
+    "ar": "يوم دفتر يومية نقطة البيع المحدد كبير جدًا للتجهيز دون اتصال",
+    "fr": "Le jour sélectionné du journal du point de vente est trop volumineux pour la préparation hors ligne"
+  },
+  {
+    "en": "An exact voucher-history date range is required",
+    "ar": "يلزم نطاق زمني محدد لسجل السندات",
+    "fr": "Une période exacte d’historique des pièces est requise"
+  },
+  {
+    "en": "Voucher history is limited to 31 days",
+    "ar": "سجل السندات محدود بـ 31 يومًا",
+    "fr": "L’historique des pièces est limité à 31 jours"
+  },
+  {
+    "en": "Voucher history is too large for offline preparation",
+    "ar": "سجل السندات كبير جدًا للتجهيز دون اتصال",
+    "fr": "L’historique des pièces est trop volumineux pour la préparation hors ligne"
+  },
+  {
+    "en": "This offline view does not accept filters",
+    "ar": "لا يقبل هذا العرض دون اتصال عوامل تصفية",
+    "fr": "Cette vue hors ligne n’accepte pas de filtres"
+  },
+  {
+    "en": "Supplier balance view is too large",
+    "ar": "عرض أرصدة الموردين كبير جدًا",
+    "fr": "La vue des soldes fournisseurs est trop volumineuse"
+  },
+  {
+    "en": "Supplier balance view is incomplete",
+    "ar": "عرض أرصدة الموردين غير مكتمل",
+    "fr": "La vue des soldes fournisseurs est incomplète"
+  },
+  {
+    "en": "Customer balance view is too large",
+    "ar": "عرض أرصدة العملاء كبير جدًا",
+    "fr": "La vue des soldes clients est trop volumineuse"
+  },
+  {
+    "en": "Customer balance view is incomplete",
+    "ar": "عرض أرصدة العملاء غير مكتمل",
+    "fr": "La vue des soldes clients est incomplète"
+  },
+  {
+    "en": "An exact full calendar year is required",
+    "ar": "يلزم تحديد سنة ميلادية كاملة",
+    "fr": "Une année civile complète exacte est requise"
+  },
+  {
+    "en": "An exact calendar month is required",
+    "ar": "يلزم تحديد شهر ميلادي محدد",
+    "fr": "Un mois civil exact est requis"
+  },
+  {
+    "en": "Order is no longer available for this decision. Refresh the inbox.",
+    "ar": "لم يعد الطلب متاحًا لهذا القرار. حدّث صندوق الوارد.",
+    "fr": "La commande n’est plus disponible pour cette décision. Actualisez la boîte de réception."
+  },
+  {
+    "en": "Missing Kinshasa balance sources",
+    "ar": "مصادر أرصدة كينشاسا مفقودة",
+    "fr": "Sources des soldes de Kinshasa manquantes"
+  },
+  {
+    "en": "Invalid location scope",
+    "ar": "نطاق المواقع غير صالح",
+    "fr": "Périmètre d’emplacements invalide"
+  },
+  {
+    "en": "Failed to load combined inventory",
+    "ar": "فشل تحميل المخزون المشترك",
+    "fr": "Échec du chargement de l’inventaire combiné"
+  },
+  {
+    "en": "Unsupported offline sales detail scope",
+    "ar": "نطاق تفاصيل المبيعات دون اتصال غير مدعوم",
+    "fr": "Périmètre hors ligne du détail des ventes non pris en charge"
+  },
+  {
+    "en": "Unsupported offline page size",
+    "ar": "حجم الصفحة دون اتصال غير مدعوم",
+    "fr": "Taille de page hors ligne non prise en charge"
+  },
+  {
+    "en": "A valid exact item and month scope is required.",
+    "ar": "يلزم نطاق صالح ومحدد للصنف والشهر.",
+    "fr": "Un périmètre exact et valide d’article et de mois est requis."
+  },
+  {
+    "en": "Unsupported offline Offload Search scope",
+    "ar": "نطاق بحث التفريغ دون اتصال غير مدعوم",
+    "fr": "Périmètre hors ligne de la recherche de déchargement non pris en charge"
+  },
+  {
+    "en": "Offload Search requires 2 to 100 characters",
+    "ar": "يتطلب بحث التفريغ من 2 إلى 100 حرف",
+    "fr": "La recherche de déchargement nécessite de 2 à 100 caractères"
+  },
+  {
+    "en": "Offload Search scope exceeds the offline preparation limit",
+    "ar": "نطاق بحث التفريغ يتجاوز حد التجهيز دون اتصال",
+    "fr": "Le périmètre de la recherche de déchargement dépasse la limite de préparation hors ligne"
+  },
+  {
+    "en": "Unsupported offline Daybook page scope",
+    "ar": "نطاق صفحة دفتر اليومية دون اتصال غير مدعوم",
+    "fr": "Périmètre de page hors ligne du journal non pris en charge"
+  },
+  {
+    "en": "Daybook scope exceeds the offline preparation limit",
+    "ar": "نطاق دفتر اليومية يتجاوز حد التجهيز دون اتصال",
+    "fr": "Le périmètre du journal dépasse la limite de préparation hors ligne"
+  },
+  {
+    "en": "Daybook capture is incomplete",
+    "ar": "لقطة دفتر اليومية غير مكتملة",
+    "fr": "La capture du journal est incomplète"
+  },
+  {
+    "en": "Unsupported offline Daybook scope",
+    "ar": "نطاق دفتر اليومية دون اتصال غير مدعوم",
+    "fr": "Périmètre hors ligne du journal non pris en charge"
+  },
+  {
+    "en": "Complete revision history is outside your assigned location scope",
+    "ar": "سجل المراجعات الكامل خارج نطاق المواقع المخصصة لك",
+    "fr": "L’historique complet des révisions est en dehors de votre périmètre d’emplacements attribué"
+  },
+  {
+    "en": "FX wallet not found",
+    "ar": "لم يتم العثور على محفظة العملات",
+    "fr": "Portefeuille de devises introuvable"
+  },
+  {
+    "en": "FX wallet inactive",
+    "ar": "محفظة العملات غير نشطة",
+    "fr": "Portefeuille de devises inactif"
+  },
+  {
+    "en": "Payment or request already linked to another wallet operation",
+    "ar": "الدفعة أو الطلب مرتبط بالفعل بعملية محفظة أخرى",
+    "fr": "Le paiement ou la demande est déjà lié à une autre opération de portefeuille"
+  },
+  {
+    "en": "Payment date is outside the eligible wallet period",
+    "ar": "تاريخ الدفع خارج فترة المحفظة المؤهلة",
+    "fr": "La date de paiement est en dehors de la période éligible du portefeuille"
+  },
+  {
+    "en": "Voucher must be the exact unmatched USD transfer into this wallet",
+    "ar": "يجب أن يكون السند هو التحويل غير المطابق نفسه بالدولار الأمريكي إلى هذه المحفظة",
+    "fr": "La pièce doit correspondre exactement au transfert USD non rapproché vers ce portefeuille"
+  },
+  {
+    "en": "Reconcile the existing unmatched ledger movement first",
+    "ar": "قم أولاً بتسوية حركة الدفتر غير المطابقة الحالية",
+    "fr": "Rapprochez d’abord le mouvement de grand livre non rapproché existant"
+  },
+  {
+    "en": "A later wallet operation exists; review the historical ledger before funding",
+    "ar": "توجد عملية محفظة لاحقة؛ راجع الدفتر التاريخي قبل التمويل",
+    "fr": "Une opération de portefeuille ultérieure existe ; vérifiez le grand livre historique avant l’approvisionnement"
+  },
+  {
+    "en": "Choose an active, separate USD ledger source",
+    "ar": "اختر حساب مصدر نشطًا ومنفصلاً بالدولار الأمريكي",
+    "fr": "Choisissez un compte source en USD actif et distinct"
+  },
+  {
+    "en": "Funding would leave the wallet out of balance",
+    "ar": "سيؤدي التمويل إلى عدم توازن المحفظة",
+    "fr": "L’approvisionnement déséquilibrerait le portefeuille"
+  },
+  {
+    "en": "Sale stock relief does not equal the verified original receipt quantity and value",
+    "ar": "تخفيض مخزون البيع لا يساوي كمية وقيمة الاستلام الأصلي المُتحقق منه",
+    "fr": "La sortie de stock de la vente ne correspond pas à la quantité et à la valeur vérifiées de la réception d’origine"
+  },
+  {
+    "en": "Linked sale canonical stock issue does not match receipt value",
+    "ar": "صرف المخزون المعتمد للبيع المرتبط لا يطابق قيمة الاستلام",
+    "fr": "La sortie de stock canonique de la vente liée ne correspond pas à la valeur de la réception"
+  },
+  {
+    "en": "Online order unavailable",
+    "ar": "الطلب عبر الإنترنت غير متاح",
+    "fr": "Commande en ligne indisponible"
+  },
+  {
+    "en": "Online order location already fulfilled; refresh the inbox",
+    "ar": "تم تنفيذ موقع الطلب عبر الإنترنت بالفعل؛ حدّث صندوق الوارد",
+    "fr": "L’emplacement de la commande en ligne est déjà traité ; actualisez la boîte de réception"
+  },
+  {
+    "en": "Online order must be approved before fulfillment",
+    "ar": "يجب الموافقة على الطلب عبر الإنترنت قبل تنفيذه",
+    "fr": "La commande en ligne doit être approuvée avant son exécution"
+  },
+  {
+    "en": "Explicit payment is required for online order fulfillment",
+    "ar": "يلزم دفع صريح لتنفيذ الطلب عبر الإنترنت",
+    "fr": "Un paiement explicite est requis pour exécuter la commande en ligne"
+  },
+  {
+    "en": "Online order sale must have a positive payment total",
+    "ar": "يجب أن يكون لبيع الطلب عبر الإنترنت إجمالي دفع موجب",
+    "fr": "La vente de la commande en ligne doit avoir un total de paiement positif"
+  },
+  {
+    "en": "Insufficient stock for online order",
+    "ar": "المخزون غير كافٍ للطلب عبر الإنترنت",
+    "fr": "Stock insuffisant pour la commande en ligne"
+  },
+  {
+    "en": "Online order sale key already used",
+    "ar": "مفتاح بيع الطلب عبر الإنترنت مستخدم بالفعل",
+    "fr": "La clé de vente de la commande en ligne est déjà utilisée"
+  },
+  {
+    "en": "Online order sale must match the exact reserved location and quantities",
+    "ar": "يجب أن يطابق بيع الطلب عبر الإنترنت الموقع والكميات المحجوزة تمامًا",
+    "fr": "La vente de la commande en ligne doit correspondre exactement à l’emplacement et aux quantités réservés"
+  },
+  {
+    "en": "Insufficient available stock",
+    "ar": "المخزون المتاح غير كافٍ",
+    "fr": "Stock disponible insuffisant"
+  },
+  {
+    "en": "Order request conflict",
+    "ar": "تعارض في طلب الطلبية",
+    "fr": "Conflit de demande de commande"
+  },
+  {
+    "en": "Pending order already exists",
+    "ar": "يوجد طلب معلّق بالفعل",
+    "fr": "Une commande en attente existe déjà"
+  },
+  {
+    "en": "Order unavailable or expired",
+    "ar": "الطلب غير متاح أو منتهي الصلاحية",
+    "fr": "Commande indisponible ou expirée"
+  },
+  {
+    "en": "Stock Transfer access is required.",
+    "ar": "يلزم الوصول إلى تحويل المخزون.",
+    "fr": "L’accès au transfert de stock est requis."
   }
 ]

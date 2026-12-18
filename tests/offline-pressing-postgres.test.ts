@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import type { DbTransaction } from "../server/db";
 
 const env = vi.hoisted(() => ({
   mode: "lan",
@@ -14,6 +13,7 @@ vi.mock("../server/edge/edgeRuntimePolicy.mjs", () => ({
 
 import { capturePhase9PressingTx } from "../server/edge/pressingOutbox";
 import { applyMigrations } from "./helpers/migrateDisposableDatabase.mjs";
+import { defined } from "@shared/defined";
 
 const databaseUrl = process.env.PHASE8_TEST_DATABASE_URL;
 const base = {
@@ -39,7 +39,7 @@ afterEach(() => {
 describe.skipIf(!databaseUrl)("Phase 9 pressing outbox, disposable PostgreSQL 17", () => {
   it("commits source + event together; enforces source tenant FK, UUID and immutability", async () => {
     const admin = new Client({ connectionString: databaseUrl, ssl: false });
-    const isolatedUrl = new URL(databaseUrl!);
+    const isolatedUrl = new URL(defined(databaseUrl, "databaseUrl"));
     isolatedUrl.pathname = "/phase9_pressing_capture_test";
     const client = new Client({ connectionString: isolatedUrl.toString(), ssl: false });
     await admin.connect();
@@ -65,7 +65,7 @@ describe.skipIf(!databaseUrl)("Phase 9 pressing outbox, disposable PostgreSQL 17
           (14, 6, 101, 4, 3, 1, 'worker-1', 'Press A', 'BALE-101', 41, 'fixture-14', '2026-10-30', 'Asia/Beirut')
       `);
       await client.query("SET LOCAL session_replication_role = origin");
-      const tx = drizzle(client) as unknown as DbTransaction;
+      const tx = drizzle(client);
       await capturePhase9PressingTx(tx, base);
       const { rows } = await client.query(
         "SELECT sequence::text, operation_id::text, company_id, payload, payload_sha256 FROM factory_edge_pressing_outbox"

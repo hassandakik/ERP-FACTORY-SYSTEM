@@ -18,6 +18,7 @@ import type { CashAccount, Contract } from "../types";
 import { fmtMoneyCurrency } from "../utils";
 import { useApiBase } from "../shared";
 import { AccountSearchSelect } from "./AccountSearchSelect";
+import { API } from "@/lib/api/endpoints";
 
 export // ──────────────────────────────────────────────────────────
 // TAB 4: END CONTRACT
@@ -55,38 +56,25 @@ function EndContractForm({
   // Returning tenant deposits is an outflow from the Properties cashbox,
   // never an implicit transfer to another company.
   const defaultCashboxId =
-    apiBase === "/api/properties/rental" ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
+    apiBase === API.properties.rental.path ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
   useEffect(() => {
     if (defaultCashboxId) setRefundAccountId((old) => old || String(defaultCashboxId));
   }, [defaultCashboxId]);
   const [refundNotes, setRefundNotes] = useState("");
 
-  const end = useMutation({
-    mutationFn: () =>
-      apiRequest("POST", `${apiBase}/contracts/${contract.id}/end`, {
-        endDate,
-        notes,
-        refundGuarantee: refundGuarantee && hasRemainingGuarantee,
-        refundAmount: refundGuarantee ? refundAmount : undefined,
-        refundCashAccountId: refundGuarantee && refundAccountId ? parseInt(refundAccountId) : null,
-        refundNotes: refundGuarantee ? refundNotes : undefined,
-      }),
-    onSuccess: () => {
-      toast({
-        title: "Contract ended",
-        description: refundGuarantee
-          ? `Unit vacated. Guarantee refund of ${fmtMoneyCurrency(refundAmount, contract.currency)} posted.`
-          : "Unit is now vacant.",
-      });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
-      if (apiBase === "/api/properties/rental") {
-        queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
-      }
-      onClose();
-    },
-    onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+  const end = useEnd({
+    apiBase,
+    contract,
+    endDate,
+    notes,
+    refundGuarantee,
+    hasRemainingGuarantee,
+    refundAmount,
+    refundAccountId,
+    refundNotes,
+    toast,
+    unitId,
+    onClose,
   });
 
   return (
@@ -234,6 +222,61 @@ function EndContractForm({
   );
 }
 
+function useEnd({
+  apiBase,
+  contract,
+  endDate,
+  notes,
+  refundGuarantee,
+  hasRemainingGuarantee,
+  refundAmount,
+  refundAccountId,
+  refundNotes,
+  toast,
+  unitId,
+  onClose,
+}: {
+  apiBase: string;
+  contract: Contract;
+  endDate: string;
+  notes: string;
+  refundGuarantee: boolean;
+  hasRemainingGuarantee: boolean;
+  refundAmount: string;
+  refundAccountId: string;
+  refundNotes: string;
+  toast: ReturnType<typeof useToast>["toast"];
+  unitId: number;
+  onClose: () => void;
+}) {
+  return useMutation({
+    mutationFn: () =>
+      apiRequest("POST", `${apiBase}/contracts/${contract.id}/end`, {
+        endDate,
+        notes,
+        refundGuarantee: refundGuarantee && hasRemainingGuarantee,
+        refundAmount: refundGuarantee ? refundAmount : undefined,
+        refundCashAccountId: refundGuarantee && refundAccountId ? parseInt(refundAccountId) : null,
+        refundNotes: refundGuarantee ? refundNotes : undefined,
+      }),
+    onSuccess: () => {
+      toast({
+        title: "Contract ended",
+        description: refundGuarantee
+          ? `Unit vacated. Guarantee refund of ${fmtMoneyCurrency(refundAmount, contract.currency)} posted.`
+          : "Unit is now vacant.",
+      });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
+      if (apiBase === API.properties.rental.path) {
+        void queryClient.invalidateQueries({ queryKey: [API.accounts.ledger.path] });
+      }
+      onClose();
+    },
+    onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
+  });
+}
 // ──────────────────────────────────────────────────────────
 // TAB: EDIT CONTRACT INFO
 // ──────────────────────────────────────────────────────────

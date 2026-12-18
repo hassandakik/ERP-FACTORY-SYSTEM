@@ -372,7 +372,7 @@ describe("payroll advance deduction sources", () => {
       ).rejects.toThrow();
       // A payroll deduction never moves to another employee; a manual one may.
       const payrollRow = (
-        await w.q(
+        await w.q<{ deduction_id: number }>(
           "SELECT deduction_id FROM salary_advance_deduction_sources WHERE payroll_run_id=$1 AND source_kind='payroll' LIMIT 1",
           [run]
         )

@@ -111,10 +111,10 @@ export function useFactoryDaybookActions(transactionsActive: boolean) {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/vouchers"] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       fd.setEditEntry(null);
       fd.setEditReason("");
       fd.toast({ title: "Entry updated", description: "Description synced to source record." });
@@ -131,18 +131,18 @@ export function useFactoryDaybookActions(transactionsActive: boolean) {
       return res.json();
     },
     onSuccess: (result: { fxPaymentCancelled?: boolean }) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/vouchers"] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
       if (result.fxPaymentCancelled) {
-        queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
-        queryClient.invalidateQueries({ queryKey: ["fx-agent-eur-statement"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
-        queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-        queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
+        void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
+        void queryClient.invalidateQueries({ queryKey: ["fx-agent-eur-statement"] });
+        void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
+        void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+        void queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
       }
       fd.setVoidEntry(null);
       fd.toast(

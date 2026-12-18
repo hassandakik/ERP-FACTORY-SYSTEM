@@ -31,9 +31,15 @@ vi.mock("@/pages/transporterstatement/TransporterStatement", () => ({ default: (
 vi.mock("@/pages/git-mockup/TabDetail", () => ({ TabDetail: () => "GIT detail panel" }));
 vi.mock("@/pages/git-mockup/TabTruckLocation", () => ({ TabTruckLocation: () => "GIT trucks panel" }));
 vi.mock("@/pages/git-mockup/TabAgentDuty", () => ({ TabAgentDuty: () => "GIT agents panel" }));
-vi.mock("@/pages/factory/dailyproductionreport/FactoryOtwTrackingTab", () => ({ default: () => "Overview tracking panel" }));
-vi.mock("@/pages/factory/dailyproductionreport/FactoryShippingContainers", () => ({ default: () => "Overview shipping panel" }));
-vi.mock("@/pages/factory/dailyproductionreport/FactoryStatusBuilder", () => ({ default: () => "Overview sheets panel" }));
+vi.mock("@/pages/factory/dailyproductionreport/FactoryOtwTrackingTab", () => ({
+  default: () => "Overview tracking panel",
+}));
+vi.mock("@/pages/factory/dailyproductionreport/FactoryShippingContainers", () => ({
+  default: () => "Overview shipping panel",
+}));
+vi.mock("@/pages/factory/dailyproductionreport/FactoryStatusBuilder", () => ({
+  default: () => "Overview sheets panel",
+}));
 vi.mock("@/pages/factory/dailyproductionreport/components/ProductionTabPanel", () => ({
   ProductionTabPanel: () => "Overview production panel",
 }));
@@ -371,6 +377,12 @@ it("withholds Dispatch financial tabs and restores Trips for a nonfinancial role
   expect(currentUrl()).toBe(dispatchPath + "?tab=trips");
 });
 
+/** A client-rect list of `count` empty rects (jsdom computes no layout; callers read only its length). */
+function clientRects(count: number): DOMRectList {
+  const rects = Array.from({ length: count }, () => new DOMRect());
+  return Object.assign(rects, { item: (index: number) => rects[index] ?? null });
+}
+
 it("operates Dispatch management tabs with the shared arrow-key and panel behavior", async () => {
   window.history.replaceState({}, "", dispatchPath);
   mount(dispatchPage);
@@ -381,7 +393,7 @@ it("operates Dispatch management tabs with the shared arrow-key and panel behavi
   const invoice = within(list).getByRole("tab", { name: "Final Invoice" });
   // jsdom does not compute layout. The shared controls skip offscreen/hidden tabs.
   for (const tab of [trips, charges, invoice]) {
-    vi.spyOn(tab, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    vi.spyOn(tab, "getClientRects").mockReturnValue(clientRects(1));
   }
 
   trips.focus();

@@ -98,7 +98,7 @@ let actual: SerializedRouteManifest;
 
 async function buildManifest(): Promise<SerializedRouteManifest> {
   const app = express();
-  const capturedApp = app as unknown as {
+  const capturedApp = app as {
     use: (...args: unknown[]) => unknown;
     router?: { stack?: Array<{ mountPath?: string }> };
     _router?: { stack?: Array<{ mountPath?: string }> };
@@ -176,7 +176,7 @@ function removeReviewedOccurrences(
   expectedEntries: string[],
   reviewedEntries: Set<string>
 ): string[] {
-  const remainingReviewed = new Map([...reviewedEntries].map((entry) => [entry, 1] as const));
+  const remainingReviewed = new Map<string, number>([...reviewedEntries].map((entry) => [entry, 1] as const));
   const normalized: string[] = [];
   let expectedIndex = 0;
   for (const rawEntry of entries) {

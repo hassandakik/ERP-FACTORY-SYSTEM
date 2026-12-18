@@ -117,9 +117,9 @@ export function useCompanyTransferState() {
   const undoMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/simple-company-transfer/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: transferKey });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/accounts"), refetchType: "active" });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/stats"), refetchType: "active" });
+      void queryClient.invalidateQueries({ queryKey: transferKey });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/accounts"), refetchType: "active" });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/stats"), refetchType: "active" });
       toast({ title: "Transfer reversed", description: "Both company balances were restored." });
       setUndoTarget(null);
     },
@@ -133,7 +133,7 @@ export function useCompanyTransferState() {
     mutationFn: ({ module, body }: { module: string; body: object }) =>
       apiRequest("POST", `${MODULE_PREFIXES[module]}/auto-transfer-config`, body),
     onSuccess: (_, { module }) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: companyKeys.autoTransferConfig(fromCompanyId, MODULE_PREFIXES[module]),
       });
       toast({ title: "Rule added", description: "Auto-transfer rule is now active." });
@@ -152,7 +152,7 @@ export function useCompanyTransferState() {
     mutationFn: ({ module, id }: { module: string; id: number }) =>
       apiRequest("DELETE", `${MODULE_PREFIXES[module]}/auto-transfer-config/${id}`),
     onSuccess: (_, { module }) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: companyKeys.autoTransferConfig(fromCompanyId, MODULE_PREFIXES[module]),
       });
       toast({ title: "Rule removed", description: "Auto-transfer rule deleted." });

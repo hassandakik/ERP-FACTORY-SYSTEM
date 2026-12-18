@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, type DefaultValues, type FieldValues, type Resolver } from "react-hook-form";
+import { useForm, type DefaultValues, type FieldValues } from "react-hook-form";
 import type { z } from "zod";
 
 /**
@@ -10,7 +10,7 @@ import type { z } from "zod";
  */
 export function useFormDialogForm<T extends FieldValues>(schema: z.ZodType<T, T>, defaultValues: DefaultValues<T>) {
   return useForm<T>({
-    resolver: zodResolver(schema as never) as unknown as Resolver<T>,
+    resolver: zodResolver(schema),
     defaultValues,
     mode: "onTouched",
     reValidateMode: "onChange",

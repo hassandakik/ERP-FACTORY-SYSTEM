@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
+import { mayManageOnlineOrders } from "../../services/retail/onlineOrderStaffInbox";
+import { fulfillOnlineOrderTx } from "../../services/retail/onlineOrderFulfillment";
 import type { z } from "zod";
 // Extracted from ./registerRetailSaleReturnRoutes.ts
 import { requireRetailLocationScope } from "./retailLocationAccess";
@@ -18,7 +22,10 @@ import {
   RetailApprovalReuseError,
   verifyRetailApprovalToken,
 } from "../../services/retail/retailDiscountApproval";
-import { effectiveManualDiscountPercent, hasManualAdjustment } from "../../services/retail/retail-pricing/retailPricing";
+import {
+  effectiveManualDiscountPercent,
+  hasManualAdjustment,
+} from "../../services/retail/retail-pricing/retailPricing";
 import { listActiveRetailPromotions } from "../../services/retail/retail-promotions/retailPromotions";
 import { loadRetailSettings } from "../../services/retail/retailSettings";
 import {
@@ -42,6 +49,8 @@ export function registerRetailSaleCreateRoutes(app: Express) {
       const scope = await requireRetailLocationScope(req, res, companyId, body.locationId);
       if (!scope) return;
       await ensureCompanyLocation(companyId, body.locationId);
+      if (body.onlineOrderId && !mayManageOnlineOrders(await getActiveCompanyPermissionContext(req), companyId))
+        return res.status(403).json({ message: "Online order fulfillment requires company-wide Owner/Admin access" });
       // Retail checkout is stock-limited for every role, including administrators.
       const canSellNegativeStock = false;
 
@@ -60,15 +69,7 @@ export function registerRetailSaleCreateRoutes(app: Express) {
         reason: body.orderDiscount?.reason ?? null,
       };
 
-      // A reason is mandatory for every manual discount / price override.
-      const missingReason = requestedLines.some(
-        (line) =>
-          ((line.priceOverride ?? null) !== null ||
-            (line.discountType ?? "none") !== "none" ||
-            Number(line.discountValue ?? 0) > 0) &&
-          !line.discountReason?.trim()
-      );
-      if (missingReason || (orderDiscount.type !== "none" && !orderDiscount.reason?.trim())) {
+      if (missingDiscountReason(requestedLines, orderDiscount)) {
         return res.status(400).json({
           code: "DISCOUNT_REASON_REQUIRED",
           message: "A reason is required for every discount or price override",
@@ -117,16 +118,13 @@ export function registerRetailSaleCreateRoutes(app: Express) {
           });
         }
         const fingerprint = retailApprovalFingerprint(requestedLines, orderDiscount);
-        const covers =
-          payload.companyId === companyId &&
-          payload.cashierUserId === userId &&
-          payload.fingerprint === fingerprint &&
-          approvalCoversRequest(payload, {
-            companyId,
-            cashierUserId: userId,
-            effectiveDiscountPercent,
-            hasPriceOverride,
-          });
+        const covers = coversCashierApproval(payload, {
+          companyId,
+          userId,
+          fingerprint,
+          effectiveDiscountPercent,
+          hasPriceOverride,
+        });
         if (!covers) {
           return res.status(428).json({
             code: "DISCOUNT_APPROVAL_INVALID",
@@ -155,24 +153,32 @@ export function registerRetailSaleCreateRoutes(app: Express) {
       if ("status" in resolved) return res.status(resolved.status).json(resolved.body);
       const { customer } = resolved;
 
+      const input: RetailSaleInput = {
+        companyId,
+        locationId: body.locationId,
+        idempotencyKey: body.idempotencyKey,
+        notes: body.notes ?? null,
+        items: requestedLines,
+        userId,
+        username: req.user?.username ?? null,
+        canSellNegativeStock,
+        shiftId: body.shiftId ?? null,
+        payments: body.payments,
+        customer,
+        orderDiscount,
+        settings,
+        promotions,
+        approval,
+      };
       const result = await db.transaction((tx) =>
-        createRetailSaleInTx(tx, {
-          companyId,
-          locationId: body.locationId,
-          idempotencyKey: body.idempotencyKey,
-          notes: body.notes ?? null,
-          items: requestedLines,
-          userId,
-          username: req.user?.username ?? null,
-          canSellNegativeStock,
-          shiftId: body.shiftId ?? null,
-          payments: body.payments,
-          customer,
-          orderDiscount,
-          settings,
-          promotions,
-          approval,
-        })
+        body.onlineOrderId
+          ? fulfillOnlineOrderTx(
+              tx,
+              body.onlineOrderId,
+              createHash("sha256").update(JSON.stringify(body)).digest("hex"),
+              input
+            )
+          : createRetailSaleInTx(tx, input)
       );
 
       const sale = await loadSaleResponse(companyId, result.saleId);
@@ -185,7 +191,7 @@ export function registerRetailSaleCreateRoutes(app: Express) {
         return res.status(409).json({ code: "DISCOUNT_APPROVAL_ALREADY_USED", message: getErrorMessage(error) });
       }
       const message = getErrorMessage(error);
-      res.status(message.includes("Insufficient stock") ? 409 : 400).json({ message });
+      res.status(saleErrorStatus(message)).json({ message });
     }
   });
 }
@@ -208,4 +214,46 @@ function requestedSaleLines(body: z.infer<typeof saleInput.body>) {
       }))
     : aggregateRetailCartItems(body.items).map((item) => ({ variantId: item.variantId, quantity: item.quantity }));
   return { hasAdjustments, requestedLines };
+}
+
+function missingDiscountReason(
+  requestedLines: RetailSaleLineRequest[],
+  orderDiscount: { type: string; reason: string | null }
+): boolean {
+  const missingReason = requestedLines.some(
+    (line) =>
+      ((line.priceOverride ?? null) !== null ||
+        (line.discountType ?? "none") !== "none" ||
+        Number(line.discountValue ?? 0) > 0) &&
+      !line.discountReason?.trim()
+  );
+  return missingReason || (orderDiscount.type !== "none" && !orderDiscount.reason?.trim());
+}
+
+function coversCashierApproval(
+  payload: ReturnType<typeof verifyRetailApprovalToken>,
+  request: {
+    companyId: number;
+    userId: string;
+    fingerprint: string;
+    effectiveDiscountPercent: number;
+    hasPriceOverride: boolean;
+  }
+): boolean {
+  const { companyId, userId, fingerprint, effectiveDiscountPercent, hasPriceOverride } = request;
+  return (
+    payload.companyId === companyId &&
+    payload.cashierUserId === userId &&
+    payload.fingerprint === fingerprint &&
+    approvalCoversRequest(payload, {
+      companyId,
+      cashierUserId: userId,
+      effectiveDiscountPercent,
+      hasPriceOverride,
+    })
+  );
+}
+
+function saleErrorStatus(message: string): number {
+  return message.includes("Insufficient stock") || message.startsWith("Online order") ? 409 : 400;
 }

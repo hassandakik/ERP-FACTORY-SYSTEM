@@ -190,7 +190,7 @@ export function RawStockImport() {
       onRemove={(i) => setRows(rows.filter((_, idx) => idx !== i))}
       onChange={(i, field, value) => {
         const updated = [...rows];
-        (updated[i] as unknown as RawStockRow & { [key: string]: string })[field] = value;
+        updated[i][field] = value;
         setRows(updated);
       }}
       onSubmit={() => importMutation.mutate(rows.filter((r) => r.containerNumber && r.receivedKg))}

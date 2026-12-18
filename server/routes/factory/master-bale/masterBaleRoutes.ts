@@ -1,12 +1,31 @@
 import type { Express } from "express";
 import { requireAuth } from "../../../auth";
-import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../../lib/validateRequest";
+import {
+  emptyQuery,
+  idParams,
+  validateRequest,
+  validatedInput,
+  type RequestSchemas,
+} from "../../../lib/validateRequest";
 import { masterBaleRouteContext as context, masterBaleRouteFailure as fail } from "./masterBaleRouteContext";
 import { registerFactoryRefSacRoutes } from "./refSacRoutes";
-import { masterBaleCreateBody, masterBaleEditBody, masterBaleListQuery, masterBaleOptionsQuery } from "@shared/factoryMasterBaleContracts";
 import {
-  createMasterBale, editMasterBale, listMasterBaleOptions, listMasterBales,
+  masterBaleCreateBody,
+  masterBaleEditBody,
+  masterBaleListQuery,
+  masterBaleOptionsQuery,
+} from "@shared/factoryMasterBaleContracts";
+import {
+  createMasterBale,
+  editMasterBale,
+  listMasterBaleOptions,
+  listMasterBales,
 } from "../../../services/factory/masterBaleManagement";
+import {
+  listFilteredMasterBales,
+  listMasterBaleFacet,
+  parseMasterBaleHeaders,
+} from "../../../services/factory/masterBaleHeaderRows";
 
 const listInput = { query: masterBaleListQuery } satisfies RequestSchemas;
 const optionsInput = { query: masterBaleOptionsQuery } satisfies RequestSchemas;
@@ -30,8 +49,14 @@ export function registerFactoryMasterBaleRoutes(app: Express) {
     try {
       const { query } = validatedInput(req, listInput);
       const ctx = await context(req, query.expectedCompanyId);
+      // Column rules and facets run in SQL over the same authorized, toolbar-scoped master bales.
+      const headers = parseMasterBaleHeaders(query);
+      if (!headers) return res.status(400).json({ message: "Invalid master bale column filters" });
       res.set("Cache-Control", "private, no-store");
-      return res.json(await listMasterBales(ctx, query));
+      if (headers.facet) return res.json(await listMasterBaleFacet(ctx, query, headers, headers.facet));
+      return res.json(
+        await (headers.active ? listFilteredMasterBales(ctx, query, headers) : listMasterBales(ctx, query))
+      );
     } catch (error) {
       return fail(res, error);
     }

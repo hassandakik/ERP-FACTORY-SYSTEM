@@ -16,6 +16,7 @@ import {
 import { queryClient } from "@/lib/queryClient";
 import type { FactoryPayrollState } from "../useFactoryPayroll";
 import { PayrollPreviewAdvancesSection } from "./PayrollPreviewAdvancesSection";
+import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
 
@@ -194,7 +195,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                             className="h-5 w-5 text-destructive"
                             title={t("factory.payrollPreviewDialog.removeThisDeduction")}
                             data-testid={`button-delete-deduction-${ded.id}`}
-                            onClick={async (e) => {
+                            onClick={voidAsync(async (e) => {
                               e.stopPropagation();
                               try {
                                 const res = await fetch(`/api/factory/workers/${r.id}/deductions/${ded.id}`, {
@@ -209,7 +210,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                                     variant: "destructive",
                                   });
                                 } else {
-                                  queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls/preview"] });
+                                  void queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls/preview"] });
                                 }
                               } catch {
                                 payroll.toast({
@@ -217,7 +218,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                                   variant: "destructive",
                                 });
                               }
-                            }}
+                            })}
                           >
                             <X className="h-3 w-3" />
                           </Button>
@@ -244,7 +245,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
           <ExportButton
             kind="excel"
             variant="outline"
-            onClick={async () => {
+            onClick={voidAsync(async () => {
               try {
                 const exportRows = payroll.previewRows.map((r) => {
                   const mRate = parseFloat(payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2));
@@ -295,7 +296,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                   variant: "destructive",
                 });
               }
-            }}
+            })}
             data-testid="button-export-payroll-excel"
           />
           {payroll.canChangeExistingRecords && (

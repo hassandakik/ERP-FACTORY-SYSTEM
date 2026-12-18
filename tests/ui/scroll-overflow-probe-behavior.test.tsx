@@ -4,6 +4,7 @@
  * track strips already present, strips mounted later, scroll and resize, wait
  * for a late root, and clean every attribute up on unmount.
  */
+import { defined } from "@shared/defined";
 import React, { useRef } from "react";
 import { act, render } from "@testing-library/react";
 import { readScrollOverflow, useScrollOverflowProbe } from "@/hooks/use-scroll-overflow-probe";
@@ -49,7 +50,7 @@ const realResizeObserver = globalThis.ResizeObserver;
 beforeEach(() => {
   resizeCallbacks.length = 0;
   observed.clear();
-  globalThis.ResizeObserver = FakeResizeObserver as unknown as typeof ResizeObserver;
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
 });
 
 afterEach(() => {
@@ -120,13 +121,13 @@ describe("useScrollOverflowProbe", () => {
     const { rerender, getByTestId } = render(<Later show={false} />);
 
     rerender(<Later show />);
-    await act(async () => {});
+    await act(async () => undefined);
     const late = getByTestId("late");
     expect(late.getAttribute("data-scroll-overflow")).toBe("none");
     expect(observed.has(late)).toBe(true);
 
     rerender(<Later show={false} />);
-    await act(async () => {});
+    await act(async () => undefined);
     expect(observed.has(late)).toBe(false);
   });
 
@@ -137,7 +138,7 @@ describe("useScrollOverflowProbe", () => {
         <div data-testid="rows" />
       </Probe>
     );
-    const root = getByTestId("tabs").parentElement!;
+    const root = defined(getByTestId("tabs").parentElement, "getByTestId('tabs').parentElement");
     const scan = vi.spyOn(root, "querySelectorAll");
 
     rerender(
@@ -149,7 +150,7 @@ describe("useScrollOverflowProbe", () => {
         </div>
       </Probe>
     );
-    await act(async () => {});
+    await act(async () => undefined);
 
     expect(scan).not.toHaveBeenCalled();
     expect(observed.has(getByTestId("nested-tabs"))).toBe(true);
@@ -191,7 +192,7 @@ describe("useScrollOverflowProbe", () => {
   });
 
   it("does nothing where ResizeObserver is unavailable", () => {
-    globalThis.ResizeObserver = undefined as never;
+    vi.stubGlobal("ResizeObserver", undefined);
     const { getByTestId } = render(<Probe>{strip("tabs")}</Probe>);
 
     expect(getByTestId("tabs").hasAttribute("data-scroll-overflow")).toBe(false);

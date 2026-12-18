@@ -191,7 +191,7 @@ describe("factory attendance bulk save", () => {
       expect((await save("Absent")).status).toBe(200);
       expect((await save("Absent")).status).toBe(200);
       expect((await save("Leave")).status).toBe(200);
-      const audits = await world.q(
+      const audits = await world.q<{ record_identifier: string; changes: { status?: unknown } }>(
         `SELECT record_identifier, changes FROM audit_log
           WHERE company_id = $1 AND table_name = 'factory_attendance' ORDER BY id`,
         [world.companyId]

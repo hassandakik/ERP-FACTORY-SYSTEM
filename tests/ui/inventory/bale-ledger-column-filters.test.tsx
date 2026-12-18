@@ -3,6 +3,7 @@
  * hide product rows only. Category and section subtotals and the workbook keep
  * every row, and Factory sell values have no value picker.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
@@ -87,9 +88,10 @@ describe("Bale ledger column filters", () => {
     await page.user.click(screen.getByTestId("button-export-menu"));
     await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
     await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalled());
-    const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [
-      { sheets: Array<{ rows: unknown[] }> },
-    ];
+    const [workbook] = defined(
+      excel.exportOperationalWorkbook.mock.lastCall,
+      "...portOperationalWorkbook.mock.lastCall"
+    );
     expect(workbook.sheets[0].rows).toHaveLength(3);
   });
 

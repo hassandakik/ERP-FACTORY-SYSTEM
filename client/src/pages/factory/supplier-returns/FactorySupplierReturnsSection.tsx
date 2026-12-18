@@ -1,9 +1,9 @@
 // Extracted from ./FactorySupplierReturns.tsx to keep that module under the source-size cap.
 import Decimal from "decimal.js";
-import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { money } from "./useFactorySupplierReturns";
 import { useFactorySupplierReturnsState } from "./useFactorySupplierReturnsState";
+import { SupplierReturnHistoryTable } from "./SupplierReturnHistoryTable";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FactorySupplierReturnsSection({
@@ -27,67 +27,15 @@ export function FactorySupplierReturnsSection({
           {copy.refresh}
         </Button>
       </div>
-      {history.isLoading ? (
-        <p className="p-4 text-sm">{copy.loadingHistory}</p>
-      ) : history.isError ? (
-        <p className="p-4 text-sm text-destructive">{copy.unavailable}</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <MobileCardsTable className="w-full text-sm">
-            <thead className="bg-muted">
-              <tr>
-                {[
-                  copy.batch,
-                  copy.date,
-                  copy.fileReference,
-                  copy.by,
-                  copy.lines,
-                  copy.balesRemoved,
-                  copy.supplierCredit,
-                  copy.inventoryReduction,
-                  copy.exportPreview,
-                ].map((x) => (
-                  <th key={x} className="p-2 text-start">
-                    {x}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {history.data?.rows?.map((r) => (
-                <tr key={r.id} className="border-t">
-                  <td className="p-2">
-                    <Button size="sm" variant="ghost" onClick={() => void openBatch(r.id)}>
-                      #{r.id} {selectedBatch === r.id ? `(${copy.hide})` : `(${copy.view})`}
-                    </Button>
-                  </td>
-                  <td className="p-2">{r.returnDate}</td>
-                  <td className="p-2">
-                    {r.fileName || copy.manual}
-                    <div className="text-muted-foreground text-xs">{r.reason}</div>
-                  </td>
-                  <td className="p-2">{r.createdBy}</td>
-                  <td className="p-2">{r.lineCount}</td>
-                  <td className="p-2 font-mono">{r.totalQty}</td>
-                  <td className="p-2 font-mono">{money(r.supplierCreditUsd)}</td>
-                  <td className="p-2 font-mono">{money(r.inventoryReductionUsd)}</td>
-                  <td className="p-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={busy || exportingBatch !== null}
-                      onClick={() => void exportPostedBatch(r)}
-                    >
-                      <Download className="h-4 w-4 me-1" />
-                      {exportingBatch === r.id ? copy.exporting : copy.postedExcel}
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </MobileCardsTable>
-        </div>
-      )}
+      <SupplierReturnHistoryTable
+        busy={busy}
+        copy={copy}
+        exportPostedBatch={exportPostedBatch}
+        exportingBatch={exportingBatch}
+        history={history}
+        openBatch={openBatch}
+        selectedBatch={selectedBatch}
+      />
       {selectedBatch !== null && (
         <div className="border-t p-4 space-y-2">
           <strong>

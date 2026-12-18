@@ -23,12 +23,37 @@ describe("complete factory order summaries", () => {
     expect(result.complete).toBe(false);
     expect(result.rows).toHaveLength(2);
   });
-  it("detects a duplicate page caused by changed data", async () => {
-    let call = 0;
-    const result = await readCompleteOrderSummary("/orders", undefined, async () =>
-      ++call === 1 ? response([1, 2], 3) : response([2], 3, 2)
-    );
+  it("re-reads once when the list changed between pages, and exposes the stable second read", async () => {
+    const calls: string[] = [];
+    const result = await readCompleteOrderSummary("/orders", undefined, async (url) => {
+      calls.push(url);
+      const page = url.includes("page=2") ? 2 : 1;
+      // The first chain sees row 2 again on page 2 (a row was inserted ahead of it).
+      if (calls.length === 2) return response([2], 3, 2);
+      return page === 1 ? response([1, 2], 3) : response([3], 3, 2);
+    });
+    expect(calls).toEqual(["/orders", "/orders?page=2", "/orders", "/orders?page=2"]);
+    expect(result).toEqual({ rows: [{ id: 1 }, { id: 2 }, { id: 3 }], complete: true });
+  });
+  it("withholds facets when the list keeps changing during both reads", async () => {
+    let calls = 0;
+    const result = await readCompleteOrderSummary("/orders", undefined, async (url) => {
+      calls++;
+      return url.includes("page=2") ? response([2], 3, 2) : response([1, 2], 3);
+    });
+    expect(calls).toBe(4);
     expect(result.complete).toBe(false);
     expect(result.rows).toHaveLength(2);
+  });
+  it("does not re-read a list longer than the page ceiling", async () => {
+    let calls = 0;
+    const result = await readCompleteOrderSummary("/orders", undefined, async (url) => {
+      calls++;
+      const page = Number(new URL(url, "http://x").searchParams.get("page") ?? 1);
+      return response([page * 2 - 1, page * 2], 1000, page);
+    });
+    expect(calls).toBe(100);
+    expect(result.complete).toBe(false);
+    expect(result.rows).toHaveLength(200);
   });
 });

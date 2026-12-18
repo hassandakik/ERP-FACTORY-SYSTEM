@@ -6,6 +6,7 @@
  * a scanning user's station is activated once, automatically. Scans go to the
  * offline-safe submitter, never straight to the confirmation endpoint.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -47,8 +48,12 @@ vi.mock("@/pages/factory/bale-stock-entry/PressingHistoryReport", () => ({
     <div data-testid="history-report">{`${props.companyId}:${props.userId}`}</div>
   ),
 }));
-vi.mock("@/pages/factory/bale-stock-entry/PressingWorkerTotals", () => ({ default: () => <div data-testid="worker-totals" /> }));
-vi.mock("@/pages/factory/bale-stock-entry/PressingHourlyTargets", () => ({ default: () => <div data-testid="hourly-targets" /> }));
+vi.mock("@/pages/factory/bale-stock-entry/PressingWorkerTotals", () => ({
+  default: () => <div data-testid="worker-totals" />,
+}));
+vi.mock("@/pages/factory/bale-stock-entry/PressingHourlyTargets", () => ({
+  default: () => <div data-testid="hourly-targets" />,
+}));
 vi.mock("@/pages/factory/bale-stock-entry/PressingOfflineQueueStatus", () => ({
   default: () => <div data-testid="offline-queue-status" />,
 }));
@@ -126,7 +131,9 @@ describe("Pressing Scan page", () => {
 
     fireEvent.click(camera);
     expect(h.scannerProps.at(-1)).toMatchObject({ simpleControls: true });
-    const onBarcode = h.scannerProps.at(-1)!.onBarcode as (capture: unknown) => Promise<unknown>;
+    const onBarcode = defined(h.scannerProps.at(-1), "h.scannerProps.at(-1)").onBarcode as (
+      capture: unknown
+    ) => Promise<unknown>;
     await act(async () => {
       await onBarcode({ barcode: "XY-1", machineId: 4, assignmentId: 3, deviceCapturedAt: "2026-11-10T07:00:00Z" });
     });

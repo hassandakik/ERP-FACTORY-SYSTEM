@@ -1,9 +1,8 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { Suspense } from "react";
 import { useOfflineReadScopeLifecycle } from "./useOfflineReadScopeLifecycle";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useMobilePerformanceLifecycle } from "@/hooks/use-mobile-performance-lifecycle";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useWsInvalidation } from "@/hooks/use-ws-invalidation";
 import type { AuthenticatedUser } from "@/contracts/sessionContracts";
@@ -15,8 +14,11 @@ import { AppLoadingState } from "./AppLoadingState";
 import { AppWorkspaceRedirect } from "./AppWorkspaceRedirect";
 import { FactoryAccessRecovery } from "./FactoryAccessRecovery";
 import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
-import { AuthenticatedAppOverlays } from "./AuthenticatedAppOverlays";
 import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
+import { voidAsync } from "@/lib/voidAsync";
+import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
+import { RetailOrderCompanySwitch } from "./RetailOrderCompanySwitch";
+import { WorkspaceFrame } from "./WorkspaceFrame";
 
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
 const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));
@@ -30,10 +32,16 @@ interface AuthenticatedAppProps {
 
 export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) {
   const { selectedCompany, isLoading: companyLoading, isCheckingCompanySession } = useCompany();
-  useOfflineReadScopeLifecycle(selectedCompany?.id ?? null, String(user.id));
+  useOfflineReadScopeLifecycle(
+    selectedCompany?.id ?? null,
+    String(user.id),
+    selectedCompany?.companyType,
+    selectedCompany?.role
+  );
   useMobilePerformanceLifecycle();
   useWsInvalidation();
   const [currentLocation] = useLocation();
+  const search = useSearch();
   useWorkspaceNavigationHistory(currentLocation, user, selectedCompany);
   const { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave } = useAppNavigation();
   const isPOS = hasRolePermission(user.role, "pos.terminal");
@@ -47,6 +55,10 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   });
 
   if (!selectedCompany || (companyLoading && !isCheckingCompanySession)) return <AppLoadingState />;
+  const onlineOrder = parseOnlineOrderLink(currentLocation, search);
+  if (onlineOrder && onlineOrder.companyId !== selectedCompany.id) {
+    return <RetailOrderCompanySwitch order={onlineOrder} />;
+  }
   if (isReportPilot(currentLocation, selectedCompany.role)) return reportPilot(user.id, selectedCompany.id);
   const isAdminOwner = hasRolePermission(user.role, "company.privileged");
   const routeState = resolveAuthenticatedAppRoute({
@@ -63,8 +75,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   if (routeState.decision.kind === "loading") return <AppLoadingState message="Loading Factory access" />;
   if (routeState.decision.kind === "bootstrap-error")
     return <AppLoadingState message="Loading Factory access" showRecovery />;
-  if (routeState.decision.kind === "redirect")
-    return <AppWorkspaceRedirect to={routeState.decision.to} />;
+  if (routeState.decision.kind === "redirect") return <AppWorkspaceRedirect to={routeState.decision.to} />;
 
   const leaveConfirmDialog = (
     <AppLeaveConfirmDialog open={showLeaveConfirm} onOpenChange={setShowLeaveConfirm} onConfirm={handleConfirmLeave} />
@@ -78,73 +89,46 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   // cache before committing this ID, so the remounted page fetches fresh data
   // for the new company without requiring a browser refresh.
   const companySessionKey = selectedCompany.id;
+  const shellProps = { user, handleLogout: voidAsync(handleLogout), leaveConfirmDialog };
 
   if (isPOS) {
     return (
-      <>
-        <Suspense fallback={<AppLoadingState />}>
-          <PosShell
-            key={companySessionKey}
-            user={user}
-            posImportEnabled={posImportEnabled}
-            chatUnread={chatUnread}
-            handleGoBack={handleGoBack}
-            handleLogout={handleLogout}
-            leaveConfirmDialog={leaveConfirmDialog}
-          />
-        </Suspense>
-        <AuthenticatedAppOverlays />
-      </>
+      <WorkspaceFrame>
+        <PosShell
+          key={companySessionKey}
+          {...shellProps}
+          posImportEnabled={posImportEnabled}
+          chatUnread={chatUnread}
+          handleGoBack={handleGoBack}
+        />
+      </WorkspaceFrame>
     );
   }
 
   if (routeState.isPropertiesCompany && routeState.isPropertiesRoute) {
     return (
-      <>
-        <Suspense fallback={<AppLoadingState />}>
-          <PropertiesShell
-            key={companySessionKey}
-            user={user}
-            currentLocation={currentLocation}
-            handleLogout={handleLogout}
-            leaveConfirmDialog={leaveConfirmDialog}
-          />
-        </Suspense>
-        <AuthenticatedAppOverlays />
-      </>
+      <WorkspaceFrame>
+        <PropertiesShell key={companySessionKey} {...shellProps} currentLocation={currentLocation} />
+      </WorkspaceFrame>
     );
   }
 
   if (routeState.isFactoryRoute || routeState.isFactoryCompany) {
     return (
-      <>
-        <Suspense fallback={<AppLoadingState />}>
-          <FactoryShell
-            key={companySessionKey}
-            user={user}
-            myAccess={access.myAccess}
-            factoryDefaultPage={routeState.factoryDefaultPage}
-            handleLogout={handleLogout}
-            leaveConfirmDialog={leaveConfirmDialog}
-          />
-        </Suspense>
-        <AuthenticatedAppOverlays />
-      </>
+      <WorkspaceFrame>
+        <FactoryShell
+          key={companySessionKey}
+          {...shellProps}
+          myAccess={access.myAccess}
+          factoryDefaultPage={routeState.factoryDefaultPage}
+        />
+      </WorkspaceFrame>
     );
   }
 
   return (
-    <>
-      <Suspense fallback={<AppLoadingState />}>
-        <ErpShell
-          key={companySessionKey}
-          user={user}
-          hasErpAccess={routeState.hasErpAccess}
-          handleLogout={handleLogout}
-          leaveConfirmDialog={leaveConfirmDialog}
-        />
-      </Suspense>
-      <AuthenticatedAppOverlays />
-    </>
+    <WorkspaceFrame>
+      <ErpShell key={companySessionKey} {...shellProps} hasErpAccess={routeState.hasErpAccess} />
+    </WorkspaceFrame>
   );
 }

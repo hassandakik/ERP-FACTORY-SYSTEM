@@ -212,7 +212,10 @@ describe("a voucher must balance before it can be committed", () => {
 
       for (const value of ["off", "true", ""]) {
         await client.query("SELECT set_config('app.ledger_integrity_bypass', $1, true)", [value]);
-        await expectRefusedAtCommit(client, async () => {}, { code: CHECK_VIOLATION, message: "does not balance" });
+        await expectRefusedAtCommit(client, async () => undefined, {
+          code: CHECK_VIOLATION,
+          message: "does not balance",
+        });
       }
 
       await client.query("SELECT set_config('app.ledger_integrity_bypass', 'on', true)");

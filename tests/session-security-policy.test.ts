@@ -5,6 +5,7 @@ import {
   SessionSecurityError,
   type SessionSecurityInput,
 } from "../server/services/security/sessionSecurityPolicy";
+import { defined } from "@shared/defined";
 
 const now = 1_800_000_000_000;
 
@@ -41,25 +42,27 @@ describe("session security policy", () => {
   it("rejects idle and absolute expiry", () => {
     expect(
       decideSessionSecurity(
-        input({ session: { ...input().session!, lastSeenAt: now - 12 * 60 * 60 * 1000 - 1 } })
+        input({
+          session: { ...defined(input().session, "input().session"), lastSeenAt: now - 12 * 60 * 60 * 1000 - 1 },
+        })
       ).code
     ).toBe("SESSION_IDLE_EXPIRED");
     expect(
       decideSessionSecurity(
-        input({ session: { ...input().session!, absoluteExpiresAt: now } })
+        input({ session: { ...defined(input().session, "input().session"), absoluteExpiresAt: now } })
       ).code
     ).toBe("SESSION_ABSOLUTE_EXPIRED");
   });
 
   it("rejects sessions created before a credential-version change", () => {
-    expect(decideSessionSecurity(input({ activeCredentialVersion: 5 })).code).toBe(
-      "SESSION_CREDENTIALS_REVOKED"
-    );
+    expect(decideSessionSecurity(input({ activeCredentialVersion: 5 })).code).toBe("SESSION_CREDENTIALS_REVOKED");
   });
 
   it("requires valid company context", () => {
     expect(
-      decideSessionSecurity(input({ session: { ...input().session!, currentCompanyId: null } })).code
+      decideSessionSecurity(
+        input({ session: { ...defined(input().session, "input().session"), currentCompanyId: null } })
+      ).code
     ).toBe("SESSION_COMPANY_REQUIRED");
   });
 
@@ -68,7 +71,7 @@ describe("session security policy", () => {
       decideSessionSecurity(
         input({
           requireRecentPasswordConfirmation: true,
-          session: { ...input().session!, passwordConfirmedAt: now - 6 * 60_000 },
+          session: { ...defined(input().session, "input().session"), passwordConfirmedAt: now - 6 * 60_000 },
         })
       ).code
     ).toBe("SESSION_PASSWORD_CONFIRMATION_REQUIRED");

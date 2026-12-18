@@ -1,4 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+
+interface SelectBuilder {
+  from: Mock<() => SelectBuilder>;
+  where: Mock<() => SelectBuilder>;
+  limit: Mock<() => Promise<Array<{ id: number }>>>;
+}
 
 const harness = vi.hoisted(() => {
   const state = {
@@ -7,10 +14,11 @@ const harness = vi.hoisted(() => {
 
   const db = {
     select: vi.fn(() => {
-      const builder: any = {};
-      builder.from = vi.fn(() => builder);
-      builder.where = vi.fn(() => builder);
-      builder.limit = vi.fn(async () => state.assignments);
+      const builder: SelectBuilder = {
+        from: vi.fn(() => builder),
+        where: vi.fn(() => builder),
+        limit: vi.fn(async () => state.assignments),
+      };
       return builder;
     }),
   };
@@ -36,8 +44,9 @@ vi.mock("../server/lib/dateUtils", async (importOriginal) => {
 
 import { canDelete, canModifyDate, checkPOSLocation, requireRole } from "../server/auth";
 
-function responseDouble() {
-  const res: any = { statusCode: 200, body: undefined };
+function responseDouble(): Response & { body: unknown } {
+  const base: Partial<Response> = { statusCode: 200 };
+  const res = Object.assign(base as Response, { body: undefined as unknown });
   res.status = vi.fn((statusCode: number) => {
     res.statusCode = statusCode;
     return res;
@@ -76,13 +85,13 @@ function request(
       currentCompanyId: 10,
       currentRole: input.role ?? "Manager",
       ...(input.session ?? {}),
-    },
+    } as Request["session"],
     body: input.body ?? {},
     params: input.params ?? {},
     query: input.query ?? {},
     path: input.path ?? "/api/test",
     method: input.method ?? "DELETE",
-  } as any;
+  } as Request;
 }
 
 describe("Phase 33E requireRole", () => {
@@ -280,8 +289,8 @@ describe("Phase 33E date mutation permissions", () => {
     expect(todayNext).toHaveBeenCalledOnce();
     expect(withinNext).toHaveBeenCalledOnce();
     expect(zeroWindow.statusCode).toBe(403);
-    expect(tooOld.body.message).toContain("within 3 day(s)");
-    expect(future.body.message).toContain("within 3 day(s)");
+    expect((tooOld.body as { message: string }).message).toContain("within 3 day(s)");
+    expect((future.body as { message: string }).message).toContain("within 3 day(s)");
   });
 
   it("does not impose Manager/POS date policy on unrelated roles", async () => {

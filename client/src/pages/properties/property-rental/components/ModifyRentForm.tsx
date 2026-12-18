@@ -38,8 +38,8 @@ function ModifyRentForm({
     mutationFn: () => apiRequest("PATCH", `${apiBase}/contracts/${contract.id}/rent`, { newAmount, effectiveFrom }),
     onSuccess: () => {
       toast({ title: "Rental amount updated" });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
       setNewAmount("");
     },
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),

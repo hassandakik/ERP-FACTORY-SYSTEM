@@ -1,18 +1,11 @@
 import type { Express, Request, RequestHandler, Response } from "express";
+import { captureRoutes } from "./fakeRouteApp";
 
 /** Exercise registered business handlers without opening a listener or database. */
 export function notificationRouteHarness(register: (app: Express) => void) {
-  const handlers = new Map<string, RequestHandler>();
-  const route =
-    (method: string) =>
-    (path: string, ...middleware: RequestHandler[]) => {
-      const handler = middleware.at(-1);
-      if (!handler) throw new Error(`Missing handler for ${method} ${path}`);
-      handlers.set(`${method} ${path}`, handler);
-    };
-  register({ post: route("POST"), get: route("GET"), patch: route("PATCH") } as unknown as Express);
+  const routes = captureRoutes(register);
   return (method: string, path: string, input: Partial<Request> = {}) => {
-    const handler = handlers.get(`${method} ${path}`);
+    const handler = routes.get(`${method} ${path}`)?.at(-1);
     if (!handler) throw new Error(`Unregistered route: ${method} ${path}`);
     return runNotificationHandler(handler, input);
   };
@@ -30,22 +23,29 @@ export function runNotificationHandler(handler: RequestHandler, input: Partial<R
   } as Request;
   return new Promise<{ status: number; body: unknown }>((resolve, reject) => {
     let status = 200;
-    const res = {
+    interface CollectingResponse {
+      status(code: number): CollectingResponse;
+      json(body: unknown): CollectingResponse;
+      set(...args: unknown[]): CollectingResponse;
+      setHeader(...args: unknown[]): CollectingResponse;
+    }
+    const collector: CollectingResponse = {
       status(code: number) {
         status = code;
-        return res;
+        return collector;
       },
       json(body: unknown) {
         resolve({ status, body });
-        return res;
+        return collector;
       },
       set() {
-        return res;
+        return collector;
       },
       setHeader() {
-        return res;
+        return collector;
       },
-    } as unknown as Response;
+    };
+    const res = collector as Response;
     Promise.resolve(handler(req, res, (error?: unknown) => reject(error ?? new Error("Unexpected next()")))).catch(
       reject
     );

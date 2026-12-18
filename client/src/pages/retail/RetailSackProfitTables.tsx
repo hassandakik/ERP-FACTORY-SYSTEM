@@ -8,6 +8,7 @@ import type {
 } from "@shared/retailSackProfitability";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { RetailReportMetric } from "./RetailReportPresentation";
 import { cn } from "@/lib/utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
@@ -27,7 +28,7 @@ const profitColour = (value: string) =>
 export function ProfitSummary({ totals }: { totals: SackProfitMetrics }) {
   const dollars = useDisplayUsdFormatter();
   return (
-    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+    <div className="grid min-w-0 grid-cols-1 gap-3 min-[360px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-6">
       {[
         ["Original cost", dollars(totals.originalCost)],
         ["Net sales", dollars(totals.salesRevenue)],
@@ -36,17 +37,12 @@ export function ProfitSummary({ totals }: { totals: SackProfitMetrics }) {
         ["Gross margin", pct(totals.grossMarginPct)],
         ["Sell-through", pct(totals.sellThroughPct)],
       ].map(([title, value]) => (
-        <div key={title} className="rounded-lg border bg-card px-3 py-3">
-          <div className="text-xs text-muted-foreground">{title}</div>
-          <div
-            className={cn(
-              "mt-1 break-words text-lg font-semibold tabular-nums",
-              title === "Realized gross profit" && profitColour(totals.grossProfit)
-            )}
-          >
-            {value}
-          </div>
-        </div>
+        <RetailReportMetric
+          key={title}
+          label={title}
+          value={value}
+          valueClassName={title === "Realized gross profit" ? profitColour(totals.grossProfit) : undefined}
+        />
       ))}
     </div>
   );
@@ -105,6 +101,7 @@ function ProfitTable({
       header: column,
       rowHeader: true,
       className: "min-w-48",
+      phone: "title",
       cell: (row) => row.label,
       footer: "Filtered total",
       footerClassName: "whitespace-nowrap font-semibold",
@@ -125,7 +122,8 @@ function ProfitTable({
       columns={columns}
       rows={rows}
       rowKey={(row) => row.key}
-      maxHeight="62vh"
+      maxHeight="var(--workspace-table-max-height)"
+      mobileLayout="cards"
       stickyFirstColumn
     />
   );

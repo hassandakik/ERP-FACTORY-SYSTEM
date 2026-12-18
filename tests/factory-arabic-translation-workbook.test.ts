@@ -11,6 +11,7 @@ import {
   type TranslationCatalogProduct,
 } from "../server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook";
 import { isXlsxCellLocked } from "./helpers/xlsxProtection";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 const products: TranslationCatalogProduct[] = [
   {
@@ -39,13 +40,11 @@ describe("Factory Arabic translation workbook", () => {
   it("exports the exact template columns and preserves article codes as Excel text", async () => {
     const buffer = await createArabicTranslationTemplate(products);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer as any);
+    await workbook.xlsx.load(toArrayBuffer(buffer));
     const sheet = workbook.worksheets[0];
 
     expect(
-      ARABIC_TRANSLATION_TEMPLATE_HEADERS.map((_, index) =>
-        String(sheet.getRow(1).getCell(index + 1).value)
-      )
+      ARABIC_TRANSLATION_TEMPLATE_HEADERS.map((_, index) => String(sheet.getRow(1).getCell(index + 1).value))
     ).toEqual([...ARABIC_TRANSLATION_TEMPLATE_HEADERS]);
     expect(sheet.getRow(2).getCell(1).numFmt).toBe("@");
     expect(sheet.getRow(2).getCell(1).value).toBe("00123");
@@ -64,9 +63,7 @@ describe("Factory Arabic translation workbook", () => {
     const sheet = workbook.addWorksheet("Wrong");
     sheet.addRow(["Barcode", "Arabic"]);
     const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
-    await expect(parseArabicTranslationWorkbook(buffer)).rejects.toThrow(
-      "Workbook columns do not match"
-    );
+    await expect(parseArabicTranslationWorkbook(buffer)).rejects.toThrow("Workbook columns do not match");
   });
 
   it("matches by normalized exact article code only", () => {
@@ -260,11 +257,7 @@ describe("Factory Arabic translation workbook", () => {
         descriptionAr: "",
       },
     ];
-    const preview = previewArabicTranslationImport(
-      rows,
-      products,
-      "replace-existing"
-    );
+    const preview = previewArabicTranslationImport(rows, products, "replace-existing");
     const first = createArabicTranslationPreviewEnvelope({
       companyId: 10,
       mode: "replace-existing",
@@ -309,11 +302,9 @@ describe("Factory Arabic translation workbook", () => {
     );
     const buffer = await createArabicTranslationErrorWorkbook(preview);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer as any);
+    await workbook.xlsx.load(toArrayBuffer(buffer));
     const sheet = workbook.worksheets[0];
     expect(sheet.getRow(2).getCell(2).value).toBe("UNKNOWN");
-    expect(String(sheet.getRow(2).getCell(7).value)).toContain(
-      "Unknown article code"
-    );
+    expect(String(sheet.getRow(2).getCell(7).value)).toContain("Unknown article code");
   });
 });

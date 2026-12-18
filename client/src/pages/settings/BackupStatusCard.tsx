@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { BackupStatus } from "./ExportCenterTypes";
 import { RunRow } from "./BackupRunRow";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function BackupStatusCard({
   status,
@@ -77,7 +78,7 @@ export function BackupStatusCard({
               <Button
                 size="sm"
                 variant="outline"
-                onClick={dismissStuck}
+                onClick={voidAsync(dismissStuck)}
                 disabled={dismissing}
                 data-testid="button-dismiss-stuck-runs"
                 className="text-xs h-8"

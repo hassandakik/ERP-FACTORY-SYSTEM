@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Client } from "pg";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { Client, type Pool } from "pg";
 import { randomUUID } from "node:crypto";
 import { stageVoucherEvents } from "../server/edge/edgeCloudStaging";
 import { EDGE_SYNC_STAGE_VERSION, hashEvidence } from "../server/edge/edgeSyncStageProtocol.mjs";
@@ -10,12 +10,13 @@ const enabled = Boolean(process.env.DATABASE_URL);
 
 (enabled ? describe : describe.skip)("cloud staged voucher evidence durability", () => {
   const client = new Client({ connectionString: process.env.DATABASE_URL, ssl: false });
-  const transportPool = {
-    connect: async () => ({
+  const transportDouble: Pick<Pool, "connect"> = {
+    connect: vi.fn().mockImplementation(async () => ({
       query: client.query.bind(client),
       release: () => undefined,
-    }),
+    })),
   };
+  const transportPool = transportDouble as Pool;
   const operationId = randomUUID();
   const payload = { voucher: { id: 88, companyId: 6, totalAmount: "12.00" }, entries: [{ debitAmount: "12.00" }] };
   const event = {
@@ -52,7 +53,7 @@ const enabled = Boolean(process.env.DATABASE_URL);
   });
 
   it("durably stores an event with a staged-only acknowledgement", async () => {
-    const receipt = await stageVoucherEvents(transportPool as never, envelope([event]), siteId);
+    const receipt = await stageVoucherEvents(transportPool, envelope([event]), siteId);
     expect(receipt.state).toBe("staged-not-applied");
     expect(receipt.lastSequence).toBe("1");
     const count = await client.query(
@@ -63,7 +64,7 @@ const enabled = Boolean(process.env.DATABASE_URL);
   });
 
   it("idempotently acknowledges a repeated event without inserting a second row", async () => {
-    await expect(stageVoucherEvents(transportPool as never, envelope([event]), siteId)).resolves.toMatchObject({
+    await expect(stageVoucherEvents(transportPool, envelope([event]), siteId)).resolves.toMatchObject({
       state: "staged-not-applied",
       lastSequence: "1",
     });
@@ -77,7 +78,7 @@ const enabled = Boolean(process.env.DATABASE_URL);
   it("rejects diverging replay, missing predecessor and operation-id reuse", async () => {
     const changed = { ...event, payload: { ...payload, voucher: { ...payload.voucher, totalAmount: "99" } } };
     changed.payloadSha256 = hashEvidence(changed.payload);
-    await expect(stageVoucherEvents(transportPool as never, envelope([changed]), siteId)).rejects.toThrow(
+    await expect(stageVoucherEvents(transportPool, envelope([changed]), siteId)).rejects.toThrow(
       "EDGE_SYNC_DIVERGENT_REPLAY"
     );
 
@@ -91,12 +92,12 @@ const enabled = Boolean(process.env.DATABASE_URL);
       payload: thirdPayload,
       payloadSha256: hashEvidence(thirdPayload),
     };
-    await expect(stageVoucherEvents(transportPool as never, envelope([third]), siteId)).rejects.toThrow(
+    await expect(stageVoucherEvents(transportPool, envelope([third]), siteId)).rejects.toThrow(
       "EDGE_SYNC_MISSING_PREDECESSOR"
     );
 
     const reused = { ...event, sequence: "2" };
-    await expect(stageVoucherEvents(transportPool as never, envelope([reused]), siteId)).rejects.toThrow(
+    await expect(stageVoucherEvents(transportPool, envelope([reused]), siteId)).rejects.toThrow(
       "EDGE_SYNC_DUPLICATE_OPERATION_ID"
     );
   });

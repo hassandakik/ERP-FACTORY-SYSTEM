@@ -23,9 +23,10 @@ export interface StatementGroupingWindow {
 
 function containerFromChargeNarration(value: string | null): string | null {
   // Legacy charges sometimes use "for container" rather than "for offloaded container".
-  const match = /^(?:freight|clearance|customs|handling|port charges?|document charges?|other charges?)\s+for\s+(?:offloaded\s+)?container\s*[-:]\s*([A-Z]{4}\d{7})\s*$/i.exec(
-    (value ?? "").trim()
-  );
+  const match =
+    /^(?:freight|clearance|customs|handling|port charges?|document charges?|other charges?)\s+for\s+(?:offloaded\s+)?container\s*[-:]\s*([A-Z]{4}\d{7})\s*$/i.exec(
+      (value ?? "").trim()
+    );
   return match ? match[1].toUpperCase() : null;
 }
 
@@ -36,6 +37,31 @@ function periodBucket(date: string, window: StatementGroupingWindow): "before" |
   return "within";
 }
 
+/** A genuine posted customer debit Journal: no payments, refunds, adjustments or negative/reversed journals. */
+function isPostedCustomerDebitJournal(row: FactoryStatementRow): boolean {
+  return !(
+    row.referenceType !== "VOUCHER" ||
+    row.transactionType.toUpperCase() !== "JOURNAL" ||
+    row.notInLedger ||
+    !row.combinedEffect.greaterThan(0) ||
+    !row.ledgerEffect.greaterThan(0) ||
+    Number(row.creditAmount) !== 0
+  );
+}
+
+/** Adds a container charge to its invoice's displayed sale row. */
+function mergeChargeIntoSale(sale: FactoryStatementRow, row: FactoryStatementRow): void {
+  sale.combinedEffect = sale.combinedEffect.plus(row.combinedEffect);
+  sale.ledgerEffect = sale.ledgerEffect.plus(row.ledgerEffect);
+  sale.debitAmount = sale.combinedEffect.toFixed(2);
+  sale.creditAmount = "0";
+  // Cross-date charges must not be visually backdated before their posting.
+  sale.transactionDate = sale.transactionDate > row.transactionDate ? sale.transactionDate : row.transactionDate;
+  if (sale.notInLedger) {
+    sale.notInLedgerLabel = "Container total includes posted charges and an invoice portion not yet in the ledger";
+  }
+}
+
 export function consolidateContainerCharges(
   rows: FactoryStatementRow[],
   ordersById: ReadonlyMap<number, StatementContainerOrder | string>,
@@ -44,17 +70,18 @@ export function consolidateContainerCharges(
 ): FactoryStatementRow[] {
   const orderInfo = (id: number): StatementContainerOrder | null => {
     const value = ordersById.get(id);
-    return value ? typeof value === "string"
-      ? { containerNumber: value, status: "FINALIZED" }
-      : value : null;
+    return value ? (typeof value === "string" ? { containerNumber: value, status: "FINALIZED" } : value) : null;
   };
   const saleByOrder = new Map<number, number>();
   rows.forEach((row, index) => {
-    if (row.referenceType !== "INVOICE" ||
-        row.transactionType.toUpperCase() !== "SALE" ||
-        row.referenceId == null ||
-        !row.combinedEffect.greaterThanOrEqualTo(0) ||
-        orderInfo(row.referenceId)?.status !== "FINALIZED") return;
+    if (
+      row.referenceType !== "INVOICE" ||
+      row.transactionType.toUpperCase() !== "SALE" ||
+      row.referenceId == null ||
+      !row.combinedEffect.greaterThanOrEqualTo(0) ||
+      orderInfo(row.referenceId)?.status !== "FINALIZED"
+    )
+      return;
     // An order with multiple displayable sales is ambiguous. Never double-add.
     saleByOrder.set(row.referenceId, saleByOrder.has(row.referenceId) ? -1 : index);
   });
@@ -75,13 +102,7 @@ export function consolidateContainerCharges(
   rows.forEach((row, index) => {
     // No payments, refunds, adjustments, negative/reversed journals, or
     // inferred amounts: a genuine posted customer debit Journal only.
-    if (row.referenceType !== "VOUCHER" ||
-        row.transactionType.toUpperCase() !== "JOURNAL" ||
-        row.notInLedger ||
-        !row.combinedEffect.greaterThan(0) ||
-        !row.ledgerEffect.greaterThan(0) ||
-        Number(row.creditAmount) !== 0 ||
-        row.referenceId == null) return;
+    if (!isPostedCustomerDebitJournal(row) || row.referenceId == null) return;
 
     let orderId: number | undefined;
     // Historical PRE-vouchers may not have a charge.voucher_id backlink.
@@ -102,9 +123,7 @@ export function consolidateContainerCharges(
     }
     if (orderId === undefined) return;
     const order = orderInfo(orderId);
-    if (!order ||
-        row.companyId !== rows[0]?.companyId ||
-        row.customerId !== rows[0]?.customerId) return;
+    if (!order || row.companyId !== rows[0]?.companyId || row.customerId !== rows[0]?.customerId) return;
 
     // No charge attached to a container is a customer-statement entry until
     // its invoice is FINALIZED. Existing CHARGE-PRE vouchers remain in the
@@ -116,20 +135,15 @@ export function consolidateContainerCharges(
 
     const saleIndex = saleByOrder.get(orderId);
     const sale = saleIndex !== undefined && saleIndex >= 0 ? result[saleIndex] : undefined;
-    if (sale &&
-        sale.customerId === row.customerId &&
-        sale.companyId === row.companyId &&
-        sale.currency.toUpperCase() === row.currency.toUpperCase() &&
-        periodBucket(rows[saleIndex!].transactionDate, window) === periodBucket(row.transactionDate, window)) {
-      sale.combinedEffect = sale.combinedEffect.plus(row.combinedEffect);
-      sale.ledgerEffect = sale.ledgerEffect.plus(row.ledgerEffect);
-      sale.debitAmount = sale.combinedEffect.toFixed(2);
-      sale.creditAmount = "0";
-      // Cross-date charges must not be visually backdated before their posting.
-      sale.transactionDate = sale.transactionDate > row.transactionDate ? sale.transactionDate : row.transactionDate;
-      if (sale.notInLedger) {
-        sale.notInLedgerLabel = "Container total includes posted charges and an invoice portion not yet in the ledger";
-      }
+    if (
+      sale &&
+      saleIndex !== undefined &&
+      sale.customerId === row.customerId &&
+      sale.companyId === row.companyId &&
+      sale.currency.toUpperCase() === row.currency.toUpperCase() &&
+      periodBucket(rows[saleIndex].transactionDate, window) === periodBucket(row.transactionDate, window)
+    ) {
+      mergeChargeIntoSale(sale, row);
       removed.add(index);
       return;
     }

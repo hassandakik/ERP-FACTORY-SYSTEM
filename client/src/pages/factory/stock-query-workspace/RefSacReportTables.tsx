@@ -207,21 +207,7 @@ export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }
       </div>
       {rules.controls}
       <Table mobileLayout="cards" scrollLabel="REF SAC POS sale reconciliation">
-        <TableHeader>
-          <TableRow>
-            <TableHead>Sale / date</TableHead>
-            <TableHead>Location</TableHead>
-            <TableHead>Customer</TableHead>
-            <TableHead>Payment</TableHead>
-            <TableHead>Status</TableHead>
-            {numericHeadings.map((heading) => (
-              <TableHead key={heading} className="text-end">
-                {heading}
-              </TableHead>
-            ))}
-            {report.priceVisible && <TableHead>Reconciliation</TableHead>}
-          </TableRow>
-        </TableHeader>
+        {renderTableHeader(numericHeadings, report)}
         <TableBody>
           {filtered.slice(current * PAGE, (current + 1) * PAGE).map((row) => (
             <TableRow key={row.saleId}>
@@ -285,5 +271,25 @@ export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }
         onPageChange={(value) => setPage(value - 1)}
       />
     </div>
+  );
+}
+
+function renderTableHeader(numericHeadings: string[], report: RefSacStockReport) {
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>Sale / date</TableHead>
+        <TableHead>Location</TableHead>
+        <TableHead>Customer</TableHead>
+        <TableHead>Payment</TableHead>
+        <TableHead>Status</TableHead>
+        {numericHeadings.map((heading) => (
+          <TableHead key={heading} className="text-end">
+            {heading}
+          </TableHead>
+        ))}
+        {report.priceVisible && <TableHead>Reconciliation</TableHead>}
+      </TableRow>
+    </TableHeader>
   );
 }

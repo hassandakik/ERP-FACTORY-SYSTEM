@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import { assertTransactionCompanyScope, type CompanyScopedTransaction } from "../security/transactionCompanyScope";
+import { defined } from "@shared/defined";
 
 export type StockMovementKind = "receipt" | "issue" | "transfer" | "adjustment" | "reversal";
 
@@ -187,7 +188,7 @@ export function validateStockMovementRequest(request: StockMovementRequest): Val
         "STOCK_MOVEMENT_LOCATIONS_INVALID",
         "Adjustment requires exactly one location side"
       );
-    const locationId = from ?? to!;
+    const locationId = from ?? defined(to, "movement location");
     rows.push({
       locationId,
       quantityDelta: from ? quantity.negated().toFixed() : quantity.toFixed(),
@@ -204,7 +205,7 @@ export function validateStockMovementRequest(request: StockMovementRequest): Val
         "STOCK_MOVEMENT_LOCATIONS_INVALID",
         "Reversal requires exactly one location side"
       );
-    const locationId = from ?? to!;
+    const locationId = from ?? defined(to, "movement location");
     rows.push({
       locationId,
       quantityDelta: from ? quantity.negated().toFixed() : quantity.toFixed(),

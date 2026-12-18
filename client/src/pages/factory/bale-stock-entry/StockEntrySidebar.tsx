@@ -53,22 +53,7 @@ export function StockEntrySidebar({
               Location & Date
             </h2>
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
-              <Select
-                value={selectedLocationId}
-                onValueChange={onLocationChange}
-                disabled={activeLocations.length <= 1}
-              >
-                <SelectTrigger className="min-h-11 w-full rounded-xl" {...LOCATION_TRIGGER}>
-                  <SelectValue placeholder="Select Warehouse..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {activeLocations?.map((loc) => (
-                    <SelectItem key={loc.id} value={loc.id.toString()}>
-                      {loc.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {renderStockEntrySidebarSelect(selectedLocationId, onLocationChange, activeLocations)}
               <div className="relative min-w-0">
                 <CalendarDays className="pointer-events-none absolute start-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -175,5 +160,26 @@ export function StockEntrySidebar({
         </FactoryMobileActionBar>
       </div>
     </aside>
+  );
+}
+
+function renderStockEntrySidebarSelect(
+  selectedLocationId: string,
+  onLocationChange: (val: string) => void,
+  activeLocations: StockEntrySidebarProps["activeLocations"]
+) {
+  return (
+    <Select value={selectedLocationId} onValueChange={onLocationChange} disabled={activeLocations.length <= 1}>
+      <SelectTrigger className="min-h-11 w-full rounded-xl" {...LOCATION_TRIGGER}>
+        <SelectValue placeholder="Select Warehouse..." />
+      </SelectTrigger>
+      <SelectContent>
+        {activeLocations?.map((loc) => (
+          <SelectItem key={loc.id} value={loc.id.toString()}>
+            {loc.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

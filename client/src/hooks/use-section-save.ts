@@ -1,3 +1,4 @@
+import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -79,6 +80,7 @@ export function useSectionSave<T>({
   }, []);
 
   const isDirty = edited && !isEqual(draft, saved);
+  useUnsavedEdits(isDirty || isSaving);
 
   const runSave = useCallback(async () => {
     setIsSaving(true);

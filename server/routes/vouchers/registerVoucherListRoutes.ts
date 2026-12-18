@@ -144,15 +144,7 @@ export function registerVoucherListRoutes(app: Express) {
 
       const containerIdMap = new Map<string, number>();
       if (containerNumberSet.size > 0) {
-        const containerRows = await db
-          .select({ id: containers.id, containerNumber: containers.containerNumber })
-          .from(containers)
-          .where(
-            and(
-              inArray(containers.companyId, companyIds),
-              inArray(containers.containerNumber, Array.from(containerNumberSet))
-            )
-          );
+        const containerRows = await loadContainerRows(companyIds, containerNumberSet);
         for (const c of containerRows) {
           containerIdMap.set(c.containerNumber, c.id);
         }
@@ -185,9 +177,10 @@ export function registerVoucherListRoutes(app: Express) {
       );
       for (const row of result) {
         if (row.type !== "voucher") continue;
-        const destination = row.voucherId == null
-          ? undefined
-          : destinations.byVoucherId.get(row.voucherId) ?? importedJournalDestinations.get(row.voucherId);
+        const destination =
+          row.voucherId == null
+            ? undefined
+            : (destinations.byVoucherId.get(row.voucherId) ?? importedJournalDestinations.get(row.voucherId));
         const ordinaryPurchase = !destination && row.voucherType === "Purchase";
         row.destinationCompanyId = destination?.destinationCompanyId ?? (ordinaryPurchase ? row.companyId : null);
         row.destinationCompanyName = destination?.destinationCompanyName ?? (ordinaryPurchase ? row.companyName : null);
@@ -239,4 +232,16 @@ export function registerVoucherListRoutes(app: Express) {
       return sendCompanyAccessError(res, error);
     }
   });
+}
+
+async function loadContainerRows(companyIds: number[], containerNumberSet: Set<string>) {
+  return await db
+    .select({ id: containers.id, containerNumber: containers.containerNumber })
+    .from(containers)
+    .where(
+      and(
+        inArray(containers.companyId, companyIds),
+        inArray(containers.containerNumber, Array.from(containerNumberSet))
+      )
+    );
 }

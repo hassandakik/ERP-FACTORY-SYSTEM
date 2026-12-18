@@ -32,7 +32,9 @@ async function fixture(w: FactoryWorld, cost = "200") {
     confirmNewPayable: true,
   });
   const id = draft.operationId,
-    version = Number(pending.version);
+    // A replayed confirmation answers only { operationId, replayed }.
+    version = Number("version" in pending ? pending.version : undefined),
+    pendingVoucherId = "voucherId" in pending ? pending.voucherId : undefined;
   const input = {
     expectedVersion: version,
     reason: "Supplier accepted return of unopened sack",
@@ -50,7 +52,7 @@ async function fixture(w: FactoryWorld, cost = "200") {
     );
   const stock = async () =>
     Number((await w.q("SELECT count(*) AS n FROM retail_variant_inventory WHERE company_id=$1", [w.companyId]))[0].n);
-  return { id, version, input, reverse, balance, stock, supplierId, pending };
+  return { id, version, input, reverse, balance, stock, supplierId, pending, pendingVoucherId };
 }
 describe("Phase 8 pending accounting reversal", () => {
   it("preserves original evidence, reverses an unopened asset and supplier credit once, and creates no stock", () =>
@@ -73,13 +75,13 @@ describe("Phase 8 pending accounting reversal", () => {
         replayed: false,
         version: f.version + 1,
       });
-      const voucherId = Number(result.reversalVoucherId);
+      const voucherId = Number("reversalVoucherId" in result ? result.reversalVoucherId : undefined);
       expect(voucherId).toBeGreaterThan(0);
       const [voucher] = await w.q(
         "SELECT reversal_of_voucher_id,deleted_at,voucher_number FROM vouchers WHERE company_id=$1 AND id=$2",
         [w.companyId, voucherId]
       );
-      expect(voucher.reversal_of_voucher_id).toBe(f.pending.voucherId);
+      expect(voucher.reversal_of_voucher_id).toBe(f.pendingVoucherId);
       expect(voucher.deleted_at).toBeNull();
       expect(voucher.voucher_number).toBe("RETAIL-SACK-REV-" + f.id);
       expect(await f.balance()).toBe(0);
@@ -94,7 +96,7 @@ describe("Phase 8 pending accounting reversal", () => {
       expect(await f.reverse()).toMatchObject({ replayed: true, reversalVoucherId: voucherId });
       expect(await getSackIntake(w.companyId, f.id)).toMatchObject({
         status: "reversed",
-        voucherId: f.pending.voucherId,
+        voucherId: f.pendingVoucherId,
         reversalVoucherId: voucherId,
       });
       expect(

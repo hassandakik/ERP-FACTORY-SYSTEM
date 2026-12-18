@@ -32,6 +32,13 @@ import {
   inFlightLifetimes,
   refreshRevalidatedEntry,
 } from "./requestStormGuardReadCache";
+
+declare global {
+  interface Window {
+    __requestStormGuardInstalled?: boolean;
+  }
+}
+
 function forwardRequestInit(
   input: RequestInfo | URL,
   init: RequestInit | undefined,
@@ -207,15 +214,8 @@ async function guardedGet(get: GuardedGet): Promise<Response> {
 }
 
 export function installRequestStormGuard(): void {
-  if (
-    typeof window === "undefined" ||
-    (window as unknown as (Window & typeof globalThis) & { __requestStormGuardInstalled: boolean })
-      .__requestStormGuardInstalled
-  )
-    return;
-  (
-    window as unknown as (Window & typeof globalThis) & { __requestStormGuardInstalled: true }
-  ).__requestStormGuardInstalled = true;
+  if (typeof window === "undefined" || window.__requestStormGuardInstalled) return;
+  window.__requestStormGuardInstalled = true;
 
   const originalFetch = window.fetch.bind(window);
   const invalidationChannel =

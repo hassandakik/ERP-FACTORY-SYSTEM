@@ -132,7 +132,7 @@ export function useFactoryInvoiceLoadingScanData() {
     onSuccess: (data) => {
       setActiveSessionId(data.session.id);
       setShowStartForm(false);
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
       toast({ title: "Session started", description: `Loading session #${data.session.id} is now open.` });
     },
     onError: (err) => {

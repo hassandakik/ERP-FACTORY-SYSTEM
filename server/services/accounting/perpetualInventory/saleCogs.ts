@@ -26,6 +26,7 @@ import {
   removeLinkedJournalTx,
   systemAccountIdsTx,
 } from "./linkedJournal";
+import { defined } from "@shared/defined";
 
 export const saleCogsVoucherNumber = (saleVoucherId: number) => `COGS-${saleVoucherId}`;
 
@@ -88,7 +89,7 @@ export async function postSaleCogsTx(
     optional: params.optional,
     lines: [
       {
-        ledgerAccountId: accounts.get("COGS")!,
+        ledgerAccountId: defined(accounts.get("COGS"), "COGS system account"),
         debit: credit ? zero : amount,
         credit: credit ? amount : zero,
         narration: ["Cost of goods sold", params.saleVoucherNumber].join(" - "),

@@ -1,6 +1,7 @@
 import { Server } from "node:http";
 import process from "node:process";
 import { deploymentRuntimeConfig } from "./deploymentPreflight.mjs";
+import { runtimeConsole } from "./runtime/runtimeConsole.mjs";
 
 const FLAG = Symbol.for("erp.runtime-lifecycle-guard");
 
@@ -32,8 +33,7 @@ if (!globalThis[FLAG]) {
         ? globalThis.__erpDatabasePoolSnapshot()
         : { totalCount: 0, idleCount: 0, waitingCount: 0 };
     const counters = globalThis.__erpConcurrencyCounters;
-    const activeHeavyRequests =
-      counters instanceof Map ? Object.fromEntries(counters) : {};
+    const activeHeavyRequests = counters instanceof Map ? Object.fromEntries(counters) : {};
     return {
       reason,
       exitCode,
@@ -70,7 +70,7 @@ if (!globalThis[FLAG]) {
       try {
         await hook();
       } catch (error) {
-        console.error(
+        runtimeConsole.error(
           JSON.stringify({
             timestamp: new Date().toISOString(),
             level: "WARN",
@@ -91,7 +91,7 @@ if (!globalThis[FLAG]) {
     globalThis.__erpRuntimeShuttingDown = true;
 
     const snapshot = buildRuntimeSnapshot(reason, exitCode, signal);
-    console.log(
+    runtimeConsole.log(
       JSON.stringify({
         timestamp: new Date().toISOString(),
         level: "INFO",
@@ -103,7 +103,7 @@ if (!globalThis[FLAG]) {
 
     const timeoutMs = deploymentRuntimeConfig.shutdownGraceMs ?? 25_000;
     const timeout = setTimeout(() => {
-      console.error(
+      runtimeConsole.error(
         JSON.stringify({
           timestamp: new Date().toISOString(),
           level: "ERROR",
@@ -136,7 +136,7 @@ if (!globalThis[FLAG]) {
 
     clearTimeout(timeout);
     await runShutdownHooks(reason);
-    console.log(
+    runtimeConsole.log(
       JSON.stringify({
         timestamp: new Date().toISOString(),
         level: "INFO",
@@ -160,19 +160,19 @@ if (!globalThis[FLAG]) {
 
   // ── Signal handlers ───────────────────────────────────────────────────────
   process.prependListener("SIGTERM", () => void gracefulShutdown("SIGTERM", 0, "SIGTERM"));
-  process.prependListener("SIGINT",  () => void gracefulShutdown("SIGINT",  0, "SIGINT"));
+  process.prependListener("SIGINT", () => void gracefulShutdown("SIGINT", 0, "SIGINT"));
 
   // ── Process-level error handlers ──────────────────────────────────────────
   // Log + request graceful shutdown; never continue after an uncaught error.
 
   process.on("uncaughtException", (err) => {
     const safe = {
-      name:    err?.name    ?? "UnknownError",
+      name: err?.name ?? "UnknownError",
       message: err?.message ?? String(err),
-      stack:   (err?.stack  ?? "").slice(0, 2000),
+      stack: (err?.stack ?? "").slice(0, 2000),
     };
     const snapshot = buildRuntimeSnapshot("uncaughtException", 1, null);
-    console.error(
+    runtimeConsole.error(
       JSON.stringify({
         timestamp: new Date().toISOString(),
         level: "FATAL",
@@ -188,12 +188,12 @@ if (!globalThis[FLAG]) {
   process.on("unhandledRejection", (reason) => {
     const err = reason instanceof Error ? reason : new Error(String(reason));
     const safe = {
-      name:    err?.name    ?? "UnhandledRejection",
+      name: err?.name ?? "UnhandledRejection",
       message: err?.message ?? String(reason),
-      stack:   (err?.stack  ?? "").slice(0, 2000),
+      stack: (err?.stack ?? "").slice(0, 2000),
     };
     const snapshot = buildRuntimeSnapshot("unhandledRejection", 1, null);
-    console.error(
+    runtimeConsole.error(
       JSON.stringify({
         timestamp: new Date().toISOString(),
         level: "FATAL",

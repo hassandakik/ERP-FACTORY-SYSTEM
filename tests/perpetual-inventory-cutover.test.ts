@@ -8,6 +8,7 @@
  * posting path is converted, refused for a future date and refused twice; once
  * applied, the gate is on from the cut-over date only.
  */
+import type { QueryResultRow } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
@@ -23,12 +24,17 @@ const PREFIX = `pic${Date.now().toString(36)}`;
 let companyId: number;
 const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("perpetual-cutover-test", work);
 
-async function maintenance(work: (q: (text: string, values?: unknown[]) => Promise<{ rows: any[] }>) => Promise<void>) {
+type MaintenanceQuery = <TRow extends QueryResultRow = Record<string, unknown>>(
+  text: string,
+  values?: unknown[]
+) => Promise<{ rows: TRow[] }>;
+
+async function maintenance(work: (q: MaintenanceQuery) => Promise<void>) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     await client.query("SELECT set_config('app.company_scope_maintenance', 'on', true)");
-    await work((text, values) => client.query(text, values) as never);
+    await work((text, values) => client.query(text, values));
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -41,7 +47,9 @@ async function maintenance(work: (q: (text: string, values?: unknown[]) => Promi
 beforeAll(async () => {
   await maintenance(async (q) => {
     companyId = (
-      await q(`INSERT INTO companies (code, name) VALUES ($1::varchar, $1::text) RETURNING id`, [PREFIX.toUpperCase()])
+      await q<{ id: number }>(`INSERT INTO companies (code, name) VALUES ($1::varchar, $1::text) RETURNING id`, [
+        PREFIX.toUpperCase(),
+      ])
     ).rows[0].id;
     const container = async (n: string) =>
       (

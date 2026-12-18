@@ -9,6 +9,7 @@ import {
   retainRentalGroups,
 } from "../../client/src/pages/properties/propertyRentalUnitFilterModel";
 import type { Unit } from "../../client/src/pages/properties/property-rental/types";
+import { defined } from "@shared/defined";
 
 const units = [
   {
@@ -47,9 +48,12 @@ const contract = createColumnHeaderContract(propertyRentalHeaderFields, property
 
 describe("Properties rental-unit filters", () => {
   it("selects scoped display fields and leaves amounts and original location groups unchanged", () => {
-    const state = contract.parse(
-      '{"filters":{},"conditions":{"dimensions":{"operator":"equals","value":"100 M²"},"tenant":{"operator":"equals","value":"hassan"}},"sort":{"field":"unit","direction":"desc"}}'
-    )!;
+    const state = defined(
+      contract.parse(
+        '{"filters":{},"conditions":{"dimensions":{"operator":"equals","value":"100 M²"},"tenant":{"operator":"equals","value":"hassan"}},"sort":{"field":"unit","direction":"desc"}}'
+      ),
+      "state"
+    );
     const rows = applyLoadedColumnHeaders(units, state, propertyRentalHeaderValues, propertyRentalHeaderKinds);
     expect(retainRentalGroups(groups, rows).map(([location, matches]) => [location, matches.map((u) => u.id)])).toEqual(
       [
@@ -64,7 +68,7 @@ describe("Properties rental-unit filters", () => {
   });
 
   it("distinguishes vacancies from named tenants and excludes them from bulk payment", () => {
-    const state = contract.parse('{"filters":{"tenant":{"mode":"include","values":[null]}}}')!;
+    const state = defined(contract.parse('{"filters":{"tenant":{"mode":"include","values":[null]}}}'), "state");
     const rows = applyLoadedColumnHeaders(units, state, propertyRentalHeaderValues, propertyRentalHeaderKinds);
     expect(rows.map((u) => u.id)).toEqual([2]);
     expect(eligibleRentalContracts(rows)).toEqual([]);

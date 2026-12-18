@@ -132,7 +132,7 @@ for (const policy of ["hide_export_cost_price", "container_costs", "allowed", "p
   it(`applies ${policy} access to the filtered Containers workbook`, async () => {
     const fixture = api(
       policy === "pending"
-        ? () => new Promise<never>(() => {})
+        ? () => new Promise<never>(() => undefined)
         : policy === "failed"
           ? respond(503)
           : policy === "allowed"
@@ -209,7 +209,7 @@ it("does not use the previous company's access or rows during a switch", async (
     .get("/api/my-erp-pages", () =>
       company.selectedCompany.id === 1
         ? { fullAccess: true, pageKeys: [], hiddenErpCostFields: [] }
-        : new Promise<never>(() => {})
+        : new Promise<never>(() => undefined)
     )
     .get("/api/containers/active", () =>
       company.selectedCompany.id === 1

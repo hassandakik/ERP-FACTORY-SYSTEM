@@ -1,4 +1,6 @@
+import { notifyWorkspaceWrite } from "./workspace-write";
 import { installPermissionRevalidationListener } from "./permissionRevalidation";
+import { installOfflineBackgroundTransport } from "./offline/offlineBackgroundTransport";
 import {
   addCompanyMutationHeaders,
   assertCompanyMutationSnapshot,
@@ -31,6 +33,14 @@ import {
   fetchWithCsrfFactoryStep,
   fetchWithCsrfFallback,
 } from "./queryClientFetchWithCsrf";
+import { clientLog } from "@/lib/clientLog";
+
+declare global {
+  interface Window {
+    __csrfFetchPatched?: boolean;
+  }
+}
+
 export {
   _testOnly_setRedirectFn,
   getAppDate,
@@ -62,6 +72,23 @@ export function _testOnly_isSessionTrafficBlocked() {
   return _sessionExpiredHandled;
 }
 
+function requestPathname(input: RequestInfo | URL) {
+  let pathname: string | null = null;
+  try {
+    if (typeof input === "string") {
+      pathname = input.startsWith("/") ? input.split("?")[0] : new URL(input, window.location.origin).pathname;
+    } else if (input instanceof URL) {
+      pathname = input.pathname;
+    } else if (input instanceof Request) {
+      pathname = new URL(input.url, window.location.origin).pathname;
+    }
+  } catch {
+    /* opaque URL — skip */
+  }
+
+  return pathname;
+}
+
 /* ── Global fetch interceptor ────────────────────────────────────────────── */
 // Wraps window.fetch so that ALL state-changing requests to /api/* (including
 // raw fetch() calls in legacy pages, hooks, sync engines, dialogs, etc.) get
@@ -77,12 +104,10 @@ export function _testOnly_isSessionTrafficBlocked() {
 //   • Falls through cleanly if the token cannot be fetched
 //   • Auto-retries once on CSRF_TOKEN_MISMATCH (stale cached token after
 //     server restart / session regeneration on Render)
-if (
-  typeof window !== "undefined" &&
-  !(window as unknown as (Window & typeof globalThis) & { __csrfFetchPatched: number }).__csrfFetchPatched
-) {
-  (window as unknown as (Window & typeof globalThis) & { __csrfFetchPatched: true }).__csrfFetchPatched = true;
+if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
+  window.__csrfFetchPatched = true;
   const originalFetch = window.fetch.bind(window);
+  installOfflineBackgroundTransport(originalFetch);
 
   async function fetchWithCsrf(
     input: RequestInfo | URL,
@@ -96,21 +121,7 @@ if (
       input = `${_CAPACITOR_API_BASE}${input}`;
     }
 
-    // Resolve pathname BEFORE the try block so it is accessible in both the
-    // state-changing path (inside try) and the GET fallback path (after try).
-    let pathname: string | null = null;
-    try {
-      if (typeof input === "string") {
-        pathname = input.startsWith("/") ? input.split("?")[0] : new URL(input, window.location.origin).pathname;
-      } else if (input instanceof URL) {
-        pathname = input.pathname;
-      } else if (input instanceof Request) {
-        pathname = new URL(input.url, window.location.origin).pathname;
-      }
-    } catch {
-      /* opaque URL — skip */
-    }
-
+    const pathname = requestPathname(input);
     const method = (init?.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
     // Capture at the original user action, before any asynchronous CSRF work.
     // A retry must carry the same scope, not silently adopt the next company.
@@ -161,6 +172,7 @@ if (
         }
       }
       try {
+        if (writeScope) notifyWorkspaceWrite(referenceMutationQueryClient, method, pathname, response);
         await applyReferenceMutationResponse({
           client: referenceMutationQueryClient,
           method,
@@ -170,7 +182,7 @@ if (
       } catch (error) {
         // Cache invalidation must not turn a successful server write into a
         // client failure or trigger a duplicate POST.
-        console.warn("[Company] Failed to refresh mutation cache.", error);
+        clientLog.warn("[Company] Failed to refresh mutation cache.", error);
       }
     };
 

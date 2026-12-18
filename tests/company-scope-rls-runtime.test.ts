@@ -30,7 +30,7 @@ describeDatabase("company-scope RLS runtime", () => {
     // The database is built from migrations/ (company-scope RLS is part of the
     // baseline); this suite probes the installed functions and policies.
     await client.query(`DROP TABLE IF EXISTS ${probeTable}`);
-    await client.query(`DROP OWNED BY ${roleName}`).catch(() => {});
+    await client.query(`DROP OWNED BY ${roleName}`).catch(() => undefined);
     await client.query(`DROP ROLE IF EXISTS ${roleName}`);
     await client.query(`CREATE ROLE ${roleName} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS`);
     await client.query(`GRANT USAGE ON SCHEMA public TO ${roleName}`);
@@ -52,10 +52,10 @@ describeDatabase("company-scope RLS runtime", () => {
 
   afterAll(async () => {
     if (!client) return;
-    await client.query("RESET ROLE").catch(() => {});
-    await client.query(`DROP TABLE IF EXISTS ${probeTable}`).catch(() => {});
-    await client.query(`DROP OWNED BY ${roleName}`).catch(() => {});
-    await client.query(`DROP ROLE IF EXISTS ${roleName}`).catch(() => {});
+    await client.query("RESET ROLE").catch(() => undefined);
+    await client.query(`DROP TABLE IF EXISTS ${probeTable}`).catch(() => undefined);
+    await client.query(`DROP OWNED BY ${roleName}`).catch(() => undefined);
+    await client.query(`DROP ROLE IF EXISTS ${roleName}`).catch(() => undefined);
     await client.end();
   });
 

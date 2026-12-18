@@ -1,4 +1,5 @@
 // Extracted from ./ProductionTargetWeeklyBonusPaymentsPanel.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -140,7 +141,7 @@ export function useProductionTargetWeeklyBonusPaymentsPanelState({ initialDate }
   const reversal = useMutation({
     mutationFn: () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return api("POST", base + "/" + reverseRow!.paymentId + "/reverse", {
+      return api("POST", base + "/" + defined(reverseRow, "weekly bonus payment to reverse").paymentId + "/reverse", {
         confirm: true,
         reversalDate,
         reason: reason.trim(),

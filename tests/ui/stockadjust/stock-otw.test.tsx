@@ -3,6 +3,7 @@
  * container count, quantity and value totals, filters, expanding an item into
  * its containers, Supplier Partner containers, and the load states.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { CONTAINERS_URL, OTW_ITEMS_URL, SP_CONTAINERS_URL, openStockOtw } from "./stockOtwPage";
@@ -192,7 +193,12 @@ describe("Stock on the way", () => {
     await page.user.click(back);
     expect(await screen.findByRole("heading", { name: "Stock On The Way" })).toBeInTheDocument();
     expect(
-      within(screen.getByRole("heading", { name: "Stock On The Way" }).parentElement!).getByText(/in transit/)
+      within(
+        defined(
+          screen.getByRole("heading", { name: "Stock On The Way" }).parentElement,
+          "...: 'Stock On The Way' }).parentElement"
+        )
+      ).getByText(/in transit/)
     ).toBeInTheDocument();
   });
 });

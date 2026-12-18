@@ -110,7 +110,7 @@ describe("french catalogue reads and edits", () => {
       expect(res.status).toBe(200);
       expect(res.headers["content-disposition"]).toContain("factory-french-translations.xlsx");
       const book = new ExcelJS.Workbook();
-      await book.xlsx.load(res.body as never);
+      await book.xlsx.load(res.body);
       expect(book.worksheets[0].rowCount).toBe(3);
       expect(book.worksheets[0].getRow(1).getCell(1).text).toBe("Article Code / Barcode");
     }));

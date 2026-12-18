@@ -7,7 +7,10 @@ import type { Request, Response, NextFunction } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { applyPaymentReceiptEditTx, paymentReceiptEditPlan } from "../../services/accounting/payment-receipt/paymentReceiptVoucherEdit";
+import {
+  applyPaymentReceiptEditTx,
+  paymentReceiptEditPlan,
+} from "../../services/accounting/payment-receipt/paymentReceiptVoucherEdit";
 import {
   finalizeFxWalletDraft,
   loadFxWalletDraft,
@@ -115,6 +118,12 @@ function normalizeDraftEdit(body: DraftEditBody, draft: FxWalletDraft): string |
   return null;
 }
 
+// Which voucher PATCH route the request came through.
+function draftMutationRoute(baseUrl: string): "optional" | "payment-receipt" | "other" {
+  if (baseUrl.endsWith("/optional")) return "optional";
+  return baseUrl.endsWith("/payment-receipt") ? "payment-receipt" : "other";
+}
+
 /**
  * Optional on/off for FX agent wallet payments on the voucher PATCH routes.
  *
@@ -130,11 +139,7 @@ export async function guardFxWalletDraftMutation(req: Request, res: Response, ne
   const cid = Number(req.session?.factoryCompanyId || req.session?.currentCompanyId || 0);
   const id = Number(req.params.id);
   if (!cid || !Number.isSafeInteger(id) || id < 1) return next();
-  const route = req.baseUrl.endsWith("/optional")
-    ? "optional"
-    : req.baseUrl.endsWith("/payment-receipt")
-      ? "payment-receipt"
-      : "other";
+  const route = draftMutationRoute(req.baseUrl);
   const wantsOptional = req.body?.optional === true;
   try {
     const draft = await loadFxWalletDraft(cid, id);
@@ -177,12 +182,13 @@ export async function guardFxWalletDraftMutation(req: Request, res: Response, ne
     if (route === "payment-receipt") {
       const reverted = await loadFxWalletDraft(cid, draftId);
       const problem = reverted ? normalizeDraftEdit(req.body ?? {}, reverted) : "Optional FX draft is unavailable";
-      const plan = problem
-        ? null
-        : paymentReceiptEditPlan(
-            { currency: "EUR", exchangeRate: reverted!.exchangeRate, voucherDate: req.body.voucherDate },
-            req.body
-          );
+      const plan =
+        problem || !reverted
+          ? null
+          : paymentReceiptEditPlan(
+              { currency: "EUR", exchangeRate: reverted.exchangeRate, voucherDate: req.body.voucherDate },
+              req.body
+            );
       const reason = problem || "Invalid amount";
       if (!plan) {
         return res.status(400).json({

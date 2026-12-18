@@ -131,14 +131,14 @@ export async function ledgerAccountByCodeTx(
     SELECT id FROM ledger_accounts WHERE company_id = ${companyId} AND code = ${code} AND deleted_at IS NULL
      ORDER BY id LIMIT 1
   `);
-  const found = (existing.rows as unknown as { id: number }[])[0];
+  const found = existing.rows[0];
   if (found) return found.id;
   const created = await tx.execute<{ id: number } & Record<string, unknown>>(sql`
     INSERT INTO ledger_accounts (company_id, code, name, account_type, opening_balance, opening_balance_side)
     VALUES (${companyId}, ${code}, ${name}, ${accountType}, 0, 'Dr')
     RETURNING id
   `);
-  return (created.rows as unknown as { id: number }[])[0].id;
+  return created.rows[0].id;
 }
 
 /**
@@ -174,7 +174,7 @@ export async function ledgerBalancesByCode(
      )})
      GROUP BY la.code
   `);
-  for (const row of held.rows as unknown as { code: string; balance: string }[]) {
+  for (const row of held.rows) {
     balances.set(row.code, new MoneyDecimal(row.balance).toDecimalPlaces(2));
   }
   return balances;

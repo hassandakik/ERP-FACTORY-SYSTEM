@@ -1,3 +1,6 @@
+import { installIosWorkspaceBack } from "./ios-workspace-back";
+import { requestSystemBack } from "./system-back";
+
 /**
  * Android hardware Back for the Capacitor app.
  *
@@ -7,7 +10,7 @@
  * popover first, then go back in history, and only leave the app at the root.
  */
 
-export type BackAction = "close-overlay" | "history-back" | "exit";
+export type BackAction = "workspace" | "close-overlay" | "history-back" | "exit";
 
 export type BackState = {
   hasOpenOverlay: boolean;
@@ -67,6 +70,7 @@ export type BackButtonEnvironment = {
 };
 
 export function handleBackButton(event: BackButtonEvent, env: BackButtonEnvironment): BackAction {
+  if (requestSystemBack()) return "workspace";
   const action = decideBackAction({
     hasOpenOverlay: hasOpenOverlay(env.doc),
     canGoBack: event.canGoBack,
@@ -87,7 +91,12 @@ export function installBackButtonHandler(env: BackButtonEnvironment): Promise<Li
 /** Called once at start-up; does nothing in a browser. */
 export async function installNativeBackButton(): Promise<void> {
   const { Capacitor } = await import("@capacitor/core");
-  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return;
+  if (!Capacitor.isNativePlatform()) return;
+  if (Capacitor.getPlatform() === "ios") {
+    installIosWorkspaceBack(document);
+    return;
+  }
+  if (Capacitor.getPlatform() !== "android") return;
   const { App } = await import("@capacitor/app");
   await installBackButtonHandler({ app: App, doc: document, history: window.history, location: window.location });
 }

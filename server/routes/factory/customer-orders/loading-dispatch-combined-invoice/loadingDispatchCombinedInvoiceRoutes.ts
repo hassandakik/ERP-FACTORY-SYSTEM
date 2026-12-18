@@ -163,7 +163,9 @@ export function registerFactoryDispatchCombinedInvoiceRoutes(app: Express): void
           entityId: s.orderId,
           triggeredByUserId: req.session.userId ?? null,
           companyId: s.companyId,
-        }).catch(() => {});
+        }).catch(() => {
+          // Notifications are best-effort; the combined invoice is already finalized.
+        });
       }
       res.setHeader("Cache-Control", "private, no-store");
       return res.json({

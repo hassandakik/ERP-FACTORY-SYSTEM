@@ -47,7 +47,8 @@ export function registerGitExcelImportRoutes(app: Express) {
     async (req: import("express").Request, res: import("express").Response) => {
       try {
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
-        if (!req.session.currentCompanyId) {
+        const selectedCompanyId = req.session.currentCompanyId;
+        if (!selectedCompanyId) {
           return res.status(400).json({ message: "No company selected" });
         }
 
@@ -62,7 +63,6 @@ export function registerGitExcelImportRoutes(app: Express) {
 
         // A destination edits the same physical tracking row held by the parent.
         // Only include containers with an explicitly active trade into this company.
-        const selectedCompanyId = req.session.currentCompanyId!;
         const allContainers = await db
           .select({ id: containers.id, containerNumber: containers.containerNumber, companyId: containers.companyId })
           .from(containers)
@@ -271,7 +271,7 @@ export function registerGitExcelImportRoutes(app: Express) {
         pruneImportUndoStore();
         if (undoChanges.length > 0) {
           importUndoStore.set(importId, {
-            companyId: req.session.currentCompanyId,
+            companyId: selectedCompanyId,
             createdAt: Date.now(),
             changes: undoChanges,
           });

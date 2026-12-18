@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockLedgerCatalog } from "@/i18n/catalog/stock-ledger";
 
 /** Shown only while header rules are active. Toolbar totals and exports keep the full scope. */
 export function FilteredNote({
@@ -15,13 +17,13 @@ export function FilteredNote({
   clear: () => void;
   testId: string;
 }) {
+  const { t, tNode } = useModuleTranslation(stockLedgerCatalog);
+
   return (
     <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-testid={testId}>
-      <span>
-        Showing {shown} of {total}. Totals and exports still cover every row above the column filters.
-      </span>
+      <span>{tNode("stock-ledger.columnFilterParts.showingOfTotalsAndExportsStill", { shown, total })}</span>
       <Button type="button" size="sm" variant="ghost" className="h-6 px-2" onClick={clear}>
-        Clear column filters
+        {t("stock-ledger.columnFilterParts.clearColumnFilters")}
       </Button>
     </div>
   );
@@ -37,11 +39,13 @@ export function MobileFilters({
   className?: string;
   children: ReactNode;
 }) {
+  const { t } = useModuleTranslation(stockLedgerCatalog);
+
   return (
     <div
       className={cn("mb-2 flex flex-wrap gap-1", className)}
       role="toolbar"
-      aria-label="Column filters"
+      aria-label={t("stock-ledger.columnFilterParts.columnFilters")}
       data-testid={testId}
     >
       {children}
@@ -50,10 +54,12 @@ export function MobileFilters({
 }
 
 export function NoMatches({ colSpan }: { colSpan: number }) {
+  const { t } = useModuleTranslation(stockLedgerCatalog);
+
   return (
     <TableRow>
       <TableCell colSpan={colSpan} className="py-6 text-center text-sm text-muted-foreground">
-        No rows match the column filters
+        {t("stock-ledger.columnFilterParts.noRowsMatchTheColumnFilters")}
       </TableCell>
     </TableRow>
   );

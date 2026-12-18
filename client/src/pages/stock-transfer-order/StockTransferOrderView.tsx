@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { AlertCircle, Check, GitBranch } from "lucide-react";
 import { VoucherActionBar } from "@/pages/vouchers/VoucherActionBar";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { StockTransferOrderHeader } from "./StockTransferOrderHeader";
 import { StockTransferOrderMatrix } from "./StockTransferOrderMatrix";
 import { StockTransferOrderPanel } from "./StockTransferOrderPanel";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 
@@ -20,7 +22,28 @@ interface StockTransferOrderViewProps {
   onSwitchToNormalView?: () => void;
 }
 
+function ValidationErrorsCard({ errors }: { errors: string[] }) {
+  return (
+    <Card className="border-destructive bg-destructive/5">
+      <CardContent className="py-3">
+        <div className="flex items-start gap-2">
+          <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-medium text-destructive">Validation Errors</p>
+            <ul className="text-sm text-muted-foreground space-y-1">
+              {errors.map((error, index) => (
+                <li key={index}>{error}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTransferOrderViewProps) {
+  const [orderPanelCollapsed, setOrderPanelCollapsed] = useState(false);
   const orderSummary = `${model.orderItems.length} items · ${model.totalBales} bales`;
   const {
     hasDraft,
@@ -83,92 +106,48 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
   return (
     // overflow-x-clip, not -hidden: hidden makes this a scroll container and unpins the phone save bar.
     <div className="min-w-0 max-w-full space-y-4 overflow-x-clip">
-      {hasDraft && !editVoucherId && (
-        <div
-          className="flex items-center justify-between gap-3 rounded-md border border-warning-soft-border bg-warning-soft px-4 py-2 text-sm"
-          data-testid="banner-draft-restore"
-        >
-          <span className="text-warning-soft-foreground">
-            You have an unsaved draft. Restore it to continue where you left off.
-          </span>
-          <div className="flex gap-2 shrink-0">
-            <Button size="sm" variant="outline" onClick={discardDraft} data-testid="button-discard-draft">
-              Discard
-            </Button>
-            <Button size="sm" onClick={restoreDraft} data-testid="button-restore-draft">
-              Restore Draft
-            </Button>
-          </div>
-        </div>
-      )}
+      <TransferDraftBanner
+        hasDraft={hasDraft}
+        editVoucherId={editVoucherId}
+        discardDraft={discardDraft}
+        restoreDraft={restoreDraft}
+      />
 
       <StockTransferOrderHeader model={model} onSwitchToNormalView={onSwitchToNormalView} />
 
-      {validationErrors.length > 0 && (
-        <Card className="border-destructive bg-destructive/5">
-          <CardContent className="py-3">
-            <div className="flex items-start gap-2">
-              <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <p className="font-medium text-destructive">Validation Errors</p>
-                <ul className="text-sm text-muted-foreground space-y-1">
-                  {validationErrors.map((error, index) => (
-                    <li key={index}>{error}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {validationErrors.length > 0 && <ValidationErrorsCard errors={validationErrors} />}
 
-      <div className="min-w-0 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(300px,1fr)]">
-        <StockTransferOrderMatrix model={model} />
-        <StockTransferOrderPanel model={model} />
+      <div className="@container min-w-0">
+        <div className="mb-2 hidden justify-end md:flex phone-land:hidden">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-expanded={!orderPanelCollapsed}
+            aria-controls="transfer-order-panel"
+            onClick={() => setOrderPanelCollapsed((collapsed) => !collapsed)}
+          >
+            {orderPanelCollapsed ? `Show order (${orderSummary})` : "Expand inventory matrix"}
+          </Button>
+        </div>
+        <div
+          className={
+            orderPanelCollapsed
+              ? "flex min-w-0 flex-col gap-4"
+              : "flex min-w-0 flex-col gap-4 @min-[60rem]:grid @min-[60rem]:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]"
+          }
+        >
+          <StockTransferOrderMatrix model={model} />
+          <div
+            id="transfer-order-panel"
+            className={orderPanelCollapsed ? "min-w-0 md:hidden phone-land:block" : "min-w-0"}
+          >
+            <StockTransferOrderPanel model={model} />
+          </div>
+        </div>
       </div>
 
-      <VoucherActionBar
-        isEditing={!!editVoucherId}
-        saving={model.isProcessing}
-        disabled={model.orderItems.length === 0 || !model.destinationLocationId}
-        onSave={model.handleProcessOrder}
-        saveTestId="button-process-order"
-        data-testid="transfer-order-actions"
-        className="rounded-lg border"
-        summary={
-          <span className="font-mono text-sm tabular-nums text-muted-foreground" dir="ltr">
-            {orderSummary}
-          </span>
-        }
-        phoneSummary={orderSummary}
-        status={
-          model.orderItems.length === 0
-            ? { ok: false, label: "Add an item" }
-            : !model.destinationLocationId
-              ? { ok: false, label: "Choose destination" }
-              : undefined
-        }
-        secondary={
-          <>
-            <Button type="button" variant="outline" onClick={model.handleValidate} data-testid="button-validate-order">
-              <Check className="h-4 w-4 me-1" />
-              Validate
-            </Button>
-            {editVoucherId && existingTransfer?.id && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={model.handleSaveAsRevision}
-                disabled={isSavingRevision || !model.destinationLocationId}
-                data-testid="button-save-as-revision"
-              >
-                <GitBranch className="h-4 w-4 me-1" />
-                Save as Revision
-              </Button>
-            )}
-          </>
-        }
-      />
+      <TransferOrderActionBar model={model} orderSummary={orderSummary} />
 
       <RevisionHistoryPanel
         editVoucherId={editVoucherId}
@@ -245,5 +224,85 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
         setDetailOpen={setDetailOpen}
       />
     </div>
+  );
+}
+
+function TransferDraftBanner({
+  hasDraft,
+  editVoucherId,
+  discardDraft,
+  restoreDraft,
+}: Pick<Model, "hasDraft" | "editVoucherId" | "discardDraft" | "restoreDraft">) {
+  if (!hasDraft || editVoucherId) return null;
+  return (
+    <div
+      className="flex items-center justify-between gap-3 rounded-md border border-warning-soft-border bg-warning-soft px-4 py-2 text-sm"
+      data-testid="banner-draft-restore"
+    >
+      <span className="text-warning-soft-foreground">
+        You have an unsaved draft. Restore it to continue where you left off.
+      </span>
+      <div className="flex gap-2 shrink-0">
+        <Button size="sm" variant="outline" onClick={voidAsync(discardDraft)} data-testid="button-discard-draft">
+          Discard
+        </Button>
+        <Button size="sm" onClick={voidAsync(restoreDraft)} data-testid="button-restore-draft">
+          Restore Draft
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSummary: string }) {
+  const { editVoucherId, existingTransfer, isSavingRevision } = model;
+  return (
+    <VoucherActionBar
+      isEditing={!!editVoucherId}
+      saving={model.isProcessing}
+      disabled={model.orderItems.length === 0 || !model.destinationLocationId}
+      onSave={voidAsync(model.handleProcessOrder)}
+      saveTestId="button-process-order"
+      data-testid="transfer-order-actions"
+      className="rounded-lg border"
+      summary={
+        <span className="font-mono text-sm tabular-nums text-muted-foreground" dir="ltr">
+          {orderSummary}
+        </span>
+      }
+      phoneSummary={orderSummary}
+      status={
+        model.orderItems.length === 0
+          ? { ok: false, label: "Add an item" }
+          : !model.destinationLocationId
+            ? { ok: false, label: "Choose destination" }
+            : undefined
+      }
+      secondary={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={voidAsync(model.handleValidate)}
+            data-testid="button-validate-order"
+          >
+            <Check className="h-4 w-4 me-1" />
+            Validate
+          </Button>
+          {editVoucherId && existingTransfer?.id && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={voidAsync(model.handleSaveAsRevision)}
+              disabled={isSavingRevision || !model.destinationLocationId}
+              data-testid="button-save-as-revision"
+            >
+              <GitBranch className="h-4 w-4 me-1" />
+              Save as Revision
+            </Button>
+          )}
+        </>
+      }
+    />
   );
 }

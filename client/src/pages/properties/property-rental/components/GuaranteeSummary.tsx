@@ -1,3 +1,4 @@
+import { guaranteePaid } from "../paidStatus";
 // Extracted from ./GuaranteeForm.tsx
 import type { ClientErrorLike } from "@/lib/clientError";
 import { Button } from "@/components/ui/button";
@@ -6,6 +7,7 @@ import type { Contract } from "../types";
 import { fmtMoneyCurrency } from "../utils";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function GuaranteeSummary({
   contract,
@@ -30,7 +32,11 @@ export function GuaranteeSummary({
         <span className="text-muted-foreground">Total guarantee:</span>
         <span className="font-bold">{fmtMoneyCurrency(contract.guaranteeAmount, contract.currency)}</span>
         <Badge variant={contract.guaranteePostedToStatement ? "default" : "destructive"} className="text-xs">
-          {contract.guaranteePostedToStatement ? "Active" : "Not Posted"}
+          {guaranteePaid(contract) && testIdPrefix.startsWith("erp-")
+            ? "Paid"
+            : contract.guaranteePostedToStatement
+              ? "Active"
+              : "Not Posted"}
         </Badge>
         {contract.guaranteePostedToStatement && (
           <Button
@@ -38,9 +44,9 @@ export function GuaranteeSummary({
             variant="outline"
             className="ms-auto text-xs"
             disabled={resetGuarantee.isPending}
-            onClick={async () => {
+            onClick={voidAsync(async () => {
               if (await confirmDestructive("Reset")) resetGuarantee.mutate();
-            }}
+            })}
             data-testid={`button-${testIdPrefix}-guarantee-reset`}
           >
             {resetGuarantee.isPending ? "Resetting…" : "Reset Status"}
@@ -60,7 +66,7 @@ export function GuaranteeSummary({
             </p>
           </div>
           <div>
-            <p className="text-muted-foreground">Remaining</p>
+            <p className="text-muted-foreground">Remaining to post</p>
             <p
               className={`font-semibold tabular-nums ${remainingGuarantee <= 0 ? "text-destructive" : "text-success-soft-foreground"}`}
             >

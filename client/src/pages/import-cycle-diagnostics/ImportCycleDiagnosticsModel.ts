@@ -72,8 +72,8 @@ export function useImportCycleDiagnosticsModel() {
       });
     },
     onSuccess: (data: { message?: string }) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/stats/import-cycle-balance"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats/import-cycle-diagnostics"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stats/import-cycle-balance"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stats/import-cycle-diagnostics"] });
       queryClient.removeQueries({ queryKey: [API.debug.importCycle.path] });
       toast({ title: "Recalculated", description: data.message ?? "" });
     },

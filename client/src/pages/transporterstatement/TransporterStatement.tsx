@@ -10,6 +10,7 @@ import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter"
 import { SettingsPopover } from "./components/SettingsPopover";
 import { useTransporterStatementModel } from "./TransporterStatementModel";
 import { TransporterStatementTable } from "./TransporterStatementTable";
+import { voidAsync } from "@/lib/voidAsync";
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export default function TransporterStatement({ embedded }: { embedded?: boolean }) {
@@ -137,7 +138,7 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
                 {!m.isViewer && (
                   <Button
                     variant="outline"
-                    onClick={m.handleSendWhatsApp}
+                    onClick={voidAsync(m.handleSendWhatsApp)}
                     disabled={m.waSending || !m.statement}
                     data-testid="btn-send-whatsapp"
                   >
@@ -148,7 +149,7 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
                 <ExportButton
                   label="Export Image"
                   busy={m.pdfExporting}
-                  onClick={m.handleExportPDF}
+                  onClick={voidAsync(m.handleExportPDF)}
                   disabled={!m.statement}
                   data-testid="btn-print"
                 />

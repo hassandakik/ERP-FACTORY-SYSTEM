@@ -25,6 +25,7 @@ import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcu
 import { assertFactoryDispatchReleaseReadyTx } from "../../../../services/factory/dispatchReleaseReadiness";
 import { arr, costText, loadCombinedInvoicePlanTx, money, moneyText, numberId, raise, type CombinedInvoiceScope, type PostedBale } from "./loadCombinedInvoicePlanTx";
 import { invoiceNumberTx, writeFinanceEventTx, type CombinedInvoiceFinalResult } from "./loadingDispatchCombinedInvoiceServiceHelpers";
+import { defined } from "@shared/defined";
 export type { CombinedInvoiceFinalResult } from "./loadingDispatchCombinedInvoiceServiceHelpers";
 export { loadCombinedInvoicePlanTx } from "./loadCombinedInvoicePlanTx";
 export type { CombinedInvoicePlan, CombinedInvoiceScope } from "./loadCombinedInvoicePlanTx";
@@ -152,8 +153,7 @@ export async function finalizeCombinedInvoiceTx(
   // not only vouchers created during Phase 8. Pre-posted charge vouchers are
   // part of the same immutable combined invoice and must be guarded too.
   const originalChargesVoucherIds:number[]=plan.originalCharges
-    .filter(c=>money(c.amount).gt(0) && c.alreadyPosted && c.voucherId!==null)
-    .map(c=>c.voucherId!);
+    .flatMap(c=>money(c.amount).gt(0) && c.alreadyPosted && c.voucherId!==null ? [c.voucherId] : []);
   if(new Set(originalChargesVoucherIds).size!==originalChargesVoucherIds.length){
     raise("COMBINED_INVOICE_DUPLICATE_ORIGINAL_CHARGE_VOUCHER",
       "Multiple original loading charges reference the same existing voucher; manual accounting reconciliation required");
@@ -172,7 +172,7 @@ export async function finalizeCombinedInvoiceTx(
         actor:{userId:s.userId,username:s.username},
         lines:[
           {ledgerAccountId:customerLedger,customerId,debit:money(c.amount),narration:c.name},
-          {ledgerAccountId:c.ledgerAccountId!,credit:money(c.amount),narration:c.name},
+          {ledgerAccountId:defined(c.ledgerAccountId,"charge ledger account"),credit:money(c.amount),narration:c.name},
         ],
       });
       originalChargesVoucherIds.push(voucher.id);
@@ -211,8 +211,8 @@ export async function finalizeCombinedInvoiceTx(
       source:{sourceType:"factory-dispatch-combined-invoice",sourceId:`${s.companyId}:${s.orderId}`,phase:"cogs"},
       actor:{userId:s.userId,username:s.username},
       lines:[
-        {ledgerAccountId:accounts.get("COGS")!,debit:money(inventoryCost),narration:"Signed sold bales COGS"},
-        {ledgerAccountId:accounts.get("FACTORY_FINISHED_GOODS")!,credit:money(inventoryCost),narration:"Signed sold bales released"},
+        {ledgerAccountId:defined(accounts.get("COGS"),"COGS account"),debit:money(inventoryCost),narration:"Signed sold bales COGS"},
+        {ledgerAccountId:defined(accounts.get("FACTORY_FINISHED_GOODS"),"finished goods account"),credit:money(inventoryCost),narration:"Signed sold bales released"},
       ],
     });
     voucherIds.push(voucher.id);

@@ -14,15 +14,17 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { otherCompany } from "./helpers/voucherReadFixture";
+import { defined } from "@shared/defined";
 
 const INTERNAL = "/api/supplier-profit-check/export-internal";
 
 async function readSheet(body: Buffer) {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(body);
-  const sheet = workbook.getWorksheet("Analysis")!;
+  await workbook.xlsx.load(toArrayBuffer(body));
+  const sheet = defined(workbook.getWorksheet("Analysis"), '"Analysis" worksheet');
   const rows: unknown[][] = [];
   sheet.eachRow((row) => rows.push((row.values as unknown[]).slice(1)));
   return rows;
@@ -33,7 +35,7 @@ const binary = (
   cb: (e: null, b: Buffer) => void
 ) => {
   const chunks: Buffer[] = [];
-  res.on("data", (chunk?: Buffer) => chunks.push(chunk!));
+  res.on("data", (chunk?: Buffer) => chunks.push(defined(chunk, "chunk")));
   res.on("end", () => cb(null, Buffer.concat(chunks)));
 };
 
@@ -98,14 +100,46 @@ describe("internal profit analysis export", () => {
       expect(String(rows[1][0])).toContain("All Time → All Time   |   Proforma Ref: N/A");
       const byCode = new Map(rows.slice(3).map((r) => [r[0], r]));
       // Gain: landing 10 + 5 = 15, profit 15, 50 %, hassan 25 - 12 = 13.
-      expect(byCode.get("G")!.slice(3, 17)).toEqual([30, 10, 5, 15, 15, 50, "gaining", 2, 30, 60, 30, 12, 25, 13]);
-      expect(byCode.get("L")!.slice(5, 10)).toEqual([0, 12, -2, -20, "losing"]);
-      expect(byCode.get("B")!.slice(9, 11)).toEqual(["break_even", 0]);
-      expect(byCode.get("B")![18]).toBe("override");
-      expect(byCode.get("N")!.slice(3, 10)).toEqual(["", 8, 0, 8, "", "", "no_sales_data"]);
-      expect(byCode.get("N")![18]).toBe("missing");
-      expect(byCode.get("Z")!.slice(7, 10)).toEqual([0, "", "break_even"]);
-      expect(byCode.get("S")!.slice(2, 18)).toEqual([9, 20, "", 0, 15, 4, 50, "custom", 3, 45, 60, 12, 0, 0, 7, 11]);
+      expect(defined(byCode.get("G"), 'byCode.get("G")').slice(3, 17)).toEqual([
+        30,
+        10,
+        5,
+        15,
+        15,
+        50,
+        "gaining",
+        2,
+        30,
+        60,
+        30,
+        12,
+        25,
+        13,
+      ]);
+      expect(defined(byCode.get("L"), 'byCode.get("L")').slice(5, 10)).toEqual([0, 12, -2, -20, "losing"]);
+      expect(defined(byCode.get("B"), 'byCode.get("B")').slice(9, 11)).toEqual(["break_even", 0]);
+      expect(defined(byCode.get("B"), 'byCode.get("B")')[18]).toBe("override");
+      expect(defined(byCode.get("N"), 'byCode.get("N")').slice(3, 10)).toEqual(["", 8, 0, 8, "", "", "no_sales_data"]);
+      expect(defined(byCode.get("N"), 'byCode.get("N")')[18]).toBe("missing");
+      expect(defined(byCode.get("Z"), 'byCode.get("Z")').slice(7, 10)).toEqual([0, "", "break_even"]);
+      expect(defined(byCode.get("S"), 'byCode.get("S")').slice(2, 18)).toEqual([
+        9,
+        20,
+        "",
+        0,
+        15,
+        4,
+        50,
+        "custom",
+        3,
+        45,
+        60,
+        12,
+        0,
+        0,
+        7,
+        11,
+      ]);
       const totals = rows[rows.length - 1];
       expect(totals.slice(0, 2)).toEqual(["TOTALS", "4 items"]);
       expect(totals.slice(10, 14)).toEqual([7, 30 + 12 + 0 + 45, 60 + 10 + 0 + 60, 30 - 2 + 0 + 12]);
@@ -155,9 +189,11 @@ describe("supplier proforma export", () => {
       expect(res.status).toBe(200);
       expect(res.headers["content-disposition"]).toContain("proforma-PF-9.xlsx");
       const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(res.body as Buffer);
+      await workbook.xlsx.load(toArrayBuffer(res.body as Buffer));
       const rows: unknown[][] = [];
-      workbook.getWorksheet("Proforma")!.eachRow((row) => rows.push((row.values as unknown[]).slice(1)));
+      defined(workbook.getWorksheet("Proforma"), '"Proforma" worksheet').eachRow((row) =>
+        rows.push((row.values as unknown[]).slice(1))
+      );
       expect(rows.slice(4)).toEqual([
         ["FREE", "Free", 1, 0, 0],
         ["RAW", "Raw line", 3, 4, 12],

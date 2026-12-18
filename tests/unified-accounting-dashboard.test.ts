@@ -37,6 +37,7 @@ vi.mock("../server/services/accounting/perpetualInventory/cutover", async (impor
 }));
 
 import Decimal from "decimal.js";
+import type { DbTransaction } from "../server/db";
 import { unifiedAccountingDashboardTx } from "../server/services/accounting/unified-accounting-dashboard/unifiedAccountingDashboard";
 import { PERPETUAL_INVENTORY_POSTING_READY } from "../server/services/accounting/perpetualInventory/cutover";
 
@@ -123,7 +124,7 @@ const factory = (unvalued: unknown[] = []) => ({
   soldNotInvoiced: { bales: 1, cost: "4.00" },
 });
 
-const tx = {} as never;
+const tx = {} as DbTransaction;
 const input = (over: Record<string, unknown> = {}) => ({
   companyId: 3,
   fromDate: "2026-01-01",

@@ -20,6 +20,7 @@ import { eq, and, isNull } from "drizzle-orm";
 import { withFactoryValuationEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { toMoney } from "../../../lib/money";
 import { MixLifecycleRefusal, requireMixDeletionSafe } from "../../../services/factory/mixLifecycle";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerMixBatchDeleteRoute(app: Express) {
   app.delete(
@@ -220,8 +221,8 @@ export function registerMixBatchDeleteRoute(app: Express) {
               // Phase 21 (B): the delete audit commits with the delete.
               await logAudit(
                 {
-                  userId: req.session.userId!,
-                  username: req.session.username || req.session.userId!,
+                  userId: getSessionUserId(req),
+                  username: req.session.username || getSessionUserId(req),
                   companyId,
                   action: "delete",
                   tableName: "factory_mix_batches",

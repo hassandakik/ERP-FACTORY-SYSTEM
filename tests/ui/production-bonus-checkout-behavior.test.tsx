@@ -6,6 +6,7 @@
  * projected amount without becoming a payable daily bonus, and the manual
  * payout posts exactly the ticked workers and amounts for the roster date.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -185,7 +186,10 @@ describe("Production Bonuses checkout", () => {
     await user.click(within(dialog).getByRole("button", { name: /pay/i }));
 
     await waitFor(() => expect(api.calls.some((call) => call.path.endsWith("/checkout/manual-pay"))).toBe(true));
-    const post = api.calls.find((call) => call.path.endsWith("/checkout/manual-pay"))!;
+    const post = defined(
+      api.calls.find((call) => call.path.endsWith("/checkout/manual-pay")),
+      "...ath.endsWith('/checkout/manual-pay'))"
+    );
     expect(post.method).toBe("POST");
     expect(post.body).toMatchObject({
       confirm: true,

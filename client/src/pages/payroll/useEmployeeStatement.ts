@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { defined } from "@shared/defined";
 import { useQuery } from "@tanstack/react-query";
-import { fetchEmployeeTransactionsPayload } from "@/lib/api/payrollReads";
+import { fetchEmployeeTransactionsPayload, readCompleteEmployeeTransactions } from "@/lib/api/payrollReads";
 import type { EmployeeStatementDialogProps } from "./EmployeeStatementDialog";
 import type { StatementEmployee } from "./payrollContracts";
 import type { EmployeeTransaction } from "./payrollTypes";
@@ -30,13 +31,40 @@ export function toEmployeeTransactions(payload: unknown): EmployeeTransaction[] 
   });
 }
 
+interface EmployeeStatementLines {
+  transactions: EmployeeTransaction[];
+  /** True only when every line came from one complete same-company snapshot. */
+  complete: boolean;
+}
+
+/**
+ * Reads the complete statement when the active company allows it, so column
+ * rules see every line. If the server refuses the complete read, the dialog
+ * shows the previous read unchanged and offers no column rules.
+ */
+async function readEmployeeStatement(
+  employeeId: number,
+  companyId: number | null,
+  signal?: AbortSignal
+): Promise<EmployeeStatementLines> {
+  if (companyId) {
+    const rows = await readCompleteEmployeeTransactions(employeeId, companyId, signal);
+    if (rows) return { transactions: toEmployeeTransactions(rows), complete: true };
+  }
+  return { transactions: toEmployeeTransactions(await fetchEmployeeTransactionsPayload(employeeId)), complete: false };
+}
+
 export interface EmployeeStatementController {
   openStatement: (employee: StatementEmployee) => void;
   dialogProps: EmployeeStatementDialogProps;
 }
 
-/** The employee/worker statement dialog: which person is open, and their ledger lines. */
-export function useEmployeeStatement(): EmployeeStatementController {
+/**
+ * The employee/worker statement dialog: which person is open, and their ledger lines.
+ * `companyId` is the active company of the Payroll page; without one the
+ * dialog keeps the previous read and offers no column rules.
+ */
+export function useEmployeeStatement(companyId?: number | null): EmployeeStatementController {
   const [statementEmployee, setStatementEmployeeState] = useState<StatementEmployee | null>(null);
   const [statementExpanded, setStatementExpanded] = useState(false);
 
@@ -46,10 +74,10 @@ export function useEmployeeStatement(): EmployeeStatementController {
     if (employee) setStatementExpanded(false);
   };
 
-  const { data: employeeTransactions = [], isLoading: transactionsLoading } = useQuery<EmployeeTransaction[]>({
-    queryKey: ["/api/accounts/employee", statementEmployee?.id],
-    queryFn: async () =>
-      statementEmployee ? toEmployeeTransactions(await fetchEmployeeTransactionsPayload(statementEmployee.id)) : [],
+  const { data, isLoading: transactionsLoading } = useQuery<EmployeeStatementLines>({
+    queryKey: ["/api/accounts/employee", statementEmployee?.id, companyId],
+    queryFn: ({ signal }) =>
+      readEmployeeStatement(defined(statementEmployee, "statement employee").id, companyId ?? null, signal),
     enabled: !!statementEmployee,
   });
 
@@ -59,7 +87,9 @@ export function useEmployeeStatement(): EmployeeStatementController {
       statementEmployee,
       setStatementEmployee,
       transactionsLoading,
-      employeeTransactions,
+      employeeTransactions: data?.transactions ?? [],
+      statementComplete: data?.complete ?? false,
+      statementScope: [companyId ?? "", statementEmployee?.id ?? ""].join(":"),
       statementExpanded,
       setStatementExpanded,
       cleanTxnDesc,

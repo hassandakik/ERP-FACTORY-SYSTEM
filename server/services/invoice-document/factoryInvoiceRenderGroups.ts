@@ -1,6 +1,7 @@
 import type { FactoryDocumentLanguage } from "../factoryDocumentLanguage";
 import { FACTORY_INVOICE_EXTRA_LABELS } from "../shared/factoryInvoiceTranslations";
 import type { CanonicalInvoiceDocument, CanonicalInvoiceLine } from "./factoryInvoiceDocumentModel";
+import { defined } from "@shared/defined";
 
 /** Groups invoice lines by category for rendering, with per-group subtotals. */
 export function localizedLineProduct(line: CanonicalInvoiceLine, language: FactoryDocumentLanguage): string {
@@ -81,7 +82,7 @@ export function buildInvoiceRenderGroups(
       sortBucket = 0;
       sortNumber = 0;
     } else if (categoryNumber !== null || seasonNumber !== null) {
-      const number = categoryNumber ?? seasonNumber!;
+      const number = categoryNumber ?? defined(seasonNumber, "season number");
       key = `number:${number}`;
       label = `${extraLabels.numberGroup} ${number}`;
       sortBucket = 1;

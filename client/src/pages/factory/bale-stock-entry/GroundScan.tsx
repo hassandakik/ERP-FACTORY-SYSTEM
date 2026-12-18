@@ -18,6 +18,7 @@ import { formatNumber } from "@/lib/formatNumber";
 import { GroundScanTable } from "../groundscan/components/GroundScanTable";
 import { GroundScanSection } from "./useGroundScanState";
 import { useGroundScanModel } from "./GroundScanModel";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function GroundScan() {
   const gs = useGroundScanModel();
@@ -40,7 +41,7 @@ export default function GroundScan() {
           <div className="flex items-center gap-2 shrink-0">
             <Button
               size="sm"
-              onClick={gs.handleMigrateUpload}
+              onClick={voidAsync(gs.handleMigrateUpload)}
               disabled={gs.uploading}
               data-testid="button-ground-scan-upload-local"
             >
@@ -83,7 +84,7 @@ export default function GroundScan() {
                 gs.setScanInput(e.target.value);
                 gs.setScanError("");
               }}
-              onKeyDown={(e) => e.key === "Enter" && gs.handleScan()}
+              onKeyDown={voidAsync((e) => e.key === "Enter" && gs.handleScan())}
               placeholder="Scan ref code / barcode..."
               className="ground-scan-input ps-9"
               disabled={gs.scanning}
@@ -118,7 +119,7 @@ export default function GroundScan() {
             kind="excel"
             variant="outline"
             busy={gs.exporting}
-            onClick={gs.exportExcel}
+            onClick={voidAsync(gs.exportExcel)}
             disabled={gs.scannedBales.length === 0 || gs.exporting}
             className="ground-scan-export"
             data-testid="button-ground-scan-export"

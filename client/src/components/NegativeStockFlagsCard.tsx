@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { applicationEnglishTranslations, type ApplicationTranslationKey } from "@/i18n/applicationTranslations";
 import { apiRequest } from "@/lib/queryClient";
+import { voidAsync } from "@/lib/voidAsync";
 
 export interface NegativeStockFlag {
   id: number;
@@ -158,7 +159,7 @@ export function NegativeStockFlagsCard() {
         ) : (
           <ul className="space-y-2">
             {list.map((flag) => (
-              <FlagRow key={flag.id} flag={flag} t={t} onResolved={refresh} />
+              <FlagRow key={flag.id} flag={flag} t={t} onResolved={voidAsync(refresh)} />
             ))}
           </ul>
         )}

@@ -33,7 +33,7 @@ describe("Historical Replay negative stock", () => {
           receiptKg: 200,
           canonicalRateUsd: 3,
         },
-      ] as any,
+      ],
       150
     );
     expect(result.replayRemainingKg).toBe(150);

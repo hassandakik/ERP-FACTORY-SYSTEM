@@ -1,17 +1,12 @@
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 // Extracted from ./FactoryInvoiceDetail.tsx
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Badge } from "@/components/ui/badge";
-import { Pencil, Trash2 } from "lucide-react";
-import { confirmAction } from "@/components/ConfirmHost";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./FactoryInvoiceDetailPageModel";
 import { FactoryInvoiceAddChargeSection } from "./FactoryInvoiceAddChargeSection";
-import { labelled } from "../shared/factoryA11yProps";
+import { FactoryInvoiceChargeRow, type PostingAccount } from "./FactoryInvoiceChargeRow";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 
@@ -23,7 +18,7 @@ function useChargesCardData(m: FactoryInvoiceDetailPageModel) {
   };
   useEscapeBack(m.editingChargeAmount !== null ? cancel : null, { priority: "layer" });
   const { selectedCompany } = useCompany();
-  return useQuery<Array<{ id: number; name: string }>>({
+  return useQuery<PostingAccount[]>({
     queryKey: [API.ledgerAccounts.pickerWithHidden.path, selectedCompany?.id],
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
@@ -61,171 +56,16 @@ export function FactoryInvoiceChargesCard({ m, v }: { m: FactoryInvoiceDetailPag
               )}
             </div>
             <div className="space-y-3">
-              {[...v.freightCharges, ...v.otherCharges].map((charge, idx) => {
-                const linkedAccount = m.ledgerAccounts.find((a) => a.id === charge.ledgerAccountId);
-                const isEditingLedger = m.editingChargeLedger === charge.id;
-                const isEditingAmount = m.editingChargeAmount === charge.id;
-                const canEditAmount = m.canChange && v.isFinalized && !!charge.voucherId;
-                return (
-                  <div key={charge.id} className="space-y-1" data-testid={`row-charge-${idx}`}>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm">{charge.name}</span>
-                      {isEditingAmount ? (
-                        <div className="flex items-center gap-1 print:hidden">
-                          <NumericInput
-                            className="h-7 w-28 text-xs text-end font-mono"
-                            value={m.chargeAmountInput}
-                            onChange={(e) => m.setChargeAmountInput(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                const val = parseFloat(m.chargeAmountInput);
-                                if (!isNaN(val) && val >= 0)
-                                  m.updateChargeAmountMutation.mutate({ chargeId: charge.id, amount: val });
-                              }
-                              if (e.key === "Escape") {
-                                m.setEditingChargeAmount(null);
-                                m.setChargeAmountInput("");
-                              }
-                            }}
-                            autoFocus
-                            {...labelled("Amount", `input-charge-amount-${charge.id}`)}
-                          />
-                          <Button
-                            size="sm"
-                            variant="default"
-                            className="h-7 text-xs px-2"
-                            disabled={m.updateChargeAmountMutation.isPending}
-                            onClick={() => {
-                              const val = parseFloat(m.chargeAmountInput);
-                              if (!isNaN(val) && val >= 0)
-                                m.updateChargeAmountMutation.mutate({ chargeId: charge.id, amount: val });
-                            }}
-                            data-testid={`button-save-charge-amount-${charge.id}`}
-                          >
-                            Save
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 text-xs px-2"
-                            onClick={() => {
-                              m.setEditingChargeAmount(null);
-                              m.setChargeAmountInput("");
-                            }}
-                            data-testid={`button-cancel-charge-amount-${charge.id}`}
-                          >
-                            Cancel
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1">
-                          <span className="font-mono text-sm" data-testid={`text-charge-amount-${charge.id}`}>
-                            {formatNumber(Number(charge.amount || 0), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-                          </span>
-                          {canEditAmount && (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-6 w-6 print:hidden"
-                              onClick={() => {
-                                m.setEditingChargeAmount(charge.id);
-                                m.setChargeAmountInput(charge.amount);
-                              }}
-                              {...labelled("Edit", `button-edit-charge-amount-${charge.id}`)}
-                            >
-                              <Pencil className="h-3 w-3" />
-                            </Button>
-                          )}
-                          {v.isFinalized && m.canChange && (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-6 w-6 print:hidden text-destructive"
-                              aria-label={`Delete charge: ${charge.name}`}
-                              title="Delete charge"
-                              disabled={m.deleteChargeMutation.isPending}
-                              onClick={async () => {
-                                if (
-                                  await confirmAction({
-                                    title: "Delete charge?",
-                                    description:
-                                      "This removes the charge and adjusts the linked accounting entries. The invoice stays finalized.",
-                                    confirmText: "Delete charge",
-                                    tone: "destructive",
-                                    details: [
-                                      { label: "Charge", value: charge.name },
-                                      { label: "Amount", value: charge.amount },
-                                    ],
-                                  })
-                                )
-                                  m.deleteChargeMutation.mutate(charge.id);
-                              }}
-                              data-testid={`button-delete-charge-${charge.id}`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    {isEditingLedger ? (
-                      <div className="flex items-center gap-2 print:hidden">
-                        <UnifiedAccountPicker
-                          options={postingAccounts.map((account) => ({
-                            value: String(account.id),
-                            name: account.name,
-                          }))}
-                          value={String(charge.ledgerAccountId ?? "")}
-                          selectedFallbackName={
-                            m.ledgerAccounts.find((account) => account.id === charge.ledgerAccountId)?.name
-                          }
-                          onChange={(val) =>
-                            m.updateChargeLedgerMutation.mutate({
-                              chargeId: charge.id,
-                              ledgerAccountId: val ? parseInt(val) : null,
-                            })
-                          }
-                          placeholder={"Select ledger account..."}
-                          testId={`select-charge-ledger-${charge.id}`}
-                          className={"h-8 text-xs flex-1"}
-                        />
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => m.setEditingChargeLedger(null)}
-                          data-testid={`button-cancel-charge-ledger-${charge.id}`}
-                        >
-                          Cancel
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2 print:hidden">
-                        {linkedAccount ? (
-                          <Badge variant="secondary" className="text-xs">
-                            {linkedAccount.name}
-                          </Badge>
-                        ) : (
-                          <span className="text-xs text-warning-soft-foreground font-medium">
-                            No ledger account — not posted
-                          </span>
-                        )}
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 text-xs px-2"
-                          onClick={() => m.setEditingChargeLedger(charge.id)}
-                          disabled={!m.canChange}
-                          title={m.recordChanges.reason ?? undefined}
-                          data-testid={`button-edit-charge-ledger-${charge.id}`}
-                        >
-                          <Pencil className="h-3 w-3 me-1" />
-                          Link
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              {[...v.freightCharges, ...v.otherCharges].map((charge, idx) => (
+                <FactoryInvoiceChargeRow
+                  key={charge.id}
+                  m={m}
+                  v={v}
+                  charge={charge}
+                  idx={idx}
+                  postingAccounts={postingAccounts}
+                />
+              ))}
             </div>
 
             {v.postedDispatchCharges.length > 0 && (

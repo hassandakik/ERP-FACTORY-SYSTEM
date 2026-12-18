@@ -269,12 +269,12 @@ describe("Voucher path review phases 5-8", () => {
       path: "/api/factory/raw-stock/offload",
       session: { userId: 1, currentCompanyId: 2, factoryCompanyId: 3 },
       body: {},
-    } as unknown as Parameters<typeof resolveVoucherPathCompanyId>[0];
+    };
     const spMigrationReq = {
       path: "/api/sp/migration/opening-balance",
       session: { userId: 1, currentCompanyId: 2 },
       body: { targetCompanyId: 9 },
-    } as unknown as Parameters<typeof resolveVoucherPathCompanyId>[0];
+    };
 
     expect(resolveVoucherPathCompanyId(factoryReq)).toBe(3);
     expect(resolveVoucherPathCompanyId(spMigrationReq)).toBe(9);

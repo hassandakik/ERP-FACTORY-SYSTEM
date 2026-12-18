@@ -1,5 +1,5 @@
-import { useMemo, type ReactNode } from "react";
-import { Package, ChevronLeft, ChevronRight, Lock } from "lucide-react";
+import { useMemo } from "react";
+import { Package, Lock } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,11 +21,13 @@ import { BalesHistoryDialog4 } from "./components/BalesHistoryDialog4";
 import { BalesHistoryDialog5 } from "./components/BalesHistoryDialog5";
 import { useBalesHistoryState, type EmbeddablePageProps } from "./useBalesHistoryState";
 import { BalesHistorySection, BalesHistoryRemovalAuthFields } from "./BalesHistorySection";
-import { EmptyState } from "@/components/ui/page-state";
 import { BalesHistoryBulkActions } from "./BalesHistoryBulkActions";
 import { BalesHistoryTable } from "./BalesHistoryTable";
+import { BalesHistoryColumnFilters } from "./BalesHistoryColumnFilters";
+import { BalesHistoryPagination } from "./BalesHistoryPagination";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 import { API } from "@/lib/api/endpoints";
+import { BaleResults } from "./BaleResults";
 
 function useSelectedInStockIds(rows: BaleRow[] | null, selected: Set<number>) {
   return useMemo(() => {
@@ -33,36 +35,6 @@ function useSelectedInStockIds(rows: BaleRow[] | null, selected: Set<number>) {
     const inStock = new Set(rows.filter(({ bale }) => bale.status === "IN_STOCK").map(({ bale }) => bale.id));
     return Array.from(selected).filter((id) => inStock.has(id));
   }, [rows, selected]);
-}
-
-function BaleResults({
-  isLoading,
-  isEmpty,
-  searchTerm,
-  children,
-}: {
-  isLoading: boolean;
-  isEmpty: boolean;
-  searchTerm: string;
-  children: ReactNode;
-}) {
-  if (isLoading) {
-    return (
-      <div role="status" aria-label="Loading bales">
-        <Skeleton className="h-96 w-full" />
-      </div>
-    );
-  }
-  if (isEmpty) {
-    return (
-      <EmptyState
-        icon={Package}
-        title="No bales found"
-        description={searchTerm ? "Try a different search term" : undefined}
-      />
-    );
-  }
-  return children;
 }
 
 /** `embedded`: rendered as the Bales hub "History" tab, whose PageHeader already titles the page. */
@@ -75,6 +47,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
     bulkUpdateNamesMutation,
     bulkUpdateStatus,
     canChangeExistingRecords,
+    columnRules,
     currentPage,
     dateFilter,
     downloadExport,
@@ -169,6 +142,8 @@ export default function BalesHistory(props: EmbeddablePageProps) {
           statusFilter={statusFilter}
         />
 
+        <BalesHistoryColumnFilters rules={columnRules} shown={serverTotal} />
+
         {/* Selection action bar */}
         {!isLoading && selectedIds.size > 0 && (
           <BalesHistoryBulkActions
@@ -219,33 +194,12 @@ export default function BalesHistory(props: EmbeddablePageProps) {
         </BaleResults>
 
         {/* ── Pagination ── */}
-        {serverTotalPages > 1 && (
-          <div className="bales-modern-pagination flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">
-              Page {currentPage} of {serverTotalPages} &mdash; {serverTotal.toLocaleString()} bales total
-            </span>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentPage(currentPage - 1)}
-                disabled={currentPage === 1}
-              >
-                <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
-                Prev
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentPage(currentPage + 1)}
-                disabled={currentPage >= serverTotalPages}
-              >
-                Next
-                <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
-              </Button>
-            </div>
-          </div>
-        )}
+        <BalesHistoryPagination
+          page={currentPage}
+          pages={serverTotalPages}
+          total={serverTotal}
+          setPage={setCurrentPage}
+        />
       </div>
 
       {/* ── Remove from Stock Dialog ── */}
@@ -311,7 +265,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
         bale={weightEditBale}
         onClose={() => setWeightEditBale(null)}
         onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+          void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
           setWeightEditBale(null);
         }}
       />

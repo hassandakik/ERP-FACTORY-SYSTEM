@@ -17,6 +17,32 @@ const restrictedAccountsOnly: MyAccess = {
   hiddenCostFields: [],
 };
 
+describe("Pressing Operator route restrictions", () => {
+  const pressingOnly: MyAccess = {
+    fullAccess: false,
+    pageKeys: ["factory/stock-entry"],
+    hasErpAccess: false,
+    hasFactoryAccess: true,
+    hiddenCostFields: [
+      "hide_tab_stockentry_history",
+      "hide_tab_stockentry_ground_scan",
+      "hide_tab_stockentry_daily_scan",
+    ],
+  };
+
+  it("lands on Stock Entry and redirects unrelated Factory pages", () => {
+    expect(computeFactoryDefaultPage(pressingOnly)).toBe("/factory/stock-entry");
+    expect(computeFactoryGuardRedirect({
+      isFactoryRoute: true,
+      isAdminOwner: false,
+      myAccess: pressingOnly,
+      factorySettings: undefined,
+      factoryDefaultPage: "/factory/stock-entry",
+      currentLocation: "/factory/accounts",
+    })).toBe("/factory/stock-entry");
+  });
+});
+
 describe("Factory per-user page restrictions", () => {
   it("resolves pinned and inherited Factory routes to managed page keys", () => {
     expect(resolvePageKey("/factory/accounts")).toBe("factory/accounts");

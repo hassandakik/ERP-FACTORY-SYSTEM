@@ -7,30 +7,32 @@
  * applied only after the server has recorded it. Entries are deleted after 30
  * days. Nothing is ever sent automatically.
  */
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { LegacyRecoveryEntry, LegacyRecoveryKey, SyncQueueItem } from "../../client/src/lib/db";
 
 const store = vi.hoisted(() => ({
-  entries: new Map<string, any>(),
-  keys: new Map<string, any>(),
-  syncQueue: new Map<number, any>(),
+  entries: new Map<string, LegacyRecoveryEntry>(),
+  keys: new Map<string, LegacyRecoveryKey>(),
+  syncQueue: new Map<number, Partial<SyncQueueItem>>(),
   local: new Map<string, string>(),
 }));
 
 vi.mock("../../client/src/lib/db", () => {
-  const table = (map: Map<any, any>, keyField: string) => ({
-    get: async (key: any) => map.get(key),
-    bulkGet: async (keys: any[]) => keys.map((key) => map.get(key)),
-    put: async (row: any) => {
-      map.set(row[keyField], row);
+  const table = <K, R extends object>(map: Map<K, R>, keyField: keyof R) => ({
+    get: async (key: K) => map.get(key),
+    bulkGet: async (keys: K[]) => keys.map((key) => map.get(key)),
+    put: async (row: R) => {
+      map.set(row[keyField] as K, row);
     },
-    bulkPut: async (rows: any[]) => {
-      for (const row of rows) map.set(row[keyField], { ...row });
+    bulkPut: async (rows: R[]) => {
+      for (const row of rows) map.set(row[keyField] as K, { ...row });
     },
-    bulkDelete: async (keys: any[]) => {
+    bulkDelete: async (keys: K[]) => {
       for (const key of keys) map.delete(key);
     },
-    update: async (key: any, changes: any) => {
-      map.set(key, { ...map.get(key), ...changes });
+    update: async (key: K, changes: Partial<R>) => {
+      map.set(key, { ...map.get(key), ...changes } as R);
     },
     toArray: async () => [...map.values()].map((row) => ({ ...row })),
   });
@@ -95,7 +97,7 @@ describe("Old browser queues", () => {
     expect(store.local.has("erp_offline_queue")).toBe(false);
     expect(store.syncQueue.size).toBe(0);
 
-    const payment = store.entries.get("ls:a1");
+    const payment = defined(store.entries.get("ls:a1"), "store.entries.get('ls:a1')");
     expect(payment).toMatchObject({ kind: "Payment / Receipt", amount: "42.50", companyId: 7, state: "pending" });
     expect(payment.expiresAt).toBe(now + 30 * day);
     expect(payment.sealed).not.toContain("SECRET-NOTE");
@@ -129,7 +131,7 @@ describe("Old browser queues", () => {
       throw new Error("offline");
     });
     await expect(recovery.decideLegacyRecoveryEntry(entry, "discarded", refused)).rejects.toThrow("offline");
-    expect(store.entries.get("ls:a1").state).toBe("pending");
+    expect(defined(store.entries.get("ls:a1"), "store.entries.get('ls:a1')").state).toBe("pending");
 
     const recorded = vi.fn(async () => ({ recorded: true }));
     await recovery.decideLegacyRecoveryEntry(entry, "discarded", recorded);
@@ -141,7 +143,7 @@ describe("Old browser queues", () => {
       amount: "42.50",
       source: "localStorage",
     });
-    expect(store.entries.get("ls:a1").state).toBe("discarded");
+    expect(defined(store.entries.get("ls:a1"), "store.entries.get('ls:a1')").state).toBe("discarded");
     expect(await recovery.listLegacyRecoveryEntries(7, 1_800_000_000_000)).toEqual([]);
   });
 

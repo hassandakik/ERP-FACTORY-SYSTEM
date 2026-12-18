@@ -78,7 +78,7 @@ beforeEach(() => {
     configurable: true,
     value: { ...originalLocation, pathname: "/", replace: harness.replace },
   });
-  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
 afterEach(() => {

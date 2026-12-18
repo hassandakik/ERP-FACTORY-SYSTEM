@@ -23,6 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { pool } from "../server/db";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "conclastunit";
 // A POS sale is dated by the till's X-Client-Date, which a write trusts only
@@ -156,7 +157,10 @@ describe("POS: two sales of the last unit", () => {
 
     const responses = await Promise.all([sale("till-1"), sale("till-2")]);
     expect(responses.map((response) => response.status).sort()).toEqual([200, 400]);
-    const refused = responses.find((response) => response.status === 400)!;
+    const refused = defined(
+      responses.find((response) => response.status === 400),
+      "responses entry with status === 400"
+    );
     expect(refused.body.message).toMatch(/stock/i);
 
     expect(await onHand()).toEqual({ quantity: 0, totalValue: 0 });

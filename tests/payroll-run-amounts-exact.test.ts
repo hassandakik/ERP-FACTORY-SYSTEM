@@ -6,6 +6,7 @@
  * reached the payment voucher).
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 const harness = vi.hoisted(() => ({ inserts: [] as [string, unknown][] }));
 
@@ -40,22 +41,21 @@ vi.mock("../server/db", async () => {
 });
 
 import { registerPayrollRunRoutes } from "../server/routes/erp-payroll/runs";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+/** The part of Express's response the payroll run route writes to. */
+interface StatusResponse {
+  status(code: number): { json(body: unknown): unknown };
+  json(body: unknown): unknown;
+}
 
 async function createRun(items: Record<string, unknown>[]) {
-  let handler: ((req: unknown, res: unknown) => Promise<unknown>) | undefined;
-  registerPayrollRunRoutes({
-    post: (path: string, ...handlers: never[]) => {
-      if (path === "/api/payroll/runs") handler = handlers.at(-1);
-    },
-    get: () => undefined,
-    patch: () => undefined,
-  } as never);
+  const handler = routeHandler(appWithRoutes(registerPayrollRunRoutes), "POST /api/payroll/runs");
   harness.inserts = [];
   let status = 200;
-  await handler!(
-    { body: { date: "2026-03-31", items }, session: { currentCompanyId: 7 } },
-    { status: (code: number) => ((status = code), { json: () => undefined }), json: () => undefined }
-  );
+  const req: RequestDouble = { body: { date: "2026-03-31", items }, session: { currentCompanyId: 7 } };
+  const res: StatusResponse = { status: (code) => ((status = code), { json: () => undefined }), json: () => undefined };
+  await handler(req as Request, res as Response, () => undefined);
   return status;
 }
 

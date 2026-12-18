@@ -1,5 +1,6 @@
 import { monitorEventLoopDelay, performance } from "node:perf_hooks";
 import { Server } from "node:http";
+import { runtimeConsole } from "./runtime/runtimeConsole.mjs";
 
 const startedAt = Date.now();
 const slowRequestMs = Number.parseInt(process.env.SLOW_REQUEST_MS || "1000", 10);
@@ -19,8 +20,11 @@ const metrics = {
 globalThis.__erpRuntimeMetrics = metrics;
 
 function pathnameOf(req) {
-  try { return new URL(req.url || "/", "http://localhost").pathname; }
-  catch { return req.url || "/"; }
+  try {
+    return new URL(req.url || "/", "http://localhost").pathname;
+  } catch {
+    return req.url || "/";
+  }
 }
 
 function isExpectedLongLivedRequest(req, path) {
@@ -87,9 +91,9 @@ function log(level, action, details) {
   }
 
   const line = `[${level}] ${message}`;
-  if (level === "ERROR") console.error(line);
-  else if (level === "WARN") console.warn(line);
-  else console.log(line);
+  if (level === "ERROR") runtimeConsole.error(line);
+  else if (level === "WARN") runtimeConsole.warn(line);
+  else runtimeConsole.log(line);
 }
 
 const originalEmit = Server.prototype.emit;

@@ -5,6 +5,7 @@
  * explained. The verification workbook compares the live stock list with the
  * scans (only the file writer is replaced).
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
@@ -203,7 +204,7 @@ describe("Ground Scan", () => {
     expect(name).toMatch(/^ground-verification-.*\.xlsx$/);
     expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(["Summary", "Missing Bales", "Extra Bales"]);
 
-    const summary = workbook.getWorksheet("Summary")!;
+    const summary = defined(workbook.getWorksheet("Summary"), "workbook.getWorksheet('Summary')");
     expect(summary.getRow(1).getCell(1).value).toBe("Ground Stock Verification Report — All Locations");
     expect([1, 3, 5, 7].map((col) => summary.getRow(5).getCell(col).value)).toEqual([2, 2, 1, 1]);
     const articles = [8, 9].map((row) => (summary.getRow(row).values as unknown[]).slice(1, 9));
@@ -212,7 +213,7 @@ describe("Ground Scan", () => {
       ["SHIRT-A", "Mixed shirts", 2, 100, 1, 50.5, 1, 49.5],
     ]);
 
-    const missing = workbook.getWorksheet("Missing Bales")!;
+    const missing = defined(workbook.getWorksheet("Missing Bales"), "workbook.getWorksheet('Missing Bales')");
     expect((missing.getRow(5).values as unknown[]).slice(1)).toEqual([
       "BL-0002",
       "shirt-a",
@@ -221,7 +222,7 @@ describe("Ground Scan", () => {
       "2026-10-02",
       "Bwalya",
     ]);
-    const extra = workbook.getWorksheet("Extra Bales")!;
+    const extra = defined(workbook.getWorksheet("Extra Bales"), "workbook.getWorksheet('Extra Bales')");
     expect((extra.getRow(5).values as unknown[]).slice(1)).toEqual([
       "BL-0099",
       "JEANS",

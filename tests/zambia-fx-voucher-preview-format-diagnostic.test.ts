@@ -5,6 +5,7 @@
 import { describe, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import * as prettier from "prettier";
+import { printLine } from "../server/lib/cliOutput";
 
 describe("Phase 3 temporary Prettier diagnostic", () => {
   it("prints the exact expected formatting as base64 for correction", async () => {
@@ -15,9 +16,9 @@ describe("Phase 3 temporary Prettier diagnostic", () => {
       const source = await readFile(path, "utf8");
       const config = await prettier.resolveConfig(path);
       const formatted = await prettier.format(source, { ...config, filepath: path });
-      console.log("PHASE3_PRETTIER_BEGIN " + path);
-      console.log(Buffer.from(formatted).toString("base64"));
-      console.log("PHASE3_PRETTIER_END " + path);
+      printLine("PHASE3_PRETTIER_BEGIN " + path);
+      printLine(Buffer.from(formatted).toString("base64"));
+      printLine("PHASE3_PRETTIER_END " + path);
     }
   });
 });

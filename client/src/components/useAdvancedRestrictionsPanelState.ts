@@ -54,7 +54,7 @@ export function useAdvancedRestrictionsPanelState({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/settings/role-permissions", companyId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/settings/role-permissions", companyId] });
     },
     onError: (err: Error) => {
       toast({ title: "Save failed", description: err.message, variant: "destructive" });

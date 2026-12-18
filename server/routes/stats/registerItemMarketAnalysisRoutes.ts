@@ -1,4 +1,5 @@
 // Extracted from ./itemMarketAnalysisRoutes.ts to keep that module under the source-size cap.
+import { readMhdMatches } from "../../services/stats/readMhdMatches";
 import type { Express, Request } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { logger } from "../../lib/logger";
@@ -26,6 +27,7 @@ import {
 /** Item market filters from the query string, or the 400 body for invalid filters. */
 function parseItemMarketAnalysisQuery(query: Request["query"]) {
   const parsed = querySchema.safeParse({
+    projection: query.projection,
     startDate: first(query.startDate),
     endDate: first(query.endDate),
     search: first(query.search),
@@ -63,9 +65,10 @@ export function registerItemMarketAnalysisRoutes(app: Express) {
     try {
       const companyIds = parseCompanyIds(filters.companyIds, activeCompanyId);
       const stockGroupNames = parseStockGroupNames(filters.stockGroupNames ?? filters.stockGroupName);
-      await assertCompaniesAccess(userId, companyIds);
+      const scopeIds = filters.projection === "mhd" ? [...new Set([activeCompanyId, ...companyIds])] : companyIds;
+      await assertCompaniesAccess(userId, scopeIds);
 
-      const selection = await selectItemMarketCompanies(companyIds);
+      const selection = await selectItemMarketCompanies(scopeIds);
       if ("status" in selection) {
         return res.status(selection.status).json({ message: selection.message });
       }
@@ -80,6 +83,10 @@ export function registerItemMarketAnalysisRoutes(app: Express) {
         companyIds,
         stockGroupNames,
       };
+      if (filters.projection === "mhd") {
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(await readMhdMatches(context, selectedCompanies));
+      }
       const { sections, stockGroups } = await analyzeItemMarketCompanies(context, selectedCompanies);
 
       const { rows, totals, companySummaries, salesReportTotals, itemCount } = summarizeItemMarketSections(sections);

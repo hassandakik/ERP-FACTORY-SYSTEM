@@ -84,11 +84,18 @@ vi.mock("../server/lib/logger", () => ({
 
 import { propertiesPurchasingEnrollments } from "@shared/schema";
 import { registerChatbotPoImportRoutes } from "../server/routes/chatbot/chatbotPoImportRoutes";
+import type { Request, Response } from "express";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 
-type Handler = (req: any, res: any) => Promise<unknown> | unknown;
+interface ResDouble {
+  statusCode?: number;
+  body?: Record<string, unknown>;
+  status?: (code: number) => ResDouble;
+  json?: (body: unknown) => ResDouble;
+}
 
 function queryFor(value: unknown) {
-  const query: any = {};
+  const query: Record<string, unknown> = {};
   query.from = vi.fn(() => query);
   query.where = vi.fn(() => query);
   query.limit = vi.fn(() => query);
@@ -104,30 +111,29 @@ function queueQueries(...results: unknown[]) {
 }
 
 function captureConfirmHandler() {
-  const routes = new Map<string, Handler>();
-  const app = {
-    post: vi.fn((path: string, ...handlers: Handler[]) => {
-      routes.set(path, handlers.at(-1)!);
-    }),
+  const handler = routeHandler(appWithRoutes(registerChatbotPoImportRoutes), "POST /api/chatbot/confirm-po-import");
+  return async (req: RequestDouble, res: ResDouble) => {
+    await handler(req as Request, res as Response, vi.fn());
   };
-  registerChatbotPoImportRoutes(app as any);
-  return routes.get("/api/chatbot/confirm-po-import")!;
 }
 
 function responseHarness() {
-  const res: any = {};
+  const res: ResDouble = {};
   res.status = vi.fn((code: number) => {
     res.statusCode = code;
     return res;
   });
   res.json = vi.fn((body: unknown) => {
-    res.body = body;
+    res.body = body as Record<string, unknown>;
     return res;
   });
   return res;
 }
 
-function confirmRequest(bodyOverrides: Record<string, unknown> = {}, requestOverrides: Record<string, unknown> = {}) {
+function confirmRequest(
+  bodyOverrides: Record<string, unknown> = {},
+  requestOverrides: RequestDouble = {}
+): RequestDouble {
   return {
     session: { currentCompanyId: 7 },
     body: {
@@ -142,7 +148,7 @@ function confirmRequest(bodyOverrides: Record<string, unknown> = {}, requestOver
     },
     query: {},
     ...requestOverrides,
-  } as any;
+  };
 }
 
 beforeEach(() => {
@@ -230,7 +236,7 @@ describe("Phase 30 chatbot PO confirm branch gaps", () => {
     await handler(confirmRequest(), res);
 
     expect(res.statusCode).toBe(409);
-    expect(res.body.message).toContain("must be imported in Properties");
+    expect(res.body?.message).toContain("must be imported in Properties");
     expect(harness.listSuppliers).not.toHaveBeenCalled();
     expect(harness.createContainer).not.toHaveBeenCalled();
   });
@@ -274,7 +280,7 @@ describe("Phase 30 chatbot PO confirm branch gaps", () => {
     await handler(confirmRequest(), res);
 
     expect(res.statusCode).toBe(409);
-    expect(String(res.body.message)).toContain("already exists");
+    expect(String(res.body?.message)).toContain("already exists");
     expect(harness.getContainerByNumber).not.toHaveBeenCalled();
   });
 
@@ -293,8 +299,8 @@ describe("Phase 30 chatbot PO confirm branch gaps", () => {
     await handler(confirmRequest(), res);
 
     expect(res.statusCode).toBe(409);
-    expect(String(res.body.message)).toContain("already has 2 PO(s) imported");
-    expect(String(res.body.message)).toContain("PO-OLD-1, PO-OLD-2");
+    expect(String(res.body?.message)).toContain("already has 2 PO(s) imported");
+    expect(String(res.body?.message)).toContain("PO-OLD-1, PO-OLD-2");
     expect(harness.createPurchaseOrder).not.toHaveBeenCalled();
   });
 
@@ -412,8 +418,8 @@ describe("Phase 30 chatbot PO confirm branch gaps", () => {
       }),
       "2026-09-15"
     );
-    expect(res.body.crossCompany).toBe(false);
-    expect(res.body.grandTotal).toBe("7.00");
+    expect(res.body?.crossCompany).toBe(false);
+    expect(res.body?.grandTotal).toBe("7.00");
   });
 
   it("stores half-cent line totals rounded half up and totals the stored lines", async () => {
@@ -437,7 +443,7 @@ describe("Phase 30 chatbot PO confirm branch gaps", () => {
       expect.objectContaining({ itemsTotal: "0.46" }),
       "2026-09-15"
     );
-    expect(res.body.grandTotal).toBe("0.46");
+    expect(res.body?.grandTotal).toBe("0.46");
   });
 
   it("refuses a line whose quantity does not parse instead of storing NaN", async () => {
@@ -459,7 +465,7 @@ describe("Phase 30 chatbot PO confirm branch gaps", () => {
     const unconfirmed = responseHarness();
     await handler(confirmRequest({ currency: "USD" }), unconfirmed);
     expect(unconfirmed.statusCode).toBe(409);
-    expect(unconfirmed.body.code).toBe("PO_IMPORT_CURRENCY_UNCONFIRMED");
+    expect(unconfirmed.body?.code).toBe("PO_IMPORT_CURRENCY_UNCONFIRMED");
     expect(harness.createContainer).not.toHaveBeenCalled();
     expect(harness.createPurchaseOrder).not.toHaveBeenCalled();
 

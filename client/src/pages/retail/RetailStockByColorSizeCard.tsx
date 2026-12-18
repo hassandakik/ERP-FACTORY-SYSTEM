@@ -18,6 +18,7 @@ import type { Brand } from "@/pages/retail/retailInventoryTypes";
 import type { Location } from "@/pages/retail/retailInventoryTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function RetailStockByColorSizeCard({
   detailProduct,
@@ -59,7 +60,7 @@ export function RetailStockByColorSizeCard({
   const { t } = useModuleTranslation(retailCatalog);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 p-4 pb-24 md:p-6 md:pb-24">
+    <div className="w-full min-w-0 max-w-full space-y-5 p-4 pb-24 md:p-6 md:pb-24">
       <PageHeader
         title={detailProduct.name}
         meta={
@@ -113,7 +114,7 @@ export function RetailStockByColorSizeCard({
             onOpenProduct={() => undefined}
             onEdit={openEditor}
             onArchiveProduct={(product, active) => void setProductActive(product, active)}
-            onVariantAction={handleVariantAction}
+            onVariantAction={voidAsync(handleVariantAction)}
             changeDisabledReason={recordChanges.reason}
           />
         </CardContent>

@@ -1,13 +1,18 @@
+import { loadRead } from "./loadRead";
 // Extracted from ./stockInSalesReportRoutes.ts
 import type { Express } from "express";
 import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { logger } from "../../lib/logger";
 import { requirePageAccess } from "../../lib/permissionMiddleware";
-import { completeHistoryRequested, serveCompleteHistory, sendHistoryCapacityError, assertHistoryCapacity } from "../../lib/completeHistorySnapshot";
+import {
+  completeHistoryRequested,
+  serveCompleteHistory,
+  sendHistoryCapacityError,
+  assertHistoryCapacity,
+} from "../../lib/completeHistorySnapshot";
 import { withHistoryReadSnapshot } from "../../lib/withHistoryReadSnapshot";
 import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
-import { getStockInSalesDetail } from "../../services/reports/stockInSalesDetailService";
 import {
   resolveStockInSalesLocationIds,
   StockInSalesLocationAccessError,
@@ -21,6 +26,8 @@ import {
   getStockInSalesReconciliation,
 } from "../../services/reports/stockInSalesReconciliation";
 import { getStockInSalesReport } from "../../services/reports/stockInSalesReportService";
+import { readCombinedInventorySnapshot } from "../../services/reports/readCombinedInventorySnapshot";
+import { readOfflineSalesDetailPages } from "../../services/reports/readOfflineSalesDetailPages";
 
 export const isoDateSchema = z
   .string()
@@ -106,6 +113,9 @@ export async function resolveRequestLocationIds(
 
 export function registerStockInSalesSummaryRoutes(app: Express) {
   const reportPageAccess = requirePageAccess("page_sales_report");
+  const stockOtwPageAccess = requirePageAccess("page_stock_otw");
+
+  registerCombinedInventorySnapshotRoute(app, stockOtwPageAccess);
 
   app.get("/api/reports/stock-in-sales", requireAuth, requireNonPOS, reportPageAccess, async (req, res) => {
     const companyId = req.session.currentCompanyId;
@@ -163,21 +173,74 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
     }
   });
 
+  registerStockInSalesDetailRoute(app, reportPageAccess);
+  return { reportPageAccess };
+}
+
+function needsCompleteContext(
+  complete: boolean,
+  context: import("../../services/security/activeCompanyPermissionContext").ActiveCompanyPermissionContext | null
+) {
+  return complete && !context;
+}
+
+function buildParsed(req: import("express").Request, offlinePages: boolean) {
+  return detailQuerySchema.safeParse({
+    startDate: firstQueryValue(req.query.startDate),
+    endDate: firstQueryValue(req.query.endDate),
+    locationIds: req.query.locationIds ?? req.query.locationId,
+    stockGroupIds: req.query.stockGroupIds ?? req.query.stockGroupId,
+    search: firstQueryValue(req.query.search),
+    stockInPage: offlinePages ? "1" : firstQueryValue(req.query.stockInPage),
+    stockOutPage: offlinePages ? "1" : firstQueryValue(req.query.stockOutPage),
+    limit: firstQueryValue(req.query.limit),
+    exportAll: offlinePages ? false : req.query.exportAll,
+  });
+}
+
+function registerCombinedInventorySnapshotRoute(
+  app: Express,
+  stockOtwPageAccess: ReturnType<typeof requirePageAccess>
+) {
+  app.get(
+    "/api/offline-reports/combined-inventory",
+    requireAuth,
+    requireNonPOS,
+    stockOtwPageAccess,
+    async (req, res) => {
+      const companyId = req.session.currentCompanyId;
+      const actorId = req.session.userId;
+      if (!companyId || !actorId) return res.status(400).json({ message: "An active company session is required" });
+      const parsed = idListSchema.safeParse(req.query.locationIds ?? req.query.locationId);
+      if (!parsed.success) return res.status(400).json({ message: "Invalid location scope" });
+      try {
+        const locationIds = await resolveRequestLocationIds(req, parsed.data);
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(await readCombinedInventorySnapshot({ companyId, actorId, locationIds }));
+      } catch (error: unknown) {
+        if (locationAccessResponse(error, res)) return;
+        logger.error("Combined inventory offline projection failed", {
+          module: "reports",
+          action: "combined-inventory-offline",
+          companyId,
+          error,
+        });
+        return res.status(500).json({ message: "Failed to load combined inventory" });
+      }
+    }
+  );
+}
+
+function registerStockInSalesDetailRoute(app: Express, reportPageAccess: ReturnType<typeof requirePageAccess>) {
   app.get("/api/reports/stock-in-sales/detail", requireAuth, requireNonPOS, reportPageAccess, async (req, res) => {
     const companyId = req.session.currentCompanyId;
     if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-    const parsed = detailQuerySchema.safeParse({
-      startDate: firstQueryValue(req.query.startDate),
-      endDate: firstQueryValue(req.query.endDate),
-      locationIds: req.query.locationIds ?? req.query.locationId,
-      stockGroupIds: req.query.stockGroupIds ?? req.query.stockGroupId,
-      search: firstQueryValue(req.query.search),
-      stockInPage: firstQueryValue(req.query.stockInPage),
-      stockOutPage: firstQueryValue(req.query.stockOutPage),
-      limit: firstQueryValue(req.query.limit),
-      exportAll: req.query.exportAll,
-    });
+    const offlinePages = firstQueryValue(req.query.profile) === "offline-pages";
+    if (offlinePages && unsupportedOfflineScope(req.query)) {
+      return res.status(400).json({ message: "Unsupported offline sales detail scope" });
+    }
+    const parsed = buildParsed(req, offlinePages);
     if (!parsed.success) {
       return res
         .status(400)
@@ -189,67 +252,47 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
 
     try {
       const complete = completeHistoryRequested(req);
-      const context = complete ? await requireErpFinancialReportAccess(req, res, "sales") : null;
-      if (complete && !context) return;
+      const requiresCompleteContext = complete || offlinePages;
+      const context = requiresCompleteContext ? await requireErpFinancialReportAccess(req, res, "sales") : null;
+      if (needsCompleteContext(requiresCompleteContext, context)) return;
       if (context && !(await requireErpFinancialReportAccess(req, res, "stock"))) return;
       const requested = parsed.data.locationIds;
-      if (context && context.assignedLocationId !== null && requested.some(id => id !== context.assignedLocationId))
+      if (context && requestedOutsideAssignedScope(context.assignedLocationId, requested))
         return res.status(403).json({ message: "Stock-flow location is outside your assigned scope" });
-      const locationIds = context ? await resolveStockInSalesLocationIds({
-        companyId: context.companyId, userId: context.userId, role: context.role,
-        currentLocationId: context.assignedLocationId,
-        requestedLocationIds: context.assignedLocationId === null ? requested : [context.assignedLocationId],
-      }) : await resolveRequestLocationIds(req, requested);
-      const detailFilters = {
-        companyId,
-        startDate: parsed.data.startDate,
-        endDate: parsed.data.endDate,
-        locationIds,
-        stockGroupIds: parsed.data.stockGroupIds,
-        search: parsed.data.search || undefined,
-      };
-      const read = async () => {
-      const [result, outboundBreakdown] = await Promise.all([
-        getStockInSalesDetail({
-          ...detailFilters,
-          stockInPage: parsed.data.stockInPage,
-          stockOutPage: parsed.data.stockOutPage,
-          limit: parsed.data.limit,
-          exportAll: parsed.data.exportAll,
-          completeHistory: complete,
-        }),
-        getStockInSalesOutboundBreakdown({
-          ...detailFilters,
-          grouping: "daily",
-          profitFilter: "all",
-        }),
-      ]);
-      const costProfit = Number((result.summary.totalSales - result.summary.costOfSales).toFixed(2));
-      const avgProfitPerBale =
-        outboundBreakdown.summary.netSalesQty === 0
-          ? 0
-          : Number((costProfit / outboundBreakdown.summary.netSalesQty).toFixed(6));
-      const enrichedResult = {
-        ...result,
-        summary: {
-          ...result.summary,
-          ...outboundBreakdown.summary,
-          costProfit,
-          avgProfitPerBale,
-        },
-      };
-      return enrichedResult;
-      };
+      const locationIds = await resolveDetailLocationIds(req, context, requested);
+      const { detailFilters, read } = loadRead(companyId, parsed, locationIds, complete);
+      if (outsideAssignedScope(context?.assignedLocationId, locationIds))
+        return res.status(403).json({ message: "Stock-flow location is outside your assigned scope" });
+      if (offlinePages) {
+        if (!offlinePageSizeSupported(parsed.data.limit))
+          return res.status(400).json({ message: "Unsupported offline page size" });
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(
+          await readOfflineSalesDetailPages({
+            ...detailFilters,
+            pageSize: parsed.data.limit as 25 | 50 | 100,
+          })
+        );
+      }
       if (context) {
-        if (context.assignedLocationId !== null && (locationIds.length !== 1 || locationIds[0] !== context.assignedLocationId))
-          return res.status(403).json({ message: "Stock-flow location is outside your assigned scope" });
         return await serveCompleteHistory(req, res, context, detailFilters, async () => {
           const report = await withHistoryReadSnapshot(read);
           const { stockIn, stockOut, adjustments, ...metadata } = report;
           const sections = [stockIn, stockOut, adjustments];
-          if (sections.some(section => section.truncated || section.rows.length !== section.total)) throw new Error("Incomplete stock-flow snapshot");
+          if (sections.some((section) => section.truncated || section.rows.length !== section.total))
+            throw new Error("Incomplete stock-flow snapshot");
           assertHistoryCapacity(sections.reduce((total, section) => total + section.total, 0));
-          return { items: [...stockIn.rows.map(row => ({ section: "stockIn", row })), ...stockOut.rows.map(row => ({ section: "stockOut", row })), ...adjustments.rows.map(row => ({ section: "adjustments", row }))], metadata: { ...metadata, counts: { stockIn: stockIn.total, stockOut: stockOut.total, adjustments: adjustments.total } } };
+          return {
+            items: [
+              ...stockIn.rows.map((row) => ({ section: "stockIn", row })),
+              ...stockOut.rows.map((row) => ({ section: "stockOut", row })),
+              ...adjustments.rows.map((row) => ({ section: "adjustments", row })),
+            ],
+            metadata: {
+              ...metadata,
+              counts: { stockIn: stockIn.total, stockOut: stockOut.total, adjustments: adjustments.total },
+            },
+          };
         });
       }
       res.setHeader("Cache-Control", "private, no-store");
@@ -265,5 +308,48 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
       return res.status(500).json({ message: "Failed to load stock in and sales details" });
     }
   });
-  return { reportPageAccess };
+}
+
+function unsupportedOfflineScope(query: import("express").Request["query"]): boolean {
+  const allowed = new Set([
+    "profile",
+    "startDate",
+    "endDate",
+    "locationIds",
+    "locationId",
+    "stockGroupIds",
+    "stockGroupId",
+    "search",
+    "limit",
+  ]);
+  return Object.keys(query).some((key) => !allowed.has(key));
+}
+
+function requestedOutsideAssignedScope(assignedLocationId: number | null, requested: number[]): boolean {
+  return assignedLocationId !== null && requested.some((id) => id !== assignedLocationId);
+}
+
+function outsideAssignedScope(assignedLocationId: number | null | undefined, locationIds: number[]): boolean {
+  return assignedLocationId != null && (locationIds.length !== 1 || locationIds[0] !== assignedLocationId);
+}
+
+function offlinePageSizeSupported(limit: number): boolean {
+  return [25, 50, 100].includes(limit);
+}
+
+async function resolveDetailLocationIds(
+  req: import("express").Request,
+  context: import("../../services/security/activeCompanyPermissionContext").ActiveCompanyPermissionContext | null,
+  requested: number[]
+) {
+  const locationIds = context
+    ? await resolveStockInSalesLocationIds({
+        companyId: context.companyId,
+        userId: context.userId,
+        role: context.role,
+        currentLocationId: context.assignedLocationId,
+        requestedLocationIds: context.assignedLocationId === null ? requested : [context.assignedLocationId],
+      })
+    : await resolveRequestLocationIds(req, requested);
+  return locationIds;
 }

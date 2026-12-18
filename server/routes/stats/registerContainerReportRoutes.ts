@@ -10,7 +10,16 @@ import { companies, containerOffloads, containers, suppliers, vouchers } from "@
 import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../lib/money";
 import { hasLinkedOffloadReadSchema } from "../../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
-import { excludeSelectedReportDestinations, readLinkedContainerReportRows } from "../../services/stats/readLinkedContainerReportRows";
+import {
+  excludeSelectedReportDestinations,
+  readLinkedContainerReportRows,
+} from "../../services/stats/readLinkedContainerReportRows";
+import { defined } from "@shared/defined";
+
+async function memberCompanyIds(user: { id: string } | undefined): Promise<number[]> {
+  const memberships = await storage.getUserCompaniesWithRoles(defined(user, "authenticated user").id);
+  return memberships.map((membership) => membership.companyId);
+}
 
 export function registerContainerReportRoutes(app: Express) {
   app.get("/api/reports/containers", requireAuth, async (req, res) => {
@@ -23,7 +32,7 @@ export function registerContainerReportRoutes(app: Express) {
         const isDeveloper = hasRolePermission(req.user?.role, "system.developer");
         const companyIds = isDeveloper
           ? (await storage.getAllCompanies()).map((company) => company.id)
-          : (await storage.getUserCompaniesWithRoles(req.user!.id)).map((membership) => membership.companyId);
+          : await memberCompanyIds(req.user);
         if (companyIds.length > 0) reportCompanyIds = companyIds;
       } else if (specificCompanyId) {
         const requestedCompanyId = Number(specificCompanyId);
@@ -31,8 +40,7 @@ export function registerContainerReportRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid company selected" });
         }
         if (!hasRolePermission(req.user?.role, "system.developer") && requestedCompanyId !== companyId) {
-          const memberships = await storage.getUserCompaniesWithRoles(req.user!.id);
-          if (!memberships.some((membership) => membership.companyId === requestedCompanyId)) {
+          if (!(await memberCompanyIds(req.user)).includes(requestedCompanyId)) {
             return res.status(403).json({ message: "No access to the requested company" });
           }
         }

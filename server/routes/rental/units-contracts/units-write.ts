@@ -18,6 +18,7 @@ import { logAudit } from "../../helpers/_helpers";
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createUnitInput, deleteUnitInput, updateUnitInput } from "../rentalWriteRouteSchemas";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix } = ctx;
@@ -40,7 +41,7 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
             .returning();
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "create",
@@ -148,7 +149,7 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
             for (const unit of updated) {
               await logAudit(
                 {
-                  userId: req.session.userId!,
+                  userId: getSessionUserId(req),
                   username: req.session.username || "unknown",
                   companyId,
                   action: "update",
@@ -199,7 +200,7 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
           }
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "update",
@@ -262,7 +263,7 @@ export function registerRentalUnitsWriteRoutes(app: Express, ctx: RentalRoutesCo
 
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "delete",

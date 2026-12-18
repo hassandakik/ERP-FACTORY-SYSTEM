@@ -1,4 +1,18 @@
+import type { Express, NextFunction, Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CompanyRecord } from "../server/helpers/runWithGroupCompanyScope";
+
+interface SessionRequest {
+  session: { currentCompanyId: number };
+}
+
+interface NetProfitBody {
+  forUsTotal: number;
+  netPosition: number;
+  forUs: { total: number; accounts: unknown[] };
+}
+
+type GroupCompanyFixture = Pick<CompanyRecord, "active" | "companyType" | "code">;
 
 const harness = vi.hoisted(() => ({
   getAllCompanies: vi.fn(),
@@ -30,19 +44,19 @@ vi.mock("../server/services/accounting/historicalCurrencyReadiness", () => ({
 // and route handlers. Keep the focused test deterministic while proving that the
 // current/live response wrappers are actually part of the group calculation.
 vi.mock("../server/routes/stats/goldenCoastResidualEquityProjection", () => ({
-  registerGoldenCoastResidualEquityProjection: (app: any) => {
-    app.use("/api/stats/net-profit", async (_req: any, _res: any, next: any) => next());
+  registerGoldenCoastResidualEquityProjection: (app: Express) => {
+    app.use("/api/stats/net-profit", async (_req: Request, _res: Response, next: NextFunction) => next());
   },
 }));
 
 vi.mock("../server/routes/stats/statsMultiCurrencyRoutes", () => ({
-  registerStatsMultiCurrencyRoutes: (app: any) => {
-    app.use(async (req: any, res: any, next: any) => {
+  registerStatsMultiCurrencyRoutes: (app: Express) => {
+    app.use(async (req: Request, res: Response, next: NextFunction) => {
       if (req.method !== "GET" || req.path !== "/api/stats/net-profit" || req.query.toDate) {
         return next();
       }
       const originalJson = res.json.bind(res);
-      res.json = (body: any) => {
+      res.json = (body: NetProfitBody) => {
         const translatedCash = 25;
         return originalJson({
           ...body,
@@ -68,12 +82,12 @@ vi.mock("../server/routes/stats/statsMultiCurrencyRoutes", () => ({
 }));
 
 vi.mock("../server/routes/stats/statsNetProfitRoutes", () => ({
-  registerStatsNetProfitRoutes: (app: any) => {
+  registerStatsNetProfitRoutes: (app: Express) => {
     app.get(
       "/api/stats/net-profit",
       () => undefined,
       () => undefined,
-      async (req: any, res: any) => {
+      async (req: Request, res: Response) => {
         return res.json(harness.erpResponse(req));
       }
     );
@@ -86,6 +100,7 @@ import {
   isGroupNetPositionCompany,
 } from "../server/helpers/groupNetPosition";
 import { getDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
+import { defined } from "@shared/defined";
 
 const ready = {
   ready: true,
@@ -213,7 +228,7 @@ describe("Group Net Position", () => {
       expect(getDatabaseScopeRuntimeContext()).toMatchObject({ kind: "tenant", companyId });
       return ready;
     });
-    harness.erpResponse.mockImplementation((req: any) => {
+    harness.erpResponse.mockImplementation((req: SessionRequest) => {
       const scope = getDatabaseScopeRuntimeContext();
       const scopedCompanyId = scope?.kind === "tenant" ? scope.companyId : 0;
       if (scopedCompanyId !== req.session.currentCompanyId) return baseResponse(0, 0);
@@ -243,7 +258,7 @@ describe("Group Net Position", () => {
     harness.getCompanySettings.mockImplementation(async (companyId: number) =>
       companyId === 2 ? { parentCreditAccountId: 501 } : {}
     );
-    harness.erpResponse.mockImplementation((req: any) => {
+    harness.erpResponse.mockImplementation((req: SessionRequest) => {
       if (req.session.currentCompanyId === 1) {
         return {
           ...baseResponse(250, 0, 250),
@@ -331,8 +346,14 @@ describe("Group Net Position", () => {
     );
 
     const result = await calculateGroupNetPosition("2026-09-10");
-    const alpha = result.companies.find((company) => company.companyId === 1)!;
-    const beta = result.companies.find((company) => company.companyId === 2)!;
+    const alpha = defined(
+      result.companies.find((company) => company.companyId === 1),
+      "result.companies entry with companyId === 1"
+    );
+    const beta = defined(
+      result.companies.find((company) => company.companyId === 2),
+      "result.companies entry with companyId === 2"
+    );
 
     expect(alpha.forUsTotal).toBe(150);
     expect(alpha.forUsLines.map((line) => line.label)).toEqual(["Cash", "HMD INTERNATIONAL GROUP LEBANON CREDIT"]);
@@ -388,7 +409,7 @@ describe("Group Net Position", () => {
       { id: 2, code: "B", name: "Beta", companyType: "erp", active: true },
     ]);
 
-    harness.erpResponse.mockImplementation((req: any) =>
+    harness.erpResponse.mockImplementation((req: SessionRequest) =>
       req.session.currentCompanyId === 1 ? baseResponse(100, 40, 60) : baseResponse(80, 30, 40)
     );
 
@@ -410,13 +431,17 @@ describe("Group Net Position", () => {
   });
 
   it("treats Properties as eligible while Supplier Partner and Factory remain ineligible", () => {
-    expect(isGroupNetPositionCompany({ active: true, companyType: "erp" } as any)).toBe(true);
-    expect(isGroupNetPositionCompany({ active: true, companyType: "retail" } as any)).toBe(true);
-    expect(isGroupNetPositionCompany({ active: true, companyType: "supplier_partner" } as any)).toBe(false);
-    expect(isGroupNetPositionCompany({ active: true, companyType: "factory" } as any)).toBe(false);
-    expect(isGroupNetPositionCompany({ active: true, companyType: "factory_v2" } as any)).toBe(false);
-    expect(isGroupNetPositionCompany({ active: true, companyType: "properties" } as any)).toBe(true);
-    expect(isGroupNetPositionCompany({ active: true, companyType: "erp", code: "JNAH" } as any)).toBe(false);
-    expect(isGroupNetPositionCompany({ active: false, companyType: "erp" } as any)).toBe(false);
+    expect(isGroupNetPositionCompany({ active: true, companyType: "erp" } as GroupCompanyFixture)).toBe(true);
+    expect(isGroupNetPositionCompany({ active: true, companyType: "retail" } as GroupCompanyFixture)).toBe(true);
+    expect(isGroupNetPositionCompany({ active: true, companyType: "supplier_partner" } as GroupCompanyFixture)).toBe(
+      false
+    );
+    expect(isGroupNetPositionCompany({ active: true, companyType: "factory" } as GroupCompanyFixture)).toBe(false);
+    expect(isGroupNetPositionCompany({ active: true, companyType: "factory_v2" } as GroupCompanyFixture)).toBe(false);
+    expect(isGroupNetPositionCompany({ active: true, companyType: "properties" } as GroupCompanyFixture)).toBe(true);
+    expect(isGroupNetPositionCompany({ active: true, companyType: "erp", code: "JNAH" } as GroupCompanyFixture)).toBe(
+      false
+    );
+    expect(isGroupNetPositionCompany({ active: false, companyType: "erp" } as GroupCompanyFixture)).toBe(false);
   });
 });

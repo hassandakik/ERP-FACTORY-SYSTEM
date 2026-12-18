@@ -11,9 +11,16 @@ import type { Request, Response } from "express";
 import { describe, expect, it } from "vitest";
 
 import { withReportWorld, type ReportWorld } from "./helpers/reportCaseWorld";
+import type { RequestDouble } from "./helpers/routeCapture";
 import { containerFreightWriteRoutesStep } from "../server/routes/containers/containerFreightWriteRoutesStep";
 
 let seq = 0;
+
+/** The part of Express's response the freight step writes to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
 
 function call(
   id: string | number,
@@ -23,7 +30,7 @@ function call(
 ) {
   let status = 200;
   let payload: unknown;
-  const res = {
+  const res: JsonResponse = {
     status(code: number) {
       status = code;
       return res;
@@ -33,14 +40,16 @@ function call(
       return res;
     },
   };
-  const req = {
+  const req: RequestDouble = {
     params: { id: String(id) },
     body,
     session: { currentCompanyId: companyId, currentRole: role ?? undefined },
   };
-  return containerFreightWriteRoutesStep({ req: req as unknown as Request, res: res as unknown as Response }).then(
-    (result) => ({ result, status, payload })
-  );
+  return containerFreightWriteRoutesStep({ req: req as Request, res: res as Response }).then((result) => ({
+    result,
+    status,
+    payload,
+  }));
 }
 
 interface PoSeed {

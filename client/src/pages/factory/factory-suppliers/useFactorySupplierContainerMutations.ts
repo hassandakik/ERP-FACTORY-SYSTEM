@@ -37,7 +37,7 @@ export function useFactorySupplierContainerMutations({
     onSuccess: (data) => {
       setMoveContainerDialog({ open: false, containerId: null, containerRef: "" });
       setMoveTargetSupplierId("");
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       toast({ title: `Moved to ${data.toSupplierName}`, description: `Was under ${data.fromSupplierName}` });
     },
     onError: (error: Error) => toast({ title: "Move failed", description: error.message, variant: "destructive" }),
@@ -61,8 +61,8 @@ export function useFactorySupplierContainerMutations({
     },
     onSuccess: (results) => {
       setAssignTarget(null);
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({
         queryKey: [API.factory.suppliers.path, parentViewSupplierId, "direct-containers"],
       });
       toast({
@@ -70,8 +70,8 @@ export function useFactorySupplierContainerMutations({
       });
     },
     onError: (error: Error) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({
         queryKey: [API.factory.suppliers.path, parentViewSupplierId, "direct-containers"],
       });
       toast({ title: "Assignment failed", description: error.message, variant: "destructive" });
@@ -85,7 +85,7 @@ export function useFactorySupplierContainerMutations({
     },
     onSuccess: () => {
       setEditObComm(null);
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
     },
   });
   return { moveContainerMutation, assignContainersMutation, updateObCommissionMutation };

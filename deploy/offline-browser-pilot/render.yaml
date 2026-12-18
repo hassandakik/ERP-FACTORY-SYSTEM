@@ -1,0 +1,32 @@
+# Disposable synthetic pilot only. Do not attach this Blueprint to HMD SYSTEM.
+services:
+  - type: web
+    name: hmd-offline-pilot-dec10
+    runtime: node
+    plan: free
+    region: oregon
+    autoDeployTrigger: off
+    buildCommand: npm ci && node build.mjs
+    startCommand: node deploy/offline-browser-pilot/start.mjs
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.2
+      - key: NODE_ENV
+        value: production
+      - key: VITE_OFFLINE_PAGE_READS_ENABLED
+        value: "1"
+      - key: OFFLINE_BROWSER_PAGE_READS_ENABLED
+        value: "1"
+      - key: VITE_OFFLINE_POS_CASH_ENABLED
+        value: "0"
+      - key: OFFLINE_BROWSER_SYNC_ENABLED
+        value: "0"
+      - key: OFFLINE_PILOT_ISOLATED
+        value: "1"
+      - key: ENABLE_SCHEDULERS
+        value: "false"
+      - key: NODE_OPTIONS
+        value: "--max-old-space-size=340"
+      # OFFLINE_PILOT_ACCESS_HASH and OFFLINE_PILOT_COOKIE_SECRET are set only
+      # in the protected Render service, never in this repository.

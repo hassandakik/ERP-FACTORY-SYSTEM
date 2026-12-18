@@ -78,7 +78,7 @@ if (typeof window !== "undefined" && !window.__erpDaybookPaginationInstalled) {
   }
 
   function refetchDaybook(): void {
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       // The filter-options query shares this endpoint but must not be refetched
       // for every Daybook page: only the transaction list needs new rows.
       predicate: (query) =>

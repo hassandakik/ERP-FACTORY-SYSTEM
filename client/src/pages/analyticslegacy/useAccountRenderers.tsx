@@ -32,6 +32,17 @@ function keepsZeroBalanceChildren(parentName: string): boolean {
   return normalized === "salary expense - workers" || normalized === "bonus expense - workers";
 }
 
+function childAccountsByParent(childrenList: NetProfitAccount[]) {
+  const childMap = new Map<number, NetProfitAccount[]>();
+  childrenList.forEach((c) => {
+    if (!c.parentId) return;
+    const siblings = childMap.get(c.parentId);
+    if (siblings) siblings.push(c);
+    else childMap.set(c.parentId, [c]);
+  });
+  return childMap;
+}
+
 /**
  * The three account-table renderers used by the Analytics panels.
  *
@@ -68,7 +79,7 @@ export function useAccountRenderers(deps: {
       );
 
     // Include group-parent accounts (zero-balance containers) when they have visible children.
-    const visibleParentIds = new Set(visibleAccounts.filter((a) => a.parentId).map((a) => a.parentId!));
+    const visibleParentIds = new Set(visibleAccounts.flatMap((a) => (a.parentId ? [a.parentId] : [])));
     const groupParents = accts.filter(
       (a) => visibleParentIds.has(a.id) && Number(a.debit) === 0 && Number(a.credit) === 0
     );
@@ -79,11 +90,7 @@ export function useAccountRenderers(deps: {
     const acctIds = new Set(allVisible.map((a) => a.id));
     const parents = allVisible.filter((a) => !a.parentId || !acctIds.has(a.parentId));
     const childrenList = allVisible.filter((a) => a.parentId && acctIds.has(a.parentId));
-    const childMap = new Map<number, NetProfitAccount[]>();
-    childrenList.forEach((c) => {
-      if (!childMap.has(c.parentId!)) childMap.set(c.parentId!, []);
-      childMap.get(c.parentId!)!.push(c);
-    });
+    const childMap = childAccountsByParent(childrenList);
 
     return parents.map((acc) => {
       const kids = childMap.get(acc.id) || [];

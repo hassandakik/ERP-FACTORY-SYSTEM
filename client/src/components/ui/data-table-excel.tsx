@@ -6,11 +6,24 @@ import { createColumnHeaderContract, type ColumnHeaderFilters } from "@shared/co
 import { ColumnFilterMenu } from "./column-filter-menu";
 import { DataTable } from "./data-table";
 import {
-  excelColumnSchema, scopedHeaderEncoded, serverResultMatches, withHeaderCondition, withHeaderSelection,
-  type ExcelDataTableProps, type ExcelFilterConfig, type ScopedHeaderState,
+  excelColumnSchema,
+  scopedHeaderEncoded,
+  serverResultMatches,
+  withHeaderCondition,
+  withHeaderSelection,
+  type ExcelDataTableProps,
+  type ExcelFilterConfig,
+  type ScopedHeaderState,
 } from "./data-table-excel-model";
 
-export type { ExcelColumn, ExcelColumnInput, ExcelDataTableProps, ExcelFilterConfig, ScopedHeaderState, ScopedHeaderResult } from "./data-table-excel-model";
+export type {
+  ExcelColumn,
+  ExcelColumnInput,
+  ExcelDataTableProps,
+  ExcelFilterConfig,
+  ScopedHeaderState,
+  ScopedHeaderResult,
+} from "./data-table-excel-model";
 export { scopedHeaderEncoded } from "./data-table-excel-model";
 
 /** Use this for a server table so switching away and back cannot revive old filters. */
@@ -36,7 +49,12 @@ type Controls = {
 };
 
 function FilteredPresentation<Row>({
-  table, schema, rows, controls, countLabel, pending,
+  table,
+  schema,
+  rows,
+  controls,
+  countLabel,
+  pending,
 }: {
   table: ExcelDataTableProps<Row>;
   schema: Schema<Row>;
@@ -54,11 +72,17 @@ function FilteredPresentation<Row>({
     return {
       ...column,
       sortable: false,
-      ...(filterable ? {
-        header: controls.render(column.id, "desktop"),
-        label: column.excelFilter!.label,
-        headerProps: { ...column.headerProps, "aria-sort": sort === "asc" ? "ascending" as const : sort === "desc" ? "descending" as const : "none" as const },
-      } : {}),
+      ...(filterable && column.excelFilter
+        ? {
+            header: controls.render(column.id, "desktop"),
+            label: column.excelFilter.label,
+            headerProps: {
+              ...column.headerProps,
+              "aria-sort":
+                sort === "asc" ? ("ascending" as const) : sort === "desc" ? ("descending" as const) : ("none" as const),
+            },
+          }
+        : {}),
     };
   });
   return (
@@ -73,7 +97,9 @@ function FilteredPresentation<Row>({
           </Button>
           {phone && (
             <div className="flex w-full flex-wrap gap-1" aria-label="Column filters">
-              {schema.fields.map((field) => <div key={field}>{controls.render(field, "mobile")}</div>)}
+              {schema.fields.map((field) => (
+                <div key={field}>{controls.render(field, "mobile")}</div>
+              ))}
             </div>
           )}
         </div>
@@ -87,8 +113,16 @@ function LoadedExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<R
   const config = table.filtering as Extract<ExcelFilterConfig, { mode: "loaded" }>;
   const columns = defineLoadedTableColumns(schema.fields, schema.labels, schema.kinds, schema.values, true);
   const menus = useLoadedTableColumnMenus(table.rows, columns, config.scope, "excel-column");
-  return <FilteredPresentation table={table} schema={schema} rows={menus.filteredRows} controls={menus}
-    pending={Boolean(table.loading)} countLabel={`Showing ${menus.filteredRows.length} of ${table.rows.length} records`} />;
+  return (
+    <FilteredPresentation
+      table={table}
+      schema={schema}
+      rows={menus.filteredRows}
+      controls={menus}
+      pending={Boolean(table.loading)}
+      countLabel={`Showing ${menus.filteredRows.length} of ${table.rows.length} records`}
+    />
+  );
 }
 
 function ServerExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<Row>; schema: Schema<Row> }) {
@@ -101,16 +135,28 @@ function ServerExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<R
   const clear = () => config.onChange({ scope: config.scope, encoded: "" });
   if (!query) {
     const { filtering: _filtering, ...props } = table;
-    return <div className="space-y-2">
-      <p role="alert" className="text-sm text-muted-foreground">Column configuration changed. Clear outdated filters to reload the authorized records.</p>
-      <Button type="button" variant="outline" size="sm" onClick={clear}>Clear all column filters</Button>
-      <DataTable {...props} rows={[]} columns={schema.visible.map((c) => ({ ...c, sortable: false }))} sort={null}
-        emptyMessage="Reload required" />
-    </div>;
+    return (
+      <div className="space-y-2">
+        <p role="alert" className="text-sm text-muted-foreground">
+          Column configuration changed. Clear outdated filters to reload the authorized records.
+        </p>
+        <Button type="button" variant="outline" size="sm" onClick={clear}>
+          Clear all column filters
+        </Button>
+        <DataTable
+          {...props}
+          rows={[]}
+          columns={schema.visible.map((c) => ({ ...c, sortable: false }))}
+          sort={null}
+          emptyMessage="Reload required"
+        />
+      </div>
+    );
   }
   function save(next: ColumnHeaderFilters<string>) {
     const value = contract.encode(next);
-    if (!contract.fits(next) || !contract.parse(value ?? undefined)) return "Invalid filter or too many selected values.";
+    if (!contract.fits(next) || !contract.parse(value ?? undefined))
+      return "Invalid filter or too many selected values.";
     config.onChange({ scope: config.scope, encoded: value ?? "" });
   }
   const controls: Controls = {
@@ -132,15 +178,28 @@ function ServerExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<R
         onApply={(selection) => save(withHeaderSelection(query, field, selection))}
         onSort={(direction) => save({ ...query, sort: direction ? { field, direction } : undefined })}
         queryKey={["excel-server-facet", instance, config.scope, encoded, field]}
-        loadOptions={(search, offset, signal) => config.loadOptions({ scope: config.scope, encoded, field, search, offset, signal })}
+        loadOptions={(search, offset, signal) =>
+          config.loadOptions({ scope: config.scope, encoded, field, search, offset, signal })
+        }
       />
     ),
   };
   const matched = serverResultMatches(config.scope, encoded, config.requestKey, config.resultState);
   const rows = matched ? table.rows : [];
-  return <FilteredPresentation table={table} schema={schema} rows={rows} controls={controls}
-    pending={!table.error && (!matched || Boolean(table.loading))}
-    countLabel={config.total == null ? `Showing ${rows.length} records on this page` : `Showing ${rows.length} of ${config.total} matching records`} />;
+  return (
+    <FilteredPresentation
+      table={table}
+      schema={schema}
+      rows={rows}
+      controls={controls}
+      pending={!table.error && (!matched || Boolean(table.loading))}
+      countLabel={
+        config.total == null
+          ? `Showing ${rows.length} records on this page`
+          : `Showing ${rows.length} of ${config.total} matching records`
+      }
+    />
+  );
 }
 
 /**
@@ -152,14 +211,28 @@ export function ExcelDataTable<Row>(table: ExcelDataTableProps<Row>) {
   const { filtering, columns, ...props } = table;
   const schema = excelColumnSchema(columns, filtering.mode);
   if (!schema.valid || (filtering.mode === "loaded" && !filtering.complete)) {
-    return <DataTable {...props} columns={schema.visible.map((c) => ({ ...c, sortable: false }))} rows={[]} sort={null}
-      loading={schema.valid && !props.error && Boolean(props.loading)}
-      error={!schema.valid || props.error}
-      errorMessage={!schema.valid ? "Invalid column filter configuration" : props.errorMessage}
-      emptyMessage="Waiting for the complete authorized dataset." />;
+    return (
+      <DataTable
+        {...props}
+        columns={schema.visible.map((c) => ({ ...c, sortable: false }))}
+        rows={[]}
+        sort={null}
+        loading={schema.valid && !props.error && Boolean(props.loading)}
+        error={!schema.valid || props.error}
+        errorMessage={!schema.valid ? "Invalid column filter configuration" : props.errorMessage}
+        emptyMessage="Waiting for the complete authorized dataset."
+      />
+    );
   }
-  const key = JSON.stringify([filtering.mode, filtering.scope, schema.signature, filtering.mode === "server" ? filtering.strictComparisons ?? false : true]);
-  return filtering.mode === "loaded"
-    ? <LoadedExcelTable key={key} table={table} schema={schema} />
-    : <ServerExcelTable key={key} table={table} schema={schema} />;
+  const key = JSON.stringify([
+    filtering.mode,
+    filtering.scope,
+    schema.signature,
+    filtering.mode === "server" ? (filtering.strictComparisons ?? false) : true,
+  ]);
+  return filtering.mode === "loaded" ? (
+    <LoadedExcelTable key={key} table={table} schema={schema} />
+  ) : (
+    <ServerExcelTable key={key} table={table} schema={schema} />
+  );
 }

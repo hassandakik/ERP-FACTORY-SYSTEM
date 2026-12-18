@@ -2,6 +2,7 @@
  * POS Daybook sale details dialog: line totals, cost/profit visibility, resend,
  * edit and "make optional" actions, and who may use them.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { openDaybook, saleDetails } from "./posDaybookFixtures";
@@ -15,7 +16,10 @@ describe("POS daybook sale details", () => {
   it("shows each line's quantity × price, the sale total, and cost and profit for an admin", async () => {
     const page = openDaybook();
     const dialog = await openSale(page);
-    const rice = (await within(dialog).findByText("Rice 25kg")).closest("tr")!;
+    const rice = defined(
+      (await within(dialog).findByText("Rice 25kg")).closest("tr"),
+      "...indByText('Rice 25kg')).closest('tr')"
+    );
     expect(rice).toHaveTextContent(/2.*30.*60.*22.*16/);
     expect(within(dialog).getByRole("columnheader", { name: "Profit" })).toBeInTheDocument();
     expect(within(dialog).getByText(/^Total:/)).toHaveTextContent("100");

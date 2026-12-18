@@ -42,7 +42,7 @@ export function useContainerDetailMutations(
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path, d.containerId, "freight"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path, d.containerId, "freight"] });
       d.setShowPaymentDialog(null);
       paymentForm.reset(emptyFreightPayment());
       d.toast({ title: "Payment recorded" });
@@ -106,8 +106,8 @@ export function useContainerDetailMutations(
       await apiRequest("DELETE", `/api/purchase-orders/${poId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
-      queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
       d.toast({
         title: "Purchase Order Deleted",
         description: "The purchase order and associated data have been removed",
@@ -130,7 +130,7 @@ export function useContainerDetailMutations(
       await apiRequest("DELETE", `/api/containers/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/containers/active", d.selectedCompany?.id] });
       d.toast({
         title: "Container Deleted",
         description: "The container and all associated data have been removed",
@@ -155,7 +155,7 @@ export function useContainerDetailMutations(
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${d.containerId}`] });
       d.toast({
         title: "Voucher Synced",
         description: data.message || "Purchase voucher amounts updated successfully",

@@ -21,6 +21,18 @@ import { cn } from "@/lib/utils";
 import { useCompany } from "@/contexts/CompanyContext";
 import { FormButtons } from "./FormButtons";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
+import { subTypesFor } from "./subTypesFor";
+
+const LEDGER_ACCOUNT_FORM_DESCRIPTION =
+  "Create an account with the correct type, grouping, and optional opening balance.";
+
+async function fetchLedgerAccountOptions(companyId: number | undefined): Promise<LedgerAccountOption[]> {
+  const url = companyId ? `/api/ledger-accounts?companyId=${companyId}` : API.ledgerAccounts.list.path;
+  const res = await fetch(url, { credentials: "include" });
+  if (!res.ok) throw new Error("Failed to fetch accounts");
+  return res.json();
+}
 
 export // Ledger Account Form Component
 function LedgerAccountForm({
@@ -37,33 +49,12 @@ function LedgerAccountForm({
   const { selectedCompany } = useCompany();
   const accountType = form.watch("accountType");
   const openingBalance = form.watch("openingBalance");
-  // Get available subtypes based on account type
-  const getSubTypes = () => {
-    switch (accountType) {
-      case "Income":
-        return ["Direct Income", "Indirect Income"];
-      case "Expense":
-        return ["Direct Expense", "Indirect Expense"];
-      case "Liability":
-        return ["Current Liability", "Long-term Liability", "Loans Payable", "Output Tax", "Tax Payable"];
-      case "Asset":
-        return ["Current Asset", "Fixed Asset", "Input Tax", "Tax Receivable"];
-      default:
-        return [];
-    }
-  };
-
-  const subTypes = getSubTypes();
+  const subTypes = subTypesFor(accountType);
 
   // Fetch Group accounts for the Parent Group combobox
   const { data: allLedgerAccounts = [] } = useQuery<LedgerAccountOption[]>({
     queryKey: [API.ledgerAccounts.list.path, selectedCompany?.id],
-    queryFn: async () => {
-      const url = selectedCompany?.id ? `/api/ledger-accounts?companyId=${selectedCompany.id}` : API.ledgerAccounts.list.path;
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch accounts");
-      return res.json();
-    },
+    queryFn: () => fetchLedgerAccountOptions(selectedCompany?.id),
     enabled: !!selectedCompany,
   });
 
@@ -71,17 +62,19 @@ function LedgerAccountForm({
   const [parentGroupOpen, setParentGroupOpen] = useState(false);
 
   return (
-    <CreateFormShell icon={BookOpen} title="New ledger account" description="Create an account with the correct type, grouping, and optional opening balance.">
+    <CreateFormShell icon={BookOpen} title="New ledger account" description={LEDGER_ACCOUNT_FORM_DESCRIPTION}>
       <Form {...form}>
         <form
           noValidate
-          onSubmit={form.handleSubmit((data: AccountingFormValues) => onSubmit(data, false))}
+          onSubmit={voidAsync(form.handleSubmit((data: AccountingFormValues) => onSubmit(data, false)))}
           className="space-y-6"
         >
           <div className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2">
             <div className="md:col-span-2 border-b border-border/70 pb-3">
               <h3 className="text-sm font-semibold">Account details</h3>
-              <p className="mt-1 text-xs text-muted-foreground">Name and classify this ledger account; the code is generated automatically.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Name and classify this ledger account; the code is generated automatically.
+              </p>
             </div>
             <FormField
               control={form.control}
@@ -225,8 +218,12 @@ function LedgerAccountForm({
             />
 
             <div className="md:col-span-2 border-b border-border/70 pb-3 pt-2">
-              <h3 className="text-sm font-semibold">Opening balance <span className="font-normal text-muted-foreground">(optional)</span></h3>
-              <p className="mt-1 text-xs text-muted-foreground">Leave this as zero for a new account. Choose debit or credit only when entering an existing balance.</p>
+              <h3 className="text-sm font-semibold">
+                Opening balance <span className="font-normal text-muted-foreground">(optional)</span>
+              </h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Leave this as zero for a new account. Choose debit or credit only when entering an existing balance.
+              </p>
             </div>
             <FormField
               control={form.control}
@@ -235,12 +232,7 @@ function LedgerAccountForm({
                 <FormItem>
                   <FormLabel>Opening Balance</FormLabel>
                   <FormControl>
-                    <NumericInput
-                      {...field}
-                      step="0.01"
-                      placeholder="0.00"
-                      data-testid="input-opening-balance"
-                    />
+                    <NumericInput {...field} step="0.01" placeholder="0.00" data-testid="input-opening-balance" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

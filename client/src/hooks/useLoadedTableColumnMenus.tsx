@@ -64,11 +64,12 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
     onChange?.();
   }
 
-  function render(field: Field, surface: "desktop" | "mobile") {
+  function render(field: Field, surface: "desktop" | "mobile", iconOnly = false) {
     return (
       <ColumnFilterMenu
         key={JSON.stringify([ruleScope, field, surface])}
         label={labels[field]}
+        iconOnly={iconOnly}
         testId={`${testIdPrefix}-${surface}-${field}`}
         selection={query.filters[field]}
         condition={{

@@ -14,6 +14,8 @@ import { CompanyTypeField } from "./CompanyTypeField";
 import { useCompaniesTabModel } from "./useCompaniesTabModel";
 import { renderCompanyCards } from "./renderCompanyCards";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { voidAsync } from "@/lib/voidAsync";
+import { parentCompanyChoices } from "./parentCompanyChoices";
 
 export function CompaniesTab() {
   const tabModel = useCompaniesTabModel();
@@ -46,16 +48,11 @@ export function CompaniesTab() {
   const selectedCompanyType = companyForm.watch("companyType");
   const selectedDisplayCurrency = companyForm.watch("displayCurrency");
   const selectedParentCompanyId = companyForm.watch("parentCompanyId");
-  const editingCompanyId = Number(editingCompany?.id ?? 0);
-  const activeParentCompanies = companies.filter(
-    (company) => company.active && company.companyType !== "properties" && Number(company.id) !== editingCompanyId
+  const parentCompanyOptions = parentCompanyChoices(
+    companies,
+    Number(editingCompany?.id ?? 0),
+    Number(selectedParentCompanyId)
   );
-  const selectedParentCompany = companies.find((company) => Number(company.id) === Number(selectedParentCompanyId));
-  const parentCompanyOptions =
-    selectedParentCompany &&
-    !activeParentCompanies.some((company) => Number(company.id) === Number(selectedParentCompanyId))
-      ? [selectedParentCompany, ...activeParentCompanies]
-      : activeParentCompanies;
 
   return (
     <div className="space-y-5">
@@ -112,7 +109,11 @@ export function CompaniesTab() {
               <DialogTitle>{editingCompany ? "Edit Company" : "Create New Company"}</DialogTitle>
             </DialogHeader>
             <Form {...companyForm}>
-              <form onSubmit={companyForm.handleSubmit(handleSubmitCompany)} className="space-y-4" noValidate>
+              <form
+                onSubmit={voidAsync(companyForm.handleSubmit(handleSubmitCompany))}
+                className="space-y-4"
+                noValidate
+              >
                 <FormField
                   control={companyForm.control}
                   name="name"

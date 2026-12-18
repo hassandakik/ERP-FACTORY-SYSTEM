@@ -3,12 +3,20 @@ import {
   inventoryRebuildInputSchema,
   requireValidatedUnsafeInput,
 } from "../server/services/security/unsafeInputEnforcementAdapter";
+import type { Request, Response } from "express";
+
+/** The response members the adapter touches: `status(code).json(body)`. */
+interface StatusResponse {
+  status: (code: number) => { json: (body: unknown) => unknown };
+}
 
 function run(body: unknown) {
-  const req: any = { body };
+  const request: Pick<Request, "body"> = { body };
+  const req = request as Request;
   const json = vi.fn();
   const status = vi.fn(() => ({ json }));
-  const res: any = { status };
+  const response: StatusResponse = { status };
+  const res = response as Response;
   const next = vi.fn();
 
   requireValidatedUnsafeInput({

@@ -80,7 +80,9 @@ export function useTransferRateAutofill(
             if (rate) stockTransferForm.setValue(`entries.${index}.rate`, rate);
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          // Rate prefill is a convenience; the user can enter rates manually.
+        });
     }
     return () => {
       cancelled = true;

@@ -1,7 +1,11 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
 import { inventory, stockItems } from "@shared/schema";
-import { performanceLabel, roundNumber, type TransferPerformanceClassification } from "../shared/smartTransferPerformance";
+import {
+  performanceLabel,
+  roundNumber,
+  type TransferPerformanceClassification,
+} from "../shared/smartTransferPerformance";
 import {
   parseQuantity,
   type HistoricalTransferItemPerformance,
@@ -10,6 +14,7 @@ import {
 } from "./smartTransferHistoryAnalysisTypes";
 import { loadRecentMultiSourceTransferHistory } from "./loadRecentMultiSourceTransferHistory";
 import { computeTransferItemPerformance } from "./computeTransferItemPerformance";
+import { defined } from "@shared/defined";
 export type {
   HistoricalTransferItemPerformance,
   HistoricalTransferLine,
@@ -107,7 +112,9 @@ export async function analyzeLastTwoMultiSourceTransfers(
     destinationLocationId,
     destinationLocationName,
     selectedSourceLocationIds: uniqueSourceIds,
-    selectedSourceLocationNames: uniqueSourceIds.map((id) => locationNameById.get(id)!),
+    selectedSourceLocationNames: uniqueSourceIds.map((id) =>
+      defined(locationNameById.get(id), `source location ${id}`)
+    ),
     asOfDate,
     newerTransfer,
     olderTransfer,
@@ -166,7 +173,7 @@ async function analyzeLastTwoMultiSourceTransfersStep3(
 
     // Use the same latest window as the historical analysis
     const suppLatestWindowDays = latestWindowDays;
-    const latestWindowStart = newerTransfer!.voucherDate;
+    const latestWindowStart = newerTransfer.voucherDate;
 
     for (const [stockItemId, itemSales] of suppSalesByItem.entries()) {
       const meta = suppMetaById.get(stockItemId);

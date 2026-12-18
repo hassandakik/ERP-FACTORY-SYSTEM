@@ -7,6 +7,7 @@ import { toMoney } from "../../lib/money";
 
 export type FxAgentWalletEvent = {
   kind: "USD_TO_EUR" | "EUR_SETTLEMENT" | "EUR_TO_USD_REVERSAL";
+  fundedByVoucher?: boolean;
   sourceAmount: string;
   targetAmount: string;
   sourceBookUsd: string;
@@ -19,6 +20,14 @@ export type FxAgentWalletState = {
   totalBookUsd: string;
 };
 
+function assertWalletAmounts(
+  from: ReturnType<typeof toMoney>,
+  to: ReturnType<typeof toMoney>,
+  book: ReturnType<typeof toMoney>
+) {
+  if (from.lte(0) || to.lte(0) || book.lt(0)) throw new Error("Invalid FX agent operation");
+}
+
 export function replayFxAgentWallet(openingUsd: string, events: readonly FxAgentWalletEvent[]): FxAgentWalletState {
   let usd = toMoney(openingUsd);
   let eur = toMoney(0);
@@ -28,10 +37,11 @@ export function replayFxAgentWallet(openingUsd: string, events: readonly FxAgent
     const from = toMoney(event.sourceAmount);
     const to = toMoney(event.targetAmount);
     const book = toMoney(event.sourceBookUsd);
-    if (from.lte(0) || to.lte(0) || book.lt(0)) throw new Error("Invalid FX agent operation");
+    assertWalletAmounts(from, to, book);
     if (event.kind === "USD_TO_EUR") {
-      if (!book.eq(from) || from.gt(usd)) throw new Error("USD wallet has insufficient balance");
-      usd = usd.minus(from);
+      if (!book.eq(from) || (!event.fundedByVoucher && from.gt(usd)))
+        throw new Error("USD wallet has insufficient balance");
+      if (!event.fundedByVoucher) usd = usd.minus(from);
       eur = eur.plus(to);
       eurBookUsd = eurBookUsd.plus(book);
     } else if (event.kind === "EUR_TO_USD_REVERSAL") {

@@ -30,7 +30,7 @@ export async function readPostedStockMovements(
   const { companyId, stockItemId, locationId, fromDate, toDate, toDateExclusive } = scope;
   // Use the same location set as the live inventory anchor. A transfer inside
   // the set nets to zero; a transfer across its boundary still changed stock.
-  const result = await executor.execute(sql`
+  const result = await executor.execute<PostedLine>(sql`
     WITH p AS (SELECT ${companyId}::int cid, ${stockItemId}::int item, ${locationId}::int loc,
                       ${fromDate}::date since, ${toDate}::date until, ${toDateExclusive}::boolean exclusive),
     scope AS (
@@ -135,7 +135,7 @@ export async function readPostedStockMovements(
        AND (p.until IS NULL OR CASE WHEN p.exclusive THEN day < p.until ELSE day <= p.until END)
      ORDER BY day, voucher_id NULLS FIRST, lines.reference, qty, cost
   `);
-  return (result.rows as unknown as PostedLine[]).map(asMovement);
+  return result.rows.map(asMovement);
 }
 
 const D_ZERO = toMoney(0);

@@ -25,6 +25,8 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { RefreshCw, Loader2 } from "lucide-react";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
+import { renderReplacementPreview } from "./renderReplacementPreview";
 
 export function BulkRenameTab() {
   const { toast } = useToast();
@@ -79,32 +81,7 @@ export function BulkRenameTab() {
     }
   };
 
-  const renderPreviewName = (name: string) => {
-    const regex = buildRegex();
-    if (!regex) return name;
-    const parts: (string | React.JSX.Element)[] = [];
-    let lastIndex = 0;
-    let match: RegExpExecArray | null;
-    const r = new RegExp(regex.source, regex.flags);
-    while ((match = r.exec(name)) !== null) {
-      if (match.index > lastIndex) {
-        parts.push(name.slice(lastIndex, match.index));
-      }
-      parts.push(
-        <span key={match.index} className="text-success-soft-foreground font-medium">
-          {replaceWith}
-        </span>
-      );
-      lastIndex = match.index + match[0].length;
-      if (match[0].length === 0) {
-        r.lastIndex++;
-      }
-    }
-    if (lastIndex < name.length) {
-      parts.push(name.slice(lastIndex));
-    }
-    return <>{parts}</>;
-  };
+  const renderPreviewName = (name: string) => renderReplacementPreview(name, buildRegex(), replaceWith);
 
   const handleApply = async () => {
     if (selectedIds.size === 0) return;
@@ -118,8 +95,8 @@ export function BulkRenameTab() {
         caseInsensitive,
       });
       const data = await res.json();
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({
         title: "Bulk Rename Complete",
         description: `${data.updated} item(s) renamed successfully`,
@@ -212,7 +189,11 @@ export function BulkRenameTab() {
               Case insensitive
             </Label>
           </div>
-          <Button onClick={handleSearch} disabled={isSearching || !findText.trim()} data-testid="button-bulk-search">
+          <Button
+            onClick={voidAsync(handleSearch)}
+            disabled={isSearching || !findText.trim()}
+            data-testid="button-bulk-search"
+          >
             {isSearching ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <RefreshCw className="h-4 w-4 me-2" />}
             Search
           </Button>
@@ -225,10 +206,10 @@ export function BulkRenameTab() {
                 {matchingItems.length} item(s) found, {selectedIds.size} selected
               </span>
               <div className="flex items-center gap-2">
-                <Button size="sm" variant="outline" onClick={selectAll} data-testid="button-select-all">
+                <Button size="sm" variant="outline" onClick={voidAsync(selectAll)} data-testid="button-select-all">
                   Select All
                 </Button>
-                <Button size="sm" variant="outline" onClick={clearAll} data-testid="button-clear-all">
+                <Button size="sm" variant="outline" onClick={voidAsync(clearAll)} data-testid="button-clear-all">
                   Clear All
                 </Button>
               </div>
@@ -249,7 +230,7 @@ export function BulkRenameTab() {
                       <TableCell>
                         <Checkbox
                           checked={selectedIds.has(item.id)}
-                          onCheckedChange={() => toggleItem(item.id)}
+                          onCheckedChange={voidAsync(() => toggleItem(item.id))}
                           data-testid={`checkbox-item-${item.id}`}
                         />
                       </TableCell>
@@ -279,7 +260,7 @@ export function BulkRenameTab() {
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel data-testid="button-cancel-rename">Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleApply} data-testid="button-confirm-rename">
+                    <AlertDialogAction onClick={voidAsync(handleApply)} data-testid="button-confirm-rename">
                       Confirm Rename
                     </AlertDialogAction>
                   </AlertDialogFooter>

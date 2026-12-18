@@ -18,6 +18,7 @@ import {
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { registerFactorySheetImportRoutes } from "./registerFactorySheetImportRoutes";
+import { getSessionCompanyId } from "../../../lib/requestContext";
 
 // No client page calls these routes today.
 const createSheetInput = {
@@ -42,7 +43,7 @@ export function registerFactorySheetsRoutes(app: Express) {
   // ── List all sheets for current company ───────────────────────────────────
   app.get("/api/factory/sheets", requireAuth, async (req, res) => {
     try {
-      const companyId = req.session.currentCompanyId!;
+      const companyId = getSessionCompanyId(req);
       const sheets = await db
         .select()
         .from(factorySheets)
@@ -57,7 +58,7 @@ export function registerFactorySheetsRoutes(app: Express) {
   // ── Create a new blank sheet ───────────────────────────────────────────────
   app.post("/api/factory/sheets", requireAuth, validateRequest(createSheetInput), async (req, res) => {
     try {
-      const companyId = req.session.currentCompanyId!;
+      const companyId = getSessionCompanyId(req);
       const { name } = req.body;
       if (!name?.trim()) return res.status(400).json({ message: "Sheet name is required" });
 
@@ -89,7 +90,7 @@ export function registerFactorySheetsRoutes(app: Express) {
   // ── Update a sheet (rename or save grid) ──────────────────────────────────
   app.put("/api/factory/sheets/:id", requireAuth, validateRequest(updateSheetInput), async (req, res) => {
     try {
-      const companyId = req.session.currentCompanyId!;
+      const companyId = getSessionCompanyId(req);
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });
       if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
@@ -142,7 +143,7 @@ export function registerFactorySheetsRoutes(app: Express) {
   // ── Export all sheets as styled .xlsx ─────────────────────────────────────
   app.get("/api/factory/sheets/export", requireAuth, async (req, res) => {
     try {
-      const companyId = req.session.currentCompanyId!;
+      const companyId = getSessionCompanyId(req);
       const sheets = await db
         .select()
         .from(factorySheets)

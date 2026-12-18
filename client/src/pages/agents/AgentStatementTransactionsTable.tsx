@@ -1,14 +1,13 @@
 // Extracted from ./AgentStatementPanelView.tsx
 import { ArrowRightLeft } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/page-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { drCrClass } from "@/lib/formatNumber";
-import { format } from "date-fns";
-import { balanceSideLabel } from "./agentStatementMath";
-import { voucherBadgeClass } from "./AgentStatementPanelTypes";
+import { AgentStatementVoucherRow } from "./AgentStatementVoucherRow";
 import type { Account } from "@/pages/agents/agentStatementMath";
 import type { GroupedVoucher } from "@/pages/agents/agentStatementMath";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { agentsCatalog } from "@/i18n/catalog/agents";
 
 export function AgentStatementTransactionsTable({
   selectedAccount,
@@ -21,6 +20,8 @@ export function AgentStatementTransactionsTable({
   periodCredit,
   closingSide,
   closingBalance,
+  shownIds,
+  noMatches,
 }: {
   selectedAccount: Account;
   openingBalance: number;
@@ -32,32 +33,16 @@ export function AgentStatementTransactionsTable({
   periodCredit: number;
   closingSide: "Dr" | "Cr";
   closingBalance: number;
+  /** Vouchers the column rules keep on screen; the rest stay in the printed statement only. */
+  shownIds: ReadonlySet<number>;
+  noMatches: boolean;
 }) {
+  const { t } = useModuleTranslation(agentsCatalog);
+
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-blue-400/25 dark:bg-card print:rounded-none print:border-0 print:shadow-none">
       <Table mobileLayout="cards">
-        <TableHeader>
-          <TableRow className="border-b border-border bg-slate-100/90 hover:bg-slate-100/90 dark:border-blue-400/20 dark:bg-card dark:hover:bg-card">
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground w-[120px]">
-              Date
-            </TableHead>
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground w-[110px]">
-              Type
-            </TableHead>
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Particulars
-            </TableHead>
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end w-[130px]">
-              Debit
-            </TableHead>
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end w-[130px]">
-              Credit
-            </TableHead>
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end w-[145px]">
-              Balance
-            </TableHead>
-          </TableRow>
-        </TableHeader>
+        <AgentStatementTableHead />
         <TableBody>
           {/* Opening Balance row */}
           <TableRow
@@ -65,7 +50,7 @@ export function AgentStatementTransactionsTable({
             data-testid="row-opening-balance"
           >
             <TableCell className="py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider" colSpan={3}>
-              Opening Balance
+              {t("agents.openingBalance")}
             </TableCell>
             <TableCell className="py-3 text-end font-mono text-sm text-foreground">
               {selectedAccount.type === "supplier"
@@ -91,65 +76,35 @@ export function AgentStatementTransactionsTable({
             </TableCell>
           </TableRow>
 
+          {noMatches && (
+            <TableRow className="print:hidden">
+              <TableCell colSpan={6} className="py-6 text-center text-sm text-muted-foreground">
+                {t("agents.noRowsMatchTheColumnFilters")}
+              </TableCell>
+            </TableRow>
+          )}
           {vouchersWithBalance.length === 0 ? (
             <TableRow>
               <TableCell colSpan={6}>
-                <EmptyState icon={ArrowRightLeft} title="No transactions" description="No activity in this period" />
+                <EmptyState
+                  icon={ArrowRightLeft}
+                  title={t("agents.noTransactions")}
+                  description={t("agents.noActivityInThisPeriod")}
+                />
               </TableCell>
             </TableRow>
           ) : (
-            vouchersWithBalance.map((v, idx) => {
-              const bal = v.runningBalance ?? 0;
-              const dateKey = v.voucherDate.split("T")[0];
-              const dateFmt = format(new Date(dateKey + "T00:00:00"), "dd MMM yyyy");
-              const note = v.narration?.trim() || v.voucherDescription?.trim() || "";
-              return (
-                <TableRow
-                  key={v.voucherId}
-                  className={`border-border transition-colors hover:bg-blue-50/70 dark:border-blue-400/10 dark:hover:bg-blue-500/10 ${idx % 2 === 1 ? "bg-slate-50/60 dark:bg-card" : ""}`}
-                  data-testid={`row-voucher-${v.voucherId}`}
-                >
-                  <TableCell className="py-3 font-mono text-sm whitespace-nowrap text-muted-foreground">
-                    {dateFmt}
-                  </TableCell>
-                  <TableCell className="py-3">
-                    <Badge
-                      variant="secondary"
-                      className={`text-xs no-default-active-elevate font-semibold ${voucherBadgeClass(v.voucherType)}`}
-                    >
-                      {v.voucherType}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="py-3">
-                    {note && (
-                      <p className={`text-xs text-muted-foreground ${phone ? "wrap-break-word" : "truncate max-w-xs"}`}>
-                        {note}
-                      </p>
-                    )}
-                  </TableCell>
-                  <TableCell className="py-3 text-end font-mono text-sm">
-                    {v.totalDebit > 0 ? (
-                      <span className="text-foreground font-medium">{formatAmount(v.totalDebit)}</span>
-                    ) : (
-                      <span className="text-muted-foreground/40">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="py-3 text-end font-mono text-sm">
-                    {v.totalCredit > 0 ? (
-                      <span className="text-foreground font-medium">{formatAmount(v.totalCredit)}</span>
-                    ) : (
-                      <span className="text-muted-foreground/40">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="py-3 text-end font-mono text-sm font-semibold">
-                    {formatAmount(Math.abs(bal))}{" "}
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {balanceSideLabel(bal, selectedAccount.type)}
-                    </span>
-                  </TableCell>
-                </TableRow>
-              );
-            })
+            vouchersWithBalance.map((v, idx) => (
+              <AgentStatementVoucherRow
+                key={v.voucherId}
+                voucher={v}
+                striped={idx % 2 === 1}
+                shown={shownIds.has(v.voucherId)}
+                phone={phone}
+                accountType={selectedAccount.type}
+                formatAmount={formatAmount}
+              />
+            ))
           )}
 
           {/* Closing Balance row */}
@@ -159,7 +114,7 @@ export function AgentStatementTransactionsTable({
               data-testid="row-closing-balance"
             >
               <TableCell colSpan={3} className="py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                Closing Balance
+                {t("agents.closingBalance")}
               </TableCell>
               <TableCell className="py-3 text-end font-mono text-sm font-semibold text-foreground">
                 {formatAmount(periodDebit)}
@@ -176,5 +131,33 @@ export function AgentStatementTransactionsTable({
         </TableBody>
       </Table>
     </div>
+  );
+}
+
+function AgentStatementTableHead() {
+  const { t } = useModuleTranslation(agentsCatalog);
+  return (
+    <TableHeader>
+      <TableRow className="border-b border-border bg-slate-100/90 hover:bg-slate-100/90 dark:border-blue-400/20 dark:bg-card dark:hover:bg-card">
+        <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground w-[120px]">
+          {t("agents.date")}
+        </TableHead>
+        <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground w-[110px]">
+          {t("agents.type")}
+        </TableHead>
+        <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          {t("agents.particulars")}
+        </TableHead>
+        <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end w-[130px]">
+          {t("agents.debit")}
+        </TableHead>
+        <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end w-[130px]">
+          {t("agents.credit")}
+        </TableHead>
+        <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end w-[145px]">
+          {t("agents.balance")}
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

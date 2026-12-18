@@ -16,6 +16,7 @@ import {
   type PrintMode,
 } from "@/lib/zebraPrint";
 import { buildZplTestLabel } from "@/lib/zplBuilder";
+import { voidAsync } from "@/lib/voidAsync";
 
 export type PaperFormat = "A4" | "A5";
 
@@ -163,7 +164,7 @@ export function LabelPrintSettings() {
                     aria-label="Refresh"
                     variant="outline"
                     size="icon"
-                    onClick={handleRefreshPrinters}
+                    onClick={voidAsync(handleRefreshPrinters)}
                     disabled={loadingPrinters}
                     data-testid="button-refresh-printers"
                   >
@@ -179,7 +180,7 @@ export function LabelPrintSettings() {
                 <Label>Test Print</Label>
                 <Button
                   variant="outline"
-                  onClick={handleTestPrint}
+                  onClick={voidAsync(handleTestPrint)}
                   disabled={testPrinting || !printer}
                   data-testid="button-test-zebra-print"
                   className="w-full"

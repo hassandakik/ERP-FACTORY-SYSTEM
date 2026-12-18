@@ -37,12 +37,7 @@ export function useFactoryProformasUiState() {
   const [addLineProformaId, setAddLineProformaId] = useState<number | null>(null);
   const [newLine, setNewLine] = useState({ articleCode: "", productName: "", quantity: "", pricePerBale: "" });
   const [editingLine, setEditingLine] = useState<ProformaLine | null>(null);
-  const [editLineValues, setEditLineValues] = useState({
-    productName: "",
-    quantity: "",
-    pricePerBale: "",
-    weightPerBaleKg: "",
-  });
+  const [editLineValues, setEditLineValues] = useState(emptyLineValues);
   const [pendingDelete, setPendingDelete] = useState<(() => void) | null>(null);
   const [inlineQtyLineId, setInlineQtyLineId] = useState<number | null>(null);
   const [inlineQtyValue, setInlineQtyValue] = useState<string>("");
@@ -121,7 +116,12 @@ export function useFactoryProformasUiState() {
   const expandedProformaIdList = Array.from(expandedProformaIds).sort((a, b) => a - b);
   const expandedProformaQueries = useQueries({
     queries: expandedProformaIdList.map((proformaId) => ({
-      queryKey: companyQueryKey("/api/factory/customer-proformas", selectedCompany?.id, proformaId, selectedCompany?.role ?? null),
+      queryKey: companyQueryKey(
+        "/api/factory/customer-proformas",
+        selectedCompany?.id,
+        proformaId,
+        selectedCompany?.role ?? null
+      ),
       placeholderData: () => undefined,
       queryFn: async () => {
         const response = await modeApiRequest("GET", `/api/factory/customer-proformas/${proformaId}`);
@@ -136,10 +136,7 @@ export function useFactoryProformasUiState() {
       refetchOnMount: false,
     })),
   });
-  const expandedProformaStateById = new Map<
-    number,
-    { data?: Proforma; isLoading: boolean; isError: boolean; refetch: () => unknown }
-  >();
+  const expandedProformaStateById = buildExpandedProformaStateById();
   expandedProformaIdList.forEach((proformaId, index) => {
     const query = expandedProformaQueries[index];
     expandedProformaStateById.set(proformaId, {
@@ -247,5 +244,18 @@ export function useFactoryProformasUiState() {
     expandedProformaStateById,
     invalidateCustomerProformas,
     allStockItems,
+  };
+}
+
+function buildExpandedProformaStateById() {
+  return new Map<number, { data?: Proforma; isLoading: boolean; isError: boolean; refetch: () => unknown }>();
+}
+
+function emptyLineValues() {
+  return {
+    productName: "",
+    quantity: "",
+    pricePerBale: "",
+    weightPerBaleKg: "",
   };
 }

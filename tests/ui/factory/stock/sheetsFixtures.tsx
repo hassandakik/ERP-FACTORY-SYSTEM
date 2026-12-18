@@ -1,4 +1,5 @@
 /** Mount Sheets & Sacks over a small packaging stock. */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import FactorySheetsAndSacks from "@/pages/factory/factorysheetsandsacks/FactorySheetsAndSacks";
@@ -61,7 +62,7 @@ export function openSheets(options: RenderPageOptions & { tab?: string } = {}): 
 /** Cell texts of the stock row for an item. */
 export async function stockRow(name: string): Promise<string[]> {
   const table = await screen.findByTestId("factory-sheets-sacks-table");
-  const row = within(table).getByText(name).closest("tr")!;
+  const row = defined(within(table).getByText(name).closest("tr"), "...(table).getByText(name).closest('tr')");
   return within(row)
     .getAllByRole("cell")
     .map((cell) => cell.textContent ?? "");
@@ -70,5 +71,10 @@ export async function stockRow(name: string): Promise<string[]> {
 /** The headline number and detail line of a KPI card. */
 export function kpi(label: string): string {
   const title = screen.getByText(label, { selector: "span" });
-  return title.parentElement!.nextElementSibling!.textContent ?? "";
+  return (
+    defined(
+      defined(title.parentElement, "title.parentElement").nextElementSibling,
+      "title.parentElement!.nextElementSibling"
+    ).textContent ?? ""
+  );
 }

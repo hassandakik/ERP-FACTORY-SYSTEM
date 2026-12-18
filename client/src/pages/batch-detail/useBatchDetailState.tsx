@@ -89,8 +89,8 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path, batchId] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path, batchId] });
       setEditOpen(false);
       toast({ title: "Saved", description: "Batch updated successfully" });
     },
@@ -109,8 +109,8 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/unlinked"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/unlinked"] });
       toast({ title: "Deleted", description: "Batch deleted. Bales have been unlinked and are preserved." });
       setDeleteOpen(false);
       (onDeleted || onBack)();

@@ -1,4 +1,4 @@
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { useWorkspaceRefresh } from "@/hooks/use-workspace-refresh";
 import { useLayoutEffect } from "react";
 import { installErpNavigationHistory } from "@/lib/erp-navigation-history";
 import { useErpScrollRestoration } from "./useErpScrollRestoration";
@@ -6,7 +6,7 @@ import { useErpScrollRestoration } from "./useErpScrollRestoration";
 /**
  * Installs exact workspace history for the signed-in user and selected company.
  * The scope changes on company switch, which fences history from the previous session.
- * POS users never get workspace history: their shell owns its own routes.
+ * All authenticated shells share the tracker, including the POS terminal.
  * Scroll restoration for Back/Forward visits runs on every location change.
  */
 export function useWorkspaceNavigationHistory(
@@ -14,10 +14,11 @@ export function useWorkspaceNavigationHistory(
   user: { id: string | number; role?: string | null },
   company: { id: string | number } | null | undefined
 ): void {
+  useWorkspaceRefresh();
   const navigationScope = company ? `${user.id}:${company.id}` : null;
   const userRole = user.role;
   useLayoutEffect(() => {
-    if (!navigationScope || hasRolePermission(userRole, "pos.terminal")) return;
+    if (!navigationScope) return;
     return installErpNavigationHistory(navigationScope);
   }, [navigationScope, userRole]);
   useErpScrollRestoration(currentLocation);

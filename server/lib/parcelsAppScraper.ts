@@ -27,41 +27,8 @@ import { acquirePuppeteerSlot } from "./puppeteerSemaphore";
 import { existingStringPath } from "./puppeteerPath";
 import { urlHostMatches } from "./urlHost";
 import { _require, getSharedBrowser, scheduleBrowserIdleShutdown } from "./parcelsAppScraperBrowser";
-
-/**
- * Returns the path to a usable Chromium binary, checking in order:
- *   1. PUPPETEER_EXECUTABLE_PATH env override
- *   2. System-installed chromium / chromium-browser / google-chrome (from Nix)
- *   3. Puppeteer's own downloaded Chrome binary
- */
-function getChromiumPath(): string | null {
-  // 1. Explicit env override
-  const envPath = existingStringPath(process.env.PUPPETEER_EXECUTABLE_PATH);
-  if (envPath) return envPath;
-
-  // 2. System Nix / PATH binaries
-  for (const cmd of ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable"]) {
-    try {
-      const p = existingStringPath(execSync(`which ${cmd} 2>/dev/null`, { encoding: "utf8", timeout: 3000 }).trim());
-      if (p) return p;
-    } catch {
-      /* not found, try next */
-    }
-  }
-
-  // 3. Puppeteer bundled Chrome. Puppeteer 25+ returns a Promise here; this
-  // synchronous availability probe intentionally ignores non-string candidates.
-  try {
-    const puppeteer = _require("puppeteer");
-    const p = typeof puppeteer.executablePath === "function" ? puppeteer.executablePath() : "";
-    const bundledPath = existingStringPath(p);
-    if (bundledPath) return bundledPath;
-  } catch {
-    /* puppeteer not installed */
-  }
-
-  return null;
-}
+import { voidAsync } from "@shared/voidAsync";
+import { getChromiumPath } from "./getChromiumPath";
 
 export interface ScraperResult {
   success: boolean;
@@ -139,6 +106,19 @@ export const ensureChromiumAvailable = ensureChromiumInstalled;
 
 // ── Main scrape function ──────────────────────────────────────────────────────
 
+/** ParcelsApp API responses (v2 and v3, all known endpoints) that carry tracking data. */
+function isParcelsAppTrackingUrl(url: string) {
+  return (
+    urlHostMatches(url, "parcelsapp.com") &&
+    (url.includes("/api/v2/parcel") ||
+      url.includes("/api/v2/shipment") ||
+      url.includes("/api/v3/shipment") ||
+      url.includes("/api/v3/shipments") ||
+      url.includes("/api/v3/track") ||
+      url.includes("/api/v3/parcel"))
+  );
+}
+
 export async function scrapeTracking(containerNumber: string): Promise<ScraperResult> {
   if (!isScraperAvailable()) {
     return { success: false, shipment: null, blocked: false, error: "Puppeteer not installed" };
@@ -163,7 +143,7 @@ export async function scrapeTracking(containerNumber: string): Promise<ScraperRe
   const hardStop = setTimeout(() => {
     logger.warn(`[ParcelsAppScraper] ${containerNumber}: hard timeout — closing page`);
     try {
-      page?.close();
+      void page?.close();
     } catch {
       /* ignore */
     }
@@ -184,41 +164,36 @@ export async function scrapeTracking(containerNumber: string): Promise<ScraperRe
     let isBlocked = false;
 
     // Intercept ParcelsApp API responses (v2 and v3, all known endpoints)
-    page.on("response", async (response: HTTPResponse) => {
-      const url: string = response.url();
-      if (
-        urlHostMatches(url, "parcelsapp.com") &&
-        (url.includes("/api/v2/parcel") ||
-          url.includes("/api/v2/shipment") ||
-          url.includes("/api/v3/shipment") ||
-          url.includes("/api/v3/shipments") ||
-          url.includes("/api/v3/track") ||
-          url.includes("/api/v3/parcel"))
-      ) {
-        try {
-          const json = await response.json().catch(() => null);
-          if (!json) return;
+    page.on(
+      "response",
+      voidAsync(async (response: HTTPResponse) => {
+        const url: string = response.url();
+        if (isParcelsAppTrackingUrl(url)) {
+          try {
+            const json = await response.json().catch(() => null);
+            if (!json) return;
 
-          // Detect bot/captcha rejection
-          if (
-            json?.error === "NO_TRACKER" ||
-            json?.blocked === true ||
-            json?.status === "blocked" ||
-            (typeof json?.error === "string" && /captcha|recaptcha|bot/i.test(json.error))
-          ) {
-            isBlocked = true;
-            return;
-          }
+            // Detect bot/captcha rejection
+            if (
+              json?.error === "NO_TRACKER" ||
+              json?.blocked === true ||
+              json?.status === "blocked" ||
+              (typeof json?.error === "string" && /captcha|recaptcha|bot/i.test(json.error))
+            ) {
+              isBlocked = true;
+              return;
+            }
 
-          // Accept any response that has shipments/parcels array
-          if (json?.shipments?.length || json?.parcels?.length) {
-            capturedData = json;
+            // Accept any response that has shipments/parcels array
+            if (json?.shipments?.length || json?.parcels?.length) {
+              capturedData = json;
+            }
+          } catch {
+            // ignore parse errors on unrelated requests
           }
-        } catch {
-          // ignore parse errors on unrelated requests
         }
-      }
-    });
+      })
+    );
 
     await page.goto(`https://parcelsapp.com/en/tracking/${encodeURIComponent(containerNumber)}`, {
       waitUntil: "networkidle2",
@@ -259,7 +234,7 @@ export async function scrapeTracking(containerNumber: string): Promise<ScraperRe
       };
     }
 
-    const data = capturedData as unknown as { shipments: ParcelsAppShipment[] } & { parcels: ParcelsAppShipment[] };
+    const data = capturedData as { shipments?: ParcelsAppShipment[]; parcels?: ParcelsAppShipment[] };
     const all: ParcelsAppShipment[] = data.shipments ?? data.parcels ?? [];
     const shipment =
       all.find((s: ParcelsAppShipment) => s.trackingId === containerNumber || s.id === containerNumber) ??

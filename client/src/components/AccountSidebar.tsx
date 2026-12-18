@@ -3,6 +3,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { Button } from "@/components/ui/button";
 import { Plus, Loader2 } from "lucide-react";
 import { useAccountSidebarState, type AccountSidebarProps } from "./useAccountSidebarState";
+import { voidAsync } from "@/lib/voidAsync";
 export type { Account, VoucherEntry } from "./useAccountSidebarState";
 
 export default function AccountSidebar({
@@ -83,7 +84,7 @@ export default function AccountSidebar({
           placeholder={isFactoryCompany ? "Type expense name & Enter..." : "Search accounts..."}
           value={searchValue}
           onValueChange={onSearchChange}
-          onKeyDown={handleKeyDown}
+          onKeyDown={voidAsync(handleKeyDown)}
           loading={isAutoCreating}
           data-testid="input-search-account"
         />
@@ -112,7 +113,7 @@ export default function AccountSidebar({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={handleAutoCreate}
+                    onClick={voidAsync(handleAutoCreate)}
                     disabled={isAutoCreating}
                     data-testid="button-create-account-inline"
                     className="gap-1.5"

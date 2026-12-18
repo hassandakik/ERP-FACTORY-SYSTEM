@@ -119,7 +119,7 @@ async function liveRows(
   locationId: number | null
 ): Promise<LiveRow[]> {
   // The mirror predicate is factoryBaleMirrorStockItemIds' predicate, per row.
-  const result = await executor.execute(sql`
+  const result = await executor.execute<LiveRow>(sql`
     SELECT l.id AS location_id, l.name AS location_name, l.active, (l.deleted_at IS NOT NULL) AS deleted,
            COALESCE(m.mirror, false) AS mirror,
            COALESCE(SUM(i.total_value) FILTER (WHERE i.quantity > 0 AND i.total_value > 0), 0)::text AS counted,
@@ -146,7 +146,7 @@ async function liveRows(
      GROUP BY l.id, l.name, l.active, l.deleted_at, COALESCE(m.mirror, false)
      ORDER BY l.id
   `);
-  return result.rows as unknown as LiveRow[];
+  return result.rows;
 }
 
 function accumulateLive(rows: LiveRow[]): { acc: Accumulator; locations: LocationStockValue[] } {
@@ -221,11 +221,11 @@ export async function companyStockValuationAsOf(
 ): Promise<CompanyStockValuation> {
   const mirror = await factoryBaleMirrorStockItemIds(executor, companyId);
   const locationRows = (
-    await executor.execute(sql`
+    await executor.execute<{ id: number; name: string; active: boolean; deleted: boolean }>(sql`
       SELECT id, name, active, (deleted_at IS NOT NULL) AS deleted
         FROM locations WHERE company_id = ${companyId} ORDER BY id
     `)
-  ).rows as unknown as { id: number; name: string; active: boolean; deleted: boolean }[];
+  ).rows;
 
   const acc = emptyAccumulator();
   const locations: LocationStockValue[] = [];

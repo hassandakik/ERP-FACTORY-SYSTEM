@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { canEditTrackedContainer, type EnrichedContainerRow } from "./gitContainerTypes";
 
-const shared = {
+type TrackedContainerAccess = Pick<EnrichedContainerRow, "companyId" | "linkedDestinationCompanyIds">;
+
+const shared: TrackedContainerAccess = {
   companyId: 101,
   linkedDestinationCompanyIds: [202, 303],
-} as EnrichedContainerRow;
-const independent = {
+};
+const independent: TrackedContainerAccess = {
   companyId: 101,
   linkedDestinationCompanyIds: [],
-} as unknown as EnrichedContainerRow;
+};
 
 describe("intercompany Tracking edit permissions", () => {
   it("lets the parent edit the shared physical container", () => {

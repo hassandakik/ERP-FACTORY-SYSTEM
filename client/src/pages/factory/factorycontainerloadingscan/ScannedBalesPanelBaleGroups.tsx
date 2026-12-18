@@ -1,10 +1,12 @@
 // Extracted from ./ScannedBalesPanel.tsx to keep that module under the source-size cap.
-import { Download, Package, ScanLine, ShieldOff, Upload } from "lucide-react";
+import { Download, Package, ScanLine, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 import { BaleGroupCard, type BaleScanAudit } from "./BaleGroupCard";
+import { voidAsync } from "@/lib/voidAsync";
+import { IgnoreProformaButton } from "./IgnoreProformaControls";
 
 const IMPORT_INPUT = { type: "file", accept: ".xlsx", className: "hidden" } as const;
 const placeholderLabel = (text: string) => ({ placeholder: text, "aria-label": text });
@@ -31,27 +33,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
         </div>
 
         <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto sm:items-center">
-          {model.canChangeExistingRecords && (
-            <Button
-              type="button"
-              size="sm"
-              variant={model.ignoreProforma ? "default" : "outline"}
-              onClick={model.toggleIgnoreProforma}
-              aria-pressed={model.ignoreProforma}
-              className={
-                model.ignoreProforma
-                  ? "min-w-0 bg-amber-500 px-2 text-white hover:bg-amber-600 sm:px-3"
-                  : "min-w-0 px-2 text-muted-foreground sm:px-3"
-              }
-              title={model.ignoreProforma ? model.tr("ignoreProformaOnTitle") : model.tr("ignoreProformaOffTitle")}
-              data-testid="button-ignore-proforma"
-            >
-              <ShieldOff className="h-3.5 w-3.5 shrink-0 sm:me-1.5" />
-              <span className="hidden truncate min-[360px]:inline">
-                {model.ignoreProforma ? model.tr("ignoreOn") : model.tr("ignoreProforma")}
-              </span>
-            </Button>
-          )}
+          {model.canChangeExistingRecords && <IgnoreProformaButton model={model} />}
 
           {model.canChangeExistingRecords && (
             <Button
@@ -69,7 +51,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => model.downloadTemplate("ref")}
+            onClick={voidAsync(() => model.downloadTemplate("ref"))}
             className="px-2"
             data-testid="button-template-ref"
             title={model.tr("downloadRefTemplate")}
@@ -90,42 +72,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
         )}
       </div>
 
-      <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
-          <ScanLine className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            ref={model.scannerRef}
-            value={model.scanCode}
-            onChange={(e) => model.setScanCode(e.target.value)}
-            onKeyDown={model.handleScan}
-            {...placeholderLabel(model.tr("scanPlaceholder"))}
-            disabled={
-              !model.canChangeExistingRecords ||
-              !model.orderId ||
-              !model.orderDetail ||
-              !model.selectedLocationId ||
-              model.addBaleMutation.isPending
-            }
-            title={model.changeDisabledReason ?? undefined}
-            className={`h-14 min-w-0 rounded-xl border-blue-200/80 bg-white ps-12 font-mono text-base shadow-sm transition-all focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_56%_11%)] sm:text-lg ${model.scanInputClass}`}
-            autoFocus
-            data-testid="input-scan-code"
-          />
-        </div>
-        <MobileBarcodeScanner
-          onScan={model.submitScannedCode}
-          requireStableRescan
-          feedback={model.cameraScanFeedback}
-          disabled={
-            !model.canChangeExistingRecords ||
-            !model.orderId ||
-            !model.orderDetail ||
-            !model.selectedLocationId ||
-            model.addBaleMutation.isPending
-          }
-          className="h-14 w-14 shrink-0"
-        />
-      </div>
+      <ScanInputRow model={model} />
     </div>
   );
 }
@@ -189,6 +136,47 @@ export function BaleGroups({
           onRemove={model.setBaleToDelete}
         />
       ))}
+    </div>
+  );
+}
+
+function ScanInputRow({ model }: { model: FactoryContainerLoadingScanModel }) {
+  return (
+    <div className="flex items-center gap-2">
+      <div className="relative min-w-0 flex-1">
+        <ScanLine className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          ref={model.scannerRef}
+          value={model.scanCode}
+          onChange={(e) => model.setScanCode(e.target.value)}
+          onKeyDown={model.handleScan}
+          {...placeholderLabel(model.tr("scanPlaceholder"))}
+          disabled={
+            !model.canChangeExistingRecords ||
+            !model.orderId ||
+            !model.orderDetail ||
+            !model.selectedLocationId ||
+            model.addBaleMutation.isPending
+          }
+          title={model.changeDisabledReason ?? undefined}
+          className={`h-14 min-w-0 rounded-xl border-blue-200/80 bg-white ps-12 font-mono text-base shadow-sm transition-all focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_56%_11%)] sm:text-lg ${model.scanInputClass}`}
+          autoFocus
+          data-testid="input-scan-code"
+        />
+      </div>
+      <MobileBarcodeScanner
+        onScan={model.submitScannedCode}
+        requireStableRescan
+        feedback={model.cameraScanFeedback}
+        disabled={
+          !model.canChangeExistingRecords ||
+          !model.orderId ||
+          !model.orderDetail ||
+          !model.selectedLocationId ||
+          model.addBaleMutation.isPending
+        }
+        className="h-14 w-14 shrink-0"
+      />
     </div>
   );
 }

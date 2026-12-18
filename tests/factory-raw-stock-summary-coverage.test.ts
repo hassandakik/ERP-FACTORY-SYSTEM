@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
-type Row = Record<string, any>;
+type Row = Record<string, unknown>;
 
 async function supplier(w: FactoryWorld, name: string, rate: string | null, categoryId: number | null = null) {
   return w.one(

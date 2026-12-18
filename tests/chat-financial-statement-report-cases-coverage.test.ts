@@ -63,10 +63,10 @@ describe("purchase order detail", () => {
     await withFactoryWorld(async (w) => {
       const s = await seed(w);
       const ctx = { companyId: s.companyId, fmt, fmtDec };
-      expect(await runPhase5PurchaseOrderDetail({ ...ctx, params: {} as never })).toMatchObject({
+      expect(await runPhase5PurchaseOrderDetail({ ...ctx, params: {} })).toMatchObject({
         summary: "Please specify a PO number.",
       });
-      expect(await runPhase5PurchaseOrderDetail({ ...ctx, params: { entityName: "NOPE" } as never })).toMatchObject({
+      expect(await runPhase5PurchaseOrderDetail({ ...ctx, params: { entityName: "NOPE" } })).toMatchObject({
         summary: 'No PO found matching "NOPE".',
       });
     });
@@ -97,7 +97,7 @@ describe("purchase order detail", () => {
       );
       const ctx = { companyId: s.companyId, fmt, fmtDec };
 
-      const po = await runPhase5PurchaseOrderDetail({ ...ctx, params: { containerNumber: `${s.tag}PO` } as never });
+      const po = await runPhase5PurchaseOrderDetail({ ...ctx, params: { containerNumber: `${s.tag}PO` } });
       expect(po.title).toBe(`PO Detail: ${s.tag}PO1`);
       expect(po.noData).toBe(false);
       expect(po.table?.rows[0]).toEqual(["Shirts", `${s.tag}IT`, "500.000 KG", "2.000", "1000.00"]);

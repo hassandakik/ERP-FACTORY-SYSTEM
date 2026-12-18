@@ -118,7 +118,7 @@ export async function buildSnapshot(params: {
   const requestedIds = requestedSupplierIds(params.requestedSupplierIds);
   const control = readHistoricalReplayProductionControl();
   const client = await pool.connect();
-  const executor = client as unknown as ReplayQueryExecutor;
+  const executor: ReplayQueryExecutor = client;
   try {
     await client.query("BEGIN");
     await client.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");

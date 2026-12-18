@@ -11,8 +11,10 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { drCrClass } from "@/lib/formatNumber";
+import { drCrClass, formatCount } from "@/lib/formatNumber";
 import type { GlobalAccount as Account, LedgerCompany } from "./useGlobalLedger";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { agentsCatalog, AgentsMessage } from "@/i18n/catalog/agents";
 
 interface Props {
   companies: LedgerCompany[];
@@ -56,10 +58,12 @@ function CompanyMenu({
   onCompanyChange,
   disabled,
 }: Pick<Props, "companies" | "companyId" | "onCompanyChange"> & { disabled: boolean }) {
+  const { t } = useModuleTranslation(agentsCatalog);
+
   const companyName = companies.find((company) => company.id === companyId)?.name ?? "Select company";
   return (
     <div className="min-w-0 space-y-1 text-sm font-medium">
-      <span id="global-ledger-company-label">Company</span>
+      <span id="global-ledger-company-label">{t("agents.company")}</span>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -120,7 +124,11 @@ function accountColumns(
     },
     {
       id: "add",
-      header: <span className="sr-only">Add</span>,
+      header: (
+        <span className="sr-only">
+          <AgentsMessage k="agents.add" />
+        </span>
+      ),
       label: "Add",
       align: "end",
       phone: "actions",
@@ -142,6 +150,8 @@ function accountColumns(
 
 /** Account picker, not a form: the company menu scopes the list and each row adds one account. */
 export function AddGlobalLedgerDialog(props: Props) {
+  const { t, tNode } = useModuleTranslation(agentsCatalog);
+
   const { companies, companyId, onCompanyChange, loadError, open, onOpenChange, search, onSearchChange } = props;
   const { availableAccounts, loading } = props;
   const adder = useAccountAdder(props.onAdd, props.busy);
@@ -149,8 +159,8 @@ export function AddGlobalLedgerDialog(props: Props) {
     <Dialog open={open} onOpenChange={(value) => !adder.saving && onOpenChange(value)}>
       <DialogContent className="max-w-5xl gap-4" data-testid="global-ledger-account-picker">
         <DialogHeader>
-          <DialogTitle>Add Account to Global Ledger</DialogTitle>
-          <DialogDescription>Choose a company and add individual accounts to the shared ledger.</DialogDescription>
+          <DialogTitle>{t("agents.addAccountToGlobalLedger")}</DialogTitle>
+          <DialogDescription>{t("agents.chooseACompanyAndAddIndividual")}</DialogDescription>
         </DialogHeader>
         <div className="min-w-0 space-y-3">
           <CompanyMenu
@@ -167,7 +177,7 @@ export function AddGlobalLedgerDialog(props: Props) {
           <SearchField
             value={search}
             onValueChange={onSearchChange}
-            placeholder="Search name, account code, type or amount…"
+            placeholder={t("agents.searchNameAccountCodeTypeOr")}
             autoFocus
             data-testid="input-add-agent-search"
           />
@@ -181,7 +191,9 @@ export function AddGlobalLedgerDialog(props: Props) {
             />
           </div>
           <p className="text-xs text-muted-foreground">
-            {availableAccounts.length.toLocaleString()} available accounts · A–Z
+            {tNode("agents.availableAccountsAZ", {
+              count: formatCount(availableAccounts.length),
+            })}
           </p>
         </div>
       </DialogContent>

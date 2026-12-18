@@ -199,9 +199,9 @@ describe("DataTable on desktop", () => {
 describe("DataTable windowing for long lists", () => {
   // An observer that never reports, as for chunks that are far below the viewport.
   class SilentObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
     takeRecords() {
       return [];
     }

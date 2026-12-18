@@ -56,7 +56,7 @@ function authorizationPayload(value: unknown): HistoricalReplayApplyAuthorizatio
   ) {
     return null;
   }
-  return payload as unknown as HistoricalReplayApplyAuthorizationPayload;
+  return payload as HistoricalReplayApplyAuthorizationPayload;
 }
 
 async function latestReplayForCompany(companyId: number): Promise<LatestReplayRow | null> {

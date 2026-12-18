@@ -115,7 +115,7 @@ describe("render cost", () => {
     const { KPICard } = await import("@/components/KPICard");
     const { FactoryKpiCard } = await import("@/components/FactoryKpiCard");
     for (const component of [StatCard, KPICard, FactoryKpiCard]) {
-      expect((component as unknown as { $$typeof: symbol }).$$typeof).toBe(memo);
+      expect((component as { $$typeof: symbol }).$$typeof).toBe(memo);
     }
   });
 

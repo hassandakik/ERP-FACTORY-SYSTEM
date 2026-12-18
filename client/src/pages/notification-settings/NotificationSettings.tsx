@@ -61,7 +61,7 @@ export default function NotificationSettings() {
     mutationFn: ({ eventType, recipientUserIds }: { eventType: string; recipientUserIds: string[] }) =>
       apiRequest("PUT", "/api/notification-rules", { eventType, recipientUserIds }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/notification-rules", companyId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/notification-rules", companyId] });
     },
     onError: (err: ClientErrorLike) =>
       toast({ title: "Save failed", description: err.message, variant: "destructive" }),

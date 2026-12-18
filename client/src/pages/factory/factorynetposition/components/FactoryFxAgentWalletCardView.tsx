@@ -11,6 +11,7 @@ import {
 } from "./useFactoryFxAgentWalletCardState";
 import { FactoryFxAgentWalletForms } from "./FactoryFxAgentWalletForms";
 import { FactoryFxAgentConversionHistory } from "./FactoryFxAgentConversionHistory";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolean; scopeAccountId?: number }) {
   const {
@@ -166,7 +167,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
                           size="sm"
                           variant="outline"
                           disabled={write.isPending || !rebaselineReason.trim() || Number(active.ledgerBookUsd) <= 0}
-                          onClick={async () => {
+                          onClick={voidAsync(async () => {
                             if (
                               await confirmAction({
                                 title: "Reset this unused FX wallet?",
@@ -187,7 +188,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
                                 },
                               });
                             }
-                          }}
+                          })}
                         >
                           Reconcile unused USD wallet
                         </Button>

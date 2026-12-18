@@ -78,6 +78,15 @@ function closeMatchThreshold(code: string): number {
   return 3;
 }
 
+/** Up to three database codes within the close-match distance of `lower`, nearest first. */
+function closestDbCodes(lower: string, allDbCodes: string[]): { dbCode: string; dist: number }[] {
+  return allDbCodes
+    .map((dbCode) => ({ dbCode, dist: levenshtein(lower, dbCode) }))
+    .filter(({ dist }) => dist > 0 && dist <= closeMatchThreshold(lower))
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, 3);
+}
+
 export async function checkUploadedItemCodes(
   rows: Record<string, unknown>[],
   file1Name: string,
@@ -152,23 +161,21 @@ export async function checkUploadedItemCodes(
     } else {
       seenInFile.add(lower);
 
-      if (primaryMap.has(lower)) {
+      const primary = primaryMap.get(lower);
+      const aliasItemId = aliasMap.get(lower);
+      if (primary) {
         found++;
         status = "Found (primary)";
-        detail = primaryMap.get(lower)!.name ?? "";
-      } else if (aliasMap.has(lower)) {
+        detail = primary.name ?? "";
+      } else if (aliasItemId !== undefined) {
         found++;
         status = "Found (alias)";
-        const itemId = aliasMap.get(lower)!;
+        const itemId = aliasItemId;
         const item = dbPrimary.find((i) => i.id === itemId);
         detail = item ? `Alias of: ${item.name}` : "Alias";
       } else {
         // Check close matches
-        const close = allDbCodes
-          .map((dbCode) => ({ dbCode, dist: levenshtein(lower, dbCode) }))
-          .filter(({ dist }) => dist > 0 && dist <= closeMatchThreshold(lower))
-          .sort((a, b) => a.dist - b.dist)
-          .slice(0, 3);
+        const close = closestDbCodes(lower, allDbCodes);
 
         if (close.length) {
           closeMatches++;

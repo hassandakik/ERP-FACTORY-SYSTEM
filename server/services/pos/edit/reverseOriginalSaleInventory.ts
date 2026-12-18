@@ -206,6 +206,16 @@ export async function restorePosSaleInventoryForReversal(
   };
 }
 
+type ReversedSaleLine = Pick<SalesItemRow, "id" | "stockItemId" | "quantity" | "costPrice"> &
+  Partial<Pick<SalesItemRow, "totalCost" | "valueMoved">>;
+
+/** The value the old sale line recorded as issued (value_moved, else total_cost or qty × cost_price). */
+function originalDocumentValue(oldItem: ReversedSaleLine): Decimal {
+  return oldItem.valueMoved != null
+    ? decimal(oldItem.valueMoved)
+    : decimal(oldItem.totalCost ?? decimal(oldItem.quantity).times(decimal(oldItem.costPrice)).toFixed(2)).abs();
+}
+
 /**
  * Restore the old POS issue without treating the reversal as new stock.
  *
@@ -216,10 +226,7 @@ export async function restorePosSaleInventoryForReversal(
 export async function reverseOriginalSaleInventory(
   tx: DbTransaction,
   existingVoucher: Pick<VoucherRow, "id" | "companyId" | "locationId">,
-  oldSalesItems: Array<
-    Pick<SalesItemRow, "id" | "stockItemId" | "quantity" | "costPrice"> &
-      Partial<Pick<SalesItemRow, "totalCost" | "valueMoved">>
-  >,
+  oldSalesItems: ReversedSaleLine[],
   canonicalRevision?: number,
   onRestatementResidual?: (item: { stockItemId: number; locationId: number; value: Decimal }) => void
 ): Promise<Decimal> {
@@ -230,27 +237,32 @@ export async function reverseOriginalSaleInventory(
   for (const oldItem of oldSalesItems) {
     const oldQuantity = toInventoryDecimal(oldItem.quantity);
     const entry = values.get(oldItem.id);
+    // A sale without a location has no inventory row to restore into.
+    const locationId = existingVoucher.locationId;
+    if (locationId == null) throw Object.assign(new Error(), { code: "POS_SALE_REVERSAL_INVENTORY_MISSING" });
     const restored = await restorePosSaleInventoryForReversal(tx, {
       companyId: existingVoucher.companyId,
-      locationId: existingVoucher.locationId!,
+      locationId,
       stockItemId: oldItem.stockItemId,
       quantity: oldQuantity.toNumber(),
       voucherId: existingVoucher.id,
       value: entry?.value,
       exact: entry?.exact,
     });
-    const actualRestore = new Decimal(restored.newTotalValue.toFixed(VALUE_DP)).minus(restored.previousTotalValue.toFixed(VALUE_DP));
+    const actualRestore = new Decimal(restored.newTotalValue.toFixed(VALUE_DP)).minus(
+      restored.previousTotalValue.toFixed(VALUE_DP)
+    );
     subLedgerDelta = subLedgerDelta.plus(actualRestore);
     // Only restoration in excess of the old recorded issue is an additional
     // movement when the sale lines are rewritten at their effective date.
     if (onRestatementResidual && existingVoucher.locationId != null) {
-      const originalDocumentValue = oldItem.valueMoved != null
-        ? decimal(oldItem.valueMoved)
-        : decimal(oldItem.totalCost ?? decimal(oldItem.quantity).times(decimal(oldItem.costPrice)).toFixed(2)).abs();
-      const value = actualRestore.minus(originalDocumentValue).toDecimalPlaces(VALUE_DP);
-      if (!value.isZero()) onRestatementResidual({
-        stockItemId: oldItem.stockItemId, locationId: existingVoucher.locationId, value
-      });
+      const value = actualRestore.minus(originalDocumentValue(oldItem)).toDecimalPlaces(VALUE_DP);
+      if (!value.isZero())
+        onRestatementResidual({
+          stockItemId: oldItem.stockItemId,
+          locationId: existingVoucher.locationId,
+          value,
+        });
     }
 
     // Include the sales_item id in the canonical identity. A valid sale can

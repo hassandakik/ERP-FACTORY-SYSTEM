@@ -21,6 +21,7 @@ import {
   voucherEntriesFor,
   type GoldenCoastNormalPosFixture,
 } from "./helpers/goldenCoastFixture";
+import { defined } from "@shared/defined";
 
 const PREFIX = `p19ic-${Date.now().toString(36)}`;
 const SALE_DATE = "2026-09-15";
@@ -323,7 +324,7 @@ describe("Phase 19 intercompany flows", () => {
     );
     expect(childCash, JSON.stringify(markers)).toBeDefined();
 
-    const deleted = await fixture.agent.delete(`/api/vouchers/${childCash!.voucherId}`);
+    const deleted = await fixture.agent.delete(`/api/vouchers/${defined(childCash, "childCash").voucherId}`);
     expect(deleted.status, deleted.text).toBe(200);
     expect(deleted.body.message).toMatch(/intercompany cash transfer deleted/i);
     expect(await settlementMarkers(clientSaleId)).toHaveLength(0);
@@ -364,10 +365,12 @@ describe("Phase 19 intercompany flows", () => {
       id: containerId,
       companyId: fixture.ctx.companyId,
       grandTotal: "1000.00",
-    } as unknown as typeof schema.containers.$inferSelect;
+    } as typeof schema.containers.$inferSelect;
+    // A purchase order with no supplier (legacy rows carry NULL).
+    const noSupplier: unknown = null;
     const purchaseOrders = [
       {
-        supplierId: null,
+        supplierId: noSupplier as number,
         itemsTotal: "900.00",
         freight: "100.00",
         otherCharges: "0",
@@ -376,7 +379,7 @@ describe("Phase 19 intercompany flows", () => {
         documentCharges: "0",
         discount: "0",
       },
-    ] as unknown as Array<typeof schema.purchaseOrders.$inferSelect>;
+    ] as Array<typeof schema.purchaseOrders.$inferSelect>;
     const input: ContainerOffloadLifecycleInput = {
       companyId: fixture.ctx.companyId,
       containerId,
@@ -475,7 +478,7 @@ describe("Phase 19 intercompany flows", () => {
       id: containerId,
       companyId: fixture.plainCompanyId,
       grandTotal: "300.00",
-    } as unknown as typeof schema.containers.$inferSelect;
+    } as typeof schema.containers.$inferSelect;
     const input: ContainerOffloadLifecycleInput = {
       companyId: fixture.plainCompanyId,
       containerId,

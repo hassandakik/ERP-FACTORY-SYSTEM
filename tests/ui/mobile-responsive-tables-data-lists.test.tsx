@@ -116,7 +116,7 @@ describe("Mobile responsiveness Phase 5 tables and data lists", () => {
     Object.defineProperty(region, "clientWidth", { configurable: true, value: 400 });
     const scrollBy = vi.fn();
     region.scrollBy = scrollBy;
-    window.matchMedia = window.matchMedia ?? ((() => ({ matches: false })) as unknown as typeof window.matchMedia);
+    window.matchMedia = window.matchMedia ?? ((() => ({ matches: false })) as typeof window.matchMedia);
     fireEvent.keyDown(region, { key: "ArrowRight" });
     expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ left: 80 }));
     fireEvent.keyDown(region, { key: "ArrowLeft" });

@@ -316,6 +316,17 @@ export function verifyManifestAgainstStack(manifest: RouteAccessManifest, stack:
 }
 
 /**
+ * A rule as the refresh writes it. A route without a session guard gets
+ * `auth: "UNDECLARED"`, which the manifest validator rejects until a person
+ * declares how the route is authenticated.
+ */
+export type RefreshedRouteAccessRule = Omit<RouteAccessRule, "auth"> & { auth: RouteAccessRule["auth"] | "UNDECLARED" };
+
+export interface RefreshedRouteAccessManifest extends Omit<RouteAccessManifest, "routes"> {
+  routes: RefreshedRouteAccessRule[];
+}
+
+/**
  * Refresh the manifest from the live stack: keep every existing declaration,
  * re-read the facts the registered chain decides (handler chain, session
  * authentication, session roles, chain permission keys), drop rules whose
@@ -329,13 +340,13 @@ export function verifyManifestAgainstStack(manifest: RouteAccessManifest, stack:
 export function refreshManifest(
   manifest: RouteAccessManifest,
   stack: readonly LiveStackEntry[]
-): { manifest: RouteAccessManifest; added: string[]; removed: string[] } {
+): { manifest: RefreshedRouteAccessManifest; added: string[]; removed: string[] } {
   const existing = new Map(manifest.routes.map((rule) => [rule.id, rule]));
   const routes = liveRoutes(stack);
   const liveIds = new Set(routes.map((route) => route.id));
   const added: string[] = [];
 
-  const rules = routes.map((route): RouteAccessRule => {
+  const rules = routes.map((route): RefreshedRouteAccessRule => {
     const previous = existing.get(route.id);
     const session = chainSessionRoles(route, stack);
     const authenticates = chainAuthenticatesSession(route, stack);
@@ -348,7 +359,7 @@ export function refreshManifest(
         missing.length === 0
           ? previous.permission
           : [...(previous.permission === "none" ? [] : previous.permission), ...missing];
-      const auth = authenticates ? "session" : previous.auth === "session" ? ("UNDECLARED" as never) : previous.auth;
+      const auth = authenticates ? "session" : previous.auth === "session" ? "UNDECLARED" : previous.auth;
       return orderRule({ ...previous, guards: route.guards.join(" > "), auth, roles, permission });
     }
 
@@ -382,7 +393,7 @@ export function refreshManifest(
       id: route.id,
       guards: route.guards.join(" > "),
       // A route without a session guard must have its authentication declared by hand.
-      auth: authenticates ? "session" : ("UNDECLARED" as never),
+      auth: authenticates ? "session" : "UNDECLARED",
       companyScope,
       roles: session ? { session } : "any",
       permission: permission.length ? permission : "none",
@@ -397,7 +408,7 @@ export function refreshManifest(
   };
 }
 
-function orderRule(rule: RouteAccessRule): RouteAccessRule {
+function orderRule(rule: RefreshedRouteAccessRule): RefreshedRouteAccessRule {
   const { id, guards, auth, companyScope, crossCompany, roles, permission, policies } = rule;
   return {
     id,
@@ -412,7 +423,7 @@ function orderRule(rule: RouteAccessRule): RouteAccessRule {
 }
 
 /** One rule per line, so a route's access change is a one-line diff. */
-export function serializeManifest(manifest: RouteAccessManifest): string {
+export function serializeManifest(manifest: RefreshedRouteAccessManifest): string {
   const lines = manifest.routes.map((rule) => `    ${JSON.stringify(orderRule(rule))}`);
   return `{
   "formatVersion": ${manifest.formatVersion},

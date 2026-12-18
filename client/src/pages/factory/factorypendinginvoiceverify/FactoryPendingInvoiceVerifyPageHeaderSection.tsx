@@ -1,4 +1,8 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./FactoryPendingInvoiceVerify.tsx to keep that module under the source-size cap.
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api/request";
+import { API } from "@/lib/api/endpoints";
 import { Button } from "@/components/ui/button";
 import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { Badge } from "@/components/ui/badge";
@@ -16,16 +20,17 @@ import {
   FileSpreadsheet,
   FileText,
   GitCompare,
-  Hammer,
   RefreshCw,
   RotateCcw,
+  Truck,
 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useFactoryPendingInvoiceVerifyState } from "./useFactoryPendingInvoiceVerifyState";
 export { useFactoryPendingInvoiceVerifyState } from "./useFactoryPendingInvoiceVerifyState";
 
+type OrderDispatchList = { dispatches: Array<{ id: number | string; status: string }> };
+
 export function FactoryPendingInvoiceVerifyPageHeaderSection({
-  applyProductionPricesMutation,
   applyProformaMutation,
   applySellingPricesMutation,
   canChange,
@@ -46,8 +51,8 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
   setShowViewProformaDialog,
 }: Pick<
   ReturnType<typeof useFactoryPendingInvoiceVerifyState>,
-  | "applyProductionPricesMutation"
   | "applyProformaMutation"
+  | "applyProductionPricesMutation"
   | "applySellingPricesMutation"
   | "canChange"
   | "handleExportExcel"
@@ -66,21 +71,14 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
   | "setShowReturnDialog"
   | "setShowViewProformaDialog"
 >) {
-  const pricingBusy =
-    applyProductionPricesMutation.isPending || applySellingPricesMutation.isPending || applyProformaMutation.isPending;
+  const tripCount = useDispatchTripCount(orderId);
+  const pricingBusy = applySellingPricesMutation.isPending || applyProformaMutation.isPending;
   const pricingActions = (
     <>
       {(isVerified || isLoadingStatus) && isAdminOrOwner && canChange && (
         <>
           <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Pricing</DropdownMenuLabel>
-          <DropdownMenuItem
-            onClick={() => applyProductionPricesMutation.mutate()}
-            disabled={pricingBusy}
-            data-testid="menu-apply-production-prices"
-          >
-            <Hammer className={`h-4 w-4 ${applyProductionPricesMutation.isPending ? "animate-spin" : ""}`} />
-            Apply Production Prices
-          </DropdownMenuItem>
+
           <DropdownMenuItem
             onClick={() => applySellingPricesMutation.mutate()}
             disabled={pricingBusy}
@@ -121,6 +119,7 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
     >
       <div className="flex flex-wrap items-center gap-2">
         <FactoryDocumentCompareButton kind="invoice" id={Number(orderId)} />
+        <OrderTripsButton tripCount={tripCount} orderId={orderId} navigate={navigate} />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="gap-1.5" data-testid="button-verification-actions">
@@ -147,29 +146,14 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
 
                 {pricingActions}
 
-                <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Export</DropdownMenuLabel>
-                <DropdownMenuItem onClick={handleExportExcel} data-testid="menu-export-excel">
-                  <FileSpreadsheet className="h-4 w-4" />
-                  Export Excel
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportExcelNoCharges} data-testid="menu-export-excel-no-charges">
-                  <FileSpreadsheet className="h-4 w-4" />
-                  Export Excel (No Charges)
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportPdf} data-testid="menu-export-pdf">
-                  <FileText className="h-4 w-4" />
-                  Export PDF
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportPdfNoCharges} data-testid="menu-export-pdf-no-charges">
-                  <FileText className="h-4 w-4" />
-                  Export PDF (No Charges)
-                </DropdownMenuItem>
-                {isAdminOrOwner && (
-                  <DropdownMenuItem onClick={handleExportLoadingStatus} data-testid="menu-export-loading-status">
-                    <FileSpreadsheet className="h-4 w-4" />
-                    Export Excel (Loading Status)
-                  </DropdownMenuItem>
-                )}
+                <InvoiceVerificationExportActions
+                  handleExportExcel={handleExportExcel}
+                  handleExportExcelNoCharges={handleExportExcelNoCharges}
+                  handleExportPdf={handleExportPdf}
+                  handleExportPdfNoCharges={handleExportPdfNoCharges}
+                  isAdminOrOwner={isAdminOrOwner}
+                  handleExportLoadingStatus={handleExportLoadingStatus}
+                />
 
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -217,5 +201,89 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
         )}
       </div>
     </PageHeader>
+  );
+}
+
+function useDispatchTripCount(orderId: ReturnType<typeof useFactoryPendingInvoiceVerifyState>["orderId"]) {
+  const dispatchListPath = `${API.factory.customerOrders.path}/${orderId}/loading-dispatches`;
+  const dispatches = useQuery<OrderDispatchList>({
+    queryKey: ["factory-order-dispatch-list", orderId],
+    queryFn: () => apiGet<OrderDispatchList>(dispatchListPath, { cache: "no-store" }),
+    enabled: Number.isSafeInteger(Number(orderId)) && Number(orderId) > 0,
+    staleTime: 20_000,
+  });
+  return dispatches.data?.dispatches?.length ?? 0;
+}
+
+function OrderTripsButton({
+  tripCount,
+  orderId,
+  navigate,
+}: Pick<ReturnType<typeof useFactoryPendingInvoiceVerifyState>, "orderId" | "navigate"> & { tripCount: number }) {
+  return (
+    <>
+      {" "}
+      {tripCount > 0 && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          onClick={() => navigate(`/factory/sales/loading/dispatch/${orderId}`)}
+          data-testid="button-view-order-trips"
+          aria-label={`View ${tripCount} dispatch trips for order ${orderId}`}
+        >
+          <Truck className="h-4 w-4" />
+          Trips
+          <Badge variant="secondary" className="ms-1 px-1.5 py-0 text-xs">
+            {tripCount}
+          </Badge>
+        </Button>
+      )}
+    </>
+  );
+}
+
+function InvoiceVerificationExportActions({
+  handleExportExcel,
+  handleExportExcelNoCharges,
+  handleExportPdf,
+  handleExportPdfNoCharges,
+  isAdminOrOwner,
+  handleExportLoadingStatus,
+}: Pick<
+  ReturnType<typeof useFactoryPendingInvoiceVerifyState>,
+  | "handleExportExcel"
+  | "handleExportExcelNoCharges"
+  | "handleExportPdf"
+  | "handleExportPdfNoCharges"
+  | "isAdminOrOwner"
+  | "handleExportLoadingStatus"
+>) {
+  return (
+    <>
+      <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">{uiLabel("export")}</DropdownMenuLabel>
+      <DropdownMenuItem onClick={handleExportExcel} data-testid="menu-export-excel">
+        <FileSpreadsheet className="h-4 w-4" />
+        Export Excel
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={handleExportExcelNoCharges} data-testid="menu-export-excel-no-charges">
+        <FileSpreadsheet className="h-4 w-4" />
+        Export Excel (No Charges)
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={handleExportPdf} data-testid="menu-export-pdf">
+        <FileText className="h-4 w-4" />
+        Export PDF
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={handleExportPdfNoCharges} data-testid="menu-export-pdf-no-charges">
+        <FileText className="h-4 w-4" />
+        Export PDF (No Charges)
+      </DropdownMenuItem>
+      {isAdminOrOwner && (
+        <DropdownMenuItem onClick={handleExportLoadingStatus} data-testid="menu-export-loading-status">
+          <FileSpreadsheet className="h-4 w-4" />
+          Export Excel (Loading Status)
+        </DropdownMenuItem>
+      )}
+    </>
   );
 }

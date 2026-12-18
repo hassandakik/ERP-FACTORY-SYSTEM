@@ -1,5 +1,6 @@
 import { db } from "./db";
 import type { LocalDraft } from "./db";
+import { clientLog } from "@/lib/clientLog";
 
 export interface DraftRecord {
   id: number;
@@ -49,7 +50,7 @@ export async function saveDraft(
       await db.localDrafts.add(record);
     }
   } catch (err) {
-    console.warn("[offlineDraft] save failed", err);
+    clientLog.warn("[offlineDraft] save failed", err);
   }
 }
 
@@ -79,7 +80,7 @@ export async function loadDraft(
       savedAt: record.updatedAt,
     };
   } catch (err) {
-    console.warn("[offlineDraft] load failed", err);
+    clientLog.warn("[offlineDraft] load failed", err);
     return null;
   }
 }
@@ -88,7 +89,7 @@ export async function deleteDraft(id: number): Promise<void> {
   try {
     await db.localDrafts.delete(id);
   } catch (err) {
-    console.warn("[offlineDraft] delete failed", err);
+    clientLog.warn("[offlineDraft] delete failed", err);
   }
 }
 

@@ -78,7 +78,7 @@ describe("createQueryErrorSurface", () => {
       meta: undefined,
       observers: [{ options: {} }],
       state: { status: "error", error, data },
-    } as unknown as AnyQuery;
+    } as AnyQuery;
   }
 
   function harness() {

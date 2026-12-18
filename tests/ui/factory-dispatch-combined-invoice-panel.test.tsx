@@ -3,6 +3,7 @@
  * dispatch charges already inside them as one net figure (billable fees less
  * discounts), the original order charges and the one final invoice total.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -40,9 +41,15 @@ describe("combined invoice preview", () => {
         />
       </QueryClientProvider>
     );
-    const net = (await screen.findByText("Dispatch charges included above (all trips, net)")).parentElement!;
+    const net = defined(
+      (await screen.findByText("Dispatch charges included above (all trips, net)")).parentElement,
+      "...ove (all trips, net)')).parentElement"
+    );
     expect(net).toHaveTextContent("$ 32.20");
     expect(screen.getByText("Already-posted trip customer totals").parentElement).toHaveTextContent("$ 82.20");
-    expect(screen.getByText("One final invoice").parentElement!.parentElement).toHaveTextContent("$ 207.20");
+    expect(
+      defined(screen.getByText("One final invoice").parentElement, "...xt('One final invoice').parentElement")
+        .parentElement
+    ).toHaveTextContent("$ 207.20");
   });
 });

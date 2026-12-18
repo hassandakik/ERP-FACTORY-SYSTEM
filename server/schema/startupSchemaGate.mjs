@@ -23,12 +23,13 @@ import pg from "pg";
 import { resolveDatabaseSsl } from "../lib/databaseSsl.mjs";
 import { evaluateRuntimeRolePosture, readRuntimeRolePosture } from "./runtimeRolePosture.mjs";
 import { verifyDatabaseSchema } from "./verifyDatabaseSchema.mjs";
+import { runtimeConsole } from "../runtime/runtimeConsole.mjs";
 
 const RUN_KEY = Symbol.for("erp.startup-schema-gate.verified");
 
 function log(level, message, extra = {}) {
   const method = level === "ERROR" ? "error" : level === "WARN" ? "warn" : "log";
-  console[method](
+  runtimeConsole[method](
     JSON.stringify({
       timestamp: new Date().toISOString(),
       level,

@@ -11,13 +11,7 @@ import {
 } from "@/pages/factory/people/PeopleRoster";
 import { PersonFormDialog } from "@/pages/factory/people/PersonFormDialog";
 import { EmployeeFormFields, type EmployeeFormValues } from "@/pages/factory/people/EmployeeFormFields";
-import {
-  projectPeopleReport,
-  exportPeopleTableExcel,
-  exportPeopleTablePdf,
-  type PeopleExportColumn,
-  type PeopleExportSpec,
-} from "@/pages/factory/people/peopleExport";
+import { exportPeopleTableExcel, exportPeopleTablePdf } from "@/pages/factory/people/peopleExport";
 import { emptyForm, useFactoryEmployeesState, type Employee } from "./useFactoryEmployeesState";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import {
@@ -28,6 +22,7 @@ import {
 import { FactoryEmployeesToolbar } from "./FactoryEmployeesToolbar";
 import { FactoryEmployeesTable } from "./FactoryEmployeesTable";
 import { API } from "@/lib/api/endpoints";
+import { employeeDirectoryExportSpec } from "./employeeDirectoryExportSpec";
 
 export default function FactoryEmployees() {
   const exportProjection = useUsdReportProjection();
@@ -147,6 +142,7 @@ export default function FactoryEmployees() {
     setEditingEmployee(null);
   };
 
+  const employeeStatus = { listComplete: employeeListComplete, isLoading, isError, employeesData, refetch };
   return (
     <div className="space-y-5 pb-6">
       {/* Visual summary only: all payroll amounts still come from the existing calculations. */}
@@ -203,11 +199,7 @@ export default function FactoryEmployees() {
       <FactoryEmployeesTable
         key={JSON.stringify([employeeFilterScope, employeeListComplete])}
         filterScope={employeeFilterScope}
-        listComplete={employeeListComplete}
-        isLoading={isLoading}
-        isError={isError}
-        employeesData={employeesData}
-        refetch={refetch}
+        {...employeeStatus}
         filtered={filtered}
         search={search}
         statusFilter={statusFilter}
@@ -266,39 +258,5 @@ export default function FactoryEmployees() {
         setRecalcResultOpen={setRecalcResultOpen}
       />
     </div>
-  );
-}
-
-function employeeDirectoryExportSpec(
-  filtered: Employee[],
-  formatDisplayDate: ReturnType<typeof useDateFormat>["formatDisplayDate"],
-  exportProjection: ReturnType<typeof useUsdReportProjection>
-): PeopleExportSpec<Employee> {
-  const columns: PeopleExportColumn<Employee>[] = [
-    { header: "#", type: "integer", width: 6, value: (_e, index) => index + 1 },
-    { header: "Code", width: 14, value: (e) => e.code ?? "" },
-    { header: "Name", width: 30, value: (e) => `${e.firstName} ${e.lastName}` },
-    { header: "Department", value: (e) => e.department ?? "" },
-    { header: "Phone", value: (e) => e.phone ?? "" },
-    {
-      header: "Join Date",
-      width: 14,
-      value: (e) => (e.joinDate ? formatDisplayDate(new Date(e.joinDate)) : ""),
-    },
-    { header: "Monthly Salary", type: "money", value: (e) => parseFloat(e.monthlySalary || "0") || 0 },
-    { header: "Balance", type: "money", value: (e) => parseFloat(e.currentBalance || "0") || 0 },
-    { header: "Status", width: 12, value: (e) => (e.active ? "Active" : "Inactive") },
-  ];
-  const salaryTotal = filtered.reduce((sum, e) => sum + (parseFloat(e.monthlySalary || "0") || 0), 0);
-  const balanceTotal = filtered.reduce((sum, e) => sum + (parseFloat(e.currentBalance || "0") || 0), 0);
-  return projectPeopleReport(
-    {
-      title: "Factory Employees",
-      fileStem: "factory employees",
-      columns,
-      rows: filtered,
-      footer: [null, "", `Total Employees: ${filtered.length}`, "", "", "", salaryTotal, balanceTotal, ""],
-    },
-    exportProjection
   );
 }

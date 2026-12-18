@@ -20,6 +20,7 @@ import { type PriorityScanTransaction } from "../customer-orders/priority-scan-q
 import type { prepareBalesForPhysicalDeletionTx } from "./prepareBalesForPhysicalDeletionTx";
 import { liveOrderLink, PhysicalBaleDeletionError } from "./prepareBalesForPhysicalDeletionTx";
 import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "./baleRemovalCycles";
+import { defined } from "@shared/defined";
 
 const movementAdapter = createDatabaseStockMovementAdapter();
 
@@ -32,6 +33,30 @@ export type DeletedPhysicalBale = typeof factoryBales.$inferSelect;
  * replacement bale and PRESSED bales were never received.
  */
 const ERP_COUNTED_STATUSES = new Set(["IN_STOCK", "RESERVED_FOR_ORDER"]);
+
+/** Refuses removal of bales in a verified/finalized loading, lost, sold/dispatched or dispatch-batched bales. */
+function assertBalePhysicallyRemovable(links: Array<{ status: string }>, status: string): void {
+  if (links.some((link) => !["DRAFT", "LOADING"].includes(link.status))) {
+    throw new PhysicalBaleDeletionError(
+      "Cannot physically delete a bale in a verified or finalized loading. Use the approved financial reversal first."
+    );
+  }
+  if (status === "LOST") {
+    throw new PhysicalBaleDeletionError(
+      "Recover the lost bale before using Stock Removal. Lost stock is not a write-off."
+    );
+  }
+  if (["SOLD", "DISPATCHED"].includes(status)) {
+    throw new PhysicalBaleDeletionError(
+      "Cannot physically delete a sold/dispatched bale. Use the controlled return process first."
+    );
+  }
+  if (status === "RESERVED_FOR_DISPATCH") {
+    throw new PhysicalBaleDeletionError(
+      "Cannot physically delete a bale scanned into a dispatch batch. Remove it from the batch first."
+    );
+  }
+}
 
 export async function removePhysicalBalesTx(
   {
@@ -53,7 +78,10 @@ export async function removePhysicalBalesTx(
   // Preserve caller order; lock the customer/proforma through the reversal
   // service before taking a bale row lock (same hierarchy as Priority Scan).
   for (const baleId of baleIds) {
-    const originalBale = original.find((b) => b.id === baleId)!;
+    const originalBale = defined(
+      original.find((b) => b.id === baleId),
+      "prepared bale for physical deletion"
+    );
     const links = await tx
       .select({
         orderId: customerOrderBales.orderId,
@@ -62,24 +90,7 @@ export async function removePhysicalBalesTx(
       .from(customerOrderBales)
       .innerJoin(customerOrders, eq(customerOrders.id, customerOrderBales.orderId))
       .where(and(eq(customerOrderBales.baleId, baleId), liveOrderLink(companyId)));
-    if (links.some((link) => !["DRAFT", "LOADING"].includes(link.status))) {
-      throw new PhysicalBaleDeletionError(
-        "Cannot physically delete a bale in a verified or finalized loading. Use the approved financial reversal first."
-      );
-    }
-    if (originalBale.status === "LOST") {
-      throw new PhysicalBaleDeletionError("Recover the lost bale before using Stock Removal. Lost stock is not a write-off.");
-    }
-    if (["SOLD", "DISPATCHED"].includes(originalBale.status)) {
-      throw new PhysicalBaleDeletionError(
-        "Cannot physically delete a sold/dispatched bale. Use the controlled return process first."
-      );
-    }
-    if (originalBale.status === "RESERVED_FOR_DISPATCH") {
-      throw new PhysicalBaleDeletionError(
-        "Cannot physically delete a bale scanned into a dispatch batch. Remove it from the batch first."
-      );
-    }
+    assertBalePhysicallyRemovable(links, originalBale.status);
 
     // Remove all live loading links, recalculate totals, mark historic Priority
     // Scan allocations reversed and reopen satisfied priorities as required.
@@ -120,25 +131,31 @@ export async function removePhysicalBalesTx(
       throw new PhysicalBaleDeletionError("Bale stock status or location changed during removal; retry.");
     }
 
-    const history = await tx.select({ id: factoryPhysicalBaleDeletions.id })
+    const history = await tx
+      .select({ id: factoryPhysicalBaleDeletions.id })
       .from(factoryPhysicalBaleDeletions)
-      .where(and(eq(factoryPhysicalBaleDeletions.companyId, companyId), eq(factoryPhysicalBaleDeletions.baleId, baleId)));
+      .where(
+        and(eq(factoryPhysicalBaleDeletions.companyId, companyId), eq(factoryPhysicalBaleDeletions.baleId, baleId))
+      );
     const cycles = await inspectBaleRemovalCyclesTx(tx, companyId, baleId);
     if (!cycles.valid || cycles.open.length || history.length !== cycles.removals.length) {
       throw new PhysicalBaleDeletionError(
         `Bale ${locked.referenceNumber} has an unresolved stock removal. Reconcile it before deleting again.`
       );
     }
-    const [deletion] = await tx.insert(factoryPhysicalBaleDeletions).values({
-      companyId,
-      baleId,
-      referenceNumber: locked.referenceNumber,
-      previousStatus: locked.status,
-      originalLocationId: locked.erpLocationId,
-      removedByUserId: actorId,
-      removedByName: actorName,
-      reason,
-    }).returning({ id: factoryPhysicalBaleDeletions.id });
+    const [deletion] = await tx
+      .insert(factoryPhysicalBaleDeletions)
+      .values({
+        companyId,
+        baleId,
+        referenceNumber: locked.referenceNumber,
+        previousStatus: locked.status,
+        originalLocationId: locked.erpLocationId,
+        removedByUserId: actorId,
+        removedByName: actorName,
+        reason,
+      })
+      .returning({ id: factoryPhysicalBaleDeletions.id });
     if (!deletion) throw new Error("Unable to record bale deletion cycle");
 
     // V5 linked bales remain physically IN_STOCK, even though the customer
@@ -230,8 +247,6 @@ export async function removePhysicalBalesTx(
           eq(factoryDailyBaleScans.referenceNumber, locked.referenceNumber)
         )
       );
-
-
 
     const now = new Date();
     const [updated] = await tx

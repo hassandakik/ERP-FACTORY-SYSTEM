@@ -1,17 +1,37 @@
+import express, { type Express, type Request, type Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { registeredRoutes, type RequestDouble } from "./helpers/routeCapture";
 
-const harness = vi.hoisted(() => ({
-  registrations: [] as Array<{
-    method: string;
-    path: string;
-    handlers: Array<(...args: any[]) => any>;
-  }>,
-}));
+/** A request double; `protocol` is settable here and `file` carries only what multer would put in it. */
+type FakeRequest = Omit<RequestDouble, "protocol" | "file"> & {
+  protocol?: string;
+  file?: Partial<Express.Multer.File>;
+};
+
+interface ResponseDouble {
+  statusCode: number;
+  body?: unknown;
+  headersSent: boolean;
+  status: (statusCode: number) => ResponseDouble;
+  json: (body: unknown) => ResponseDouble;
+  send: (body?: unknown) => ResponseDouble;
+  end: (body?: unknown) => ResponseDouble;
+  setHeader: (name: string, value: string | number | readonly string[]) => ResponseDouble;
+  getHeader: (name: string) => unknown;
+  set: (field: string, value?: string | string[]) => ResponseDouble;
+  header: (field: string, value?: string | string[]) => ResponseDouble;
+  type: (type: string) => ResponseDouble;
+  attachment: (filename?: string) => ResponseDouble;
+}
+
+/** Real Express apps handed to the registrars in the current test. */
+const apps: Express[] = [];
+const registrations = () => apps.flatMap((app) => registeredRoutes(app));
 
 vi.mock("multer", () => {
   const multerMock = Object.assign(
     () => ({
-      single: () => (req: any, res: any, callback: (error?: any) => unknown) => callback(),
+      single: () => (_req: unknown, _res: unknown, callback: (error?: unknown) => unknown) => callback(),
     }),
     { memoryStorage: () => ({}) }
   );
@@ -29,58 +49,54 @@ import { registerWhatsAppFastSendRoutes } from "../server/routes/whatsapp-fast-s
 import { registerWhatsAppRoutes } from "../server/routes/whatsapp/whatsappRoutes";
 
 function fakeApp() {
-  const register =
-    (method: string) =>
-    (path: string, ...handlers: Array<(...args: any[]) => any>) => {
-      harness.registrations.push({ method, path, handlers });
-    };
-  return {
-    get: register("GET"),
-    head: register("HEAD"),
-    post: register("POST"),
-    patch: register("PATCH"),
-    put: register("PUT"),
-    delete: register("DELETE"),
-  } as any;
+  const app = express();
+  apps.push(app);
+  return app;
 }
 
 function responseDouble() {
   const headers = new Map<string, unknown>();
-  const res: any = { statusCode: 200, body: undefined, headersSent: false };
-  res.status = vi.fn((statusCode: number) => {
-    res.statusCode = statusCode;
-    return res;
-  });
-  res.json = vi.fn((body: unknown) => {
-    res.body = body;
-    res.headersSent = true;
-    return res;
-  });
-  res.send = vi.fn((body?: unknown) => {
-    res.body = body;
-    res.headersSent = true;
-    return res;
-  });
-  res.end = vi.fn((body?: unknown) => {
-    res.body = body;
-    res.headersSent = true;
-    return res;
-  });
-  res.setHeader = vi.fn((name: string, value: unknown) => {
-    headers.set(name.toLowerCase(), value);
-    return res;
-  });
-  res.getHeader = vi.fn((name: string) => headers.get(name.toLowerCase()));
-  res.set = vi.fn(() => res);
-  res.header = vi.fn(() => res);
-  res.type = vi.fn(() => res);
-  res.attachment = vi.fn(() => res);
+  const res: ResponseDouble = {
+    statusCode: 200,
+    body: undefined,
+    headersSent: false,
+    status: vi.fn((statusCode: number) => {
+      res.statusCode = statusCode;
+      return res;
+    }),
+    json: vi.fn((body: unknown) => {
+      res.body = body;
+      res.headersSent = true;
+      return res;
+    }),
+    send: vi.fn((body?: unknown) => {
+      res.body = body;
+      res.headersSent = true;
+      return res;
+    }),
+    end: vi.fn((body?: unknown) => {
+      res.body = body;
+      res.headersSent = true;
+      return res;
+    }),
+    setHeader: vi.fn((name: string, value: string | number | readonly string[]) => {
+      headers.set(name.toLowerCase(), value);
+      return res;
+    }),
+    getHeader: vi.fn((name: string) => headers.get(name.toLowerCase())),
+    set: vi.fn(() => res),
+    header: vi.fn(() => res),
+    type: vi.fn(() => res),
+    attachment: vi.fn(() => res),
+  };
   return res;
 }
 
-async function invoke(method: string, path: string, req: any) {
-  const route = harness.registrations.find((entry) => entry.method === method && entry.path === path);
+async function invoke(method: string, path: string, req: FakeRequest) {
+  const route = registrations().find((entry) => entry.method === method && entry.path === path);
   expect(route, `${method} ${path} must be registered`).toBeTruthy();
+  const handler = route?.handlers.at(-1);
+  if (!handler) throw new Error(`${method} ${path} has no handler`);
   const res = responseDouble();
   req.headers ??= {};
   req.params ??= {};
@@ -90,7 +106,7 @@ async function invoke(method: string, path: string, req: any) {
   req.get ??= () => undefined;
   req.protocol ??= "http";
   req.method ??= method;
-  await route!.handlers.at(-1)!(req, res, () => undefined);
+  await handler(req as Request, res as Response, () => undefined);
   await Promise.resolve();
   await Promise.resolve();
   return res;
@@ -99,7 +115,7 @@ async function invoke(method: string, path: string, req: any) {
 describe("Phase 33F auth, import, export and integration route guards", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    harness.registrations.splice(0);
+    apps.splice(0);
   });
 
   it("rejects invalid factory company-import payloads before any destructive import work", async () => {
@@ -123,7 +139,9 @@ describe("Phase 33F auth, import, export and integration route guards", () => {
       file: { buffer: Buffer.from(JSON.stringify({ sourceCompanyId: 7, tables: {} })) },
     });
     expect(res.statusCode).toBe(400);
-    expect(String(res.body?.message)).toContain("Cannot import into the same company");
+    expect(String((res.body as { message?: unknown } | undefined)?.message)).toContain(
+      "Cannot import into the same company"
+    );
   });
 
   it("requires a file and active company for GIT container imports", async () => {
@@ -241,21 +259,24 @@ describe("Phase 33F auth, import, export and integration route guards", () => {
 
   it("restricts the all-company WhatsApp export trigger to Admin/Owner and validates its date range", async () => {
     registerWhatsAppRoutes(fakeApp());
-    const route = harness.registrations.find(
+    const route = registrations().find(
       (entry) => entry.method === "POST" && entry.path === "/api/daily-export/trigger-whatsapp"
     );
     expect(route?.handlers).toHaveLength(4);
-    const roleGuard = route!.handlers[1];
+    const roleGuard = route?.handlers[1];
+    if (!roleGuard) throw new Error("trigger-whatsapp role guard not registered");
     for (const role of ["Manager", "Accountant", "Viewer", "ERP Tester"]) {
       const res = responseDouble();
       const next = vi.fn();
-      await roleGuard({ user: { role } }, res, next);
+      const req: FakeRequest = { user: { role } };
+      await roleGuard(req as Request, res as Response, next);
       expect(next, role).not.toHaveBeenCalled();
       expect(res.statusCode, role).toBe(403);
     }
     for (const role of ["Admin", "Owner", "Developer"]) {
       const next = vi.fn();
-      await roleGuard({ user: { role } }, responseDouble(), next);
+      const req: FakeRequest = { user: { role } };
+      await roleGuard(req as Request, responseDouble() as Response, next);
       expect(next, role).toHaveBeenCalledTimes(1);
     }
     const res = await invoke("POST", "/api/daily-export/trigger-whatsapp", {

@@ -94,7 +94,7 @@ describe("Phase 33F maintenance scheduler", () => {
   it("rolls back and releases when the purge transaction cannot start", async () => {
     const client = healthyClient();
     let first = true;
-    client.query.mockImplementation(async (statement: string) => {
+    client.query.mockImplementation(async () => {
       if (first) {
         first = false;
         throw new Error("begin failed");

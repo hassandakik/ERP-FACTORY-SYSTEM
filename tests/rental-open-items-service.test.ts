@@ -8,19 +8,16 @@
 import { describe, expect, it } from "vitest";
 import { loadRentalOpenItemsTx } from "../server/services/rental/rentalOpenItemsService";
 import { OpenItemError } from "../server/services/accounting/party-open-item/partyOpenItemService";
+import { transactionOver } from "./helpers/fakeClientTransaction";
 
-function fakeTx(contract: Record<string, unknown> | null, months: unknown[] = [], payments: unknown[] = []) {
+async function fakeTx(contract: Record<string, unknown> | null, months: unknown[] = [], payments: unknown[] = []) {
   const results = [[], contract ? [contract] : [], months, payments];
   const calls: unknown[] = [];
-  return {
-    calls,
-    tx: {
-      execute: async (query: unknown) => {
-        calls.push(query);
-        return { rows: results[calls.length - 1] ?? [] };
-      },
-    } as never,
-  };
+  const tx = await transactionOver((text) => {
+    calls.push(text);
+    return { rows: results[calls.length - 1] ?? [] };
+  });
+  return { calls, tx };
 }
 
 const contract = (over: Record<string, unknown> = {}) => ({
@@ -57,15 +54,15 @@ describe("loadRentalOpenItemsTx", () => {
       { contractId: Number.NaN },
       { module: "SHOP" },
     ]) {
-      const { tx, calls } = fakeTx(contract());
-      expect(await openItemError(loadRentalOpenItemsTx(tx, input(over) as never))).toMatchObject({
+      const { tx, calls } = await fakeTx(contract());
+      expect(await openItemError(loadRentalOpenItemsTx(tx, input(over)))).toMatchObject({
         code: "RENTAL_OPEN_ITEMS_INVALID",
         status: 400,
       });
       expect(calls).toHaveLength(0);
     }
     for (const asOfDate of ["2026-4-20", "2026-02-30", "not a date"]) {
-      const { tx } = fakeTx(contract());
+      const { tx } = await fakeTx(contract());
       expect(await openItemError(loadRentalOpenItemsTx(tx, input({ asOfDate })))).toMatchObject({
         code: "RENTAL_OPEN_ITEMS_DATE_INVALID",
         status: 400,
@@ -74,7 +71,7 @@ describe("loadRentalOpenItemsTx", () => {
   });
 
   it("refuses a contract outside the company", async () => {
-    const { tx } = fakeTx(null);
+    const { tx } = await fakeTx(null);
     expect(await openItemError(loadRentalOpenItemsTx(tx, input()))).toMatchObject({
       code: "RENTAL_CONTRACT_NOT_FOUND",
       status: 404,
@@ -82,7 +79,7 @@ describe("loadRentalOpenItemsTx", () => {
   });
 
   it("lists each due month as settled, partial or open and totals them", async () => {
-    const { tx, calls } = fakeTx(
+    const { tx, calls } = await fakeTx(
       contract(),
       [
         { id: 11, year: 2026, month: 2, expected_amount: "1200.00" },
@@ -163,7 +160,7 @@ describe("loadRentalOpenItemsTx", () => {
   });
 
   it("stops at the contract end and never shows an overpayment as negative", async () => {
-    const { tx } = fakeTx(
+    const { tx } = await fakeTx(
       contract({ end_date: "2026-02-28", currency: null }),
       [],
       [{ id: 31, for_year: 2026, for_month: 2, amount: "1500.00", payment_date: "2026-02-15", currency: "USD" }]
@@ -178,13 +175,13 @@ describe("loadRentalOpenItemsTx", () => {
   });
 
   it("uses the as-of date when the contract ends later, and a blank currency means USD", async () => {
-    const { tx } = fakeTx(contract({ end_date: "2027-01-01", currency: "  ", start_date: "2026-04-25" }));
+    const { tx } = await fakeTx(contract({ end_date: "2027-01-01", currency: "  ", start_date: "2026-04-25" }));
     const result = await loadRentalOpenItemsTx(tx, input());
     expect(result).toMatchObject({ currency: "USD", items: [], totals: { expected: "0.00", outstanding: "0.00" } });
   });
 
   it("refuses a payment in another currency", async () => {
-    const { tx } = fakeTx(
+    const { tx } = await fakeTx(
       contract({ currency: "ZMW" }),
       [],
       [{ id: 41, for_year: 2026, for_month: 1, amount: "10", payment_date: "2026-01-20", currency: "USD" }]

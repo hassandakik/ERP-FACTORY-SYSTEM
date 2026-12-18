@@ -36,7 +36,7 @@ function installRecorder(responder: (url: string, init?: RequestInit) => Respons
     if (url === "/api/csrf-token") return jsonResponse({ csrfToken: "t" });
     calls.push({ url, init });
     return responder(url, init);
-  }) as any;
+  });
   return calls;
 }
 
@@ -52,7 +52,7 @@ const originalFetch = window.fetch;
 beforeEach(() => {
   vi.resetModules();
   localStorage.clear();
-  for (const flag of INSTALL_FLAGS) delete (window as any)[flag];
+  for (const flag of INSTALL_FLAGS) Reflect.deleteProperty(window, flag);
   window.history.replaceState(null, "", "/");
 });
 
@@ -207,7 +207,7 @@ describe("containerPaginationClient", () => {
 
     const res = await window.fetch("/api/containers?status=otw");
     const body = await res.json();
-    expect(body.map((c: any) => c.id)).toEqual([10, 11, 20, 21, 30, 31]);
+    expect((body as Array<{ id: number }>).map((c) => c.id)).toEqual([10, 11, 20, 21, 30, 31]);
     expect(res.headers.get("X-Total-Count")).toBe("6");
     expect(calls).toHaveLength(3);
     const first = new URL(calls[0].url, window.location.origin);

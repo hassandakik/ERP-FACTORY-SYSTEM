@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { FEATURE_KEYS, FEATURE_PAGE_INFO, FEATURE_ROUTES, ROUTE_TO_FEATURE } from "@shared/schema";
 import * as catalog from "@shared/erpFeatureCatalog";
 import { getErpRouteFeatureKeys } from "@shared/erpRouteAccess";
+import { defined } from "@shared/defined";
 
 const ROOT = resolve(import.meta.dirname, "..");
 
@@ -26,7 +27,7 @@ function staticClosure(entry: string): Set<string> {
   const seen = new Set<string>([entry]);
   const stack = [entry];
   while (stack.length > 0) {
-    for (const dependency of relativeValueImports(stack.pop()!)) {
+    for (const dependency of relativeValueImports(defined(stack.pop(), "stack.pop()"))) {
       if (!seen.has(dependency) && existsSync(dependency)) {
         seen.add(dependency);
         stack.push(dependency);

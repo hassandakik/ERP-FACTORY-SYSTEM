@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { DbTransaction } from "../server/db";
+import type { EdgeOutboxSqlExecutor } from "../server/edge/edgeVoucherOutbox";
 
 vi.mock("../server/edge/edgeRuntimePolicy.mjs", () => ({
   readFactoryEdgeConfiguration: () => ({
@@ -23,8 +23,9 @@ const base = {
 };
 
 function transaction() {
-  const execute = vi.fn(async () => undefined);
-  return { execute, tx: { execute } as unknown as DbTransaction };
+  const execute = vi.fn(async (_query: unknown) => undefined);
+  const tx: EdgeOutboxSqlExecutor = { execute };
+  return { execute, tx };
 }
 
 describe("Phase 9 LAN immutable outbox identity", () => {

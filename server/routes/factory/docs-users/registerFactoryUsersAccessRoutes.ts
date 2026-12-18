@@ -23,6 +23,16 @@ import {
 } from "./usersAccessRoutesLoadCompanyMembership";
 import { registerFactoryUserWriteRoutes } from "./registerFactoryUserWriteRoutes";
 
+function groupPageKeysByUser(access: Array<{ userId: string; pageKey: string }>): Map<string, string[]> {
+  const accessMap = new Map<string, string[]>();
+  access.forEach((entry) => {
+    const pages = accessMap.get(entry.userId);
+    if (pages) pages.push(entry.pageKey);
+    else accessMap.set(entry.userId, [entry.pageKey]);
+  });
+  return accessMap;
+}
+
 export function registerFactoryUsersAccessRoutes(app: Express) {
   // ───────────────────────────────────────────────
   // Factory User Management
@@ -67,11 +77,7 @@ export function registerFactoryUsersAccessRoutes(app: Express) {
         .where(eq(factoryUserPageAccess.companyId, companyId));
 
       const profileMap = new Map(profiles.map((profile) => [profile.userId, profile]));
-      const accessMap = new Map<string, string[]>();
-      access.forEach((entry) => {
-        if (!accessMap.has(entry.userId)) accessMap.set(entry.userId, []);
-        accessMap.get(entry.userId)!.push(entry.pageKey);
-      });
+      const accessMap = groupPageKeysByUser(access);
 
       const result = visibleUsers.map(({ companyRole, ...user }) => {
         const profile = profileMap.get(user.id);

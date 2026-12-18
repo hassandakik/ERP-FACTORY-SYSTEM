@@ -21,7 +21,7 @@ function fakeEnv(overrides: Partial<PayrollActionEnv> = {}): PayrollActionEnv {
   return {
     apiRequest: vi.fn(async () => new Response(JSON.stringify({ results: [] }), { status: 200 })),
     companyId: 4,
-    toast: vi.fn() as unknown as PayrollActionEnv["toast"],
+    toast: vi.fn() as PayrollActionEnv["toast"],
     showError: (title) => (error) => {
       throw new Error(`${title}: ${String(error)}`);
     },

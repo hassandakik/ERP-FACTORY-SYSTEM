@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DaybookFilters } from "@/pages/daybook/DaybookFilters";
 import { renderWithProviders } from "./helpers";
 import { pageState, resetPageState, stubFetchRoutes } from "./pageMocks";
+import type { DaybookFiltersState } from "@/pages/daybook/filterState";
 
 vi.mock("wouter", async () => (await import("./pageMocks")).wouterMock);
 vi.mock("@/contexts/AppModeContext", async () => (await import("./pageMocks")).appModeMock);
@@ -114,7 +115,14 @@ describe("Mobile responsiveness Phase 6 core ERP", () => {
       <DaybookFilters
         periodFilter={getDefaultPeriodValue()}
         setPeriodFilter={vi.fn()}
-        filters={{ voucherType: "all", searchQuery: "", sortOrder: "desc", statusFilter: "all" } as any}
+        filters={
+          {
+            voucherType: "all",
+            searchQuery: "",
+            sortOrder: "desc",
+            statusFilter: "all",
+          } as DaybookFiltersState["filters"]
+        }
         setFilters={setFilters}
       />
     );

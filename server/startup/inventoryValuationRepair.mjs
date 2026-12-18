@@ -1,6 +1,7 @@
 import process from "node:process";
 import pg from "pg";
 import { resolveDatabaseSsl } from "../lib/databaseSsl.mjs";
+import { runtimeConsole } from "../runtime/runtimeConsole.mjs";
 
 const { Client } = pg;
 const INSTALL_KEY = Symbol.for("erp.inventory-valuation-wave6-repair.applied");
@@ -17,7 +18,7 @@ function resolveConnectionString() {
 
 function log(level, message, extra = {}) {
   const method = level === "ERROR" ? "error" : level === "WARN" ? "warn" : "log";
-  console[method](
+  runtimeConsole[method](
     JSON.stringify({
       timestamp: new Date().toISOString(),
       level,

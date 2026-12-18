@@ -10,6 +10,7 @@ import { JournalAccountSidebar } from "./JournalAccountSidebar";
 import { JournalEntriesEditor } from "./JournalEntriesEditor";
 import { JournalFormDialogs } from "./JournalFormDialogs";
 import type { useJournalFormModel } from "./useJournalFormModel";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Model = ReturnType<typeof useJournalFormModel>;
 
@@ -82,7 +83,7 @@ export function JournalFormView({ model }: { model: Model }) {
                   draftAge={journalDraftAge}
                   label="Unsaved journal draft found"
                   onRestore={restoreJournalDraft}
-                  onDiscard={discardJournalDraft}
+                  onDiscard={voidAsync(discardJournalDraft)}
                 />
               </div>
             )}
@@ -90,7 +91,7 @@ export function JournalFormView({ model }: { model: Model }) {
             <Form {...journalForm}>
               <form
                 noValidate
-                onSubmit={journalForm.handleSubmit(onJournalSubmit)}
+                onSubmit={voidAsync(journalForm.handleSubmit(onJournalSubmit))}
                 className="voucher-journal-form space-y-5"
               >
                 <div className="voucher-journal-meta flex items-center justify-between gap-4 flex-wrap">

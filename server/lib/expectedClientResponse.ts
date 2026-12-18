@@ -15,11 +15,11 @@ const LOCAL_KEY = "expectedClientResponseCode";
  * distinguish it from a genuine client failure. This does not change the HTTP
  * status or response body, preserving existing client behavior.
  */
-export function markExpectedClientResponse(res: Response, code: ExpectedClientResponseCode): void {
+export function markExpectedClientResponse(res: Pick<Response, "locals">, code: ExpectedClientResponseCode): void {
   (res.locals as Record<string, unknown>)[LOCAL_KEY] = code;
 }
 
-export function getExpectedClientResponseCode(res: Response): ExpectedClientResponseCode | null {
+export function getExpectedClientResponseCode(res: Pick<Response, "locals">): ExpectedClientResponseCode | null {
   const value = (res.locals as Record<string, unknown> | undefined)?.[LOCAL_KEY];
   if (
     value === EXPECTED_CLIENT_RESPONSE_CODES.BALE_SCAN_OVERLOAD ||

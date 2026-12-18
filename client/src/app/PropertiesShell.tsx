@@ -11,7 +11,7 @@ import { AppModeProvider } from "@/contexts/AppModeContext";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { PropertiesSidebar } from "@/components/PropertiesSidebar";
 import { AppTopBar } from "@/components/AppTopBar";
-import { OfflineBanner } from "@/components/OfflineBanner";
+import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 // Loaded on the first More tap, like the ERP phone page menu.
 const PropertiesMobileNavSheet = lazy(() =>
@@ -22,7 +22,6 @@ const CommandPalette = lazy(() =>
 );
 import { SkipLink } from "@/components/ui/responsive-accessibility";
 import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
-import { PropertiesRoutes } from "@/app/PropertiesRoutes";
 import { ReadOnlyRoleRouteGate } from "@/components/ReadOnlyRoleRouteGate";
 import { canUseAdminSearch, type ShellUser } from "./shellUser";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
@@ -33,6 +32,11 @@ import "@/styles/properties-unified-pages.css";
 import "@/styles/erp-unified-theme.css";
 // Same phone rules as the ERP (touch targets, controls, sticky voucher actions...).
 import "@/styles/mobile/erp-mobile-operations.css";
+
+// Defer the route registry and its page preload metadata to the existing route boundary.
+const PropertiesRoutes = lazy(() =>
+  import("@/app/PropertiesRoutes").then((module) => ({ default: module.PropertiesRoutes }))
+);
 
 interface PropertiesShellProps {
   user: ShellUser;
@@ -66,10 +70,10 @@ export function PropertiesShell({ user, currentLocation, handleLogout, leaveConf
           <div
             ref={propertiesContainerRef}
             data-properties-shell=""
-            className="flex h-full w-full min-w-0 overflow-hidden"
+            className="flex h-full min-h-0 w-full min-w-0 overflow-hidden"
           >
             <PropertiesSidebar user={user} onLogout={handleLogout} />
-            <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               <OfflineBanner />
               <RealtimeStatusIndicator />
               <AppTopBar
@@ -83,7 +87,7 @@ export function PropertiesShell({ user, currentLocation, handleLogout, leaveConf
                 id="main-content"
                 tabIndex={-1}
                 aria-label="Properties workspace"
-                className="flex-1 overflow-y-auto overscroll-y-contain outline-none"
+                className="flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-y-contain outline-none"
               >
                 <WorkspaceRouteBoundary
                   resetKey={currentLocation}

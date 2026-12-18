@@ -2,7 +2,7 @@
 /**
  * run-lint.mjs
  *
- * `npm run lint`. Runs ESLint once over the application source and fails on
+ * `npm run lint`. Runs ESLint once over the application source and the tests, and fails on
  * any error and on any warning. Every rule in eslint.config.js is at error
  * level; warnings are still refused here in case a preset or plugin emits one,
  * so the zero cannot erode.
@@ -23,7 +23,13 @@ import { loadESLint } from "eslint";
 import { mkdirSync, writeFileSync } from "fs";
 import { dirname, resolve } from "path";
 
-export const LINT_PATTERNS = ["client/src/**/*.{ts,tsx}", "server/**/*.ts", "shared/**/*.ts", "scripts/**/*.mjs"];
+export const LINT_PATTERNS = [
+  "client/src/**/*.{ts,tsx}",
+  "server/**/*.ts",
+  "shared/**/*.ts",
+  "scripts/**/*.mjs",
+  "tests/**/*.{ts,tsx,mts,mjs}",
+];
 export const LINT_REPORT_PATH = "artifacts/lint/eslint-report.json";
 
 const ROOT = process.cwd();

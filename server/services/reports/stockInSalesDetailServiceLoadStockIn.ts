@@ -21,6 +21,7 @@ import type {
   StockAdjustmentDetailRow,
   PaginationResult,
 } from "./stockInSalesDetailServiceLoadStockInTypes";
+import { defined } from "@shared/defined";
 export type {
   StockInSalesDetailFilters,
   StockInDetailRow,
@@ -71,13 +72,16 @@ export function addItemFilters(
   }
   if (filters.search) {
     conditions.push(
-      or(
-        punctuationInsensitiveSearch(stockItems.code, filters.search),
-        punctuationInsensitiveSearch(stockItems.name, filters.search),
-        punctuationInsensitiveSearch(stockGroups.name, filters.search),
-        punctuationInsensitiveSearch(locations.name, filters.search),
-        ...extraSearchConditions
-      )!
+      defined(
+        or(
+          punctuationInsensitiveSearch(stockItems.code, filters.search),
+          punctuationInsensitiveSearch(stockItems.name, filters.search),
+          punctuationInsensitiveSearch(stockGroups.name, filters.search),
+          punctuationInsensitiveSearch(locations.name, filters.search),
+          ...extraSearchConditions
+        ),
+        "search condition"
+      )
     );
   }
 }
@@ -101,7 +105,11 @@ export async function loadStockIn(filters: StockInSalesDetailFilters): Promise<P
   );
 
   const where = and(...conditions);
-  const requestedLimit = filters.completeHistory ? COMPLETE_HISTORY_ROW_LIMIT + 1 : filters.exportAll ? EXPORT_LIMIT : filters.limit;
+  const requestedLimit = filters.completeHistory
+    ? COMPLETE_HISTORY_ROW_LIMIT + 1
+    : filters.exportAll
+      ? EXPORT_LIMIT
+      : filters.limit;
   const requestedPage = filters.completeHistory || filters.exportAll ? 1 : filters.stockInPage;
   const offset = (requestedPage - 1) * requestedLimit;
 
@@ -202,7 +210,11 @@ export async function loadAdjustments(
   );
 
   const where = and(...conditions);
-  const requestedLimit = filters.completeHistory ? COMPLETE_HISTORY_ROW_LIMIT + 1 : filters.exportAll ? EXPORT_LIMIT : filters.limit;
+  const requestedLimit = filters.completeHistory
+    ? COMPLETE_HISTORY_ROW_LIMIT + 1
+    : filters.exportAll
+      ? EXPORT_LIMIT
+      : filters.limit;
 
   const [countResult, rawRows] = await Promise.all([
     db

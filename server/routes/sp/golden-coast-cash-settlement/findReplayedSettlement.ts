@@ -111,12 +111,12 @@ function amountEquals(left: unknown, right: string): boolean {
   }
 }
 
-async function loadVoucherEntries(tx: DatabaseTransaction, voucherId: number) {
+async function loadVoucherEntries(tx: Pick<DatabaseTransaction, "select">, voucherId: number) {
   return tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
 }
 
 export async function findReplayedSettlement(
-  tx: DatabaseTransaction,
+  tx: Pick<DatabaseTransaction, "select">,
   companyId: number,
   settlement: GoldenCoastPhase10SettlementInput,
   gcSalesCashAccountId: number,

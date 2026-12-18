@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { render as rtlRender, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -164,7 +165,7 @@ describe("semantic export columns", () => {
       mode: "report",
       sheets: [{ kind: "table", ...sheet }],
     });
-    const ws = workbook.getWorksheet("Typed")!;
+    const ws = defined(workbook.getWorksheet("Typed"), "Typed worksheet");
     expect(ws.getCell("A6").value).toBe("001278");
     expect(ws.getCell("B6").numFmt).toBe("#,##0;-#,##0;0");
     expect(ws.getCell("C6").numFmt).toContain("0.0##");

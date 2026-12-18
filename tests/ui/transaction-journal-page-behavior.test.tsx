@@ -2,6 +2,8 @@ import React, { createContext, useContext } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { VoucherDetailsDialogProps } from "@/pages/daybook/voucherdetailsdialog/types";
+import type { PeriodFilter as PeriodFilterComponent } from "@/components/ui/period-filter";
 import { queryClient, resetCsrfToken, _testOnly_resetSessionExpired } from "@/lib/queryClient";
 import {
   _testOnly_resetCompanyCacheScope,
@@ -95,7 +97,16 @@ vi.mock("@/hooks/useExistingRecordChangeAccess", () => ({
   useExistingRecordChangeAccess: () => ({ allowed: true }),
 }));
 vi.mock("@/pages/daybook/VoucherDetailsDialog", () => ({
-  VoucherDetailsDialog: ({ open, selectedVoucher, purchaseOrderData, canEdit, crossCompanyPreview }: any) =>
+  VoucherDetailsDialog: ({
+    open,
+    selectedVoucher,
+    purchaseOrderData,
+    canEdit,
+    crossCompanyPreview,
+  }: Pick<
+    VoucherDetailsDialogProps,
+    "open" | "selectedVoucher" | "purchaseOrderData" | "canEdit" | "crossCompanyPreview"
+  >) =>
     open && selectedVoucher ? (
       <div role="dialog" data-testid="canonical-daybook-voucher">
         <span>{selectedVoucher.voucherNumber}</span>
@@ -115,7 +126,10 @@ vi.mock("@/pages/transactionjournal/utils", () => ({
 }));
 vi.mock("@/components/ui/period-filter", () => ({
   getDefaultPeriodValue: () => ({ fromDate: "2026-08-12", toDate: "2026-08-12", preset: "today" }),
-  PeriodFilter: ({ value, onChange }: any) => (
+  PeriodFilter: ({
+    value,
+    onChange,
+  }: Pick<React.ComponentProps<typeof PeriodFilterComponent>, "value" | "onChange">) => (
     <button
       type="button"
       data-testid="period-filter"
@@ -126,15 +140,16 @@ vi.mock("@/components/ui/period-filter", () => ({
   ),
 }));
 
+type Kids = { children?: React.ReactNode };
 const SelectContext = createContext<((value: string) => void) | null>(null);
 vi.mock("@/components/ui/select", () => ({
-  Select: ({ children, onValueChange }: any) => (
-    <SelectContext.Provider value={onValueChange}>{children}</SelectContext.Provider>
+  Select: ({ children, onValueChange }: Kids & { onValueChange?: (value: string) => void }) => (
+    <SelectContext.Provider value={onValueChange ?? null}>{children}</SelectContext.Provider>
   ),
-  SelectTrigger: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+  SelectTrigger: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
   SelectValue: () => <span>selected</span>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children, value }: any) => {
+  SelectContent: ({ children }: Kids) => <div>{children}</div>,
+  SelectItem: ({ children, value }: Kids & { value: string }) => {
     const onChange = useContext(SelectContext);
     return (
       <button type="button" onClick={() => onChange?.(value)}>
@@ -144,24 +159,28 @@ vi.mock("@/components/ui/select", () => ({
   },
 }));
 vi.mock("@/components/ui/dropdown-menu", () => ({
-  DropdownMenu: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuTrigger: ({ children }: any) => <>{children}</>,
-  DropdownMenuContent: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuLabel: ({ children }: any) => <span>{children}</span>,
+  DropdownMenu: ({ children }: Kids) => <div>{children}</div>,
+  DropdownMenuTrigger: ({ children }: Kids) => <>{children}</>,
+  DropdownMenuContent: ({ children }: Kids) => <div>{children}</div>,
+  DropdownMenuLabel: ({ children }: Kids) => <span>{children}</span>,
   DropdownMenuSeparator: () => null,
-  DropdownMenuCheckboxItem: ({ children, onCheckedChange, ...props }: any) => (
+  DropdownMenuCheckboxItem: ({
+    children,
+    onCheckedChange,
+    ...props
+  }: React.ButtonHTMLAttributes<HTMLButtonElement> & { onCheckedChange?: (checked: boolean) => void }) => (
     <button type="button" onClick={() => onCheckedChange?.(true)} {...props}>
       {children}
     </button>
   ),
 }));
 vi.mock("@/components/ui/dialog", () => ({
-  Dialog: ({ open, children }: any) => (open ? <div>{children}</div> : null),
-  DialogContent: ({ children }: any) => <div>{children}</div>,
-  DialogHeader: ({ children }: any) => <div>{children}</div>,
-  DialogTitle: ({ children }: any) => <h2>{children}</h2>,
-  DialogDescription: ({ children }: any) => <p>{children}</p>,
-  DialogFooter: ({ children }: any) => <div>{children}</div>,
+  Dialog: ({ open, children }: Kids & { open?: boolean }) => (open ? <div>{children}</div> : null),
+  DialogContent: ({ children }: Kids) => <div>{children}</div>,
+  DialogHeader: ({ children }: Kids) => <div>{children}</div>,
+  DialogTitle: ({ children }: Kids) => <h2>{children}</h2>,
+  DialogDescription: ({ children }: Kids) => <p>{children}</p>,
+  DialogFooter: ({ children }: Kids) => <div>{children}</div>,
 }));
 
 import TransactionJournal from "@/pages/transactionjournal/TransactionJournal";

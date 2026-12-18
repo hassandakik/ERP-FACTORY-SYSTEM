@@ -32,6 +32,9 @@ export interface ErpNavigationContext {
 }
 
 /** These ERP routes are restricted in ErpRoutes, not just hidden in menus. */
+/** POS cashiers neither replace items outside the till nor open the cross-company Global Ledger. */
+const ERP_POS_DENIED_ROUTES: ReadonlySet<string> = new Set(["/pos-item-replacement", "/global-ledger"]);
+
 export const ERP_ADMIN_ONLY_ROUTES: ReadonlySet<string> = new Set([
   "/",
   "/settings",
@@ -134,7 +137,7 @@ export function isErpRouteRoleAllowed(url: string, role: string | null | undefin
   if (path === "/financial-overview" && isExistingRecordReadOnlyRole(role)) return false;
   if (path === "/transaction-journal" && role === "ERP Tester") return false;
   if (path === "/my-settings" && role === "ERP Tester") return false;
-  if (path === "/pos-item-replacement" && role === "POS") return false;
+  if (role === "POS" && ERP_POS_DENIED_ROUTES.has(path)) return false;
   return true;
 }
 
@@ -153,9 +156,11 @@ export function isErpNavigationItemVisible({
 
   if (!isErpRouteRoleAllowed(path, role)) return false;
   if (companyType === "retail" && isErpRetailHiddenPath(path)) return false;
-  if (path === "/global-ledger" && (companyType === "factory" || companyType === "factory_v2")) return false;
+  if (matchesPath(path, companyType)) return false;
   if (path === "/tracking") return !isPOS;
-  if (path === "/factory/raw-stock" && companyType !== "factory" && companyType !== "factory_v2") return false;
+  const isRestrictedRawStock = () =>
+    path === "/factory/raw-stock" && companyType !== "factory" && companyType !== "factory_v2";
+  if (isRestrictedRawStock()) return false;
   if ((path === "/item-market-analysis" || path === "/bulk-stock-correction") && companyType !== "erp") return false;
 
   // POS menus intentionally expose only a small curated subset, including
@@ -171,4 +176,8 @@ export function isErpNavigationItemVisible({
   }
   if (access && access.pageKeys.length === 0) return false;
   return true;
+}
+
+function matchesPath(path: string, companyType: string | null | undefined) {
+  return path === "/global-ledger" && (companyType === "factory" || companyType === "factory_v2");
 }

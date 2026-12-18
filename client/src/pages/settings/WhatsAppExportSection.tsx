@@ -121,7 +121,7 @@ export function WhatsAppExportSection() {
                   variant="outline"
                   onClick={() => {
                     setCheckStateEnabled(true);
-                    refetchInstanceState();
+                    void refetchInstanceState();
                   }}
                   disabled={instanceStateLoading}
                   data-testid="button-check-main-instance-state"

@@ -26,7 +26,7 @@ describe("Mobile responsiveness Phase 9 dashboards and reports", () => {
         </ResponsiveMetricGrid>
         <ResponsiveReportGrid data-testid="grid">
           <ResponsiveChartPanel data-testid="panel">
-            <ResponsiveChartViewport data-testid="viewport">
+            <ResponsiveChartViewport data-testid="viewport" label="Sales chart">
               <svg width="600" height="200" />
             </ResponsiveChartViewport>
             <ResponsiveLegendList data-testid="legend">

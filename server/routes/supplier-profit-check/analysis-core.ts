@@ -239,11 +239,7 @@ export async function buildSupplierProfitRows({
     const avgCostSource = invAvgCost > 0 ? "inventory" : avgCostFallbackMap.has(id) ? "po_fallback" : "missing";
     const proformaPrice = finiteNumber(item.proforma_price);
     const unresolvedProformaPrice = unresolved && proformaPrice != null && proformaPrice > 0 ? proformaPrice : null;
-    const poPrice = nCostMap.has(id)
-      ? nCostMap.get(id)!
-      : avgCostFallbackMap.has(id)
-        ? avgCostFallbackMap.get(id)!
-        : unresolvedProformaPrice;
+    const poPrice = nCostMap.get(id) ?? avgCostFallbackMap.get(id) ?? unresolvedProformaPrice;
     const poPriceSource = nCostMap.has(id)
       ? "selected_supplier_po"
       : avgCostFallbackMap.has(id)

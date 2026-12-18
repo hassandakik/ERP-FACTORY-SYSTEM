@@ -2,9 +2,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { FactoryBaleProduct } from "@shared/schema";
-import { downloadNoPriceBaleOrderSheet, downloadPricedBaleOrderSheet } from "./baleOrderSheetExport";
+import { downloadNoPriceBaleOrderSheet,downloadPricedBaleOrderSheet } from "./baleOrderSheetExport";
 import { useBaleProductsState } from "./useBaleProductsState";
 import { API } from "@/lib/api/endpoints";
+import { clientLog } from "@/lib/clientLog";
 
 export function useBaleProductsMutations({
   activeProducts,
@@ -54,21 +55,20 @@ export function useBaleProductsMutations({
       return response.json();
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"], exact: false });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"], exact: false });
 
       const cols = result.detectedColumns || {};
       const detectedInfo = [
         cols.articleCode ? `Article Code: "${cols.articleCode}"` : null,
-        cols.productionPrice ? `Cost Price: "${cols.productionPrice}"` : null,
         cols.sellingPrice ? `Sell Price: "${cols.sellingPrice}"` : null,
         cols.source ? `Source: "${cols.source}"` : null,
       ]
         .filter(Boolean)
         .join(", ");
 
-      const noPriceColsFound = !cols.productionPrice && !cols.sellingPrice;
+      const noPriceColsFound = !cols.sellingPrice;
       const allSkipped = result.skippedNoArticleCode > 0 && result.created + result.updated === 0;
 
       if (allSkipped || !cols.articleCode) {
@@ -91,7 +91,7 @@ export function useBaleProductsMutations({
       } else if (noPriceColsFound) {
         toast({
           title: "Import Complete — No Prices Updated",
-          description: `${result.updated || 0} updated, ${result.created || 0} created. Column detected: ${detectedInfo}. No price columns found — add "Production Price" and/or "Selling Price" columns to your file.`,
+          description: `${result.updated || 0} updated, ${result.created || 0} created. Column detected: ${detectedInfo}. No price columns found — add "Selling Price" columns to your file.`,
           variant: "destructive",
         });
       } else {
@@ -145,8 +145,8 @@ export function useBaleProductsMutations({
       return result;
     },
     onSuccess: (result: { product: FactoryBaleProduct; balesUpdated: number }) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"], exact: false });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"], exact: false });
       if (editingProduct && result.product.name !== editingProduct.name) {
         // Factory query keys include URL suffixes and company scopes.
         void queryClient.invalidateQueries({
@@ -197,7 +197,7 @@ export function useBaleProductsMutations({
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       setEditingProduct(null);
       toast({ title: "Product deleted", description: "The product has been removed." });
     },
@@ -215,7 +215,7 @@ export function useBaleProductsMutations({
       return response.json();
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       setSelectedIds(new Set());
       toast({
         title: variables.active ? "Products unhidden" : "Products hidden",
@@ -237,7 +237,6 @@ export function useBaleProductsMutations({
       categoryId: editForm.categoryId ? parseInt(editForm.categoryId) : null,
       source: editForm.source.trim() || null,
       description: editForm.description.trim(),
-      productionPrice: editForm.productionPrice,
       sellingPrice: editForm.sellingPrice,
       labelDesignColor: editForm.labelDesignColor || null,
     });
@@ -264,7 +263,7 @@ export function useBaleProductsMutations({
       });
       toast({ title: `Order sheet downloaded — ${priceHeader}` });
     } catch (err) {
-      console.error("Export failed", err);
+      clientLog.error("Export failed", err);
       toast({ title: "Export failed", variant: "destructive" });
     }
   };
@@ -278,7 +277,7 @@ export function useBaleProductsMutations({
       await downloadNoPriceBaleOrderSheet({ products: activeProducts, categoryMap });
       toast({ title: "Order sheet (no prices) downloaded" });
     } catch (err) {
-      console.error("Export failed", err);
+      clientLog.error("Export failed", err);
       toast({ title: "Export failed", variant: "destructive" });
     }
   };

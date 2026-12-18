@@ -21,6 +21,42 @@ import {
 } from "./factoryBackendAccessRequirementHelpers";
 
 export function resolvePrimaryRequirement(req: Request, path: string): FactoryApiAccessRequirement | null {
+  // Pressing operators may create/print pressing batches and perform the
+  // stock-entry workflow, but must not inherit access to scan history,
+  // ground/daily scans, or production target administration.
+  if (
+    hasPrefix(path, "/pressing") ||
+    path === "/stock-entry" ||
+    path === "/finalize" ||
+    path === "/bales/create-batch"
+  ) {
+    return requirement("factory/stock-entry", ["hide_tab_stockentry_entry"]);
+  }
+  if (
+    hasPrefix(path, "/daily-bale-scans") ||
+    hasPrefix(path, "/ground-scan") ||
+    hasPrefix(path, "/ground-scan-items") ||
+    hasPrefix(path, "/bales/stock-entry-history")
+  ) {
+    return requirement("factory/stock-entry", [
+      hasPrefix(path, "/daily-bale-scans")
+        ? "hide_tab_stockentry_daily_scan"
+        : path.startsWith("/ground-scan")
+          ? "hide_tab_stockentry_ground_scan"
+          : "hide_tab_stockentry_history",
+    ]);
+  }
+  if (
+    hasPrefix(path, "/production-planner") ||
+    hasPrefix(path, "/production-position-planner") ||
+    hasPrefix(path, "/production-positions") ||
+    path === "/stock-entry/production-session" ||
+    path === "/stock-entry/end-production" ||
+    ((path === "/staff-tracking" || path === "/staff-tracking/bulk") &&
+      String(req.query.page || req.body?.page || "") === "production")
+  ) {
+    return requirement("factory/stock-entry", ["hide_tab_stockentry_production_targets"]);
+  }
   if (hasPrefix(path, "/settings/attendance-devices") || hasPrefix(path, "/settings/machine-attendance"))
     return requirement("factory/settings");
   // Attendance is an active-company exception in factoryRoutes.ts. Keep its
@@ -104,39 +140,8 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
     return requirement("factory/parties", ["hide_tab_parties_suppliers"]);
   }
 
-  // Employee sub-tabs are separate API families rather than /employees children.
-  if (hasPrefix(path, "/employee-payroll-preview")) {
-    return requirement("factory/payroll-hub", [PAYROLL_EMPLOYEES, EMPLOYEES_PAYROLL]);
-  }
-  if (hasPrefix(path, "/employee-attendance")) {
-    return requirement("factory/payroll-hub", [PAYROLL_EMPLOYEES, EMPLOYEES_ATTENDANCE]);
-  }
-  if (hasPrefix(path, "/employee-advances") || hasPrefix(path, "/employee-advance-repayments")) {
-    return requirement("factory/payroll-hub", [PAYROLL_EMPLOYEES, EMPLOYEES_ADVANCES]);
-  }
-  if (hasPrefix(path, "/employee-bonuses")) {
-    return requirement("factory/payroll-hub", [PAYROLL_EMPLOYEES, EMPLOYEES_BONUSES]);
-  }
-  if (hasPrefix(path, "/worker-bonuses")) {
-    return requirement("factory/payroll-hub", [PAYROLL_WORKERS, "hide_tab_workers_bonuses"]);
-  }
-
-  // Worker categories/pickers are intentionally shared by Stock Entry,
-  // Production Targets and Worker management. Requiring only one parent page
-  // would incorrectly break the other two permitted surfaces.
-  if (hasPrefix(path, "/worker-categories")) {
-    if (isWrite(req)) {
-      return anyOf(
-        requirement("factory/stock-entry", ["hide_tab_stockentry_production_targets"]),
-        requirement("factory/payroll-hub", [PAYROLL_WORKERS, "hide_tab_workers_categories"])
-      );
-    }
-    return anyOf(
-      requirement("factory/stock-entry", ["hide_tab_stockentry_entry"]),
-      requirement("factory/stock-entry", ["hide_tab_stockentry_production_targets"]),
-      requirement("factory/payroll-hub", [PAYROLL_WORKERS, "hide_tab_workers_categories"])
-    );
-  }
+  const payroll = resolvePayrollRequirement(req, path);
+  if (payroll) return payroll;
 
   if (
     hasPrefix(path, "/invoice-container-tracking") ||
@@ -147,12 +152,12 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
   }
 
   // FX activation, conversion and reversal belong to Accounts. Reading the
-  // wallet for Pay From and posting a USD-beneficiary settlement are also
+  // wallet for Pay From and posting a USD-beneficiary settlement or EUR funding are also
   // available to users permitted on Vouchers > Payment, not every FX write.
   if (hasPrefix(path, "/fx-agent-wallets")) {
     if (
       (req.method === "GET" && path === "/fx-agent-wallets") ||
-      (req.method === "POST" && /^\/fx-agent-wallets\/\d+\/settle$/.test(path))
+      (req.method === "POST" && /^\/fx-agent-wallets\/\d+\/(?:settle|fund-eur)$/.test(path))
     ) {
       return anyOf(requirement("factory/accounts"), requirement("factory/vouchers", ["hide_tab_vouchers_payment"]));
     }
@@ -243,46 +248,12 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
     return requirement("factory/production-report");
   }
 
-  // Cost Centers has three distinct data owners. A Voucher-only user may
-  // inspect voucher-backed allocations but NOT independent Factory Daybook
-  // expenses; Daybook-only access cannot inspect arbitrary voucher sources.
-  // The Finance workspace (Cost Centers or Accounts) can inspect both.
+  return resolveFinanceRequirement(req, path);
+}
+
+function resolveFinanceRequirement(req: Request, path: string): FactoryApiAccessRequirement | null {
   const costCenterPath = path.toLowerCase();
-  if (hasPrefix(costCenterPath, "/cost-centers")) {
-    const finance = anyOf(requirement("factory/cost-centers"), requirement("factory/accounts"));
-    // hasPrefix() appends the separator itself; these prefixes must not end in "/".
-    const isVoucherSource =
-      hasPrefix(costCenterPath, "/cost-centers/voucher") ||
-      hasPrefix(costCenterPath, "/cost-centers/allocations/voucher_entry");
-    if (isVoucherSource) {
-      return anyOf(
-        requirement("factory/cost-centers"),
-        requirement("factory/accounts"),
-        requirement("factory/vouchers")
-      );
-    }
-    if (hasPrefix(costCenterPath, "/cost-centers/allocations/factory_daybook")) {
-      return anyOf(
-        requirement("factory/cost-centers"),
-        requirement("factory/accounts"),
-        requirement("factory/daybook")
-      );
-    }
-    // Cost-center names are used by the authorized Voucher and Daybook
-    // pickers. A catalog GET contains no per-source expense amounts.
-    if (req.method.toUpperCase() === "GET" && costCenterPath === "/cost-centers") {
-      return anyOf(
-        requirement("factory/cost-centers"),
-        requirement("factory/accounts"),
-        requirement("factory/vouchers"),
-        requirement("factory/daybook")
-      );
-    }
-    // Historical previews/applications, expense reports, automation and
-    // center management require Finance page access, not a voucher/daybook
-    // page alone.
-    return finance;
-  }
+  if (hasPrefix(costCenterPath, "/cost-centers")) return resolveCostCenterRequirement(req, costCenterPath);
 
   // Accounting pages and their Factory-owned detail/actions.
   if (hasPrefix(path, "/accounts") || hasPrefix(path, "/ledger-monthly") || hasPrefix(path, "/ledger-vouchers")) {
@@ -297,5 +268,73 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
     }
     return requirement("factory/daybook", ["hide_tab_daybook_transactions"]);
   }
+  return null;
+}
+
+// Cost-center sources have independent permission boundaries; match them before
+// falling back to the Finance workspace.
+function resolveCostCenterRequirement(req: Request, costCenterPath: string): FactoryApiAccessRequirement {
+  const finance = anyOf(requirement("factory/cost-centers"), requirement("factory/accounts"));
+  // hasPrefix() appends the separator itself; these prefixes must not end in "/".
+  const isVoucherSource =
+    hasPrefix(costCenterPath, "/cost-centers/voucher") ||
+    hasPrefix(costCenterPath, "/cost-centers/allocations/voucher_entry");
+  if (isVoucherSource) {
+    return anyOf(requirement("factory/cost-centers"), requirement("factory/accounts"), requirement("factory/vouchers"));
+  }
+  if (hasPrefix(costCenterPath, "/cost-centers/allocations/factory_daybook")) {
+    return anyOf(requirement("factory/cost-centers"), requirement("factory/accounts"), requirement("factory/daybook"));
+  }
+  // Cost-center names are used by the authorized Voucher and Daybook
+  // pickers. A catalog GET contains no per-source expense amounts.
+  if (req.method.toUpperCase() === "GET" && costCenterPath === "/cost-centers") {
+    return anyOf(
+      requirement("factory/cost-centers"),
+      requirement("factory/accounts"),
+      requirement("factory/vouchers"),
+      requirement("factory/daybook")
+    );
+  }
+  // Historical previews/applications, expense reports, automation and
+  // center management require Finance page access, not a voucher/daybook
+  // page alone.
+  return finance;
+}
+
+function resolvePayrollRequirement(req: Request, path: string): FactoryApiAccessRequirement | null {
+  // Employee sub-tabs are separate API families rather than /employees children.
+  if (hasPrefix(path, "/employee-payroll-preview")) {
+    return requirement("factory/payroll-hub", [PAYROLL_EMPLOYEES, EMPLOYEES_PAYROLL]);
+  }
+  if (hasPrefix(path, "/employee-attendance")) {
+    return requirement("factory/payroll-hub", [PAYROLL_EMPLOYEES, EMPLOYEES_ATTENDANCE]);
+  }
+  if (hasPrefix(path, "/employee-advances") || hasPrefix(path, "/employee-advance-repayments")) {
+    return requirement("factory/payroll-hub", [PAYROLL_EMPLOYEES, EMPLOYEES_ADVANCES]);
+  }
+  if (hasPrefix(path, "/employee-bonuses")) {
+    return requirement("factory/payroll-hub", [PAYROLL_EMPLOYEES, EMPLOYEES_BONUSES]);
+  }
+  if (hasPrefix(path, "/worker-bonuses")) {
+    return requirement("factory/payroll-hub", [PAYROLL_WORKERS, "hide_tab_workers_bonuses"]);
+  }
+
+  // Worker categories/pickers are intentionally shared by Stock Entry,
+  // Production Targets and Worker management. Requiring only one parent page
+  // would incorrectly break the other two permitted surfaces.
+  if (hasPrefix(path, "/worker-categories")) {
+    if (isWrite(req)) {
+      return anyOf(
+        requirement("factory/stock-entry", ["hide_tab_stockentry_production_targets"]),
+        requirement("factory/payroll-hub", [PAYROLL_WORKERS, "hide_tab_workers_categories"])
+      );
+    }
+    return anyOf(
+      requirement("factory/stock-entry", ["hide_tab_stockentry_entry"]),
+      requirement("factory/stock-entry", ["hide_tab_stockentry_production_targets"]),
+      requirement("factory/payroll-hub", [PAYROLL_WORKERS, "hide_tab_workers_categories"])
+    );
+  }
+
   return null;
 }

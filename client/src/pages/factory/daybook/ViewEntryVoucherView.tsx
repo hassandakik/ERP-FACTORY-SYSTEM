@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./ViewEntryModal.tsx: the voucher-backed view.
 import { EmptyState } from "@/components/ui/page-state";
 import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -67,21 +68,21 @@ export function ViewEntryVoucherView({
       <div className="space-y-4 md:space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <p className="text-sm text-muted-foreground">Date</p>
+            <p className="text-sm text-muted-foreground">{uiLabel("date")}</p>
             <p className="font-medium">{formatDisplayDate(entry.txDate + "T00:00:00")}</p>
           </div>
           <div>
-            <p className="text-sm text-muted-foreground">Type</p>
+            <p className="text-sm text-muted-foreground">{uiLabel("type")}</p>
             <div className="flex items-center gap-2 flex-wrap">
               <Badge variant={badgeVariant} className={badgeClass}>
                 {voucherType}
               </Badge>
-              {entry.optional && <span className="text-sm text-muted-foreground">Optional</span>}
+              {entry.optional && <span className="text-sm text-muted-foreground">{uiLabel("optional")}</span>}
             </div>
           </div>
         </div>
         <div>
-          <p className="text-sm text-muted-foreground mb-1">Description</p>
+          <p className="text-sm text-muted-foreground mb-1">{uiLabel("description")}</p>
           <p className="text-sm font-medium">{formatDaybookDescription(entry)}</p>
         </div>
 
@@ -109,7 +110,7 @@ export function ViewEntryVoucherView({
 
         {/* Entries table */}
         <div>
-          <h3 className="font-semibold mb-3">Entries</h3>
+          <h3 className="font-semibold mb-3">{uiLabel("entries")}</h3>
           {viewEntries.length === 0 ? (
             <EmptyState title="No entries found" className="min-h-0 py-4 sm:py-4" />
           ) : (
@@ -118,19 +119,19 @@ export function ViewEntryVoucherView({
                 <thead>
                   <tr className="border-b bg-muted/40">
                     <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Account
+                      {uiLabel("account")}
                     </th>
                     {isPaymentOrReceipt || isJournal ? (
                       <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                        Amount
+                        {uiLabel("amount")}
                       </th>
                     ) : (
                       <>
                         <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          Debit
+                          {uiLabel("debit")}
                         </th>
                         <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          Credit
+                          {uiLabel("credit")}
                         </th>
                       </>
                     )}
@@ -169,7 +170,7 @@ export function ViewEntryVoucherView({
                 </tbody>
                 <tfoot>
                   <tr className="bg-muted/50 font-bold border-t">
-                    <td className="px-3 py-2">Total</td>
+                    <td className="px-3 py-2">{uiLabel("total")}</td>
                     {isPaymentOrReceipt || isJournal ? (
                       <td className="px-3 py-2 text-end font-mono">
                         {formatDaybookViewAmount(totalAmount, projection)}

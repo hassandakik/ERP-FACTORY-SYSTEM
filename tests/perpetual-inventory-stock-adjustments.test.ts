@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "piadj";
 const today = new Date().toISOString().slice(0, 10);
@@ -145,7 +146,10 @@ describe("stock adjustments under perpetual inventory", () => {
     expect((await voucherLines(consumption)).filter(([code]) => code === "INVENTORY")).toEqual([]);
     expect((await agent.patch(`/api/vouchers/${consumption}/optional`).send({ optional: false })).status).toBe(200);
     const reactivated = await voucherLines(consumption);
-    const stockAdjustment = reactivated.find(([code]) => code === "STOCK_ADJUSTMENT")!;
+    const stockAdjustment = defined(
+      reactivated.find(([code]) => code === "STOCK_ADJUSTMENT"),
+      "stockAdjustment"
+    );
     expect(reactivated.find(([code]) => code === "INVENTORY")).toEqual(["INVENTORY", "0.00", stockAdjustment[1]]);
   }, 120_000);
 

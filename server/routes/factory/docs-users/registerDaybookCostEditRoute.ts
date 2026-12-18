@@ -36,6 +36,35 @@ const costEditInput = {
   }),
 } satisfies RequestSchemas;
 
+function parseEntryMeta(metaJson: string | null): Record<string, unknown> {
+  let meta: Record<string, unknown> = {};
+  try {
+    meta = asRecord(JSON.parse(metaJson || "{}")) ?? {};
+  } catch {
+    // Failure here is non-fatal and the surrounding flow continues deliberately.
+  }
+  return meta;
+}
+
+function isDirectContainerChargeType(txType: string): boolean {
+  return txType === "FREIGHT" || txType === "DUTY" || txType === "OTHER_CHARGE";
+}
+
+function resolveEntryFx(requestFx: Decimal | null, entryCcy: string, storedFx: string | null): Decimal {
+  let fx: Decimal;
+  if (requestFx) {
+    fx = requestFx; // fresh explicit request input — trust it even if it equals 1
+  } else {
+    // factory_daybook_entries has no fxRateConfirmed column yet, so this still relies on
+    // the legacy value-based heuristic (rate>0 && rate!==1) as a stopgap — a genuine
+    // confirmed 1.0 rate stored directly on a daybook entry would be misflagged here.
+    const { fxRate: resolvedFx, looksSet } = resolveStoredFxRate(entryCcy, storedFx);
+    if (!looksSet) throw new UnresolvedExchangeRateError(entryCcy);
+    fx = toMoney(resolvedFx);
+  }
+  return fx;
+}
+
 export function registerDaybookCostEditRoute(app: Express) {
   // PATCH /api/factory/daybook/:entryId/cost-edit — Edit a container cost entry and cascade changes
   // Supports: OFFLOAD_RAW_STOCK, FREIGHT, COMMISSION, DUTY, OTHER_CHARGE
@@ -55,35 +84,31 @@ export function registerDaybookCostEditRoute(app: Express) {
         // metaJson is free-form persisted JSON, so it stays `unknown` until each
         // field below is coerced; asRecord keeps a non-object payload from
         // becoming property reads on a string or array.
-        let meta: Record<string, unknown> = {};
-        try {
-          meta = asRecord(JSON.parse(entry.metaJson || "{}")) ?? {};
-        } catch {
-          // Failure here is non-fatal and the surrounding flow continues deliberately.
-        }
+        const meta = parseEntryMeta(entry.metaJson);
 
         // Resolve containerId from metaJson or txType + referenceId fallback
         let containerId: number | null = toPositiveInteger(meta.containerId) ?? null;
         if (!containerId) {
-          if (entry.txType === "FREIGHT" || entry.txType === "DUTY" || entry.txType === "OTHER_CHARGE") {
+          if (isDirectContainerChargeType(entry.txType)) {
             containerId = entry.referenceId;
-          } else if (entry.txType === "OFFLOAD_RAW_STOCK") {
+          } else if (entry.txType === "OFFLOAD_RAW_STOCK" && entry.referenceId !== null) {
             // referenceId = rawStock.id; look up containerId from rawStock
             const [rs] = await db
               .select({ containerId: factoryRawStock.containerId })
               .from(factoryRawStock)
-              .where(eq(factoryRawStock.id, entry.referenceId!));
+              .where(eq(factoryRawStock.id, entry.referenceId));
             containerId = rs?.containerId ?? null;
-          } else if (entry.txType === "COMMISSION") {
+          } else if (entry.txType === "COMMISSION" && entry.referenceId !== null) {
             // referenceId = commissionRecord.id; look up containerId from commission
             const [comm] = await db
               .select({ containerId: factoryContainerCommissions.containerId })
               .from(factoryContainerCommissions)
-              .where(eq(factoryContainerCommissions.id, entry.referenceId!));
+              .where(eq(factoryContainerCommissions.id, entry.referenceId));
             containerId = comm?.containerId ?? null;
           }
         }
         if (!containerId) return res.status(400).json({ message: "Cannot resolve container from this daybook entry" });
+        const resolvedContainerId = containerId;
 
         const daybookCostEditContainer = await loadDaybookCostEditContainer(
           { companyId, entry },
@@ -115,21 +140,11 @@ export function registerDaybookCostEditRoute(app: Express) {
           );
 
           // ── 2. Cascade recalculation ─────────────────────────────────────────────
-          const { totalCost, inclusiveCostPerKg } = await recalculateContainerCosts(tx, companyId, containerId!);
+          const { totalCost, inclusiveCostPerKg } = await recalculateContainerCosts(tx, companyId, resolvedContainerId);
 
           // ── 3. Update THIS daybook entry amount ──────────────────────────────────
           const entryCcy = newCurrencyCode || entry.currencyCode || "USD";
-          let fx: Decimal;
-          if (requestFx) {
-            fx = requestFx; // fresh explicit request input — trust it even if it equals 1
-          } else {
-            // factory_daybook_entries has no fxRateConfirmed column yet, so this still relies on
-            // the legacy value-based heuristic (rate>0 && rate!==1) as a stopgap — a genuine
-            // confirmed 1.0 rate stored directly on a daybook entry would be misflagged here.
-            const { fxRate: resolvedFx, looksSet } = resolveStoredFxRate(entryCcy, entry.fxRateToUsd);
-            if (!looksSet) throw new UnresolvedExchangeRateError(entryCcy);
-            fx = toMoney(resolvedFx);
-          }
+          const fx = resolveEntryFx(requestFx, entryCcy, entry.fxRateToUsd);
           const amtUsd = entryCcy === "USD" ? parsedAmount : parsedAmount.times(fx);
           const updatedMetaJson = JSON.stringify({ ...meta, containerId, sourceType });
           await tx
@@ -143,7 +158,9 @@ export function registerDaybookCostEditRoute(app: Express) {
             const [rawStockRow] = await tx
               .select({ id: factoryRawStock.id })
               .from(factoryRawStock)
-              .where(and(eq(factoryRawStock.companyId, companyId), eq(factoryRawStock.containerId, containerId!)));
+              .where(
+                and(eq(factoryRawStock.companyId, companyId), eq(factoryRawStock.containerId, resolvedContainerId))
+              );
             if (rawStockRow) {
               const containerCcy = container.currencyCode || "USD";
               const { fxRate: containerFx, looksSet: containerFxLooksSet } = resolveStoredFxRate(

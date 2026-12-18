@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { assertPersistedReplaySourceTotals } from "../server/services/factory/historicalCostReplay";
+import type { ReplayQueryExecutor, ReplayWriteScope } from "../server/services/factory/historical-replay/types";
 
 describe("Historical Replay persisted source totals", () => {
-  const scope: any = {
+  const scope: ReplayWriteScope = {
     supplierIds: [1],
     containerIdsToUpdate: [],
     rawStockIdsToUpdate: [],
@@ -14,7 +15,7 @@ describe("Historical Replay persisted source totals", () => {
   };
 
   it("accepts persisted batch and source arithmetic that agrees", async () => {
-    const executor: any = {
+    const executor = {
       query: async () => ({
         rows: [
           {
@@ -25,12 +26,12 @@ describe("Historical Replay persisted source totals", () => {
           },
         ],
       }),
-    };
+    } as ReplayQueryExecutor;
     await expect(assertPersistedReplaySourceTotals(executor, 7, scope)).resolves.toBeUndefined();
   });
 
   it("rejects a persisted batch/source mismatch", async () => {
-    const executor: any = {
+    const executor = {
       query: async () => ({
         rows: [
           {
@@ -41,7 +42,7 @@ describe("Historical Replay persisted source totals", () => {
           },
         ],
       }),
-    };
+    } as ReplayQueryExecutor;
     await expect(assertPersistedReplaySourceTotals(executor, 7, scope)).rejects.toThrow(/persisted source totals/);
   });
 });

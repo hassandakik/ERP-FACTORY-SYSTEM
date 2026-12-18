@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { ShoppingCart, X, Upload, Loader2, ChevronUp, ChevronDown } from "lucide-react";
+import { Upload, Loader2, ChevronUp, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { POImportDraft, POImportResult, PODraftLine } from "./chatWidgetTypes";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -12,6 +11,7 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { POImportSuccessSummary } from "./POImportSuccessSummary";
 import { POImportDraftFields } from "./POImportDraftFields";
 import { formatNumber } from "@/lib/format/numbers";
+import { PoPreviewHeading } from "./PoPreviewHeading";
 
 export function POImportDraftCard({
   draft,
@@ -109,27 +109,7 @@ export function POImportDraftCard({
       className="mt-2 rounded-md border border-warning-soft-border bg-warning-soft overflow-hidden"
       data-testid="po-import-draft-card"
     >
-      <div className="px-3 py-2 bg-warning-soft flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <ShoppingCart className="h-4 w-4 text-warning-soft-foreground shrink-0" />
-          <span className="text-sm font-semibold text-warning-soft-foreground">PO Import Preview</span>
-          {unresolvedCount > 0 && (
-            <Badge variant="warning" className="text-[11px] px-1.5">
-              {unresolvedCount} unresolved
-            </Badge>
-          )}
-        </div>
-        <Button
-          aria-label="Dismiss"
-          variant="ghost"
-          size="icon"
-          className="h-5 w-5"
-          onClick={onDismiss}
-          data-testid="button-dismiss-po-import"
-        >
-          <X className="h-3 w-3" />
-        </Button>
-      </div>
+      <PoPreviewHeading {...{ unresolvedCount, onDismiss }} />
 
       {result ? (
         <POImportSuccessSummary

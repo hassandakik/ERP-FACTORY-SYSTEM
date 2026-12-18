@@ -20,7 +20,7 @@ function app() {
   const server = express();
   server.use(express.json());
   server.use((req, _res, next) => {
-    (req as unknown as { session: object }).session = { userId: "u", currentCompanyId: 7 };
+    (req as { session: object }).session = { userId: "u", currentCompanyId: 7 };
     next();
   });
   server.use(

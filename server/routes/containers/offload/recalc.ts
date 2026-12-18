@@ -18,20 +18,32 @@ import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchema
 import Decimal from "decimal.js";
 import { reverseInventoryByExactValue } from "../../../inventoryHelper";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { buildItemMap, ContainerOffloadLifecycleError } from "../../../services/containers/offload-lifecycle/types";
 import { assertPropertiesLocalReceivingTx } from "../../../services/containers/offload-lifecycle/assertPropertiesLocalReceivingTx";
-import { verifiedLocalOffloadChargeVoucherIdsTx } from "../../../services/containers/offload-lifecycle/verifiedLocalOffloadChargeVoucherIdsTx";
 import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import {
   postPreCutoverOffloadMovementTx,
   syncContainerStockInTx,
 } from "../../../services/accounting/perpetualInventory/stockReceipts";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import {
-  assertNoLinkedSupplierReturnsTx,
-  OffloadLinkedSupplierReturnError,
-} from "../../../services/containers/offload-lifecycle/assertNoLinkedSupplierReturnsTx";
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import { assertNoLinkedSupplierReturnsTx } from "../../../services/containers/offload-lifecycle/assertNoLinkedSupplierReturnsTx";
+import { getSessionCompanyId } from "../../../lib/requestContext";
+import {
+  bookedOffloadDate,
+  reverseOffloadActor,
+  legacyEstimatedValue,
+  legacyReverseItemMap,
+  reverseOffloadRefusal,
+  reverseUnitCost,
+} from "./reverseOffloadInputs";
+import {
+  offloadChangedError,
+  reverseUnrecordedOffloadTx,
+  verifiedChargeIdsWhenEnrolled,
+} from "../../../services/containers/offload-lifecycle/reverseUnrecordedOffloadTx";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
@@ -56,7 +68,7 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
         if (containerId === null || isNaN(containerId))
           return res.status(400).json({ message: "Invalid container ID" });
 
-        const container = await storage.getContainerByIdForCompany(containerId, req.session.currentCompanyId!);
+        const container = await storage.getContainerByIdForCompany(containerId, getSessionCompanyId(req));
         if (!container) return res.status(404).json({ message: "Container not found" });
         if (container.companyId !== req.session.currentCompanyId) {
           return res.status(403).json({ message: "Access denied: Container belongs to a different company" });
@@ -72,34 +84,34 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
           .limit(1);
 
         if (!offloadRecord) {
-          await db.transaction(async tx => {
-            const [locked] = await tx.select().from(containers).where(and(eq(containers.id,containerId),eq(containers.companyId,container.companyId))).for("update");
-            if (!locked || locked.status !== "OFFLOADED") throw new ContainerOffloadLifecycleError("Container changed during reverse",409,"CONTAINER_OFFLOAD_CHANGED");
-            const [freshOffload] = await tx.select({id:containerOffloads.id}).from(containerOffloads).where(eq(containerOffloads.containerId,containerId)).for("update");
-            if (freshOffload) throw new ContainerOffloadLifecycleError("Offload record changed during reverse",409,"CONTAINER_OFFLOAD_CHANGED");
-            const policy = await assertPropertiesLocalReceivingTx(tx,container.companyId,containerId);
-            if (policy.enrolled) throw new ContainerOffloadLifecycleError("Verified Factory offload evidence is missing; reconcile before reversal",409,"PROPERTIES_RECEIPT_HELD");
-            await tx.update(containers).set({status:"OTW",offloadDate:null}).where(eq(containers.id,containerId));
-          });
+          await db.transaction((tx) => reverseUnrecordedOffloadTx(tx, container.companyId, containerId));
           return res.json({ message: "Container status reversed to OTW (no offload record to clean up)" });
         }
 
         // The date the offload is booked at, before the reversal clears it (wave 15, C1).
-        const bookedOffloadDate =
-          container.offloadDate ??
-          (offloadRecord.offloadedAt ? new Date(offloadRecord.offloadedAt).toISOString().slice(0, 10) : null);
+        const offloadBookedOn = bookedOffloadDate(container, offloadRecord);
 
         await db.transaction(async (tx) => {
-          const [locked] = await tx.select().from(containers).where(and(eq(containers.id,containerId),eq(containers.companyId,container.companyId))).for("update");
-          if (!locked || locked.status !== "OFFLOADED") throw new ContainerOffloadLifecycleError("Container changed during reverse",409,"CONTAINER_OFFLOAD_CHANGED");
-          const [freshOffload] = await tx.select({id:containerOffloads.id}).from(containerOffloads).where(eq(containerOffloads.containerId,containerId)).for("update");
+          const [locked] = await tx
+            .select()
+            .from(containers)
+            .where(and(eq(containers.id, containerId), eq(containers.companyId, container.companyId)))
+            .for("update");
+          if (!locked || locked.status !== "OFFLOADED") throw offloadChangedError("Container changed during reverse");
+          const [freshOffload] = await tx
+            .select({ id: containerOffloads.id })
+            .from(containerOffloads)
+            .where(eq(containerOffloads.containerId, containerId))
+            .for("update");
           if (!freshOffload || freshOffload.id !== offloadRecord.id || locked.offloadDate !== container.offloadDate) {
-            throw new ContainerOffloadLifecycleError("Offload record changed during reverse",409,"CONTAINER_OFFLOAD_CHANGED");
+            throw offloadChangedError("Offload record changed during reverse");
           }
-          const receiptPolicy = await assertPropertiesLocalReceivingTx(tx,container.companyId,containerId);
-          const verifiedChargeIds = receiptPolicy.enrolled
-            ? await verifiedLocalOffloadChargeVoucherIdsTx(tx,container.companyId,containerId,container.containerNumber)
-            : null;
+          const receiptPolicy = await assertPropertiesLocalReceivingTx(tx, container.companyId, containerId);
+          const verifiedChargeIds = await verifiedChargeIdsWhenEnrolled(tx, receiptPolicy.enrolled, {
+            companyId: container.companyId,
+            containerId,
+            containerNumber: container.containerNumber,
+          });
           // Fail before any stock or voucher changes when a supplier return
           // still points to this offload. Never break its accounting audit.
           await assertNoLinkedSupplierReturnsTx(tx, container.companyId, offloadRecord.id);
@@ -109,11 +121,7 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
             .from(containerOffloadItems)
             .where(eq(containerOffloadItems.offloadId, offloadRecord.id));
           const occurredAt = new Date().toISOString();
-          const actor = {
-            userId: req.session.userId,
-            username: req.session.username,
-            reason: `Reverse offload for container ${container.containerNumber}`,
-          };
+          const actor = reverseOffloadActor(req, container.containerNumber);
 
           // The stock comes back out at exactly the value the offload moved
           // into the sub-ledger (value_moved; the line value on a legacy
@@ -140,9 +148,7 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
                   stockItemId: offloadItem.stockItemId,
                   kind: "adjustment",
                   quantity: quantity.abs().toString(),
-                  unitCost: quantity.isZero()
-                    ? "0"
-                    : Decimal.max(totalValue.dividedBy(quantity), 0).toDecimalPlaces(6).toString(),
+                  unitCost: reverseUnitCost(totalValue, quantity),
                   fromLocationId: offloadRecord.locationId,
                   occurredAt,
                   source: {
@@ -158,24 +164,15 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
             }
             await tx.delete(containerOffloadItems).where(eq(containerOffloadItems.offloadId, offloadRecord.id));
           } else {
-            const pos = await storage.getPurchaseOrdersByContainerForCompany(
-              containerId,
-              req.session.currentCompanyId!
-            );
+            const pos = await storage.getPurchaseOrdersByContainerForCompany(containerId, getSessionCompanyId(req));
             const allLineItems = [];
             for (const po of pos) allLineItems.push(...(await storage.getLineItemsByPO(po.id)));
 
             const additionalCostPerBale = toMoney(offloadRecord.additionalCostPerBale);
-            const itemsMap = buildItemMap(
-              allLineItems
-                .filter((item) => item.stockItemId)
-                .map((item) => ({ stockItemId: item.stockItemId, quantity: item.quantity, rate: item.rate }))
-            );
+            const itemsMap = legacyReverseItemMap(allLineItems);
 
             for (const [stockItemId, data] of Array.from(itemsMap)) {
-              const estimatedValue = data.weightedRateSum
-                .plus(data.totalQuantity.times(additionalCostPerBale))
-                .toDecimalPlaces(2);
+              const estimatedValue = legacyEstimatedValue(data, additionalCostPerBale);
               const reversed = await reverseInventoryByExactValue(
                 tx,
                 offloadRecord.locationId,
@@ -193,9 +190,7 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
                   stockItemId,
                   kind: "adjustment",
                   quantity: data.totalQuantity.abs().toString(),
-                  unitCost: data.totalQuantity.isZero()
-                    ? "0"
-                    : Decimal.max(estimatedValue.dividedBy(data.totalQuantity), 0).toDecimalPlaces(6).toString(),
+                  unitCost: reverseUnitCost(estimatedValue, data.totalQuantity),
                   fromLocationId: offloadRecord.locationId,
                   occurredAt,
                   source: {
@@ -215,13 +210,16 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
           // runs removed their entries and hid the voucher but left the durable
           // accounting posting identity behind. Cleaning both active and stale
           // shells here makes the next offload a genuinely new posting cycle.
-          const containerVouchers = verifiedChargeIds !== null ? verifiedChargeIds.map(id=>({id})) : await tx
-            .select()
-            .from(vouchers)
-            .where(
-              and(
-                eq(vouchers.companyId, req.session.currentCompanyId!),
-                sql`(
+          const containerVouchers =
+            verifiedChargeIds !== null
+              ? verifiedChargeIds.map((id) => ({ id }))
+              : await tx
+                  .select()
+                  .from(vouchers)
+                  .where(
+                    and(
+                      eq(vouchers.companyId, getSessionCompanyId(req)),
+                      sql`(
                   (
                     LOWER(${vouchers.description}) LIKE LOWER(${"%container " + (container.containerNumber || "") + "%"})
                     AND (
@@ -236,28 +234,30 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
                   OR ${vouchers.voucherNumber} LIKE ${"SP-STOCK-ERP-" + containerId + "-%"}
                   OR ${vouchers.voucherNumber} LIKE ${"SP-AGENT-SETTLE-" + containerId + "-%"}
                 )`
-              )
-            );
+                    )
+                  );
 
           // Wave 16 (A): retired — soft-deleted with their lines (they used to be
           // stripped of them), audited, numbers and posting identities released,
           // so the next offload is a new posting cycle.
           await retireVouchersTx(tx, {
-            companyId: req.session.currentCompanyId!,
+            companyId: getSessionCompanyId(req),
             voucherIds: containerVouchers.map((voucher) => voucher.id),
             reason: "container-offload-recalc-reverse",
             actor: sessionRetirementActor(req),
           });
 
-          const hadiSpVouchers = receiptPolicy.enrolled ? [] : await tx
-            .select()
-            .from(vouchers)
-            .where(
-              and(
-                eq(vouchers.companyId, 1),
-                sql`${vouchers.voucherNumber} LIKE ${"SP-AGENT-ERP-" + containerId + "-%"}`
-              )
-            );
+          const hadiSpVouchers = receiptPolicy.enrolled
+            ? []
+            : await tx
+                .select()
+                .from(vouchers)
+                .where(
+                  and(
+                    eq(vouchers.companyId, 1),
+                    sql`${vouchers.voucherNumber} LIKE ${"SP-AGENT-ERP-" + containerId + "-%"}`
+                  )
+                );
           await retireVouchersTx(tx, {
             companyId: 1,
             voucherIds: hadiSpVouchers.map((voucher) => voucher.id),
@@ -277,7 +277,7 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
             companyId: container.companyId,
             containerId,
             containerNumber: container.containerNumber,
-            offloadDate: bookedOffloadDate,
+            offloadDate: offloadBookedOn,
             locationId: offloadRecord.locationId,
             valueDelta: subLedgerDelta,
             mode: "toTransit",
@@ -288,10 +288,8 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
 
         res.json({ success: true, message: "Container offload reversed successfully" });
       } catch (error: unknown) {
-        if (error instanceof ContainerOffloadLifecycleError) return res.status(error.status).json({code:error.code,message:error.message});
-        if (error instanceof OffloadLinkedSupplierReturnError) {
-          return res.status(error.status).json({ code: error.code, message: error.message });
-        }
+        const refusal = reverseOffloadRefusal(error);
+        if (refusal) return res.status(refusal.status).json({ code: refusal.code, message: refusal.message });
         logger.error("Reverse offload error:", { error });
         res.status(500).json({ message: getErrorMessage(error) });
       }

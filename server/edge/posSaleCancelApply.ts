@@ -10,14 +10,13 @@
  * The operator tool refreshes the intercompany POS mirror for the date after
  * the apply commits.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import { eq } from "drizzle-orm";
 import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { deleteVoucherTx } from "../routes/voucher-entries/delete";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import type { Phase9PosSaleCancelEvidence } from "./posSaleEnvelope.mjs";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -75,7 +74,7 @@ async function apply(client: Queryable, event: Phase9PosSaleCancelEvent): Promis
   if (found.rows[0].deleted_at !== null) {
     throw new Phase9EventConflict("PHASE9_POS_SALE_ALREADY_CANCELLED", { voucherId: Number(found.rows[0].id) });
   }
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx = clientTransaction(client as PoolClient);
   const [voucher] = await tx
     .select()
     .from(schema.vouchers)

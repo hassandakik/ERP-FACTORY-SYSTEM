@@ -13,7 +13,12 @@ import { ChevronDown, ChevronRight, GripVertical } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { MoveButtons } from "@/components/ui/move-buttons";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { computeGroupTotals, getLoadedBalesColorClass, type CustomerOrderGroup } from "./invoiceCalculations";
+import {
+  invoiceExtrasTotal,
+  computeGroupTotals,
+  getLoadedBalesColorClass,
+  type CustomerOrderGroup,
+} from "./invoiceCalculations";
 import { fmtKg, InvoiceOrderRow, type InvoiceOrderRowContext } from "./InvoiceOrderRow";
 import { formatNumber } from "@/lib/format/numbers";
 
@@ -45,6 +50,7 @@ export function InvoiceGroupRow({
   onMoveDown,
   ...orderRowContext
 }: InvoiceGroupRowProps) {
+  const extras = invoiceExtrasTotal(group.orders);
   const totals = computeGroupTotals(group.orders);
 
   return (
@@ -68,19 +74,7 @@ export function InvoiceGroupRow({
           <GripVertical className="h-4 w-4 text-muted-foreground/30 hover:text-muted-foreground cursor-grab active:cursor-grabbing max-sm:hidden pointer-coarse:hidden" />
           <MoveButtons label={group.customerName} onMoveUp={onMoveUp} onMoveDown={onMoveDown} />
         </TableCell>
-        <TableCell data-testid={`text-group-customer-${group.customerId}`}>
-          <div className="flex items-center gap-2">
-            {isExpanded ? (
-              <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-            ) : (
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
-            )}
-            <span>{group.customerName}</span>
-            <Badge variant="outline" className="text-xs font-normal">
-              {group.orders.length} loadings
-            </Badge>
-          </div>
-        </TableCell>
+        {renderTableCell(group, isExpanded)}
         {orderRowContext.isColumnVisible("loading") && (
           <TableCell className="text-muted-foreground text-sm">—</TableCell>
         )}
@@ -111,11 +105,14 @@ export function InvoiceGroupRow({
             )}
           </TableCell>
         )}
-        {orderRowContext.isColumnVisible("extras") && <TableCell />}
+        {orderRowContext.isColumnVisible("extras") && (
+          <TableCell className="text-end font-mono">
+            {extras ? `${formatNumber(extras, { maximumFractionDigits: 2 })}` : "—"}
+          </TableCell>
+        )}
         {orderRowContext.isColumnVisible("total") && (
           <TableCell className="text-end font-mono">
-            $
-            {formatNumber(totals.totalAmount, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+            ${formatNumber(totals.totalAmount, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </TableCell>
         )}
         <TableCell />
@@ -137,5 +134,23 @@ export function InvoiceGroupRow({
           />
         ))}
     </>
+  );
+}
+
+function renderTableCell(group: InvoiceGroupRowProps["group"], isExpanded: boolean) {
+  return (
+    <TableCell data-testid={`text-group-customer-${group.customerId}`}>
+      <div className="flex items-center gap-2">
+        {isExpanded ? (
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+        ) : (
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
+        )}
+        <span>{group.customerName}</span>
+        <Badge variant="outline" className="text-xs font-normal">
+          {group.orders.length} loadings
+        </Badge>
+      </div>
+    </TableCell>
   );
 }

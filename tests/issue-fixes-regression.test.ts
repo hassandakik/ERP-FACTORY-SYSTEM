@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import Decimal from "decimal.js";
 import { recomputeBatchAndCascadeBales } from "../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "issuefixreg";
 
@@ -201,8 +202,8 @@ describe("Issue 2 – PATCH freight canonicalization preserves existing values o
 
 describe("Issue 3 – cascadeContainerCostChange returns weightKgFromContainer per-container", () => {
   let supplierId: number;
-  let containerA: any;
-  let containerB: any;
+  let containerA: Awaited<ReturnType<typeof insertFactoryContainer>>;
+  let containerB: Awaited<ReturnType<typeof insertFactoryContainer>>;
   let batchId: number;
 
   beforeAll(async () => {
@@ -246,7 +247,8 @@ describe("Issue 3 – cascadeContainerCostChange returns weightKgFromContainer p
   });
 
   it("weightKgFromContainer reflects only THIS container's contribution, not the full batch weight", async () => {
-    const { cascadeContainerCostChange } = await import("../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade");
+    const { cascadeContainerCostChange } =
+      await import("../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade");
 
     const result = await db.transaction(async (tx) => {
       return cascadeContainerCostChange(
@@ -262,15 +264,18 @@ describe("Issue 3 – cascadeContainerCostChange returns weightKgFromContainer p
     });
 
     expect(result.affectedBatches.length).toBeGreaterThan(0);
-    const batch = result.affectedBatches.find((b) => b.batchId === batchId);
+    const batch = defined(
+      result.affectedBatches.find((b) => b.batchId === batchId),
+      "batch"
+    );
     expect(batch).toBeDefined();
 
     // Container A contributed 800 kg to this batch (NOT the full 1200 kg)
-    expect(batch!.weightKgFromContainer).toBeCloseTo(800, 1);
+    expect(batch.weightKgFromContainer).toBeCloseTo(800, 1);
 
     // The CascadeResult shape must have weightKgFromContainer, not weightKg
-    expect("weightKgFromContainer" in batch!).toBe(true);
-    expect("weightKg" in batch!).toBe(false);
+    expect("weightKgFromContainer" in batch).toBe(true);
+    expect("weightKg" in batch).toBe(false);
   });
 });
 

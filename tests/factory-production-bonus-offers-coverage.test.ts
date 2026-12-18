@@ -9,6 +9,7 @@ import { db } from "../server/db";
 import { calculateOffers } from "../server/routes/factory/staff-tracking/productionBonusCheckoutRoutesCalculateOffers";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createBonusWorld, type BonusWorld } from "./helpers/productionBonusFixture";
+import { defined } from "@shared/defined";
 
 // Mondays of separate production weeks, so each scenario owns its week.
 const W1 = "2026-01-05";
@@ -47,7 +48,7 @@ describe("standard per-bale offers without a prior review", () => {
         issue: null,
         lines: [{ category: "All categories", produced: 9, extra: 4, rate: "1.5000", bonus: "6.00" }],
       });
-      expect(pick(list, paid)!.token).toMatch(/^[a-f0-9]{64}$/);
+      expect(defined(pick(list, paid), "pick(list, paid)").token).toMatch(/^[a-f0-9]{64}$/);
       expect(pick(list, noRate)).toMatchObject({
         status: "needs_setup",
         issue: "Set the worker/company per-bale rate first",
@@ -134,7 +135,7 @@ describe("weekly flat bonus weeks", () => {
         issue: "Already covered by a weekly bonus review",
         weeklyBonus: { weekStart: W1, amount: "30.00", state: "approved" },
       });
-      expect(pick(list, rejected)!.weeklyBonus).toBeUndefined();
+      expect(defined(pick(list, rejected), "pick(list, rejected)").weeklyBonus).toBeUndefined();
     });
   });
 });
@@ -162,11 +163,11 @@ describe("offers for already reviewed worker-days", () => {
       await b.review(W2, noRate, { amount: "2.00" });
       const list = await offers(b, W2, W2);
       expect(pick(list, unpaid)).toMatchObject({ status: "approved", amount: "6.00", issue: null });
-      expect(pick(list, unpaid)!.lines).toEqual([
+      expect(defined(pick(list, unpaid), "pick(list, unpaid)").lines).toEqual([
         { category: "All categories", produced: 8, extra: 3, rate: "2.0000", bonus: "6.00" },
       ]);
       expect(pick(list, paid)).toMatchObject({ status: "paid", amount: "4.50", extra: 3 });
-      expect(pick(list, paid)!.lines[0]).toMatchObject({ rate: "1.5000", bonus: "4.50" });
+      expect(defined(pick(list, paid), "pick(list, paid)").lines[0]).toMatchObject({ rate: "1.5000", bonus: "4.50" });
       expect(pick(list, reversed)).toMatchObject({ status: "reversed", amount: "3.00" });
       expect(pick(list, rejected)).toMatchObject({ status: "rejected", amount: "0.00" });
       expect(pick(list, fell)).toMatchObject({
@@ -214,7 +215,7 @@ describe("category-weighted offers", () => {
       await b.day(W3, unpriced, 1, 2, ["Rags", "Rags"]);
       await b.day("2026-01-20", uncaptured, 1, 3);
       const list = await offers(b, W3, W3, "category");
-      const offer = pick(list, ok)!;
+      const offer = defined(pick(list, ok), "pick(list, ok)");
       expect(offer).toMatchObject({ status: "pending", amount: "10.00", extra: 4 });
       expect(offer.lines).toEqual([
         { category: "Jeans", produced: 4, extra: 2, rate: "3.0000", bonus: "6.00" },
@@ -248,7 +249,7 @@ describe("category-weighted offers", () => {
       const list = await offers(b, W1, W1, "category");
       // Polo has no rate but receives no share of the surplus, so no rate is needed.
       expect(pick(list, good)).toMatchObject({ status: "approved", amount: "4.00", issue: null });
-      expect(pick(list, good)!.lines).toEqual([
+      expect(defined(pick(list, good), "pick(list, good)").lines).toEqual([
         { category: "Shirts", produced: 6, extra: 2, rate: "2.0000", bonus: "4.00" },
         { category: "Polo", produced: 1, extra: 0, rate: "0.0000", bonus: "0.00" },
       ]);

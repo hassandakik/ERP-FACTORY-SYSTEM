@@ -28,6 +28,7 @@ import {
 } from "../../../services/inventory/stockItemEditCapture";
 import { validateRequest } from "../../../lib/validateRequest";
 import { deleteByIdInput, updateStockItemInput } from "./transferAdjRouteSchemas";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerStockItemWriteRoutes(app: Express) {
   // Update stock item
@@ -43,9 +44,8 @@ export function registerStockItemWriteRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid stock item ID" });
         }
 
-        if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
-        }
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         // Verify stock item exists and belongs to current company
         const existingItem = await storage.getStockItemById(stockItemId);
@@ -53,7 +53,7 @@ export function registerStockItemWriteRoutes(app: Express) {
           return res.status(404).json({ message: "Stock item not found" });
         }
 
-        if (existingItem.companyId !== req.session.currentCompanyId) {
+        if (existingItem.companyId !== companyId) {
           return res.status(403).json({
             message: "Access denied: Stock item belongs to a different company",
           });
@@ -118,7 +118,7 @@ export function registerStockItemWriteRoutes(app: Express) {
 
         // If updating code, check for duplicates
         if (updates.code && updates.code !== existingItem.code) {
-          const duplicate = await storage.getStockItemByCode(updates.code, req.session.currentCompanyId);
+          const duplicate = await storage.getStockItemByCode(updates.code, companyId);
           if (duplicate) {
             return res.status(400).json({ message: "Stock item code already exists" });
           }
@@ -147,9 +147,9 @@ export function registerStockItemWriteRoutes(app: Express) {
           }
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
-              companyId: req.session.currentCompanyId!,
+              companyId,
               action: "update",
               tableName: "stock_items",
               recordId: written.id,
@@ -176,9 +176,8 @@ export function registerStockItemWriteRoutes(app: Express) {
         return res.status(400).json({ message: "Invalid stock item ID" });
       }
 
-      if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       // Verify stock item exists and belongs to current company
       const existingItem = await storage.getStockItemById(stockItemId);
@@ -186,7 +185,7 @@ export function registerStockItemWriteRoutes(app: Express) {
         return res.status(404).json({ message: "Stock item not found" });
       }
 
-      if (existingItem.companyId !== req.session.currentCompanyId) {
+      if (existingItem.companyId !== companyId) {
         return res.status(403).json({
           message: "Access denied: Stock item belongs to a different company",
         });
@@ -225,9 +224,9 @@ export function registerStockItemWriteRoutes(app: Express) {
         if (lanCapture) await capturePhase9StockItemDeleteTx(tx, stockItemDeleteEvidence(req, existingItem));
         await logAudit(
           {
-            userId: req.session.userId!,
+            userId: getSessionUserId(req),
             username: req.session.username || "unknown",
-            companyId: req.session.currentCompanyId!,
+            companyId,
             action: "delete",
             tableName: "stock_items",
             recordId: existingItem.id,

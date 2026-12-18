@@ -44,7 +44,8 @@ describe("Golden Coast GC Sales Cash payable convention", () => {
   it("rejects values that are not finite numbers", () => {
     expect(() => gcSalesCashPayableBalance("not-a-number")).toThrow(GoldenCoastSalesCashBalanceError);
     expect(() => gcSalesCashPayableBalance(Number.POSITIVE_INFINITY)).toThrow(GoldenCoastSalesCashBalanceError);
-    expect(() => gcSalesCashPayableBalance(null as unknown as string)).toThrow(GoldenCoastSalesCashBalanceError);
+    // An untyped caller (a raw SQL row) can still hand over null.
+    expect(() => Reflect.apply(gcSalesCashPayableBalance, undefined, [null])).toThrow(GoldenCoastSalesCashBalanceError);
   });
 
   it("rounds half up to cents", () => {

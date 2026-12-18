@@ -13,16 +13,14 @@
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { companyBusinessDate } from "../services/accounting/companyBusinessDate";
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
-import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { fetchSpEditAccountingContext } from "../services/pos/edit/posEditSaleHelpers";
 import { writePosSaleUpdateAuditTx } from "../services/pos/edit/posSaleUpdateAudit";
 import { applyPosSaleUpdateTx } from "../services/pos/edit/updateSaleService";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import { PHASE9_POS_NEGATIVE_CONFLICT, type Phase9PosSaleEditEvidence } from "./posSaleEnvelope.mjs";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -119,7 +117,7 @@ async function apply(
   const spContext = await fetchSpEditAccountingContext(event.companyId);
   if ("error" in spContext)
     throw new Phase9EventConflict("PHASE9_POS_EDIT_REFUSED", { status: spContext.error.status });
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx = clientTransaction(client as PoolClient);
   const params = {
     voucherId,
     currentCompanyId: event.companyId,

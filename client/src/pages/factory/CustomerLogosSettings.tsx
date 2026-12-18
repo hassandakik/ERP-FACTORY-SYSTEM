@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface CustomerOption {
   id: number;
@@ -73,7 +74,7 @@ export default function CustomerLogosSettings() {
     },
     onSuccess: () => {
       toast({ title: "Logo uploaded" });
-      queryClient.invalidateQueries({ queryKey: logosKey });
+      void queryClient.invalidateQueries({ queryKey: logosKey });
     },
     onError: (e: Error) => toast({ title: "Upload failed", description: e.message, variant: "destructive" }),
   });
@@ -92,7 +93,7 @@ export default function CustomerLogosSettings() {
     onSuccess: () => {
       toast({ title: "Logo renamed" });
       setRenamingId(null);
-      queryClient.invalidateQueries({ queryKey: logosKey });
+      void queryClient.invalidateQueries({ queryKey: logosKey });
     },
     onError: (e: Error) => toast({ title: "Rename failed", description: e.message, variant: "destructive" }),
   });
@@ -108,7 +109,7 @@ export default function CustomerLogosSettings() {
     },
     onSuccess: () => {
       toast({ title: "Logo removed" });
-      queryClient.invalidateQueries({ queryKey: logosKey });
+      void queryClient.invalidateQueries({ queryKey: logosKey });
     },
     onError: (e: Error) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
   });
@@ -254,9 +255,9 @@ export default function CustomerLogosSettings() {
                           variant="ghost"
                           size="icon"
                           className="text-destructive"
-                          onClick={async () => {
+                          onClick={voidAsync(async () => {
                             if (await confirmDestructive("Delete")) deleteMutation.mutate(logo.id);
-                          }}
+                          })}
                           disabled={deleteMutation.isPending}
                           data-testid={`button-delete-logo-${logo.id}`}
                         >

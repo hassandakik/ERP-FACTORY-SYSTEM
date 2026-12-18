@@ -134,7 +134,7 @@ export function useIntercompanyLinksState() {
     }) => apiRequest("POST", "/api/intercompany-links", payload),
     onSuccess: () => {
       toast({ title: "Link created" });
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
       closeDialog();
     },
     onError: (err: ClientErrorLike) =>
@@ -157,7 +157,7 @@ export function useIntercompanyLinksState() {
     }) => apiRequest("PUT", `/api/intercompany-links/${id}`, payload),
     onSuccess: () => {
       toast({ title: "Link updated" });
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
       closeDialog();
     },
     onError: (err: ClientErrorLike) =>
@@ -168,7 +168,7 @@ export function useIntercompanyLinksState() {
     mutationFn: (id: number) => apiRequest("DELETE", `/api/intercompany-links/${id}`),
     onSuccess: () => {
       toast({ title: "Link deleted" });
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
     },
     onError: (err: ClientErrorLike) =>
       toast({ title: "Delete failed", description: err.message, variant: "destructive" }),
@@ -187,7 +187,7 @@ export function useIntercompanyLinksState() {
       apiRequest("PUT", `/api/intercompany-links/${id}`, { recipientUserIds: userIds }),
     onSuccess: () => {
       toast({ title: "Recipients saved" });
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-links"] });
       setRecipientsDialogLink(null);
     },
     onError: (err: ClientErrorLike) =>

@@ -8,6 +8,7 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { requireActionAccess } from "../lib/permissionMiddleware";
 import { getSessionCompanyId } from "../lib/requestContext";
+import { defined } from "@shared/defined";
 
 const auditPermission = requireActionAccess("remote_support_audit");
 const MAX_PAGE_SIZE = 100;
@@ -38,11 +39,14 @@ export function registerRemoteSupportAuditRoutes(app: Express): void {
         ...(to ? [lte(auditLog.createdAt, to)] : []),
         ...(search
           ? [
-              or(
-                punctuationInsensitiveSearch(auditLog.username, search),
-                punctuationInsensitiveSearch(auditLog.action, search),
-                punctuationInsensitiveSearch(auditLog.recordIdentifier, search)
-              )!,
+              defined(
+                or(
+                  punctuationInsensitiveSearch(auditLog.username, search),
+                  punctuationInsensitiveSearch(auditLog.action, search),
+                  punctuationInsensitiveSearch(auditLog.recordIdentifier, search)
+                ),
+                "search filter"
+              ),
             ]
           : []),
       ];

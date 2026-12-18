@@ -33,13 +33,12 @@ export async function exportStockTransferOrderWorkbook({
 
   const locationGroupMap = new Map<number, { locationName: string; items: OrderItem[] }>();
   for (const item of orderItems) {
-    if (!locationGroupMap.has(item.sourceLocationId)) {
-      locationGroupMap.set(item.sourceLocationId, {
-        locationName: item.sourceLocationName,
-        items: [],
-      });
+    let group = locationGroupMap.get(item.sourceLocationId);
+    if (!group) {
+      group = { locationName: item.sourceLocationName, items: [] };
+      locationGroupMap.set(item.sourceLocationId, group);
     }
-    locationGroupMap.get(item.sourceLocationId)!.items.push(item);
+    group.items.push(item);
   }
   const locationGroups = Array.from(locationGroupMap.entries()).map(([locationId, group]) => ({
     locationId,

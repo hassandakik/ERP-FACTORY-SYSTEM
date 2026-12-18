@@ -17,7 +17,6 @@ import { pool } from "../server/db";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
 type Manifest = { routes: string[] };
-type ReadRoute = { path: string };
 type Fingerprint = {
   voucher_count: string;
   debit_total: string;

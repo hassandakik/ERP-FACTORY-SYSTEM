@@ -1,5 +1,6 @@
 import process from "node:process";
 import { applyResponseProfile } from "./apiPaginationProfiles.mjs";
+import { runtimeConsole } from "./runtimeConsole.mjs";
 
 const INSTALL_KEY = Symbol.for("erp.api-pagination-bridge.installed");
 const PATCH_KEY = Symbol.for("erp.api-pagination-bridge.patch");
@@ -139,7 +140,7 @@ if (!globalThis[INSTALL_KEY]) {
     responsePrototype.json = paginatedJson;
   }
 
-  console.log(
+  runtimeConsole.log(
     JSON.stringify({
       timestamp: new Date().toISOString(),
       level: "INFO",

@@ -1,4 +1,6 @@
 // Extracted from ./StockItemDetail.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
+import { fetchStockItemDetails } from "./stockItemDetailRequests";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute, useSearch } from "wouter";
@@ -113,21 +115,7 @@ export function useStockItemDetailState() {
     refetch: refetchDetails,
   } = useQuery<StockItemDetails | null>({
     queryKey: [API.stockItems.list.path, itemId, "details", fromDate, toDate, company?.id, company?.role],
-    queryFn: async () => {
-      const query = new URLSearchParams();
-      if (fromDate) query.set("from", fromDate);
-      if (toDate) query.set("to", toDate);
-      const suffix = query.toString();
-      const response = await fetch(`/api/stock-items/${itemId}/details${suffix ? `?${suffix}` : ""}`, {
-        credentials: "include",
-      });
-      if (response.status === 404) return null;
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({ message: response.statusText }));
-        throw new Error(body.message || response.statusText);
-      }
-      return response.json();
-    },
+    queryFn: () => fetchStockItemDetails(itemId, fromDate, toDate),
     enabled: !!itemId,
   });
 
@@ -166,10 +154,13 @@ export function useStockItemDetailState() {
       navigate(`/pos-daybook?date=${sale.saleDate.split(" ")[0]}&voucherId=${sale.voucherId}`);
     else
       navigate(
-        voucherEditPath(
-          { id: sale.voucherId, voucherType: "Sales" },
-          isProperties ? "/properties/vouchers" : "/vouchers"
-        )!
+        defined(
+          voucherEditPath(
+            { id: sale.voucherId, voucherType: "Sales" },
+            isProperties ? "/properties/vouchers" : "/vouchers"
+          ),
+          "sales voucher edit path"
+        )
       );
   };
   return {
@@ -242,10 +233,10 @@ export function StockItemDetailCardSection({
             )}
             <div className="h-64 overflow-y-auto max-sm:h-auto max-sm:overflow-visible phone-land:h-auto phone-land:overflow-visible">
               <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 bg-background">
+                <TableHeader className="sticky top-0 bg-background max-sm:[&_button]:hidden phone-land:[&_button]:hidden">
                   <TableRow>
-                    <TableHead>Location {locations.render("location", "desktop")}</TableHead>
-                    <TableHead className="text-end">Quantity {locations.render("quantity", "desktop")}</TableHead>
+                    <TableHead>Location {locations.render("location", "desktop", true)}</TableHead>
+                    <TableHead className="text-end">Quantity {locations.render("quantity", "desktop", true)}</TableHead>
                     <TableHead className="text-end">Avg Rate</TableHead>
                     <TableHead className="text-end">Total Value</TableHead>
                   </TableRow>

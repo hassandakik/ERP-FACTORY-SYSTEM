@@ -229,12 +229,16 @@ async function main() {
     }
     await client.query("ROLLBACK");
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => {
+      // ROLLBACK fails only if the connection is gone; the error is reported below.
+    });
     console.error("Tenant control integrity audit failed:", error instanceof Error ? error.message : error);
     process.exitCode = 1;
     return;
   } finally {
-    await client.end().catch(() => {});
+    await client.end().catch(() => {
+      // Disconnect errors do not change the audit result.
+    });
   }
 
   const summary = summarizeTenantControlAudit(results);

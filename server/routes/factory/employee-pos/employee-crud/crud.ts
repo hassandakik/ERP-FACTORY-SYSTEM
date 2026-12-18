@@ -12,6 +12,7 @@ import { requireAuth } from "../../../../auth";
 import { voucherEntries, employees, vouchers } from "@shared/schema";
 import { eq, and, sql, count } from "drizzle-orm";
 import { toMoney } from "../../../../lib/money";
+import { loadEmployeeLedgerAmounts } from "../../../../services/accounting/employeeLedgerAmounts";
 import { z } from "zod";
 import {
   emptyBody,
@@ -65,20 +66,28 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
+      res.set("Cache-Control", "no-store");
+      const ledgerAmounts = await loadEmployeeLedgerAmounts(companyId);
       const scope = and(
         eq(employees.companyId, companyId),
         eq(employees.employeeType, "Employee"),
         sql`${employees.deletedAt} IS NULL`
       );
       return await sendBoundedList(req, res, {
-        rows: (limit, offset) =>
-          db
+        rows: async (limit, offset) => {
+          const rows = await db
             .select()
             .from(employees)
             .where(scope)
             .orderBy(employees.firstName, employees.id)
             .limit(limit)
-            .offset(offset),
+            .offset(offset);
+          return rows.map((employee) => ({
+            ...employee,
+            // The ledger is authoritative; current_balance is only a write-side cache.
+            currentBalance: ledgerAmounts.get(employee.id)?.currentBalance ?? "0.00",
+          }));
+        },
         count: async () => (await db.select({ n: count() }).from(employees).where(scope))[0]?.n ?? 0,
       });
     } catch (error: unknown) {
@@ -101,7 +110,13 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
         .where(and(eq(employees.id, id), eq(employees.companyId, companyId), eq(employees.employeeType, "Employee")));
 
       if (!emp) return res.status(404).json({ message: "Employee not found" });
-      res.json(emp);
+      res.set("Cache-Control", "no-store");
+      const ledgerAmounts = await loadEmployeeLedgerAmounts(companyId);
+      res.json({
+        ...emp,
+        // Keep the detail endpoint consistent with the Payroll directory.
+        currentBalance: ledgerAmounts.get(emp.id)?.currentBalance ?? "0.00",
+      });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
@@ -238,6 +253,10 @@ export function registerFactoryEmployeeCrudRoutes(app: Express) {
     }
   );
 
+  registerEmployeeStatementRoute(app);
+}
+
+function registerEmployeeStatementRoute(app: Express) {
   // GET /api/factory/employees/:id/statement - running ledger from voucher entries
   app.get("/api/factory/employees/:id/statement", requireAuth, async (req: Request, res: Response) => {
     try {

@@ -31,6 +31,7 @@ import { createInterface } from "node:readline";
 import { applyPcLocalModeEnvironment } from "../server/offline/pcLocal/localReadOnlyGuard";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, setupTestApp, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pclocal_${Date.now()}`;
 const LOCAL_DB = "pcsync_local_agent_test";
@@ -43,7 +44,9 @@ let admin: Client;
 let local: Client;
 let voucherSeq = 0;
 
-type Cloud = { get(path: string, query?: Record<string, unknown>): Promise<{ status: number; body: any }> };
+/** The cloud's JSON answers; the tests rewrite its change list and schema version. */
+type CloudBody = { changes: unknown[]; [key: string]: unknown };
+type Cloud = { get(path: string, query?: Record<string, unknown>): Promise<{ status: number; body: CloudBody }> };
 const cloud: Cloud = {
   async get(path, query) {
     const res = await agent.get(path).query(query ?? {});
@@ -90,7 +93,7 @@ beforeAll(async () => {
   try {
     const { rules, problems } = resolvePcSyncPolicy(loadPcSyncPolicy(), await readPublicSchema(client));
     expect(problems).toEqual([]);
-    const subset = new Map(FEED_TABLES.map((table) => [table, rules.get(table)]));
+    const subset = new Map(FEED_TABLES.map((table) => [table, defined(rules.get(table), "rules.get(table)")]));
     await client.query(renderChangeFeedInstallSql(subset, await readPrimaryKeys(client)));
   } finally {
     client.release();
@@ -101,11 +104,11 @@ beforeAll(async () => {
   await admin.connect();
   await admin.query("DROP DATABASE IF EXISTS pcsync_local_agent_test WITH (FORCE)");
   await admin.query("CREATE DATABASE pcsync_local_agent_test");
-  const localUrl = databaseUrlFor(process.env.DATABASE_URL!, LOCAL_DB);
+  const localUrl = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), LOCAL_DB);
   applyMigrations(localUrl);
   local = new Client({ connectionString: localUrl, ssl: false });
   await local.connect();
-  await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+  await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
 }, 120_000);
 
 afterAll(async () => {
@@ -292,7 +295,7 @@ describe("PC local copy: cloud connection", () => {
   it("refuses a plain-http cloud address and paths outside the API", () => {
     expect(() => createCloudClient("http://example.com")).toThrow("PC_SYNC_CLOUD_URL_INSECURE");
     const client = createCloudClient("https://example.com", {
-      fetch: (() => Promise.reject(new Error("no"))) as never,
+      fetch: () => Promise.reject(new Error("no")),
     });
     return expect(client.get("//evil.example/api/x")).rejects.toMatchObject({ code: "PC_SYNC_CLOUD_PATH_INVALID" });
   });
@@ -308,17 +311,28 @@ describe("PC local copy: the agent process the desktop app runs", () => {
     const child = spawn(process.execPath, ["scripts/pc-sync/local/run-agent.mjs"], {
       env: {
         ...process.env,
-        PC_LOCAL_DATABASE_URL: databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_agent_proc"),
+        PC_LOCAL_DATABASE_URL: databaseUrlFor(
+          defined(process.env.DATABASE_URL, "DATABASE_URL"),
+          "pcsync_local_agent_proc"
+        ),
         PC_SYNC_CLOUD_URL: `http://127.0.0.1:${port}`,
       },
       stdio: ["pipe", "pipe", "pipe"],
     });
-    const events: any[] = [];
+    /** One JSON line the agent prints on stdout. */
+    interface AgentEvent {
+      event?: string;
+      copyComplete?: unknown;
+      lastSyncAt?: unknown;
+      freshness: { level: unknown };
+      [key: string]: unknown;
+    }
+    const events: AgentEvent[] = [];
     let raw = "";
-    const waiters: Array<{ test: (e: any) => boolean; resolve: (e: any) => void }> = [];
-    createInterface({ input: child.stdout! }).on("line", (line) => {
+    const waiters: Array<{ test: (e: AgentEvent) => unknown; resolve: (e: AgentEvent) => void }> = [];
+    createInterface({ input: defined(child.stdout, "child.stdout") }).on("line", (line) => {
       raw += line;
-      const event = JSON.parse(line);
+      const event: AgentEvent = JSON.parse(line);
       events.push(event);
       for (const w of [...waiters]) {
         if (!w.test(event)) continue;
@@ -326,8 +340,8 @@ describe("PC local copy: the agent process the desktop app runs", () => {
         w.resolve(event);
       }
     });
-    const next = (test: (e: any) => boolean) =>
-      new Promise<any>((resolve, reject) => {
+    const next = (test: (e: AgentEvent) => unknown) =>
+      new Promise<AgentEvent>((resolve, reject) => {
         const found = events.find(test);
         if (found) return resolve(found);
         waiters.push({ test, resolve });
@@ -335,7 +349,7 @@ describe("PC local copy: the agent process the desktop app runs", () => {
       });
     try {
       expect(await next((e) => e.event === "status")).toMatchObject({ needsLogin: true });
-      child.stdin!.write(
+      defined(child.stdin, "child.stdin").write(
         `${JSON.stringify({ cmd: "login", username: `${PREFIX}_testuser`, password: "testpassword123" })}\n`
       );
       expect(await next((e) => e.event === "login")).toMatchObject({ event: "login", ok: true });
@@ -344,7 +358,7 @@ describe("PC local copy: the agent process the desktop app runs", () => {
       expect(raw).not.toContain("testpassword123");
 
       const pcDb = new Client({
-        connectionString: databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_agent_proc"),
+        connectionString: databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_agent_proc"),
         ssl: false,
       });
       await pcDb.connect();
@@ -354,7 +368,7 @@ describe("PC local copy: the agent process the desktop app runs", () => {
       } finally {
         await pcDb.end();
       }
-      child.stdin!.write(`${JSON.stringify({ cmd: "stop" })}\n`);
+      defined(child.stdin, "child.stdin").write(`${JSON.stringify({ cmd: "stop" })}\n`);
       await new Promise((resolve) => child.once("exit", resolve));
     } finally {
       child.kill();
@@ -394,7 +408,7 @@ describe("PC local copy: freshness and read-only server", () => {
         const app = express();
         app.use(buildSessionMiddleware());
         app.get("/touch", (req, res) => {
-          (req.session as unknown as Record<string, unknown>).touched = true;
+          Object.assign(req.session, { touched: true });
           res.end();
         });
         const res = await request(app).get("/touch");
@@ -417,7 +431,7 @@ describe("PC local copy: freshness and read-only server", () => {
       cloudApp.set("trust proxy", 1);
       cloudApp.use(buildSessionMiddleware());
       cloudApp.get("/touch", (req, res) => {
-        (req.session as unknown as Record<string, unknown>).touched = true;
+        Object.assign(req.session, { touched: true });
         res.end();
       });
       const res = await request(cloudApp).get("/touch").set("X-Forwarded-Proto", "https");

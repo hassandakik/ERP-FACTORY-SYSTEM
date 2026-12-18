@@ -88,10 +88,7 @@ export function useFactoryBaleProductAllMonthsState() {
   );
   const filteredData = columnRules.filteredRows;
 
-  const formatNumber = (num: number) => {
-    if (num % 1 === 0) return num.toLocaleString();
-    return num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 3 });
-  };
+  const formatNumber = buildFormatNumber();
 
   const formatDateTime = (dateStr: string) => {
     const d = new Date(dateStr);
@@ -100,7 +97,7 @@ export function useFactoryBaleProductAllMonthsState() {
   };
 
   const handleWeightSuccess = () => {
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: companyQueryKey(
         "/api/factory/bale-product-history",
         selectedCompany?.id,
@@ -110,7 +107,7 @@ export function useFactoryBaleProductAllMonthsState() {
         "all"
       ),
     });
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: companyQueryKey("/api/factory/bale-product-history", selectedCompany?.id, productId, locationId, year),
     });
   };
@@ -136,5 +133,12 @@ export function useFactoryBaleProductAllMonthsState() {
     formatNumber,
     formatDateTime,
     handleWeightSuccess,
+  };
+}
+
+function buildFormatNumber() {
+  return (num: number) => {
+    if (num % 1 === 0) return num.toLocaleString();
+    return num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 3 });
   };
 }

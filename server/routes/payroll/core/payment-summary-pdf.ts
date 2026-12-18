@@ -1,6 +1,8 @@
 /**
  * payrollCoreRoutes: PayrollPaymentSummaryPdf endpoints.
  */
+import arabicReshaper from "arabic-reshaper";
+import bidiFactory from "bidi-js";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
@@ -66,13 +68,10 @@ export function registerPayrollPaymentSummaryPdfRoutes(app: Express) {
         });
 
         let convertArabic: ((text: string) => string) | null = null;
-        let bidi: {
-          getEmbeddingLevels: (text: string, direction: string) => unknown;
-          getReorderedString: (text: string, levels: unknown) => string;
-        } | null = null;
+        let bidi: ReturnType<typeof bidiFactory> | null = null;
         try {
-          convertArabic = require("arabic-reshaper").convertArabic;
-          bidi = require("bidi-js")();
+          convertArabic = arabicReshaper.convertArabic;
+          bidi = bidiFactory();
         } catch {
           // Failure here is non-fatal and the surrounding flow continues deliberately.
         }

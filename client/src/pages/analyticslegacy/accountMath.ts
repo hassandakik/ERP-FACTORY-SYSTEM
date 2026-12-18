@@ -90,11 +90,11 @@ export function groupAccountsByParent(accountList: Account[]): {
 
   const accountMap = new Map<number, Account[]>();
   childAccounts.forEach((child) => {
-    const parentId = child.parentId!;
-    if (!accountMap.has(parentId)) {
-      accountMap.set(parentId, []);
-    }
-    accountMap.get(parentId)!.push(child);
+    const parentId = child.parentId;
+    if (!parentId) return;
+    const siblings = accountMap.get(parentId);
+    if (siblings) siblings.push(child);
+    else accountMap.set(parentId, [child]);
   });
 
   return { parentAccounts, accountMap };
@@ -112,7 +112,7 @@ export function calculateChildrenTotal(parentAccountId: number, accountMap: Map<
  */
 export function calculateTotal(accountList: Account[]): number {
   const accountIds = new Set(accountList.map((acc) => acc.accountId));
-  const parentAccountIds = new Set(accountList.filter((acc) => acc.parentId).map((acc) => acc.parentId!));
+  const parentAccountIds = new Set(accountList.flatMap((acc) => (acc.parentId ? [acc.parentId] : [])));
 
   let total = 0;
   accountList.forEach((acc) => {
@@ -170,7 +170,7 @@ export function calculateCashTotal(accountList: Account[]): number {
  */
 export function calculateAbsoluteTotal(accountList: Account[]): number {
   const accountIds = new Set(accountList.map((acc) => acc.accountId));
-  const parentAccountIds = new Set(accountList.filter((acc) => acc.parentId).map((acc) => acc.parentId!));
+  const parentAccountIds = new Set(accountList.flatMap((acc) => (acc.parentId ? [acc.parentId] : [])));
   let total = 0;
   accountList.forEach((acc) => {
     const hasChildrenInList = parentAccountIds.has(acc.accountId);

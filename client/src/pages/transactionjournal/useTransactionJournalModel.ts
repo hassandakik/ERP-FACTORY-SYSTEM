@@ -37,7 +37,6 @@ export function useTransactionJournalModel() {
     formatCashAmount,
     page,
     setPage,
-    setFilter,
     resetFilters,
     hasActiveFilters,
     periodFilter,
@@ -49,19 +48,7 @@ export function useTransactionJournalModel() {
     searchInput,
     search,
   } = filterState;
-  const journalData = useTransactionJournalEntries({
-    setFilter,
-    selectedCompany,
-    toast,
-    periodFilter,
-    voucherType,
-    currency,
-    optionalFilter,
-    includeFactory,
-    page,
-    search,
-    selectedCos,
-  });
+  const journalData = useTransactionJournalEntries(filterState);
   const {
     setPeriodFilter,
     setSelectedCos,
@@ -224,16 +211,14 @@ export function useTransactionJournalModel() {
   const applyOptionalFilter = (value: string) => setOptionalFilter(value);
   const toggleIncludeFactory = () => setIncludeFactory((v) => !v);
 
+  const companySelection = { selectedCos, setSelectedCos, toggleCompanySelection, availableCompanies };
   return {
     // formatting
     formatCashAmount,
     // filters
     periodFilter,
     applyPeriodFilter,
-    selectedCos,
-    setSelectedCos,
-    toggleCompanySelection,
-    availableCompanies,
+    ...companySelection,
     voucherType,
     setVoucherType,
     applyVoucherType,
@@ -281,6 +266,7 @@ export function useTransactionJournalModel() {
     openVoucherInDaybook,
     openInCompany,
     openComparisonInCompany,
+    columnFilters: journalData.columnFilters,
   };
 }
 

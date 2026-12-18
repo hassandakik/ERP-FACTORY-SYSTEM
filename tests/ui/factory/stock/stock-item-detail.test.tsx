@@ -3,6 +3,7 @@
  * bales, finalized sales and bales on the way, each with its totals; plus the
  * empty, failed and unknown-product states and the way back.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
@@ -164,7 +165,13 @@ describe("Factory stock item history", () => {
 });
 
 describe("Factory stock item detail column filters", () => {
-  async function condition(page: ReturnType<typeof openDetail>, testId: string, label: string, operator: string, value: string) {
+  async function condition(
+    page: ReturnType<typeof openDetail>,
+    testId: string,
+    label: string,
+    operator: string,
+    value: string
+  ) {
     await page.user.click(screen.getByTestId(testId));
     const picker = await screen.findByRole("dialog", { name: `${label} column filter` });
     await page.user.click(within(picker).getByText("Filter by condition"));
@@ -183,7 +190,13 @@ describe("Factory stock item detail column filters", () => {
     await waitFor(() => expect(screen.queryByTestId("row-pressed-0")).toBeNull());
     expect(screen.getByTestId("row-pressed-1")).toBeInTheDocument();
     expect(screen.getByTestId("factory-stock-pressed-filtered")).toHaveTextContent("Showing 1 of 2");
-    const pressedFooter = screen.getByTestId("row-pressed-1").closest("table")!.querySelector("tfoot")!;
+    const pressedFooter = defined(
+      defined(
+        screen.getByTestId("row-pressed-1").closest("table"),
+        "...tId('row-pressed-1').closest('table')"
+      ).querySelector("tfoot"),
+      "...sest('table')!.querySelector('tfoot')"
+    );
     expect(pressedFooter).toHaveTextContent("8");
 
     await condition(page, "factory-stock-locations-desktop-bales", "Bales", "lte", "2");
@@ -201,7 +214,7 @@ describe("Factory stock item detail column filters", () => {
     await page.user.click(screen.getByTestId("button-export-menu"));
     await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
     await waitFor(() => expect(exportWorkbook).toHaveBeenCalled());
-    const [workbook] = exportWorkbook.mock.calls.at(-1) as unknown as [{ sheets: Array<{ name: string; rows: unknown[] }> }];
+    const [workbook] = defined(exportWorkbook.mock.lastCall, "exportWorkbook.mock.lastCall");
     expect(workbook.sheets.find((sheet) => sheet.name === "Sales")?.rows).toHaveLength(1);
   });
 });

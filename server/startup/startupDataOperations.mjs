@@ -21,6 +21,7 @@ import pg from "pg";
 
 import { resolveDatabaseSsl } from "../lib/databaseSsl.mjs";
 import { runInventoryValuationWave6RepairOnce } from "./inventoryValuationRepair.mjs";
+import { runtimeConsole } from "../runtime/runtimeConsole.mjs";
 
 const RUN_KEY = Symbol.for("erp.startup-data-operations.ran");
 
@@ -35,7 +36,7 @@ export const BASELINE_SECURITY_PERMISSIONS = Object.freeze([
 
 function log(level, message, extra = {}) {
   const method = level === "ERROR" ? "error" : level === "WARN" ? "warn" : "log";
-  console[method](
+  runtimeConsole[method](
     JSON.stringify({ timestamp: new Date().toISOString(), level, message, module: "startup-data-operations", ...extra })
   );
 }

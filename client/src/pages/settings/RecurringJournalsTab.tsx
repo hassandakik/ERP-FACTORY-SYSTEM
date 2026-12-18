@@ -14,6 +14,7 @@ import {
   type RecurringJournalRecord,
   type RecurringListResponse,
 } from "./RecurringJournalsTabParts";
+import { voidAsync } from "@/lib/voidAsync";
 
 function browserTimeZone(): string {
   try {
@@ -153,7 +154,7 @@ export function RecurringJournalsTab() {
       ) : query.isError ? (
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 flex items-center justify-between gap-3">
           <p className="text-sm text-destructive">Could not load recurring journals.</p>
-          <Button size="sm" variant="outline" onClick={() => query.refetch()}>
+          <Button size="sm" variant="outline" onClick={voidAsync(() => query.refetch())}>
             Retry
           </Button>
         </div>

@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Request, Response } from "express";
+import type { SessionData } from "express-session";
+import { Socket } from "node:net";
+import type { RequestDouble } from "./helpers/routeCapture";
 
 const events = vi.hoisted(() => ({ recorded: [] as Array<Record<string, unknown>> }));
 vi.mock("../server/lib/operationalEvents", () => ({
@@ -18,32 +21,35 @@ function fakeReq(overrides: {
   path?: string;
   headers?: Record<string, string>;
   session?: Record<string, unknown> | undefined;
-  user?: { id: unknown };
+  user?: { id: string };
   body?: unknown;
   ip?: string;
 }): Request {
-  return {
+  const session: Record<string, unknown> | undefined =
+    "session" in overrides ? overrides.session : { userId: ++nextUser };
+  const req: RequestDouble = {
     method: overrides.method ?? "POST",
     path: overrides.path ?? ENDPOINT,
     headers: overrides.headers ?? {},
-    session: "session" in overrides ? overrides.session : { userId: ++nextUser },
+    session: session as Partial<SessionData> | undefined,
     user: overrides.user,
     body: overrides.body,
     ip: overrides.ip,
-    socket: { remoteAddress: undefined },
-  } as unknown as Request;
+    socket: new Socket(),
+  };
+  return req as Request;
 }
 
 function fakeRes(): FakeRes {
   const res = { statusCode: 0, payload: undefined } as FakeRes;
-  res.status = ((code: number) => {
+  res.status = (code: number) => {
     res.statusCode = code;
     return res;
-  }) as never;
-  res.json = ((body: unknown) => {
+  };
+  res.json = (body: unknown) => {
     res.payload = body;
     return res;
-  }) as never;
+  };
   return res;
 }
 
@@ -53,7 +59,7 @@ function send(req: Request) {
   return { handled, res };
 }
 
-const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status: 204 }));
 const savedEnv = { url: process.env.OBSERVABILITY_WEBHOOK_URL, token: process.env.OBSERVABILITY_WEBHOOK_TOKEN };
 
 beforeEach(() => {
@@ -97,7 +103,9 @@ describe("handleClientObservability", () => {
     expect(send(fakeReq({ session: undefined, body: { message: "x" } })).res.statusCode).toBe(401);
     expect(send(fakeReq({ session: { userId: "abc" }, body: { message: "x" } })).res.statusCode).toBe(401);
     expect(send(fakeReq({ session: { userId: -3 }, body: { message: "x" } })).res.statusCode).toBe(401);
-    const viaUser = send(fakeReq({ session: {}, user: { id: ++nextUser }, ip: "10.9.9.9", body: { message: "u" } }));
+    const viaUser = send(
+      fakeReq({ session: {}, user: { id: String(++nextUser) }, ip: "10.9.9.9", body: { message: "u" } })
+    );
     expect(viaUser.res.statusCode).toBe(202);
   });
 
@@ -170,7 +178,7 @@ describe("handleClientObservability", () => {
     process.env.OBSERVABILITY_WEBHOOK_TOKEN = "tkn";
     send(fakeReq({ body: { message: "hook" } }));
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://hooks.example/obs");
     expect((init.headers as Record<string, string>).authorization).toBe("Bearer tkn");
     expect(JSON.parse(init.body as string)).toMatchObject({ event: "client_error", message: "hook" });
@@ -180,7 +188,7 @@ describe("handleClientObservability", () => {
     const { res } = send(fakeReq({ body: { message: "hook2" } }));
     expect(res.statusCode).toBe(202);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    const [, init2] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+    const [, init2] = fetchMock.mock.calls[1];
     expect((init2.headers as Record<string, string>).authorization).toBeUndefined();
   });
 

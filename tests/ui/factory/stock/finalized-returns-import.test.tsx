@@ -3,6 +3,7 @@
  * .xlsx / .csv of bale references, review the server's matches grouped by
  * invoice, and post each invoice's return with the exact request.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
@@ -74,7 +75,10 @@ describe("Finalized sale return import", () => {
     const box = await previewTable();
     expect(await box.findByText("Acme Traders · returns.xlsx · 3 matched references · 0 issues")).toBeInTheDocument();
     expect(box.getByText("R-3").closest("tr")).toHaveTextContent("R-3matched1INV-41 — / LT-1Acme Traders");
-    const invoice40 = box.getByText("INV-40", { selector: "span" }).closest("label")!;
+    const invoice40 = defined(
+      box.getByText("INV-40", { selector: "span" }).closest("label"),
+      "... selector: 'span' }).closest('label')"
+    );
     expect(invoice40).toHaveTextContent("INV-40MSKU 1 · Acme Traders2 bales");
     expect(box.getByText("INV-41", { selector: "span" }).closest("label")).toHaveTextContent(
       "No container · Acme Traders1 bales"
@@ -108,7 +112,12 @@ describe("Finalized sale return import", () => {
     const box = await previewTable();
     await box.findByText("Acme Traders · refs.csv · 2 matched references · 0 issues");
     await page.user.click(
-      within(box.getByText("INV-41", { selector: "span" }).closest("label")!).getByRole("checkbox")
+      within(
+        defined(
+          box.getByText("INV-41", { selector: "span" }).closest("label"),
+          "... selector: 'span' }).closest('label')"
+        )
+      ).getByRole("checkbox")
     );
     await page.user.type(box.getByLabelText("Reason"), "Returned by truck");
     await page.user.click(box.getByRole("checkbox", { name: /I confirm these exact bales/ }));
@@ -197,7 +206,9 @@ describe("Finalized sale return import", () => {
     await waitFor(() => expect(writeFile).toHaveBeenCalledTimes(1));
     const [template, templateName] = writeFile.mock.calls[0];
     expect(templateName).toBe("Finalized_Sale_Return_References.xlsx");
-    expect(template.getWorksheet("Returns")!.getCell("A1").value).toBe("Ref Code");
+    expect(defined(template.getWorksheet("Returns"), "template.getWorksheet('Returns')").getCell("A1").value).toBe(
+      "Ref Code"
+    );
 
     await uploadFor(page, csvFile(["Ref Code,Note", "R-1,"], "refs.csv"));
     await page.user.click(await (await previewTable()).findByRole("button", { name: /Export matched Excel/ }));

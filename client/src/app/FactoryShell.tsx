@@ -1,4 +1,4 @@
-import { Suspense, useState, useRef } from "react";
+import { Suspense, useEffect, useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { useMainContentFocus } from "@/hooks/use-main-content-focus";
 import { useScrollOverflowProbe } from "@/hooks/use-scroll-overflow-probe";
@@ -14,11 +14,10 @@ import { FactoryRoutes } from "@/components/FactoryRoutes";
 import { FactoryCatalogLanguageSwitch } from "@/components/FactoryCatalogLanguageSwitch";
 import { FactoryMhdViewToggle } from "@/components/FactoryMhdViewToggle";
 import { AppTopBar } from "@/components/AppTopBar";
-import { OfflineBanner } from "@/components/OfflineBanner";
+import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { CommandPalette } from "@/components/CommandPalette";
 import { SkipLink } from "@/components/ui/responsive-accessibility";
 import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
 import type { MyAccess } from "./factoryAccessGuard";
@@ -30,6 +29,10 @@ import { useVisualViewportMetrics } from "@/hooks/use-visual-viewport-metrics";
 import { ReadOnlyRoleRouteGate } from "@/components/ReadOnlyRoleRouteGate";
 import "@/styles/mobile/factory-mobile-operations.css";
 import "@/styles/factory-unified-theme.css";
+
+const CommandPalette = lazy(() =>
+  import("@/components/CommandPalette").then((module) => ({ default: module.CommandPalette }))
+);
 
 const FactoryFrenchCatalogManager = lazy(() =>
   import("@/components/FactoryFrenchCatalogManager").then((module) => ({
@@ -77,6 +80,16 @@ const factoryWorkspaceClasses = [
   "**:data-table-scroll-region:max-w-full",
 ].join(" ");
 
+function factoryDocumentRoutes(currentLocation: string) {
+  const isRawStockRecalculateRoute =
+    currentLocation === "/factory/raw-stock/recalculate" ||
+    currentLocation.startsWith("/factory/raw-stock/recalculate?");
+  const isBilingualDocumentRoute =
+    /^\/factory\/sales\/pending-invoices\/\d+\/verify(?:\?|$)/.test(currentLocation) ||
+    /^\/factory\/invoices\/\d+\/loading-scan(?:\?|$)/.test(currentLocation);
+  return { isRawStockRecalculateRoute, isBilingualDocumentRoute };
+}
+
 export function FactoryShell({
   user,
   myAccess,
@@ -85,6 +98,7 @@ export function FactoryShell({
   leaveConfirmDialog,
 }: FactoryShellProps) {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteLoaded, setPaletteLoaded] = useState(false);
   const [currentLocation] = useLocation();
   const { selectedCompany } = useCompany();
   const { language, t } = useApplicationLanguage();
@@ -92,12 +106,7 @@ export function FactoryShell({
   useButtonClickFeedback(factoryContainerRef);
 
   const style = { "--sidebar-width": "16rem", "--sidebar-width-icon": "3rem" };
-  const isRawStockRecalculateRoute =
-    currentLocation === "/factory/raw-stock/recalculate" ||
-    currentLocation.startsWith("/factory/raw-stock/recalculate?");
-  const isBilingualDocumentRoute =
-    /^\/factory\/sales\/pending-invoices\/\d+\/verify(?:\?|$)/.test(currentLocation) ||
-    /^\/factory\/invoices\/\d+\/loading-scan(?:\?|$)/.test(currentLocation);
+  const { isRawStockRecalculateRoute, isBilingualDocumentRoute } = factoryDocumentRoutes(currentLocation);
   useMainContentFocus(currentLocation);
   // Fades the trailing edge of tab strips that still hide tabs (data-scroll-overflow).
   useScrollOverflowProbe(factoryContainerRef);
@@ -107,29 +116,48 @@ export function FactoryShell({
   useVisualViewportMetrics();
   const hasAdminSearch = canUseAdminSearch(user);
 
+  // The command palette is optional. Load its route catalogue only after the
+  // operator asks for it, while preserving Ctrl+/ and Cmd+/ from first paint.
+  useEffect(() => {
+    if (!hasAdminSearch) return;
+    const openFromShortcut = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.key !== "/") return;
+      event.preventDefault();
+      setPaletteLoaded(true);
+      setPaletteOpen((open) => !open);
+    };
+    window.addEventListener("keydown", openFromShortcut);
+    return () => window.removeEventListener("keydown", openFromShortcut);
+  }, [hasAdminSearch]);
+
+  const openPalette = () => {
+    setPaletteLoaded(true);
+    setPaletteOpen(true);
+  };
+
   return (
     <PhoneSheetDialogs>
       <AppModeProvider mode="factory">
         <SkipLink>{t("accessibility.skipToMainContent")}</SkipLink>
         <SidebarProvider style={style as React.CSSProperties}>
-          <div ref={factoryContainerRef} className="flex h-full w-full min-w-0 overflow-hidden">
+          <div ref={factoryContainerRef} className="flex h-full min-h-0 w-full min-w-0 overflow-hidden">
             {selectedCompany?.id && <DailyRateModal companyId={selectedCompany.id} />}
             <FactorySidebar user={user} onLogout={handleLogout} />
-            <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               <OfflineBanner />
               <RealtimeStatusIndicator />
               <AppTopBar
                 accentColor={MODULE_ACCENT.factory}
                 user={{ username: user.username, role: user.role ?? "" }}
                 onLogout={handleLogout}
-                onSearchOpen={() => setPaletteOpen(true)}
+                onSearchOpen={openPalette}
               />
               <main
                 id="main-content"
                 tabIndex={-1}
                 aria-label="Factory and inventory workspace"
                 data-factory-workspace="true"
-                className={`flex-1 overflow-y-auto overscroll-y-contain outline-none ${factoryWorkspaceClasses}`}
+                className={`flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-y-contain outline-none ${factoryWorkspaceClasses}`}
               >
                 <WorkspaceRouteBoundary
                   resetKey={currentLocation}
@@ -160,14 +188,19 @@ export function FactoryShell({
             </div>
           </div>
         </SidebarProvider>
-        <CommandPalette
-          open={paletteOpen}
-          onOpenChange={setPaletteOpen}
-          hasErpAccess={false}
-          hasFactoryAccess={true}
-          isAdminOwner={hasAdminSearch}
-          user={user}
-        />
+        {paletteLoaded && (
+          <Suspense fallback={null}>
+            <CommandPalette
+              open={paletteOpen}
+              onOpenChange={setPaletteOpen}
+              hasErpAccess={false}
+              hasFactoryAccess={true}
+              isAdminOwner={hasAdminSearch}
+              hotkeyEnabled={false}
+              user={user}
+            />
+          </Suspense>
+        )}
         {leaveConfirmDialog}
       </AppModeProvider>
     </PhoneSheetDialogs>

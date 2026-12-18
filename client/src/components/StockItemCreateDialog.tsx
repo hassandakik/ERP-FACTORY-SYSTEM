@@ -5,6 +5,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStockItemCreateForm, type StockItemCreateDialogProps } from "./useStockItemCreateForm";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDialogProps) {
   const stockItemCreateForm = useStockItemCreateForm(open, onOpenChange);
@@ -23,7 +24,7 @@ export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDia
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4 py-4" noValidate>
+          <form onSubmit={voidAsync(form.handleSubmit(onSubmit, onInvalid))} className="space-y-4 py-4" noValidate>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField
                 control={form.control}

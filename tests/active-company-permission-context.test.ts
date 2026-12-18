@@ -1,3 +1,4 @@
+import type { Request } from "express";
 import { describe, expect, it } from "vitest";
 import { resolveActiveCompanyId } from "../server/routes/helpers/resolveActiveCompanyId";
 import {
@@ -94,7 +95,7 @@ describe("active company permission context", () => {
         originalUrl: "/api/admin/users?companyId=10",
         path: "/api/admin/users",
         session,
-      } as any)
+      } as Request)
     ).toBe(10);
 
     expect(
@@ -102,7 +103,7 @@ describe("active company permission context", () => {
         originalUrl: "/api/factory/raw-stock",
         path: "/api/factory/raw-stock",
         session,
-      } as any)
+      } as Request)
     ).toBe(20);
   });
 });

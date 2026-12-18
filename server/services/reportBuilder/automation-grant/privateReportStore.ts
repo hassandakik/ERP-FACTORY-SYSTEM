@@ -142,7 +142,9 @@ async function putNewArtifact(volume: PrivateVolume, input: PutInput): Promise<v
     await link(temp, target);
     await syncDirectory(dirname(target));
   } finally {
-    await unlink(temp).catch(() => {});
+    await unlink(temp).catch(() => {
+      // Removing the temp name is cleanup only; a linked target is already durable and a write error propagates.
+    });
   }
 }
 

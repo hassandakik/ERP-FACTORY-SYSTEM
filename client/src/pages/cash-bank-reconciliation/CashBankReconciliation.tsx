@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { exact, fmt } from "./CashBankReconciliationTypes";
+import { exact } from "./CashBankReconciliationTypes";
 import { CashBankReconciliationSection, useCashBankReconciliationState } from "./useCashBankReconciliationState";
 import { CashBankReconciliationHeader } from "./CashBankReconciliationHeader";
 import { CashBankReconciliationAccountCard } from "./CashBankReconciliationAccountCard";
@@ -10,6 +10,7 @@ import { CashBankReconciliationImportCard } from "./CashBankReconciliationImport
 import { CashBankReconciliationStatementsCard } from "./CashBankReconciliationStatementsCard";
 import { bookEntryStatus } from "./CashBankBookEntryStatusCell";
 import { DataTable } from "@/components/ui/data-table";
+import { CashBankReconciliationBalanceGrid } from "./CashBankReconciliationBalanceGrid";
 
 export default function CashBankReconciliation() {
   const {
@@ -97,25 +98,7 @@ export default function CashBankReconciliation() {
               <CardTitle>4. Statement vs. book balances — {detail.data.statement.currency}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                {(
-                  [
-                    ["Statement opening", detail.data.balances.statementOpening],
-                    ["Statement closing", detail.data.balances.statementClosing],
-                    ["Ledger opening at period start", detail.data.balances.bookOpening],
-                    ["Ledger closing at period end", detail.data.balances.bookClosing],
-                    ["Outstanding book movements", detail.data.balances.unclearedBook],
-                    ["Unmatched statement movements", detail.data.balances.unmatchedStatement],
-                    ["Adjusted book balance", detail.data.balances.adjustedBook],
-                    ["Unexplained residual", detail.data.balances.residual],
-                  ] as Array<[string, string | null]>
-                ).map(([label, value]) => (
-                  <div key={label}>
-                    <p className="text-xs text-muted-foreground">{label}</p>
-                    <p className="font-semibold tabular-nums">{fmt(value)}</p>
-                  </div>
-                ))}
-              </div>
+              <CashBankReconciliationBalanceGrid balances={detail.data.balances} />
               <p className="text-sm">
                 {detail.data.balances.reconcilable
                   ? "All listed statement movements are matched to posted vouchers and balances agree."
@@ -141,7 +124,7 @@ export default function CashBankReconciliation() {
               <CardContent className="space-y-2">
                 <DataTable
                   className="text-xs"
-                  maxHeight="450px"
+                  maxHeight="var(--workspace-table-max-height)"
                   emptyMessage=""
                   rows={detail.data.lines}
                   rowKey={(line) => line.id}
@@ -187,7 +170,9 @@ export default function CashBankReconciliation() {
                             variant="ghost"
                             size="sm"
                             disabled={!voidReason.trim() || unmatchMutation.isPending}
-                            onClick={() => unmatchMutation.mutate(line.matchId!)}
+                            onClick={() => {
+                              if (line.matchId !== null) unmatchMutation.mutate(line.matchId);
+                            }}
                           >
                             Unmatch
                           </Button>
@@ -237,7 +222,7 @@ export default function CashBankReconciliation() {
                 )}
                 <DataTable
                   className="text-xs"
-                  maxHeight="450px"
+                  maxHeight="var(--workspace-table-max-height)"
                   emptyMessage=""
                   rows={bookEntriesShown}
                   rowKey={(item) => item.entryId}

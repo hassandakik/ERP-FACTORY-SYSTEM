@@ -13,6 +13,8 @@ import { CompanyCustomersDialogSection } from "@/pages/parties-hub/CompanyCustom
 import FactoryContacts from "@/pages/factory/contacts/FactoryContacts";
 import { CUSTOMERS, openCustomers } from "./factory/invoices/customersPage";
 
+type DialogProps = React.ComponentProps<typeof CompanyCustomersDialogSection>;
+
 async function keepOnly(page: ReturnType<typeof renderPage>, testId: string, dialog: string, value: string) {
   await page.user.click(await screen.findByTestId(testId));
   const filter = await screen.findByRole("dialog", { name: dialog });
@@ -74,13 +76,13 @@ it("filters a customer statement by type and keeps balances and footers", async 
   const page = renderPage(
     <CompanyCustomersDialogSection
       formatHistoricalBaseAmount={(amount: string | number | null | undefined) => `$${amount}`}
-      ledgerTxns={txns as never}
+      ledgerTxns={txns}
       retailHistory={undefined}
       retailHistoryError={false}
       retailHistoryLoading={false}
-      selectedCompany={{ id: 1, companyType: "erp" } as never}
+      selectedCompany={{ id: 1, companyType: "erp" } as DialogProps["selectedCompany"]}
       setStatementCustomer={() => undefined}
-      statementCustomer={customer(1, "Acme", 90) as never}
+      statementCustomer={customer(1, "Acme", 90) as DialogProps["statementCustomer"]}
       txnsLoading={false}
     />,
     { route: "/parties?tab=customers" }

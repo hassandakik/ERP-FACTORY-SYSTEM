@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./StockTransfers.tsx
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -37,14 +38,14 @@ export function StockTransfersContent({
           <ErpListTable pageKey="stock-transfers" companyId={selectedCompany?.id} scrollLabel="Stock transfer history">
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                {!hideVoucherNotes && <TableHead className="text-xs whitespace-nowrap">Voucher</TableHead>}
-                <TableHead className="text-xs whitespace-nowrap">Date</TableHead>
-                <TableHead className="text-xs whitespace-nowrap">Route</TableHead>
-                <TableHead className="text-xs whitespace-nowrap">Items</TableHead>
-                <TableHead className="text-xs whitespace-nowrap text-end">Total</TableHead>
-                <TableHead className="text-xs whitespace-nowrap">Status</TableHead>
-                {!hideVoucherNotes && <TableHead className="text-xs whitespace-nowrap">Notes</TableHead>}
-                <TableHead className="text-xs whitespace-nowrap text-end">Actions</TableHead>
+                {!hideVoucherNotes && <TableHead className="text-xs whitespace-nowrap">{uiLabel("voucher")}</TableHead>}
+                <TableHead className="text-xs whitespace-nowrap">{uiLabel("date")}</TableHead>
+                <TableHead className="text-xs whitespace-nowrap">{uiLabel("route")}</TableHead>
+                <TableHead className="text-xs whitespace-nowrap">{uiLabel("items")}</TableHead>
+                <TableHead className="text-xs whitespace-nowrap text-end">{uiLabel("total")}</TableHead>
+                <TableHead className="text-xs whitespace-nowrap">{uiLabel("status")}</TableHead>
+                {!hideVoucherNotes && <TableHead className="text-xs whitespace-nowrap">{uiLabel("notes")}</TableHead>}
+                <TableHead className="text-xs whitespace-nowrap text-end">{uiLabel("actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

@@ -3,6 +3,7 @@
  * their containers and the on-screen totals; costs only when the user may see
  * them; and a failed export is reported.
  */
+import { defined } from "@shared/defined";
 import type ExcelJS from "exceljs";
 import { screen, waitFor } from "@testing-library/react";
 import { openStockOtw } from "./stockOtwPage";
@@ -37,7 +38,10 @@ describe("Stock on the way export", () => {
 
     await waitFor(() => expect(exported.calls).toHaveLength(1));
     expect(exported.calls[0].fileName).toMatch(/stock.otw.*\.xlsx$/i);
-    const sheet = exported.calls[0].workbook.getWorksheet("Stock OTW")!;
+    const sheet = defined(
+      exported.calls[0].workbook.getWorksheet("Stock OTW"),
+      "...0].workbook.getWorksheet('Stock OTW')"
+    );
     expect(sheet.getCell("A1").value).toBe("Stock On The Way");
     expect(sheet.getCell("A4").value).toBe(
       "2 containers OTW     |     1 unique item     |     Total qty: 20     |     Total value: $ 400"
@@ -75,7 +79,10 @@ describe("Stock on the way export", () => {
     await page.user.click(screen.getByTestId("button-export-excel"));
 
     await waitFor(() => expect(exported.calls).toHaveLength(1));
-    const sheet = exported.calls[0].workbook.getWorksheet("Stock OTW")!;
+    const sheet = defined(
+      exported.calls[0].workbook.getWorksheet("Stock OTW"),
+      "...0].workbook.getWorksheet('Stock OTW')"
+    );
     expect(sheet.getCell("A4").value).toBe("2 containers OTW     |     2 unique items     |     Total qty: 170");
     expect(rowValues(sheet, 7)).toEqual(["Item Name", "Grade", "Category", "Container #", "Supplier", "Quantity"]);
     expect(rowValues(sheet, 8)).toEqual(["Cotton Bale", "A", "Fabric", "2 containers", "Acme, Bolt", 150]);

@@ -13,7 +13,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  * transfer's idempotency key, so the transfer can never be created twice.
  */
 export function stockTransferEvidence(
-  req: Pick<Request, "session">,
+  req: { session: Pick<Request["session"], "userId" | "username"> },
   created: { transfer: { id: number } },
   input: {
     companyId: number;

@@ -23,6 +23,9 @@ const refuses = (run: () => unknown, message: string | RegExp) => {
   expect(run).toThrow(message);
 };
 
+/** A stored quantity that is not a decimal string, as a corrupted row would carry. */
+const unreadableQuantity: unknown = {};
+
 describe("closed POS price correction refusals", () => {
   const original = [{ id: 1, stockItemId: 5, quantity: "2", sellingPrice: "10", totalSales: "20.00" }];
   const evidence = (overrides: Record<string, unknown> = {}) => ({
@@ -35,7 +38,7 @@ describe("closed POS price correction refusals", () => {
 
   it("refuses unreadable, repeated or non-positive originals", () => {
     refuses(
-      () => buildClosedPosPriceState([{ ...original[0], quantity: {} as never }], []),
+      () => buildClosedPosPriceState([{ ...original[0], quantity: unreadableQuantity as string }], []),
       "Invalid original quantity"
     );
     refuses(() => buildClosedPosPriceState([{ ...original[0], quantity: "abc" }], []), "Invalid original quantity");
@@ -106,7 +109,11 @@ describe("closed POS sale correction refusals", () => {
   });
 
   it("refuses unreadable or ambiguous originals", () => {
-    refuses(() => buildClosedSaleState([line({ quantity: null as never })], []), "Invalid original quantity");
+    const missingQuantity: unknown = null;
+    refuses(
+      () => buildClosedSaleState([line({ quantity: missingQuantity as string })], []),
+      "Invalid original quantity"
+    );
     refuses(() => buildClosedSaleState([line({ quantity: "Infinity" })], []), "Invalid original quantity");
     refuses(() => buildClosedSaleState([line(), line({ id: 2 })], []), "Ambiguous original sale");
     refuses(() => buildClosedSaleState([line({ quantity: "0" })], []), "Ambiguous original sale");

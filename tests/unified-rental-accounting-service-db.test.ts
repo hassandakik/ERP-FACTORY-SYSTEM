@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { db, type DbTransaction } from "../server/db";
 import { resultRows } from "../server/lib/queryResult";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
+import type { RentalOriginModule } from "../server/services/accounting/unifiedAccountingFoundation";
 import { RentalAccountingError } from "../server/services/rental/rentalExpenseAttributionService";
 import {
   listRentalAccountingContractsTx,
@@ -227,14 +228,15 @@ describe("listRentalAccountingContractsTx", () => {
   });
 
   it("rejects an unknown module", async () => {
+    const hotel: string = "HOTEL";
     await inRolledBackTx(async (tx) => {
       await expectRentalError(
-        listRentalAccountingContractsTx(tx, { companyId: 1, module: "HOTEL" as never }),
+        listRentalAccountingContractsTx(tx, { companyId: 1, module: hotel as RentalOriginModule }),
         "RENTAL_MODULE_INVALID",
         400
       );
       await expectRentalError(
-        rentalContractAccountingTx(tx, { companyId: 1, module: "HOTEL" as never, contractId: 1 }),
+        rentalContractAccountingTx(tx, { companyId: 1, module: hotel as RentalOriginModule, contractId: 1 }),
         "RENTAL_MODULE_INVALID",
         400
       );

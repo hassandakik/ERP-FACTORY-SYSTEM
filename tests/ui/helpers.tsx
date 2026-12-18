@@ -72,15 +72,16 @@ export function providersWrapper(seedQueries: readonly SeededQuery[] = []) {
  * and errors, so loaded and failure states get exercised too.
  */
 export function stubFetch(): void {
-  globalThis.fetch = vi.fn(async (input: unknown) => {
+  globalThis.fetch = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
     const body =
       completeReadAnswer(String(typeof input === "string" ? input : ((input as Request)?.url ?? input)), []) ?? [];
+    // Only what the query client reads of a response.
     return {
       ok: true,
       status: 200,
       json: () => Promise.resolve(body),
       text: () => Promise.resolve(""),
       headers: new Headers(),
-    };
-  }) as unknown as typeof fetch;
+    } as Response;
+  });
 }

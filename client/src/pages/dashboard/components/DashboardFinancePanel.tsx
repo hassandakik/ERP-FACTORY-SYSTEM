@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { ChevronRight } from "lucide-react";
@@ -53,25 +54,7 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
     <div className={cn("grid gap-4 sm:gap-6", !isFactoryMode ? "grid-cols-1 xl:grid-cols-2" : "grid-cols-1")}>
       {/* ── Net Position Breakdown ── */}
       <Card className="p-4 sm:p-6">
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="text-base font-semibold ps-3 border-s-[3px] border-primary">Net Position Breakdown</h3>
-          <button
-            onClick={() =>
-              setLocation(
-                modePrefix === ""
-                  ? "/net-position-details"
-                  : appMode === "properties"
-                    ? "/properties/net-position-details"
-                    : `${modePrefix}/net-position`
-              )
-            }
-            className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
-            data-testid="button-net-position-detail"
-          >
-            Full Breakdown
-            <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />
-          </button>
-        </div>
+        {renderButtonNetPositionDetail(setLocation, modePrefix, appMode)}
 
         {!isLoading &&
           !props.dashboard.isError &&
@@ -106,24 +89,7 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
             Native currency totals are shown separately and were not revalued with today&apos;s rate.
           </div>
         )}
-        {profitData?.currency && Object.keys(profitData.currency.nativeDebitByCurrency).length > 0 && (
-          <div
-            className="mb-4 rounded-md border border-border/60 bg-muted/20 px-3 py-2"
-            data-testid="net-position-currency-summary"
-          >
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-xs font-semibold">Native currency balances</span>
-              <span className="text-[11px] text-muted-foreground">{profitData.currency.rateConvention}</span>
-            </div>
-            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono">
-              {Object.entries(profitData.currency.nativeDebitByCurrency).map(([currency, amount]) => (
-                <span key={currency}>
-                  {currency} {amount}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
+        <NativeCurrencyBalances profitData={profitData} />
 
         {isLoading ? (
           <LoadingState className="h-[200px] min-h-0" />
@@ -146,7 +112,9 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
           {/* Summary bar */}
           <div className="grid grid-cols-1 sm:grid-cols-3 divide-x border-b">
             <div className="p-4 sm:p-5 text-center bg-chart-2/5">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-chart-2/70 mb-1">Available</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-chart-2/70 mb-1">
+                {uiLabel("available")}
+              </p>
               <p className="text-xl sm:text-2xl font-bold font-mono text-chart-2" data-testid="text-total-available">
                 {formatCashAmount(totalAvailable)}
               </p>
@@ -164,7 +132,7 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
                   netCashPosition >= 0 ? "text-chart-2/70" : "text-destructive/70"
                 )}
               >
-                Net
+                {uiLabel("net")}
               </p>
               <p
                 className={cn(
@@ -214,6 +182,56 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
           />
         </Card>
       )}
+    </div>
+  );
+}
+
+function renderButtonNetPositionDetail(
+  setLocation: ReturnType<typeof useDashboardFinancePanelState>["setLocation"],
+  modePrefix: string,
+  appMode: ReturnType<typeof useDashboardFinancePanelState>["appMode"]
+) {
+  return (
+    <div className="flex items-center justify-between mb-5">
+      <h3 className="text-base font-semibold ps-3 border-s-[3px] border-primary">Net Position Breakdown</h3>
+      <button
+        onClick={() =>
+          setLocation(
+            modePrefix === ""
+              ? "/net-position-details"
+              : appMode === "properties"
+                ? "/properties/net-position-details"
+                : `${modePrefix}/net-position`
+          )
+        }
+        className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
+        data-testid="button-net-position-detail"
+      >
+        Full Breakdown
+        <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />
+      </button>
+    </div>
+  );
+}
+
+function NativeCurrencyBalances({ profitData }: Pick<ReturnType<typeof useDashboardFinancePanelState>, "profitData">) {
+  if (!profitData?.currency || !Object.keys(profitData.currency.nativeDebitByCurrency).length) return null;
+  return (
+    <div
+      className="mb-4 rounded-md border border-border/60 bg-muted/20 px-3 py-2"
+      data-testid="net-position-currency-summary"
+    >
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <span className="text-xs font-semibold">Native currency balances</span>
+        <span className="text-[11px] text-muted-foreground">{profitData.currency.rateConvention}</span>
+      </div>
+      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono">
+        {Object.entries(profitData.currency.nativeDebitByCurrency).map(([currency, amount]) => (
+          <span key={currency}>
+            {currency} {amount}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

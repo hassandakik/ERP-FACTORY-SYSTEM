@@ -39,6 +39,23 @@ const INVOICE_OPTIONAL_COLUMNS: { key: InvoiceColumnKey; label: string }[] = [
   { key: "total", label: "Total" },
 ];
 
+function resolveInvoiceColumnAccess(
+  myAccess: FactoryMyAccess | undefined,
+  companyId: number | undefined,
+  authUser: AuthMe | undefined
+) {
+  const accessReady = Boolean(myAccess?.companyId === companyId && myAccess?.hasFactoryAccess);
+  const isAdmin = accessReady && myAccess?.fullAccess === true;
+  const showBookingInfo =
+    accessReady &&
+    ["admin", "owner", "developer"].includes(String(authUser?.currentRole || authUser?.role || "").toLowerCase());
+  const hidden: string[] =
+    accessReady && myAccess ? myAccess.hiddenCostFields : ["hide_invoicing_proforma_col", "hide_invoicing_totals_usd"];
+  const hideProformaCol = !isAdmin || hidden.includes("hide_invoicing_proforma_col");
+  const hideTotalsUsd = hidden.includes("hide_invoicing_totals_usd");
+  return { isAdmin, showBookingInfo, hideProformaCol, hideTotalsUsd };
+}
+
 export function useFactoryInvoicesData() {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
@@ -96,18 +113,13 @@ export function useFactoryInvoicesData() {
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
-  const accessReady = Boolean(myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess);
-  const isAdmin = accessReady && myAccess?.fullAccess === true;
   const recordChanges = useExistingRecordChangeAccess();
   const { data: authUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path], staleTime: 5 * 60000 });
-  const showBookingInfo =
-    accessReady &&
-    ["admin", "owner", "developer"].includes(String(authUser?.currentRole || authUser?.role || "").toLowerCase());
-  const hidden: string[] = accessReady
-    ? myAccess!.hiddenCostFields
-    : ["hide_invoicing_proforma_col", "hide_invoicing_totals_usd"];
-  const hideProformaCol = !isAdmin || hidden.includes("hide_invoicing_proforma_col");
-  const hideTotalsUsd = hidden.includes("hide_invoicing_totals_usd");
+  const { isAdmin, showBookingInfo, hideProformaCol, hideTotalsUsd } = resolveInvoiceColumnAccess(
+    myAccess,
+    selectedCompany?.id,
+    authUser
+  );
 
   // Use the existing durable table-preferences storage, scoped to the signed-in
   // user and company so shared devices do not share presentation settings.
@@ -137,7 +149,7 @@ export function useFactoryInvoicesData() {
     enabled: Boolean(selectedCompany?.id),
   });
 
-  const queryParams = new URLSearchParams();
+  const queryParams = new URLSearchParams({ includeTripExtras: "1" });
   if (customerFilter !== "all") queryParams.set("customerId", customerFilter);
   if (showHidden) queryParams.set("showHidden", "1");
   const queryString = queryParams.toString();
@@ -155,6 +167,8 @@ export function useFactoryInvoicesData() {
       selectedCompany?.role ?? null
     ),
     enabled: Boolean(selectedCompany?.id),
+    // Repricing can invalidate this list while its page is unmounted.
+    refetchOnMount: true,
     placeholderData: () => undefined,
   });
 
@@ -174,7 +188,7 @@ export function useFactoryInvoicesData() {
       setChangingCustomerOrderId(null);
       setNewCustomerId("");
       setCustomerFilter("all");
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       invalidateCustomerBalances();
     },
     onError: (error: Error) =>
@@ -210,7 +224,7 @@ export function useFactoryInvoicesData() {
         "/api/factory/invoice-container-tracking",
         "/api/factory/invoices",
       ]) {
-        queryClient.invalidateQueries({ predicate: keyStartsWith(prefix) });
+        void queryClient.invalidateQueries({ predicate: keyStartsWith(prefix) });
       }
       toast({ title: "Container details updated", description: "Changes saved to the linked loading." });
     },
@@ -226,7 +240,7 @@ export function useFactoryInvoicesData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;

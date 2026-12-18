@@ -12,6 +12,7 @@ import {
   seedTestData,
   type TestContext,
 } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "invhard";
 
@@ -154,7 +155,7 @@ describe("Negative-stock costing invariants", () => {
   // zero value, which dropped the shortage's cost from the sub-ledger.
   it("relieves the shortage at the non-negative cost memory below zero", async () => {
     const result = await adjustInventory(
-      db as any,
+      db,
       ctx.locationId,
       ctx.stockItemIds[0],
       -150,
@@ -167,52 +168,36 @@ describe("Negative-stock costing invariants", () => {
     expect(result.newTotalValue).toBe(-500);
     expect(result.averageRate).toBeGreaterThanOrEqual(0);
 
-    const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    expect(Number(record!.quantity)).toBe(-50);
-    expect(Number(record!.totalValue)).toBe(-500);
-    expect(Number(record!.averageRate)).toBeGreaterThanOrEqual(0);
+    const record = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "record");
+    expect(Number(record.quantity)).toBe(-50);
+    expect(Number(record.totalValue)).toBe(-500);
+    expect(Number(record.averageRate)).toBeGreaterThanOrEqual(0);
   });
 
   it("preserves cost memory when an exact reversal returns stock to zero", async () => {
     await setInventory(ctx.locationId, ctx.stockItemIds[0], 200, 5, 1000);
 
-    await reverseInventoryByExactValue(
-      db as any,
-      ctx.locationId,
-      ctx.stockItemIds[0],
-      200,
-      1000,
-      ctx.companyId,
-      "TEST"
-    );
+    await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], 200, 1000, ctx.companyId, "TEST");
 
-    const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    expect(Number(record!.quantity)).toBe(0);
-    expect(Number(record!.totalValue)).toBe(0);
-    expect(Number(record!.averageRate)).toBe(5);
+    const record = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "record");
+    expect(Number(record.quantity)).toBe(0);
+    expect(Number(record.totalValue)).toBe(0);
+    expect(Number(record.averageRate)).toBe(5);
   });
 
   it("is stable across repeated matched receive and exact-reversal cycles", async () => {
     await setInventory(ctx.locationId, ctx.stockItemIds[0], 0, 0, 0);
 
     for (let cycle = 0; cycle < 3; cycle += 1) {
-      const receipt = await adjustInventory(
-        db as any,
-        ctx.locationId,
-        ctx.stockItemIds[0],
-        200,
-        ctx.companyId,
-        5,
-        "TEST"
-      );
+      const receipt = await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], 200, ctx.companyId, 5, "TEST");
 
       let record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-      expect(Number(record!.quantity)).toBe(200);
-      expect(Number(record!.totalValue)).toBe(receipt.newTotalValue);
-      expect(Number(record!.averageRate)).toBe(5);
+      expect(Number(defined(record, "record").quantity)).toBe(200);
+      expect(Number(defined(record, "record").totalValue)).toBe(receipt.newTotalValue);
+      expect(Number(defined(record, "record").averageRate)).toBe(5);
 
       await reverseInventoryByExactValue(
-        db as any,
+        db,
         ctx.locationId,
         ctx.stockItemIds[0],
         200,
@@ -222,32 +207,32 @@ describe("Negative-stock costing invariants", () => {
       );
 
       record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-      expect(Number(record!.quantity)).toBe(0);
-      expect(Number(record!.totalValue)).toBe(0);
-      expect(Number(record!.averageRate)).toBe(5);
+      expect(Number(defined(record, "record").quantity)).toBe(0);
+      expect(Number(defined(record, "record").totalValue)).toBe(0);
+      expect(Number(defined(record, "record").averageRate)).toBe(5);
     }
   });
 
   it("maintains the positive-stock value equation after a partial deduction", async () => {
     await setInventory(ctx.locationId, ctx.stockItemIds[0], 200, 5, 1000);
 
-    const result = await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], -40, ctx.companyId);
+    const result = await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -40, ctx.companyId);
 
     expect(result.newQuantity).toBe(160);
     expect(result.newTotalValue).toBe(800);
     expect(result.averageRate).toBe(5);
 
-    const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    const quantity = Number(record!.quantity);
-    const rate = Number(record!.averageRate);
-    const value = Number(record!.totalValue);
+    const record = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "record");
+    const quantity = Number(record.quantity);
+    const rate = Number(record.averageRate);
+    const value = Number(record.totalValue);
     expect(Math.abs(quantity * rate - value)).toBeLessThan(0.01);
   });
 });
 
 describe("Inventory row isolation", () => {
   it("does not alter a different item at the same location", async () => {
-    await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], -10, ctx.companyId);
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -10, ctx.companyId);
 
     const untouched = await db
       .select()

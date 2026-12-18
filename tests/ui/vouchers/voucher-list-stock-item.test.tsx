@@ -3,6 +3,7 @@
  * movements for a month, with inward, outward and closing quantity and value,
  * and a link from each movement to the document that made it.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import StockItemVouchers from "@/pages/stock-item-vouchers/StockItemVouchers";
@@ -24,7 +25,11 @@ function openItem(options: RenderPageOptions = {}) {
 }
 
 /** The desktop table row (the phone cards repeat the same test id). */
-const tableRow = (index: number) => screen.getAllByTestId(`row-txn-${index}`).find((el) => el.tagName === "TR")!;
+const tableRow = (index: number) =>
+  defined(
+    screen.getAllByTestId(`row-txn-${index}`).find((el) => el.tagName === "TR"),
+    "...}`).find((el) => el.tagName === 'TR')"
+  );
 const cells = (row: HTMLElement) =>
   within(row)
     .getAllByRole("cell")
@@ -60,7 +65,13 @@ describe("Stock item vouchers", () => {
 
   it("totals the month's movements", async () => {
     openItem();
-    const totals = (await screen.findAllByText("Totals")).find((el) => el.tagName === "TD")!.closest("tr")!;
+    const totals = defined(
+      defined(
+        (await screen.findAllByText("Totals")).find((el) => el.tagName === "TD"),
+        "...')).find((el) => el.tagName === 'TD')"
+      ).closest("tr"),
+      "...> el.tagName === 'TD')!.closest('tr')"
+    );
     const values = cells(totals);
     // Inward 20, outward 5, closing 25, with the matching quantity columns.
     expect([values[1], values[4], values[7]]).toEqual(["20", "5", "25"]);

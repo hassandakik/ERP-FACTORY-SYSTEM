@@ -12,10 +12,16 @@ import { prepareWorkbookImport } from "../server/services/reportBuilder/import-t
 import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
 import { renderFormattedWorkbook } from "../server/services/reportBuilder/automation-grant/formattedWorkbook";
 import { renderPlannedWorkbook } from "../server/services/reportBuilder/automation-grant/worksheetRenderer";
-import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
+import {
+  describeDataset,
+  normalizeSourceRequest,
+  sha256,
+} from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
 import { readBoundedWorkbookZip } from "../server/services/reportBuilder/automation-grant/importZip";
 import { parseXml, child, children } from "../server/services/reportBuilder/automation-grant/importXml";
 import { StyleRegistry } from "../server/services/reportBuilder/automation-grant/styleRegistry";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { defined } from "@shared/defined";
 
 const columns = [
   { key: "companyId", type: "integer", nullable: false },
@@ -79,7 +85,7 @@ function definition(imported = true) {
   });
 }
 function snapshot(def: TemplateDefinition, amounts: string[]): ReportSnapshot {
-  const request = compileTemplateSnapshot(def, "2026-11-24", "UTC")!;
+  const request = defined(compileTemplateSnapshot(def, "2026-11-24", "UTC"), "request");
   const rows: ReportSourceRow[] = amounts.map((amount, i) => ({
     companyId: 1,
     recordId: i + 1,
@@ -138,8 +144,8 @@ async function sourceArtifact() {
 }
 async function load(bytes: Buffer) {
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(bytes as unknown as ExcelJS.Buffer);
-  return wb.getWorksheet("Report")!;
+  await wb.xlsx.load(toArrayBuffer(bytes));
+  return defined(wb.getWorksheet("Report"), '"Report" worksheet');
 }
 const color = (cell: ExcelJS.Cell) => (cell.fill as ExcelJS.FillPattern).fgColor?.argb;
 
@@ -184,12 +190,16 @@ describe("report formatting", () => {
     expect(registry.variant(0, { fill: "#FF0000", bold: true })).toBe(id);
     expect(registry.variant(0, {})).toBe(0);
     const root = parseXml(Buffer.from(registry.xml()));
-    expect(children(child(root, "cellXfs")!, "xf")).toHaveLength(2);
+    expect(children(defined(child(root, "cellXfs"), 'child(root, "cellXfs")'), "xf")).toHaveLength(2);
   });
   it("supports native formatting, literal cell text and first matching rule precedence", async () => {
     const def = definition(false);
     const sheet = def.worksheets[0];
-    sheet.formatting!.rules.push({ ...sheet.formatting!.rules[0], key: "second", style: { fill: "#00FF00" } });
+    defined(sheet.formatting, "sheet.formatting").rules.push({
+      ...defined(sheet.formatting, "sheet.formatting").rules[0],
+      key: "second",
+      style: { fill: "#00FF00" },
+    });
     sheet.sections.push({ kind: "label", key: "literal", anchor: { row: 1, column: 1 }, text: "=1+1", span: 1 });
     const plan = planReportWorksheets(def, snapshot(def, ["-1"]));
     expect(() => renderPlannedWorkbook(plan, "Synthetic")).toThrow(expect.objectContaining({ code: "FORMAT_CONFIG" }));
@@ -206,7 +216,10 @@ describe("report formatting", () => {
     await expect(renderFormattedWorkbook(plan, { ...artifact, sha256: "0".repeat(64) })).rejects.toMatchObject({
       code: "FORMAT_CONFIG",
     });
-    def.worksheets[0].formatting!.imported!.samples[0].footerRow = undefined;
+    defined(
+      defined(def.worksheets[0].formatting, "def.worksheets[0].formatting").imported,
+      "formatting.imported"
+    ).samples[0].footerRow = undefined;
     await expect(
       renderFormattedWorkbook(planReportWorksheets(def, snapshot(def, ["1"])), artifact)
     ).rejects.toMatchObject({ code: "FORMAT_CONFIG" });
@@ -214,7 +227,10 @@ describe("report formatting", () => {
   it("blocks missing sample styles rather than silently substituting defaults", async () => {
     const def = definition();
     const artifact = await sourceArtifact();
-    def.worksheets[0].formatting!.imported!.samples[0].detailRows = [20];
+    defined(
+      defined(def.worksheets[0].formatting, "def.worksheets[0].formatting").imported,
+      "formatting.imported"
+    ).samples[0].detailRows = [20];
     await expect(
       renderFormattedWorkbook(planReportWorksheets(def, snapshot(def, ["1"])), artifact)
     ).rejects.toMatchObject({ code: "FORMAT_CONFIG" });
@@ -225,12 +241,15 @@ describe("report formatting", () => {
     const original = sheet.sections[0];
     if (original.kind !== "table") throw new Error("fixture");
     sheet.sections.push({ ...original, key: "second", anchor: { row: 20, column: 2 } });
-    sheet.formatting!.imported!.samples.push({ ...sheet.formatting!.imported!.samples[0], sectionKey: "second" });
+    defined(defined(sheet.formatting, "sheet.formatting").imported, "sheet.formatting.imported").samples.push({
+      ...defined(defined(sheet.formatting, "sheet.formatting").imported, "sheet.formatting.imported").samples[0],
+      sectionKey: "second",
+    });
     const artifact = await sourceArtifact();
     await expect(
       renderFormattedWorkbook(planReportWorksheets(def, snapshot(def, ["1"])), artifact)
     ).rejects.toMatchObject({ code: "FORMAT_CONFIG" });
-    sheet.formatting!.columnWidths.push({ column: 3, width: 20 });
+    defined(sheet.formatting, "sheet.formatting").columnWidths.push({ column: 3, width: 20 });
     const ws = await load(
       (await renderFormattedWorkbook(planReportWorksheets(def, snapshot(def, ["1"])), artifact)).bytes
     );
@@ -238,14 +257,14 @@ describe("report formatting", () => {
   });
   it("rejects invalid numeric rule types even for empty data", async () => {
     const def = definition(false);
-    def.worksheets[0].formatting!.rules[0].conditionField = "destination";
+    defined(def.worksheets[0].formatting, "def.worksheets[0].formatting").rules[0].conditionField = "destination";
     await expect(renderFormattedWorkbook(planReportWorksheets(def, snapshot(def, [])))).rejects.toMatchObject({
       code: "FORMAT_CONFIG",
     });
   });
   it("rejects unknown formatting keys and arbitrary formulas in rules", () => {
     const def = definition(false);
-    const config = def.worksheets[0].formatting!;
+    const config = defined(def.worksheets[0].formatting, "config");
     expect(
       templateDefinitionSchema.safeParse({
         ...def,

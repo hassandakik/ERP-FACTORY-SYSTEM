@@ -74,7 +74,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await cleanupFactoryTables(ctx.companyId);
-  await cleanupTestData(ctx);
+  await cleanupTestData(TEST_PREFIX);
   await closeTestServer();
 }, 30000);
 
@@ -95,7 +95,9 @@ describe("Factory FX diagnostic + safe repair", () => {
 
     const res = await agent.get("/api/factory/suppliers/fx-diagnostic");
     expect(res.status).toBe(200);
-    const row = res.body.rows.find((r: any) => r.source === "container" && r.id === container.id);
+    const row = res.body.rows.find(
+      (r: { source: string; id: number }) => r.source === "container" && r.id === container.id
+    );
     expect(row).toBeTruthy();
     expect(row.fxRateConfirmed).toBe(false);
   });
@@ -116,7 +118,9 @@ describe("Factory FX diagnostic + safe repair", () => {
 
     const res = await agent.get("/api/factory/suppliers/fx-diagnostic");
     expect(res.status).toBe(200);
-    const row = res.body.rows.find((r: any) => r.source === "container" && r.id === container.id);
+    const row = res.body.rows.find(
+      (r: { source: string; id: number }) => r.source === "container" && r.id === container.id
+    );
     expect(row).toBeUndefined();
   });
 
@@ -162,8 +166,11 @@ describe("Factory FX diagnostic + safe repair", () => {
     expect(res.body.confirmationToken).toBeTruthy();
     expect(res.body.plan.manualReviewRequired).toBe(false);
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
-    expect((reloaded as any).fxRateConfirmed).toBe(false); // unchanged — dry run only
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
+    expect(reloaded.fxRateConfirmed).toBe(false); // unchanged — dry run only
   });
 
   it("rejects apply with a mismatched confirmationToken", async () => {
@@ -189,8 +196,11 @@ describe("Factory FX diagnostic + safe repair", () => {
     });
     expect(res.status).toBe(400);
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
-    expect((reloaded as any).fxRateConfirmed).toBe(false);
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
+    expect(reloaded.fxRateConfirmed).toBe(false);
   });
 
   it("applies the repair end-to-end with the matching token, and is idempotent on replay", async () => {
@@ -224,9 +234,12 @@ describe("Factory FX diagnostic + safe repair", () => {
     expect(apply.body.dryRun).toBe(false);
     expect(apply.body.result.applied).toBe(true);
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
-    expect((reloaded as any).fxRateConfirmed).toBe(true);
-    expect(parseFloat((reloaded as any).fxRateToUsd)).toBeCloseTo(1.08, 6);
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
+    expect(reloaded.fxRateConfirmed).toBe(true);
+    expect(parseFloat(reloaded.fxRateToUsd)).toBeCloseTo(1.08, 6);
 
     // Replaying the exact same apply is a safe no-op, not a duplicate write.
     const replay = await agent.post("/api/factory/suppliers/fx-diagnostic/repair").send({
@@ -271,8 +284,11 @@ describe("Factory FX diagnostic + safe repair", () => {
     expect(apply.status).toBe(409);
     expect(apply.body.code).toBe("MANUAL_REVIEW_REQUIRED");
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
-    expect((reloaded as any).fxRateConfirmed).toBe(false); // historical costing left untouched
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
+    expect(reloaded.fxRateConfirmed).toBe(false); // historical costing left untouched
   });
 
   it("rejects the diagnostic GET for non-admin roles too", async () => {
@@ -309,7 +325,9 @@ describe("Factory FX diagnostic + safe repair", () => {
 
     const res = await agent.get("/api/factory/suppliers/fx-diagnostic");
     expect(res.status).toBe(200);
-    const row = res.body.rows.find((r: any) => r.source === "offload_additional_charge" && r.id === charge.id);
+    const row = res.body.rows.find(
+      (r: { source: string; id: number }) => r.source === "offload_additional_charge" && r.id === charge.id
+    );
     expect(row).toBeTruthy();
     expect(row.currencyCode).toBe("EUR");
     // The charge's container status must be resolved correctly even though the
@@ -346,12 +364,16 @@ describe("Factory FX diagnostic + safe repair", () => {
 
     const res = await agent.get("/api/factory/suppliers/fx-diagnostic");
     expect(res.status).toBe(200);
-    const row = res.body.rows.find((r: any) => r.source === "offload_additional_charge" && r.id === charge.id);
+    const row = res.body.rows.find(
+      (r: { source: string; id: number }) => r.source === "offload_additional_charge" && r.id === charge.id
+    );
     expect(row).toBeTruthy();
     expect(row.status).toBe("CLOSED");
-    expect(res.body.manualReviewRequired.some((r: any) => r.id === charge.id && r.source === "offload_additional_charge")).toBe(
-      true
-    );
+    expect(
+      res.body.manualReviewRequired.some(
+        (r: { source: string; id: number }) => r.id === charge.id && r.source === "offload_additional_charge"
+      )
+    ).toBe(true);
 
     const preview = await agent
       .post("/api/factory/suppliers/fx-diagnostic/repair")
@@ -373,7 +395,7 @@ describe("Factory FX diagnostic + safe repair", () => {
       .select()
       .from(schema.factoryOffloadAdditionalCharges)
       .where(eq(schema.factoryOffloadAdditionalCharges.id, charge.id));
-    expect((reloaded as any).fxRateConfirmed).toBe(false);
+    expect(reloaded.fxRateConfirmed).toBe(false);
   });
 
   it("returns 409 ALREADY_CONFIRMED instead of overwriting a confirmed rate that differs from the request", async () => {
@@ -396,8 +418,11 @@ describe("Factory FX diagnostic + safe repair", () => {
     expect(preview.status).toBe(409);
     expect(preview.body.code).toBe("ALREADY_CONFIRMED");
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
-    expect(parseFloat((reloaded as any).fxRateToUsd)).toBeCloseTo(1.1, 6); // untouched
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
+    expect(parseFloat(reloaded.fxRateToUsd)).toBeCloseTo(1.1, 6); // untouched
   });
 
   it("rejects an expired confirmation token", async () => {
@@ -436,8 +461,11 @@ describe("Factory FX diagnostic + safe repair", () => {
     expect(res.status).toBe(400);
     expect(res.body.code).toBe("TOKEN_EXPIRED");
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
-    expect((reloaded as any).fxRateConfirmed).toBe(false);
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
+    expect(reloaded.fxRateConfirmed).toBe(false);
   });
 
   it("rolls back the FX update if the atomic audit-log insert fails", async () => {
@@ -462,11 +490,14 @@ describe("Factory FX diagnostic + safe repair", () => {
       })
     ).rejects.toThrow("simulated audit-log failure");
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
     // The FX write must have rolled back along with the failed audit insert —
     // never left half-applied.
-    expect((reloaded as any).fxRateConfirmed).toBe(false);
-    expect(parseFloat((reloaded as any).fxRateToUsd)).toBeCloseTo(1, 6);
+    expect(reloaded.fxRateConfirmed).toBe(false);
+    expect(parseFloat(reloaded.fxRateToUsd)).toBeCloseTo(1, 6);
   });
 
   it("row-locks concurrent repair attempts on the same row so only one apply succeeds", async () => {
@@ -492,9 +523,12 @@ describe("Factory FX diagnostic + safe repair", () => {
     const appliedCount = [r1, r2].filter((r) => r.applied).length;
     expect(appliedCount).toBe(1);
 
-    const [reloaded] = await db.select().from(schema.factoryContainers).where(eq(schema.factoryContainers.id, container.id));
-    expect((reloaded as any).fxRateConfirmed).toBe(true);
-    expect(parseFloat((reloaded as any).fxRateToUsd)).toBeCloseTo(1.2, 6);
+    const [reloaded] = await db
+      .select()
+      .from(schema.factoryContainers)
+      .where(eq(schema.factoryContainers.id, container.id));
+    expect(reloaded.fxRateConfirmed).toBe(true);
+    expect(parseFloat(reloaded.fxRateToUsd)).toBeCloseTo(1.2, 6);
   });
 
   it("full reconciliation report is present with kg accounting, locked-rate diagnostics, and zero writes", async () => {
@@ -525,8 +559,8 @@ describe("Factory FX diagnostic + safe repair", () => {
       .from(schema.factoryContainers)
       .where(eq(schema.factoryContainers.companyId, ctx.companyId));
     expect(after.length).toBe(before.length);
-    const beforeById = new Map(before.map((c: any) => [c.id, JSON.stringify(c)]));
-    for (const c of after as any[]) {
+    const beforeById = new Map(before.map((c) => [c.id, JSON.stringify(c)]));
+    for (const c of after) {
       expect(beforeById.get(c.id)).toBe(JSON.stringify(c));
     }
   });

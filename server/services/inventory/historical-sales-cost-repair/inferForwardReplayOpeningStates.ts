@@ -14,7 +14,11 @@ import {
   type HistoricalSalesRepairProposal,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import { historicalSaleProposalFromState } from "./historicalSalesCostRepairEngineReplay";
-import { MONEY_TOLERANCE, QTY_TOLERANCE, d } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
+import {
+  MONEY_TOLERANCE,
+  QTY_TOLERANCE,
+  d,
+} from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { movementKey } from "./historicalSalesCostRepairEvidence";
 import { historicalInventoryStatesEqual, stateForZeroOpening } from "./historicalSalesCostRepairRecovery";
 import { deriveForwardReplayFallbackOpening } from "./deriveForwardReplayFallbackOpening";
@@ -63,7 +67,7 @@ export function inferForwardReplayOpeningStates({
     if (fallbackOpeningStates) {
       const replayFallbackToCheckpoint = (candidateMovements: HistoricalSalesRepairMovement[]) => {
         const replayStates = new Map<number, HistoricalForwardReplayState>();
-        for (const [locationId, opening] of fallbackOpeningStates!) {
+        for (const [locationId, opening] of fallbackOpeningStates) {
           replayStates.set(locationId, createHistoricalForwardReplayState(opening));
         }
 

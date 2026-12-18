@@ -6,6 +6,7 @@
  * failure is a 503 on playback and a silent omission from the listing.
  * fetch and the permission context are stubbed; no network or database call.
  */
+import type { Express } from "express";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const access = vi.hoisted(() => ({ fail: false }));
@@ -28,6 +29,7 @@ import {
   signedTrainingObjectRequest,
 } from "../server/routes/training-media/trainingMediaRoutes";
 import { TRAINING_MANIFEST_KEY } from "../shared/trainingMediaManifest";
+import { defined } from "@shared/defined";
 
 const GATEWAY = "https://erp-training-storage-access.vercel.app";
 const KEY = `training/videos/erp-tracking/${"c".repeat(40)}.mp4`;
@@ -126,14 +128,16 @@ describe("Vercel gateway grants", () => {
   it("signs the gateway call, caches media grants but never the manifest", async () => {
     process.env.TRAINING_MEDIA_GATEWAY_URL = GATEWAY;
     process.env.TRAINING_GATEWAY_READ_SECRET = "s".repeat(48);
-    const fetchStub = vi.fn(async (url: string) => {
-      const k = decodeURIComponent(url.split("key=")[1]);
-      return Response.json({ url: `${BLOB}/${k}?vercel-blob-delegation=d&vercel-blob-signature=s` });
-    });
+    const fetchStub = vi.fn<(url: string, init: { headers: Record<string, string> }) => Promise<Response>>(
+      async (url) => {
+        const k = decodeURIComponent(url.split("key=")[1]);
+        return Response.json({ url: `${BLOB}/${k}?vercel-blob-delegation=d&vercel-blob-signature=s` });
+      }
+    );
     vi.stubGlobal("fetch", fetchStub);
     const first = await authenticatedVercelTrainingObjectRequest(KEY, "bytes=0-1");
     expect(first?.headers).toEqual({ range: "bytes=0-1" });
-    const headers = (fetchStub.mock.calls[0] as unknown as [string, { headers: Record<string, string> }])[1].headers;
+    const headers = fetchStub.mock.calls[0][1].headers;
     expect(headers["x-training-signature"]).toMatch(/^[0-9a-f]{64}$/);
     const again = await authenticatedVercelTrainingObjectRequest(KEY);
     expect(again).toEqual({ url: first?.url, headers: {} });
@@ -178,8 +182,10 @@ describe("registry and access-check failures", () => {
     });
     const handlers = new Map<string, (req: unknown, res: unknown) => void>();
     registerTrainingMediaRoutes({
-      get: (path: string, ...chain: Array<(req: unknown, res: unknown) => void>) => handlers.set(path, chain.at(-1)!),
-    } as never);
+      get: (path: string, ...chain: Array<(req: unknown, res: unknown) => void>) => {
+        handlers.set(path, defined(chain.at(-1), "chain.at(-1)"));
+      },
+    } as Express);
     access.fail = true;
     const call = (path: string, params: Record<string, string> = {}) =>
       new Promise<{ status: number; body: unknown }>((resolve) => {
@@ -194,7 +200,7 @@ describe("registry and access-check failures", () => {
             resolve({ status, body });
           },
         };
-        handlers.get(path)!({ params, headers: {}, session: {} }, res);
+        defined(handlers.get(path), "handlers.get(path)")({ params, headers: {}, session: {} }, res);
       });
     expect(await call("/api/training/media/:topic", { topic: "erp-tracking" })).toEqual({
       status: 503,

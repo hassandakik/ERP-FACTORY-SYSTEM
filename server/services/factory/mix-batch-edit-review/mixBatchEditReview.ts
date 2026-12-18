@@ -20,6 +20,7 @@ import { getStableSupplierCost } from "../rawStockStableCost";
 import { supplierLockedUsdRate } from "../bale-cost-basis/baleCostBasis";
 import { mixEditReviewHash, type MixEditSelection } from "../mixBatchEditRequest";
 import { diffMixSourceEdit, type MixBatchForSourceReview, type MixSourceForReview } from "./diffMixSourceEdit";
+import { defined } from "@shared/defined";
 export type { MixBatchForSourceReview, MixSourceForReview } from "./diffMixSourceEdit";
 
 export interface MixSourceEditReview {
@@ -33,6 +34,23 @@ export interface MixSourceEditReview {
   estimatedCostPerKg: string | null;
   estimatedDeltaUsd: string | null;
   warnings: string[];
+}
+
+/** The suppliers to price (recorded and proposed) and the proposed weight per supplier and per source batch. */
+function proposedSourceWeights(proposed: MixEditSelection, recordedSupplierIds: Iterable<number>) {
+  const supplierIds = [
+    ...new Set([
+      ...recordedSupplierIds,
+      ...proposed.supplierSources.map((item) => defined(item.supplierId, "proposed supplier id")),
+    ]),
+  ].sort((a, b) => a - b);
+  const proposedSuppliers = new Map(
+    proposed.supplierSources.map((s) => [defined(s.supplierId, "proposed supplier id"), toMoney(s.weightKg)])
+  );
+  const proposedBatches = new Map(
+    proposed.batchSources.map((s) => [defined(s.sourceBatchId, "proposed source batch id"), toMoney(s.weightKg)])
+  );
+  return { supplierIds, proposedSuppliers, proposedBatches };
 }
 
 export async function prepareMixSourceEditReview(
@@ -106,11 +124,7 @@ export async function prepareMixSourceEditReview(
       "This mix has dependent bale, pressing, consumption or downstream mix records; reconcile them before editing sources."
     );
   }
-  const supplierIds = [
-    ...new Set([...oldBySupplier.keys(), ...proposed.supplierSources.map((item) => item.supplierId!)]),
-  ].sort((a, b) => a - b);
-  const proposedSuppliers = new Map(proposed.supplierSources.map((s) => [s.supplierId!, toMoney(s.weightKg)]));
-  const proposedBatches = new Map(proposed.batchSources.map((s) => [s.sourceBatchId!, toMoney(s.weightKg)]));
+  const { supplierIds, proposedSuppliers, proposedBatches } = proposedSourceWeights(proposed, oldBySupplier.keys());
   let estimatedCost = new MoneyDecimal(0);
   let costAvailable = true;
 

@@ -10,6 +10,7 @@ import { exportCsv, label, useFactoryStockQueryWorkspaceState } from "./useFacto
 import { SelectContent, SelectTrigger, SelectValue, Select, SelectItem } from "@/components/ui/select";
 import { FactoryStockQuerySalesPanel } from "./FactoryStockQuerySalesPanel";
 import { FactoryRefSacReportPanel } from "./FactoryRefSacReportPanel";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function FactoryStockQueryWorkspace() {
   const {
@@ -63,17 +64,10 @@ export default function FactoryStockQueryWorkspace() {
       <PeriodFilter value={{ fromDate: from, toDate: to, preset: periodPreset }} onChange={setPeriod} />
     </div>
   );
+  const salesTotals = { totalBales, totalSalesValue, totalSold, totalSoldKg, totalStock };
   return (
     <main className="space-y-5 p-3 sm:p-5 lg:p-6" data-testid="factory-stock-query-workspace">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PageHeader
-          title="Stock Query – Factory"
-          subtitle="Ordinary bale inventory and finalized orders, plus separate independent REF SAC stock and POS sales"
-        />
-        <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-          Read-only · Factory
-        </span>
-      </div>
+      {renderStockQueryFactory()}
 
       <section className="rounded-2xl border bg-card p-4 shadow-sm" aria-label="Stock query filters">
         <MobileFilters
@@ -157,7 +151,7 @@ export default function FactoryStockQueryWorkspace() {
           <Button variant="outline" onClick={clear} size="sm">
             <FilterX className="me-1.5 h-4 w-4" /> Clear filters
           </Button>
-          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+          <Button variant="outline" size="sm" onClick={voidAsync(() => refetch())} disabled={isFetching}>
             Refresh
           </Button>
           <ExportButton
@@ -213,7 +207,7 @@ export default function FactoryStockQueryWorkspace() {
         <Card>
           <CardContent className="space-y-3 py-8 text-center text-sm text-destructive">
             Could not load Stock Query.{" "}
-            <Button variant="outline" onClick={() => refetch()}>
+            <Button variant="outline" onClick={voidAsync(() => refetch())}>
               Retry
             </Button>
           </CardContent>
@@ -227,11 +221,7 @@ export default function FactoryStockQueryWorkspace() {
       ) : (
         <FactoryStockQuerySalesPanel
           sales={sales}
-          totalBales={totalBales}
-          totalSalesValue={totalSalesValue}
-          totalSold={totalSold}
-          totalSoldKg={totalSoldKg}
-          totalStock={totalStock}
+          {...salesTotals}
           displayedProducts={displayedProducts}
           from={from}
           mhd={mhd}
@@ -256,5 +246,19 @@ export default function FactoryStockQueryWorkspace() {
         />
       )}
     </main>
+  );
+}
+
+function renderStockQueryFactory() {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <PageHeader
+        title="Stock Query – Factory"
+        subtitle="Ordinary bale inventory and finalized orders, plus separate independent REF SAC stock and POS sales"
+      />
+      <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+        Read-only · Factory
+      </span>
+    </div>
   );
 }

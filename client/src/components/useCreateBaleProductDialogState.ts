@@ -1,5 +1,5 @@
 // Extracted from ./CreateBaleProductDialog.tsx
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation,useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
@@ -10,7 +10,7 @@ import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import type { FactoryBaleProduct, FactoryCategory } from "@shared/schema";
+import type { FactoryBaleProduct,FactoryCategory } from "@shared/schema";
 import { productSourceOptions } from "@shared/factoryProductSource";
 import { API } from "@/lib/api/endpoints";
 
@@ -23,7 +23,6 @@ const formSchema = z.object({
   weightPerBaleKg: z.string().optional(),
   description: z.string().optional(),
   descriptionAr: z.string().optional(),
-  productionPrice: z.string().optional(),
   sellingPrice: z.string().optional(),
   labelDesignColor: z.string().optional(),
 });
@@ -64,7 +63,6 @@ export function useCreateBaleProductDialogState({
       weightPerBaleKg: "",
       description: "",
       descriptionAr: "",
-      productionPrice: "",
       sellingPrice: "",
       labelDesignColor: "",
     },
@@ -84,7 +82,6 @@ export function useCreateBaleProductDialogState({
       if (data.source?.trim()) body.source = data.source.trim();
       if (data.weightPerBaleKg) body.weightPerBaleKg = data.weightPerBaleKg;
       if (data.description) body.description = data.description.trim();
-      if (data.productionPrice) body.productionPrice = data.productionPrice;
       if (data.sellingPrice) body.sellingPrice = data.sellingPrice;
       if (data.labelDesignColor) body.labelDesignColor = data.labelDesignColor;
       if (adminAuth) body.adminAuth = adminAuth;

@@ -13,6 +13,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
+import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 import { enqueueRequest } from "@/lib/offlineQueue";
 import { getTypeMeta, CompanyAvatar, getErrorMessage } from "./CompanySelectorParts";
 
@@ -37,6 +38,13 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
 
   const handleCompanyChange = async (company: Company) => {
     if (company.id === selectedCompany?.id || isLoading) return;
+    if (OFFLINE_PAGE_READS_ENABLED && (!isOnline || navigator.onLine === false)) {
+      toast({
+        title: "Reconnect to switch companies",
+        description: "While offline, open a prepared company from the read-only saved workspace instead.",
+      });
+      return;
+    }
 
     try {
       const switched = await selectCompany(company, isOnline ? undefined : { offline: true });
@@ -170,14 +178,7 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
         data-testid="workspace-switcher-content"
         className="relative isolate flex max-h-[min(34rem,calc(var(--app-viewport-height)-1rem))] w-[min(22rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-[19px] border border-slate-200/80 bg-[linear-gradient(145deg,rgba(248,251,255,.99),rgba(241,245,255,.99)_60%,rgba(244,248,255,.99))] p-0 text-foreground shadow-[0_18px_48px_-16px_rgba(41,76,153,.35),0_3px_12px_rgba(40,64,135,.09)] backdrop-blur-xl dark:border-indigo-300/15 dark:bg-[linear-gradient(145deg,rgba(13,24,50,.99),rgba(23,24,56,.99)_60%,rgba(22,36,59,.99))] dark:shadow-[0_18px_55px_-18px_rgba(0,0,0,.75),0_0_24px_rgba(107,84,230,.08)]"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -end-12 -z-10 h-48 w-48 rounded-full bg-violet-300/25 blur-3xl dark:bg-violet-500/10"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -start-20 top-24 -z-10 h-44 w-44 rounded-full bg-sky-300/25 blur-3xl dark:bg-blue-500/10"
-        />
+        <SwitcherBackdrop />
         <div className="relative shrink-0 border-b border-slate-200/70 px-3.5 pb-3 pt-3 dark:border-white/10">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] border border-blue-200/80 bg-[linear-gradient(135deg,#fff,#dce7ff_60%,#ddeaff)] text-blue-600 shadow-[0_3px_10px_rgba(74,100,174,.12)] dark:border-indigo-300/20 dark:bg-[linear-gradient(135deg,#34466f,#252a5d)] dark:text-blue-300">
@@ -278,5 +279,20 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
         </div>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+function SwitcherBackdrop() {
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-20 -end-12 -z-10 h-48 w-48 rounded-full bg-violet-300/25 blur-3xl dark:bg-violet-500/10"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -start-20 top-24 -z-10 h-44 w-44 rounded-full bg-sky-300/25 blur-3xl dark:bg-blue-500/10"
+      />
+    </>
   );
 }

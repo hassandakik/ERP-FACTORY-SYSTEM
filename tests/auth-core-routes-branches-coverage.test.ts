@@ -8,6 +8,7 @@ import request from "supertest";
 import bcrypt from "bcryptjs";
 
 import { rolledBackApp, withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 let ipSeq = 0;
 const freshIp = () => `172.31.${(++ipSeq >> 8) & 255}.${ipSeq & 255}`;
@@ -152,15 +153,19 @@ describe("session rotation on login", () => {
       const second = await request(app)
         .post("/api/auth/login")
         .set("X-Forwarded-For", ip)
-        .set("Cookie", firstCookie!)
+        .set("Cookie", defined(firstCookie, "firstCookie"))
         .send({ username: w.username, password: PASSWORD });
       expect(second.status).toBe(200);
       const secondCookie = sessionCookie(second);
       expect(secondCookie).toBeTruthy();
       expect(secondCookie).not.toBe(firstCookie);
 
-      expect((await request(app).get("/api/auth/me").set("Cookie", secondCookie!)).status).toBe(200);
-      expect((await request(app).get("/api/auth/me").set("Cookie", firstCookie!)).status).toBe(401);
+      expect((await request(app).get("/api/auth/me").set("Cookie", defined(secondCookie, "secondCookie"))).status).toBe(
+        200
+      );
+      expect((await request(app).get("/api/auth/me").set("Cookie", defined(firstCookie, "firstCookie"))).status).toBe(
+        401
+      );
     });
   });
 });

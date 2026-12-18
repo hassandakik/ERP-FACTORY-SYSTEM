@@ -3,6 +3,7 @@
  * No production connection or real fiscal close is involved.
  */
 import { describe, expect, it } from "vitest";
+import { defined } from "@shared/defined";
 import { db } from "../server/db";
 import { postClosedPosPriceCorrectionTx } from "../server/services/pos/edit/postClosedPosPriceCorrection";
 import { assertVoucherEditableTx } from "../server/services/accounting/voucherCorrection";
@@ -70,7 +71,7 @@ describe("closed ERP POS price correction", () => {
         );
       const first = await apply("115", 0);
       expect(first.body.correctionAmount).toBe("150.00");
-      const correctionId = first.body.voucher!.id;
+      const correctionId = defined(first.body.voucher, "first.body.voucher").id;
       expect(first.body.correctionDate).not.toBe("2026-01-15");
       expect(await original()).toEqual(before);
       expect((await apply("115", 0)).body.correctionAmount).toBe("0.00");
@@ -92,7 +93,7 @@ describe("closed ERP POS price correction", () => {
       await expect(
         db.transaction((tx) => assertVoucherEditableTx(tx, correctionId, { companyId: w.companyId }))
       ).rejects.toMatchObject({ code: "CLOSED_POS_CORRECTION_IMMUTABLE" });
-      const increased = await apply("110", second.body.voucher!.id, "12");
+      const increased = await apply("110", defined(second.body.voucher, "second.body.voucher").id, "12");
       expect(increased.body.correctionAmount).toBe("220.00");
       expect(increased.body.costProfitDelta).toBe("80.00");
       const afterIncrease = await original();
@@ -100,7 +101,7 @@ describe("closed ERP POS price correction", () => {
       expect(afterIncrease.entries).toEqual(before.entries);
       expect(Number(afterIncrease.stock[0].quantity)).toBe(18);
       expect(Number(afterIncrease.stock[0].total_value)).toBe(1260);
-      const decreased = await apply("110", increased.body.voucher!.id, "9");
+      const decreased = await apply("110", defined(increased.body.voucher, "increased.body.voucher").id, "9");
       expect(decreased.body.correctionAmount).toBe("-330.00");
       expect(decreased.body.costProfitDelta).toBe("-120.00");
       expect(Number((await original()).stock[0].quantity)).toBe(21);
@@ -122,7 +123,7 @@ describe("closed ERP POS price correction", () => {
           userRole: "Admin",
           canSellNegativeStock: false,
           body: {
-            closedPeriodCorrectionRevision: decreased.body.voucher!.id,
+            closedPeriodCorrectionRevision: defined(decreased.body.voucher, "decreased.body.voucher").id,
             description: "",
             items: [{ stockItemId: alternate, quantity: "9", sellingPrice: "110" }],
             paymentAccountType: "cash",
@@ -232,7 +233,8 @@ describe("ERP management period (no fiscal closing journal)", () => {
       const actor = { userId: w.userId, username: w.username, role: "Admin" };
       const preview = await changeManagementPeriod(w.companyId, actor, { action: "preview", date: "2026-01-31" });
       if (!("snapshotHash" in preview)) throw new Error("Missing management preview");
-      const count = () => w.q("SELECT count(*)::int AS n FROM vouchers WHERE company_id=$1", [w.companyId]);
+      const count = () =>
+        w.q<{ n: number }>("SELECT count(*)::int AS n FROM vouchers WHERE company_id=$1", [w.companyId]);
       const before = await count();
       await changeManagementPeriod(w.companyId, actor, {
         action: "lock",
@@ -284,15 +286,13 @@ describe("ERP management period (no fiscal closing journal)", () => {
       expect(await count()).toEqual([{ n: before[0].n + 2 }]);
       const opening = await readCanonicalErpNetPosition(w.companyId, "2026-01-31", false, true);
       expect(opening.netPosition).toBe(preview.snapshot.netPosition);
-      const end = corrected!.correctionDate;
+      const end = defined(corrected, "corrected").correctionDate;
       const period = await readCanonicalErpPositionPeriod(w.companyId, "2026-02-01", end);
       const actual = await readCanonicalErpNetPosition(w.companyId, end);
       expect(period.netPosition).toBeCloseTo(actual.netPosition - opening.netPosition, 2);
+      const query: Request["query"] = { fromDate: "2026-02-01", toDate: end };
       const figures = await computeNetPositionFigures(
-        {
-          session: { currentCompanyId: w.companyId },
-          query: { fromDate: "2026-02-01", toDate: end },
-        } as unknown as Request,
+        { session: { currentCompanyId: w.companyId }, query } as Request,
         {} as Response
       );
       expect(figures.done).toBe(false);

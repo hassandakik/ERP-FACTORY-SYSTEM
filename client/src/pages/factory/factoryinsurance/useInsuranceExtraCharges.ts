@@ -1,6 +1,7 @@
 // Extracted from ../useFactoryInsuranceState.tsx: the Extra Charges form (one
 // reducer instead of nine separate useState fields), its account pickers and the
 // posting mutation.
+import { defined } from "@shared/defined";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { ClientErrorLike } from "@/lib/clientError";
 import {
@@ -116,7 +117,7 @@ function useInsuranceLedgerAccounts() {
     queryFn: (context) =>
       getQueryFn<{ balance: number }>({ on401: "throw" })({
         ...context,
-        queryKey: [`/api/accounts/ledger/${insuranceExpenseAccount!.id}/balance`],
+        queryKey: [`/api/accounts/ledger/${defined(insuranceExpenseAccount, "insurance expense account").id}/balance`],
       }),
     enabled: !!selectedCompany && !!insuranceExpenseAccount?.id,
     staleTime: 30_000,
@@ -172,9 +173,9 @@ export function useInsuranceExtraCharges(recordChanges: ExistingRecordChangeAcce
     },
     onSuccess: () => {
       extraChargeRequestRef.current = null;
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
       setShowExtraCharges(false);
       dispatch({ type: "reset" });
       toast({ title: "Extra charge posted", description: "Voucher created and visible in Daybook & Accounts." });

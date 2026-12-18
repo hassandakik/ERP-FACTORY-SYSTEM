@@ -5,12 +5,14 @@ import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { classifyAccountType } from "../../accounting/account/accountClassification";
 import { TradingImportError } from "../container-trading-workbook/containerTradingWorkbook";
 import {
+  matchesTradingSupplierIdentity,
   normalizedTradingName,
   tradingAccountSpecs,
   type TradingAccountKey,
   type TradingAccountSpec,
 } from "./tradingProvisioningPlan";
 import type { DbTransaction } from "../../../db";
+import { defined } from "@shared/defined";
 
 type AccountRow = typeof ledgerAccounts.$inferSelect;
 
@@ -48,25 +50,16 @@ export function supplierForPolicy(suppliers: SupplierRow[], policy: Policy, sour
     !supplier ||
     !supplier.active ||
     supplier.deletedAt ||
-    normalizedTradingName(supplier.legalName) !== normalizedTradingName(sourceName)
+    !matchesTradingSupplierIdentity(supplier, sourceName, policy)
   ) {
     throw invalid("Existing destination Properties supplier is missing, inactive, or has a different name");
   }
   return supplier;
 }
 
-export async function provisionTradingRelationshipAccounts(
-  tx: DbTransaction,
-  sourceCompanyId: number,
-  destinationCompanyId: number
-) {
-  // Serializes concurrent initial setup, manual mapping, and import for a source.
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${PROVISIONING_LOCK}::integer, ${sourceCompanyId}::integer)`);
+type Company = typeof companies.$inferSelect;
 
-  const [source, destination] = await Promise.all([
-    tx.select().from(companies).where(eq(companies.id, sourceCompanyId)),
-    tx.select().from(companies).where(eq(companies.id, destinationCompanyId)),
-  ]).then(([sources, destinations]) => [sources[0], destinations[0]]);
+function verifiedTradingCompanies(source: Company | undefined, destination: Company | undefined) {
   if (
     !source?.active ||
     source.companyType !== "properties" ||
@@ -82,6 +75,22 @@ export async function provisionTradingRelationshipAccounts(
     throw invalid("Intercompany container setup currently supports USD-base companies only");
   }
   if (!normalizedTradingName(source.name)) throw invalid("The Properties company must have a valid legal name");
+  return { source, destination };
+}
+
+export async function provisionTradingRelationshipAccounts(
+  tx: DbTransaction,
+  sourceCompanyId: number,
+  destinationCompanyId: number
+) {
+  // Serializes concurrent initial setup, manual mapping, and import for a source.
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(${PROVISIONING_LOCK}::integer, ${sourceCompanyId}::integer)`);
+
+  const [sourceRow, destinationRow] = await Promise.all([
+    tx.select().from(companies).where(eq(companies.id, sourceCompanyId)),
+    tx.select().from(companies).where(eq(companies.id, destinationCompanyId)),
+  ]).then(([sources, destinations]) => [sources[0], destinations[0]]);
+  const { source, destination } = verifiedTradingCompanies(sourceRow, destinationRow);
 
   const [existing] = await tx
     .select()
@@ -111,7 +120,8 @@ export async function provisionTradingRelationshipAccounts(
     specs.every((spec) => existing[spec.field] !== null) &&
     existing.destinationSupplierId !== null
   ) {
-    for (const spec of specs) validatedMappedAccount(accounts, spec, existing[spec.field]!);
+    for (const spec of specs)
+      validatedMappedAccount(accounts, spec, defined(existing[spec.field], `existing ${spec.field}`));
     const supplier = supplierForPolicy(suppliers, existing, source.name);
     return {
       done: true as const,

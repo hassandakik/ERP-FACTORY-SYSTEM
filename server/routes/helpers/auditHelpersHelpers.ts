@@ -145,7 +145,8 @@ function createItemNameResolver(resolveNameFn?: (id: number) => Promise<string>)
   return async function getName(id: number | null | undefined, hint?: string | null): Promise<string> {
     if (hint) return hint;
     if (!id) return "Unknown Item";
-    if (nameCache.has(id)) return nameCache.get(id)!;
+    const cached = nameCache.get(id);
+    if (cached !== undefined) return cached;
     const name = resolveNameFn ? await resolveNameFn(id) : `Item #${id}`;
     nameCache.set(id, name);
     return name;

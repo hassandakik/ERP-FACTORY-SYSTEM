@@ -1,25 +1,14 @@
-import { formatNumber } from "@/lib/formatNumber";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/PageHeader";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FileText, CreditCard } from "lucide-react";
+import { FileText } from "lucide-react";
 import {
   FactoryBrokerVisualStatementCardSection,
   FactoryBrokerStatementFilters,
-  ccySymbol,
-  fmt,
   useFactoryBrokerVisualStatementState,
 } from "./useFactoryBrokerVisualStatementState";
 import { BrokerStatementExportMenu } from "./BrokerStatementExportMenu";
 import { FactoryBrokerContainersCard } from "./FactoryBrokerContainersCard";
-
-function fmtSigned(n: number, decimals = 2) {
-  if (!n || n === 0) return "";
-  const abs = formatNumber(Math.abs(n), decimals);
-  return n < 0 ? `−${abs}` : abs;
-}
+import { FactoryBrokerPaymentsCard } from "./FactoryBrokerPaymentsCard";
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -44,7 +33,7 @@ export default function FactoryBrokerVisualStatement() {
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="p-4 space-y-4 max-w-[1400px] mx-auto">
+    <div className="p-4 space-y-4 w-full min-w-0 max-w-full">
       {/* Header */}
       <div className="flex items-center gap-3 flex-wrap">
         <FileText className="h-5 w-5 text-muted-foreground shrink-0" />
@@ -103,111 +92,12 @@ export default function FactoryBrokerVisualStatement() {
           />
 
           {/* ── Section 2: Payments ──────────────────────────────────────── */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <CreditCard className="h-4 w-4" />
-                Payments &amp; Conversions
-                <Badge variant="secondary" className="ms-1">
-                  {statement.payments?.length ?? 0}
-                </Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0 overflow-x-auto">
-              {statement.payments?.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No payments recorded.</p>
-              ) : (
-                <Table mobileLayout="cards">
-                  <TableHeader className="sticky top-0 z-30 bg-background">
-                    <TableRow className="bg-muted/50 text-xs">
-                      <TableHead className="h-8">Date</TableHead>
-                      <TableHead className="h-8">Type</TableHead>
-                      <TableHead className="h-8">Supplier / Details</TableHead>
-                      <TableHead className="h-8">Currency</TableHead>
-                      <TableHead className="h-8 text-end">Amount</TableHead>
-                      <TableHead className="h-8 text-end">FX Rate</TableHead>
-                      <TableHead className="h-8 text-end">$ USD</TableHead>
-                      <TableHead className="h-8">Notes</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {statement.payments.map((p) => {
-                      const isNeg = p.fromAmount < 0 || p.usdAmount < 0;
-                      const typeLabel: Record<string, string> = {
-                        payment: "Payment",
-                        fx_in: "FX In",
-                        fx_out: "FX Out",
-                        voucher: "Voucher",
-                      };
-                      const typeBadge: Record<string, "outline" | "secondary" | "default" | "destructive"> = {
-                        payment: "secondary",
-                        fx_in: "default",
-                        fx_out: "outline",
-                        voucher: "outline",
-                      };
-                      const amtColor = isNeg
-                        ? "text-success-soft-foreground"
-                        : p.type === "fx_out"
-                          ? "text-warning-soft-foreground"
-                          : "";
-                      return (
-                        <TableRow key={p.id} className="text-xs" data-testid={`row-payment-${p.id}`}>
-                          <TableCell className="py-1.5 whitespace-nowrap text-muted-foreground">
-                            {p.date ? formatDisplayDate(p.date) : "—"}
-                          </TableCell>
-                          <TableCell className="py-1.5">
-                            <Badge variant={typeBadge[p.type] || "outline"} className="text-xs font-normal py-0">
-                              {typeLabel[p.type] || p.type}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="py-1.5 max-w-[180px] truncate">{p.supplierName || "—"}</TableCell>
-                          <TableCell className="py-1.5">
-                            <Badge variant="outline" className="font-mono text-xs py-0">
-                              {p.fromCurrency}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className={`py-1.5 text-end tabular-nums font-medium ${amtColor}`}>
-                            {p.fromCurrency === "USD" ? "" : ccySymbol(p.fromCurrency)}
-                            {fmtSigned(p.fromAmount)}
-                          </TableCell>
-                          <TableCell className="py-1.5 text-end tabular-nums text-muted-foreground">
-                            {p.fxRate ? p.fxRate.toFixed(4) : "—"}
-                          </TableCell>
-                          <TableCell className={`py-1.5 text-end tabular-nums font-semibold ${amtColor}`}>
-                            {fmtSigned(p.usdAmount)}
-                          </TableCell>
-                          <TableCell className="py-1.5 text-muted-foreground max-w-[160px] truncate">
-                            {p.notes || "—"}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-
-                    {/* Payment totals */}
-                    <TableRow className="bg-muted/60 font-semibold text-xs border-t-2">
-                      <TableCell colSpan={4} className="py-2">
-                        TOTAL PAID
-                      </TableCell>
-                      <TableCell className="py-2 text-end tabular-nums" colSpan={2}>
-                        {Object.entries(paymentTotals)
-                          .filter(([, v]) => v !== 0)
-                          .map(([cc, v]) => (
-                            <span key={cc} className="block">
-                              {ccySymbol(cc)}
-                              {fmt(v)}
-                            </span>
-                          ))}
-                      </TableCell>
-                      <TableCell className="py-2 text-end tabular-nums font-bold">
-                        {fmt(statement.payments.reduce((s: number, p) => s + p.usdAmount, 0))}
-                      </TableCell>
-                      <TableCell />
-                    </TableRow>
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+          <FactoryBrokerPaymentsCard
+            payments={statement.payments ?? []}
+            paymentTotals={paymentTotals}
+            formatDisplayDate={formatDisplayDate}
+            filterScope={`factory-broker-payments:${brokerId}:${from}:${to}`}
+          />
 
           {/* ── Section 3: Balance Summary ───────────────────────────────── */}
           <FactoryBrokerVisualStatementCardSection

@@ -1,6 +1,6 @@
 // Extracted from ./registerUserManagementRoutes.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getAuthenticatedUserId, getErrorMessage } from "../../lib/httpHandlers";
 import type { Express } from "express";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -195,7 +195,7 @@ export function registerEmployeeMigrationAndPermissionRoutes(app: Express) {
           for (const p of permissions) {
             await logAudit(
               {
-                userId: req.user!.id,
+                userId: getAuthenticatedUserId(req),
                 username: req.session.username || "unknown",
                 companyId,
                 action: "update",

@@ -25,7 +25,7 @@ export function PosSaleScreen({ variant, children }: { variant: "erp" | "retail"
       className={
         variant === "erp"
           ? "flex flex-col h-full bg-background overflow-hidden relative"
-          : "mx-auto flex w-full max-w-[1600px] flex-col gap-4 p-3 pb-24 md:p-5 xl:pb-5"
+          : "flex w-full min-w-0 max-w-full flex-col gap-4 p-3 pb-24 md:p-5 xl:pb-5"
       }
     >
       {children}

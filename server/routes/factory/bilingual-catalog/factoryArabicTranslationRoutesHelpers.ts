@@ -5,7 +5,7 @@ import { sizeLimitLabel, spreadsheetImportLimitBytes } from "@shared/fileSizePol
 import { and, eq, isNull } from "drizzle-orm";
 import { factoryBaleProducts, factoryCategories } from "@shared/schema";
 import { parseFactoryArabicImportMode } from "@shared/factoryBilingualContract";
-import { db } from "../../../db";
+import { db, type DatabaseOrTransaction } from "../../../db";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import {
@@ -93,7 +93,7 @@ export function getUpload(req: Request): { buffer: Buffer; fileName: string } {
 
 export async function loadCatalog(
   companyId: number,
-  executor: Pick<typeof db, "select"> = db
+  executor: Pick<DatabaseOrTransaction, "select"> = db
 ): Promise<TranslationCatalogProduct[]> {
   return executor
     .select({
@@ -171,7 +171,7 @@ export async function buildPreview(input: {
   companyId: number;
   buffer: Buffer;
   mode: TranslationImportMode;
-  executor?: Pick<typeof db, "select">;
+  executor?: Pick<DatabaseOrTransaction, "select">;
 }): Promise<TranslationPreviewEnvelope> {
   const rows = await parseArabicTranslationWorkbook(input.buffer);
   const preview = previewArabicTranslationImport(

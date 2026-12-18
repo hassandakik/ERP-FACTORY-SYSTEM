@@ -12,6 +12,7 @@
  */
 import puppeteer from "puppeteer";
 import { mkdir } from "node:fs/promises";
+import { printLine } from "./cliOutput.mjs";
 
 const baseUrl = process.env.FACTORY_QA_BASE_URL || "http://127.0.0.1:4174";
 const chromePath = process.env.FACTORY_QA_CHROME_PATH || undefined;
@@ -79,7 +80,7 @@ await page.setRequestInterception(true);
 page.on("request", (request) => {
   const path = new URL(request.url()).pathname;
   if (!path.startsWith("/api/")) {
-    void request.continue().catch(() => {});
+    void request.continue().catch(() => undefined);
     return;
   }
   let result = [];
@@ -121,7 +122,9 @@ page.on("request", (request) => {
   } else if (path.endsWith("unread-count") || path.includes("count") || path.includes("summary")) {
     result = { count: 0 };
   }
-  void request.respond({ status: 200, contentType: "application/json", body: JSON.stringify(result) }).catch(() => {});
+  void request
+    .respond({ status: 200, contentType: "application/json", body: JSON.stringify(result) })
+    .catch(() => undefined);
 });
 
 const routes = [
@@ -172,12 +175,12 @@ try {
         await page.screenshot({ path: screenshotDir + "/" + name + "-" + width + "-" + theme + ".png" });
         const result = { route, width, theme, passed, ...state, navigationError };
         results.push(result);
-        console.log("CASE " + JSON.stringify(result));
+        printLine("CASE " + JSON.stringify(result));
       }
     }
   }
   const passed = results.filter((result) => result.passed).length;
-  console.log("SUMMARY " + JSON.stringify({ passed, total: results.length, screenshotDir }));
+  printLine("SUMMARY " + JSON.stringify({ passed, total: results.length, screenshotDir }));
   if (passed !== results.length) process.exitCode = 1;
 } finally {
   await browser.close();

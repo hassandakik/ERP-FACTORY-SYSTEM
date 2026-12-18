@@ -37,8 +37,8 @@ export function PosSettingsTab() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/company-settings"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/company-settings", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/company-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/company-settings", selectedCompany?.id] });
       toast({ title: "Updated", description: "POS Excel Import setting has been saved." });
     },
     onError: (error: Error) => {

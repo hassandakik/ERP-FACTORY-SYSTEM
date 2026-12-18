@@ -17,6 +17,7 @@ import { z } from "zod";
 import { emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { parseBoundedPagination, wantsBoundedPagination } from "../../lib/boundedPagination";
 import { operationalHistoricalSupplierExclusionSql } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const transferAccountInput = {
   query: emptyQuery,
@@ -242,7 +243,7 @@ export function registerVoucherEntryByAccountRoutes(app: Express) {
           // Re-pointing posted lines changes historical balances; record exactly what moved.
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "update",

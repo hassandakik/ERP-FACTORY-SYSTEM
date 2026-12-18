@@ -7,6 +7,7 @@ import { BadgeDollarSign, BriefcaseBusiness, Save } from "lucide-react";
 import { EditEmployeeBaleRatesSection } from "./EditEmployeeBaleRatesSection";
 import { SectionTitle } from "./EditEmployeeSectionTitle";
 import { EditEmployeeDetailsFields, type EditEmployeeDialogProps } from "./EditEmployeeDetailsFields";
+import { voidAsync } from "@/lib/voidAsync";
 export type { EditEmployeeDialogProps } from "./EditEmployeeDetailsFields";
 
 export function EditEmployeeDialog({
@@ -53,7 +54,7 @@ export function EditEmployeeDialog({
         <Form {...editEmployeeForm}>
           <form
             noValidate
-            onSubmit={editEmployeeForm.handleSubmit((data) => editEmployeeMutation.mutate(data))}
+            onSubmit={voidAsync(editEmployeeForm.handleSubmit((data) => editEmployeeMutation.mutate(data)))}
             className="flex max-h-[calc(92vh-94px)] flex-col"
           >
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">

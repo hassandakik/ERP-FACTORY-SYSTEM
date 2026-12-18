@@ -19,11 +19,13 @@ export function layoutEntrySheet(
   const groupedItems = new Map<string, ItemRow[]>();
   for (const item of items) {
     const g = item.groupName || "(Ungrouped)";
-    if (!groupedItems.has(g)) {
-      groupedItems.set(g, []);
+    let group = groupedItems.get(g);
+    if (!group) {
+      group = [];
+      groupedItems.set(g, group);
       groupOrderedNames.push(g);
     }
-    groupedItems.get(g)!.push(item);
+    group.push(item);
   }
 
   const entrySheetHeaderRows = writeEntrySheetHeaderRows(

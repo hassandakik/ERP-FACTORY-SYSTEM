@@ -1,10 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { pool } from "../db";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 
 export type ForceRefreshTarget = "regular" | "privileged";
 
+export function getGlobalForceRefreshTarget(role: unknown): ForceRefreshTarget {
+  // Admin and Owner only: company-privileged roles other than Developer.
+  const privileged = hasRolePermission(role, "company.privileged") && !hasRolePermission(role, "system.developer");
+  return privileged ? "privileged" : "regular";
+}
+
 // Keep the legacy key for regular users so already-open clients can receive
-// regular-user commands. Privileged users have an independent signal.
+// regular-user commands. Admin and Owner users have an independent signal.
 const SETTING_KEYS: Record<ForceRefreshTarget, string> = {
   regular: "global_force_refresh_token",
   privileged: "global_force_refresh_privileged_token",
@@ -21,22 +28,22 @@ export async function readGlobalForceRefreshToken(target: ForceRefreshTarget = "
   const cache = caches[target];
   if (Date.now() < cache.expiresAt) return cache.token;
   if (!cache.pending) {
-    // Until the privileged token is first written, fall back to the legacy
-    // token. This prevents existing admin/owner/dev tabs reloading just because
+    // Until the Admin/Owner token is first written, fall back to the legacy
+    // token. This prevents existing admin/owner tabs reloading just because
     // the new scoped implementation was deployed.
-    const query = target === "privileged"
-      ? pool.query<{ value: string | null }>(
-          `SELECT COALESCE(
+    const query =
+      target === "privileged"
+        ? pool.query<{ value: string | null }>(
+            `SELECT COALESCE(
              (SELECT value FROM system_settings WHERE key = $1),
              (SELECT value FROM system_settings WHERE key = $2),
              ''
            ) AS value`,
-          [SETTING_KEYS.privileged, SETTING_KEYS.regular]
-        )
-      : pool.query<{ value: string | null }>(
-          "SELECT value FROM system_settings WHERE key = $1",
-          [SETTING_KEYS.regular]
-        );
+            [SETTING_KEYS.privileged, SETTING_KEYS.regular]
+          )
+        : pool.query<{ value: string | null }>("SELECT value FROM system_settings WHERE key = $1", [
+            SETTING_KEYS.regular,
+          ]);
 
     cache.pending = query
       .then((result) => {
@@ -55,9 +62,9 @@ export async function issueGlobalForceRefresh(
   target: ForceRefreshTarget = "regular"
 ): Promise<{ token: string; issuedAt: Date } | null> {
   if (target === "regular") {
-    // Freeze the privileged baseline BEFORE changing the legacy token. Without
-    // this, the privileged fallback above would follow regular-user refreshes
-    // until the first privileged command, inadvertently refreshing admins.
+    // Freeze the Admin/Owner baseline BEFORE changing the legacy token. Without
+    // this, the Admin/Owner fallback above would follow regular-user refreshes
+    // until the first Admin/Owner command, inadvertently refreshing admins.
     await pool.query(
       `INSERT INTO system_settings (key, value, updated_at)
        VALUES (

@@ -60,9 +60,12 @@ function useContentsChange(props: ContentsProps, state: ContentsForm, active: bo
       const expectedVersion = change.kind === "edit" ? editVersion : record.version;
       if (expectedVersion === null) throw new Error("Reopen the item before editing");
       const key = JSON.stringify({ expectedVersion, change });
-      if (retry.current?.key !== key)
-        retry.current = { key, payload: { ...change, expectedVersion, requestId: crypto.randomUUID() } };
-      const payload = retry.current!.payload;
+      let attempt = retry.current;
+      if (attempt?.key !== key) {
+        attempt = { key, payload: { ...change, expectedVersion, requestId: crypto.randomUUID() } };
+        retry.current = attempt;
+      }
+      const payload = attempt.payload;
       return (await apiRequest("POST", `/api/retail/sack-intake/${record.operationId}/contents`, payload)).json();
     },
     onMutate: () => {

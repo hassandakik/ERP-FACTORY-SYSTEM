@@ -42,13 +42,25 @@ describe("accounting request identity", () => {
 
     const reloaded = await load();
     expect(
-      idOf(reloaded.accounting.attachAccountingRequestIdentity("POST", "/api/vouchers/journal?x=1", journal))
+      idOf(reloaded.accounting.attachAccountingRequestIdentity("POST", "/api/vouchers/journal?x=1", journal)),
     ).toBe(id);
 
     reloaded.accounting.releaseAccountingRequestIdentity("POST", "/api/vouchers/journal", journal);
     expect(
-      idOf(reloaded.accounting.attachAccountingRequestIdentity("POST", "/api/vouchers/journal", journal))
+      idOf(reloaded.accounting.attachAccountingRequestIdentity("POST", "/api/vouchers/journal", journal)),
     ).not.toBe(id);
+  });
+
+  it("keeps pending live saves distinguishable from fresh offline capture", async () => {
+    const { accounting } = await load();
+    const path = "/api/vouchers/journal";
+    expect(accounting.hasPendingAccountingIdentity("POST", path, journal)).toBe(false);
+    accounting.attachAccountingRequestIdentity("POST", path, journal);
+    expect(accounting.hasPendingAccountingIdentity("POST", path, journal)).toBe(true);
+    expect(accounting.hasPendingAccountingIdentity("POST", path, { ...journal, amount: 11 })).toBe(false);
+    expect(accounting.hasPendingAccountingIdentity("GET", path, journal)).toBe(false);
+    accounting.releaseAccountingRequestIdentity("POST", path, journal, true);
+    expect(accounting.hasPendingAccountingIdentity("POST", path, journal)).toBe(false);
   });
 
   it("holds an uncertain outcome until a definite one is seen, across reloads", async () => {

@@ -5,6 +5,7 @@ import { FileDown, Loader2, TrendingDown, TrendingUp } from "lucide-react";
 import type { RefObject } from "react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import type { SilentImportRow } from "./types";
+import { voidAsync } from "@/lib/voidAsync";
 
 /** Preview + apply step of the Excel import mode; the dialog and useSilentAdjustmentImport own the state. */
 export interface SilentImportPreviewProps {
@@ -17,6 +18,33 @@ export interface SilentImportPreviewProps {
   silentImportPreview: SilentImportRow[];
   silentProdApplying: boolean;
   silentProdLocId: string;
+}
+
+function SilentImportPreviewRow({ row }: { row: SilentImportRow }) {
+  return (
+    <tr className={`border-t ${row.status === "not_found" ? "opacity-50" : ""}`}>
+      <td className="p-2">
+        <p className="font-medium truncate max-w-[220px]">{row.stockItemName}</p>
+        {row.status === "not_found" && <p className="text-xs text-destructive">Not found — skipped</p>}
+        {row.status === "to_zero" && <p className="text-xs text-warning-soft-foreground">Will reach 0</p>}
+      </td>
+      <td className="p-2 text-end font-mono text-muted-foreground">{formatNumber(row.currentQty, 0)}</td>
+      <td
+        className={`p-2 text-end font-mono font-semibold ${
+          row.change > 0 ? "text-success-soft-foreground" : "text-destructive"
+        }`}
+      >
+        <span className="inline-flex items-center gap-0.5 justify-end">
+          {row.change > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+          {row.change > 0 ? "+" : ""}
+          {formatNumber(row.change, 0)}
+        </span>
+      </td>
+      <td className="p-2 text-end font-mono font-semibold">
+        {row.status !== "not_found" ? formatNumber(row.newQty, 0) : "—"}
+      </td>
+    </tr>
+  );
 }
 
 export function SilentProductionDialogContent({
@@ -47,11 +75,21 @@ export function SilentProductionDialogContent({
           )}
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={exportSilentExcel} data-testid="button-export-silent-excel">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={voidAsync(exportSilentExcel)}
+            data-testid="button-export-silent-excel"
+          >
             <FileDown className="h-3 w-3 me-1" />
             Excel
           </Button>
-          <Button variant="outline" size="sm" onClick={exportSilentPDF} data-testid="button-export-silent-pdf">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={voidAsync(exportSilentPDF)}
+            data-testid="button-export-silent-pdf"
+          >
             <FileDown className="h-3 w-3 me-1" />
             PDF
           </Button>
@@ -82,28 +120,7 @@ export function SilentProductionDialogContent({
             </thead>
             <tbody>
               {silentImportPreview.map((row, index) => (
-                <tr key={index} className={`border-t ${row.status === "not_found" ? "opacity-50" : ""}`}>
-                  <td className="p-2">
-                    <p className="font-medium truncate max-w-[220px]">{row.stockItemName}</p>
-                    {row.status === "not_found" && <p className="text-xs text-destructive">Not found — skipped</p>}
-                    {row.status === "to_zero" && <p className="text-xs text-warning-soft-foreground">Will reach 0</p>}
-                  </td>
-                  <td className="p-2 text-end font-mono text-muted-foreground">{formatNumber(row.currentQty, 0)}</td>
-                  <td
-                    className={`p-2 text-end font-mono font-semibold ${
-                      row.change > 0 ? "text-success-soft-foreground" : "text-destructive"
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-0.5 justify-end">
-                      {row.change > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-                      {row.change > 0 ? "+" : ""}
-                      {formatNumber(row.change, 0)}
-                    </span>
-                  </td>
-                  <td className="p-2 text-end font-mono font-semibold">
-                    {row.status !== "not_found" ? formatNumber(row.newQty, 0) : "—"}
-                  </td>
-                </tr>
+                <SilentImportPreviewRow key={index} row={row} />
               ))}
             </tbody>
           </MobileCardsTable>
@@ -115,7 +132,7 @@ export function SilentProductionDialogContent({
           Cancel
         </Button>
         <Button
-          onClick={applySilentImport}
+          onClick={voidAsync(applySilentImport)}
           disabled={
             silentProdApplying || silentImportPreview.every((row) => row.status === "not_found") || !silentProdLocId
           }

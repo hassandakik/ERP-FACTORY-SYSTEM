@@ -58,3 +58,33 @@ describe("automatic Properties to ERP container trading setup", () => {
     );
   });
 });
+
+describe("Hassan Trading to Jnah's approved supplier", () => {
+  const pair = { sourceCompanyId: 13, destinationCompanyId: 17 };
+  const jnah = { id: 84, companyId: 17, code: "JNAHGO", legalName: "JNAH GOODS CREDIT", active: true, deletedAt: null };
+  const alternate = { ...jnah, id: 85, code: "HB", legalName: "HMD BEIRUT" };
+  const generic = { ...jnah, id: 86, code: "IC-PROP-13-17", legalName: "HASSAN TRADING" };
+
+  it("selects the existing approved Jnah supplier rather than a second supplier", () => {
+    expect(uniquePropertiesSupplier([alternate, generic, jnah], "★ HASSAN TRADING ★", pair)).toBe(jnah);
+  });
+
+  it("fails closed without one exact, active, company-scoped Jnah supplier", () => {
+    for (const candidates of [
+      [alternate],
+      [{ ...jnah, companyId: 18 }],
+      [{ ...jnah, active: false }],
+      [jnah, { ...jnah, id: 99 }],
+      [{ ...jnah, code: "JG" }],
+    ]) {
+      expect(() => uniquePropertiesSupplier(candidates, "Hassan Trading", pair)).toThrow(/JNAH GOODS CREDIT/);
+    }
+  });
+
+  it("does not extend the Jnah mapping to another pair or source identity", () => {
+    expect(uniquePropertiesSupplier([jnah, generic], "Hassan Trading", { ...pair, destinationCompanyId: 18 })).toBe(
+      generic
+    );
+    expect(uniquePropertiesSupplier([jnah], "Another Properties company", pair)).toBeUndefined();
+  });
+});

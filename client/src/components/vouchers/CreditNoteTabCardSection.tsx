@@ -11,6 +11,7 @@ import { AccountAutocomplete } from "@/components/AccountAutocomplete";
 import { VoucherActionBar } from "@/pages/vouchers/VoucherActionBar";
 import { useCreditNoteTabState } from "./useCreditNoteTabState";
 import { CreditNoteItemRow } from "./CreditNoteItemRow";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function CreditNoteTabCardSection({
   allAccounts,
@@ -213,7 +214,7 @@ export function CreditNoteTabCardSection({
         isEditing={isEditMode}
         saving={isPending}
         disabled={items.length === 0}
-        onSave={form.handleSubmit(onSubmit)}
+        onSave={voidAsync(form.handleSubmit(onSubmit))}
         saveTestId="button-create-credit-note"
         data-testid="credit-note-actions"
         className="mt-0 shrink-0"

@@ -12,6 +12,7 @@ import { ImportCycleContainerAuditCard } from "./ImportCycleContainerAuditCard";
 import { ImportCycleReconciliationCard } from "./ImportCycleReconciliationCard";
 import { ImportCycleDiagnosticsIssuesCard } from "./ImportCycleDiagnosticsIssuesCard";
 import { formatDateTime } from "@/lib/format";
+import { voidAsync } from "@/lib/voidAsync";
 
 /** The admin-only detailed reconciliation audit, loaded on request. */
 function DetailedAuditCard({ m }: { m: ReturnType<typeof useImportCycleDiagnosticsModel> }) {
@@ -104,7 +105,7 @@ export default function ImportCycleDiagnostics() {
         backTarget="/settings"
         backButtonTestId="button-back-settings"
       >
-        <Button onClick={() => m.refetch()} variant="outline" size="default" data-testid="button-refresh">
+        <Button onClick={voidAsync(() => m.refetch())} variant="outline" size="default" data-testid="button-refresh">
           <RefreshCw className="h-4 w-4 me-1.5" />
           Refresh
         </Button>
@@ -234,17 +235,7 @@ export default function ImportCycleDiagnostics() {
       {/* ── Reference values (excluded from formula) ── */}
       {excludedComponents.length > 0 && (
         <Card data-testid="card-excluded">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base">
-              Reference Values
-              <Badge variant="outline" className="text-xs">
-                Not in formula
-              </Badge>
-            </CardTitle>
-            <CardDescription>
-              Tracked but excluded from the balance calculation to avoid double-counting
-            </CardDescription>
-          </CardHeader>
+          {renderCardHeader()}
           <CardContent className="p-0">
             <Table mobileLayout="cards">
               <TableBody>
@@ -276,5 +267,19 @@ export default function ImportCycleDiagnostics() {
       {/* ── Container Offload Audit ── */}
       <ImportCycleContainerAuditCard m={m} />
     </div>
+  );
+}
+
+function renderCardHeader() {
+  return (
+    <CardHeader className="pb-3">
+      <CardTitle className="flex items-center gap-2 text-base">
+        Reference Values
+        <Badge variant="outline" className="text-xs">
+          Not in formula
+        </Badge>
+      </CardTitle>
+      <CardDescription>Tracked but excluded from the balance calculation to avoid double-counting</CardDescription>
+    </CardHeader>
   );
 }

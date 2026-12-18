@@ -30,6 +30,7 @@ import { stockVoucherTypeRefusal } from "../../services/accounting/stockVoucherT
 import { logAudit } from "../helpers/_helpers";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { assertPostingLedgerLeavesTx } from "../../services/accounting/postableLedgerAccountPolicy";
+import { getSessionUserId } from "../../lib/requestContext";
 
 /**
  * After a single-line write, the voucher's stored lines must still satisfy the
@@ -68,6 +69,20 @@ const createVoucherEntryInput = {
   body: z.strictObject({ voucherId: optionalNumeric, ...replacementEntryFields }),
 } satisfies RequestSchemas;
 
+// The role check for adding a line, as a 403 message (null when allowed).
+function entryCreatePermissionRefusal(userRole: string, voucherDateValue: string | Date): string | null {
+  // Admin and Owner can create entries for all vouchers
+  if (hasRolePermission(userRole, "company.privileged")) return null;
+  // Other roles cannot create entries
+  if (!hasRolePermission(userRole, "company.manager")) return "Insufficient permissions to create voucher entries";
+  // Manager can only create entries for today's vouchers
+  const voucherDate = new Date(voucherDateValue);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  voucherDate.setHours(0, 0, 0, 0);
+  return voucherDate.getTime() !== today.getTime() ? "Managers can only create entries for today's vouchers" : null;
+}
+
 export function registerVoucherEntryWriteRoutes(app: Express) {
   // Create a new voucher entry
   app.post("/api/voucher-entries", requireAuth, validateRequest(createVoucherEntryInput), async (req, res) => {
@@ -103,27 +118,8 @@ export function registerVoucherEntryWriteRoutes(app: Express) {
         return res.status(403).json({ message: "User role not found" });
       }
 
-      // Admin and Owner can create entries for all vouchers
-      if (!hasRolePermission(userRole, "company.privileged")) {
-        // Manager can only create entries for today's vouchers
-        if (hasRolePermission(userRole, "company.manager")) {
-          const voucherDate = new Date(voucher.voucherDate);
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-          voucherDate.setHours(0, 0, 0, 0);
-
-          if (voucherDate.getTime() !== today.getTime()) {
-            return res.status(403).json({
-              message: "Managers can only create entries for today's vouchers",
-            });
-          }
-        } else {
-          // Other roles cannot create entries
-          return res.status(403).json({
-            message: "Insufficient permissions to create voucher entries",
-          });
-        }
-      }
+      const permissionRefusal = entryCreatePermissionRefusal(userRole, voucher.voucherDate);
+      if (permissionRefusal) return res.status(403).json({ message: permissionRefusal });
 
       // The line is written and the voucher re-validated in one transaction: a
       // single added line must post to exactly one account and must not leave an
@@ -156,7 +152,7 @@ export function registerVoucherEntryWriteRoutes(app: Express) {
           // Wave 16 (B): audited in the writing transaction.
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId: voucher.companyId,
               action: "update",
@@ -177,7 +173,9 @@ export function registerVoucherEntryWriteRoutes(app: Express) {
 
       // Fire-and-forget: auto-rerun FIFO allocation if a Loans account was touched
       if (entry.ledgerAccountId && req.session.currentCompanyId) {
-        autoReallocateLoansAccounts(req.session.currentCompanyId, [entry.ledgerAccountId]).catch(() => {});
+        autoReallocateLoansAccounts(req.session.currentCompanyId, [entry.ledgerAccountId]).catch(() => {
+          // Fire-and-forget FIFO re-allocation; the entry is already saved and allocation re-runs on the next posting.
+        });
       }
 
       res.json(entry);

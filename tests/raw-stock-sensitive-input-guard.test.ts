@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 const { auditValues, auditInsert } = vi.hoisted(() => {
-  const values = vi.fn(async () => undefined);
+  const values = vi.fn(async (_values: { changes: { targetId?: string } }) => undefined);
   return {
     auditValues: values,
     auditInsert: vi.fn(() => ({ values })),
@@ -13,10 +14,21 @@ vi.mock("../server/db", () => ({
 }));
 
 import { requireRawStockSensitiveInput } from "../server/services/security/rawStockSensitiveInputGuard";
+import { type RequestDouble } from "./helpers/routeCapture";
+
+/** A request double whose header lookup answers plain header names (never `set-cookie`). */
+type HeaderRequestDouble = Omit<RequestDouble, "get"> & { get?(name: string): string | undefined };
+
+type ResponseDouble = {
+  statusCode: number;
+  payload?: unknown;
+  status(code: number): ResponseDouble;
+  json(payload: unknown): ResponseDouble;
+};
 
 async function run(path: string, body: unknown, options: { mountedPath?: string } = {}) {
   const originalUrl = options.mountedPath ?? path;
-  const req: any = {
+  const req: HeaderRequestDouble = {
     method: "POST",
     path,
     url: path,
@@ -31,7 +43,7 @@ async function run(path: string, body: unknown, options: { mountedPath?: string 
     },
     get: (header: string) => (header.toLowerCase() === "user-agent" ? "vitest" : undefined),
   };
-  const response: any = {
+  const response: ResponseDouble = {
     statusCode: 200,
     payload: undefined,
     status(code: number) {
@@ -44,7 +56,7 @@ async function run(path: string, body: unknown, options: { mountedPath?: string 
     },
   };
   const next = vi.fn();
-  await requireRawStockSensitiveInput(req, response, next);
+  await requireRawStockSensitiveInput(req as Request, response as Response, next);
   return { req, response, next };
 }
 

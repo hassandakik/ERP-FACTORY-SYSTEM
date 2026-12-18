@@ -37,7 +37,7 @@ export async function exportDaybookDetail(
   vouchers: Voucher[],
   { operationalFiltered, formatDisplayDate, projection }: DaybookExportOptions
 ): Promise<ReturnType<typeof buildDetailedDaybookRows>> {
-  const detailRows = buildDetailedDaybookRows(vouchers as unknown as Array<Record<string, unknown>>, formatDisplayDate);
+  const detailRows = buildDetailedDaybookRows(vouchers, formatDisplayDate);
   const showDisplay = projection != null && projection.currencyCode !== "USD";
   // Keep native and historical USD cells intact. Add only explicitly labelled equivalents.
   const displayBase = (row: Record<string, unknown>, side: "Debit" | "Credit") => {

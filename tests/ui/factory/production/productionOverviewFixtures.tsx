@@ -1,23 +1,22 @@
 /** Report data and the mount helper for the Factory Overview's Production tab. */
-import React from "react";
 import DailyProductionReport from "@/pages/factory/dailyproductionreport/DailyProductionReport";
 import type { ReportData } from "@/pages/factory/dailyproductionreport/types";
 import type { FakeResponse } from "../../fakeApi";
-import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
+import { renderPage,type RenderedPage,type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
 
 export const REPORT: ReportData = {
   from: "2026-12-01",
   to: "2026-12-01",
   costsHidden: false,
-  valuationMode: "cost",
+  valuationMode: "selling",
   summary: {
     batchCost: 2600,
     weightCost: 2550.5,
     productionValue: 4200,
     statusValue: 0,
-    costValue: 4200,
-    sellingValue: 6100,
+    costValue: 3100,
+    sellingValue: 4200,
     remainingMaterialValue: 300,
     consumedMaterialCost: 2550.5,
     profitValue: 1649.5,
@@ -37,7 +36,7 @@ export const REPORT: ReportData = {
         categoryName: "Summer",
         qty: 20,
         totalWeightKg: 1800,
-        costPricePerBale: 120,
+        costPricePerBale: 65,
         pricePerBale: 120,
         totalValue: 2400,
       },

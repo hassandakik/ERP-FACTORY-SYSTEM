@@ -7,6 +7,7 @@ import { invalidateCompanyFxRateCachesEverywhere } from "../../services/accounti
 import { logger } from "../../lib/logger";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { defined } from "@shared/defined";
 
 /** Roles that may save a rate for any date and replace an existing one. */
 
@@ -81,7 +82,7 @@ export async function revalueAfterRateSave(
   try {
     fxRevaluation = await postFxRevaluation({
       companyId,
-      actor: { userId: session.userId!, username: session.username || "unknown" },
+      actor: { userId: defined(session.userId, "session user id"), username: session.username || "unknown" },
       reason: `Exchange rate saved: 1 ${fromCurrency} = ${parsed.data.rate} ${toCurrency} from ${parsed.data.effectiveDate}`,
     });
     if (fxRevaluation.status === "posted") {

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CameraBarcodeDecoder } from "./pressing-scanner/cameraDecoder";
@@ -12,7 +13,11 @@ vi.mock("./pressing-scanner/cameraDecoder", () => ({
   createCameraDecoder: async () => camera.decoder,
 }));
 
-import { ContinuousPressingScanner, type PressingScanOutcome } from "./bale-stock-entry/ContinuousPressingScanner";
+import {
+  ContinuousPressingScanner,
+  type PressingScanCapture,
+  type PressingScanOutcome,
+} from "./bale-stock-entry/ContinuousPressingScanner";
 
 const assignment = {
   assignmentId: 4,
@@ -36,17 +41,24 @@ beforeEach(() => {
     dispose: camera.dispose,
   };
   stopTrack = vi.fn();
-  const track = { stop: stopTrack, getCapabilities: () => ({ torch: true }), applyConstraints: vi.fn(async () => {}) };
+  const track = {
+    stop: stopTrack,
+    getCapabilities: () => ({ torch: true }),
+    applyConstraints: vi.fn(async () => undefined),
+  };
   getUserMedia = vi.fn(async () => ({ getTracks: () => [track], getVideoTracks: () => [track] }));
   Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
-  Object.defineProperty(HTMLMediaElement.prototype, "play", { configurable: true, value: vi.fn(async () => {}) });
+  Object.defineProperty(HTMLMediaElement.prototype, "play", {
+    configurable: true,
+    value: vi.fn(async () => undefined),
+  });
   Object.defineProperty(HTMLMediaElement.prototype, "readyState", { configurable: true, get: () => 2 });
   Object.defineProperty(document, "hidden", { configurable: true, value: false });
 });
 afterEach(() => vi.restoreAllMocks());
 
 async function startScanner(
-  onBarcode = vi.fn(async (): Promise<PressingScanOutcome> => ({
+  onBarcode = vi.fn(async (_capture: PressingScanCapture): Promise<PressingScanOutcome> => ({
     kind: "confirmed",
     message: "Pressing completed and saved",
     confirmedAt: "2026-10-27T09:26:15.000Z",
@@ -67,8 +79,9 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
     camera.frames.push("REF300208", "REF300208", "REF300208", "REF300209");
     await waitFor(() => expect(onBarcode).toHaveBeenCalledTimes(2), { timeout: 3000 });
     expect(onBarcode.mock.calls.map(([c]) => c.barcode)).toEqual(["REF300208", "REF300209"]);
-    expect(onBarcode.mock.calls[0][0]).toMatchObject({ assignmentId: 4, machineId: 2 });
-    expect(Date.parse(onBarcode.mock.calls[0][0].deviceCapturedAt)).not.toBeNaN();
+    const [firstRead] = defined(onBarcode.mock.calls[0], "first barcode call");
+    expect(firstRead).toMatchObject({ assignmentId: 4, machineId: 2 });
+    expect(Date.parse(firstRead.deviceCapturedAt)).not.toBeNaN();
     // The stream was never torn down between the two reads.
     expect(stopTrack).not.toHaveBeenCalled();
     expect(getUserMedia).toHaveBeenCalledTimes(1);
@@ -97,7 +110,7 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
   });
 
   it("stops the camera when the tab is no longer active and when the scanner is stopped", async () => {
-    const onBarcode = vi.fn(async (): Promise<PressingScanOutcome> => ({
+    const onBarcode = vi.fn(async (_capture: PressingScanCapture): Promise<PressingScanOutcome> => ({
       kind: "queued",
       message: "Saved on this device",
     }));
@@ -115,7 +128,7 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
 
   it("falls back to manual entry when no decoder can start, and manual reads still submit", async () => {
     camera.decoder = null;
-    const onBarcode = vi.fn(async (): Promise<PressingScanOutcome> => ({
+    const onBarcode = vi.fn(async (_capture: PressingScanCapture): Promise<PressingScanOutcome> => ({
       kind: "rejected",
       message: "This reference is not an active factory bale",
     }));
@@ -126,12 +139,12 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
     fireEvent.change(screen.getByLabelText("Manual item barcode"), { target: { value: "  ref300210 " } });
     fireEvent.click(screen.getByRole("button", { name: /read barcode/i }));
     await waitFor(() => expect(onBarcode).toHaveBeenCalledTimes(1));
-    expect(onBarcode.mock.calls[0][0].barcode).toBe("ref300210");
+    expect(onBarcode.mock.calls[0]?.[0].barcode).toBe("ref300210");
     await waitFor(() => expect(screen.getByText("This reference is not an active factory bale")).toBeInTheDocument());
   });
 
   it("does not show a confirmation for a queued or rejected outcome", async () => {
-    const onBarcode = vi.fn(async (): Promise<PressingScanOutcome> => ({
+    const onBarcode = vi.fn(async (_capture: PressingScanCapture): Promise<PressingScanOutcome> => ({
       kind: "queued",
       message: "Saved on this device. Waiting for server confirmation — NOT yet counted.",
     }));
@@ -153,7 +166,7 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
     const track = {
       stop: stopTrack,
       getCapabilities: () => ({ torch: true }),
-      applyConstraints: vi.fn(async () => {}),
+      applyConstraints: vi.fn(async () => undefined),
       addEventListener: vi.fn((name: string, handler: () => void) => {
         if (name === "ended") ended = handler;
       }),
@@ -172,7 +185,10 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
   });
 
   it("opens straight into the camera for workers, without scanner settings or manual entry", async () => {
-    const onBarcode = vi.fn(async (): Promise<PressingScanOutcome> => ({ kind: "confirmed", message: "ok" }));
+    const onBarcode = vi.fn(async (_capture: PressingScanCapture): Promise<PressingScanOutcome> => ({
+      kind: "confirmed",
+      message: "ok",
+    }));
     render(<ContinuousPressingScanner assignment={assignment} active simpleControls onBarcode={onBarcode} />);
     await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(1));
     for (const name of [/start scanner/i, /stop scanner/i, /light on/i, /scanner sound/i, /scanner vibration/i]) {
@@ -186,7 +202,7 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
     const vibrate = vi.fn();
     Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
     await startScanner(
-      vi.fn(async (): Promise<PressingScanOutcome> => ({
+      vi.fn(async (_capture: PressingScanCapture): Promise<PressingScanOutcome> => ({
         kind: "duplicate",
         message: "Already confirmed",
         scannedBy: "Ali",
@@ -200,7 +216,7 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
   });
 
   it("turns the camera light on through the video track", async () => {
-    const applyConstraints = vi.fn(async () => {});
+    const applyConstraints = vi.fn(async () => undefined);
     const track = { stop: stopTrack, getCapabilities: () => ({ torch: true }), applyConstraints };
     getUserMedia.mockImplementation(async () => ({ getTracks: () => [track], getVideoTracks: () => [track] }));
     await startScanner();

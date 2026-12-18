@@ -168,8 +168,10 @@ describe("cash & bank accounts", () => {
       await expectCode(load("ledger", w.customerLedgerId), "CASH_BANK_CUSTOMER_LEDGER");
       await expectCode(load("ledger", w.bankLedgerId), "CASH_BANK_LEDGER_LINKED");
       await expectCode(load("bank", 999_999_999), "CASH_BANK_ACCOUNT_MISSING");
-      await expectCode(load("ledger" as never, 0), "CASH_BANK_ID_INVALID");
-      await expectCode(load("safe" as never, w.cashId), "CASH_BANK_KIND_INVALID");
+      await expectCode(load("ledger", 0), "CASH_BANK_ID_INVALID");
+      // A kind the type does not allow, as an untrusted request could send it.
+      const unknownKind: string = "safe";
+      await expectCode(load(unknownKind as "bank" | "ledger", w.cashId), "CASH_BANK_KIND_INVALID");
 
       await tx.execute(sql`UPDATE ledger_accounts SET account_type='Expense' WHERE id=${w.bankLedgerId}`);
       await expectCode(load("bank", w.bankId), "CASH_BANK_LINK_BROKEN");
@@ -480,21 +482,22 @@ describe("reconciling a statement", () => {
       const w = await world(tx);
       const { statementId } = await importCashBankStatementTx(tx, importInput(w));
       const { lines } = await cashBankStatementDetailTx(tx, w.companyId, statementId);
-      const review = (statementLineId: number, category: never, note: string | null = null) =>
+      type Category = Parameters<typeof reviewCashBankLineTx>[1]["category"];
+      const review = (statementLineId: number, category: Category, note: string | null = null) =>
         reviewCashBankLineTx(tx, { companyId: w.companyId, statementLineId, category, note, actor });
 
-      expect(await review(lines[1].id, "bank_fee" as never, "Monthly fee")).toEqual({
+      expect(await review(lines[1].id, "bank_fee", "Monthly fee")).toEqual({
         lineId: lines[1].id,
         unchanged: false,
       });
-      expect(await review(lines[1].id, "bank_fee" as never, "Monthly fee")).toEqual({
+      expect(await review(lines[1].id, "bank_fee", "Monthly fee")).toEqual({
         lineId: lines[1].id,
         unchanged: true,
       });
-      await expectCode(review(lines[1].id, "unidentified_receipt" as never), "CASH_BANK_CATEGORY_INVALID");
-      await expectCode(review(lines[0].id, "unidentified_payment" as never), "CASH_BANK_CATEGORY_INVALID");
-      await expectCode(review(lines[0].id, "other" as never, "x".repeat(1501)), "CASH_BANK_NOTE_TOO_LONG");
-      await expectCode(review(999_999_999, "other" as never), "CASH_BANK_LINE_NOT_FOUND");
+      await expectCode(review(lines[1].id, "unidentified_receipt"), "CASH_BANK_CATEGORY_INVALID");
+      await expectCode(review(lines[0].id, "unidentified_payment"), "CASH_BANK_CATEGORY_INVALID");
+      await expectCode(review(lines[0].id, "other", "x".repeat(1501)), "CASH_BANK_NOTE_TOO_LONG");
+      await expectCode(review(999_999_999, "other"), "CASH_BANK_LINE_NOT_FOUND");
 
       const detail = await cashBankStatementDetailTx(tx, w.companyId, statementId);
       expect(detail.lines[1]).toMatchObject({ reviewCategory: "bank_fee", reviewNote: "Monthly fee" });

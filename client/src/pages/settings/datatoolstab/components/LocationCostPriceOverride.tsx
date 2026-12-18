@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useLocationCostPriceOverrideState } from "./useLocationCostPriceOverrideState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export interface DataToolsLocationOption {
   id: number | string;
@@ -136,7 +137,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={downloadTemplate}
+                  onClick={voidAsync(downloadTemplate)}
                   data-testid="button-download-cost-price-template"
                 >
                   <FileDown className="h-4 w-4 me-1" />
@@ -150,7 +151,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
                   id="cost-price-import-file"
                   type="file"
                   accept=".xlsx,.xls"
-                  onChange={handleFileChange}
+                  onChange={voidAsync(handleFileChange)}
                   data-testid="input-cost-price-import-file"
                 />
                 <p className="text-xs text-muted-foreground">{t("settings.dataTools.costOverride.fileHint")}</p>
@@ -204,7 +205,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
                   {t("settings.dataTools.costOverride.cancel")}
                 </Button>
                 <Button
-                  onClick={applyImport}
+                  onClick={voidAsync(applyImport)}
                   disabled={isImporting || preview.length === 0 || errors.length > 0}
                   data-testid="button-apply-cost-price-import"
                 >

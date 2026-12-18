@@ -4,7 +4,9 @@
  * editing a master bale with the exact body, weight validation that sends
  * nothing, error/empty states and the read-only view.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { queryClient } from "@/lib/queryClient";
+import { defined } from "@shared/defined";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import FactoryMasterBales from "@/pages/factory/bales-hub/FactoryMasterBales";
 import type { MasterBaleOptions, MasterBaleRow } from "@shared/factoryMasterBaleContracts";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
@@ -65,16 +67,23 @@ const listQueries = (page: ReturnType<typeof open>) =>
 describe("Master bales", () => {
   it("lists master bales with kilograms, sacks and allocation status", async () => {
     open();
-    const first = (await screen.findByText("MB-0001")).closest("tr")!;
+    const first = defined(
+      (await screen.findByText("MB-0001")).closest("tr"),
+      "....findByText('MB-0001')).closest('tr')",
+    );
     expect(within(first).getByText("500.000")).toBeInTheDocument();
     expect(within(first).getByText("125.500")).toBeInTheDocument();
     expect(within(first).getByText("374.500")).toBeInTheDocument();
     expect(within(first).getByText("4")).toBeInTheDocument();
     expect(within(first).getByText("In progress")).toBeInTheDocument();
-    const second = screen.getByText("MB-0002").closest("tr")!;
+    const second = defined(screen.getByText("MB-0002").closest("tr"), "getByText('MB-0002').closest('tr')");
     expect(within(second).getByText("Available")).toBeInTheDocument();
     expect(within(second).getByText("—")).toBeInTheDocument();
-    expect(within(screen.getByText("MB-0003").closest("tr")!).getByText("Fully allocated")).toBeInTheDocument();
+    expect(
+      within(defined(screen.getByText("MB-0003").closest("tr"), "getByText('MB-0003').closest('tr')")).getByText(
+        "Fully allocated",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("sends the search and filters with the request and clears them", async () => {
@@ -90,7 +99,7 @@ describe("Master bales", () => {
         search: "MB-2",
         productId: "8",
         locationId: "3",
-      })
+      }),
     );
     await page.user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue("");
@@ -102,7 +111,10 @@ describe("Master bales", () => {
     const page = open({ api: (api) => api.post(LIST, { referenceNumber: "MB-0009" }) });
     await screen.findByText("MB-0001");
     await page.user.click(screen.getByRole("button", { name: "Add Master Bale" }));
-    const form = screen.getByRole("heading", { name: "Add Master Bale" }).closest("form")!;
+    const form = defined(
+      screen.getByRole("heading", { name: "Add Master Bale" }).closest("form"),
+      "... 'Add Master Bale' }).closest('form')",
+    );
     await choose(page, within(form).getByRole("combobox", { name: "Product" }), "SH — Shirts");
     await choose(page, within(form).getByRole("combobox", { name: "Location" }), "Main Yard");
     await page.user.type(within(form).getByLabelText("Weight (kg)"), "250.125");
@@ -121,7 +133,7 @@ describe("Master bales", () => {
           locationId: 3,
           originalWeightKg: "250.125",
         },
-      ])
+      ]),
     );
     expect(await screen.findByText("Created MB-0009")).toHaveAttribute("role", "status");
     expect(screen.queryByRole("heading", { name: "Add Master Bale" })).not.toBeInTheDocument();
@@ -131,7 +143,10 @@ describe("Master bales", () => {
     const page = open();
     await screen.findByText("MB-0001");
     await page.user.click(screen.getByRole("button", { name: "Add Master Bale" }));
-    const form = screen.getByRole("heading", { name: "Add Master Bale" }).closest("form")!;
+    const form = defined(
+      screen.getByRole("heading", { name: "Add Master Bale" }).closest("form"),
+      "... 'Add Master Bale' }).closest('form')",
+    );
     await choose(page, within(form).getByRole("combobox", { name: "Product" }), "SH — Shirts");
     await choose(page, within(form).getByRole("combobox", { name: "Location" }), "Main Yard");
     await page.user.type(within(form).getByLabelText("Weight (kg)"), "0");
@@ -142,9 +157,18 @@ describe("Master bales", () => {
 
   it("edits only the date and notes of an existing master bale", async () => {
     const page = open({ api: (api) => api.patch(`${LIST}/:id`, { referenceNumber: "MB-0001" }) });
-    const first = (await screen.findByText("MB-0001")).closest("tr")!;
+    await page.user.type(screen.getByRole("searchbox", { name: "Search" }), "MB-0001");
+    await waitFor(() => expect(listQueries(page).at(-1)?.search).toBe("MB-0001"));
+    const beforeSave = listQueries(page).length;
+    const first = defined(
+      (await screen.findByText("MB-0001")).closest("tr"),
+      "....findByText('MB-0001')).closest('tr')",
+    );
     await page.user.click(within(first).getByRole("button", { name: "Edit details" }));
-    const form = screen.getByRole("heading", { name: "Edit MB-0001" }).closest("form")!;
+    const form = defined(
+      screen.getByRole("heading", { name: "Edit MB-0001" }).closest("form"),
+      "...me: 'Edit MB-0001' }).closest('form')",
+    );
     expect(within(form).getByLabelText("Product")).toHaveValue("Shirts");
     expect(within(form).getByLabelText("Weight (kg)")).toHaveAttribute("readonly");
     const notes = within(form).getByLabelText("Notes (optional)");
@@ -154,14 +178,19 @@ describe("Master bales", () => {
     await waitFor(() =>
       expect(page.sent("PATCH", `${LIST}/1`)).toEqual([
         { expectedCompanyId: 1, businessDate: "2026-11-02", notes: "re-weighed" },
-      ])
+      ]),
     );
     expect(await screen.findByText("Updated MB-0001")).toBeInTheDocument();
+    await waitFor(() => expect(listQueries(page).length).toBeGreaterThan(beforeSave));
+    expect(listQueries(page).at(-1)).toMatchObject({ search: "MB-0001", page: "1" });
   });
 
   it("shows the server's refusal when a save fails", async () => {
     const page = open({ api: (api) => api.patch(`${LIST}/:id`, respond(409, { message: "Period closed" })) });
-    const first = (await screen.findByText("MB-0001")).closest("tr")!;
+    const first = defined(
+      (await screen.findByText("MB-0001")).closest("tr"),
+      "....findByText('MB-0001')).closest('tr')",
+    );
     await page.user.click(within(first).getByRole("button", { name: "Edit details" }));
     await page.user.click(screen.getByRole("button", { name: "Update" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Period closed");
@@ -193,9 +222,28 @@ describe("Master bales", () => {
   });
 
   it("reports when the product and location options cannot load", async () => {
-    open({ api: (api) => api.get(OPTIONS, respond(500, { message: "Options down" })) });
+    const page = open({ api: (api) => api.get(OPTIONS, respond(500, { message: "Options down" })) });
     expect(await screen.findByText("Could not load factory products and locations")).toBeInTheDocument();
     expect(screen.getByText(/Options down/)).toBeInTheDocument();
+    page.api.get(OPTIONS, options);
+    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("button", { name: "Add Master Bale" })).toBeInTheDocument();
+    expect(screen.queryByText("Could not load factory products and locations")).not.toBeInTheDocument();
+  });
+
+  it("preserves last loaded master bales and options after a refresh error", async () => {
+    const page = open();
+    await screen.findByText("MB-0001");
+    expect(screen.getByRole("button", { name: "Add Master Bale" })).toBeInTheDocument();
+    page.api.get(OPTIONS, respond(503, { message: "Options unavailable" }));
+    page.api.get(LIST, respond(503, { message: "List unavailable" }));
+    await act(async () => {
+      await queryClient.refetchQueries({ predicate: (query) => String(query.queryKey[0]).startsWith(LIST) });
+    });
+    expect(await screen.findByText("Showing the last loaded filter options.")).toBeInTheDocument();
+    expect(screen.getByText("Showing the last loaded master bales.")).toBeInTheDocument();
+    expect(screen.getByText("MB-0001")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add Master Bale" })).toBeInTheDocument();
   });
 
   it("pages through results and opens the REF SAC panel for a master bale", async () => {
@@ -222,9 +270,17 @@ describe("Master bales", () => {
     });
     await screen.findByText("MB-0001");
     await page.user.click(screen.getByRole("button", { name: "Next page" }));
-    const later = (await screen.findByText("MB-0050")).closest("tr")!;
+    const later = defined(
+      (await screen.findByText("MB-0050")).closest("tr"),
+      "....findByText('MB-0050')).closest('tr')",
+    );
     await page.user.click(within(later).getByRole("button", { name: "REF SACs" }));
     await waitFor(() => expect(page.api.callsTo("GET", `${LIST}/5/ref-sacs`).length).toBeGreaterThan(0));
     expect(screen.queryByTestId("factory-master-bales")).not.toBeInTheDocument();
+    const previousListReads = listQueries(page).length;
+    await page.user.click(screen.getByRole("button", { name: "Back to master bales" }));
+    expect(await screen.findByTestId("factory-master-bales")).toBeInTheDocument();
+    await waitFor(() => expect(listQueries(page).length).toBeGreaterThan(previousListReads));
+    expect(await screen.findByText("MB-0050")).toBeInTheDocument();
   });
 });

@@ -103,13 +103,13 @@ export function StartContractForm({
     onSuccess: () => {
       pendingCreate.current = null;
       toast({ title: "Contract started" });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       onClose();
     },
     onError: (e: ClientErrorLike) => {
       // A contract insert may have committed before a later ledger-row error.
       // Refetch the unit so the operator cannot keep working from stale "Vacant" state.
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       toast({ title: "Save failed", description: e.message, variant: "destructive" });
     },
   });

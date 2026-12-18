@@ -1,5 +1,8 @@
+import pg from "pg";
 import { describe, expect, it, vi } from "vitest";
+import { clientTransaction } from "../server/lib/clientTransaction";
 import { buildExactVoucherReversal, reverseVoucherExactlyTx } from "../server/services/accounting/voucherReversal";
+import type { CentralPostingDependencies } from "../server/services/accounting/centralPostingEngine";
 
 const original = {
   voucher: {
@@ -48,9 +51,14 @@ const original = {
   ],
 };
 
-/** A stub transaction that can run the transaction-local tenant-scope statement. */
+/**
+ * A real drizzle transaction whose `execute` is stubbed, so the transaction-local
+ * tenant-scope statement runs without a database. The pool never connects.
+ */
 function stubTx() {
-  return { execute: vi.fn(async () => ({ rows: [] })) };
+  const tx = clientTransaction(new pg.Pool());
+  vi.spyOn(tx, "execute").mockResolvedValue({ rows: [], command: "SELECT", rowCount: 0, oid: 0, fields: [] });
+  return tx;
 }
 
 describe("exact voucher reversal", () => {
@@ -134,7 +142,7 @@ describe("exact voucher reversal", () => {
   it("uses a deterministic source key so retries replay instead of double-posting", async () => {
     const loader = { loadOriginalForUpdate: vi.fn().mockResolvedValue(original) };
     const existing = { voucher: { id: 200 }, entries: [] };
-    const dependencies: any = {
+    const dependencies: CentralPostingDependencies = {
       ownership: { validateVoucherOwnership: vi.fn() },
       idempotency: {
         findExisting: vi.fn().mockResolvedValue(existing),

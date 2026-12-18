@@ -41,7 +41,7 @@ export function FactoryBaleProductAllMonths() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto p-3 sm:p-6 space-y-6">
+      <div className="w-full min-w-0 max-w-full p-3 sm:p-6 space-y-6">
         <Skeleton className="h-8 w-64" data-testid="skeleton-title" />
         <Skeleton className="h-[400px] w-full" data-testid="skeleton-table" />
       </div>
@@ -50,14 +50,14 @@ export function FactoryBaleProductAllMonths() {
 
   if (isError && !responseData) {
     return (
-      <div className="container mx-auto p-3 sm:p-6">
+      <div className="w-full min-w-0 max-w-full p-3 sm:p-6">
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto p-3 sm:p-6 space-y-4 sm:space-y-6">
+    <div className="w-full min-w-0 max-w-full p-3 sm:p-6 space-y-4 sm:space-y-6">
       <BaleWeightEditDialog
         bale={weightEditBale}
         onClose={() => setWeightEditBale(null)}
@@ -95,16 +95,7 @@ export function FactoryBaleProductAllMonths() {
               <SelectTrigger {...ALL_STATUS_FILTER}>
                 <SelectValue placeholder="All statuses" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="IN_STOCK">In Stock</SelectItem>
-                <SelectItem value="LOST">Lost</SelectItem>
-                <SelectItem value="LOADING">Loading</SelectItem>
-                <SelectItem value="SOLD">Sold</SelectItem>
-                <SelectItem value="RESERVED_FOR_ORDER">Reserved for Order</SelectItem>
-                <SelectItem value="DISPATCHED">Dispatched</SelectItem>
-                <SelectItem value="DELETED">Deleted</SelectItem>
-              </SelectContent>
+              {renderSelectContent()}
             </Select>
           </div>
         </CardHeader>
@@ -118,12 +109,7 @@ export function FactoryBaleProductAllMonths() {
                   <TableHead>Bale Code</TableHead>
                   <TableHead>Reference</TableHead>
                   <TableHead className="text-end">Weight (KG)</TableHead>
-                  {!hiddenCost.includes("bale_history_cost_per_kg") && (
-                    <TableHead className="text-end">Cost/KG</TableHead>
-                  )}
-                  {!hiddenCost.includes("bale_history_total_cost") && (
-                    <TableHead className="text-end">Cost Price</TableHead>
-                  )}
+
                   {!hiddenCost.includes("bale_history_total_cost") && (
                     <TableHead className="text-end">Sell Price</TableHead>
                   )}
@@ -169,16 +155,7 @@ export function FactoryBaleProductAllMonths() {
                         )}
                       </span>
                     </TableCell>
-                    {!hiddenCost.includes("bale_history_cost_per_kg") && (
-                      <TableCell className="text-end font-mono" data-testid={`text-cost-per-kg-${bale.id}`}>
-                        {formatAmount(bale.costPerKg)}
-                      </TableCell>
-                    )}
-                    {!hiddenCost.includes("bale_history_total_cost") && (
-                      <TableCell className="text-end font-mono" data-testid={`text-total-cost-${bale.id}`}>
-                        {formatAmount(bale.totalCost)}
-                      </TableCell>
-                    )}
+
                     {!hiddenCost.includes("bale_history_total_cost") && (
                       <TableCell className="text-end font-mono" data-testid={`text-sell-price-${bale.id}`}>
                         {sellingPricePerBale > 0 ? formatAmount(sellingPricePerBale) : "—"}
@@ -255,18 +232,7 @@ export function FactoryBaleProductAllMonths() {
                     </div>
                     <div className="font-mono">{formatNumber(Number(bale.weightKg))} KG</div>
                   </div>
-                  {!hiddenCost.includes("bale_history_cost_per_kg") && (
-                    <div>
-                      <div className="text-muted-foreground">Cost/KG</div>
-                      <div className="font-mono">{formatAmount(bale.costPerKg)}</div>
-                    </div>
-                  )}
-                  {!hiddenCost.includes("bale_history_total_cost") && (
-                    <div>
-                      <div className="text-muted-foreground">Cost Price</div>
-                      <div className="font-mono">{formatAmount(bale.totalCost)}</div>
-                    </div>
-                  )}
+
                   {!hiddenCost.includes("bale_history_total_cost") && (
                     <div>
                       <div className="text-muted-foreground">Sell Price</div>
@@ -289,5 +255,20 @@ export function FactoryBaleProductAllMonths() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function renderSelectContent() {
+  return (
+    <SelectContent>
+      <SelectItem value="all">All statuses</SelectItem>
+      <SelectItem value="IN_STOCK">In Stock</SelectItem>
+      <SelectItem value="LOST">Lost</SelectItem>
+      <SelectItem value="LOADING">Loading</SelectItem>
+      <SelectItem value="SOLD">Sold</SelectItem>
+      <SelectItem value="RESERVED_FOR_ORDER">Reserved for Order</SelectItem>
+      <SelectItem value="DISPATCHED">Dispatched</SelectItem>
+      <SelectItem value="DELETED">Deleted</SelectItem>
+    </SelectContent>
   );
 }

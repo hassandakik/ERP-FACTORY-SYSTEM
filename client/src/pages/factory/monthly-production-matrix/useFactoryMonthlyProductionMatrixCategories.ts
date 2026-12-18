@@ -10,8 +10,12 @@ export function useFactoryMonthlyProductionMatrixCategories({
   const counts = useMemo(() => {
     const map = new Map<number, Map<string, number>>();
     for (const record of data?.monthly ?? []) {
-      if (!map.has(record.productId)) map.set(record.productId, new Map());
-      map.get(record.productId)!.set(record.month, record.quantity);
+      let byMonth = map.get(record.productId);
+      if (!byMonth) {
+        byMonth = new Map();
+        map.set(record.productId, byMonth);
+      }
+      byMonth.set(record.month, record.quantity);
     }
     return map;
   }, [data?.monthly]);

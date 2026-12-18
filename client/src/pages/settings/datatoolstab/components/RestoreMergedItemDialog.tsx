@@ -14,6 +14,7 @@ import { Loader2, AlertTriangle } from "lucide-react";
 import type { MergeLogEntry } from "../types";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function RestoreMergedItemDialog({
   historicalRestoreTarget,
@@ -63,7 +64,7 @@ export function RestoreMergedItemDialog({
             Cancel
           </AlertDialogCancel>
           <AlertDialogAction
-            onClick={handleHistoricalRestore}
+            onClick={voidAsync(handleHistoricalRestore)}
             disabled={isHistoricalRestoring}
             data-testid="button-hist-restore-confirm"
           >

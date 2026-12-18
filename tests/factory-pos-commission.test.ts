@@ -42,22 +42,14 @@ import { registerFactoryContainerCreateRoutes } from "../server/routes/factory/c
 import { registerFactoryContainerUpdateRoutes } from "../server/routes/factory/containers/update";
 import { registerFactoryContainerDeleteRoutes } from "../server/routes/factory/containers/delete";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import express, { type Request, type Response } from "express";
+import { registeredRoutes } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 const PREFIX = "w84pc";
 const today = new Date().toISOString().slice(0, 10);
 
-type Handler = (req: unknown, res: unknown, next?: () => unknown) => Promise<unknown> | unknown;
-const routes = new Map<string, Handler[]>();
-const fakeApp = new Proxy(
-  {},
-  {
-    get:
-      (_target, method: string) =>
-      (path: unknown, ...handlers: Handler[]) => {
-        if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers);
-      },
-  }
-) as never;
+const fakeApp = express();
 
 let companyId: number;
 let customerId: number;
@@ -66,13 +58,22 @@ let expenseAccountId: number;
 let supplierId: number;
 let requestSeq = 0;
 
-async function call(route: string, req: Record<string, any>) {
-  const handlers = routes.get(route);
+type CallRequest = {
+  body?: Record<string, unknown>;
+  params?: Record<string, string>;
+  query?: Record<string, unknown>;
+  session?: Record<string, unknown>;
+  [key: string]: unknown;
+};
+type CallBody = { id: number; message?: string; code?: string };
+
+async function call(route: string, req: CallRequest) {
+  const handlers = registeredRoutes(fakeApp).get(route);
   if (!handlers) throw new Error(`route not registered: ${route}`);
   const [method, path] = route.split(" ");
   let statusCode = 200;
-  let body: any;
-  const res: Record<string, any> = {
+  let body: unknown;
+  const double: Pick<Response, "status" | "json" | "set" | "setHeader"> = {
     status(code: number) {
       statusCode = code;
       return res;
@@ -84,6 +85,7 @@ async function call(route: string, req: Record<string, any>) {
     set: () => res,
     setHeader: () => res,
   };
+  const res = double as Response;
   const headers: Record<string, string> = { "x-client-date": today };
   requestSeq += 1;
   const request = {
@@ -104,16 +106,18 @@ async function call(route: string, req: Record<string, any>) {
   };
   for (const [index, handler] of handlers.entries()) {
     let next = false;
-    await handler(request, res, () => {
+    await handler(request as Request, res, () => {
       next = true;
     });
     if (index < handlers.length - 1 && !next) break;
   }
-  return { statusCode, body };
+  return { statusCode, body: body as CallBody };
 }
 
-const one = async <T = any>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows[0] as T;
-const all = async <T = any>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows as T[];
+const one = async <T = { id: number }>(text: string, values: unknown[] = []) =>
+  (await pool.query(text, values)).rows[0] as T;
+const all = async <T = { id: number }>(text: string, values: unknown[] = []) =>
+  (await pool.query(text, values)).rows as T[];
 
 interface Line {
   code: string | null;
@@ -285,14 +289,14 @@ describe("factory POS sale in the ledger", () => {
     });
     const posted = await voucher(`FPOS-RCPT-${sale.body.id}`);
     expect(posted).toMatchObject({ voucher_type: "Receipt", currency: "XOF", balanced: true });
-    expect(Number(posted!.exchange_rate)).toBe(0.0016);
+    expect(Number(defined(posted, "posted").exchange_rate)).toBe(0.0016);
     // 100,000 XOF at 0.0016 (January) = 160.00 USD; the June rate (0.0020) is not used.
     // The currency normalization trigger (installed at boot, wave 14) stores XOF lines as CFA.
-    expect(posted!.lines.map((l) => [l.code, l.d, l.c, l.ccy, l.td, l.tc, Number(l.rate)])).toEqual([
+    expect(defined(posted, "posted").lines.map((l) => [l.code, l.d, l.c, l.ccy, l.td, l.tc, Number(l.rate)])).toEqual([
       [`${PREFIX}-CASH`, "160.00", "0.00", "CFA", "100000.00", "0.00", 0.0016],
       ["FACTORY_BALE_SALES_INCOME", "0.00", "160.00", "CFA", "0.00", "100000.00", 0.0016],
     ]);
-    const daybook = await one(
+    const daybook = await one<{ rate: string; usd: string }>(
       `SELECT fx_rate_to_usd::text AS rate, amount_usd::text AS usd FROM factory_daybook_entries
         WHERE company_id = $1 AND reference_table = 'factory_pos_sales' AND reference_id = $2 AND tx_type = 'BALE_SALE'`,
       [companyId, sale.body.id]
@@ -301,7 +305,9 @@ describe("factory POS sale in the ledger", () => {
   });
 
   it("refuses a non-USD sale with no confirmed rate on or before its date, writing nothing", async () => {
-    const before = await one(`SELECT COUNT(*)::int AS n FROM factory_pos_sales WHERE company_id = $1`, [companyId]);
+    const before = await one<{ n: number }>(`SELECT COUNT(*)::int AS n FROM factory_pos_sales WHERE company_id = $1`, [
+      companyId,
+    ]);
     for (const [currencyCode, txDate] of [
       ["GBP", "2026-03-15"],
       ["XOF", "2025-12-31"],
@@ -318,7 +324,9 @@ describe("factory POS sale in the ledger", () => {
       expect(refused.statusCode).toBe(409);
       expect(refused.body.code).toBe("FACTORY_POS_RATE_UNCONFIRMED");
     }
-    const after = await one(`SELECT COUNT(*)::int AS n FROM factory_pos_sales WHERE company_id = $1`, [companyId]);
+    const after = await one<{ n: number }>(`SELECT COUNT(*)::int AS n FROM factory_pos_sales WHERE company_id = $1`, [
+      companyId,
+    ]);
     expect(after.n).toBe(before.n);
   });
 
@@ -340,13 +348,13 @@ describe("factory POS sale in the ledger", () => {
     creditSaleId = sale.body.id;
     const posted = await voucher(`FPOS-RCPT-${creditSaleId}`);
     expect(posted?.balanced).toBe(true);
-    expect(posted!.lines.map((l) => [l.code, l.customer, l.d, l.c])).toEqual([
+    expect(defined(posted, "posted").lines.map((l) => [l.code, l.customer, l.d, l.c])).toEqual([
       [`${PREFIX}-CASH`, null, "50.00", "0.00"],
       [`CUST-${customerId}`, customerId, "150.00", "0.00"],
       ["FACTORY_BALE_SALES_INCOME", null, "0.00", "200.00"],
     ]);
     // The operational cache keeps its rows, but the memo no longer lists the sale.
-    const cache = await all(
+    const cache = await all<{ reference_type: string }>(
       `SELECT reference_type FROM customer_balances WHERE company_id = $1 AND reference_id = $2 ORDER BY id`,
       [companyId, creditSaleId]
     );
@@ -370,7 +378,7 @@ describe("factory POS sale in the ledger", () => {
     expect(sale.statusCode).toBe(200);
     const posted = await voucher(`FPOS-RCPT-${sale.body.id}`);
     expect(posted?.balanced).toBe(true);
-    expect(posted!.lines.map((l) => [l.code, l.d, l.c])).toEqual([
+    expect(defined(posted, "posted").lines.map((l) => [l.code, l.d, l.c])).toEqual([
       [`${PREFIX}-CASH`, "0.00", "20.00"],
       [`${PREFIX}-LOADING`, "30.00", "0.00"],
       [`CUST-${customerId}`, "90.00", "0.00"],
@@ -412,7 +420,7 @@ describe("factory POS sale in the ledger", () => {
     const posted = await voucher(`FPOS-RCPT-${creditSaleId}`);
     // No deposit and no deductions: no cash leg, a receivable-only journal.
     expect(posted?.voucher_type).toBe("Journal");
-    expect(posted!.lines.map((l) => [l.code, l.d, l.c])).toEqual([
+    expect(defined(posted, "posted").lines.map((l) => [l.code, l.d, l.c])).toEqual([
       [`CUST-${customerId}`, "300.00", "0.00"],
       ["FACTORY_BALE_SALES_INCOME", "0.00", "300.00"],
     ]);
@@ -473,8 +481,8 @@ describe("factory POS sale in the ledger", () => {
     });
     expect(edited.statusCode).toBe(200);
     expect((await vouchersLike(`FPOS-${legacy.id}-%`)).map((row) => row.voucher_number)).toEqual([]);
-    const posted = await voucher(`FPOS-RCPT-${legacy.id}`);
-    expect(posted!.lines.map((l) => [l.code, l.d, l.c])).toEqual([
+    const posted = defined(await voucher(`FPOS-RCPT-${legacy.id}`), "posted");
+    expect(posted.lines.map((l) => [l.code, l.d, l.c])).toEqual([
       [`${PREFIX}-CASH`, "20.00", "0.00"],
       [`CUST-${customerId}`, "60.00", "0.00"],
       ["FACTORY_BALE_SALES_INCOME", "0.00", "80.00"],
@@ -507,7 +515,7 @@ describe("container commission in the ledger", () => {
     const containerId = await createContainer("C1", { commissionAmount: "500", commissionCurrencyCode: "USD" });
     const posted = await voucher(`FACTORY-COMM-${containerId}`);
     expect(posted?.balanced).toBe(true);
-    expect(posted!.lines.map((l) => [l.code, l.supplier, l.d, l.c])).toEqual([
+    expect(defined(posted, "posted").lines.map((l) => [l.code, l.supplier, l.d, l.c])).toEqual([
       ["FACTORY_IMPORT_COST", null, "500.00", "0.00"],
       [null, supplierId, "0.00", "500.00"],
     ]);
@@ -518,7 +526,11 @@ describe("container commission in the ledger", () => {
     });
     expect(changed.statusCode).toBe(200);
     expect(await vouchersLike(`FACTORY-COMM-${containerId}%`)).toHaveLength(1);
-    expect((await voucher(`FACTORY-COMM-${containerId}`))!.lines.map((l) => l.c)).toEqual(["0.00", "700.00"]);
+    expect(
+      defined(await voucher(`FACTORY-COMM-${containerId}`), "(await voucher(`FACTORY-COMM-${containerId}`))").lines.map(
+        (l) => l.c
+      )
+    ).toEqual(["0.00", "700.00"]);
 
     const removed = await call("PATCH /api/factory/containers/:id", {
       params: { id: String(containerId) },
@@ -541,7 +553,7 @@ describe("container commission in the ledger", () => {
     const containerId = await createContainer("C2", { commissionAmount: "100", commissionCurrencyCode: "EUR" });
     const posted = await voucher(`FACTORY-COMM-${containerId}`);
     expect(posted).toMatchObject({ currency: "EUR", balanced: true });
-    expect(posted!.lines.map((l) => [l.d, l.c, l.ccy, l.td, l.tc, Number(l.rate)])).toEqual([
+    expect(defined(posted, "posted").lines.map((l) => [l.d, l.c, l.ccy, l.td, l.tc, Number(l.rate)])).toEqual([
       ["110.00", "0.00", "EUR", "100.00", "0.00", 1.1],
       ["0.00", "110.00", "EUR", "0.00", "100.00", 1.1],
     ]);

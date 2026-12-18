@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatNumber } from "@/lib/formatNumber";
 
 import { useRawStockRecalculate } from "../useRawStockRecalculate";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface RawStockPartialFixPanelProps {
   rawStock: ReturnType<typeof useRawStockRecalculate>;
@@ -106,7 +107,7 @@ export function RawStockPartialFixPanel({ rawStock }: RawStockPartialFixPanelPro
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => refetchPartialOffload()}
+                  onClick={voidAsync(() => refetchPartialOffload())}
                   disabled={partialOffloadLoading}
                   className="gap-2"
                 >

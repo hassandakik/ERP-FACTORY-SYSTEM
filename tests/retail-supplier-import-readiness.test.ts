@@ -54,7 +54,7 @@ describe("retail supplier import confirmation", () => {
       queryFn,
       ...retailSupplierCatalogPreviewPolicy,
     });
-    const unsubscribe = observer.subscribe(() => {});
+    const unsubscribe = observer.subscribe(() => undefined);
     try {
       await observer.refetch();
       expect(queryFn).toHaveBeenCalledTimes(1);

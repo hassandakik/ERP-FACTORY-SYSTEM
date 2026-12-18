@@ -18,6 +18,7 @@ import { sendUploadedPdfFast } from "./whatsappFastSendRoutesSendUploadedPdfFast
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { sendAccountStatementFast } from "./whatsappFastSendRoutesHelpers";
+import { defined } from "@shared/defined";
 
 // Ledger sends supply the selected date bounds (null means unbounded).
 // Legacy voucher callers still send a month, defaulting to the current month.
@@ -30,7 +31,12 @@ const sendAccountStatementInput = {
       month: z.string().nullable().optional(),
       startDate: z.string().min(1).nullable().optional(),
       endDate: z.string().min(1).nullable().optional(),
-      receipt: z.strictObject({ messageId: z.string().regex(/^[A-Za-z0-9_.:-]{6,160}$/), senderInstanceId: z.string().min(1).max(64) }).optional(),
+      receipt: z
+        .strictObject({
+          messageId: z.string().regex(/^[A-Za-z0-9_.:-]{6,160}$/),
+          senderInstanceId: z.string().min(1).max(64),
+        })
+        .optional(),
     })
     .optional(),
 } satisfies RequestSchemas;
@@ -67,6 +73,18 @@ const sendUploadedPdfInput = {
     })
     .optional(),
 } satisfies RequestSchemas;
+
+// Why a generated invoice PDF must not be sent, or null when it looks sound.
+function invoicePdfProblem(pdfBuffer: Buffer | null | undefined, pageCount: number, itemCount: number) {
+  const pdfSize = pdfBuffer?.length ?? 0;
+  const validHeader = pdfBuffer && pdfBuffer.slice(0, 4).toString("ascii") === "%PDF";
+  const maxReasonablePages = Math.ceil(itemCount / 20) + 4;
+  if (!pdfBuffer || pdfSize < 1000 || !validHeader) return "PDF generation failed: invalid or empty PDF";
+  if (pageCount > maxReasonablePages) {
+    return `PDF page count (${pageCount}) is excessive for ${itemCount} items — aborting WhatsApp send`;
+  }
+  return null;
+}
 
 async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
   const startedAt = Date.now();
@@ -149,16 +167,9 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
     });
 
     const pdfSize = pdfBuffer?.length ?? 0;
-    const validHeader = pdfBuffer && pdfBuffer.slice(0, 4).toString("ascii") === "%PDF";
-    const maxReasonablePages = Math.ceil(itemCount / 20) + 4;
-    if (!pdfBuffer || pdfSize < 1000 || !validHeader) {
-      res.status(500).json({ message: "PDF generation failed: invalid or empty PDF" });
-      return;
-    }
-    if (pageCount > maxReasonablePages) {
-      res.status(500).json({
-        message: `PDF page count (${pageCount}) is excessive for ${itemCount} items — aborting WhatsApp send`,
-      });
+    const pdfProblem = invoicePdfProblem(pdfBuffer, pageCount, itemCount);
+    if (pdfProblem || !pdfBuffer) {
+      res.status(500).json({ message: pdfProblem });
       return;
     }
 
@@ -193,7 +204,14 @@ async function sendPosInvoiceFast(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const result = await sendBufferFast(req, location.whatsappGroupChatId!, pdfBuffer, fileName, "", "application/pdf");
+    const result = await sendBufferFast(
+      req,
+      defined(location.whatsappGroupChatId, "location WhatsApp group"),
+      pdfBuffer,
+      fileName,
+      "",
+      "application/pdf"
+    );
     if (!result.success) {
       // A 409 stops the client retry loop when delivery is ambiguous.
       res.status(result.uncertain ? 409 : 502).json({ message: result.error ?? "WhatsApp send failed" });

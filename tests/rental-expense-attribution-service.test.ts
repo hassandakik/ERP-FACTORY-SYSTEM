@@ -4,8 +4,6 @@
  * across contracts, listing and voiding. The transaction, company scope,
  * business date and audit log are stubbed; queries are recognised by text.
  */
-import { PgDialect } from "drizzle-orm/pg-core";
-import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
@@ -28,9 +26,12 @@ import {
   RentalAccountingError,
   voidRentalExpenseLinkTx,
 } from "../server/services/rental/rentalExpenseAttributionService";
+import { transactionOver } from "./helpers/fakeClientTransaction";
 
 type Row = Record<string, unknown>;
-const dialect = new PgDialect();
+// The module value the requests carry and the SQL parameters are asserted
+// against. The database is faked, so no module enum is enforced here.
+const MODULE: string = "properties";
 
 interface World {
   contract: Row[];
@@ -44,29 +45,26 @@ interface World {
 }
 let world: World;
 let log: Array<{ text: string; params: unknown[] }>;
-const tx = {
-  execute: async (query: SQL) => {
-    const { sql: text, params } = dialect.sqlToQuery(query);
-    log.push({ text, params });
-    const pick = (): Row[] => {
-      if (text.includes("FROM property_contracts")) return world.contract;
-      if (text.includes("client_request_key=")) return world.previous;
-      if (text.includes("AS posted_cost_usd")) return world.voucher;
-      if (text.includes("reversal_of_voucher_id=") && text.includes("LIMIT 1")) return world.reversal;
-      if (text.includes("AS total")) return world.allocated;
-      if (text.includes("INSERT INTO accounting_rental_expense_links")) return world.inserted;
-      if (text.includes("AS source_status")) return world.links;
-      if (text.includes("NULL::text AS voucher_number")) return world.link;
-      return [];
-    };
-    return { rows: pick() };
-  },
-} as never;
+const tx = await transactionOver((text, params) => {
+  log.push({ text, params });
+  const pick = (): Row[] => {
+    if (text.includes("FROM property_contracts")) return world.contract;
+    if (text.includes("client_request_key=")) return world.previous;
+    if (text.includes("AS posted_cost_usd")) return world.voucher;
+    if (text.includes("reversal_of_voucher_id=") && text.includes("LIMIT 1")) return world.reversal;
+    if (text.includes("AS total")) return world.allocated;
+    if (text.includes("INSERT INTO accounting_rental_expense_links")) return world.inserted;
+    if (text.includes("AS source_status")) return world.links;
+    if (text.includes("NULL::text AS voucher_number")) return world.link;
+    return [];
+  };
+  return { rows: pick() };
+});
 const actor = { userId: "u1", username: "landlord" };
 const request = (over: Row = {}) =>
   ({
     companyId: 3,
-    module: "properties",
+    module: MODULE,
     contractId: 20,
     voucherId: 30,
     category: "repairs",
@@ -280,7 +278,9 @@ describe("linkRentalExpenseTx", () => {
 
 describe("listRentalExpenseLinksTx", () => {
   it("lists the contract's links as of a date after checking ownership", async () => {
-    const input = { companyId: 3, module: "properties" as const, contractId: 20, asOfDate: "2026-10-15" };
+    const input = { companyId: 3, module: MODULE, contractId: 20, asOfDate: "2026-10-15" } as Parameters<
+      typeof listRentalExpenseLinksTx
+    >[1];
     expect(await listRentalExpenseLinksTx(tx, input)).toEqual([{ id: 1 }]);
     const query = log.find((q) => q.text.includes("AS source_status"));
     expect(query?.params).toEqual([
@@ -301,7 +301,7 @@ describe("listRentalExpenseLinksTx", () => {
 
 describe("voidRentalExpenseLinkTx", () => {
   const voidLink = (over: Row = {}) =>
-    voidRentalExpenseLinkTx(tx, { companyId: 3, linkId: 9, reason: "  Wrong unit ", actor, ...over } as never);
+    voidRentalExpenseLinkTx(tx, { companyId: 3, linkId: 9, reason: "  Wrong unit ", actor, ...over });
 
   it("voids an active link with a trimmed reason and audits it", async () => {
     expect(await voidLink()).toEqual({ linkId: 9, voided: true });

@@ -32,6 +32,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import { voidAsync } from "@shared/voidAsync";
 
 // The pending-invoice page sends { approved: true, notes? }.
 const verifyOrderInput = {
@@ -41,6 +42,29 @@ const verifyOrderInput = {
 } satisfies RequestSchemas;
 
 const returnToLoadingInput = { params: idParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+
+/** WhatsApp caption lines for a verified container's Commercial Invoice. */
+function verifiedCaptionParts(input: {
+  orderId: number;
+  order: { containerNumber: string | null; destination: string | null };
+  customerName: string | null | undefined;
+  baleCount: number | undefined;
+  verifyToday: string;
+  notes: string | null | undefined;
+}): string[] {
+  const { orderId, order, customerName, baleCount, verifyToday, notes } = input;
+  return [
+    `*Container Verified* ✓`,
+    ``,
+    `Order #${orderId}`,
+    order.containerNumber ? `Container: ${order.containerNumber}` : null,
+    `Customer: ${customerName || "—"}`,
+    `Bales loaded: ${baleCount ?? 0}`,
+    order.destination ? `Destination: ${order.destination}` : null,
+    `Date: ${verifyToday}`,
+    notes ? `Notes: ${notes}` : null,
+  ].filter(Boolean) as string[];
+}
 
 export function registerOrderVerifyRoutes(app: Express) {
   app.post(
@@ -104,47 +128,46 @@ export function registerOrderVerifyRoutes(app: Express) {
 
           // Fire-and-forget: send the Commercial Invoice Excel file to the location's
           // WhatsApp group chat. Runs after the response so it never blocks the API.
-          setImmediate(async () => {
-            try {
-              if (!order.locationId) return;
-              const [loc] = await db
-                .select({ whatsappGroupChatId: locations.whatsappGroupChatId })
-                .from(locations)
-                .where(eq(locations.id, order.locationId));
-              if (!loc?.whatsappGroupChatId) return;
+          setImmediate(
+            voidAsync(async () => {
+              try {
+                if (!order.locationId) return;
+                const [loc] = await db
+                  .select({ whatsappGroupChatId: locations.whatsappGroupChatId })
+                  .from(locations)
+                  .where(eq(locations.id, order.locationId));
+                if (!loc?.whatsappGroupChatId) return;
 
-              const { buffer, fileName } = await buildOrderExcelBuffer(orderId, companyId, false);
-              const [verifyBaleCountRow] = await db
-                .select({ count: sql<number>`COUNT(*)::int` })
-                .from(customerOrderBales)
-                .where(eq(customerOrderBales.orderId, orderId));
+                const { buffer, fileName } = await buildOrderExcelBuffer(orderId, companyId, false);
+                const [verifyBaleCountRow] = await db
+                  .select({ count: sql<number>`COUNT(*)::int` })
+                  .from(customerOrderBales)
+                  .where(eq(customerOrderBales.orderId, orderId));
 
-              const captionParts: string[] = [
-                `*Container Verified* ✓`,
-                ``,
-                `Order #${orderId}`,
-                order.containerNumber ? `Container: ${order.containerNumber}` : null,
-                `Customer: ${verifyCustomer?.legalName || "—"}`,
-                `Bales loaded: ${verifyBaleCountRow?.count ?? 0}`,
-                order.destination ? `Destination: ${order.destination}` : null,
-                `Date: ${verifyToday}`,
-                notes ? `Notes: ${notes}` : null,
-              ].filter(Boolean) as string[];
+                const captionParts = verifiedCaptionParts({
+                  orderId,
+                  order,
+                  customerName: verifyCustomer?.legalName,
+                  baleCount: verifyBaleCountRow?.count,
+                  verifyToday,
+                  notes,
+                });
 
-              await sendWhatsAppFileToChatIdPos(
-                loc.whatsappGroupChatId,
-                buffer,
-                fileName,
-                captionParts.join("\n"),
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              );
-              logger.info(
-                `[verify-whatsapp] Sent Excel invoice ${fileName} to ${loc.whatsappGroupChatId} for order #${orderId}`
-              );
-            } catch (e: unknown) {
-              logger.error("[verify-whatsapp] Failed to send Excel to WhatsApp:", { error: getErrorMessage(e) });
-            }
-          });
+                await sendWhatsAppFileToChatIdPos(
+                  loc.whatsappGroupChatId,
+                  buffer,
+                  fileName,
+                  captionParts.join("\n"),
+                  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                );
+                logger.info(
+                  `[verify-whatsapp] Sent Excel invoice ${fileName} to ${loc.whatsappGroupChatId} for order #${orderId}`
+                );
+              } catch (e: unknown) {
+                logger.error("[verify-whatsapp] Failed to send Excel to WhatsApp:", { error: getErrorMessage(e) });
+              }
+            })
+          );
         } else {
           const [updated] = await db
             .update(customerOrders)

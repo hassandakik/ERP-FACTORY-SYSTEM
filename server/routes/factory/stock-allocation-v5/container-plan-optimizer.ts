@@ -74,7 +74,7 @@ export function registerV5ContainerPlanOptimizerRoutes(app: Express): void {
         const includeGarbageWipers = req.body?.includeGarbageWipers === true;
         const includeCommittedDemand = req.body?.includeCommittedDemand !== false;
 
-        const client = pool as unknown as PlannerQueryable;
+        const client: PlannerQueryable = pool;
         const sourceRows = await loadContainerPlannerSource(client, companyId);
         const demand = includeCommittedDemand
           ? await loadOptimizerDemand(client, companyId, parsePriorities(req.body?.customerPriorities))

@@ -5,6 +5,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "p13adj";
 const VOUCHER_DATE = "2026-09-14";
@@ -267,7 +268,7 @@ describe("Phase 13 — stock adjustment quantity/value lifecycle", () => {
       await tx
         .update(schema.ledgerAccounts)
         .set({ active: false, deletedAt: new Date("2026-09-20T00:00:00Z") })
-        .where(eq(schema.ledgerAccounts.id, existingAccount!.id));
+        .where(eq(schema.ledgerAccounts.id, defined(existingAccount, "existingAccount").id));
     });
 
     const stockItemId = ctx.stockItemIds[0];
@@ -286,7 +287,7 @@ describe("Phase 13 — stock adjustment quantity/value lifecycle", () => {
         and(eq(schema.ledgerAccounts.companyId, ctx.companyId), eq(schema.ledgerAccounts.code, "STOCK_ADJUSTMENT"))
       );
     expect(matchingAccounts).toHaveLength(1);
-    expect(matchingAccounts[0].id).toBe(existingAccount!.id);
+    expect(matchingAccounts[0].id).toBe(defined(existingAccount, "existingAccount").id);
     expect(matchingAccounts[0].active).toBe(true);
     expect(matchingAccounts[0].deletedAt).toBeNull();
   }, 120000);
@@ -309,9 +310,13 @@ describe("Phase 13 — stock adjustment quantity/value lifecycle", () => {
       ],
     });
     expect(firstCreated.status).toBe(201);
-    expect((await agent.post("/api/stock-adjustments").send(
-      adjustmentBody(secondVoucher, "Production", secondItemId, 9, 20)
-    )).status).toBe(201);
+    expect(
+      (
+        await agent
+          .post("/api/stock-adjustments")
+          .send(adjustmentBody(secondVoucher, "Production", secondItemId, 9, 20))
+      ).status
+    ).toBe(201);
 
     const path = "/api/stock-adjustments/bulk-correction";
     const preview = await agent.post(path + "/preview").send({
@@ -330,16 +335,22 @@ describe("Phase 13 — stock adjustment quantity/value lifecycle", () => {
     expectInventory(await inventoryState(ctx.locationId, secondItemId), { quantity: 111, totalValue: 1200 });
 
     const selections = [first, second].map((match, index) => ({
-      voucherId: match.voucherId, lineId: match.lineId, token: match.token, remove: index === 0 ? 3 : 9,
+      voucherId: match.voucherId,
+      lineId: match.lineId,
+      token: match.token,
+      remove: index === 0 ? 3 : 9,
     }));
     const body = { companyId: ctx.companyId, confirm: true, reason: "Test historical duplicate receipt", selections };
     const excessive = await agent.post(path + "/apply").send({
-      ...body, selections: [selections[0], { ...selections[1], remove: 10 }],
+      ...body,
+      selections: [selections[0], { ...selections[1], remove: 10 }],
     });
     expect(excessive.status).toBe(409);
     expectInventory(await inventoryState(ctx.locationId, firstItemId), { quantity: 107, totalValue: 1140 });
     expectInventory(await inventoryState(ctx.locationId, secondItemId), { quantity: 111, totalValue: 1200 });
-    expect((await agent.post(path + "/apply").send({ ...body, selections: [selections[0], selections[0]] })).status).toBe(409);
+    expect(
+      (await agent.post(path + "/apply").send({ ...body, selections: [selections[0], selections[0]] })).status
+    ).toBe(409);
     expect((await agent.post(path + "/apply").send({ ...body, confirm: false })).status).toBe(400);
 
     const applied = await agent.post(path + "/apply").send(body);
@@ -350,12 +361,20 @@ describe("Phase 13 — stock adjustment quantity/value lifecycle", () => {
     const [header] = await db.select().from(schema.vouchers).where(eq(schema.vouchers.id, firstVoucher));
     expect(header.voucherDate).toBe(VOUCHER_DATE);
     expect(Number(header.totalAmount)).toBe(100);
-    const [adjustment] = await db.select().from(schema.stockAdjustmentVouchers)
+    const [adjustment] = await db
+      .select()
+      .from(schema.stockAdjustmentVouchers)
       .where(eq(schema.stockAdjustmentVouchers.voucherId, firstVoucher));
-    const lines = await db.select().from(schema.stockAdjustmentItems)
+    const lines = await db
+      .select()
+      .from(schema.stockAdjustmentItems)
       .where(eq(schema.stockAdjustmentItems.adjustmentId, adjustment.id));
-    expect(lines.map(line => [line.stockItemId, Number(line.quantity)]).sort((a,b) => a[0]-b[0]))
-      .toEqual([[firstItemId, 4], [secondItemId, 2]].sort((a,b) => a[0]-b[0]));
+    expect(lines.map((line) => [line.stockItemId, Number(line.quantity)]).sort((a, b) => a[0] - b[0])).toEqual(
+      [
+        [firstItemId, 4],
+        [secondItemId, 2],
+      ].sort((a, b) => a[0] - b[0])
+    );
     const [cancelled] = await db.select().from(schema.vouchers).where(eq(schema.vouchers.id, secondVoucher));
     expect(cancelled.deletedAt).not.toBeNull();
     expect(await adjustmentCount(secondVoucher)).toBe(0);
@@ -364,5 +383,4 @@ describe("Phase 13 — stock adjustment quantity/value lifecycle", () => {
     expectInventory(await inventoryState(ctx.locationId, firstItemId), { quantity: 104, totalValue: 1080 });
     expectInventory(await inventoryState(ctx.locationId, secondItemId), { quantity: 102, totalValue: 1020 });
   }, 120000);
-
 });

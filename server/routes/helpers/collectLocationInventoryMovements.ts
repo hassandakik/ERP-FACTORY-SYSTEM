@@ -127,22 +127,7 @@ export async function collectLocationInventoryMovements(
   // restore, location imports, cost corrections, readiness write-offs): their
   // dated evidence (inventory_value_movements, wave 15) is replayed like a
   // document line.
-  const datedEvidence = await executor
-    .select({
-      stockItemId: inventoryValueMovements.stockItemId,
-      quantityDelta: inventoryValueMovements.quantityDelta,
-      valueDelta: inventoryValueMovements.valueDelta,
-    })
-    .from(inventoryValueMovements)
-    .where(
-      and(
-        eq(inventoryValueMovements.companyId, companyId),
-        eq(inventoryValueMovements.locationId, locationId),
-        sql`${inventoryValueMovements.stockItemId} IS NOT NULL`,
-        sql`${inventoryValueMovements.movementDate} > ${cutoffDateStr}::date`
-      )
-    )
-    .execute();
+  const datedEvidence = await loadDatedEvidence(executor, companyId, locationId, cutoffDateStr);
   const linkedReceiptEvidence = await readLegacyLinkedReceiptMovementsAfter(executor, companyId, locationId, asOfDate);
   const evidenceAfterDate = [...datedEvidence, ...linkedReceiptEvidence];
   for (const movement of evidenceAfterDate) {
@@ -152,7 +137,7 @@ export async function collectLocationInventoryMovements(
   // Posted supplier returns remove stock outside sales/credit-note documents.
   // Reverse the exact saved relief (not the supplier credit) for dated stock.
   const supplierReturns = (
-    await executor.execute(sql`
+    await executor.execute<{ stock_item_id: number; quantity: string; inventory_reduction_usd: string }>(sql`
     SELECT r.stock_item_id, r.quantity::text AS quantity, r.inventory_reduction_usd::text AS inventory_reduction_usd
     FROM erp_supplier_return_lines r
     JOIN vouchers v ON v.id = r.voucher_id AND v.company_id = r.company_id
@@ -160,7 +145,7 @@ export async function collectLocationInventoryMovements(
       AND v.optional = false AND v.deleted_at IS NULL
       AND COALESCE(v.effective_date, v.voucher_date) > ${cutoffDateStr}::date
   `)
-  ).rows as unknown as { stock_item_id: number; quantity: string; inventory_reduction_usd: string }[];
+  ).rows;
   for (const line of supplierReturns) seedStockItemIds.add(line.stock_item_id);
 
   if (seedStockItemIds.size === 0)
@@ -178,13 +163,14 @@ export async function collectLocationInventoryMovements(
   for (const inv of currentInventory) {
     const quantity = toMoney(inv.quantity);
     const totalValue = toMoney(inv.totalValue);
+    const calculateUnitValue = () =>
+      quantity.gt(0) && totalValue.gt(0)
+        ? totalValue.dividedBy(quantity).toNumber()
+        : Math.max(toMoney(inv.averageRate).toNumber(), 0);
     inventoryMap.set(inv.stockItemId, {
       quantity,
       totalValue,
-      rate:
-        quantity.gt(0) && totalValue.gt(0)
-          ? totalValue.dividedBy(quantity).toNumber()
-          : Math.max(toMoney(inv.averageRate).toNumber(), 0),
+      rate: calculateUnitValue(),
     });
   }
 
@@ -230,7 +216,65 @@ export async function collectLocationInventoryMovements(
     applyHistoricalMovement(inventoryMap, sale.stockItemId, qty, value);
   }
 
-  const adjustmentsAfterDate = await executor
+  const adjustmentsAfterDate = await loadAdjustmentsAfterDate(executor, companyId, locationId, cutoffDateStr);
+
+  for (const adj of adjustmentsAfterDate) {
+    // The line's direction is the writer's: a Production receives, a
+    // Consumption issues (its quantity is stored as entered, unsigned), and a
+    // Mixed line moves by the sign of its quantity. Reverse both quantity and
+    // the exact stored line value in that direction so historical value is not
+    // reconstructed from the rounded rate.
+    const rawQty = toMoney(adj.quantity);
+    const adjustmentType = (adj.adjustmentType ?? "").trim().toLowerCase();
+    const isProductionAdjustment = () =>
+      adjustmentType === "production" || (adjustmentType !== "consumption" && !rawQty.lessThan(0));
+    const inward = isProductionAdjustment();
+    const qty = inward ? rawQty.abs() : rawQty.abs().negated();
+    const absoluteValue = exactMovementValue(adj.totalAmount, qty, toMoney(adj.rate), adj.valueMoved);
+    const signedValue = inward ? absoluteValue : absoluteValue.negated();
+    applyHistoricalMovement(inventoryMap, adj.stockItemId, qty.negated(), signedValue.negated());
+  }
+  return {
+    done: false as const,
+    cutoffDateStr,
+    currentInventory,
+    evidenceAfterDate,
+    inventoryMap,
+    adjustmentsAfterDate,
+  };
+}
+
+async function loadDatedEvidence(
+  executor: DatabaseOrTransaction,
+  companyId: number,
+  locationId: number,
+  cutoffDateStr: string
+) {
+  return await executor
+    .select({
+      stockItemId: inventoryValueMovements.stockItemId,
+      quantityDelta: inventoryValueMovements.quantityDelta,
+      valueDelta: inventoryValueMovements.valueDelta,
+    })
+    .from(inventoryValueMovements)
+    .where(
+      and(
+        eq(inventoryValueMovements.companyId, companyId),
+        eq(inventoryValueMovements.locationId, locationId),
+        sql`${inventoryValueMovements.stockItemId} IS NOT NULL`,
+        sql`${inventoryValueMovements.movementDate} > ${cutoffDateStr}::date`
+      )
+    )
+    .execute();
+}
+
+async function loadAdjustmentsAfterDate(
+  executor: DatabaseOrTransaction,
+  companyId: number,
+  locationId: number,
+  cutoffDateStr: string
+) {
+  return await executor
     .select({
       stockItemId: stockAdjustmentItems.stockItemId,
       quantity: stockAdjustmentItems.quantity,
@@ -252,27 +296,4 @@ export async function collectLocationInventoryMovements(
       )
     )
     .execute();
-
-  for (const adj of adjustmentsAfterDate) {
-    // The line's direction is the writer's: a Production receives, a
-    // Consumption issues (its quantity is stored as entered, unsigned), and a
-    // Mixed line moves by the sign of its quantity. Reverse both quantity and
-    // the exact stored line value in that direction so historical value is not
-    // reconstructed from the rounded rate.
-    const rawQty = toMoney(adj.quantity);
-    const adjustmentType = (adj.adjustmentType ?? "").trim().toLowerCase();
-    const inward = adjustmentType === "production" || (adjustmentType !== "consumption" && !rawQty.lessThan(0));
-    const qty = inward ? rawQty.abs() : rawQty.abs().negated();
-    const absoluteValue = exactMovementValue(adj.totalAmount, qty, toMoney(adj.rate), adj.valueMoved);
-    const signedValue = inward ? absoluteValue : absoluteValue.negated();
-    applyHistoricalMovement(inventoryMap, adj.stockItemId, qty.negated(), signedValue.negated());
-  }
-  return {
-    done: false as const,
-    cutoffDateStr,
-    currentInventory,
-    evidenceAfterDate,
-    inventoryMap,
-    adjustmentsAfterDate,
-  };
 }

@@ -1,15 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-interface PayrollResponse {
-  status(code: number): PayrollResponse;
-  json(body: unknown): unknown;
-}
-
-type PayrollHandler = (
-  request: { query?: Record<string, string>; body?: Record<string, unknown> },
-  response: PayrollResponse
-) => unknown;
-
 interface SelectBuilder extends PromiseLike<unknown[]> {
   from(table: unknown): SelectBuilder;
   where(condition: unknown): SelectBuilder;
@@ -18,7 +8,7 @@ interface SelectBuilder extends PromiseLike<unknown[]> {
 }
 
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, PayrollHandler>(),
+  handlers: new Map<string, RouteTestHandler>(),
   selectResults: [] as unknown[][],
   dbSelect: vi.fn(),
   dueInputs: vi.fn(),
@@ -94,6 +84,16 @@ vi.mock("@shared/schema", () => ({
 
 import { registerWorkerAmountDueRoutes } from "../server/routes/payroll/core/registerWorkerAmountDueRoutes";
 import { registerPayrollPreviewRoutes } from "../server/routes/payroll/core/preview";
+import type { Express } from "express";
+import { captureRouteHandlers, type RouteTestHandler } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
+
+/** Keeps each registered route's final handler, keyed by path. */
+function recordHandlers(register: (app: Express) => void) {
+  for (const [key, handler] of captureRouteHandlers(register)) {
+    harness.handlers.set(key.slice(key.indexOf(" ") + 1), handler);
+  }
+}
 
 describe("factory payroll preview route behavior", () => {
   beforeEach(() => {
@@ -103,19 +103,11 @@ describe("factory payroll preview route behavior", () => {
     harness.dbSelect.mockImplementation(() => makeSelectBuilder(harness.selectResults.shift() ?? []));
     harness.getFactoryCompanyId.mockReturnValue(4);
 
-    registerPayrollPreviewRoutes({
-      post: (path: string, ...callbacks: PayrollHandler[]) => {
-        harness.handlers.set(path, callbacks.at(-1)!);
-      },
-    } as never);
+    recordHandlers(registerPayrollPreviewRoutes);
   });
 
   it("matches Due Today to the default preview for the unpaid period, including missing days, leave and deductions", async () => {
-    registerWorkerAmountDueRoutes({
-      get: (path: string, ...callbacks: PayrollHandler[]) => {
-        harness.handlers.set(path, callbacks.at(-1)!);
-      },
-    } as never);
+    recordHandlers(registerWorkerAmountDueRoutes);
     const workers = [
       { id: 91, baseSalary: "500", transportAllowance: "80", payFrequency: "Monthly" },
       { id: 92, baseSalary: "900", transportAllowance: "120", payFrequency: "Monthly" },
@@ -153,7 +145,10 @@ describe("factory payroll preview route behavior", () => {
     );
     const dueRes = { status: vi.fn(), json: vi.fn() };
     dueRes.status.mockReturnValue(dueRes);
-    await harness.handlers.get("/api/factory/workers/amount-due")!({ query: {} }, dueRes);
+    await defined(harness.handlers.get("/api/factory/workers/amount-due"), "/api/factory/workers/amount-due handler")(
+      { query: {} },
+      dueRes
+    );
     expect(dueRes.status).not.toHaveBeenCalled();
     const [due] = dueRes.json.mock.calls[0];
     harness.selectResults.push(
@@ -164,7 +159,7 @@ describe("factory payroll preview route behavior", () => {
     );
     const previewRes = { status: vi.fn(), json: vi.fn() };
     previewRes.status.mockReturnValue(previewRes);
-    await harness.handlers.get("/api/factory/payrolls/preview")!(
+    await defined(harness.handlers.get("/api/factory/payrolls/preview"), "/api/factory/payrolls/preview handler")(
       { body: { periodStart: "2026-11-01", periodEnd: "2026-11-28" } },
       previewRes
     );
@@ -284,7 +279,10 @@ describe("factory payroll preview route behavior", () => {
     const res = { status: vi.fn(), json: vi.fn() };
     res.status.mockReturnValue(res);
 
-    await harness.handlers.get("/api/factory/payrolls/preview")!(req, res);
+    await defined(harness.handlers.get("/api/factory/payrolls/preview"), "/api/factory/payrolls/preview handler")(
+      req,
+      res
+    );
 
     expect(res.json).toHaveBeenCalledOnce();
     const [rows] = res.json.mock.calls[0];
@@ -346,7 +344,10 @@ describe("factory payroll preview route behavior", () => {
     const res = { status: vi.fn(), json: vi.fn() };
     res.status.mockReturnValue(res);
 
-    await harness.handlers.get("/api/factory/payrolls/preview")!(req, res);
+    await defined(harness.handlers.get("/api/factory/payrolls/preview"), "/api/factory/payrolls/preview handler")(
+      req,
+      res
+    );
 
     expect(harness.getFactoryCompanyId).toHaveBeenCalledWith(req);
     expect(res.json).toHaveBeenCalledWith([
@@ -393,7 +394,10 @@ describe("factory payroll preview route behavior", () => {
     const res = { status: vi.fn(), json: vi.fn() };
     res.status.mockReturnValue(res);
 
-    await harness.handlers.get("/api/factory/payrolls/preview")!(req, res);
+    await defined(harness.handlers.get("/api/factory/payrolls/preview"), "/api/factory/payrolls/preview handler")(
+      req,
+      res
+    );
 
     const [rows] = res.json.mock.calls[0];
     // Weekly pay comes from weeklySalary (700 × 14 / 7), not the monthly base salary.
@@ -406,7 +410,7 @@ describe("factory payroll preview route behavior", () => {
     const res = { status: vi.fn(), json: vi.fn() };
     res.status.mockReturnValue(res);
 
-    await harness.handlers.get("/api/factory/payrolls/preview")!(
+    await defined(harness.handlers.get("/api/factory/payrolls/preview"), "/api/factory/payrolls/preview handler")(
       { body: { companyId: 4, periodStart: "2026-04-01", periodEnd: "2026-04-14", bonusPerWorker: "abc" } },
       res
     );
@@ -421,7 +425,10 @@ describe("factory payroll preview route behavior", () => {
     const noCompanyRes = { status: vi.fn(), json: vi.fn() };
     noCompanyRes.status.mockReturnValue(noCompanyRes);
 
-    await harness.handlers.get("/api/factory/payrolls/preview")!({ body: {} }, noCompanyRes);
+    await defined(harness.handlers.get("/api/factory/payrolls/preview"), "/api/factory/payrolls/preview handler")(
+      { body: {} },
+      noCompanyRes
+    );
     expect(noCompanyRes.status).toHaveBeenCalledWith(400);
     expect(noCompanyRes.json).toHaveBeenCalledWith({ message: "No company selected" });
     expect(harness.dbSelect).not.toHaveBeenCalled();
@@ -429,7 +436,10 @@ describe("factory payroll preview route behavior", () => {
     harness.getFactoryCompanyId.mockReturnValue(4);
     const noPeriodRes = { status: vi.fn(), json: vi.fn() };
     noPeriodRes.status.mockReturnValue(noPeriodRes);
-    await harness.handlers.get("/api/factory/payrolls/preview")!({ body: {} }, noPeriodRes);
+    await defined(harness.handlers.get("/api/factory/payrolls/preview"), "/api/factory/payrolls/preview handler")(
+      { body: {} },
+      noPeriodRes
+    );
     expect(noPeriodRes.status).toHaveBeenCalledWith(400);
     expect(noPeriodRes.json).toHaveBeenCalledWith({ message: "Period dates required" });
     expect(harness.dbSelect).not.toHaveBeenCalled();

@@ -12,6 +12,7 @@ import { applyPurchaseOrderItemsUpdate } from "./purchaseOrderItemsUpdate";
 import { assertZmwPurchaseEditAllowed, convertNativeChargeEdits } from "./purchaseOrderZmwEdit";
 import { storedCents } from "./containerChargeSync";
 import type { Request, Response } from "express";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 export async function containerFreightWriteRoutesStep({ req, res }: { req: Request; res: Response }) {
   const id = parseId(req.params.id);
@@ -20,7 +21,7 @@ export async function containerFreightWriteRoutesStep({ req, res }: { req: Reque
     return { done: true as const, value: res.status(400).json({ message: "Invalid purchase order ID" }) };
   }
 
-  const existingPO = await storage.getPurchaseOrderByIdForCompany(id, req.session.currentCompanyId!);
+  const existingPO = await storage.getPurchaseOrderByIdForCompany(id, getSessionCompanyId(req));
   if (!existingPO) {
     return { done: true as const, value: res.status(404).json({ message: "Purchase order not found" }) };
   }
@@ -71,7 +72,7 @@ export async function containerFreightWriteRoutesStep({ req, res }: { req: Reque
   }
 
   // Check if container is offloaded - if so, prevent stock item changes that would cause import cycle imbalance
-  const container = await storage.getContainerByIdForCompany(existingPO.containerId, req.session.currentCompanyId!);
+  const container = await storage.getContainerByIdForCompany(existingPO.containerId, getSessionCompanyId(req));
   if (container?.status === "OFFLOADED" && req.body.items && Array.isArray(req.body.items)) {
     const existingLineItems = await storage.getLineItemsByPO(id);
     const existingStockItemIds = new Set(existingLineItems.map((item) => item.stockItemId));

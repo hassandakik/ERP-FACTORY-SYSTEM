@@ -3,11 +3,12 @@
  * reconciliation for the chosen weeks and the Excel audit workbook (one row per
  * reviewed worker/week, and per-worker unpaid / paid / reversed totals).
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFromBuffer } from "@/lib/excelHelper";
 import { ProductionTargetWeeklyBonusPaymentsPanel } from "@/pages/factory/productiontargets/ProductionTargetWeeklyBonusPaymentsPanel";
-import { renderPage, respond, type RenderedPage } from "../../pageHarness";
+import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
 import { pinClock } from "./productionTargetsPage";
 import { ACCOUNTS, RECONCILE, WEEKLY_PAYMENTS, accounts, weeklyRows } from "./weeklyBonusFixtures";
@@ -18,7 +19,7 @@ vi.mock("@/lib/downloadBlob", () => ({ downloadBlob }));
 beforeEach(pinClock);
 afterEach(() => vi.useRealTimers());
 
-function mount(api?: Parameters<typeof renderPage>[1]["api"]): RenderedPage {
+function mount(api?: RenderPageOptions["api"]): RenderedPage {
   return renderPage(<ProductionTargetWeeklyBonusPaymentsPanel initialDate="2026-11-18" />, {
     appMode: "factory",
     axe: FACTORY_AXE,
@@ -34,7 +35,7 @@ async function rowsOf(sheetName: string): Promise<unknown[][]> {
   await waitFor(() => expect(downloadBlob).toHaveBeenCalled());
   const workbook = await readFromBuffer(await downloadBlob.mock.calls[0][0].arrayBuffer());
   const rows: unknown[][] = [];
-  workbook.getWorksheet(sheetName)!.eachRow((row, number) => {
+  defined(workbook.getWorksheet(sheetName), "workbook.getWorksheet(sheetName)").eachRow((row, number) => {
     if (number > 5) rows.push((row.values as unknown[]).slice(1));
   });
   return rows;

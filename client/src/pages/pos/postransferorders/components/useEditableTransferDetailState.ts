@@ -87,7 +87,7 @@ export function useEditableTransferDetailState({
         title: t("pos.useEditableTransferDetailState.revisionSaved"),
         description: t("pos.useEditableTransferDetailState.adjustmentsSubmittedForAdminReview"),
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/pos-transfer-detail", voucherId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/pos-transfer-detail", voucherId] });
       setNote("");
       onBack();
     },

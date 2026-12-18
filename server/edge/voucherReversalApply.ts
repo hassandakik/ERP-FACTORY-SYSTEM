@@ -12,10 +12,7 @@
  * already reversed, an intercompany or trip-owned voucher, a closed period or
  * any other refusal of the correction policy can only be rejected.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
-import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { createDatabasePostingDependencies } from "../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { createDatabaseVoucherReversalLoader } from "../services/accounting/databaseVoucherReversalLoader";
@@ -32,6 +29,7 @@ import {
 } from "./voucherReversalEnvelope.mjs";
 import { phase9AnyVoucherSnapshotTx } from "./paymentSnapshot";
 import { isPrivilegedRole } from "../lib/privilegedRoles";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 type Context = { readonly overrideConflicts: readonly string[]; readonly siteId: string };
@@ -62,7 +60,7 @@ const VOUCHER_CREATE_KINDS = [
   PHASE9_SALES_VOUCHER_KIND,
   PHASE9_PURCHASE_VOUCHER_KIND,
 ];
-const txOf = (client: Queryable) => drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+const txOf = (client: Queryable) => clientTransaction(client as PoolClient);
 
 /** CURRENT cloud access: the reversal routes are Admin/Owner. */
 async function authorize(client: Queryable, event: Phase9VoucherReversalEvent): Promise<void> {

@@ -8,16 +8,65 @@ import { loadCompanyIntercompanyAccounts } from "../../helpers/groupIntercompany
 import { getPartyBalances } from "../accounting/balances/ledgerBalanceEngine";
 import { TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
 import { eligibleDestinations, withinTrustedPair } from "./getTradingSetup";
+import { defined } from "@shared/defined";
 
 const normalized = (value: string | null) => (value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 
-/** Read-only pair snapshot, not a certified group-wide migration baseline. */
-export async function reviewSupplierParentCutover(input: {
+type ScopedSupplier = {
+  id: number;
+  companyId: number;
+  code: string;
+  name: string;
+  taxId: string | null;
+  active: boolean;
+  deletedAt: Date | null;
+};
+type SupplierBalance = Awaited<ReturnType<typeof getPartyBalances>>["parties"][number];
+type SupplierLookup = {
+  sourceBalances: ReadonlyMap<number | null, SupplierBalance>;
+  targetBalances: ReadonlyMap<number | null, SupplierBalance>;
+  targets: ScopedSupplier[];
+};
+
+function supplierCutoverRow(supplier: ScopedSupplier, lookup: SupplierLookup) {
+  const { sourceBalances, targetBalances, targets } = lookup;
+  const source = sourceBalances.get(supplier.id);
+  const shared = targetBalances.get(supplier.id);
+  const name = normalized(supplier.name);
+  const tax = normalized(supplier.taxId);
+  const matches = targets
+    .filter((target) => (name && name === normalized(target.name)) || (tax && tax === normalized(target.taxId)))
+    .map((target) => ({
+      id: target.id,
+      code: target.code,
+      name: target.name,
+      existingBalance: targetBalances.get(target.id)?.historicalBaseClosing ?? null,
+      reason: tax && tax === normalized(target.taxId) ? "tax-id-candidate" : "name-candidate",
+    }));
+  return {
+    id: supplier.id,
+    code: supplier.code,
+    name: supplier.name,
+    active: supplier.active,
+    deleted: Boolean(supplier.deletedAt),
+    opening: source?.masterOpening ?? null,
+    debit: source?.periodDebit ?? null,
+    credit: source?.periodCredit ?? null,
+    balance: source?.historicalBaseClosing ?? null,
+    sharedSupplierBalanceInProperties: shared?.historicalBaseClosing ?? null,
+    matches,
+  };
+}
+
+type SupplierParentCutoverReviewInput = {
   propertiesCompanyId: number;
   erpCompanyId: number;
   userId: string;
   role: string;
-}) {
+};
+
+/** Read-only pair snapshot, not a certified group-wide migration baseline. */
+export async function reviewSupplierParentCutover(input: SupplierParentCutoverReviewInput) {
   const { propertiesCompanyId, erpCompanyId, userId, role } = input;
   const destinations = await eligibleDestinations(propertiesCompanyId, userId, role);
   if (!destinations.some((company) => company.id === erpCompanyId)) {
@@ -29,7 +78,10 @@ export async function reviewSupplierParentCutover(input: {
       .select({ id: companies.id, name: companies.name, parentCompanyId: companies.parentCompanyId })
       .from(companies)
       .where(and(eq(companies.id, propertiesCompanyId), eq(companies.companyType, "properties")));
-    const erp = destinations.find((company) => company.id === erpCompanyId)!;
+    const erp = defined(
+      destinations.find((company) => company.id === erpCompanyId),
+      "authorized ERP company"
+    );
     if (!properties) throw new TradingImportError(403, "Properties company not found");
 
     const [suppliers, erpBalances, propertiesBalances, parentAccounts, globalParentId] = await Promise.all([
@@ -57,34 +109,8 @@ export async function reviewSupplierParentCutover(input: {
     const targets = suppliers.filter(
       (supplier) => supplier.companyId === propertiesCompanyId && !supplier.deletedAt && supplier.active
     );
-    const rows = sourceSuppliers.map((supplier) => {
-      const source = sourceBalances.get(supplier.id);
-      const shared = targetBalances.get(supplier.id);
-      const name = normalized(supplier.name);
-      const tax = normalized(supplier.taxId);
-      const matches = targets
-        .filter((target) => (name && name === normalized(target.name)) || (tax && tax === normalized(target.taxId)))
-        .map((target) => ({
-          id: target.id,
-          code: target.code,
-          name: target.name,
-          existingBalance: targetBalances.get(target.id)?.historicalBaseClosing ?? null,
-          reason: tax && tax === normalized(target.taxId) ? "tax-id-candidate" : "name-candidate",
-        }));
-      return {
-        id: supplier.id,
-        code: supplier.code,
-        name: supplier.name,
-        active: supplier.active,
-        deleted: Boolean(supplier.deletedAt),
-        opening: source?.masterOpening ?? null,
-        debit: source?.periodDebit ?? null,
-        credit: source?.periodCredit ?? null,
-        balance: source?.historicalBaseClosing ?? null,
-        sharedSupplierBalanceInProperties: shared?.historicalBaseClosing ?? null,
-        matches,
-      };
-    });
+    const lookup = { sourceBalances, targetBalances, targets };
+    const rows = sourceSuppliers.map((supplier) => supplierCutoverRow(supplier, lookup));
     const visibleIds = new Set([propertiesCompanyId, ...destinations.map((company) => company.id)]);
     const children = destinations
       .filter((company) => company.parentCompanyId === erpCompanyId)

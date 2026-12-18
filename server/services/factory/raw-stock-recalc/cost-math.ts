@@ -69,7 +69,7 @@ export interface RecalcFingerprintInputs {
   otherChargesRows: (typeof factoryContainerOtherCharges.$inferSelect)[];
 }
 
-function toIso(v: Date | string | null | undefined): string | null {
+function toIso(v: unknown): string | null {
   if (!v) return null;
   return v instanceof Date ? v.toISOString() : String(v);
 }
@@ -126,24 +126,7 @@ export function computeRecalcFingerprint(inputs: RecalcFingerprintInputs): strin
         currencyCode: oc.currencyCode,
         fxRateToUsd: oc.fxRateToUsd,
         fxRateConfirmed: oc.fxRateConfirmed,
-        version:
-          toIso(
-            (
-              oc as unknown as {
-                id: number;
-                companyId: number;
-                ledgerAccountId: number | null;
-                createdAt: Date;
-                description: string;
-                amount: string;
-                currencyCode: string | null;
-                containerId: number;
-                fxRateToUsd: string | null;
-                fxRateConfirmed: boolean;
-                fxRateDate: string | null;
-              } & { updatedAt: string | Date | null | undefined }
-            ).updatedAt
-          ) ?? toIso(oc.createdAt),
+        version: toIso("updatedAt" in oc ? oc.updatedAt : undefined) ?? toIso(oc.createdAt),
       }))
       .sort((a, b) => a.id - b.id),
     commissionRecord: inputs.commissionRecord
@@ -154,25 +137,8 @@ export function computeRecalcFingerprint(inputs: RecalcFingerprintInputs): strin
           fxRateToUsd: inputs.commissionRecord.fxRateToUsd,
           fxRateConfirmed: inputs.commissionRecord.fxRateConfirmed,
           version:
-            toIso(
-              (
-                inputs.commissionRecord as unknown as {
-                  id: number;
-                  companyId: number;
-                  ledgerAccountId: number | null;
-                  createdAt: Date;
-                  currencyCode: string;
-                  containerId: number;
-                  fxRateToUsd: string;
-                  fxRateConfirmed: boolean;
-                  personName: string;
-                  commissionType: string;
-                  commissionRate: string;
-                  commissionTotal: string;
-                  commissionTotalUsd: string | null;
-                } & { updatedAt: string | Date | null | undefined }
-              ).updatedAt
-            ) ?? toIso(inputs.commissionRecord.createdAt),
+            toIso("updatedAt" in inputs.commissionRecord ? inputs.commissionRecord.updatedAt : undefined) ??
+            toIso(inputs.commissionRecord.createdAt),
         }
       : null,
     currentCostPerKg: inputs.rawStock?.costPerKg ?? null,

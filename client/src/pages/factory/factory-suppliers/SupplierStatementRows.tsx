@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { EmptyState } from "@/components/ui/page-state";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -7,6 +8,10 @@ import { ArrowRightLeft, Pencil, Trash2, Package } from "lucide-react";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import type { SupplierStatementRowsProps, StatementExportRow } from "./SupplierStatementRowsTypes";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import { supplierLedgerColumns } from "./supplierStatementColumns";
+import { SupplierStatementSummaryCards } from "./SupplierStatementSummaryCards";
 
 function supplierClosingBalanceLabel(
   currencyTotals: SupplierStatementRowsProps["currencyTotals"],
@@ -35,7 +40,9 @@ function SupplierStatementHeaders() {
         <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Balance
         </TableHead>
-        <TableHead className="w-8 py-2" />
+        <TableHead className="w-8 py-2">
+          <span className="sr-only">Actions</span>
+        </TableHead>
       </TableRow>
     </TableHeader>
   );
@@ -50,6 +57,7 @@ export function SupplierStatementRows({
   sfTxCount,
   currencyTotals,
   statDateFilter,
+  filterScope,
   setStatDateFilter,
   displayedRows,
   balanceByKey,
@@ -58,6 +66,8 @@ export function SupplierStatementRows({
   typeBadge,
   statusDisplayLabel,
 }: SupplierStatementRowsProps) {
+  const columns = useMemo(() => supplierLedgerColumns(statusDisplayLabel), [statusDisplayLabel]);
+  const rules = useToolbarColumnRules(displayedRows, columns, filterScope, "factory-supplier-ledger", "Account Ledger");
   if (displayedRows.length === 0) return <EmptyState icon={Package} title="No activity yet" />;
 
   const fmtCcAmt = (cc: string, amt: number) =>
@@ -67,30 +77,13 @@ export function SupplierStatementRows({
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-        <div className="rounded-lg border bg-muted/30 px-3 py-2">
-          <p className="text-xs text-muted-foreground mb-1">Total Purchases</p>
-          <p className="font-mono font-semibold text-sm">{fmtCcAmt(primaryCc, sfTotalPurchases)}</p>
-        </div>
-        <div className="rounded-lg border bg-muted/30 px-3 py-2">
-          <p className="text-xs text-muted-foreground mb-1">Total Payments</p>
-          <p className="font-mono font-semibold text-sm text-success-soft-foreground">
-            {fmtCcAmt(primaryCc, sfTotalPayments)}
-          </p>
-        </div>
-        <div className="rounded-lg border bg-muted/30 px-3 py-2">
-          <p className="text-xs text-muted-foreground mb-1">Purchases Qty</p>
-          <p className="font-semibold text-sm">{sfPurchasesQty}</p>
-        </div>
-        <div className="rounded-lg border bg-muted/30 px-3 py-2">
-          <p className="text-xs text-muted-foreground mb-1">Transactions</p>
-          <p className="font-semibold text-sm">{sfTxCount}</p>
-        </div>
-        <div className="rounded-lg border bg-muted/30 px-3 py-2">
-          <p className="text-xs text-muted-foreground mb-1">Balance</p>
-          <p className="font-mono font-semibold text-sm tabular-nums">{finalBalanceStr}</p>
-        </div>
-      </div>
+      <SupplierStatementSummaryCards
+        totalPurchases={fmtCcAmt(primaryCc, sfTotalPurchases)}
+        totalPayments={fmtCcAmt(primaryCc, sfTotalPayments)}
+        purchasesQty={sfPurchasesQty}
+        txCount={sfTxCount}
+        balance={finalBalanceStr}
+      />
 
       <div className="flex items-center gap-1.5 flex-wrap">
         {(["all", "today", "yesterday", "this_month", "this_year"] as const).map((f) => (
@@ -171,20 +164,26 @@ export function SupplierStatementRows({
         />
       </div>
 
+      {rules.controls}
       <div className="table-responsive">
         <Table mobileLayout="cards">
           <SupplierStatementHeaders />
+          {rules.noMatches && (
+            <TableBody>
+              <NoMatches colSpan={6} />
+            </TableBody>
+          )}
           <DirectoryChunks
             table
             columns={6}
-            count={displayedRows.length}
+            count={rules.filteredRows.length}
             render={(start, end) =>
-              displayedRows.slice(start, end).map((row) => {
+              rules.filteredRows.slice(start, end).map((row) => {
                 const balEntry = balanceByKey[row.key];
                 const balCc = balEntry?.cc ?? row.rowCc;
                 const bal = balEntry?.bal ?? 0;
                 return (
-                  <TableRow key={row.key}>
+                  <TableRow key={row.key} data-testid={`row-ledger-${row.key}`}>
                     <TableCell className="whitespace-nowrap text-sm">{formatDate(row.date || "")}</TableCell>
                     <TableCell>{typeBadge(row.type)}</TableCell>
                     <TableCell className="text-sm font-medium">

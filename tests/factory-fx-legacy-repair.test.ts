@@ -9,6 +9,7 @@
  *   voucher's stored rate, never half-converts a voucher, skips unset rates and
  *   closed periods, and is idempotent.
  */
+import type { QueryResultRow } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
@@ -30,12 +31,14 @@ const voucherIds: Record<string, number> = {};
 
 const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("factory-fx-test", work);
 
-async function maintenance(work: (q: (text: string, values?: unknown[]) => Promise<{ rows: any[] }>) => Promise<void>) {
+async function maintenance(
+  work: (q: (text: string, values?: unknown[]) => Promise<{ rows: QueryResultRow[] }>) => Promise<void>
+) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     await client.query("SELECT set_config('app.company_scope_maintenance', 'on', true)");
-    await work((text, values) => client.query(text, values) as never);
+    await work((text, values) => client.query(text, values));
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -46,7 +49,7 @@ async function maintenance(work: (q: (text: string, values?: unknown[]) => Promi
 }
 
 async function voucher(
-  q: (text: string, values?: unknown[]) => Promise<{ rows: any[] }>,
+  q: (text: string, values?: unknown[]) => Promise<{ rows: QueryResultRow[] }>,
   key: string,
   currency: string,
   rate: string,

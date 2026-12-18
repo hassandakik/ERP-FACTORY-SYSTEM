@@ -16,6 +16,12 @@ import {
 } from "./voucherRequestIdentity";
 import { isPhase5OperationalVoucherRequest, type VoucherRequestPayload } from "@shared/voucherPathIdentityPolicy";
 
+declare global {
+  interface Window {
+    __accountingRequestFetchGuardInstalled?: boolean;
+  }
+}
+
 function resolvePath(input: RequestInfo | URL): string | null {
   try {
     if (typeof input === "string") return new URL(input, window.location.origin).pathname;
@@ -66,15 +72,8 @@ async function parseJsonBody(input: RequestInfo | URL, init?: RequestInit): Prom
  * non-JSON/multipart requests are left untouched rather than being corrupted.
  */
 export function installAccountingRequestFetchGuard(): void {
-  if (
-    typeof window === "undefined" ||
-    (window as unknown as (Window & typeof globalThis) & { __accountingRequestFetchGuardInstalled: boolean })
-      .__accountingRequestFetchGuardInstalled
-  )
-    return;
-  (
-    window as unknown as (Window & typeof globalThis) & { __accountingRequestFetchGuardInstalled: true }
-  ).__accountingRequestFetchGuardInstalled = true;
+  if (typeof window === "undefined" || window.__accountingRequestFetchGuardInstalled) return;
+  window.__accountingRequestFetchGuardInstalled = true;
 
   const originalFetch = window.fetch.bind(window);
 

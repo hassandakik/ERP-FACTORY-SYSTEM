@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 async function spContainer(w: FactoryWorld, companyId = w.companyId, status = "open") {
   return w.one(
@@ -80,7 +81,7 @@ describe("SP GIT tracking refusals", () => {
         const res = await patch(w, id, body);
         expect(res.status).toBe(400);
         expect(res.body.code).toBe(code);
-        expect(res.body.message).toMatch(new RegExp(Object.keys(body).at(-1)!));
+        expect(res.body.message).toMatch(new RegExp(defined(Object.keys(body).at(-1), "Object.keys(body).at(-1)")));
       }
       expect(await tracking(w, id)).toEqual([]);
     });

@@ -10,7 +10,9 @@ import { useToast } from "@/hooks/use-toast";
 import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
 import { useRetailSalesHistoryExport, type RetailSalesExportFilters } from "@/pages/retail/useRetailSalesHistoryExport";
 
-const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn(async () => undefined) }));
+const mocks = vi.hoisted(() => ({
+  downloadFromUrl: vi.fn<(url: string, options: { fileName: string }) => Promise<undefined>>(async () => undefined),
+}));
 vi.mock("@/lib/exportFile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/exportFile")>()),
   downloadFromUrl: mocks.downloadFromUrl,
@@ -29,7 +31,7 @@ const customer = { id: 9 } as RetailCustomerSummary;
 async function exportWith(filters: RetailSalesExportFilters | null, selected: RetailCustomerSummary | null) {
   const { result } = renderHook(() => useRetailSalesHistoryExport(filters, selected));
   await act(() => result.current.exportFilteredSales());
-  return mocks.downloadFromUrl.mock.calls as unknown as Array<[string, { fileName: string }]>;
+  return mocks.downloadFromUrl.mock.calls;
 }
 
 const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -68,7 +70,7 @@ describe("Retail sale-history export", () => {
   it("carries the column filters, and exports submitted filters without a customer", async () => {
     const { result } = renderHook(() => useRetailSalesHistoryExport(submitted, null, "receipt:R-0001"));
     await act(() => result.current.exportFilteredSales());
-    const [[url]] = mocks.downloadFromUrl.mock.calls as unknown as Array<[string]>;
+    const [[url]] = mocks.downloadFromUrl.mock.calls;
     const params = new URL(url, "http://local").searchParams;
     expect(params.get("headerFilters")).toBe("receipt:R-0001");
     expect(params.has("customerId")).toBe(false);
