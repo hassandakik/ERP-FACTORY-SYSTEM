@@ -1,4 +1,5 @@
 // Extracted from ./FactoryPendingInvoiceVerify.tsx to keep that module under the source-size cap.
+import { apiGet } from "@/lib/api/request";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
@@ -220,16 +221,12 @@ function useDispatchTripCount(orderId: ReturnType<typeof useFactoryPendingInvoic
   const dispatchListPath = `/api/factory/customer-orders/${orderId}/loading-dispatches`;
   const dispatches = useQuery<OrderDispatchList>({
     queryKey: ["factory-order-dispatch-list", orderId],
-    queryFn: async () => {
-      const response = await fetch(dispatchListPath, {
-        credentials: "include",
+    queryFn: ({ signal }) =>
+      apiGet<OrderDispatchList>(dispatchListPath, {
+        signal,
         cache: "no-store",
         headers: { Accept: "application/json", "Cache-Control": "no-cache" },
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Could not load order dispatch trips");
-      return payload as OrderDispatchList;
-    },
+      }),
     enabled: Number.isSafeInteger(Number(orderId)) && Number(orderId) > 0,
     staleTime: 20_000,
   });
