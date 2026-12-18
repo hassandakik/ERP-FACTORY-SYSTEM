@@ -1,20 +1,25 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readPropertiesFreightStatement as read } from "../server/services/intercompany/read-freight-statement/readPropertiesFreightStatement";
 import { auditDigest } from "../server/services/intercompany/cutoverAuditJson";
 import { freightHandoverKey } from "../server/services/intercompany/historicalFreightAccount";
-const f = vi.hoisted(() => ({
+import { db } from "../server/db";
+import * as access from "../server/security/companyAccessBoundary";
+import * as balances from "../server/services/accounting/balances/ledgerBalanceEngine";
+const f = {
   select: vi.fn(),
   execute: vi.fn(),
   access: vi.fn(),
   balance: vi.fn(),
   transaction: vi.fn(),
-}));
-vi.mock("../server/db", () => ({ db: f }));
-vi.mock("../server/security/companyAccessBoundary", () => ({ getAccessibleCompanyIds: f.access }));
-vi.mock("../server/services/accounting/balances/ledgerBalanceEngine", () => ({ getPartyBalance: f.balance }));
-vi.mock("../server/services/intercompany/getTradingSetup", () => ({
-  withinTrustedPair: (_a: number, _b: number[], run: () => Promise<unknown>) => run(),
-}));
+};
+beforeEach(() => {
+  vi.spyOn(db, "select").mockImplementation(f.select);
+  vi.spyOn(db, "execute").mockImplementation(f.execute);
+  vi.spyOn(db, "transaction").mockImplementation(f.transaction);
+  vi.spyOn(access, "getAccessibleCompanyIds").mockImplementation(f.access);
+  vi.spyOn(balances, "getPartyBalance").mockImplementation(f.balance);
+});
+afterEach(() => vi.restoreAllMocks());
 const input = { companyId: 1, accountId: 10, userId: "operator", role: "Developer" };
 const day = "2026-01-01";
 function hit(id: number, debitAmount: string, creditAmount: string) {

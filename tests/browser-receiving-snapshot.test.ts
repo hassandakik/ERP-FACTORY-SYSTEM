@@ -6,19 +6,10 @@ import {
   assertBrowserReceivingSnapshot as check,
   verifyBrowserReceiving as verify,
 } from "../server/offline/browserSync/browserReceivingSnapshot";
+import { getTableColumns, getTableName, type Table } from "drizzle-orm";
 import * as schema from "@shared/schema";
 
-const tables = new Map<object, object[]>();
-vi.mock("drizzle-orm/node-postgres", async (importOriginal) => {
-  const real = await importOriginal<typeof import("drizzle-orm/node-postgres")>();
-  return {
-    ...real,
-    drizzle: vi.fn((client: PoolClient, ...args: unknown[]) => {
-      if (!Reflect.get(client, "receivingFixture")) return Reflect.apply(real.drizzle, real, [client, ...args]);
-      return { select: () => ({ from: (table: object) => ({ where: () => ({ for: () => tables.get(table) }) }) }) };
-    }),
-  };
-});
+const tables = new Map<Table, object[]>();
 type Args = Parameters<typeof digest>;
 const c = {
   id: 1,
@@ -155,12 +146,20 @@ function fixture(changes: Record<string, object[]> = {}) {
     ledger_accounts: [{ id: 8 }],
     ...changes,
   };
-  const query = vi.fn(async (sql: string) => {
+  const query = vi.fn(async (sql: string | { text: string }) => {
+    if (typeof sql !== "string") {
+      for (const [table, rows] of tables) {
+        if (!sql.text.includes('from "' + getTableName(table) + '"')) continue;
+        const fields = Object.keys(getTableColumns(table));
+        return { rows: rows.map((row) => fields.map((field) => Reflect.get(row, field) ?? null)) };
+      }
+      throw Error("Unexpected receiving table");
+    }
     const key = Object.keys(results).find((k) => sql.includes(k));
     if (!key) throw Error("Unexpected query");
     return { rows: results[key] };
   });
-  const client: PoolClient = Object.assign(new Client(), { receivingFixture: true, query, release: vi.fn() });
+  const client: PoolClient = Object.assign(new Client(), { query, release: vi.fn() });
   return { client, query };
 }
 it("locks and validates the unique items and charge accounts", async () => {

@@ -6,9 +6,8 @@ import {
   reviewEnrollmentCreditPair,
   type EnrollmentReviewContext,
 } from "../server/services/intercompany/properties-credit-handover/creditHandoverEnrollmentReview";
-import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
-vi.mock("../server/services/security/transactionCompanyScope", () => ({ assertTransactionCompanyScope: vi.fn() }));
-
+import type { CompanyScopedTransaction } from "../server/services/security/transactionCompanyScope";
+const execute: CompanyScopedTransaction["execute"] = vi.fn(async () => ({ rows: [] }));
 type Enrollment = Parameters<typeof reviewEnrollmentCreditPair>[1];
 const scope = { p: 1, f: 2, lock: true };
 const child = {
@@ -67,7 +66,7 @@ function database(...results: object[][]) {
       from: () => ({ where: () => Object.assign(rows.slice(), { limit: () => rows, orderBy: () => ordered }) }),
     };
   });
-  return { select } as EnrollmentReviewContext["tx"];
+  return { select, execute } as EnrollmentReviewContext["tx"];
 }
 it("requires committed, isolated cutover evidence for exactly this database", async () => {
   const payload = { committed: true, database: "test", productionActivationAuthorized: false };
@@ -156,7 +155,7 @@ it.each([true, false])("records both directions and retires only active verified
     propertiesReceivableId: 5,
   });
   expect(snapshots).toEqual(links);
-  expect(assertTransactionCompanyScope).toHaveBeenCalledWith(expect.anything(), 3);
+  expect(execute).toHaveBeenCalledWith(expect.anything());
 });
 it("rejects altered credit identities, missing mappings and extraneous live links", async () => {
   for (const patch of [
