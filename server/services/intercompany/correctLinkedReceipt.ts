@@ -128,50 +128,7 @@ async function correctTx(
   const fingerprint = buildFingerprint(input, replacement);
   const prior = await replayTx(tx, trade, input, fingerprint, replacement);
   if (prior) return prior;
-  const data = await loadCorrectableTradeTx(tx, trade, input);
-  const basis = await assertHistoricalReceiptAccountingTx(tx, data, input.postingDate);
-  const proof = await verifyPristineLinkedReceiptStockTx(tx, data);
-  if (basis !== proof.receipt.accountingBasis) rejectEdit("Receipt accounting basis changed");
-  if (
-    (money(proof.receipt.localChargeTotal).gt(0) || (replacement?.localCharges?.length ?? 0) > 0) &&
-    (!input.confirmedLocalChargeCorrection || (input.localChargeEvidence?.trim().length ?? 0) < 8)
-  )
-    rejectEdit("Confirm the actual local charge correction and provide its accounting evidence");
-  const journals = await verifyLinkedReceiptJournalsTx(tx, proof.receipt, proof.localCharges);
-  const plan = planLinkedReceiptInverse({
-    companyId: actor.initiatingCompanyId,
-    destinationCompanyId: trade.destinationCompanyId,
-    locationId: proof.receipt.locationId,
-    activeReceiptId: proof.receipt.id,
-    expectedReceiptId: input.receiptId,
-    alreadyReversed: false,
-    periodOpen: true,
-    actualPaymentNotReversed: true,
-    basis,
-    landedCost: proof.receipt.landedCost,
-    localCharges: proof.receipt.localChargeTotal,
-    ...journals,
-    items: proof.items.map((row) => {
-      const image = defined(proof.images.get(row.stockItemId), `receipt stock image ${row.stockItemId}`);
-      return {
-        receiptId: proof.receipt.id,
-        stockItemId: row.stockItemId,
-        companyId: trade.destinationCompanyId,
-        locationId: proof.receipt.locationId,
-        latestMovementId: row.canonicalMovementId,
-        originalMovementId: row.canonicalMovementId,
-        hasDownstreamReference: false,
-        hasUnresolvedLegacyMovement: false,
-        beforeImageVerified: true,
-        quantity: row.quantity,
-        value: row.valueMoved,
-        beforeQuantity: image.before.quantity,
-        beforeValue: image.before.totalValue,
-        currentQuantity: image.after.quantity,
-        currentValue: image.after.totalValue,
-      };
-    }),
-  });
+  const { data, proof, plan } = await prepareCorrectionTx(tx, trade, input, actor, replacement);
   const post = async (journal: typeof plan.receipt, type: string) => {
     if (!journal) return null;
     const result = await postErpVoucherTx(tx, {
