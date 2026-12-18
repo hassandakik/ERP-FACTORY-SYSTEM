@@ -44,7 +44,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
 
   return (
     <section
-      className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm"
+      className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm"
       aria-label={t("sheetView")}
       data-testid="production-bonus-daily-sheet"
     >
@@ -70,26 +70,16 @@ export function ProductionBonusWeeklySheet(props: Props) {
         visibleWorkers={visibleWorkers}
       />
       <div
-        className="hidden max-h-[75vh] w-full overflow-auto overscroll-contain md:block phone-land:hidden"
+        className="hidden max-h-[75vh] w-full min-w-0 overflow-auto overscroll-contain md:block phone-land:hidden"
+        role="region"
+        aria-label="Daily production table"
+        tabIndex={0}
         data-testid="production-daily-sheet-scroll-area"
       >
-        <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
+        <table data-mobile-matrix className="w-full min-w-max border-separate border-spacing-0 text-sm">
           <ProductionBonusWeeklySheetDateHeader dates={dates} t={t} />
           <tbody>
-            {loading && (
-              <tr>
-                <td colSpan={dates.length + 3} className="px-4 py-12 text-center text-muted-foreground">
-                  {t("loading")}
-                </td>
-              </tr>
-            )}
-            {!loading && !visibleWorkers.length && (
-              <tr>
-                <td colSpan={dates.length + 3} className="px-4 py-12 text-center text-muted-foreground">
-                  {t("noRows")}
-                </td>
-              </tr>
-            )}
+            <DailySheetStatus loading={loading} empty={!visibleWorkers.length} columns={dates.length + 3} t={t} />
             {!loading &&
               arrangedWorkers.map(({ worker, members, first }, index) => {
                 const ready = worker.readyDays > 0;
@@ -181,7 +171,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
                             <strong className="block text-end text-2xl font-bold tabular-nums">
                               {teamPeriod.produced}
                             </strong>
-                            <span className="block text-end text-[11px] text-muted-foreground">
+                            <span className="block text-end text-xs text-muted-foreground">
                               {t("target")}: {teamPeriod.target} · +{teamPeriod.extra} {t("extra")}
                             </span>
                             <div
@@ -201,7 +191,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
                         ) : (
                           <div
                             className={
-                              "flex min-h-[76px] items-center gap-3 rounded-xl border px-3 py-2.5 " +
+                              "flex min-h-[76px] items-center gap-2 rounded-xl border px-3 py-2.5 " +
                               (achievedWeek
                                 ? "border-success-soft-border bg-success-soft"
                                 : "border-border/60 bg-muted/35")
@@ -210,14 +200,16 @@ export function ProductionBonusWeeklySheet(props: Props) {
                             <span
                               className={
                                 "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg " +
-                                (achievedWeek ? "bg-success-soft text-success-soft-foreground" : "bg-muted text-muted-foreground")
+                                (achievedWeek
+                                  ? "bg-success-soft text-success-soft-foreground"
+                                  : "bg-muted text-muted-foreground")
                               }
                             >
                               <BarChart3 className="h-5 w-5" aria-hidden="true" />
                             </span>
                             <div className="text-end">
                               <strong className="block text-xl font-bold tabular-nums">{made}</strong>
-                              <span className="whitespace-nowrap text-[11px] text-muted-foreground">
+                              <span className="break-words text-xs text-muted-foreground">
                                 {t("target")}: {target} · +{worker.extra} {t("extra")}
                               </span>
                             </div>
@@ -228,14 +220,13 @@ export function ProductionBonusWeeklySheet(props: Props) {
                     <td className="border-b border-border/40 p-2 text-end align-middle tabular-nums">
                       <strong
                         className={
-                          "block whitespace-nowrap text-base font-bold " +
-                          (ready ? "text-success-soft-foreground" : "")
+                          "block whitespace-nowrap text-base font-bold " + (ready ? "text-success-soft-foreground" : "")
                         }
                       >
                         {dollars(worker.amount + worker.weeklyAmount)}
                       </strong>
                       {worker.weeklyAmount > 0 && (
-                        <span className="mt-1 block text-[10px] font-medium text-warning-soft-foreground">
+                        <span className="mt-1 block text-xs font-medium text-warning-soft-foreground">
                           {worker.weeklyProjected
                             ? "Projected · finish week and approve before payment"
                             : "Weekly approved · pay in the section below"}
@@ -261,5 +252,36 @@ export function ProductionBonusWeeklySheet(props: Props) {
         </table>
       </div>
     </section>
+  );
+}
+
+function DailySheetStatus({
+  loading,
+  empty,
+  columns,
+  t,
+}: {
+  loading: boolean;
+  empty: boolean;
+  columns: number;
+  t: ReturnType<typeof useProductionBonusWeeklySheetState>["t"];
+}) {
+  return (
+    <>
+      {loading && (
+        <tr>
+          <td colSpan={columns} className="px-4 py-12 text-center text-muted-foreground">
+            {t("loading")}
+          </td>
+        </tr>
+      )}
+      {!loading && empty && (
+        <tr>
+          <td colSpan={columns} className="px-4 py-12 text-center text-muted-foreground">
+            {t("noRows")}
+          </td>
+        </tr>
+      )}
+    </>
   );
 }

@@ -1,4 +1,5 @@
 import { CalendarClock } from "lucide-react";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -50,12 +51,12 @@ function WeeklyScheduleDialog({
       }}
     >
       <DialogContent className="flex max-h-[90dvh] w-[calc(100vw-2rem)] max-w-lg flex-col gap-0 overflow-hidden rounded-2xl border-border/70 bg-background p-0 shadow-2xl">
-        <DialogHeader className="shrink-0 border-b border-border/60 bg-blue-500/10 px-5 pb-4 pt-5">
+        <DialogHeader className="shrink-0 border-b border-border/60 bg-muted/20 px-4 pb-4 pt-5 sm:px-5">
           <DialogTitle className="flex items-center gap-2 text-lg">
-            <CalendarClock className="h-5 w-5 text-sky-500" />
+            <CalendarClock className="h-5 w-5 text-info-soft-foreground" />
             Weekly KG schedule
           </DialogTitle>
-          <DialogDescription className="text-xs leading-relaxed">
+          <DialogDescription className="text-sm leading-relaxed">
             Select Monday–Saturday and set each hour's KG target per worker. Save each day separately; it repeats every
             week from today in Beirut time. Sunday is excluded, and previous days retain their history.
           </DialogDescription>
@@ -71,7 +72,7 @@ function WeeklyScheduleDialog({
           selectedWeekday={selectedWeekday}
           setScheduleDrafts={setScheduleDrafts}
         />
-        <DialogFooter className="shrink-0 flex-row gap-2 border-t border-border/60 bg-muted/20 px-5 py-4 sm:justify-end">
+        <DialogFooter className="shrink-0 flex-col-reverse gap-2 border-t border-border/60 bg-muted/20 px-4 py-4 sm:flex-row sm:justify-end sm:px-5">
           <Button type="button" variant="outline" disabled={savingSchedule} onClick={() => setScheduleOpen(false)}>
             Cancel
           </Button>
@@ -102,7 +103,7 @@ export default function PressingHourlyTargets(props: {
 
   return (
     <section
-      className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_12px_38px_-22px_hsl(var(--factory-hue)_89%_48%_/_0.25)]"
+      className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm"
       data-testid="pressing-hourly-targets"
     >
       <PressingHourlyTargetsHeader
@@ -118,11 +119,13 @@ export default function PressingHourlyTargets(props: {
         t={state.t}
       />
       {state.hourly.isError && (
-        <p role="alert" className="p-4 text-sm text-destructive">
-          Could not load hourly targets. Try Refresh.
-        </p>
+        <ErrorState
+          description="Could not load hourly targets. Try Refresh."
+          actionLabel="Retry"
+          onAction={() => void state.hourly.refetch()}
+        />
       )}
-      {state.hourly.isLoading && <p className="p-4 text-sm text-muted-foreground">Loading hourly production…</p>}
+      {state.hourly.isLoading && <LoadingState title="Loading hourly production…" />}
       {state.data && (
         <PressingHourlyTargetsTable
           t={state.t}

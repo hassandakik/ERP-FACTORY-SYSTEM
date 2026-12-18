@@ -1,4 +1,11 @@
 import { useState } from "react";
+import { ErpNativeSelect } from "@/erp-core/ErpNativeSelect";
+import {
+  retailFilterActions,
+  retailFilterField,
+  retailFilterPanel,
+  retailFilterSelect,
+} from "./RetailReportPresentation";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -24,7 +31,6 @@ type Props = {
 
 type FilterProps = { draft: ProfitFilters; change: (key: ProfitFilterKey, value: string) => void };
 
-const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 export function RetailSackProfitFilters({
   applied,
   assignedLocationId,
@@ -47,7 +53,7 @@ export function RetailSackProfitFilters({
   const dirty = Object.entries(draft).some(([key, value]) => value !== applied[key as ProfitFilterKey]);
   return (
     <form
-      className="space-y-3 rounded-lg border bg-card p-4"
+      className={retailFilterPanel}
       onSubmit={(event) => {
         event.preventDefault();
         const reason = profitFilterError(draft);
@@ -55,7 +61,7 @@ export function RetailSackProfitFilters({
         onApply(draft);
       }}
     >
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <SearchFilter draft={draft} change={change} />
         <SupplierFilter draft={draft} suppliers={suppliers} change={change} />
         <BaleTypeFilter
@@ -73,7 +79,7 @@ export function RetailSackProfitFilters({
         <LocationFilter draft={draft} locations={locations} assignedLocationId={assignedLocationId} change={change} />
       </div>
       <AdditionalFields draft={draft} change={change} />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={retailFilterActions}>
         <Button type="submit" size="sm">
           <Search className="h-4 w-4" />
           {t("retail.retailSackProfitFilters.applyFilters")}
@@ -111,10 +117,10 @@ function SupplierFilter({ draft, suppliers, change }: FilterProps & Pick<Props, 
   const { t } = useModuleTranslation(retailCatalog);
 
   return (
-    <label className="grid gap-1 text-sm">
+    <label className={retailFilterField}>
       {t("retail.retailSackProfitFilters.supplier")}
-      <select
-        className={selectClass}
+      <ErpNativeSelect
+        className={retailFilterSelect}
         value={draft.supplierId}
         onChange={(event) => change("supplierId", event.target.value)}
       >
@@ -127,7 +133,7 @@ function SupplierFilter({ draft, suppliers, change }: FilterProps & Pick<Props, 
             {s.label}
           </option>
         ))}
-      </select>
+      </ErpNativeSelect>
     </label>
   );
 }
@@ -144,10 +150,10 @@ function BaleTypeFilter({
   const { t } = useModuleTranslation(retailCatalog);
 
   return (
-    <label className="grid gap-1 text-sm">
+    <label className={retailFilterField}>
       {t("retail.retailSackProfitFilters.baleType")}
-      <select
-        className={selectClass}
+      <ErpNativeSelect
+        className={retailFilterSelect}
         value={draft.baleTypeMissing ? "missing" : draft.baleType ? "name:" + draft.baleType : ""}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -163,7 +169,7 @@ function BaleTypeFilter({
             {b.label}
           </option>
         ))}
-      </select>
+      </ErpNativeSelect>
     </label>
   );
 }
@@ -177,10 +183,10 @@ function LocationFilter({
   const { t } = useModuleTranslation(retailCatalog);
 
   return (
-    <label className="grid gap-1 text-sm">
+    <label className={retailFilterField}>
       {t("retail.retailSackProfitFilters.location")}
-      <select
-        className={selectClass}
+      <ErpNativeSelect
+        className={retailFilterSelect}
         disabled={Boolean(assignedLocationId)}
         value={draft.locationId}
         onChange={(event) => change("locationId", event.target.value)}
@@ -196,7 +202,7 @@ function LocationFilter({
               {l.name}
             </option>
           ))}
-      </select>
+      </ErpNativeSelect>
     </label>
   );
 }
@@ -205,7 +211,7 @@ function AdditionalFields({ draft, change }: FilterProps) {
   const { t } = useModuleTranslation(retailCatalog);
 
   const field = (key: ProfitFilterKey, label: string, type: "text" | "date" | "number" = "text", step?: string) => (
-    <label className="grid gap-1 text-sm">
+    <label className={retailFilterField}>
       {label}
       <Input
         type={type}
@@ -217,7 +223,7 @@ function AdditionalFields({ draft, change }: FilterProps) {
     </label>
   );
   return (
-    <details>
+    <details className="rounded-lg border bg-muted/20 p-3">
       <summary className="cursor-pointer text-sm font-medium">
         {t("retail.retailSackProfitFilters.itemDateQuantityAndPriceFilters")}
       </summary>
@@ -241,7 +247,7 @@ function SearchFilter({ draft, change }: FilterProps) {
   const { t } = useModuleTranslation(retailCatalog);
 
   return (
-    <label className="grid gap-1 text-sm">
+    <label className={retailFilterField}>
       {t("retail.retailSackProfitFilters.search")}
       <Input
         type="search"

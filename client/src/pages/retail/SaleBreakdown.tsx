@@ -16,8 +16,8 @@ export function SaleBreakdown({
   const { t, tNode } = useModuleTranslation(retailCatalog);
 
   return (
-    <div className="space-y-2">
-      <div className="hidden grid-cols-[minmax(0,1fr)_4rem_6rem_6rem] gap-3 px-2 text-xs font-medium text-muted-foreground sm:grid">
+    <div className="@container min-w-0 space-y-2">
+      <div className="hidden grid-cols-[minmax(0,1fr)_4rem_6rem_6rem] gap-3 px-2 text-xs font-medium text-muted-foreground @min-[540px]:grid">
         <span>{t("retail.saleBreakdown.item")}</span>
         <span className="text-end">{t("retail.saleBreakdown.qty")}</span>
         <span className="text-end">
@@ -32,10 +32,10 @@ export function SaleBreakdown({
         return (
           <div
             key={item.id}
-            className="grid grid-cols-3 items-center gap-3 rounded-md border p-2 text-sm sm:grid-cols-[minmax(0,1fr)_4rem_6rem_6rem]"
+            className="grid grid-cols-3 items-center gap-3 rounded-md border p-2 text-sm @min-[540px]:grid-cols-[minmax(0,1fr)_4rem_6rem_6rem]"
             data-testid="retail-sold-item"
           >
-            <div className="col-span-3 flex min-w-0 items-center gap-3 sm:col-span-1">
+            <div className="col-span-3 flex min-w-0 items-center gap-3 @min-[540px]:col-span-1">
               <RetailPhotoGallery
                 images={item.imageUrls ?? []}
                 title={title}
@@ -55,12 +55,14 @@ export function SaleBreakdown({
                 )}
               </div>
             </div>
-            <div className="text-end tabular-nums">
-              <span className="block text-xs text-muted-foreground sm:hidden">{t("retail.saleBreakdown.qty")}</span>
+            <div className="min-w-0 break-words text-end tabular-nums">
+              <span className="block text-xs text-muted-foreground @min-[540px]:hidden">
+                {t("retail.saleBreakdown.qty")}
+              </span>
               {item.quantity}
             </div>
             <div className="text-end tabular-nums">
-              <span className="block text-xs text-muted-foreground sm:hidden">
+              <span className="block text-xs text-muted-foreground @min-[540px]:hidden">
                 {t("retail.saleBreakdown.rate")}
                 {sale.taxEnabled ? " (incl. tax)" : ""}
               </span>
@@ -73,8 +75,8 @@ export function SaleBreakdown({
                 </div>
               )}
             </div>
-            <div className="text-end font-medium tabular-nums">
-              <span className="block text-xs font-normal text-muted-foreground sm:hidden">
+            <div className="min-w-0 break-words text-end font-medium tabular-nums">
+              <span className="block text-xs font-normal text-muted-foreground @min-[540px]:hidden">
                 {t("retail.saleBreakdown.total")}
               </span>
               {formatAmount(item.lineTotal ?? item.quantity * paidUnit)}
@@ -99,7 +101,7 @@ function SaleBreakdownTotals({ sale, formatAmount }: { sale: RetailSale; formatA
   const { t } = useModuleTranslation(retailCatalog);
   return (
     <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
-      <div className="flex justify-between">
+      <div className="flex flex-wrap justify-between gap-x-3">
         <span>{t("retail.saleBreakdown.totalQuantity")}</span>
         <span>{sale.items.reduce((sum, item) => sum + item.quantity, 0)}</span>
       </div>

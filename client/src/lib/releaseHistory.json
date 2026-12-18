@@ -1,12 +1,29 @@
 [
   {
-    "version": "3.18.6",
+    "version": "3.18.8",
     "date": "2026-12-18",
     "changes": [
       "Bring the codebase back to zero type errors, lint findings and type escapes after the browser offline mode merge, with no new allowances.",
       "Fix offline issues found on the way: the Stock in Sales location check, cold-start refusals that now report their status, and listener and identity guards covered by tests.",
       "Use the app confirm dialog and standard tables in offline mode screens, and register their API paths centrally.",
       "Translate new offline, online-order and wallet text, use the app's date, number and money formats in offline screens, and restore right-to-left layout, role, schema and documentation checks."
+    ]
+  },
+  {
+    "version": "3.18.7",
+    "date": "2026-12-18",
+    "changes": [
+      "Refresh Retail sales history, sack profitability and sack location inventory layouts, filters and report states.",
+      "Improve the Factory production bonus sheet and pressing hourly targets with readable progress, warnings and touch-friendly controls.",
+      "Refresh Settings role and permission editors, including mobile resource cards, readable visibility controls and audit history.",
+      "Refresh transporter statements, POS transfer orders, historical OTW previews and centralized supplier history with responsive controls and more readable mobile records."
+    ]
+  },
+  {
+    "version": "3.18.6",
+    "date": "2026-12-18",
+    "changes": [
+      "Stock Query, stock item history, stock vouchers and monthly ledgers now show each filter heading once."
     ]
   },
   {

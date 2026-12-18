@@ -1,3 +1,4 @@
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 // Extracted from ./LedgerMonthlySummary.tsx
 import { drCrClass, creditPositiveBalanceClass } from "@/lib/formatNumber";
 import { parseISO } from "date-fns";
@@ -54,6 +55,7 @@ export function LedgerMonthlySummaryTable({
   scope: string;
 }) {
   const months = Array.isArray(data.months) ? data.months : [];
+  const isPhone = useErpPhoneLayout();
   const columnHeaders = useLoadedTableColumnMenus(months, ledgerMonthlyColumns, scope, "ledger-monthly");
   return (
     <Card>
@@ -84,7 +86,10 @@ export function LedgerMonthlySummaryTable({
           Debit and credit show posted voucher movements. Net Movement shows the monthly result without changing
           vouchers, cash or other account balances.
         </p>
-        <div className="mb-2 flex flex-wrap gap-1 sm:hidden" data-testid="ledger-monthly-mobile-column-filters">
+        <div
+          className="mb-2 flex flex-wrap gap-1 sm:hidden phone-land:flex"
+          data-testid="ledger-monthly-mobile-column-filters"
+        >
           {columnHeaders.render("month", "mobile")}
           {columnHeaders.render("debit", "mobile")}
           {columnHeaders.render("credit", "mobile")}
@@ -94,22 +99,22 @@ export function LedgerMonthlySummaryTable({
           <Table mobileLayout="cards" data-mobile-card-density="compact">
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow className="bg-muted/50">
-                <TableHead>Particulars {columnHeaders.render("month", "desktop")}</TableHead>
-                <TableHead className="text-end hidden sm:table-cell">
-                  Transactions {columnHeaders.render("debit", "desktop")}
+                <TableHead>
+                  {isPhone ? ledgerMonthlyColumns.labels.month : columnHeaders.render("month", "desktop")}
                 </TableHead>
-                <TableHead className="hidden sm:table-cell">{columnHeaders.render("credit", "desktop")}</TableHead>
-                <TableHead className="text-end">{columnHeaders.render("net", "desktop")}</TableHead>
+                <TableHead className="text-end hidden sm:table-cell">
+                  {isPhone ? ledgerMonthlyColumns.labels.debit : columnHeaders.render("debit", "desktop")}
+                </TableHead>
+                <TableHead className="text-end hidden sm:table-cell">
+                  {isPhone ? ledgerMonthlyColumns.labels.credit : columnHeaders.render("credit", "desktop")}
+                </TableHead>
+                <TableHead className="text-end">
+                  {isPhone ? ledgerMonthlyColumns.labels.net : columnHeaders.render("net", "desktop")}
+                </TableHead>
                 <TableHead className="text-end">Closing Balance</TableHead>
-                <TableHead className="w-8"></TableHead>
-              </TableRow>
-              <TableRow className="bg-muted/30 text-xs hidden sm:table-row">
-                <TableHead></TableHead>
-                <TableHead className="text-end">Debit</TableHead>
-                <TableHead className="text-end">Credit</TableHead>
-                <TableHead></TableHead>
-                <TableHead></TableHead>
-                <TableHead></TableHead>
+                <TableHead className="w-8">
+                  <span className="sr-only">View transactions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

@@ -6,7 +6,8 @@ import { MobileFilters } from "@/components/ui/mobile-filters";
 import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { PeriodFilter } from "@/components/ui/period-filter";
-import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RetailHistoryActions } from "./RetailHistoryActions";
 import { RetailNav } from "./RetailNav";
@@ -101,7 +102,7 @@ export default function RetailSalesHistory() {
             data-testid="retail-history-filters"
           >
             {(layout) => (
-              <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-6">
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {layout === "inline" && receiptField}
                 <div>
                   <Label htmlFor="retail-history-item">{t("retail.retailSalesHistory.itemNameSku")}</Label>
@@ -120,7 +121,7 @@ export default function RetailSalesHistory() {
                     onChange={(event) => setFilters((current) => ({ ...current, barcode: event.target.value }))}
                   />
                 </div>
-                <div className="lg:col-span-2">
+                <div className="sm:col-span-2">
                   <Label>{t("retail.retailSalesHistory.period")}</Label>
                   <PeriodFilter
                     value={{
@@ -177,7 +178,10 @@ export default function RetailSalesHistory() {
         </div>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-4 2xl:grid-cols-2">
+        {(submittedFilters || customer) && historyQuery.isLoading && (
+          <LoadingState title="Loading sales history" className="2xl:col-span-2" />
+        )}
         {sales.map((sale) => (
           <RetailHistorySaleCard key={sale.id} sale={sale} />
         ))}
@@ -185,13 +189,16 @@ export default function RetailSalesHistory() {
           <ErrorState
             onAction={() => void historyQuery.refetch()}
             actionLabel="Try again"
-            className="p-6 lg:col-span-2"
+            className="p-6 2xl:col-span-2"
           />
         ) : (
-          submittedFilters &&
+          (submittedFilters || customer) &&
           !historyQuery.isLoading &&
           !sales.length && (
-            <EmptyState title={t("retail.retailSalesHistory.noSalesMatchThoseFilters")} className="p-6 lg:col-span-2" />
+            <EmptyState
+              title={t("retail.retailSalesHistory.noSalesMatchThoseFilters")}
+              className="p-6 2xl:col-span-2"
+            />
           )
         )}
       </div>
@@ -211,17 +218,19 @@ export default function RetailSalesHistory() {
 
 function RetailHistorySaleCard({ sale }: { sale: Parameters<typeof SaleBreakdown>[0]["sale"] }) {
   return (
-    <Card data-testid="retail-history-sale">
-      <CardHeader className="pb-2">
+    <Card className="min-w-0 overflow-hidden" data-testid="retail-history-sale">
+      <CardHeader className="border-b bg-muted/20 pb-3">
         <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
           <span data-no-translate>Sale #{sale.id}</span>
           <span className="text-sm font-normal text-muted-foreground">{new Date(sale.createdAt).toLocaleString()}</span>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-2">
+      <CardContent className="min-w-0 space-y-3 pt-3">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-no-translate>
           <span>{sale.customerName || "Walk-in"}</span>
-          <span className="rounded-full bg-muted px-2 py-0.5">{sale.status}</span>
+          <Badge variant={sale.status === "completed" ? "success" : sale.status === "returned" ? "warning" : "muted"}>
+            {sale.status}
+          </Badge>
           {sale.approvedByName && <span>Approved by {sale.approvedByName}</span>}
         </div>
         <SaleBreakdown sale={sale} />

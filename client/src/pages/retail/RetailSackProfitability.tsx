@@ -134,7 +134,7 @@ function Report(scope: ProfitReportScope) {
   const view = useRetailSackProfitReport(scope);
   const { data, applied, open } = view;
   return (
-    <main className="mx-auto max-w-[1700px] space-y-4 p-3 pb-16 sm:p-5 md:p-6">
+    <main className="w-full min-w-0 space-y-4 p-3 pb-24 sm:p-5 md:p-6">
       <ReportHeader view={view} />
       <RetailSackProfitFilters
         key={view.queryKey}
@@ -146,7 +146,7 @@ function Report(scope: ProfitReportScope) {
         onApply={(filters) => open(filters, scope.sackId, scope.compared)}
       />
       {!!scope.compared.length && !scope.sackId && (
-        <div className="flex items-center gap-3 text-sm">
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3 text-sm">
           <span>
             {tNode("retail.retailSackProfitability.comparingSelectedSacks", { count: scope.compared.length })}
           </span>
