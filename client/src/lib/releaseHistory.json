@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.18.10",
+    "date": "2026-12-18",
+    "changes": [
+      "Edit any tonnage in the Fixed Production Planner, add custom columns and calculate coverage and container orders for the selected tonnage."
+    ]
+  },
+  {
     "version": "3.18.9",
     "date": "2026-12-18",
     "changes": [
