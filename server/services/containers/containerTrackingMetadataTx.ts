@@ -62,18 +62,7 @@ function validatePatch(patch: ContainerTrackingPatch) {
   const entries = Object.entries(patch);
   if (!entries.length || entries.some(([key]) => !TRACKING_FIELDS.has(key))) throw new Error("Invalid tracking patch");
   for (const [key, value] of entries) {
-    if (
-      typeof value !== "string" ||
-      !value ||
-      value.trim() !== value ||
-      Array.from(value).some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)
-    ) {
-      throw new Error("Invalid tracking value");
-    }
-    if (["eta", "borderDate", "docsSentDate"].includes(key) && !validDay(value))
-      throw new Error("Invalid tracking date");
-    const maximum = key === "transporter" ? 100 : key === "numberPlate" ? 40 : key === "trackingLocation" ? 120 : 10;
-    if (value.length > maximum) throw new Error("Tracking value too long");
+    validateTrackingValue(key, value);
   }
 }
 
@@ -141,4 +130,22 @@ export async function updateContainerTrackingMetadataTx(
     tx
   );
   return updated;
+}
+
+function validateTrackingValue(key: string, value: unknown) {
+  if (
+    typeof value !== "string" ||
+    !value ||
+    value.trim() !== value ||
+    Array.from(value).some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)
+  ) {
+    throw new Error("Invalid tracking value");
+  }
+  if (["eta", "borderDate", "docsSentDate"].includes(key) && !validDay(value)) throw new Error("Invalid tracking date");
+  const maximum = trackingLimit(key);
+  if (value.length > maximum) throw new Error("Tracking value too long");
+}
+
+function trackingLimit(key: string) {
+  return key === "transporter" ? 100 : key === "numberPlate" ? 40 : key === "trackingLocation" ? 120 : 10;
 }

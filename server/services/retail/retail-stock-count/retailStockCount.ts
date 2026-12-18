@@ -67,19 +67,7 @@ export async function finalizeRetailStockCountTx(
   const session = await lockSessionRow(tx, input.companyId, input.sessionId);
 
   if (session.status === "finalized") {
-    const stored = (session.finalizedResult ?? {}) as Partial<RetailStockCountFinalizeResult>;
-    return {
-      sessionId: session.id,
-      status: "finalized",
-      replayed: true,
-      adjustedLineCount: Number(stored.adjustedLineCount ?? 0),
-      movementCount: Number(stored.movementCount ?? 0),
-      varianceLineCount: Number(stored.varianceLineCount ?? toNumber(session.varianceLineCount)),
-      unexpectedLineCount: Number(stored.unexpectedLineCount ?? toNumber(session.unexpectedLineCount)),
-      uncountedLineCount: Number(stored.uncountedLineCount ?? toNumber(session.uncountedLineCount)),
-      varianceQuantityTotal: Number(stored.varianceQuantityTotal ?? toNumber(session.varianceQuantityTotal)),
-      varianceValueTotal: Number(stored.varianceValueTotal ?? toNumber(session.varianceValueTotal)),
-    } satisfies RetailStockCountFinalizeResult;
+    return finalizedCount(session);
   }
   if (session.status === "canceled") {
     throw new RetailStockCountConflictError("Canceled stock counts cannot be finalized", "STOCK_COUNT_CANCELED");
@@ -88,34 +76,108 @@ export async function finalizeRetailStockCountTx(
     throw new RetailStockCountConflictError("Start the stock count before finalizing it", "STOCK_COUNT_NOT_STARTED");
   }
 
-  const lines = await tx
-    .select()
-    .from(retailStockCountLines)
-    .where(and(eq(retailStockCountLines.companyId, input.companyId), eq(retailStockCountLines.sessionId, session.id)))
-    .orderBy(asc(retailStockCountLines.variantId));
-
-  const uncounted = lines.filter((line) => line.countedQuantity === null);
-  if (uncounted.length > 0 && !input.allowUncounted) {
-    throw new RetailStockCountConflictError(
-      `${uncounted.length} line(s) have not been counted. Count them, or finalize with allowUncounted to leave them unchanged.`,
-      "STOCK_COUNT_UNCOUNTED_LINES",
-      { uncountedLineCount: uncounted.length }
-    );
-  }
-
-  const counted = lines.filter((line) => line.countedQuantity !== null);
-  const varianceLines = counted.filter(
-    (line) =>
-      computeRetailStockCountLineStatus(toNumber(line.expectedQuantity), toNumber(line.countedQuantity)) !== "counted"
+  const { counted, uncounted } = await reviewedCountLines(tx, input, session);
+  const { movementCount, adjustedLineCount, varianceQuantityTotal, varianceValueTotal, now } = await postCountMovements(
+    tx,
+    input,
+    session,
+    counted
   );
-  if (varianceLines.length > 0 && !input.confirmVariance) {
-    throw new RetailStockCountConflictError(
-      `${varianceLines.length} line(s) differ from the snapshot. Confirm the variance to finalize.`,
-      "STOCK_COUNT_VARIANCE_UNCONFIRMED",
-      { varianceLineCount: varianceLines.length }
-    );
-  }
+  await clearUncountedLines(tx, uncounted, now);
+  const summary = summarizeRetailStockCountLines(
+    counted.map((line) => ({
+      expectedQuantity: toNumber(line.expectedQuantity),
+      countedQuantity: toNumber(line.countedQuantity),
+    }))
+  );
+  const unexpectedLineCount = summary.unexpectedLineCount;
+  const varianceLineCount = summary.varianceLineCount;
+  const result: RetailStockCountFinalizeResult = {
+    sessionId: session.id,
+    status: "finalized",
+    replayed: false,
+    adjustedLineCount,
+    movementCount,
+    varianceLineCount,
+    unexpectedLineCount,
+    uncountedLineCount: uncounted.length,
+    varianceQuantityTotal,
+    varianceValueTotal,
+  };
 
+  await tx
+    .update(retailStockCountSessions)
+    .set({
+      status: "finalized",
+      finalizedAt: now,
+      finalizedBy: input.userId,
+      notes: input.notes ? `${session.notes ? `${session.notes}\n` : ""}${input.notes}` : session.notes,
+      varianceQuantityTotal: String(varianceQuantityTotal),
+      varianceValueTotal: String(varianceValueTotal),
+      finalizedResult: result,
+      updatedAt: now,
+    })
+    .where(eq(retailStockCountSessions.id, session.id));
+  await insertEvent(tx, {
+    companyId: input.companyId,
+    sessionId: session.id,
+    userId: input.userId,
+    eventType: "finalized",
+    note: input.notes ?? null,
+    metadata: { ...result, allowUncounted: Boolean(input.allowUncounted) },
+  });
+  await refreshSessionTotals(tx, input.companyId, session.id);
+  return result;
+}
+
+export {
+  listRetailStockCountSessions,
+  pageRetailStockCountSessions,
+  loadRetailStockCountVarianceReport,
+  type RetailStockCountFilters,
+};
+export { loadRetailStockCountSession };
+
+async function clearUncountedLines(
+  tx: DbTransaction,
+  uncounted: (typeof retailStockCountLines.$inferSelect)[],
+  now: Date
+) {
+  if (uncounted.length > 0) {
+    await tx
+      .update(retailStockCountLines)
+      .set({ expectedLiveQuantity: null, varianceQuantity: null, movementDelta: null, updatedAt: now })
+      .where(
+        inArray(
+          retailStockCountLines.id,
+          uncounted.map((line) => line.id)
+        )
+      );
+  }
+}
+
+function finalizedCount(session: Awaited<ReturnType<typeof lockSessionRow>>) {
+  const stored = (session.finalizedResult ?? {}) as Partial<RetailStockCountFinalizeResult>;
+  return {
+    sessionId: session.id,
+    status: "finalized",
+    replayed: true,
+    adjustedLineCount: Number(stored.adjustedLineCount ?? 0),
+    movementCount: Number(stored.movementCount ?? 0),
+    varianceLineCount: Number(stored.varianceLineCount ?? toNumber(session.varianceLineCount)),
+    unexpectedLineCount: Number(stored.unexpectedLineCount ?? toNumber(session.unexpectedLineCount)),
+    uncountedLineCount: Number(stored.uncountedLineCount ?? toNumber(session.uncountedLineCount)),
+    varianceQuantityTotal: Number(stored.varianceQuantityTotal ?? toNumber(session.varianceQuantityTotal)),
+    varianceValueTotal: Number(stored.varianceValueTotal ?? toNumber(session.varianceValueTotal)),
+  } satisfies RetailStockCountFinalizeResult;
+}
+
+async function postCountMovements(
+  tx: DbTransaction,
+  input: CountInput,
+  session: Awaited<ReturnType<typeof lockSessionRow>>,
+  counted: (typeof retailStockCountLines.$inferSelect)[]
+) {
   let movementCount = 0;
   let adjustedLineCount = 0;
   let varianceQuantityTotal = 0;
@@ -170,68 +232,41 @@ export async function finalizeRetailStockCountTx(
     actor: { userId: input.userId },
   });
 
-  if (uncounted.length > 0) {
-    await tx
-      .update(retailStockCountLines)
-      .set({ expectedLiveQuantity: null, varianceQuantity: null, movementDelta: null, updatedAt: now })
-      .where(
-        inArray(
-          retailStockCountLines.id,
-          uncounted.map((line) => line.id)
-        )
-      );
-  }
-
-  const summary = summarizeRetailStockCountLines(
-    counted.map((line) => ({
-      expectedQuantity: toNumber(line.expectedQuantity),
-      countedQuantity: toNumber(line.countedQuantity),
-    }))
-  );
-  const unexpectedLineCount = summary.unexpectedLineCount;
-  const varianceLineCount = summary.varianceLineCount;
-  const result: RetailStockCountFinalizeResult = {
-    sessionId: session.id,
-    status: "finalized",
-    replayed: false,
-    adjustedLineCount,
-    movementCount,
-    varianceLineCount,
-    unexpectedLineCount,
-    uncountedLineCount: uncounted.length,
-    varianceQuantityTotal,
-    varianceValueTotal,
-  };
-
-  await tx
-    .update(retailStockCountSessions)
-    .set({
-      status: "finalized",
-      finalizedAt: now,
-      finalizedBy: input.userId,
-      notes: input.notes ? `${session.notes ? `${session.notes}\n` : ""}${input.notes}` : session.notes,
-      varianceQuantityTotal: String(varianceQuantityTotal),
-      varianceValueTotal: String(varianceValueTotal),
-      finalizedResult: result,
-      updatedAt: now,
-    })
-    .where(eq(retailStockCountSessions.id, session.id));
-  await insertEvent(tx, {
-    companyId: input.companyId,
-    sessionId: session.id,
-    userId: input.userId,
-    eventType: "finalized",
-    note: input.notes ?? null,
-    metadata: { ...result, allowUncounted: Boolean(input.allowUncounted) },
-  });
-  await refreshSessionTotals(tx, input.companyId, session.id);
-  return result;
+  return { movementCount, adjustedLineCount, varianceQuantityTotal, varianceValueTotal, now };
 }
 
-export {
-  listRetailStockCountSessions,
-  pageRetailStockCountSessions,
-  loadRetailStockCountVarianceReport,
-  type RetailStockCountFilters,
-};
-export { loadRetailStockCountSession };
+async function reviewedCountLines(
+  tx: DbTransaction,
+  input: CountInput,
+  session: Awaited<ReturnType<typeof lockSessionRow>>
+) {
+  const lines = await tx
+    .select()
+    .from(retailStockCountLines)
+    .where(and(eq(retailStockCountLines.companyId, input.companyId), eq(retailStockCountLines.sessionId, session.id)))
+    .orderBy(asc(retailStockCountLines.variantId));
+
+  const uncounted = lines.filter((line) => line.countedQuantity === null);
+  if (uncounted.length > 0 && !input.allowUncounted) {
+    throw new RetailStockCountConflictError(
+      `${uncounted.length} line(s) have not been counted. Count them, or finalize with allowUncounted to leave them unchanged.`,
+      "STOCK_COUNT_UNCOUNTED_LINES",
+      { uncountedLineCount: uncounted.length }
+    );
+  }
+
+  const counted = lines.filter((line) => line.countedQuantity !== null);
+  const varianceLines = counted.filter(
+    (line) =>
+      computeRetailStockCountLineStatus(toNumber(line.expectedQuantity), toNumber(line.countedQuantity)) !== "counted"
+  );
+  if (varianceLines.length > 0 && !input.confirmVariance) {
+    throw new RetailStockCountConflictError(
+      `${varianceLines.length} line(s) differ from the snapshot. Confirm the variance to finalize.`,
+      "STOCK_COUNT_VARIANCE_UNCONFIRMED",
+      { varianceLineCount: varianceLines.length }
+    );
+  }
+
+  return { counted, uncounted };
+}

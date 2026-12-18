@@ -1,20 +1,11 @@
+import { receiptRoles } from "./linkedReceiptAccess";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { and, eq, inArray } from "drizzle-orm";
 import { connectorTransaction } from "./connectorTransaction";
 import type { PoolClient } from "pg";
 
-import {
-  companies,
-  intercompanyAuditEvents,
-  intercompanyTrades,
-  inventory,
-  userCompanyRoles,
-  users,
-  vouchers,
-  voucherEntries,
-} from "@shared/schema";
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { intercompanyAuditEvents, intercompanyTrades, inventory, vouchers, voucherEntries } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { canonicalStockMovements } from "../inventory/canonicalStockMovementTables";
 import {
@@ -39,10 +30,6 @@ type Access = { trade: Trade; identity: EditIdentity };
 function tx(context: unknown): DbTransaction {
   if (!context || typeof (context as PoolClient).query !== "function") throw new Error("HMD transaction required");
   return connectorTransaction(context as PoolClient);
-}
-
-function privileged(role: string): boolean {
-  return hasRolePermission(role, "company.owner_or_developer") || hasRolePermission(role, "company.admin");
 }
 
 function stable(child: unknown): unknown {
@@ -81,35 +68,9 @@ async function accessTx(
     trade.sourceCompanyId === trade.destinationCompanyId
   )
     return null;
-  const pair = await database
-    .select({ id: companies.id, type: companies.companyType, active: companies.active })
-    .from(companies)
-    .where(inArray(companies.id, [trade.sourceCompanyId, trade.destinationCompanyId]))
-    .for("share");
-  const source = pair.find((row) => row.id === trade.sourceCompanyId);
-  const destination = pair.find((row) => row.id === trade.destinationCompanyId);
-  if (!source?.active || source.type !== "properties" || !destination?.active || destination.type !== "erp")
-    return null;
-  const memberships = await database
-    .select({ companyId: userCompanyRoles.companyId, role: userCompanyRoles.role, active: users.active })
-    .from(userCompanyRoles)
-    .innerJoin(users, eq(users.id, userCompanyRoles.userId))
-    .where(
-      and(
-        eq(userCompanyRoles.userId, actor.employeeId),
-        inArray(userCompanyRoles.companyId, [trade.sourceCompanyId, trade.destinationCompanyId])
-      )
-    )
-    .for("share");
-  const sourceMembership = memberships.find((row) => row.companyId === trade.sourceCompanyId);
-  const destinationMembership = memberships.find((row) => row.companyId === trade.destinationCompanyId);
-  if (
-    !sourceMembership?.active ||
-    !destinationMembership?.active ||
-    !privileged(sourceMembership.role) ||
-    !privileged(destinationMembership.role)
-  )
-    return null;
+  const roles = await receiptRoles(database, actor, trade);
+  if (!roles) return null;
+  const { destinationMembership } = roles;
   return {
     trade,
     identity: {
@@ -206,6 +167,24 @@ async function reverseLinkedReceiptAtomically(
   )
     throw new Error("HMD linked receipt reversal result mismatch");
 
+  const payload = await readReversalEvent(database, fresh);
+  await verifyReversalVouchers(database, fresh, payload);
+  await verifyReversalStock(database, fresh, payload);
+  return { receiptId: `linked-receipt-reversal-${fresh.receiptId}` };
+}
+
+export function createHmdLinkedReceiptReversalServices(input: {
+  erpCommit: string;
+}): LinkedReceiptReversalServices<unknown> {
+  if (!/^[a-f0-9]{40}$/.test(input.erpCommit)) throw new Error("Invalid HMD ERP revision");
+  return Object.freeze({
+    authorizeLinkedReceiptReversal,
+    planLinkedReceiptReversal,
+    reverseLinkedReceiptAtomically,
+  });
+}
+
+async function readReversalEvent(database: DbTransaction, fresh: ReadyLinkedReceiptReversalPlan) {
   const [event] = await database
     .select()
     .from(intercompanyAuditEvents)
@@ -225,6 +204,14 @@ async function reverseLinkedReceiptAtomically(
   )
     throw new Error("HMD linked receipt reversal audit readback failed");
 
+  return { receiptReversalVoucherId: payload.receiptReversalVoucherId, movementIds: payload.movementIds };
+}
+
+async function verifyReversalVouchers(
+  database: DbTransaction,
+  fresh: ReadyLinkedReceiptReversalPlan,
+  payload: Awaited<ReturnType<typeof readReversalEvent>>
+) {
   const voucherIds = [fresh.originalVouchers[0].voucherId, payload.receiptReversalVoucherId];
   const voucherRows = await database
     .select({
@@ -260,7 +247,13 @@ async function reverseLinkedReceiptAtomically(
     reversal.some((row) => row.deletedAt !== null || row.reversalOfVoucherId !== null)
   )
     throw new Error("HMD linked receipt reversal voucher readback failed");
+}
 
+async function verifyReversalStock(
+  database: DbTransaction,
+  fresh: ReadyLinkedReceiptReversalPlan,
+  payload: Awaited<ReturnType<typeof readReversalEvent>>
+) {
   const balances = await database
     .select()
     .from(inventory)
@@ -295,16 +288,4 @@ async function reverseLinkedReceiptAtomically(
     })
   )
     throw new Error("HMD linked receipt reversal inventory readback failed");
-  return { receiptId: `linked-receipt-reversal-${fresh.receiptId}` };
-}
-
-export function createHmdLinkedReceiptReversalServices(input: {
-  erpCommit: string;
-}): LinkedReceiptReversalServices<unknown> {
-  if (!/^[a-f0-9]{40}$/.test(input.erpCommit)) throw new Error("Invalid HMD ERP revision");
-  return Object.freeze({
-    authorizeLinkedReceiptReversal,
-    planLinkedReceiptReversal,
-    reverseLinkedReceiptAtomically,
-  });
 }

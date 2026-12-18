@@ -98,23 +98,7 @@ export function mutation<K extends string, R>(
           companyId: c,
           userId: actor.employeeId,
           username: "hmd-connector",
-          action:
-            key.endsWith("_retire") || key === "permission_revoke"
-              ? "delete"
-              : key === "rental_reverse"
-                ? "reverse"
-                : [
-                      "bale_batch_create",
-                      "bonus_pay",
-                      "pressing_confirm",
-                      "invoice_generate",
-                      "retail_sale_post",
-                      "erp_pos_post",
-                      "retail_return",
-                      "rental_receive",
-                    ].includes(key)
-                  ? "create"
-                  : "update",
+          action: mutationAction(key),
           tableName: change.table,
           recordId,
           recordIdentifier: sourceKey,
@@ -130,4 +114,23 @@ export function mutation<K extends string, R>(
       return { receiptId: "module-" + digest(sourceKey), effect: plan.effect };
     },
   };
+}
+
+function mutationAction(key: string) {
+  return key.endsWith("_retire") || key === "permission_revoke"
+    ? "delete"
+    : key === "rental_reverse"
+      ? "reverse"
+      : [
+            "bale_batch_create",
+            "bonus_pay",
+            "pressing_confirm",
+            "invoice_generate",
+            "retail_sale_post",
+            "erp_pos_post",
+            "retail_return",
+            "rental_receive",
+          ].includes(key)
+        ? "create"
+        : "update";
 }

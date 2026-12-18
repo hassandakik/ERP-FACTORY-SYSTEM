@@ -127,108 +127,19 @@ export async function planQuickAdjustmentCoreTx(
     );
   }
 
-  const [company] = await tx
-    .select({ companyType: companies.companyType })
-    .from(companies)
-    .where(eq(companies.id, input.companyId))
-    .limit(1);
-  if (!company || company.companyType === "supplier_partner") {
-    return { status: "blocked", code: "unsupported_workflow" };
-  }
+  const targets = await adjustmentTargets(tx, input);
+  if (targets.status === "blocked") return targets;
+  const { location, stockItem } = targets;
 
-  const [location] = await tx
-    .select({ id: locations.id, name: locations.name })
-    .from(locations)
-    .where(and(eq(locations.id, input.locationId), eq(locations.companyId, input.companyId)))
-    .limit(1);
-  if (!location) return { status: "blocked", code: "invalid_location" };
-
-  const [stockItem] = await tx
-    .select({ id: stockItems.id, code: stockItems.code })
-    .from(stockItems)
-    .where(
-      and(eq(stockItems.id, input.stockItemId), eq(stockItems.companyId, input.companyId), isNull(stockItems.deletedAt))
-    )
-    .limit(1);
-  if (!stockItem) return { status: "blocked", code: "invalid_item" };
-
-  let balanceQuery = tx
-    .select({ quantity: inventory.quantity, averageRate: inventory.averageRate, totalValue: inventory.totalValue })
-    .from(inventory)
-    .where(
-      and(
-        eq(inventory.companyId, input.companyId),
-        eq(inventory.locationId, input.locationId),
-        eq(inventory.stockItemId, input.stockItemId)
-      )
-    )
-    .limit(1);
-  if (options.lock) balanceQuery = balanceQuery.for("update") as typeof balanceQuery;
-  const [row] = await balanceQuery;
-  const beforeQuantity = toDecimal(row?.quantity ?? "0");
-  const beforeValue = money(toDecimal(row?.totalValue ?? "0"));
-  const beforeRate = toDecimal(row?.averageRate ?? "0");
-  if (input.direction === "subtract" && beforeQuantity.lessThan(quantity)) {
-    return { status: "blocked", code: "insufficient_stock" };
-  }
-
-  const outcome =
-    input.direction === "add"
-      ? receiptOutcome(
-          beforeQuantity,
-          beforeValue,
-          beforeRate,
-          quantity,
-          money(quantity.times(costMemory(beforeQuantity, beforeValue, beforeRate)))
-        )
-      : issueOutcome(beforeQuantity, beforeValue, beforeRate, quantity);
-  const afterValue = money(outcome.newValue);
-  const valueDelta = afterValue.minus(beforeValue).toDecimalPlaces(2);
+  const balances = await adjustmentBalances(tx, input, options, quantity);
+  if (balances.status === "blocked") return balances;
+  const { beforeQuantity, beforeValue, outcome, afterValue, valueDelta } = balances;
   let journal: QuickAdjustmentPlanReady["journal"] = null;
 
   if (!valueDelta.isZero()) {
-    let cutoverQuery = tx
-      .select({ status: glInventoryCutovers.status, effectiveFrom: glInventoryCutovers.effectiveFrom })
-      .from(glInventoryCutovers)
-      .where(eq(glInventoryCutovers.companyId, input.companyId))
-      .limit(1);
-    if (options.lock) cutoverQuery = cutoverQuery.for("share") as typeof cutoverQuery;
-    const [cutover] = await cutoverQuery;
-    if (!cutover || cutover.status !== "ACTIVE" || input.businessDate < cutover.effectiveFrom) {
-      return { status: "blocked", code: "unsupported_workflow" };
-    }
-    let accountQuery = tx
-      .select({
-        id: ledgerAccounts.id,
-        code: ledgerAccounts.code,
-        accountType: ledgerAccounts.accountType,
-        subType: ledgerAccounts.subType,
-      })
-      .from(ledgerAccounts)
-      .where(
-        and(
-          eq(ledgerAccounts.companyId, input.companyId),
-          inArray(ledgerAccounts.code, ["INVENTORY", "INVENTORY_ADJUSTMENT"]),
-          isNull(ledgerAccounts.deletedAt)
-        )
-      );
-    if (options.lock) accountQuery = accountQuery.for("share") as typeof accountQuery;
-    const accounts = await accountQuery;
-    const inventoryAccount = accounts.find((account) => account.code === "INVENTORY");
-    const adjustmentAccount = accounts.find((account) => account.code === "INVENTORY_ADJUSTMENT");
-    if (
-      !inventoryAccount ||
-      !adjustmentAccount ||
-      classifyAccountType(inventoryAccount.accountType, inventoryAccount.subType) !== "asset"
-    ) {
-      return { status: "blocked", code: "invalid_account" };
-    }
-    journal = {
-      inventoryAccountId: inventoryAccount.id,
-      adjustmentAccountId: adjustmentAccount.id,
-      amount: valueDelta.abs().toFixed(2),
-      inventorySide: valueDelta.isPositive() ? "debit" : "credit",
-    };
+    const result = await adjustmentJournal(tx, input, options, valueDelta);
+    if (result.status === "blocked") return result;
+    journal = result.journal;
   }
 
   return {
@@ -255,25 +166,7 @@ export async function applyQuickAdjustmentCoreTx(
   input: QuickAdjustmentCoreInput
 ): Promise<QuickAdjustmentCoreResult> {
   const { companyId, stockItem, location } = input;
-  const [existingInventory] = await tx
-    .select()
-    .from(inventory)
-    .where(and(eq(inventory.stockItemId, stockItem.id), eq(inventory.locationId, location.id)))
-    .limit(1);
-
-  const normalizedQuantity = parseMoneyInput(inventoryQuantity(input.quantity))?.toNumber() ?? NaN;
-  if (!Number.isFinite(normalizedQuantity) || normalizedQuantity <= 0) {
-    throw new InventoryRouteError(400, "Quantity must be at least 0.001 units.");
-  }
-
-  const currentQuantity = existingInventory ? toMoney(existingInventory.quantity).toNumber() : 0;
-  const adjustedQuantity = input.direction === "add" ? normalizedQuantity : -normalizedQuantity;
-  const newQuantity = currentQuantity + adjustedQuantity;
-  if (newQuantity < 0 && !input.allowNegative) {
-    throw new QuickAdjustmentNegativeStockError(normalizedQuantity, currentQuantity);
-  }
-
-  const preAdjustmentRate = existingInventory ? toMoney(existingInventory.averageRate).toNumber() : 0;
+  const { normalizedQuantity, adjustedQuantity, preAdjustmentRate } = await validateAdjustmentQuantity(tx, input);
   const adjustment = await adjustInventory(tx, location.id, stockItem.id, adjustedQuantity, companyId);
   const movementUnitCost =
     input.direction === "subtract" && Number.isFinite(preAdjustmentRate)
@@ -314,6 +207,52 @@ export async function applyQuickAdjustmentCoreTx(
     locationId: location.id,
   });
   // The audit is written with the movement: both commit or neither does.
+  await auditAdjustment(tx, input, adjustment, adjustedQuantity, journal);
+  const movementId = movement.movements[0]?.id;
+  if (!Number.isSafeInteger(movementId) || movementId < 1) {
+    throw new QuickAdjustmentInvariantError("QUICK_ADJUST_MOVEMENT_NOT_RECORDED");
+  }
+  return {
+    previousQuantity: adjustment.previousQuantity,
+    newQuantity: adjustment.newQuantity,
+    adjustedQuantity,
+    normalizedQuantity: inventoryQuantity(normalizedQuantity),
+    movementId,
+  };
+}
+
+async function validateAdjustmentQuantity(tx: DbTransaction, input: QuickAdjustmentCoreInput) {
+  const { stockItem, location } = input;
+  const [existingInventory] = await tx
+    .select()
+    .from(inventory)
+    .where(and(eq(inventory.stockItemId, stockItem.id), eq(inventory.locationId, location.id)))
+    .limit(1);
+
+  const normalizedQuantity = parseMoneyInput(inventoryQuantity(input.quantity))?.toNumber() ?? NaN;
+  if (!Number.isFinite(normalizedQuantity) || normalizedQuantity <= 0) {
+    throw new InventoryRouteError(400, "Quantity must be at least 0.001 units.");
+  }
+
+  const currentQuantity = existingInventory ? toMoney(existingInventory.quantity).toNumber() : 0;
+  const adjustedQuantity = input.direction === "add" ? normalizedQuantity : -normalizedQuantity;
+  const newQuantity = currentQuantity + adjustedQuantity;
+  if (newQuantity < 0 && !input.allowNegative) {
+    throw new QuickAdjustmentNegativeStockError(normalizedQuantity, currentQuantity);
+  }
+
+  const preAdjustmentRate = existingInventory ? toMoney(existingInventory.averageRate).toNumber() : 0;
+  return { normalizedQuantity, adjustedQuantity, preAdjustmentRate };
+}
+
+async function auditAdjustment(
+  tx: DbTransaction,
+  input: QuickAdjustmentCoreInput,
+  adjustment: Awaited<ReturnType<typeof adjustInventory>>,
+  adjustedQuantity: number,
+  journal: Awaited<ReturnType<typeof postInventoryMovementJournalTx>>
+) {
+  const { stockItem, location, companyId } = input;
   await writeAuditEvent(
     {
       ...input.actor,
@@ -334,15 +273,124 @@ export async function applyQuickAdjustmentCoreTx(
     },
     tx
   );
-  const movementId = movement.movements[0]?.id;
-  if (!Number.isSafeInteger(movementId) || movementId < 1) {
-    throw new QuickAdjustmentInvariantError("QUICK_ADJUST_MOVEMENT_NOT_RECORDED");
+}
+
+async function adjustmentTargets(tx: DbTransaction, input: QuickAdjustmentPlanInput) {
+  const [company] = await tx
+    .select({ companyType: companies.companyType })
+    .from(companies)
+    .where(eq(companies.id, input.companyId))
+    .limit(1);
+  if (!company || company.companyType === "supplier_partner") {
+    return { status: "blocked", code: "unsupported_workflow" } as const;
   }
-  return {
-    previousQuantity: adjustment.previousQuantity,
-    newQuantity: adjustment.newQuantity,
-    adjustedQuantity,
-    normalizedQuantity: inventoryQuantity(normalizedQuantity),
-    movementId,
+
+  const [location] = await tx
+    .select({ id: locations.id, name: locations.name })
+    .from(locations)
+    .where(and(eq(locations.id, input.locationId), eq(locations.companyId, input.companyId)))
+    .limit(1);
+  if (!location) return { status: "blocked", code: "invalid_location" } as const;
+
+  const [stockItem] = await tx
+    .select({ id: stockItems.id, code: stockItems.code })
+    .from(stockItems)
+    .where(
+      and(eq(stockItems.id, input.stockItemId), eq(stockItems.companyId, input.companyId), isNull(stockItems.deletedAt))
+    )
+    .limit(1);
+  if (!stockItem) return { status: "blocked", code: "invalid_item" } as const;
+  return { status: "ready", location, stockItem } as const;
+}
+
+async function adjustmentJournal(
+  tx: DbTransaction,
+  input: QuickAdjustmentPlanInput,
+  options: { lock?: boolean },
+  valueDelta: ReturnType<typeof toDecimal>
+) {
+  let cutoverQuery = tx
+    .select({ status: glInventoryCutovers.status, effectiveFrom: glInventoryCutovers.effectiveFrom })
+    .from(glInventoryCutovers)
+    .where(eq(glInventoryCutovers.companyId, input.companyId))
+    .limit(1);
+  if (options.lock) cutoverQuery = cutoverQuery.for("share") as typeof cutoverQuery;
+  const [cutover] = await cutoverQuery;
+  if (!cutover || cutover.status !== "ACTIVE" || input.businessDate < cutover.effectiveFrom) {
+    return { status: "blocked", code: "unsupported_workflow" } as const;
+  }
+  let accountQuery = tx
+    .select({
+      id: ledgerAccounts.id,
+      code: ledgerAccounts.code,
+      accountType: ledgerAccounts.accountType,
+      subType: ledgerAccounts.subType,
+    })
+    .from(ledgerAccounts)
+    .where(
+      and(
+        eq(ledgerAccounts.companyId, input.companyId),
+        inArray(ledgerAccounts.code, ["INVENTORY", "INVENTORY_ADJUSTMENT"]),
+        isNull(ledgerAccounts.deletedAt)
+      )
+    );
+  if (options.lock) accountQuery = accountQuery.for("share") as typeof accountQuery;
+  const accounts = await accountQuery;
+  const inventoryAccount = accounts.find((account) => account.code === "INVENTORY");
+  const adjustmentAccount = accounts.find((account) => account.code === "INVENTORY_ADJUSTMENT");
+  if (
+    !inventoryAccount ||
+    !adjustmentAccount ||
+    classifyAccountType(inventoryAccount.accountType, inventoryAccount.subType) !== "asset"
+  ) {
+    return { status: "blocked", code: "invalid_account" } as const;
+  }
+  const journal: QuickAdjustmentPlanReady["journal"] = {
+    inventoryAccountId: inventoryAccount.id,
+    adjustmentAccountId: adjustmentAccount.id,
+    amount: valueDelta.abs().toFixed(2),
+    inventorySide: valueDelta.isPositive() ? "debit" : "credit",
   };
+  return { status: "ready", journal } as const;
+}
+
+async function adjustmentBalances(
+  tx: DbTransaction,
+  input: QuickAdjustmentPlanInput,
+  options: { lock?: boolean },
+  quantity: ReturnType<typeof toDecimal>
+) {
+  let balanceQuery = tx
+    .select({ quantity: inventory.quantity, averageRate: inventory.averageRate, totalValue: inventory.totalValue })
+    .from(inventory)
+    .where(
+      and(
+        eq(inventory.companyId, input.companyId),
+        eq(inventory.locationId, input.locationId),
+        eq(inventory.stockItemId, input.stockItemId)
+      )
+    )
+    .limit(1);
+  if (options.lock) balanceQuery = balanceQuery.for("update") as typeof balanceQuery;
+  const [row] = await balanceQuery;
+  const beforeQuantity = toDecimal(row?.quantity ?? "0");
+  const beforeValue = money(toDecimal(row?.totalValue ?? "0"));
+  const beforeRate = toDecimal(row?.averageRate ?? "0");
+  if (input.direction === "subtract" && beforeQuantity.lessThan(quantity)) {
+    return { status: "blocked", code: "insufficient_stock" } as const;
+  }
+
+  const outcome =
+    input.direction === "add"
+      ? receiptOutcome(
+          beforeQuantity,
+          beforeValue,
+          beforeRate,
+          quantity,
+          money(quantity.times(costMemory(beforeQuantity, beforeValue, beforeRate)))
+        )
+      : issueOutcome(beforeQuantity, beforeValue, beforeRate, quantity);
+  const afterValue = money(outcome.newValue);
+  const valueDelta = afterValue.minus(beforeValue).toDecimalPlaces(2);
+  return { status: "ready", beforeQuantity, beforeValue, outcome, afterValue, valueDelta } as const;
 }

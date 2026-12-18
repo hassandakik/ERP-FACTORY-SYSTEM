@@ -12,11 +12,7 @@ async function output(context: unknown, actor: Actor, companyId: number, request
   }
   const sale = await loadRetailSaleHistory(companyId, request.saleId);
   if (!sale || sale.locationId !== request.locationId) throw new Error("HMD Retail sale unavailable");
-  if (sale.status !== "completed") throw new Error("HMD Retail canceled sale history is not supported");
-  const shiftId = sale.shiftId;
-  if (typeof shiftId !== "number" || !Number.isSafeInteger(shiftId) || shiftId <= 0) {
-    throw new Error("HMD Retail sale shift is unavailable");
-  }
+  const shiftId = requiredShiftId(sale);
   if (sale.currency !== "USD") throw new Error("HMD Retail sale currency is unsupported");
   if (sale.lines.length === 0 || sale.lines.length > 100)
     throw new Error("HMD Retail sale line history is empty or outside the bounded limit");
@@ -35,4 +31,13 @@ export function createHmdRetailSaleBindings(input: { erpCommit: string }): reado
       read: output,
     }),
   ];
+}
+
+function requiredShiftId(sale: NonNullable<Awaited<ReturnType<typeof loadRetailSaleHistory>>>) {
+  if (sale.status !== "completed") throw new Error("HMD Retail canceled sale history is not supported");
+  const shiftId = sale.shiftId;
+  if (typeof shiftId !== "number" || !Number.isSafeInteger(shiftId) || shiftId <= 0) {
+    throw new Error("HMD Retail sale shift is unavailable");
+  }
+  return shiftId;
 }

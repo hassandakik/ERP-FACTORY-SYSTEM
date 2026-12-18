@@ -121,6 +121,62 @@ export async function planAdjustmentReverseDetailed(
     return { status: "blocked" as const, code: "unsupported_workflow" as const };
   }
 
+  const header = await adjustmentVoucher(tx, companyId, request, lock);
+  if (header.status === "blocked") return header;
+  const { voucher } = header;
+
+  const rows = await adjustmentRows(tx, request, lock);
+  if (rows.status === "blocked") return rows;
+  const { adjustment, items, entries } = rows;
+  const impact = await adjustmentImpact(tx, companyId, lock, rows);
+  if (impact.status === "blocked") return impact;
+  const { stock, originalStock, subLedgerDelta } = impact;
+  const ledgerBefore = await inventoryLedgerNetTx(tx, companyId, [request.voucherId]);
+  const residual = subLedgerDelta.plus(ledgerBefore).toDecimalPlaces(2);
+  const sourceRevision = revision({
+    companyId,
+    request,
+    voucher,
+    adjustment,
+    items,
+    entries,
+    stock,
+    originalStock,
+    ledgerBefore: ledgerBefore.toFixed(2),
+    residual: residual.toFixed(2),
+  });
+  const retiredRevision = revision({ voucherId: request.voucherId, sourceRevision });
+  const posting = await residualJournals(tx, companyId, request, lock, residual);
+  if (posting.status === "blocked") return posting;
+  const { journals } = posting;
+
+  stock.sort((left, right) => left.stockItemId - right.stockItemId || left.locationId - right.locationId);
+  originalStock.sort((left, right) => left.stockItemId - right.stockItemId || left.locationId - right.locationId);
+  return {
+    status: "ready" as const,
+    effect: {
+      companyId,
+      revision: revision({ sourceRevision, retiredRevision, journals, kind: "stock-adjustment-reverse" }),
+      sourceRevision,
+      stock,
+      originalStock,
+      journals,
+      retirements: [{ voucherId: request.voucherId, revision: retiredRevision }],
+      originalRetirements: [{ voucherId: request.voucherId, revision: retiredRevision }],
+    },
+  };
+}
+
+export async function planAdjustmentReverse(context: unknown, companyId: number, request: AdjustmentReverseRequest) {
+  return planAdjustmentReverseDetailed(context, companyId, request);
+}
+
+async function adjustmentVoucher(
+  tx: ReturnType<typeof asTransaction>,
+  companyId: number,
+  request: AdjustmentReverseRequest,
+  lock: boolean
+) {
   let voucherQuery = tx
     .select()
     .from(vouchers)
@@ -137,7 +193,10 @@ export async function planAdjustmentReverseDetailed(
   ) {
     return { status: "blocked" as const, code: "invalid_state" as const };
   }
+  return { status: "ready" as const, voucher };
+}
 
+async function adjustmentRows(tx: ReturnType<typeof asTransaction>, request: AdjustmentReverseRequest, lock: boolean) {
   let adjustmentQuery = tx
     .select()
     .from(stockAdjustmentVouchers)
@@ -157,6 +216,16 @@ export async function planAdjustmentReverseDetailed(
   let entryQuery = tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, request.voucherId));
   if (lock) entryQuery = entryQuery.for("share") as typeof entryQuery;
   const entries = await entryQuery;
+  return { status: "ready" as const, adjustment, items, entries };
+}
+
+async function adjustmentImpact(
+  tx: ReturnType<typeof asTransaction>,
+  companyId: number,
+  lock: boolean,
+  rows: Extract<Awaited<ReturnType<typeof adjustmentRows>>, { status: "ready" }>
+) {
+  const { adjustment, items } = rows;
   const stock: BalanceEffect[] = [];
   const originalStock: Array<{
     stockItemId: number;
@@ -172,7 +241,7 @@ export async function planAdjustmentReverseDetailed(
     const signedQuantity = toDecimal(item.quantity);
     const quantity = signedQuantity.abs();
     const value = lineValueMoved({ valueMoved: item.valueMoved, total: item.totalAmount });
-    if (!quantity.isPositive() || value.isNegative()) {
+    if (invalidMovement(quantity, value)) {
       return { status: "blocked" as const, code: "invalid_state" as const };
     }
     let balanceQuery = tx
@@ -206,21 +275,46 @@ export async function planAdjustmentReverseDetailed(
     subLedgerDelta = subLedgerDelta.plus(valueDelta);
   }
 
-  const ledgerBefore = await inventoryLedgerNetTx(tx, companyId, [request.voucherId]);
-  const residual = subLedgerDelta.plus(ledgerBefore).toDecimalPlaces(2);
-  const sourceRevision = revision({
-    companyId,
-    request,
-    voucher,
-    adjustment,
-    items,
-    entries,
-    stock,
-    originalStock,
-    ledgerBefore: ledgerBefore.toFixed(2),
-    residual: residual.toFixed(2),
-  });
-  const retiredRevision = revision({ voucherId: request.voucherId, sourceRevision });
+  return { status: "ready" as const, stock, originalStock, subLedgerDelta };
+}
+
+async function adjustmentAccounts(tx: ReturnType<typeof asTransaction>, companyId: number, lock: boolean) {
+  let accountQuery = tx
+    .select({
+      id: ledgerAccounts.id,
+      code: ledgerAccounts.code,
+      accountType: ledgerAccounts.accountType,
+      subType: ledgerAccounts.subType,
+    })
+    .from(ledgerAccounts)
+    .where(
+      and(
+        eq(ledgerAccounts.companyId, companyId),
+        inArray(ledgerAccounts.code, ["INVENTORY", "INVENTORY_ADJUSTMENT"]),
+        isNull(ledgerAccounts.deletedAt)
+      )
+    );
+  if (lock) accountQuery = accountQuery.for("share") as typeof accountQuery;
+  const accounts = await accountQuery;
+  const inventoryAccount = accounts.find((account) => account.code === "INVENTORY");
+  const adjustmentAccount = accounts.find((account) => account.code === "INVENTORY_ADJUSTMENT");
+  if (
+    !inventoryAccount ||
+    !adjustmentAccount ||
+    classifyAccountType(inventoryAccount.accountType, inventoryAccount.subType) !== "asset"
+  ) {
+    return { status: "blocked" as const, code: "invalid_account" as const };
+  }
+  return { status: "ready" as const, inventoryAccount, adjustmentAccount };
+}
+
+async function residualJournals(
+  tx: ReturnType<typeof asTransaction>,
+  companyId: number,
+  request: AdjustmentReverseRequest,
+  lock: boolean,
+  residual: Decimal
+) {
   const journals: Array<{
     voucherKey: string;
     accountId: number;
@@ -236,32 +330,9 @@ export async function planAdjustmentReverseDetailed(
     if (lock) cutoverQuery = cutoverQuery.for("share") as typeof cutoverQuery;
     const [cutover] = await cutoverQuery;
     if (cutover?.status === "ACTIVE" && request.businessDate >= cutover.effectiveFrom) {
-      let accountQuery = tx
-        .select({
-          id: ledgerAccounts.id,
-          code: ledgerAccounts.code,
-          accountType: ledgerAccounts.accountType,
-          subType: ledgerAccounts.subType,
-        })
-        .from(ledgerAccounts)
-        .where(
-          and(
-            eq(ledgerAccounts.companyId, companyId),
-            inArray(ledgerAccounts.code, ["INVENTORY", "INVENTORY_ADJUSTMENT"]),
-            isNull(ledgerAccounts.deletedAt)
-          )
-        );
-      if (lock) accountQuery = accountQuery.for("share") as typeof accountQuery;
-      const accounts = await accountQuery;
-      const inventoryAccount = accounts.find((account) => account.code === "INVENTORY");
-      const adjustmentAccount = accounts.find((account) => account.code === "INVENTORY_ADJUSTMENT");
-      if (
-        !inventoryAccount ||
-        !adjustmentAccount ||
-        classifyAccountType(inventoryAccount.accountType, inventoryAccount.subType) !== "asset"
-      ) {
-        return { status: "blocked" as const, code: "invalid_account" as const };
-      }
+      const ledger = await adjustmentAccounts(tx, companyId, lock);
+      if (ledger.status === "blocked") return ledger;
+      const { inventoryAccount, adjustmentAccount } = ledger;
       const voucherKey = inventoryMovementVoucherNumber({
         companyId,
         sourceType: "stock-adjustment-delete",
@@ -283,24 +354,8 @@ export async function planAdjustmentReverseDetailed(
       );
     }
   }
-
-  stock.sort((left, right) => left.stockItemId - right.stockItemId || left.locationId - right.locationId);
-  originalStock.sort((left, right) => left.stockItemId - right.stockItemId || left.locationId - right.locationId);
-  return {
-    status: "ready" as const,
-    effect: {
-      companyId,
-      revision: revision({ sourceRevision, retiredRevision, journals, kind: "stock-adjustment-reverse" }),
-      sourceRevision,
-      stock,
-      originalStock,
-      journals,
-      retirements: [{ voucherId: request.voucherId, revision: retiredRevision }],
-      originalRetirements: [{ voucherId: request.voucherId, revision: retiredRevision }],
-    },
-  };
+  return { status: "ready" as const, journals };
 }
-
-export async function planAdjustmentReverse(context: unknown, companyId: number, request: AdjustmentReverseRequest) {
-  return planAdjustmentReverseDetailed(context, companyId, request);
+function invalidMovement(quantity: Decimal, value: Decimal) {
+  return !quantity.isPositive() || value.isNegative();
 }

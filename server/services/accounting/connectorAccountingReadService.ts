@@ -109,60 +109,12 @@ export async function readConnectorVoucher(tx: DbTransaction, companyId: number,
   ) {
     throw new Error("HMD ordinary posted USD voucher unavailable");
   }
-  const lines = resultRows<VoucherLine>(
-    await tx.execute(sql`
-      WITH customer_links AS (
-        SELECT c.ledger_account_id,c.id AS customer_id
-        FROM customers c JOIN ledger_accounts la
-          ON la.id=c.ledger_account_id AND la.company_id=c.company_id
-        WHERE c.company_id=${companyId}
-          AND NOT EXISTS (
-            SELECT 1 FROM customers c2 WHERE c2.company_id=c.company_id
-              AND c2.ledger_account_id=c.ledger_account_id AND c2.id<c.id
-          )
-      )
-      SELECT ve.id,
-        CASE
-          WHEN ve.ledger_account_id IS NOT NULL AND la.id IS NULL THEN 'unsupported'
-          WHEN ve.ledger_account_id IS NOT NULL AND cl.customer_id IS NOT NULL THEN 'customer'
-          WHEN ve.ledger_account_id IS NOT NULL THEN 'ledger'
-          WHEN ve.bank_account_id IS NOT NULL THEN 'bank'
-          WHEN ve.fixed_asset_id IS NOT NULL THEN 'unsupported'
-          WHEN ve.supplier_id IS NOT NULL THEN 'supplier'
-          WHEN ve.employee_id IS NOT NULL OR ve.factory_supplier_id IS NOT NULL THEN 'unsupported'
-          WHEN ve.customer_id IS NOT NULL THEN 'customer'
-          ELSE NULL
-        END AS target_kind,
-        CASE WHEN cl.customer_id IS NOT NULL THEN cl.customer_id
-          ELSE COALESCE(ve.ledger_account_id,ve.bank_account_id,ve.fixed_asset_id,ve.supplier_id,
-            ve.employee_id,ve.factory_supplier_id,ve.customer_id) END AS target_id,
-        GREATEST(COALESCE(ve.debit_amount,0)-COALESCE(ve.credit_amount,0),0)::text AS debit,
-        GREATEST(COALESCE(ve.credit_amount,0)-COALESCE(ve.debit_amount,0),0)::text AS credit,
-        ve.narration
-      FROM voucher_entries ve
-      LEFT JOIN ledger_accounts la ON la.id=ve.ledger_account_id AND la.company_id=${companyId}
-      LEFT JOIN customer_links cl ON cl.ledger_account_id=la.id
-      WHERE ve.company_id=${companyId} AND ve.voucher_id=${voucherId}
-      ORDER BY ve.id
-      LIMIT 101
-    `)
-  );
-  if (lines.length < 2 || lines.length > 100) throw new Error("HMD voucher line count unavailable");
+  const lines = await voucherLines(tx, companyId, voucherId);
+  if (outsideVoucherLimit(lines.length)) throw new Error("HMD voucher line count unavailable");
   let debit = new Exact(0),
     credit = new Exact(0);
   const outputLines = lines.map((line) => {
-    if (!line.target_id || !["ledger", "bank", "customer", "supplier"].includes(line.target_kind ?? "")) {
-      throw new Error("HMD voucher contains an unsupported accounting target");
-    }
-    const dr = new Exact(line.debit),
-      cr = new Exact(line.credit);
-    if (!dr.isFinite() || !cr.isFinite() || dr.decimalPlaces() > 2 || cr.decimalPlaces() > 2 || dr.gt(0) === cr.gt(0)) {
-      throw new Error("HMD voucher contains a non-canonical line");
-    }
-    const narration = line.narration ?? "";
-    if (narration.length > 240 || narration !== narration.trim()) {
-      throw new Error("HMD voucher narration is not connector-safe");
-    }
+    const { dr, cr, narration } = readPostingLine(line);
     debit = debit.plus(dr);
     credit = credit.plus(cr);
     return {
@@ -257,4 +209,69 @@ export async function readConnectorReconciliation(tx: DbTransaction, companyId: 
     });
   }
   return output;
+}
+
+async function voucherLines(tx: DbTransaction, companyId: number, voucherId: number) {
+  const lines = resultRows<VoucherLine>(
+    await tx.execute(sql`
+      WITH customer_links AS (
+        SELECT c.ledger_account_id,c.id AS customer_id
+        FROM customers c JOIN ledger_accounts la
+          ON la.id=c.ledger_account_id AND la.company_id=c.company_id
+        WHERE c.company_id=${companyId}
+          AND NOT EXISTS (
+            SELECT 1 FROM customers c2 WHERE c2.company_id=c.company_id
+              AND c2.ledger_account_id=c.ledger_account_id AND c2.id<c.id
+          )
+      )
+      SELECT ve.id,
+        CASE
+          WHEN ve.ledger_account_id IS NOT NULL AND la.id IS NULL THEN 'unsupported'
+          WHEN ve.ledger_account_id IS NOT NULL AND cl.customer_id IS NOT NULL THEN 'customer'
+          WHEN ve.ledger_account_id IS NOT NULL THEN 'ledger'
+          WHEN ve.bank_account_id IS NOT NULL THEN 'bank'
+          WHEN ve.fixed_asset_id IS NOT NULL THEN 'unsupported'
+          WHEN ve.supplier_id IS NOT NULL THEN 'supplier'
+          WHEN ve.employee_id IS NOT NULL OR ve.factory_supplier_id IS NOT NULL THEN 'unsupported'
+          WHEN ve.customer_id IS NOT NULL THEN 'customer'
+          ELSE NULL
+        END AS target_kind,
+        CASE WHEN cl.customer_id IS NOT NULL THEN cl.customer_id
+          ELSE COALESCE(ve.ledger_account_id,ve.bank_account_id,ve.fixed_asset_id,ve.supplier_id,
+            ve.employee_id,ve.factory_supplier_id,ve.customer_id) END AS target_id,
+        GREATEST(COALESCE(ve.debit_amount,0)-COALESCE(ve.credit_amount,0),0)::text AS debit,
+        GREATEST(COALESCE(ve.credit_amount,0)-COALESCE(ve.debit_amount,0),0)::text AS credit,
+        ve.narration
+      FROM voucher_entries ve
+      LEFT JOIN ledger_accounts la ON la.id=ve.ledger_account_id AND la.company_id=${companyId}
+      LEFT JOIN customer_links cl ON cl.ledger_account_id=la.id
+      WHERE ve.company_id=${companyId} AND ve.voucher_id=${voucherId}
+      ORDER BY ve.id
+      LIMIT 101
+    `)
+  );
+  return lines;
+}
+
+function readPostingLine(line: VoucherLine) {
+  if (!line.target_id || !["ledger", "bank", "customer", "supplier"].includes(line.target_kind ?? "")) {
+    throw new Error("HMD voucher contains an unsupported accounting target");
+  }
+  const dr = new Exact(line.debit),
+    cr = new Exact(line.credit);
+  if (!validAmount(dr) || !validAmount(cr) || dr.gt(0) === cr.gt(0)) {
+    throw new Error("HMD voucher contains a non-canonical line");
+  }
+  const narration = line.narration ?? "";
+  if (narration.length > 240 || narration !== narration.trim()) {
+    throw new Error("HMD voucher narration is not connector-safe");
+  }
+  return { dr, cr, narration };
+}
+
+function validAmount(value: InstanceType<typeof Exact>) {
+  return value.isFinite() && value.decimalPlaces() <= 2;
+}
+function outsideVoucherLimit(count: number) {
+  return count < 2 || count > 100;
 }

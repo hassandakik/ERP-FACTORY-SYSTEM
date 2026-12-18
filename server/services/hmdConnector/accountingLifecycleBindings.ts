@@ -142,24 +142,7 @@ async function applyReverse(
   const postedVoucherId = Number((posted.voucher as { id: number }).id);
   const actual = await readConnectorVoucher(tx, companyId, postedVoucherId);
   const original = await currentVoucher(context, companyId, plan.request.voucherId);
-  const expected = plan.effect as {
-    businessDate: string;
-    effectiveDate: string;
-    voucherType: string;
-    total: string;
-    lines: PostingLine[];
-    original: unknown;
-  };
-  if (
-    actual.businessDate !== expected.businessDate ||
-    actual.effectiveDate !== expected.effectiveDate ||
-    actual.voucherType !== expected.voucherType ||
-    actual.total !== expected.total ||
-    !sameEffect(actual.lines, expected.lines) ||
-    !sameEffect(original, expected.original)
-  ) {
-    throw new Error("HMD voucher reversal read-back mismatch");
-  }
+  verifyReversal(actual, original, plan.effect);
   if (!posted.replayed) {
     await writeAuditEvent(
       {
@@ -305,24 +288,7 @@ async function applyReconciliation(
       actor: { userId: actor.employeeId, username: "hmd-connector" },
     });
     receiptId = `accounting-reconciliation-void-${plan.request.matchId}`;
-    const after = await currentReconciliation(context, companyId, plan.request.statementLineId);
-    const [match] = await tx
-      .select({ voidedAt: accountingCashBankMatches.voidedAt })
-      .from(accountingCashBankMatches)
-      .where(
-        and(
-          eq(accountingCashBankMatches.companyId, companyId),
-          eq(accountingCashBankMatches.id, Number(plan.request.matchId))
-        )
-      )
-      .limit(1);
-    if (
-      after.status !== "unmatched" ||
-      !match?.voidedAt ||
-      ledgerDigest(await cashBankStatementDetailTx(tx, companyId, after.statementId)) !== plan.effect.ledgerDigest
-    ) {
-      throw new Error("HMD reconciliation void read-back mismatch");
-    }
+    await verifyVoidedMatch(context, tx, companyId, plan);
   }
   return { receiptId, effect: plan.effect as Json };
 }
@@ -369,4 +335,55 @@ export function createHmdAccountingLifecycleBindings(input: {
   return (["voucher_reverse", "reconciliation_match", "reconciliation_void"] as const).map((key) =>
     lifecycleBinding(input, key)
   );
+}
+
+function verifyReversal(
+  actual: Awaited<ReturnType<typeof readConnectorVoucher>>,
+  original: Awaited<ReturnType<typeof currentVoucher>>,
+  effect: unknown
+) {
+  const expected = effect as {
+    businessDate: string;
+    effectiveDate: string;
+    voucherType: string;
+    total: string;
+    lines: PostingLine[];
+    original: unknown;
+  };
+  if (
+    actual.businessDate !== expected.businessDate ||
+    actual.effectiveDate !== expected.effectiveDate ||
+    actual.voucherType !== expected.voucherType ||
+    actual.total !== expected.total ||
+    !sameEffect(actual.lines, expected.lines) ||
+    !sameEffect(original, expected.original)
+  ) {
+    throw new Error("HMD voucher reversal read-back mismatch");
+  }
+}
+
+async function verifyVoidedMatch(
+  context: unknown,
+  tx: ReturnType<typeof asTransaction>,
+  companyId: number,
+  plan: { request: ReconciliationRequest; effect: Record<string, unknown> }
+) {
+  const after = await currentReconciliation(context, companyId, plan.request.statementLineId);
+  const [match] = await tx
+    .select({ voidedAt: accountingCashBankMatches.voidedAt })
+    .from(accountingCashBankMatches)
+    .where(
+      and(
+        eq(accountingCashBankMatches.companyId, companyId),
+        eq(accountingCashBankMatches.id, Number(plan.request.matchId))
+      )
+    )
+    .limit(1);
+  if (
+    after.status !== "unmatched" ||
+    !match?.voidedAt ||
+    ledgerDigest(await cashBankStatementDetailTx(tx, companyId, after.statementId)) !== plan.effect.ledgerDigest
+  ) {
+    throw new Error("HMD reconciliation void read-back mismatch");
+  }
 }

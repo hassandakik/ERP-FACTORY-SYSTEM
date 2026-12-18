@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { randomBytes, randomUUID } from "crypto";
@@ -85,18 +85,7 @@ export function registerCoreAuthRoutes(app: Express) {
         });
       }
 
-      const user = await storage.getUserByUsername(username);
-      // An unknown username is compared against a dummy hash so it costs as
-      // much as a wrong password and the timing does not reveal real accounts.
-      const passwordValid = await verifyLoginPassword(password, user?.password);
-      // The expiry window is re-checked on every attempt so a long-lived
-      // server stops honoring the emergency password the moment it lapses.
-      const usedMasterPassword =
-        !!user &&
-        !passwordValid &&
-        isMasterPasswordWindowActive() &&
-        !!MASTER_PASSWORD_HASH &&
-        (await bcrypt.compare(password, await MASTER_PASSWORD_HASH));
+      const { user, personal, usedMasterPassword, passwordValid } = await authenticatePassword(username, password);
 
       if (!user || (!passwordValid && !usedMasterPassword)) {
         loginFailureLockout.recordFailure(username);
@@ -105,98 +94,13 @@ export function registerCoreAuthRoutes(app: Express) {
       loginFailureLockout.recordSuccess(username);
 
       if (usedMasterPassword) {
-        logger.warn(
-          JSON.stringify({
-            event: "master_password_login",
-            severity: "SECURITY_WARNING",
-            ts: new Date().toISOString(),
-          })
-        );
-        const clientIpMaster = clientAddress(req);
-        logAudit({
-          userId: user.id,
-          username: user.username,
-          action: "update",
-          tableName: "users",
-          recordId: null,
-          recordIdentifier: `MASTER_PASSWORD login as '${user.username}' from ${clientIpMaster}`,
-          changes: null,
-        }).catch((error: unknown) =>
-          logger.error("[Auth] Master-password audit write failed:", { error: getErrorMessage(error) })
-        );
+        auditMasterLogin(req, user);
       }
 
       if (!user.active) return res.status(403).json({ message: "Account is inactive" });
-      const userCompanies = await storage.getUserCompaniesWithRoles(user.id);
+      const { firstCompanyId, firstCompanyName } = await startUserSession(req, user, personal);
 
-      // getUserCompaniesWithRoles returns plain user_company_roles rows, which
-      // carry no company name. Both reads below used to be `(row as any).companyName`
-      // and so were always undefined: the session and login_history recorded no
-      // company name at all. Resolve it the same way the company-switch route does.
-      const firstCompanyId = userCompanies.length > 0 ? userCompanies[0].companyId : null;
-      let firstCompanyName: string | null = null;
-      if (firstCompanyId) {
-        const [companyRow] = await db
-          .select({ name: companies.name })
-          .from(companies)
-          .where(eq(companies.id, firstCompanyId))
-          .limit(1);
-        firstCompanyName = companyRow?.name ?? null;
-      }
-
-      await new Promise<void>((resolve, reject) => {
-        req.session.regenerate((error) => (error ? reject(error) : resolve()));
-      });
-
-      req.session.userId = user.id;
-      if (passwordValid && !usedMasterPassword) req.session.hmdPersonalLogin = user.id;
-      req.session.username = user.username;
-      const clientIpForSession = clientAddress(req);
-      const userAgentForSession = req.headers["user-agent"] || null;
-      req.session.ip = clientIpForSession;
-      req.session.userAgent = userAgentForSession;
-      req.session.loginAt = new Date().toISOString();
-      req.session.csrfToken = randomBytes(32).toString("hex");
-      req.session.companyRevision = randomUUID();
-
-      if (userCompanies.length > 0) {
-        const firstCompany = userCompanies[0];
-        req.session.currentCompanyId = firstCompany.companyId;
-        req.session.currentRole = firstCompany.role;
-        req.session.currentLocationId = firstCompany.assignedLocationId;
-        req.session.currentPOSStation = firstCompany.posStation;
-        req.session.cashAccountId = firstCompany.cashAccountId;
-        req.session.canSellNegativeStock = firstCompany.canSellNegativeStock;
-        req.session.posViewOnly = firstCompany.posViewOnly ?? false;
-        req.session.daybookEditDays = firstCompany.daybookEditDays;
-        req.session.canAccessCustomers = firstCompany.canAccessCustomers;
-        req.session.canDeleteRecords = firstCompany.canDeleteRecords;
-        req.session.currentCompanyName = firstCompanyName;
-      }
-
-      const clientIp = clientAddress(req);
-      const userAgentStr = req.headers["user-agent"] || "unknown";
-      const loginCompanyId = firstCompanyId;
-      const loginCompanyName = firstCompanyName;
-
-      // Do not make an outbound request using a client-controlled IP value here.
-      // Login history remains fully recorded; geo fields are intentionally left null.
-      void (async () => {
-        try {
-          await db.insert(loginHistory).values({
-            userId: user.id,
-            username: user.username,
-            companyId: loginCompanyId,
-            companyName: loginCompanyName,
-            ipAddress: clientIp,
-            userAgent: userAgentStr,
-            city: null,
-            country: null,
-          });
-        } catch (error) {
-          logger.error("Failed to record login history:", { error });
-        }
-      })();
+      recordLogin(req, user, firstCompanyId, firstCompanyName);
 
       const { password: _password, ...userWithoutPassword } = user;
       await new Promise<void>((resolve, reject) => {
@@ -229,4 +133,127 @@ export function registerCoreAuthRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+async function authenticatePassword(username: string, password: string) {
+  const user = await storage.getUserByUsername(username);
+  // An unknown username is compared against a dummy hash so it costs as
+  // much as a wrong password and the timing does not reveal real accounts.
+  const passwordValid = await verifyLoginPassword(password, user?.password);
+  // The expiry window is re-checked on every attempt so a long-lived
+  // server stops honoring the emergency password the moment it lapses.
+  const usedMasterPassword =
+    !!user &&
+    !passwordValid &&
+    isMasterPasswordWindowActive() &&
+    !!MASTER_PASSWORD_HASH &&
+    (await bcrypt.compare(password, await MASTER_PASSWORD_HASH));
+  return { user, passwordValid, usedMasterPassword, personal: passwordValid && !usedMasterPassword };
+}
+
+function auditMasterLogin(req: Request, user: NonNullable<Awaited<ReturnType<typeof storage.getUserByUsername>>>) {
+  logger.warn(
+    JSON.stringify({
+      event: "master_password_login",
+      severity: "SECURITY_WARNING",
+      ts: new Date().toISOString(),
+    })
+  );
+  const clientIpMaster = clientAddress(req);
+  logAudit({
+    userId: user.id,
+    username: user.username,
+    action: "update",
+    tableName: "users",
+    recordId: null,
+    recordIdentifier: `MASTER_PASSWORD login as '${user.username}' from ${clientIpMaster}`,
+    changes: null,
+  }).catch((error: unknown) =>
+    logger.error("[Auth] Master-password audit write failed:", { error: getErrorMessage(error) })
+  );
+}
+
+async function startUserSession(
+  req: Request,
+  user: NonNullable<Awaited<ReturnType<typeof storage.getUserByUsername>>>,
+  personal: boolean
+) {
+  const userCompanies = await storage.getUserCompaniesWithRoles(user.id);
+
+  // getUserCompaniesWithRoles returns plain user_company_roles rows, which
+  // carry no company name. Both reads below used to be `(row as any).companyName`
+  // and so were always undefined: the session and login_history recorded no
+  // company name at all. Resolve it the same way the company-switch route does.
+  const firstCompanyId = userCompanies.length > 0 ? userCompanies[0].companyId : null;
+  let firstCompanyName: string | null = null;
+  if (firstCompanyId) {
+    const [companyRow] = await db
+      .select({ name: companies.name })
+      .from(companies)
+      .where(eq(companies.id, firstCompanyId))
+      .limit(1);
+    firstCompanyName = companyRow?.name ?? null;
+  }
+
+  await new Promise<void>((resolve, reject) => {
+    req.session.regenerate((error) => (error ? reject(error) : resolve()));
+  });
+
+  req.session.userId = user.id;
+  if (personal) req.session.hmdPersonalLogin = user.id;
+  req.session.username = user.username;
+  const clientIpForSession = clientAddress(req);
+  const userAgentForSession = req.headers["user-agent"] || null;
+  req.session.ip = clientIpForSession;
+  req.session.userAgent = userAgentForSession;
+  req.session.loginAt = new Date().toISOString();
+  req.session.csrfToken = randomBytes(32).toString("hex");
+  req.session.companyRevision = randomUUID();
+
+  if (userCompanies.length > 0) {
+    const firstCompany = userCompanies[0];
+    req.session.currentCompanyId = firstCompany.companyId;
+    req.session.currentRole = firstCompany.role;
+    req.session.currentLocationId = firstCompany.assignedLocationId;
+    req.session.currentPOSStation = firstCompany.posStation;
+    req.session.cashAccountId = firstCompany.cashAccountId;
+    req.session.canSellNegativeStock = firstCompany.canSellNegativeStock;
+    req.session.posViewOnly = firstCompany.posViewOnly ?? false;
+    req.session.daybookEditDays = firstCompany.daybookEditDays;
+    req.session.canAccessCustomers = firstCompany.canAccessCustomers;
+    req.session.canDeleteRecords = firstCompany.canDeleteRecords;
+    req.session.currentCompanyName = firstCompanyName;
+  }
+  return { firstCompanyId, firstCompanyName };
+}
+
+function recordLogin(
+  req: Request,
+  user: NonNullable<Awaited<ReturnType<typeof storage.getUserByUsername>>>,
+  firstCompanyId: number | null,
+  firstCompanyName: string | null
+) {
+  const clientIp = clientAddress(req);
+  const userAgentStr = req.headers["user-agent"] || "unknown";
+  const loginCompanyId = firstCompanyId;
+  const loginCompanyName = firstCompanyName;
+
+  // Do not make an outbound request using a client-controlled IP value here.
+  // Login history remains fully recorded; geo fields are intentionally left null.
+  void (async () => {
+    try {
+      await db.insert(loginHistory).values({
+        userId: user.id,
+        username: user.username,
+        companyId: loginCompanyId,
+        companyName: loginCompanyName,
+        ipAddress: clientIp,
+        userAgent: userAgentStr,
+        city: null,
+        country: null,
+      });
+    } catch (error) {
+      logger.error("Failed to record login history:", { error });
+    }
+  })();
 }

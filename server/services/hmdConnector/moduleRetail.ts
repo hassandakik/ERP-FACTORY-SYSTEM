@@ -95,8 +95,7 @@ async function verify(
   db: PoolClient,
   c: number,
   location: number,
-  lines: { variantId: number; afterQuantity: string }[],
-  journals: Journal,
+  { lines, journals }: { lines: { variantId: number; afterQuantity: string }[]; journals: Journal },
   id: number | null
 ) {
   if (!id) throw Error("Missing posted voucher");
@@ -188,46 +187,16 @@ const sale = mutation("retail_sale_post", cashier, async (db, c, r: Sale, actor)
  where s.company_id=$1 and s.id=$2 and s.total_amount=$3 and s.status='completed' and p.amount=$3 and p.ledger_account_id=$4 and p.method='cash' and p.shift_id=$5`,
         [c, posted.saleId, total, accountId, r.shiftId]
       );
-      await verify(db, c, r.locationId, effect.lines, effect.journals, header.voucher);
+      await verify(db, c, r.locationId, effect, header.voucher);
       return posted.saleId;
     },
   };
 });
 const refund = mutation("retail_return", cashier, async (db, c, r: Refund, actor) => {
   const { input, tx, base, accountId, journals } = await checkout(db, c, actor.employeeId, r);
-  const original = await one<{ amount: string }>(
-    db,
-    `select p.amount from retail_pos_sales s join retail_pos_payments p on p.company_id=s.company_id and p.sale_id=s.id
- join vouchers v on v.company_id=s.company_id and v.id=s.accounting_voucher_id and v.deleted_at is null
- where s.company_id=$1 and s.id=$2 and s.location_id=$3 and s.shift_id=$4 and s.status='completed' and s.tax_amount=0 and s.discount_total=0 and p.amount=s.total_amount and p.ledger_account_id=$5 and p.method='cash' and p.payment_type='payment'
- and not exists(select from retail_pos_returns where company_id=$1 and sale_id=$2) for update of s,p`,
-    [c, r.saleId, r.locationId, r.shiftId, accountId]
-  );
-  const history = await loadRetailSaleHistory(c, r.saleId);
-  if (!history || history.currency !== "USD" || history.refunded !== "0.00" || history.total !== exact(original.amount))
-    return null;
-  const items = r.items.map((i) => ({ saleItemId: i.saleItemId, quantity: units(i.quantity), restock: true }));
-  const lines = [];
-  for (const { saleItemId, quantity } of items) {
-    const line = history.lines.find((l) => l.saleItemId === saleItemId);
-    if (!line || !new Decimal(line.soldQuantity).eq(quantity) || line.returnedQuantity !== "0.000") return null;
-    const beforeQuantity = exact((await stock(db, c, r.locationId, line.variantId)).quantity, 3);
-    lines.push({
-      saleItemId,
-      variantId: line.variantId,
-      quantity: line.soldQuantity,
-      soldQuantity: line.soldQuantity,
-      previouslyReturned: line.returnedQuantity,
-      originalPaid: line.paidAmount,
-      previouslyRefunded: line.refundedAmount,
-      originalCost: line.cost,
-      previouslyReturnedCost: line.returnedCost,
-      refundAmount: line.paidAmount,
-      restoredCost: line.cost,
-      beforeQuantity,
-      afterQuantity: new Decimal(beforeQuantity).plus(quantity).toFixed(3),
-    });
-  }
+  const result = await planRefundLines(db, c, r, accountId);
+  if (!result) return null;
+  const { lines, items, history } = result;
   const sourceKey = "retail-return:" + c + ":" + r.saleId + ":" + r.clientReference;
   const totalRefund = Decimal.sum(...lines.map((l) => l.refundAmount)).toFixed(2),
     totalRestoredCost = Decimal.sum(...lines.map((l) => l.restoredCost)).toFixed(2);
@@ -280,9 +249,46 @@ const refund = mutation("retail_return", cashier, async (db, c, r: Refund, actor
         actor: { userId: actor.employeeId, username: "hmd-connector" },
         alreadyDebited: result.costValue,
       });
-      await verify(db, c, r.locationId, effect.lines, effect.journals, posted.voucherId);
+      await verify(db, c, r.locationId, effect, posted.voucherId);
       return result.returnId;
     },
   };
 });
 export const retailModules: RemainingBinding<unknown>[] = [sale, refund];
+
+async function planRefundLines(db: PoolClient, c: number, r: Refund, accountId: number) {
+  const original = await one<{ amount: string }>(
+    db,
+    `select p.amount from retail_pos_sales s join retail_pos_payments p on p.company_id=s.company_id and p.sale_id=s.id
+ join vouchers v on v.company_id=s.company_id and v.id=s.accounting_voucher_id and v.deleted_at is null
+ where s.company_id=$1 and s.id=$2 and s.location_id=$3 and s.shift_id=$4 and s.status='completed' and s.tax_amount=0 and s.discount_total=0 and p.amount=s.total_amount and p.ledger_account_id=$5 and p.method='cash' and p.payment_type='payment'
+ and not exists(select from retail_pos_returns where company_id=$1 and sale_id=$2) for update of s,p`,
+    [c, r.saleId, r.locationId, r.shiftId, accountId]
+  );
+  const history = await loadRetailSaleHistory(c, r.saleId);
+  if (!history || history.currency !== "USD" || history.refunded !== "0.00" || history.total !== exact(original.amount))
+    return null;
+  const items = r.items.map((i) => ({ saleItemId: i.saleItemId, quantity: units(i.quantity), restock: true }));
+  const lines = [];
+  for (const { saleItemId, quantity } of items) {
+    const line = history.lines.find((l) => l.saleItemId === saleItemId);
+    if (!line || !new Decimal(line.soldQuantity).eq(quantity) || line.returnedQuantity !== "0.000") return null;
+    const beforeQuantity = exact((await stock(db, c, r.locationId, line.variantId)).quantity, 3);
+    lines.push({
+      saleItemId,
+      variantId: line.variantId,
+      quantity: line.soldQuantity,
+      soldQuantity: line.soldQuantity,
+      previouslyReturned: line.returnedQuantity,
+      originalPaid: line.paidAmount,
+      previouslyRefunded: line.refundedAmount,
+      originalCost: line.cost,
+      previouslyReturnedCost: line.returnedCost,
+      refundAmount: line.paidAmount,
+      restoredCost: line.cost,
+      beforeQuantity,
+      afterQuantity: new Decimal(beforeQuantity).plus(quantity).toFixed(3),
+    });
+  }
+  return { lines, items, history };
+}

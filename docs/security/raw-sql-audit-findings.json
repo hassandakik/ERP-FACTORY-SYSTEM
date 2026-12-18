@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 9224,
+    "scannedFiles": 9230,
     "perRoot": {
-      "server": 4870,
+      "server": 4876,
       "shared": 330,
       "scripts": 389,
       "migrations": 190,
@@ -17481,12 +17481,12 @@
     },
     {
       "findingId": "RSQL-0792",
-      "id": "1e90658c1f86bdabfb9d",
+      "id": "411278ac536a675752d5",
       "path": "server/services/hmdConnector/moduleMasters.ts",
-      "line": 118,
+      "line": 271,
       "category": "query-text",
       "sink": "db.query",
-      "context": "retire",
+      "context": "retirementChecks",
       "dynamicInputs": [],
       "userControlled": "no",
       "validation": "All dynamic parts proven literal/const by the scanner",

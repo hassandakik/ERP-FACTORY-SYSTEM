@@ -135,38 +135,7 @@ export async function readBoundedAccountStatementPage(
     limit: number;
   }
 ): Promise<BoundedAccountStatementPage> {
-  const request: ReportSourceRequest = {
-    source: "account-balances",
-    companyIds: [input.companyId],
-    accountKind: input.targetKind,
-    recordIds: [input.targetId],
-    from: input.from,
-    asOf: input.to,
-    maxRows: 1,
-  };
-  const [account] = await readAccountBalances(tx, request, input.companyId);
-  if (!account || account.openingSideAssumed !== false || account.currency !== "USD") {
-    throw new ReportSourceError("SOURCE_CONTRACT", "Statement opening is not exact USD evidence");
-  }
-  const predicate = accountLinePredicate(input.targetKind, input.targetId, input.companyId);
-  const scope = sql`v.deleted_at IS NULL AND v.optional = false
-    AND COALESCE(v.effective_date,v.voucher_date) >= ${input.from}::date
-    AND COALESCE(v.effective_date,v.voucher_date) <= ${input.to}::date
-    AND COALESCE(ve.debit_amount,0) <> COALESCE(ve.credit_amount,0)
-    AND (${predicate})`;
-  let pageOpening = new Decimal(String(account.opening));
-  if (input.offset > 0) {
-    const skipped = await tx.execute<{ net: string } & Record<string, unknown>>(sql`
-      SELECT COALESCE(SUM(s.net),0)::text AS net FROM (
-        SELECT COALESCE(ve.debit_amount,0)-COALESCE(ve.credit_amount,0) AS net
-        FROM voucher_entries ve JOIN vouchers v ON v.id=ve.voucher_id
-        WHERE v.company_id=${input.companyId} AND ve.company_id=${input.companyId} AND ${scope}
-        ORDER BY COALESCE(v.effective_date,v.voucher_date),ve.id
-        LIMIT ${input.offset}
-      ) s
-    `);
-    pageOpening = pageOpening.plus(skipped.rows[0]?.net ?? "0");
-  }
+  const { pageOpening, scope } = await statementPageOpening(tx, input);
   const result = await tx.execute<
     {
       entry_id: number;
@@ -211,4 +180,43 @@ export async function readBoundedAccountStatementPage(
     hasMore: result.rows.length > input.limit,
     rows,
   };
+}
+
+async function statementPageOpening(
+  tx: DatabaseOrTransaction,
+  input: Parameters<typeof readBoundedAccountStatementPage>[1]
+) {
+  const request: ReportSourceRequest = {
+    source: "account-balances",
+    companyIds: [input.companyId],
+    accountKind: input.targetKind,
+    recordIds: [input.targetId],
+    from: input.from,
+    asOf: input.to,
+    maxRows: 1,
+  };
+  const [account] = await readAccountBalances(tx, request, input.companyId);
+  if (!account || account.openingSideAssumed !== false || account.currency !== "USD") {
+    throw new ReportSourceError("SOURCE_CONTRACT", "Statement opening is not exact USD evidence");
+  }
+  const predicate = accountLinePredicate(input.targetKind, input.targetId, input.companyId);
+  const scope = sql`v.deleted_at IS NULL AND v.optional = false
+    AND COALESCE(v.effective_date,v.voucher_date) >= ${input.from}::date
+    AND COALESCE(v.effective_date,v.voucher_date) <= ${input.to}::date
+    AND COALESCE(ve.debit_amount,0) <> COALESCE(ve.credit_amount,0)
+    AND (${predicate})`;
+  let pageOpening = new Decimal(String(account.opening));
+  if (input.offset > 0) {
+    const skipped = await tx.execute<{ net: string } & Record<string, unknown>>(sql`
+      SELECT COALESCE(SUM(s.net),0)::text AS net FROM (
+        SELECT COALESCE(ve.debit_amount,0)-COALESCE(ve.credit_amount,0) AS net
+        FROM voucher_entries ve JOIN vouchers v ON v.id=ve.voucher_id
+        WHERE v.company_id=${input.companyId} AND ve.company_id=${input.companyId} AND ${scope}
+        ORDER BY COALESCE(v.effective_date,v.voucher_date),ve.id
+        LIMIT ${input.offset}
+      ) s
+    `);
+    pageOpening = pageOpening.plus(skipped.rows[0]?.net ?? "0");
+  }
+  return { pageOpening, scope };
 }

@@ -29,14 +29,11 @@ function postingBinding(input: { erpCommit: string }, key: PostingKey): Accounti
       return planned.status === "ready" ? { status: planned.status, effect: planned.effect } : planned;
     },
     applyTx(context: unknown, actor: Actor, companyId: number, plan: AccountingPlan, idempotencyKey: string) {
-      return applyPosting(
-        context,
-        actor as ConnectorActor,
-        companyId,
+      return applyPosting(context, actor as ConnectorActor, companyId, {
         key,
-        { request: plan.request as PostingRequest, effect: plan.effect as PostingEffect },
-        idempotencyKey
-      );
+        plan: { request: plan.request as PostingRequest, effect: plan.effect as PostingEffect },
+        idempotencyKey,
+      });
     },
   });
 }

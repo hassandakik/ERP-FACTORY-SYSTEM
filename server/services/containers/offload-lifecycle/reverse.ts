@@ -65,12 +65,13 @@ export async function reverseExistingOffload(
     ? await verifiedLocalOffloadChargeVoucherIdsTx(tx, container.companyId, container.id, container.containerNumber)
     : null;
   await assertNoLinkedSupplierReturnsTx(tx, container.companyId, existingOffload.id);
-  let subLedgerDelta: Decimal = new MoneyDecimal(0);
+  let subLedgerDelta: Decimal;
   const storedItems = await tx
     .select()
     .from(schema.containerOffloadItems)
     .where(eq(schema.containerOffloadItems.offloadId, existingOffload.id));
   const occurredAt = new Date().toISOString();
+  const details = { sourceType, legacySourceType, exactValueSourceType, occurredAt, options } as const;
 
   // The stock comes back out at exactly the value the offload moved into the
   // sub-ledger (value_moved; the line value on a legacy line), so the
@@ -78,84 +79,120 @@ export async function reverseExistingOffload(
   // The company is passed so a reversal that takes the row short records its
   // negative layer.
   if (storedItems.length > 0) {
-    for (const item of storedItems) {
-      const quantity = toMoney(item.quantity);
-      const totalValue = toMoney(item.valueMoved ?? item.totalValue);
-      const reversed = await reverseInventoryByExactValue(
-        tx,
-        existingOffload.locationId,
-        item.stockItemId,
-        quantity.toNumber(),
-        totalValue.toFixed(2),
-        container.companyId,
-        `${exactValueSourceType}:${existingOffload.id}`
-      );
-      if (reversed) subLedgerDelta = subLedgerDelta.plus(toMoney(reversed.valueDelta));
-      await postStockMovementTx(
-        tx,
-        {
-          companyId: container.companyId,
-          stockItemId: item.stockItemId,
-          kind: "adjustment",
-          quantity: quantity.toString(),
-          unitCost: quantity.gt(0) ? Decimal.max(totalValue.dividedBy(quantity), 0).toDecimalPlaces(6).toString() : "0",
-          fromLocationId: existingOffload.locationId,
-          occurredAt,
-          source: {
-            sourceType,
-            sourceId: String(existingOffload.id),
-            idempotencyKey: `${sourceType}:${container.companyId}:${existingOffload.id}:${item.id}`,
-          },
-          actor: options.actor,
-          allowNegativeStock: true,
-        },
-        canonicalStockMovementAdapter
-      );
-    }
+    subLedgerDelta = await reverseStoredItems(tx, container, existingOffload, storedItems, details);
   } else {
-    const legacyAdditionalCost = toMoney(existingOffload.additionalCostPerBale);
-    const legacyItems = buildItemMap(lineItems);
-    for (const [stockItemId, item] of legacyItems) {
-      const estimatedValue = item.weightedRateSum
-        .plus(item.totalQuantity.times(legacyAdditionalCost))
-        .toDecimalPlaces(2);
-      const reversed = await reverseInventoryByExactValue(
-        tx,
-        existingOffload.locationId,
-        stockItemId,
-        item.totalQuantity.toNumber(),
-        estimatedValue.toFixed(2),
-        container.companyId,
-        `${exactValueSourceType}:${existingOffload.id}`
-      );
-      if (reversed) subLedgerDelta = subLedgerDelta.plus(toMoney(reversed.valueDelta));
-      await postStockMovementTx(
-        tx,
-        {
-          companyId: container.companyId,
-          stockItemId,
-          kind: "adjustment",
-          quantity: item.totalQuantity.toString(),
-          unitCost: item.totalQuantity.gt(0)
-            ? Decimal.max(estimatedValue.dividedBy(item.totalQuantity), 0).toDecimalPlaces(6).toString()
-            : "0",
-          fromLocationId: existingOffload.locationId,
-          occurredAt,
-          source: {
-            sourceType: legacySourceType,
-            sourceId: String(existingOffload.id),
-            idempotencyKey: `${sourceType}:legacy:${container.companyId}:${existingOffload.id}:${stockItemId}`,
-          },
-          actor: options.actor,
-          allowNegativeStock: true,
-        },
-        canonicalStockMovementAdapter
-      );
-    }
+    subLedgerDelta = await reverseLegacyItems(tx, container, existingOffload, lineItems, details);
   }
 
   await tx.delete(schema.containerOffloadItems).where(eq(schema.containerOffloadItems.offloadId, existingOffload.id));
 
+  await retireOffloadVouchers(tx, container, options, verifiedChargeIds, receiptPolicy);
+  await tx.delete(schema.containerOffloads).where(eq(schema.containerOffloads.id, existingOffload.id));
+  return subLedgerDelta;
+}
+
+async function reverseStoredItems(
+  tx: DbTransaction,
+  container: typeof schema.containers.$inferSelect,
+  existingOffload: typeof schema.containerOffloads.$inferSelect,
+  storedItems: (typeof schema.containerOffloadItems.$inferSelect)[],
+  details: ReversalDetails
+) {
+  let subLedgerDelta: Decimal = new MoneyDecimal(0);
+  const { sourceType, exactValueSourceType, occurredAt, options } = details;
+  for (const item of storedItems) {
+    const quantity = toMoney(item.quantity);
+    const totalValue = toMoney(item.valueMoved ?? item.totalValue);
+    const reversed = await reverseInventoryByExactValue(
+      tx,
+      existingOffload.locationId,
+      item.stockItemId,
+      quantity.toNumber(),
+      totalValue.toFixed(2),
+      container.companyId,
+      `${exactValueSourceType}:${existingOffload.id}`
+    );
+    if (reversed) subLedgerDelta = subLedgerDelta.plus(toMoney(reversed.valueDelta));
+    await postStockMovementTx(
+      tx,
+      {
+        companyId: container.companyId,
+        stockItemId: item.stockItemId,
+        kind: "adjustment",
+        quantity: quantity.toString(),
+        unitCost: quantity.gt(0) ? Decimal.max(totalValue.dividedBy(quantity), 0).toDecimalPlaces(6).toString() : "0",
+        fromLocationId: existingOffload.locationId,
+        occurredAt,
+        source: {
+          sourceType,
+          sourceId: String(existingOffload.id),
+          idempotencyKey: `${sourceType}:${container.companyId}:${existingOffload.id}:${item.id}`,
+        },
+        actor: options.actor,
+        allowNegativeStock: true,
+      },
+      canonicalStockMovementAdapter
+    );
+  }
+  return subLedgerDelta;
+}
+
+async function reverseLegacyItems(
+  tx: DbTransaction,
+  container: typeof schema.containers.$inferSelect,
+  existingOffload: typeof schema.containerOffloads.$inferSelect,
+  lineItems: Parameters<typeof reverseExistingOffload>[3],
+  details: ReversalDetails
+) {
+  let subLedgerDelta: Decimal = new MoneyDecimal(0);
+  const { sourceType, legacySourceType, exactValueSourceType, occurredAt, options } = details;
+  const legacyAdditionalCost = toMoney(existingOffload.additionalCostPerBale);
+  const legacyItems = buildItemMap(lineItems);
+  for (const [stockItemId, item] of legacyItems) {
+    const estimatedValue = item.weightedRateSum.plus(item.totalQuantity.times(legacyAdditionalCost)).toDecimalPlaces(2);
+    const reversed = await reverseInventoryByExactValue(
+      tx,
+      existingOffload.locationId,
+      stockItemId,
+      item.totalQuantity.toNumber(),
+      estimatedValue.toFixed(2),
+      container.companyId,
+      `${exactValueSourceType}:${existingOffload.id}`
+    );
+    if (reversed) subLedgerDelta = subLedgerDelta.plus(toMoney(reversed.valueDelta));
+    await postStockMovementTx(
+      tx,
+      {
+        companyId: container.companyId,
+        stockItemId,
+        kind: "adjustment",
+        quantity: item.totalQuantity.toString(),
+        unitCost: item.totalQuantity.gt(0)
+          ? Decimal.max(estimatedValue.dividedBy(item.totalQuantity), 0).toDecimalPlaces(6).toString()
+          : "0",
+        fromLocationId: existingOffload.locationId,
+        occurredAt,
+        source: {
+          sourceType: legacySourceType,
+          sourceId: String(existingOffload.id),
+          idempotencyKey: `${sourceType}:legacy:${container.companyId}:${existingOffload.id}:${stockItemId}`,
+        },
+        actor: options.actor,
+        allowNegativeStock: true,
+      },
+      canonicalStockMovementAdapter
+    );
+  }
+  return subLedgerDelta;
+}
+
+async function retireOffloadVouchers(
+  tx: DbTransaction,
+  container: typeof schema.containers.$inferSelect,
+  options: ReverseExistingOffloadOptions,
+  verifiedChargeIds: Awaited<ReturnType<typeof verifiedLocalOffloadChargeVoucherIdsTx>> | null,
+  receiptPolicy: Awaited<ReturnType<typeof assertPropertiesLocalReceivingTx>>
+) {
   const containerPattern = `%container ${container.containerNumber}%`;
   const localVouchers =
     verifiedChargeIds !== null
@@ -204,7 +241,12 @@ export async function reverseExistingOffload(
   for (const voucher of parentAgentVouchers) {
     await deleteVoucherWithEntries(tx, 1, voucher.id, options);
   }
-
-  await tx.delete(schema.containerOffloads).where(eq(schema.containerOffloads.id, existingOffload.id));
-  return subLedgerDelta;
 }
+
+type ReversalDetails = {
+  sourceType: NonNullable<ReverseExistingOffloadOptions["sourceType"]>;
+  legacySourceType: "container-reverse-offload-legacy" | "container_offload_reverse_legacy";
+  exactValueSourceType: string;
+  occurredAt: string;
+  options: ReverseExistingOffloadOptions;
+};

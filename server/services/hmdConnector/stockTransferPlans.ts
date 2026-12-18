@@ -94,6 +94,39 @@ export async function planTransferReverse(
     return { status: "blocked" as const, code: "invalid_period" as const };
   }
   const tx = asTransaction(context);
+  const header = await appliedTransfer(tx, companyId, request, lock);
+  if (header.status === "blocked") return header;
+  const { transfer } = header;
+  const items = await transferItems(tx, transfer, lock);
+  if (!items.length) return { status: "blocked" as const, code: "invalid_state" as const };
+  const impact = await transferImpact(tx, transfer, items, lock);
+  if (impact.status === "blocked") return impact;
+  const { effects, originalStock } = impact;
+  effects.sort((a, b) => a.stockItemId - b.stockItemId || a.locationId - b.locationId);
+  originalStock.sort((a, b) => a.stockItemId - b.stockItemId || a.locationId - b.locationId);
+  const sourceRevision = revision({ companyId, request, transferId: transfer.id, effects, originalStock });
+  const retiredRevision = revision({ voucherId: request.voucherId, transferId: transfer.id, sourceRevision });
+  return {
+    status: "ready" as const,
+    effect: {
+      companyId,
+      revision: revision({ sourceRevision, kind: "stock-transfer-reverse" }),
+      sourceRevision,
+      stock: effects,
+      originalStock,
+      journals: [],
+      retirements: [{ voucherId: request.voucherId, revision: retiredRevision }],
+      originalRetirements: [{ voucherId: request.voucherId, revision: retiredRevision }],
+    },
+  };
+}
+
+async function appliedTransfer(
+  tx: ReturnType<typeof asTransaction>,
+  companyId: number,
+  request: TransferReverseRequest,
+  lock: boolean
+) {
   let voucherQuery = tx
     .select()
     .from(vouchers)
@@ -112,10 +145,26 @@ export async function planTransferReverse(
   if (!transfer?.inventoryApplied || !transfer.destinationLocationId) {
     return { status: "blocked" as const, code: "invalid_state" as const };
   }
+  return { status: "ready" as const, transfer };
+}
+
+async function transferItems(
+  tx: ReturnType<typeof asTransaction>,
+  transfer: typeof stockTransferVouchers.$inferSelect,
+  lock: boolean
+) {
   let itemQuery = tx.select().from(stockTransferItems).where(eq(stockTransferItems.transferId, transfer.id));
   if (lock) itemQuery = itemQuery.for("update") as typeof itemQuery;
   const items = await itemQuery;
-  if (!items.length) return { status: "blocked" as const, code: "invalid_state" as const };
+  return items;
+}
+
+async function transferImpact(
+  tx: ReturnType<typeof asTransaction>,
+  transfer: typeof stockTransferVouchers.$inferSelect,
+  items: Awaited<ReturnType<typeof transferItems>>,
+  lock: boolean
+) {
   const effects: BalanceEffect[] = [];
   const originalStock: Array<{ stockItemId: number; locationId: number; quantityDelta: string; valueDelta: string }> =
     [];
@@ -170,21 +219,5 @@ export async function planTransferReverse(
       }
     );
   }
-  effects.sort((a, b) => a.stockItemId - b.stockItemId || a.locationId - b.locationId);
-  originalStock.sort((a, b) => a.stockItemId - b.stockItemId || a.locationId - b.locationId);
-  const sourceRevision = revision({ companyId, request, transferId: transfer.id, effects, originalStock });
-  const retiredRevision = revision({ voucherId: request.voucherId, transferId: transfer.id, sourceRevision });
-  return {
-    status: "ready" as const,
-    effect: {
-      companyId,
-      revision: revision({ sourceRevision, kind: "stock-transfer-reverse" }),
-      sourceRevision,
-      stock: effects,
-      originalStock,
-      journals: [],
-      retirements: [{ voucherId: request.voucherId, revision: retiredRevision }],
-      originalRetirements: [{ voucherId: request.voucherId, revision: retiredRevision }],
-    },
-  };
+  return { status: "ready" as const, effects, originalStock };
 }

@@ -21,7 +21,7 @@ import type { BaleInfo } from "./types";
 
 const BASE = "/api/factory/bales/lookup/stock-actions";
 
-export function BarcodeBaleStockActions({
+function useStockAction({
   bale,
   reference,
   location,
@@ -37,30 +37,16 @@ export function BarcodeBaleStockActions({
   const companyId = selectedCompany?.id ?? 0;
   const queryClient = useQueryClient();
   const recover = bale.status === "LOST";
-  const [open, setOpen] = useState(false);
-  const [destination, setDestination] = useState(recover ? String(location.id) : "");
-  const [notes, setNotes] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const requestId = useRef<string | null>(null);
-  const options = useQuery<{ id: number; name: string }[]>({
-    queryKey: [BASE, "options", companyId],
-    queryFn: async () => (await apiRequest("GET", BASE + "/options?expectedCompanyId=" + companyId)).json(),
-    enabled: open && appMode === "factory" && companyId > 0,
-    retry: false,
-    staleTime: 0,
-  });
-
+  const form = useDestinationForm(recover, location.id, appMode, companyId);
+  const { destination, notes, requestId, options, busy, setBusy, setError, setOpen } = form;
   const recordChanges = useExistingRecordChangeAccess();
-  if (
+  const unavailable =
     !recordChanges.allowed ||
     appMode !== "factory" ||
     !companyId ||
     !reference ||
     bale.archivedRecord ||
-    !["LOST", "IN_STOCK"].includes(bale.status)
-  )
-    return null;
+    !["LOST", "IN_STOCK"].includes(bale.status);
 
   async function submit() {
     if (busy || !destination || (!recover && Number(destination) === location.id)) return;
@@ -69,7 +55,7 @@ export function BarcodeBaleStockActions({
     setError("");
     try {
       requestId.current ??= crypto.randomUUID();
-      const response = await apiRequest("POST", BASE, {
+      const result = await postBaleAction({
         expectedCompanyId: companyId,
         baleId: bale.id,
         reference,
@@ -79,20 +65,8 @@ export function BarcodeBaleStockActions({
         notes: notes.trim(),
         requestId: requestId.current,
       });
-      const result: FactoryBaleStockActionResult = await response.json();
       setOpen(false);
-      invalidateBaleCorrectionQueries(queryClient);
-      void queryClient.invalidateQueries({
-        predicate: (query) => {
-          const key = query.queryKey[0];
-          return (
-            typeof key === "string" &&
-            (key.startsWith("/api/factory/ref-stock-transfers") ||
-              key.startsWith("/api/factory/stock-query") ||
-              key.startsWith("/api/factory/net-position"))
-          );
-        },
-      });
+      refreshBaleQueries(queryClient);
       onUpdated(result.reference);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -100,6 +74,21 @@ export function BarcodeBaleStockActions({
       setBusy(false);
     }
   }
+  return {
+    unavailable,
+    reference,
+    bale,
+    location,
+    recover,
+    ...form,
+    submit,
+  };
+}
+export function BarcodeBaleStockActions(props: Parameters<typeof useStockAction>[0]) {
+  const state = useStockAction(props);
+  if (state.unavailable) return null;
+  const { reference, bale, location, recover, open, setOpen, busy, requestId, setError, error, notes, setNotes } =
+    state;
   return (
     <>
       <Button
@@ -133,34 +122,7 @@ export function BarcodeBaleStockActions({
             <p className="text-sm text-muted-foreground">
               {recover ? "Last known" : "Current"} location: {location.name}
             </p>
-            <label className="block space-y-1 text-sm">
-              Destination location
-              <select
-                className="block w-full rounded-md border bg-background p-2"
-                value={destination}
-                disabled={busy || options.isLoading}
-                onChange={(event) => {
-                  setDestination(event.target.value);
-                  requestId.current = null;
-                  setError("");
-                }}
-              >
-                <option value="">Select destination</option>
-                {options.data
-                  ?.filter((row) => recover || row.id !== location.id)
-                  .map((row) => (
-                    <option key={row.id} value={row.id}>
-                      {row.name}
-                      {row.id === location.id ? " (same location)" : ""}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            {options.isError && (
-              <Button size="sm" variant="outline" onClick={() => void options.refetch()}>
-                Retry loading locations
-              </Button>
-            )}
+            <DestinationSelector {...state} />
             <label className="block space-y-1 text-sm">
               Notes (optional)
               <Input
@@ -180,19 +142,142 @@ export function BarcodeBaleStockActions({
               </p>
             )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={busy || !destination || !options.data?.some((row) => row.id === Number(destination))}
-              onClick={() => void submit()}
-            >
-              {busy ? "Saving…" : recover ? "Return to Stock" : "Confirm Move"}
-            </Button>
-          </DialogFooter>
+          <StockActionFooter {...state} />
         </DialogContent>
       </Dialog>
     </>
   );
+}
+
+function DestinationSelector({
+  busy,
+  options,
+  destination,
+  setDestination,
+  requestId,
+  setError,
+  recover,
+  location,
+}: ReturnType<typeof useStockAction>) {
+  return (
+    <>
+      <label className="block space-y-1 text-sm">
+        Destination location
+        <select
+          className="block w-full rounded-md border bg-background p-2"
+          value={destination}
+          disabled={busy || options.isLoading}
+          onChange={(event) => {
+            setDestination(event.target.value);
+            requestId.current = null;
+            setError("");
+          }}
+        >
+          <option value="">Select destination</option>
+          {options.data
+            ?.filter((row) => recover || row.id !== location.id)
+            .map((row) => (
+              <option key={row.id} value={row.id}>
+                {row.name}
+                {row.id === location.id ? " (same location)" : ""}
+              </option>
+            ))}
+        </select>
+      </label>
+      {options.isError && (
+        <Button size="sm" variant="outline" onClick={() => void options.refetch()}>
+          Retry loading locations
+        </Button>
+      )}
+    </>
+  );
+}
+
+async function postBaleAction(input: {
+  expectedCompanyId: number;
+  baleId: number;
+  reference: string;
+  expectedStatus: string;
+  sourceLocationId: number;
+  destinationLocationId: number;
+  notes: string;
+  requestId: string;
+}) {
+  const response = await apiRequest("POST", BASE, input);
+  const result: FactoryBaleStockActionResult = await response.json();
+  return result;
+}
+
+function refreshBaleQueries(queryClient: ReturnType<typeof useQueryClient>) {
+  invalidateBaleCorrectionQueries(queryClient);
+  void queryClient.invalidateQueries({
+    predicate: (query) => {
+      const key = query.queryKey[0];
+      return (
+        typeof key === "string" &&
+        (key.startsWith("/api/factory/ref-stock-transfers") ||
+          key.startsWith("/api/factory/stock-query") ||
+          key.startsWith("/api/factory/net-position"))
+      );
+    },
+  });
+}
+
+function StockActionFooter({
+  busy,
+  setOpen,
+  destination,
+  options,
+  submit,
+  recover,
+}: ReturnType<typeof useStockAction>) {
+  return (
+    <DialogFooter>
+      <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>
+        Cancel
+      </Button>
+      <Button
+        disabled={busy || !destination || !options.data?.some((row) => row.id === Number(destination))}
+        onClick={() => void submit()}
+      >
+        {busy ? "Saving…" : recover ? "Return to Stock" : "Confirm Move"}
+      </Button>
+    </DialogFooter>
+  );
+}
+
+function useDestinationForm(
+  recover: boolean,
+  locationId: number,
+  appMode: ReturnType<typeof useAppMode>,
+  companyId: number
+) {
+  const [open, setOpen] = useState(false);
+  const [destination, setDestination] = useState(recover ? String(locationId) : "");
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const requestId = useRef<string | null>(null);
+  const options = useQuery<{ id: number; name: string }[]>({
+    queryKey: [BASE, "options", companyId],
+    queryFn: async () => (await apiRequest("GET", BASE + "/options?expectedCompanyId=" + companyId)).json(),
+    enabled: open && appMode === "factory" && companyId > 0,
+    retry: false,
+    staleTime: 0,
+  });
+
+  return {
+    destination,
+    setDestination,
+    notes,
+    setNotes,
+    requestId,
+    options,
+    busy,
+    setBusy,
+    error,
+    setError,
+    open,
+    setOpen,
+  };
 }

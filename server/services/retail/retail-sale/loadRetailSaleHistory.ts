@@ -25,56 +25,7 @@ export async function loadRetailSaleHistory(companyId: number, saleId: number) {
   const canonical = await loadSaleResponse(companyId, saleId);
   if (!canonical) return null;
 
-  const queries = [
-    db
-      .select({
-        totalAmount: retailPosSales.totalAmount,
-        baseCurrency: companies.baseCurrency,
-      })
-      .from(retailPosSales)
-      .innerJoin(companies, eq(companies.id, retailPosSales.companyId))
-      .where(and(eq(retailPosSales.id, saleId), eq(retailPosSales.companyId, companyId)))
-      .limit(1),
-    db
-      .select({
-        saleItemId: retailPosSaleItems.id,
-        variantId: retailPosSaleItems.variantId,
-        quantity: retailPosSaleItems.quantity,
-        returnedQuantity: retailPosSaleItems.returnedQuantity,
-        lineTotal: retailPosSaleItems.lineTotal,
-        unitCost: retailPosSaleItems.unitCost,
-      })
-      .from(retailPosSaleItems)
-      .where(and(eq(retailPosSaleItems.companyId, companyId), eq(retailPosSaleItems.saleId, saleId)))
-      .orderBy(retailPosSaleItems.id),
-    db
-      .select({
-        saleItemId: retailPosReturnItems.saleItemId,
-        quantity: retailPosReturnItems.quantity,
-        grossUnitPrice: retailPosReturnItems.grossUnitPrice,
-        unitCost: retailPosReturnItems.unitCost,
-        restocked: retailPosReturnItems.restocked,
-      })
-      .from(retailPosReturnItems)
-      .innerJoin(
-        retailPosReturns,
-        and(
-          eq(retailPosReturns.id, retailPosReturnItems.returnId),
-          eq(retailPosReturns.companyId, companyId),
-          eq(retailPosReturns.saleId, saleId)
-        )
-      )
-      .where(eq(retailPosReturnItems.companyId, companyId)),
-    db
-      .select({ refundAmount: retailPosReturns.refundAmount })
-      .from(retailPosReturns)
-      .where(and(eq(retailPosReturns.companyId, companyId), eq(retailPosReturns.saleId, saleId))),
-  ] as const;
-  // Drizzle builders are lazy. A pinned transaction must finish each query
-  // before starting another on that client. The normal pool can fan out.
-  const [header, lines, returned, refundHeaders] = pinnedDbClient()
-    ? ([await queries[0], await queries[1], await queries[2], await queries[3]] as const)
-    : await Promise.all(queries);
+  const { header, lines, returned, refundHeaders } = await historyRecords(companyId, saleId);
   if (!header[0]) return null;
 
   const canonicalLineIds = new Set(canonical.items.map((line) => line.id));
@@ -135,4 +86,58 @@ export async function loadRetailSaleHistory(companyId: number, saleId: number) {
     refunded: moneyString(lineRefundTotal),
     lines: outputLines,
   };
+}
+
+async function historyRecords(companyId: number, saleId: number) {
+  const queries = [
+    db
+      .select({
+        totalAmount: retailPosSales.totalAmount,
+        baseCurrency: companies.baseCurrency,
+      })
+      .from(retailPosSales)
+      .innerJoin(companies, eq(companies.id, retailPosSales.companyId))
+      .where(and(eq(retailPosSales.id, saleId), eq(retailPosSales.companyId, companyId)))
+      .limit(1),
+    db
+      .select({
+        saleItemId: retailPosSaleItems.id,
+        variantId: retailPosSaleItems.variantId,
+        quantity: retailPosSaleItems.quantity,
+        returnedQuantity: retailPosSaleItems.returnedQuantity,
+        lineTotal: retailPosSaleItems.lineTotal,
+        unitCost: retailPosSaleItems.unitCost,
+      })
+      .from(retailPosSaleItems)
+      .where(and(eq(retailPosSaleItems.companyId, companyId), eq(retailPosSaleItems.saleId, saleId)))
+      .orderBy(retailPosSaleItems.id),
+    db
+      .select({
+        saleItemId: retailPosReturnItems.saleItemId,
+        quantity: retailPosReturnItems.quantity,
+        grossUnitPrice: retailPosReturnItems.grossUnitPrice,
+        unitCost: retailPosReturnItems.unitCost,
+        restocked: retailPosReturnItems.restocked,
+      })
+      .from(retailPosReturnItems)
+      .innerJoin(
+        retailPosReturns,
+        and(
+          eq(retailPosReturns.id, retailPosReturnItems.returnId),
+          eq(retailPosReturns.companyId, companyId),
+          eq(retailPosReturns.saleId, saleId)
+        )
+      )
+      .where(eq(retailPosReturnItems.companyId, companyId)),
+    db
+      .select({ refundAmount: retailPosReturns.refundAmount })
+      .from(retailPosReturns)
+      .where(and(eq(retailPosReturns.companyId, companyId), eq(retailPosReturns.saleId, saleId))),
+  ] as const;
+  // Drizzle builders are lazy. A pinned transaction must finish each query
+  // before starting another on that client. The normal pool can fan out.
+  const [header, lines, returned, refundHeaders] = pinnedDbClient()
+    ? ([await queries[0], await queries[1], await queries[2], await queries[3]] as const)
+    : await Promise.all(queries);
+  return { header, lines, returned, refundHeaders };
 }

@@ -211,15 +211,7 @@ async function updateEffect(
 ) {
   const tx = transaction(context);
   const draft = await getDraftPosSaleByIdTx(tx, request.draftId, lock);
-  if (
-    !draft ||
-    draft.userId !== actor.employeeId ||
-    draft.locationId !== request.locationId ||
-    draft.currencyCode !== "USD" ||
-    draft.exchangeRate !== null
-  ) {
-    throw new Error("HMD POS draft unavailable");
-  }
+  assertOwnedDraft(draft, actor, request);
   if (stateRevision(companyId, draft) !== request.expectedRevision) throw new Error("HMD POS draft revision changed");
   const current = output(companyId, draft);
   const requestedItems = [...request.items]
@@ -265,15 +257,7 @@ async function deleteEffect(
 ) {
   const tx = transaction(context);
   const draft = await getDraftPosSaleByIdTx(tx, request.draftId, lock);
-  if (
-    !draft ||
-    draft.userId !== actor.employeeId ||
-    draft.locationId !== request.locationId ||
-    draft.currencyCode !== "USD" ||
-    draft.exchangeRate !== null
-  ) {
-    throw new Error("HMD POS draft unavailable");
-  }
+  assertOwnedDraft(draft, actor, request);
   if (stateRevision(companyId, draft) !== request.expectedRevision) throw new Error("HMD POS draft revision changed");
   const digests = await impactDigests(
     tx,
@@ -302,11 +286,13 @@ async function audit(
   tx: DbTransaction,
   actor: Actor,
   companyId: number,
-  action: "create" | "update" | "delete",
-  draftId: number,
-  sourceKey: string,
-  effect: unknown,
-  reason?: string
+  {
+    action,
+    draftId,
+    sourceKey,
+    effect,
+    reason,
+  }: { action: "create" | "update" | "delete"; draftId: number; sourceKey: string; effect: unknown; reason?: string }
 ) {
   await writeAuditEvent(
     {
@@ -327,145 +313,166 @@ async function audit(
 export function createHmdPosDraftBindings(input: { erpCommit: string }): readonly RemainingBinding<unknown>[] {
   if (!/^[a-f0-9]{40}$/.test(input.erpCommit)) throw new Error("Invalid HMD ERP revision");
   const review = input.erpCommit.slice(0, 12);
-  return [
-    Object.freeze({
-      key: "pos_draft" as const,
-      reviewId: `erp-pos-draft-read-${review}`,
-      authorize: (context: unknown, actor: Actor, companyId: number, request: DraftReadRequest) =>
-        authorizePosDraft(context, actor, companyId, request.locationId, "view"),
-      async read(context: unknown, actor: Actor, companyId: number, request: DraftReadRequest) {
-        const draft = await getDraftPosSaleByIdTx(transaction(context), request.draftId);
-        if (
-          !draft ||
-          draft.userId !== actor.employeeId ||
-          draft.locationId !== request.locationId ||
-          draft.currencyCode !== "USD" ||
-          draft.exchangeRate !== null
-        ) {
-          throw new Error("HMD POS draft unavailable");
-        }
-        return output(companyId, draft);
-      },
-    }),
-    Object.freeze({
-      key: "draft_create" as const,
-      reviewId: `erp-pos-draft-create-${review}`,
-      authorize: (context: unknown, actor: Actor, companyId: number, request: DraftCreateRequest) =>
-        authorizePosDraft(context, actor, companyId, request.locationId, "create"),
-      async plan(context: unknown, actor: Actor, companyId: number, request: DraftCreateRequest) {
-        return { status: "ready" as const, effect: await createEffect(context, actor, companyId, request) };
-      },
-      async applyTx(context: unknown, actor: Actor, companyId: number, plan: RemainingPlan, _idempotencyKey: string) {
-        const request = plan.request as DraftCreateRequest;
-        if (!(await authorizePosDraft(context, actor, companyId, request.locationId, "create")))
-          throw new Error("HMD access revoked");
-        const tx = transaction(context);
-        const sourceKey = `draft:${companyId}:${request.clientReference}`;
-        await lockSource(context, sourceKey);
-        const effect = await createEffect(context, actor, companyId, request);
-        if (!same(effect, plan.effect)) throw new Error("HMD approved POS draft plan changed");
-        const draft = await createDraftPosSaleTx(
-          tx,
-          {
-            userId: actor.employeeId,
-            locationId: request.locationId,
-            paymentAccountType: null,
-            paymentAccountId: null,
-            isCreditSale: false,
-            notes: request.notes,
-            currencyCode: "USD",
-            exchangeRate: null,
-          },
-          request.items
-        );
-        await assertDraftMatches(tx, companyId, draft.id, actor.employeeId, request);
-        const after = await impactDigests(
-          tx,
-          companyId,
-          request.locationId,
-          request.items.map((item) => item.stockItemId)
-        );
-        if (after.stockDigest !== effect.stockDigest || after.ledgerDigest !== effect.ledgerDigest) {
-          throw new Error("HMD POS draft changed stock or ledger state");
-        }
-        await audit(tx, actor, companyId, "create", draft.id, sourceKey, effect);
-        return { receiptId: `pos-draft-create-${draft.id}`, effect };
-      },
-    }),
-    Object.freeze({
-      key: "draft_update" as const,
-      reviewId: `erp-pos-draft-update-${review}`,
-      authorize: (context: unknown, actor: Actor, companyId: number, request: DraftUpdateRequest) =>
-        authorizePosDraft(context, actor, companyId, request.locationId, "edit"),
-      async plan(context: unknown, actor: Actor, companyId: number, request: DraftUpdateRequest) {
-        return { status: "ready" as const, effect: await updateEffect(context, actor, companyId, request) };
-      },
-      async applyTx(context: unknown, actor: Actor, companyId: number, plan: RemainingPlan, _idempotencyKey: string) {
-        const request = plan.request as DraftUpdateRequest;
-        if (!(await authorizePosDraft(context, actor, companyId, request.locationId, "edit")))
-          throw new Error("HMD access revoked");
-        await lockSource(context, `hmd-pos-draft:${companyId}:${request.draftId}`);
-        const tx = transaction(context);
-        const effect = await updateEffect(context, actor, companyId, request, true);
-        if (!same(effect, plan.effect)) throw new Error("HMD approved POS draft plan changed");
-        await updateDraftPosSaleTx(
-          tx,
-          request.draftId,
-          { locationId: request.locationId, notes: request.notes, currencyCode: "USD", exchangeRate: null },
-          request.items
-        );
-        await assertDraftMatches(tx, companyId, request.draftId, actor.employeeId, request);
-        const after = await impactDigests(
-          tx,
-          companyId,
-          request.locationId,
-          request.items.map((item) => item.stockItemId)
-        );
-        if (after.stockDigest !== effect.stockDigest || after.ledgerDigest !== effect.ledgerDigest) {
-          throw new Error("HMD POS draft changed stock or ledger state");
-        }
-        await audit(tx, actor, companyId, "update", request.draftId, effect.sourceKey as string, effect);
-        return { receiptId: `pos-draft-update-${request.draftId}`, effect };
-      },
-    }),
-    Object.freeze({
-      key: "draft_delete" as const,
-      reviewId: `erp-pos-draft-delete-${review}`,
-      authorize: (context: unknown, actor: Actor, companyId: number, request: DraftDeleteRequest) =>
-        authorizePosDraft(context, actor, companyId, request.locationId, "delete"),
-      async plan(context: unknown, actor: Actor, companyId: number, request: DraftDeleteRequest) {
-        return { status: "ready" as const, effect: await deleteEffect(context, actor, companyId, request) };
-      },
-      async applyTx(context: unknown, actor: Actor, companyId: number, plan: RemainingPlan, _idempotencyKey: string) {
-        const request = plan.request as DraftDeleteRequest;
-        if (!(await authorizePosDraft(context, actor, companyId, request.locationId, "delete")))
-          throw new Error("HMD access revoked");
-        await lockSource(context, `hmd-pos-draft:${companyId}:${request.draftId}`);
-        const tx = transaction(context);
-        const effect = await deleteEffect(context, actor, companyId, request, true);
-        if (!same(effect, plan.effect)) throw new Error("HMD approved POS draft plan changed");
-        const locked = await getDraftPosSaleByIdTx(tx, request.draftId);
-        if (!locked) throw new Error("HMD POS draft unavailable");
-        const itemIds = locked.items.map((item) => item.stockItemId);
-        await deleteDraftPosSaleTx(tx, request.draftId);
-        if (await getDraftPosSaleByIdTx(tx, request.draftId))
-          throw new Error("HMD POS draft deletion read-back mismatch");
-        const after = await impactDigests(tx, companyId, request.locationId, itemIds);
-        if (after.stockDigest !== effect.stockDigest || after.ledgerDigest !== effect.ledgerDigest) {
-          throw new Error("HMD POS draft changed stock or ledger state");
-        }
-        await audit(
-          tx,
-          actor,
-          companyId,
-          "delete",
-          request.draftId,
-          effect.sourceKey as string,
-          effect,
-          request.reason
-        );
-        return { receiptId: `pos-draft-delete-${request.draftId}`, effect };
-      },
-    }),
-  ];
+  return [posDraftBinding(review), draftCreateBinding(review), draftUpdateBinding(review), draftDeleteBinding(review)];
+}
+
+function assertOwnedDraft(
+  draft: DraftPosSaleDetail | null | undefined,
+  actor: Actor,
+  request: { locationId: number }
+): asserts draft is DraftPosSaleDetail {
+  if (
+    !draft ||
+    draft.userId !== actor.employeeId ||
+    draft.locationId !== request.locationId ||
+    draft.currencyCode !== "USD" ||
+    draft.exchangeRate !== null
+  ) {
+    throw new Error("HMD POS draft unavailable");
+  }
+}
+
+function draftDeleteBinding(review: string) {
+  return Object.freeze({
+    key: "draft_delete" as const,
+    reviewId: `erp-pos-draft-delete-${review}`,
+    authorize: (context: unknown, actor: Actor, companyId: number, request: DraftDeleteRequest) =>
+      authorizePosDraft(context, actor, companyId, request.locationId, "delete"),
+    async plan(context: unknown, actor: Actor, companyId: number, request: DraftDeleteRequest) {
+      return { status: "ready" as const, effect: await deleteEffect(context, actor, companyId, request) };
+    },
+    async applyTx(context: unknown, actor: Actor, companyId: number, plan: RemainingPlan, _idempotencyKey: string) {
+      const request = plan.request as DraftDeleteRequest;
+      if (!(await authorizePosDraft(context, actor, companyId, request.locationId, "delete")))
+        throw new Error("HMD access revoked");
+      await lockSource(context, `hmd-pos-draft:${companyId}:${request.draftId}`);
+      const tx = transaction(context);
+      const effect = await deleteEffect(context, actor, companyId, request, true);
+      if (!same(effect, plan.effect)) throw new Error("HMD approved POS draft plan changed");
+      const locked = await getDraftPosSaleByIdTx(tx, request.draftId);
+      if (!locked) throw new Error("HMD POS draft unavailable");
+      const itemIds = locked.items.map((item) => item.stockItemId);
+      await deleteDraftPosSaleTx(tx, request.draftId);
+      if (await getDraftPosSaleByIdTx(tx, request.draftId))
+        throw new Error("HMD POS draft deletion read-back mismatch");
+      const after = await impactDigests(tx, companyId, request.locationId, itemIds);
+      if (after.stockDigest !== effect.stockDigest || after.ledgerDigest !== effect.ledgerDigest) {
+        throw new Error("HMD POS draft changed stock or ledger state");
+      }
+      await audit(tx, actor, companyId, {
+        action: "delete",
+        draftId: request.draftId,
+        sourceKey: effect.sourceKey as string,
+        effect,
+        reason: request.reason,
+      });
+      return { receiptId: `pos-draft-delete-${request.draftId}`, effect };
+    },
+  });
+}
+
+function draftUpdateBinding(review: string) {
+  return Object.freeze({
+    key: "draft_update" as const,
+    reviewId: `erp-pos-draft-update-${review}`,
+    authorize: (context: unknown, actor: Actor, companyId: number, request: DraftUpdateRequest) =>
+      authorizePosDraft(context, actor, companyId, request.locationId, "edit"),
+    async plan(context: unknown, actor: Actor, companyId: number, request: DraftUpdateRequest) {
+      return { status: "ready" as const, effect: await updateEffect(context, actor, companyId, request) };
+    },
+    async applyTx(context: unknown, actor: Actor, companyId: number, plan: RemainingPlan, _idempotencyKey: string) {
+      const request = plan.request as DraftUpdateRequest;
+      if (!(await authorizePosDraft(context, actor, companyId, request.locationId, "edit")))
+        throw new Error("HMD access revoked");
+      await lockSource(context, `hmd-pos-draft:${companyId}:${request.draftId}`);
+      const tx = transaction(context);
+      const effect = await updateEffect(context, actor, companyId, request, true);
+      if (!same(effect, plan.effect)) throw new Error("HMD approved POS draft plan changed");
+      await updateDraftPosSaleTx(
+        tx,
+        request.draftId,
+        { locationId: request.locationId, notes: request.notes, currencyCode: "USD", exchangeRate: null },
+        request.items
+      );
+      await assertDraftMatches(tx, companyId, request.draftId, actor.employeeId, request);
+      const after = await impactDigests(
+        tx,
+        companyId,
+        request.locationId,
+        request.items.map((item) => item.stockItemId)
+      );
+      if (after.stockDigest !== effect.stockDigest || after.ledgerDigest !== effect.ledgerDigest) {
+        throw new Error("HMD POS draft changed stock or ledger state");
+      }
+      await audit(tx, actor, companyId, {
+        action: "update",
+        draftId: request.draftId,
+        sourceKey: effect.sourceKey as string,
+        effect,
+      });
+      return { receiptId: `pos-draft-update-${request.draftId}`, effect };
+    },
+  });
+}
+
+function draftCreateBinding(review: string) {
+  return Object.freeze({
+    key: "draft_create" as const,
+    reviewId: `erp-pos-draft-create-${review}`,
+    authorize: (context: unknown, actor: Actor, companyId: number, request: DraftCreateRequest) =>
+      authorizePosDraft(context, actor, companyId, request.locationId, "create"),
+    async plan(context: unknown, actor: Actor, companyId: number, request: DraftCreateRequest) {
+      return { status: "ready" as const, effect: await createEffect(context, actor, companyId, request) };
+    },
+    async applyTx(context: unknown, actor: Actor, companyId: number, plan: RemainingPlan, _idempotencyKey: string) {
+      const request = plan.request as DraftCreateRequest;
+      if (!(await authorizePosDraft(context, actor, companyId, request.locationId, "create")))
+        throw new Error("HMD access revoked");
+      const tx = transaction(context);
+      const sourceKey = `draft:${companyId}:${request.clientReference}`;
+      await lockSource(context, sourceKey);
+      const effect = await createEffect(context, actor, companyId, request);
+      if (!same(effect, plan.effect)) throw new Error("HMD approved POS draft plan changed");
+      const draft = await createDraftPosSaleTx(
+        tx,
+        {
+          userId: actor.employeeId,
+          locationId: request.locationId,
+          paymentAccountType: null,
+          paymentAccountId: null,
+          isCreditSale: false,
+          notes: request.notes,
+          currencyCode: "USD",
+          exchangeRate: null,
+        },
+        request.items
+      );
+      await assertDraftMatches(tx, companyId, draft.id, actor.employeeId, request);
+      const after = await impactDigests(
+        tx,
+        companyId,
+        request.locationId,
+        request.items.map((item) => item.stockItemId)
+      );
+      if (after.stockDigest !== effect.stockDigest || after.ledgerDigest !== effect.ledgerDigest) {
+        throw new Error("HMD POS draft changed stock or ledger state");
+      }
+      await audit(tx, actor, companyId, { action: "create", draftId: draft.id, sourceKey, effect });
+      return { receiptId: `pos-draft-create-${draft.id}`, effect };
+    },
+  });
+}
+
+function posDraftBinding(review: string) {
+  return Object.freeze({
+    key: "pos_draft" as const,
+    reviewId: `erp-pos-draft-read-${review}`,
+    authorize: (context: unknown, actor: Actor, companyId: number, request: DraftReadRequest) =>
+      authorizePosDraft(context, actor, companyId, request.locationId, "view"),
+    async read(context: unknown, actor: Actor, companyId: number, request: DraftReadRequest) {
+      const draft = await getDraftPosSaleByIdTx(transaction(context), request.draftId);
+      assertOwnedDraft(draft, actor, request);
+      return output(companyId, draft);
+    },
+  });
 }

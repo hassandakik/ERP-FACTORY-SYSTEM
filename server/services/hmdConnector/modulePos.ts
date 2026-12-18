@@ -1,3 +1,5 @@
+import type { PoolClient } from "pg";
+
 import Decimal from "decimal.js";
 import type { RemainingBinding } from "hmd-system-connector/remaining";
 import { connectorTransaction } from "./connectorTransaction";
@@ -18,25 +20,45 @@ type Sale = {
   items: { stockItemId: number; quantity: string }[];
 };
 const sale = mutation("erp_pos_post", erpAdmin, async (db, c, r: Sale, actor) => {
-  const tx = connectorTransaction(db);
-  const { locationId, shiftId, paymentAccountId: accountId } = r;
-  if (r.paymentAccountKind !== "ledger" || (await isGoldenCoastPosCompany(tx, c))) return null;
-  const day = await postingDay(db, c);
-  const user = await one<{ username: string; role: string }>(
-    db,
-    `select u.username,m.role from users u join user_company_roles m on m.user_id=u.id
- join companies co on co.id=m.company_id and co.base_currency='USD' and co.company_type='erp'
- join locations l on l.company_id=m.company_id and l.id=$3 and l.active and l.deleted_at is null
- join pos_shifts s on s.company_id=m.company_id and s.location_id=l.id and s.id=$4 and s.user_id=u.id and s.status='open' and s.cash_account_id=$5
- join ledger_accounts a on a.id=s.cash_account_id and a.company_id=m.company_id and a.active and a.deleted_at is null and a.account_type='Cash' and coalesce(a.opening_balance_currency,'USD')='USD'
- where m.company_id=$1 and u.id=$2 and not exists(select from intercompany_pos_configs where source_company_id=$1 and enabled) for update of s`,
-    [c, actor.employeeId, locationId, shiftId, accountId]
-  );
-  const revenueAccountId = await ledger(db, c, "SALES"),
-    cogsAccountId = await ledger(db, c, "COGS"),
-    inventoryAccountId = await ledger(db, c, "INVENTORY");
-  const sourceKey = "erp_pos_post:" + c + ":" + r.clientReference;
-  const clientSaleId = digest(sourceKey).slice(0, 36);
+  const prepared = await prepareSale(db, c, r, actor);
+  if (!prepared) return null;
+  const { tx, effect, day, revenue, cost } = prepared;
+  const { locationId, totalCost } = effect;
+  return {
+    table: "vouchers",
+    effect,
+    async save() {
+      const context = await verifiedSaleContext(c, actor.employeeId, prepared);
+      const posted = await createPosSaleVoucher(context, tx);
+      if (posted.done || posted.lanInvoice) throw Error("Existing or offline sale");
+      const { txVoucher } = posted;
+      const { relievedTotal } = await createPosSaleItemsAndRelieveStock({ ...context, txVoucher }, tx);
+      if (!relievedTotal.eq(totalCost)) throw Error("Stock value changed");
+      const costId = await postSaleCogsTx(tx, {
+        companyId: c,
+        saleVoucherId: txVoucher.id,
+        saleVoucherNumber: txVoucher.voucherNumber,
+        voucherDate: day,
+        locationId,
+        relieved: relievedTotal,
+      });
+      if (!costId) throw Error("Missing stock journal");
+      await journal(db, c, txVoucher.id, day, revenue);
+      await journal(db, c, costId, day, cost);
+      for (const l of effect.lines)
+        await one(
+          db,
+          `select i.id from inventory i join sales_items s on s.stock_item_id=i.stock_item_id where i.company_id=$1 and i.location_id=$2 and i.stock_item_id=$3 and i.quantity=$4 and s.voucher_id=$5 and s.quantity=$6 and s.total_sales=$7 and s.total_cost=$8`,
+          [c, locationId, l.stockItemId, l.afterQuantity, txVoucher.id, l.quantity, l.net, l.cost]
+        );
+      return txVoucher.id;
+    },
+  };
+});
+export const posModules: RemainingBinding<unknown>[] = [sale];
+
+async function saleLines(db: PoolClient, c: number, r: Sale) {
+  const { locationId } = r;
   const lines = [];
   for (const { stockItemId, quantity } of r.items) {
     const row = await one<{ quantity: string; average_rate: string; total_value: string; selling_price: string }>(
@@ -70,6 +92,76 @@ const sale = mutation("erp_pos_post", erpAdmin, async (db, c, r: Sale, actor) =>
       afterQuantity: after.toFixed(3),
     });
   }
+  return lines;
+}
+
+async function verifiedSaleContext(
+  c: number,
+  operatorId: string,
+  prepared: NonNullable<Awaited<ReturnType<typeof prepareSale>>>
+) {
+  const { effect, user, clientSaleId, day } = prepared;
+  const { locationId, shiftId, revenueAccountId, total } = effect;
+  const accountId = effect.tender.accountId;
+  const context = await resolvePosSaleContext(
+    {
+      currentCompanyId: c,
+      userId: operatorId,
+      username: user.username,
+      userRole: user.role,
+      canSellNegativeStock: false,
+      sessionCashAccountId: accountId,
+      voucherDateFallback: day,
+      body: {
+        locationId,
+        shiftId,
+        clientSaleId,
+        currency: "USD",
+        cashAccountId: accountId,
+        paymentAccountType: "cash",
+        paymentAccountId: accountId,
+        voucherDate: day,
+        items: effect.lines.map((l) => ({ stockItemId: l.stockItemId, quantity: l.quantity, rate: l.unitPrice })),
+      },
+    },
+    { isSpCompany: false }
+  );
+  if (
+    context.done ||
+    context.lanCapture ||
+    context.accountId !== accountId ||
+    context.effectiveShiftId !== shiftId ||
+    context.isCreditSale ||
+    context.accountType !== "cash" ||
+    context.salesAccount.id !== revenueAccountId ||
+    new Decimal(context.grandTotal).toFixed(2) !== total
+  )
+    throw Error("POS scope changed");
+  return context;
+}
+
+async function prepareSale(db: PoolClient, c: number, r: Sale, actor: { employeeId: string }) {
+  const tx = connectorTransaction(db);
+  const { locationId, shiftId, paymentAccountId: accountId } = r;
+  if (r.paymentAccountKind !== "ledger" || (await isGoldenCoastPosCompany(tx, c))) return null;
+  const day = await postingDay(db, c);
+  const user = await one<{ username: string; role: string }>(
+    db,
+    `select u.username,m.role from users u join user_company_roles m on m.user_id=u.id
+ join companies co on co.id=m.company_id and co.base_currency='USD' and co.company_type='erp'
+ join locations l on l.company_id=m.company_id and l.id=$3 and l.active and l.deleted_at is null
+ join pos_shifts s on s.company_id=m.company_id and s.location_id=l.id and s.id=$4 and s.user_id=u.id and s.status='open' and s.cash_account_id=$5
+ join ledger_accounts a on a.id=s.cash_account_id and a.company_id=m.company_id and a.active and a.deleted_at is null and a.account_type='Cash' and coalesce(a.opening_balance_currency,'USD')='USD'
+ where m.company_id=$1 and u.id=$2 and not exists(select from intercompany_pos_configs where source_company_id=$1 and enabled) for update of s`,
+    [c, actor.employeeId, locationId, shiftId, accountId]
+  );
+  const revenueAccountId = await ledger(db, c, "SALES"),
+    cogsAccountId = await ledger(db, c, "COGS"),
+    inventoryAccountId = await ledger(db, c, "INVENTORY");
+  const sourceKey = "erp_pos_post:" + c + ":" + r.clientReference;
+  const clientSaleId = digest(sourceKey).slice(0, 36);
+  const lines = await saleLines(db, c, r);
+  if (!lines) return null;
   const total = Decimal.sum(...lines.map((l) => l.net)).toFixed(2),
     totalCost = Decimal.sum(...lines.map((l) => l.cost)).toFixed(2);
   const tender = { accountKind: "ledger", accountId, paymentKind: "cash", amount: total };
@@ -100,68 +192,5 @@ const sale = mutation("erp_pos_post", erpAdmin, async (db, c, r: Sale, actor) =>
     periodRevision: digest([c, day]),
     lines,
   };
-  return {
-    table: "vouchers",
-    effect,
-    async save() {
-      const context = await resolvePosSaleContext(
-        {
-          currentCompanyId: c,
-          userId: actor.employeeId,
-          username: user.username,
-          userRole: user.role,
-          canSellNegativeStock: false,
-          sessionCashAccountId: accountId,
-          voucherDateFallback: day,
-          body: {
-            locationId,
-            shiftId,
-            clientSaleId,
-            currency: "USD",
-            cashAccountId: accountId,
-            paymentAccountType: "cash",
-            paymentAccountId: accountId,
-            voucherDate: day,
-            items: effect.lines.map((l) => ({ stockItemId: l.stockItemId, quantity: l.quantity, rate: l.unitPrice })),
-          },
-        },
-        { isSpCompany: false }
-      );
-      if (
-        context.done ||
-        context.lanCapture ||
-        context.accountId !== accountId ||
-        context.effectiveShiftId !== shiftId ||
-        context.isCreditSale ||
-        context.accountType !== "cash" ||
-        context.salesAccount.id !== revenueAccountId ||
-        new Decimal(context.grandTotal).toFixed(2) !== total
-      )
-        throw Error("POS scope changed");
-      const posted = await createPosSaleVoucher(context, tx);
-      if (posted.done || posted.lanInvoice) throw Error("Existing or offline sale");
-      const { txVoucher } = posted;
-      const { relievedTotal } = await createPosSaleItemsAndRelieveStock({ ...context, txVoucher }, tx);
-      if (!relievedTotal.eq(totalCost)) throw Error("Stock value changed");
-      const costId = await postSaleCogsTx(tx, {
-        companyId: c,
-        saleVoucherId: txVoucher.id,
-        saleVoucherNumber: txVoucher.voucherNumber,
-        voucherDate: day,
-        locationId,
-        relieved: relievedTotal,
-      });
-      if (!costId) throw Error("Missing stock journal");
-      await journal(db, c, txVoucher.id, day, revenue);
-      await journal(db, c, costId, day, cost);
-      for (const l of effect.lines)
-        await one(
-          db,
-          `select i.id from inventory i join sales_items s on s.stock_item_id=i.stock_item_id where i.company_id=$1 and i.location_id=$2 and i.stock_item_id=$3 and i.quantity=$4 and s.voucher_id=$5 and s.quantity=$6 and s.total_sales=$7 and s.total_cost=$8`,
-          [c, locationId, l.stockItemId, l.afterQuantity, txVoucher.id, l.quantity, l.net, l.cost]
-        );
-      return txVoucher.id;
-    },
-  };
-});
-export const posModules: RemainingBinding<unknown>[] = [sale];
+  return { tx, effect, day, user, clientSaleId, revenue, cost };
+}

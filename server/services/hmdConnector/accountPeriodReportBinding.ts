@@ -61,12 +61,7 @@ function assertConfig(input: HmdAccountPeriodReportConfig): void {
     !validDate(input.from) ||
     !validDate(input.asOf) ||
     input.from > input.asOf ||
-    !UUID.test(input.templateId) ||
-    !UUID.test(input.versionId) ||
-    !/^[a-f0-9]{64}$/.test(input.definitionSha256) ||
-    !input.privateStore ||
-    typeof input.privateStore.get !== "function" ||
-    typeof input.privateStore.putNew !== "function"
+    invalidReportTemplateConfig(input)
   )
     throw new Error("Invalid HMD account-period report binding");
 }
@@ -81,11 +76,7 @@ function assertRequest(config: HmdAccountPeriodReportConfig, actor: unknown, int
     intent.input.limit !== 1 ||
     intent.input.offset !== 0 ||
     intent.input.format !== "xlsx" ||
-    filters?.scope !== "ledger_account_period" ||
-    filters.accountId !== config.accountId ||
-    filters.from !== config.from ||
-    filters.asOf !== config.asOf ||
-    filters.currency !== "USD"
+    invalidReportFilters(config, filters)
   )
     throw new Error("HMD account-period report scope denied");
   return actor as ConnectorActor;
@@ -114,13 +105,7 @@ function assertTemplate(config: HmdAccountPeriodReportConfig, loaded: Awaited<Re
     binding.accountKind !== "ledger" ||
     binding.recordIds?.length !== 1 ||
     binding.recordIds[0] !== config.accountId ||
-    binding.period.mode !== "fixed" ||
-    binding.period.from !== config.from ||
-    binding.period.asOf !== config.asOf ||
-    binding.maxRows !== 1 ||
-    !loaded.definition.worksheets.some((sheet) =>
-      sheet.sections.some((section) => section.kind === "table" && section.bindingKey === binding.key)
-    )
+    invalidReportPeriod(config, binding, loaded)
   )
     throw new Error("HMD account-period template changed");
 }
@@ -160,44 +145,10 @@ function cents(value: unknown): string {
 
 export function createHmdAccountPeriodReportBinding(input: HmdAccountPeriodReportConfig): ReportBinding<unknown> {
   assertConfig(input);
-  const command = {
-    templateId: input.templateId,
-    versionId: input.versionId,
-    reportingDate: input.asOf,
-    timezone: "UTC",
-    mode: "manual" as const,
-  };
+  const command = reportCommand(input);
   return Object.freeze({
     name: "hmd_report_account_period",
-    description: "Canonical ERP USD ledger-account period report with private XLSX export",
-    resource: "accounting.period_report",
-    reviewId: `erp-account-period-${input.erpCommit.slice(0, 12)}`,
-    formats: ["xlsx"] as const,
-    querySchema: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        scope: { type: "string", minLength: 21, maxLength: 21, enum: ["ledger_account_period"] },
-        accountId: { type: "integer", minimum: 1, maximum: 2147483647 },
-        from: { type: "string", minLength: 10, maxLength: 10 },
-        asOf: { type: "string", minLength: 10, maxLength: 10 },
-        currency: { type: "string", minLength: 3, maxLength: 3, enum: ["USD"] },
-      },
-      required: ["scope", "accountId", "from", "asOf", "currency"],
-    },
-    rowSchema: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        accountId: { type: "integer", minimum: 1, maximum: 2147483647 },
-        currency: { type: "string", minLength: 3, maxLength: 3, enum: ["USD"] },
-        opening: { type: "string", minLength: 1, maxLength: 40 },
-        periodDebit: { type: "string", minLength: 1, maxLength: 40 },
-        periodCredit: { type: "string", minLength: 1, maxLength: 40 },
-        closing: { type: "string", minLength: 1, maxLength: 40 },
-      },
-      required: ["accountId", "currency", "opening", "periodDebit", "periodCredit", "closing"],
-    },
+    ...reportMetadata(input),
     async run(_context: unknown, actorValue: unknown, intent: ConnectorIntent) {
       const actor = assertRequest(input, actorValue, intent);
       return withCurrentGrant(input, actor, async (grant) => {
@@ -264,4 +215,86 @@ export function createHmdAccountPeriodReportBinding(input: HmdAccountPeriodRepor
       });
     },
   });
+}
+
+function invalidReportTemplateConfig(input: HmdAccountPeriodReportConfig) {
+  return (
+    !UUID.test(input.templateId) ||
+    !UUID.test(input.versionId) ||
+    !/^[a-f0-9]{64}$/.test(input.definitionSha256) ||
+    !input.privateStore ||
+    typeof input.privateStore.get !== "function" ||
+    typeof input.privateStore.putNew !== "function"
+  );
+}
+
+function invalidReportFilters(config: HmdAccountPeriodReportConfig, filters: ConnectorIntent["input"]["filters"]) {
+  return (
+    filters?.scope !== "ledger_account_period" ||
+    filters.accountId !== config.accountId ||
+    filters.from !== config.from ||
+    filters.asOf !== config.asOf ||
+    filters.currency !== "USD"
+  );
+}
+
+function invalidReportPeriod(
+  config: HmdAccountPeriodReportConfig,
+  binding: Awaited<ReturnType<typeof loadRunTemplate>>["definition"]["bindings"][number],
+  loaded: Awaited<ReturnType<typeof loadRunTemplate>>
+) {
+  return (
+    binding.period.mode !== "fixed" ||
+    binding.period.from !== config.from ||
+    binding.period.asOf !== config.asOf ||
+    binding.maxRows !== 1 ||
+    !loaded.definition.worksheets.some((sheet) =>
+      sheet.sections.some((section) => section.kind === "table" && section.bindingKey === binding.key)
+    )
+  );
+}
+
+function reportCommand(input: HmdAccountPeriodReportConfig) {
+  const command = {
+    templateId: input.templateId,
+    versionId: input.versionId,
+    reportingDate: input.asOf,
+    timezone: "UTC",
+    mode: "manual" as const,
+  };
+  return command;
+}
+
+function reportMetadata(input: HmdAccountPeriodReportConfig) {
+  return {
+    description: "Canonical ERP USD ledger-account period report with private XLSX export",
+    resource: "accounting.period_report",
+    reviewId: `erp-account-period-${input.erpCommit.slice(0, 12)}`,
+    formats: ["xlsx"] as const,
+    querySchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        scope: { type: "string", minLength: 21, maxLength: 21, enum: ["ledger_account_period"] },
+        accountId: { type: "integer", minimum: 1, maximum: 2147483647 },
+        from: { type: "string", minLength: 10, maxLength: 10 },
+        asOf: { type: "string", minLength: 10, maxLength: 10 },
+        currency: { type: "string", minLength: 3, maxLength: 3, enum: ["USD"] },
+      },
+      required: ["scope", "accountId", "from", "asOf", "currency"],
+    },
+    rowSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        accountId: { type: "integer", minimum: 1, maximum: 2147483647 },
+        currency: { type: "string", minLength: 3, maxLength: 3, enum: ["USD"] },
+        opening: { type: "string", minLength: 1, maxLength: 40 },
+        periodDebit: { type: "string", minLength: 1, maxLength: 40 },
+        periodCredit: { type: "string", minLength: 1, maxLength: 40 },
+        closing: { type: "string", minLength: 1, maxLength: 40 },
+      },
+      required: ["accountId", "currency", "opening", "periodDebit", "periodCredit", "closing"],
+    },
+  } as const;
 }

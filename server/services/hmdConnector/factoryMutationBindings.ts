@@ -114,96 +114,102 @@ function attendanceEffect(companyId: number, request: AttendanceSetRequest, befo
 /** Canonical Factory bindings reviewed for the pinned HMD connector revision. */
 export function createHmdFactoryMutationBindings(input: { erpCommit: string }): readonly FactoryBinding<unknown>[] {
   if (!/^[a-f0-9]{40}$/.test(input.erpCommit)) throw new Error("Invalid HMD ERP revision");
-  return [
-    Object.freeze({
-      key: "attendance_read",
-      reviewId: `erp-factory-attendance-read-${input.erpCommit.slice(0, 12)}`,
-      authorize: (context: unknown, actor: ConnectorActor, companyId: number) =>
-        authorizeFactory(context, actor, companyId),
-      async read(context: unknown, _actor: ConnectorActor, companyId: number, request: AttendanceRequest) {
-        const state = await attendanceState(context, companyId, request);
-        return {
-          companyId,
-          revision: state.revision,
-          workerId: request.workerId,
-          date: request.date,
-          status: state.status,
-          active: state.active,
-        };
-      },
-    }),
-    Object.freeze({
-      key: "attendance_set",
-      reviewId: `erp-factory-attendance-set-${input.erpCommit.slice(0, 12)}`,
-      authorize: (context: unknown, actor: ConnectorActor, companyId: number) =>
-        authorizeFactory(context, actor, companyId),
-      async plan(context: unknown, _actor: ConnectorActor, companyId: number, request: AttendanceSetRequest) {
-        return {
-          status: "ready",
-          effect: attendanceEffect(companyId, request, await attendanceState(context, companyId, request)),
-        };
-      },
-      async applyTx(
-        context: unknown,
-        actor: ConnectorActor,
-        companyId: number,
-        plan: { request: AttendanceSetRequest; effect: unknown },
-        _idempotencyKey: string
-      ) {
-        if (!(await authorizeFactory(context, actor, companyId))) throw new Error("HMD access revoked");
-        const tx = asTransaction(context);
-        const before = await attendanceState(context, companyId, plan.request, true);
-        const effect = attendanceEffect(companyId, plan.request, before);
-        if (!sameEffect(effect, plan.effect)) throw new Error("HMD attendance plan changed");
-        const record = {
-          workerId: plan.request.workerId,
-          attendanceDate: plan.request.date,
-          status: plan.request.status,
-          notes: plan.request.notes,
-        };
-        const conflict = await attendanceWorkerConflict(tx, companyId, [record]);
-        if (conflict) throw new Error(conflict.message);
-        await saveAttendanceBatchTx(tx, {
-          companyId,
-          records: [record],
-          approvedBy: null,
-          requesterId: actor.employeeId,
-          requesterName: "hmd-connector",
-          now: new Date(),
-        });
-        const [persisted] = await tx
-          .select()
-          .from(factoryAttendance)
-          .where(
-            and(
-              eq(factoryAttendance.companyId, companyId),
-              eq(factoryAttendance.workerId, plan.request.workerId),
-              eq(factoryAttendance.attendanceDate, plan.request.date)
-            )
+  const review = input.erpCommit.slice(0, 12);
+  return [attendanceReadBinding(review), attendanceSetBinding(review)] as readonly FactoryBinding<unknown>[];
+}
+
+function attendanceSetBinding(review: string) {
+  return Object.freeze({
+    key: "attendance_set",
+    reviewId: `erp-factory-attendance-set-${review}`,
+    authorize: (context: unknown, actor: ConnectorActor, companyId: number) =>
+      authorizeFactory(context, actor, companyId),
+    async plan(context: unknown, _actor: ConnectorActor, companyId: number, request: AttendanceSetRequest) {
+      return {
+        status: "ready",
+        effect: attendanceEffect(companyId, request, await attendanceState(context, companyId, request)),
+      };
+    },
+    async applyTx(
+      context: unknown,
+      actor: ConnectorActor,
+      companyId: number,
+      plan: { request: AttendanceSetRequest; effect: unknown },
+      _idempotencyKey: string
+    ) {
+      if (!(await authorizeFactory(context, actor, companyId))) throw new Error("HMD access revoked");
+      const tx = asTransaction(context);
+      const before = await attendanceState(context, companyId, plan.request, true);
+      const effect = attendanceEffect(companyId, plan.request, before);
+      if (!sameEffect(effect, plan.effect)) throw new Error("HMD attendance plan changed");
+      const record = {
+        workerId: plan.request.workerId,
+        attendanceDate: plan.request.date,
+        status: plan.request.status,
+        notes: plan.request.notes,
+      };
+      const conflict = await attendanceWorkerConflict(tx, companyId, [record]);
+      if (conflict) throw new Error(conflict.message);
+      await saveAttendanceBatchTx(tx, {
+        companyId,
+        records: [record],
+        approvedBy: null,
+        requesterId: actor.employeeId,
+        requesterName: "hmd-connector",
+        now: new Date(),
+      });
+      const [persisted] = await tx
+        .select()
+        .from(factoryAttendance)
+        .where(
+          and(
+            eq(factoryAttendance.companyId, companyId),
+            eq(factoryAttendance.workerId, plan.request.workerId),
+            eq(factoryAttendance.attendanceDate, plan.request.date)
           )
-          .limit(1);
-        if (!persisted || persisted.status !== plan.request.status || (persisted.notes ?? "") !== plan.request.notes) {
-          throw new Error("HMD attendance read-back mismatch");
-        }
-        await writeAuditEvent(
-          {
-            userId: actor.employeeId,
-            username: "hmd-connector",
-            companyId,
-            action: "update",
-            tableName: "factory_attendance",
-            recordId: persisted.id,
-            recordIdentifier: `${plan.request.workerId}:${plan.request.date}`,
-            changes: {
-              status: { old: before.recordId === null ? null : before.status, new: plan.request.status },
-              notes: { old: before.recordId === null ? null : before.notes, new: plan.request.notes },
-              sourceRevision: { new: plan.request.expectedRevision },
-            },
+        )
+        .limit(1);
+      if (!persisted || persisted.status !== plan.request.status || (persisted.notes ?? "") !== plan.request.notes) {
+        throw new Error("HMD attendance read-back mismatch");
+      }
+      await writeAuditEvent(
+        {
+          userId: actor.employeeId,
+          username: "hmd-connector",
+          companyId,
+          action: "update",
+          tableName: "factory_attendance",
+          recordId: persisted.id,
+          recordIdentifier: `${plan.request.workerId}:${plan.request.date}`,
+          changes: {
+            status: { old: before.recordId === null ? null : before.status, new: plan.request.status },
+            notes: { old: before.recordId === null ? null : before.notes, new: plan.request.notes },
+            sourceRevision: { new: plan.request.expectedRevision },
           },
-          tx
-        );
-        return { receiptId: `factory-attendance-${persisted.id}`, effect };
-      },
-    }),
-  ] as readonly FactoryBinding<unknown>[];
+        },
+        tx
+      );
+      return { receiptId: `factory-attendance-${persisted.id}`, effect };
+    },
+  });
+}
+
+function attendanceReadBinding(review: string) {
+  return Object.freeze({
+    key: "attendance_read",
+    reviewId: `erp-factory-attendance-read-${review}`,
+    authorize: (context: unknown, actor: ConnectorActor, companyId: number) =>
+      authorizeFactory(context, actor, companyId),
+    async read(context: unknown, _actor: ConnectorActor, companyId: number, request: AttendanceRequest) {
+      const state = await attendanceState(context, companyId, request);
+      return {
+        companyId,
+        revision: state.revision,
+        workerId: request.workerId,
+        date: request.date,
+        status: state.status,
+        active: state.active,
+      };
+    },
+  });
 }

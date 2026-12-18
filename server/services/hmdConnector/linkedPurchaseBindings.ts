@@ -1,36 +1,15 @@
+import { type PurchaseSource, type RuntimePlan, runtimePlan, authorizeLinkedImportTx } from "./linkedPurchaseRuntime";
+
 import { requirePresent } from "../../lib/requirePresent";
 import { linkedRevision } from "./effectRevision";
-import { workbookPreview } from "./linkedWorkbook";
-import Decimal from "decimal.js";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { connectorTransaction } from "./connectorTransaction";
 import type { PoolClient } from "pg";
 
-import {
-  companies,
-  containers,
-  intercompanyImportBatches,
-  intercompanyRelationshipPolicies,
-  intercompanyTrades,
-  ledgerAccounts,
-  poLineItems,
-  purchaseOrders,
-  stockItemCodeAliases,
-  stockItems,
-  userCompanyRoles,
-  users,
-} from "@shared/schema";
-import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { containers, intercompanyTrades, poLineItems, purchaseOrders } from "@shared/schema";
 import type { DbTransaction } from "../../db";
-import { planDestinationStockMapping } from "../intercompany/destinationStockMapping";
-import { IMPORT_LOCK, validatedAccounts, type IntercompanyImportTxContext } from "../intercompany/getTradingSetup";
-import {
-  normalizedName,
-  validateWorkbookSelections,
-  type IntercompanyImportInput,
-  type WorkbookPreview,
-} from "../intercompany/container-trading-workbook/containerTradingWorkbook";
+import { IMPORT_LOCK, type IntercompanyImportTxContext } from "../intercompany/getTradingSetup";
+
 import { postIntercompanyImportTx } from "../intercompany/containerTradingImport";
 import type {
   BlockedPurchasePlan,
@@ -42,89 +21,14 @@ import type {
 } from "hmd-system-connector/purchasing";
 
 type ConnectorActor = { employeeId: string };
-type RuntimePlan = {
-  preview: WorkbookPreview;
-  input: IntercompanyImportInput;
-  policy: typeof intercompanyRelationshipPolicies.$inferSelect;
-  source: typeof companies.$inferSelect;
-  destination: typeof companies.$inferSelect;
-  external: typeof companyScopedSuppliers.$inferSelect;
-  destinationSupplier: typeof companyScopedSuppliers.$inferSelect;
-  accounts: ReturnType<typeof validatedAccounts>;
-  importPlans: ReturnType<typeof validateWorkbookSelections>;
-  mappings: ReturnType<typeof planDestinationStockMapping>["assignments"];
-};
 
 function tx(context: unknown): DbTransaction {
   if (!context || typeof (context as PoolClient).query !== "function") throw new Error("HMD transaction required");
   return connectorTransaction(context as PoolClient);
 }
 
-function permittedRole(role: string): boolean {
-  return hasRolePermission(role, "company.owner_or_developer") || hasRolePermission(role, "company.admin");
-}
-
 function blocked(row: number, code: string): BlockedPurchasePlan {
   return { status: "blocked", issues: [{ row, code: code as BlockedPurchasePlan["issues"][number]["code"] }] };
-}
-
-async function activeMemberships(database: DbTransaction, actor: ConnectorActor, companyIds: number[]) {
-  const rows = await database
-    .select({ companyId: userCompanyRoles.companyId, role: userCompanyRoles.role, active: users.active })
-    .from(userCompanyRoles)
-    .innerJoin(users, eq(users.id, userCompanyRoles.userId))
-    .where(and(eq(userCompanyRoles.userId, actor.employeeId), inArray(userCompanyRoles.companyId, companyIds)))
-    .for("share");
-  return rows.filter((row) => row.active && permittedRole(row.role));
-}
-
-async function authorizeLinkedImportTx(
-  database: DbTransaction,
-  actor: ConnectorActor,
-  sourceCompanyId: number,
-  request: LinkedPurchaseRequest
-): Promise<boolean> {
-  if (!actor?.employeeId || sourceCompanyId === request.destinationCompanyId) return false;
-  const memberships = await activeMemberships(database, actor, [sourceCompanyId, request.destinationCompanyId]);
-  if (
-    !memberships.some((row) => row.companyId === sourceCompanyId) ||
-    !memberships.some((row) => row.companyId === request.destinationCompanyId)
-  )
-    return false;
-  const pair = await database
-    .select({
-      id: companies.id,
-      type: companies.companyType,
-      active: companies.active,
-      currency: companies.baseCurrency,
-    })
-    .from(companies)
-    .where(inArray(companies.id, [sourceCompanyId, request.destinationCompanyId]))
-    .for("share");
-  const source = pair.find((row) => row.id === sourceCompanyId),
-    destination = pair.find((row) => row.id === request.destinationCompanyId);
-  if (
-    !source?.active ||
-    source.type !== "properties" ||
-    !destination?.active ||
-    destination.type !== "erp" ||
-    source.currency !== "USD" ||
-    destination.currency !== "USD"
-  )
-    return false;
-  const [policy] = await database
-    .select({ id: intercompanyRelationshipPolicies.id })
-    .from(intercompanyRelationshipPolicies)
-    .where(
-      and(
-        eq(intercompanyRelationshipPolicies.sourceCompanyId, sourceCompanyId),
-        eq(intercompanyRelationshipPolicies.destinationCompanyId, request.destinationCompanyId),
-        eq(intercompanyRelationshipPolicies.relationshipType, "container_trade"),
-        eq(intercompanyRelationshipPolicies.tradeEnabled, true)
-      )
-    )
-    .limit(1);
-  return Boolean(policy);
 }
 
 async function authorizeLinkedImport(
@@ -136,161 +40,13 @@ async function authorizeLinkedImport(
   return authorizeLinkedImportTx(tx(context), actor, sourceCompanyId, request);
 }
 
-async function runtimePlan(
-  database: DbTransaction,
-  actor: ConnectorActor,
-  sourceCompanyId: number,
-  request: LinkedPurchaseRequest,
-  document: PurchaseDocument,
-  fileSha256: string
-): Promise<RuntimePlan | null> {
-  if (!(await authorizeLinkedImportTx(database, actor, sourceCompanyId, request))) return null;
-  const [policy] = await database
-    .select()
-    .from(intercompanyRelationshipPolicies)
-    .where(
-      and(
-        eq(intercompanyRelationshipPolicies.sourceCompanyId, sourceCompanyId),
-        eq(intercompanyRelationshipPolicies.destinationCompanyId, request.destinationCompanyId),
-        eq(intercompanyRelationshipPolicies.relationshipType, "container_trade"),
-        eq(intercompanyRelationshipPolicies.tradeEnabled, true)
-      )
-    )
-    .for("share")
-    .limit(1);
-  if (!policy?.destinationSupplierId) return null;
-  const [source] = await database.select().from(companies).where(eq(companies.id, sourceCompanyId)).for("share");
-  const [destination] = await database
-    .select()
-    .from(companies)
-    .where(eq(companies.id, request.destinationCompanyId))
-    .for("share");
-  const [external] = await database
-    .select()
-    .from(companyScopedSuppliers)
-    .where(
-      and(
-        eq(companyScopedSuppliers.id, request.externalSupplierId),
-        eq(companyScopedSuppliers.companyId, sourceCompanyId),
-        eq(companyScopedSuppliers.active, true),
-        isNull(companyScopedSuppliers.deletedAt)
-      )
-    )
-    .for("share");
-  const [destinationSupplier] = await database
-    .select()
-    .from(companyScopedSuppliers)
-    .where(
-      and(
-        eq(companyScopedSuppliers.id, requirePresent(policy.destinationSupplierId)),
-        eq(companyScopedSuppliers.companyId, request.destinationCompanyId),
-        eq(companyScopedSuppliers.active, true),
-        isNull(companyScopedSuppliers.deletedAt)
-      )
-    )
-    .for("share");
-  if (
-    !source ||
-    !destination ||
-    !external ||
-    !destinationSupplier ||
-    normalizedName(external.code) !== normalizedName(document.supplierCode) ||
-    normalizedName(destinationSupplier.legalName) !== normalizedName(source.name)
-  )
-    return null;
-  const accounts = validatedAccounts(
-    policy,
-    await database
-      .select()
-      .from(ledgerAccounts)
-      .where(
-        and(
-          inArray(ledgerAccounts.companyId, [sourceCompanyId, request.destinationCompanyId]),
-          isNull(ledgerAccounts.deletedAt)
-        )
-      )
-      .for("share")
-  );
-  if (accounts.purchase === accounts.cogs) return null;
-  const preview = workbookPreview(request, document, fileSha256);
-  const input: IntercompanyImportInput = {
-    externalSupplierId: request.externalSupplierId,
-    importDate: request.importDate,
-    selections: [
-      {
-        containerNumber: request.containerNumber,
-        relationshipId: policy.id,
-        chargesConfirmed: new Decimal(document.chargesTotal).isPositive(),
-        chargeEvidenceReference: `HMD synthetic workbook SHA-256 ${preview.sha256}`,
-      },
-    ],
-  };
-  const importPlans = validateWorkbookSelections(preview, input);
-  const scopeIds = [sourceCompanyId, request.destinationCompanyId];
-  const items = await database.select().from(stockItems).where(inArray(stockItems.companyId, scopeIds)).for("share");
-  const aliases = await database
-    .select()
-    .from(stockItemCodeAliases)
-    .where(inArray(stockItemCodeAliases.companyId, scopeIds))
-    .for("share");
-  const stockPlan = planDestinationStockMapping({
-    sourceCompanyId,
-    items,
-    aliases,
-    allowedDestinationIds: [request.destinationCompanyId],
-    lines: importPlans[0].lines.map((line) => ({
-      containerNumber: request.containerNumber,
-      destinationCompanyId: request.destinationCompanyId,
-      rowNum: line.rowNum,
-      barcode: line.barcode,
-      itemName: line.itemName,
-    })),
-  });
-  if (
-    stockPlan.sourceCreations.length ||
-    stockPlan.creations.length ||
-    stockPlan.assignments.some((row) => !row.destinationItemId || row.sourceItemId <= 0)
-  )
-    return null;
-  const [duplicateBatch] = await database
-    .select({ id: intercompanyImportBatches.id })
-    .from(intercompanyImportBatches)
-    .where(
-      and(
-        eq(intercompanyImportBatches.sourceCompanyId, sourceCompanyId),
-        eq(intercompanyImportBatches.fileSha256, preview.sha256)
-      )
-    )
-    .limit(1);
-  const [duplicateContainer] = await database
-    .select({ id: containers.id })
-    .from(containers)
-    .where(sql`UPPER(BTRIM(${containers.containerNumber}))=UPPER(BTRIM(${request.containerNumber}))`)
-    .limit(1);
-  if (duplicateBatch || duplicateContainer) return null;
-  return {
-    preview,
-    input,
-    policy,
-    source,
-    destination,
-    external,
-    destinationSupplier,
-    accounts,
-    importPlans,
-    mappings: stockPlan.assignments,
-  };
-}
-
 async function planLinkedPurchaseTx(
   database: DbTransaction,
   actor: ConnectorActor,
   sourceCompanyId: number,
-  request: LinkedPurchaseRequest,
-  document: PurchaseDocument,
-  fileSha256: string
+  { request, document, fileSha256 }: PurchaseSource
 ): Promise<ReadyLinkedPurchasePlan | BlockedPurchasePlan> {
-  const runtime = await runtimePlan(database, actor, sourceCompanyId, request, document, fileSha256);
+  const runtime = await runtimePlan(database, actor, sourceCompanyId, { request, document, fileSha256 });
   if (!runtime) return blocked(0, "unsupported_workflow");
   const landed = document.grandTotal;
   const mappings = runtime.mappings.map((row) => ({
@@ -299,6 +55,86 @@ async function planLinkedPurchaseTx(
     destinationStockItemId: requirePresent(row.destinationItemId),
     match: "supplier_mapping" as const,
   }));
+  const journal = linkedJournal(runtime, sourceCompanyId, request, landed);
+  const basis = {
+    sourceCompanyId,
+    request,
+    fileSha256,
+    relationshipId: runtime.policy.id,
+    relationshipVersion: runtime.policy.version,
+    accounts: runtime.accounts,
+    mappings,
+    sourceOrderNumbers: runtime.importPlans[0].sourcePos.map((order) => order.originalPoNumber),
+    destinationSupplierId: runtime.destinationSupplier.id,
+    destinationOrder: { itemsTotal: document.itemsTotal, charges: document.charges, grandTotal: document.grandTotal },
+    journal,
+  };
+  return {
+    status: "ready",
+    externalSupplierCode: runtime.external.code,
+    relationshipId: runtime.policy.id,
+    relationshipVersion: runtime.policy.version,
+    destinationCompanyId: request.destinationCompanyId,
+    destinationSupplierId: runtime.destinationSupplier.id,
+    mappings,
+    sourceOrderNumbers: basis.sourceOrderNumbers,
+    destinationOrder: basis.destinationOrder,
+    journal,
+    effectRevision: linkedRevision("purchase", basis),
+  };
+}
+
+async function planLinkedPurchase(
+  ...args: Parameters<LinkedPurchasingServices<unknown>["planLinkedPurchase"]>
+): Promise<ReadyLinkedPurchasePlan | BlockedPurchasePlan> {
+  const [context, actor, sourceCompanyId, request, document, fileSha256] = args;
+  return planLinkedPurchaseTx(tx(context), actor, sourceCompanyId, { request, document, fileSha256 });
+}
+
+async function postLinkedAtomically(
+  context: unknown,
+  actor: ConnectorActor,
+  sourceCompanyId: number,
+  plan: LinkedPurchasePlan,
+  _idempotencyKey: string
+): Promise<{ receiptId: string }> {
+  const database = tx(context);
+  await database.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${sourceCompanyId})`);
+  const fresh = await planLinkedPurchaseTx(database, actor, sourceCompanyId, plan);
+  if (fresh.status !== "ready" || fresh.effectRevision !== plan.canonicalPlan.effectRevision)
+    throw new Error("HMD linked purchase plan changed");
+  const runtime = await runtimePlan(database, actor, sourceCompanyId, plan);
+  if (!runtime || runtime.policy.id !== fresh.relationshipId || runtime.policy.version !== fresh.relationshipVersion)
+    throw new Error("HMD linked relationship changed");
+  const ctx: IntercompanyImportTxContext = {
+    sourceCompanyId,
+    userId: actor.employeeId,
+    username: actor.employeeId,
+    preview: runtime.preview,
+    input: runtime.input,
+    ids: [runtime.policy.id],
+    destinations: [runtime.destination.id],
+    plans: runtime.importPlans,
+    policies: [runtime.policy],
+    requireExistingStockMappings: true,
+  };
+  const result = await postIntercompanyImportTx(database, ctx);
+  const posted = postedContainer(result, plan);
+  await verifyPurchase(database, sourceCompanyId, posted, plan);
+  return { receiptId: `linked-purchase-${result.batchId}` };
+}
+
+export function createHmdLinkedPurchaseServices(input: { erpCommit: string }): LinkedPurchasingServices<unknown> {
+  if (!/^[a-f0-9]{40}$/.test(input.erpCommit)) throw new Error("Invalid HMD ERP revision");
+  return Object.freeze({ authorizeLinkedImport, planLinkedPurchase, postLinkedAtomically });
+}
+
+function linkedJournal(
+  runtime: RuntimePlan,
+  sourceCompanyId: number,
+  request: LinkedPurchaseRequest,
+  landed: PurchaseDocument["grandTotal"]
+) {
   const journal: ReadyLinkedPurchasePlan["journal"] = [
     {
       companyId: sourceCompanyId,
@@ -333,80 +169,10 @@ async function planLinkedPurchaseTx(
       amount: landed,
     },
   ];
-  const basis = {
-    sourceCompanyId,
-    request,
-    fileSha256,
-    relationshipId: runtime.policy.id,
-    relationshipVersion: runtime.policy.version,
-    accounts: runtime.accounts,
-    mappings,
-    sourceOrderNumbers: runtime.importPlans[0].sourcePos.map((order) => order.originalPoNumber),
-    destinationSupplierId: runtime.destinationSupplier.id,
-    destinationOrder: { itemsTotal: document.itemsTotal, charges: document.charges, grandTotal: document.grandTotal },
-    journal,
-  };
-  return {
-    status: "ready",
-    externalSupplierCode: runtime.external.code,
-    relationshipId: runtime.policy.id,
-    relationshipVersion: runtime.policy.version,
-    destinationCompanyId: request.destinationCompanyId,
-    destinationSupplierId: runtime.destinationSupplier.id,
-    mappings,
-    sourceOrderNumbers: basis.sourceOrderNumbers,
-    destinationOrder: basis.destinationOrder,
-    journal,
-    effectRevision: linkedRevision("purchase", basis),
-  };
+  return journal;
 }
 
-async function planLinkedPurchase(
-  context: unknown,
-  actor: ConnectorActor,
-  sourceCompanyId: number,
-  request: LinkedPurchaseRequest,
-  document: PurchaseDocument,
-  fileSha256: string
-): Promise<ReadyLinkedPurchasePlan | BlockedPurchasePlan> {
-  return planLinkedPurchaseTx(tx(context), actor, sourceCompanyId, request, document, fileSha256);
-}
-
-async function postLinkedAtomically(
-  context: unknown,
-  actor: ConnectorActor,
-  sourceCompanyId: number,
-  plan: LinkedPurchasePlan,
-  _idempotencyKey: string
-): Promise<{ receiptId: string }> {
-  const database = tx(context);
-  await database.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${sourceCompanyId})`);
-  const fresh = await planLinkedPurchaseTx(
-    database,
-    actor,
-    sourceCompanyId,
-    plan.request,
-    plan.document,
-    plan.fileSha256
-  );
-  if (fresh.status !== "ready" || fresh.effectRevision !== plan.canonicalPlan.effectRevision)
-    throw new Error("HMD linked purchase plan changed");
-  const runtime = await runtimePlan(database, actor, sourceCompanyId, plan.request, plan.document, plan.fileSha256);
-  if (!runtime || runtime.policy.id !== fresh.relationshipId || runtime.policy.version !== fresh.relationshipVersion)
-    throw new Error("HMD linked relationship changed");
-  const ctx: IntercompanyImportTxContext = {
-    sourceCompanyId,
-    userId: actor.employeeId,
-    username: actor.employeeId,
-    preview: runtime.preview,
-    input: runtime.input,
-    ids: [runtime.policy.id],
-    destinations: [runtime.destination.id],
-    plans: runtime.importPlans,
-    policies: [runtime.policy],
-    requireExistingStockMappings: true,
-  };
-  const result = await postIntercompanyImportTx(database, ctx);
+function postedContainer(result: Awaited<ReturnType<typeof postIntercompanyImportTx>>, plan: LinkedPurchasePlan) {
   if (
     !result.success ||
     result.containerCount !== 1 ||
@@ -417,6 +183,15 @@ async function postLinkedAtomically(
   )
     throw new Error("HMD linked purchase canonical result mismatch");
   const posted = result.containers[0];
+  return posted;
+}
+
+async function verifyPurchase(
+  database: DbTransaction,
+  sourceCompanyId: number,
+  posted: ReturnType<typeof postedContainer>,
+  plan: LinkedPurchasePlan
+) {
   const [readback] = await database
     .select({
       containerId: containers.id,
@@ -454,10 +229,4 @@ async function postLinkedAtomically(
     );
   if (destinationLines.length !== plan.document.items.length)
     throw new Error("HMD linked destination lines incomplete");
-  return { receiptId: `linked-purchase-${result.batchId}` };
-}
-
-export function createHmdLinkedPurchaseServices(input: { erpCommit: string }): LinkedPurchasingServices<unknown> {
-  if (!/^[a-f0-9]{40}$/.test(input.erpCommit)) throw new Error("Invalid HMD ERP revision");
-  return Object.freeze({ authorizeLinkedImport, planLinkedPurchase, postLinkedAtomically });
 }

@@ -84,38 +84,8 @@ function retire(kind: Kind) {
       [c, r.partyId]
     );
     if (!eligible.rowCount) return null;
-    const query =
-      kind === "customer"
-        ? `select 1 from bales where customer_id=$1 union all
-select 1 from container_sales where customer_id=$1 union all
-select 1 from customer_balances where customer_id=$1 union all
-select 1 from customer_destination_price_lists where customer_id=$1 union all
-select 1 from customer_dispatch_batches where customer_id=$1 union all
-select 1 from customer_logos where customer_id=$1 union all
-select 1 from customer_orders where customer_id=$1 union all
-select 1 from customer_price_lists where customer_id=$1 union all
-select 1 from customer_proformas where customer_id=$1 union all
-select 1 from factory_container_plan_allocations where customer_id=$1 union all
-select 1 from factory_invoice_loading_sessions where customer_id=$1 union all
-select 1 from factory_pos_sales where customer_id=$1 union all
-select 1 from retail_pos_sales where customer_id=$1 union all
-select 1 from voucher_entries where customer_id=$1 union all
-select 1 from factory_ledger_customer_movements where customer_id=$1 union all
-select 1 from factory_finalized_sale_returns where customer_id=$1 union all
-select 1 from factory_pos_sale_ledger_lines where customer_id=$1`
-        : `select 1 from containers where supplier_id=$1 union all
-select 1 from erp_supplier_return_lines where supplier_id=$1 union all
-select 1 from purchase_orders where supplier_id=$1 union all
-select 1 from sp_containers where supplier_id=$1 union all
-select 1 from supplier_containers where supplier_id=$1 union all
-select 1 from supplier_profit_po_overrides where supplier_id=$1 union all
-select 1 from supplier_proformas where supplier_id=$1 union all
-select 1 from supplier_tracking_defaults where supplier_id=$1 union all
-select 1 from voucher_entries where supplier_id=$1 union all
-select 1 from vouchers where supplier_id=$1 union all
-select 1 from container_freight where vendor_supplier_id=$1`;
-    const checks = query.split(" union all\n");
-    if ((await db.query(query + " limit 1", [r.partyId])).rowCount) return null;
+    const checks = await retirementChecks(db, kind, r);
+    if (!checks) return null;
     return {
       table,
       effect: {
@@ -266,3 +236,38 @@ export const masterModules: RemainingBinding<unknown>[] = [
   retire("customer"),
   retire("supplier"),
 ];
+
+async function retirementChecks(db: PoolClient, kind: Kind, r: Party) {
+  const query =
+    kind === "customer"
+      ? `select 1 from bales where customer_id=$1 union all
+select 1 from container_sales where customer_id=$1 union all
+select 1 from customer_balances where customer_id=$1 union all
+select 1 from customer_destination_price_lists where customer_id=$1 union all
+select 1 from customer_dispatch_batches where customer_id=$1 union all
+select 1 from customer_logos where customer_id=$1 union all
+select 1 from customer_orders where customer_id=$1 union all
+select 1 from customer_price_lists where customer_id=$1 union all
+select 1 from customer_proformas where customer_id=$1 union all
+select 1 from factory_container_plan_allocations where customer_id=$1 union all
+select 1 from factory_invoice_loading_sessions where customer_id=$1 union all
+select 1 from factory_pos_sales where customer_id=$1 union all
+select 1 from retail_pos_sales where customer_id=$1 union all
+select 1 from voucher_entries where customer_id=$1 union all
+select 1 from factory_ledger_customer_movements where customer_id=$1 union all
+select 1 from factory_finalized_sale_returns where customer_id=$1 union all
+select 1 from factory_pos_sale_ledger_lines where customer_id=$1`
+      : `select 1 from containers where supplier_id=$1 union all
+select 1 from erp_supplier_return_lines where supplier_id=$1 union all
+select 1 from purchase_orders where supplier_id=$1 union all
+select 1 from sp_containers where supplier_id=$1 union all
+select 1 from supplier_containers where supplier_id=$1 union all
+select 1 from supplier_profit_po_overrides where supplier_id=$1 union all
+select 1 from supplier_proformas where supplier_id=$1 union all
+select 1 from supplier_tracking_defaults where supplier_id=$1 union all
+select 1 from voucher_entries where supplier_id=$1 union all
+select 1 from vouchers where supplier_id=$1 union all
+select 1 from container_freight where vendor_supplier_id=$1`;
+  if ((await db.query(query + " limit 1", [r.partyId])).rowCount) return null;
+  return query.split(" union all\n");
+}

@@ -1243,7 +1243,7 @@
     },
     {
       "path": "server/services/hmdConnector/purchaseImportBindings.ts",
-      "blobSha": "ca4432ff8d78e306a06554bfdd661f534de45cfc"
+      "blobSha": "765338b8bd4b285277a0c85e78a2cda89f0e47e8"
     },
     {
       "path": "server/lib/poChargeAllocation.ts",
@@ -1279,19 +1279,19 @@
     },
     {
       "path": "server/services/hmdConnector/moduleFactory.ts",
-      "blobSha": "b7376560093cd51cdedb9a1a967919c8d93c1a72"
+      "blobSha": "3c270aafa6d49498aa5f9142983ce23cb92c52ff"
     },
     {
       "path": "server/services/hmdConnector/moduleMasters.ts",
-      "blobSha": "6d4c7e0a273a8fc71a04b485326ce07fdf21af0a"
+      "blobSha": "48372a54d1401f3e4d4051869b88c05154b9cadb"
     },
     {
       "path": "server/services/hmdConnector/modulePhysical.ts",
-      "blobSha": "d2109eced53472a94b59358cdcdf530d4796bcda"
+      "blobSha": "ae0cf30277fd6b07a7b4dd9e45a6440c3b3541b7"
     },
     {
       "path": "server/services/hmdConnector/modulePos.ts",
-      "blobSha": "9bce7389eff8756edd106f8a67bbd62a2647287c"
+      "blobSha": "9dd214990e58711bb040ecda5182906e9f048fc8"
     },
     {
       "path": "server/services/hmdConnector/modulePosting.ts",
@@ -1299,7 +1299,7 @@
     },
     {
       "path": "server/services/hmdConnector/modulePressing.ts",
-      "blobSha": "ef60382b1ddb6af129806f97916c8272832c786a"
+      "blobSha": "3885900000dc559ec327883e9c3cc71195c88a92"
     },
     {
       "path": "server/services/hmdConnector/moduleProperties.ts",
@@ -1307,15 +1307,15 @@
     },
     {
       "path": "server/services/hmdConnector/moduleRent.ts",
-      "blobSha": "b6d58a93aa2e4ae1bf874cd9f2037da8d1a6a9d9"
+      "blobSha": "7e53f3a0148518fc6286caae2c6361f66fb2d8e1"
     },
     {
       "path": "server/services/hmdConnector/moduleRetail.ts",
-      "blobSha": "dca950a3f7428ebd9b6ffbb320a423255684af4d"
+      "blobSha": "cee549db75d654dc8ed0f82be1ef3b69299e0218"
     },
     {
       "path": "server/services/hmdConnector/moduleSupport.ts",
-      "blobSha": "68f88392dc00ca9fa6daef05faa43d652111cbee"
+      "blobSha": "cc31cf336458578a31495efafefd89a643a89628"
     },
     {
       "path": "tests/hmd-connector-modules.database.test.ts",
@@ -1323,7 +1323,7 @@
     },
     {
       "path": "server/routes/factory/bales/finalizePressingBalesTx.ts",
-      "blobSha": "eab804c5547b1913eab9ce8ac5385d630dc27bd1"
+      "blobSha": "e88fff7031fea320e9746fe77e6d8387007d78f9"
     },
     {
       "path": "server/routes/factory/dispatch-batches/insertDispatchInvoiceOrderTx.ts",
@@ -1343,11 +1343,11 @@
     },
     {
       "path": "server/services/retail/retail-stock-count/retailStockCount.ts",
-      "blobSha": "f2d8d20ddb97c812322ed3bb7be325802260129d"
+      "blobSha": "6bc76555830251514fcd6ed095d1104ac958ea97"
     },
     {
       "path": "server/services/retail/retail-sale/loadRetailSaleHistory.ts",
-      "blobSha": "0a98b965c14bd09ea4b0673f002bfdfef1968910"
+      "blobSha": "f106c03d774958c7b3a278f8ceb2fcb04aad7571"
     },
     {
       "path": "server/services/hmdConnector/isolatedReports.ts",
@@ -1355,7 +1355,7 @@
     },
     {
       "path": "server/services/hmdConnector/accountPeriodReportBinding.ts",
-      "blobSha": "54005bba276006b2a686d9d9d3aa61b6bfa66d38"
+      "blobSha": "df7b7b7bf22fa565953e2c1ef13e221efde6c8e5"
     },
     {
       "path": "server/services/hmdConnector/reportHistoryBinding.ts",
@@ -1375,7 +1375,7 @@
     },
     {
       "path": "server/services/hmdConnector/accountingMutationSupport.ts",
-      "blobSha": "017c11da562e6445bde0be4085216eec497518bd"
+      "blobSha": "8c4acd90a978604a77522d778ac2cd894e74e96b"
     },
     {
       "path": "server/services/hmdConnector/containerOffloadBindingSupport.ts",
@@ -1383,7 +1383,7 @@
     },
     {
       "path": "server/services/hmdConnector/factoryMutationBindings.ts",
-      "blobSha": "4ab803f10fb06cc37ad31e9e3814d9304b3520b9"
+      "blobSha": "632c6bf6073dfc75e5f1751b0b7d9a01eee31557"
     },
     {
       "path": "server/services/hmdConnector/inventoryMutationSupport.ts",
@@ -1399,11 +1399,87 @@
     },
     {
       "path": "server/services/hmdConnector/linkedPurchaseBindings.ts",
-      "blobSha": "b0a7f4b91f4915ea0421a5652e9111e46bf01e65"
+      "blobSha": "c519815e8b2a68e1e2fb914c228fcf011abcb11e"
     },
     {
       "path": "server/services/hmdConnector/linkedReceiptBindings.ts",
-      "blobSha": "4ac49a5c00fdc1561a3c54eb8b20aabafb2edc5f"
+      "blobSha": "cbad0a06440280cbcf19f34839913509cf780ea3"
+    },
+    {
+      "path": "server/services/hmdConnector/containerOffloadReversalPlan.ts",
+      "blobSha": "fb14efd27829799cf017b2e5add309c7f3371d4c"
+    },
+    {
+      "path": "server/services/hmdConnector/linkedPurchaseRuntime.ts",
+      "blobSha": "0f5a68317dac44149c0560c29901f3558475a7f2"
+    },
+    {
+      "path": "server/services/hmdConnector/linkedReceiptAccess.ts",
+      "blobSha": "d1cb59d65690968bffb9e97f00dd2140ad0256fc"
+    },
+    {
+      "path": "server/services/hmdConnector/linkedReceiptReadback.ts",
+      "blobSha": "d93be829b1a858a92b77f427527a7e5d3912e9c2"
+    },
+    {
+      "path": "server/services/hmdConnector/locationAccess.ts",
+      "blobSha": "b8d15fb2ee4d6f840158f06380c9f4ef3aee267a"
+    },
+    {
+      "path": "server/services/hmdConnector/purchaseImportValidation.ts",
+      "blobSha": "f759487ed31154447f5392e6c1828b885071ec9a"
+    },
+    {
+      "path": "server/services/hmdConnector/accountingLifecycleBindings.ts",
+      "blobSha": "b37a46155d9509adb19a611fcd2684b0eb7c832f"
+    },
+    {
+      "path": "server/services/hmdConnector/accountingPostingBindings.ts",
+      "blobSha": "5ac202cfd2ef1da30f32b30a727a09ca7f4f7c72"
+    },
+    {
+      "path": "server/services/hmdConnector/containerOffloadBindings.ts",
+      "blobSha": "f886c7cca3bf991c18d9aa2c10cb7ecaf916832f"
+    },
+    {
+      "path": "server/services/hmdConnector/containerOffloadChargePlan.ts",
+      "blobSha": "a9dfefe80f1d691976153761a4e8b87a60a1a143"
+    },
+    {
+      "path": "server/services/hmdConnector/inventoryCoreBindings.ts",
+      "blobSha": "fd6574a2bb570e52d9931819f1bf2a82ae7f225c"
+    },
+    {
+      "path": "server/services/hmdConnector/linkedReceiptReversalBindings.ts",
+      "blobSha": "013e8694e0cbbf4e2df949cb822d9e6a0862097f"
+    },
+    {
+      "path": "server/services/hmdConnector/posDraftAuthorization.ts",
+      "blobSha": "ea88dcc3c403e656dd0d1f309ddae1e757667705"
+    },
+    {
+      "path": "server/services/hmdConnector/posDraftBindings.ts",
+      "blobSha": "14247ff2a27ec4b8002dbcd7d44e475441454117"
+    },
+    {
+      "path": "server/services/hmdConnector/retailSaleAuthorization.ts",
+      "blobSha": "2c17e39098ae2f9e9bf8de0afb3af4af18f9da89"
+    },
+    {
+      "path": "server/services/hmdConnector/retailSaleBindings.ts",
+      "blobSha": "af958a7e13679f3e24edb513d0680de5da7b6427"
+    },
+    {
+      "path": "server/services/hmdConnector/retailStockCountAuthorization.ts",
+      "blobSha": "9fe3ce687b95540780386e0355c5ace25eb1c95c"
+    },
+    {
+      "path": "server/services/hmdConnector/stockAdjustmentPlans.ts",
+      "blobSha": "c0ad3e45746c15e2e58b3cecef975fea469cbdd8"
+    },
+    {
+      "path": "server/services/hmdConnector/stockTransferPlans.ts",
+      "blobSha": "0e2c3c8e6d5c4d75e16706efb8e2d24eac62f73c"
     }
   ]
 }

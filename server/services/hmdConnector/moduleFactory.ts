@@ -203,17 +203,9 @@ const move = mutation(
   "sacks_move",
   factoryAdmin,
   async (db, c, r: Sack & { direction: "IN" | "OUT"; pieces: number; packs?: number; reason: string }) => {
-    const s = await sacks(db, c, r),
-      sign = r.direction === "IN" ? 1 : -1;
-    const afterPieces = s.pieces + sign * r.pieces,
-      afterPacks = (s.packs ?? 0) + sign * (r.packs ?? 0);
-    if (
-      afterPieces < 0 ||
-      afterPacks < 0 ||
-      afterPacks * (s.pcsPerPack ?? 0) > afterPieces ||
-      (r.packs && r.packs * (s.pcsPerPack ?? 0) !== r.pieces)
-    )
-      return null;
+    const planned = await sackAdjustment(db, c, r);
+    if (!planned) return null;
+    const { s, afterPieces, afterPacks } = planned;
     return {
       table: "factory_sheets_sacks",
       effect: {
@@ -270,3 +262,23 @@ export const factoryModules: FactoryBinding<unknown>[] = [
   labels,
   move,
 ];
+
+async function sackAdjustment(
+  db: Parameters<typeof sacks>[0],
+  c: number,
+  r: Sack & { direction: "IN" | "OUT"; pieces: number; packs?: number }
+) {
+  const s = await sacks(db, c, r),
+    sign = r.direction === "IN" ? 1 : -1;
+  const afterPieces = s.pieces + sign * r.pieces,
+    afterPacks = (s.packs ?? 0) + sign * (r.packs ?? 0);
+  const packSize = s.pcsPerPack ?? 0;
+  if (
+    afterPieces < 0 ||
+    afterPacks < 0 ||
+    afterPacks * packSize > afterPieces ||
+    (r.packs && r.packs * packSize !== r.pieces)
+  )
+    return null;
+  return { s, afterPieces, afterPacks };
+}

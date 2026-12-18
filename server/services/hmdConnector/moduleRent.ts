@@ -127,20 +127,8 @@ const receive = mutation(
         const row = group.scheduledRows[0];
         if (group.replayed || !group.postedNow || group.scheduledRows.length !== 1 || !row)
           throw Error("Unexpected allocation");
-        const saved = await payment(db, c, { paymentId: row.id });
-        if (
-          !saved.voucherId ||
-          saved.status !== "POSTED" ||
-          saved.amount !== amount ||
-          saved.ledgerRowId !== ledgerRowId ||
-          saved.accountId !== accountId ||
-          saved.contractId !== contractId ||
-          saved.unitId !== unitId ||
-          saved.paymentDate !== paymentDate ||
-          (await due(db, c, r)).beforePaid !== afterPaid
-        )
-          throw Error("Receipt changed");
-        await journal(db, c, saved.voucherId, paymentDate, journals);
+        await verifyReceipt(db, c, r, row.id, { amount, afterPaid, journals });
+
         return row.id;
       },
     };
@@ -213,3 +201,31 @@ const reverse = mutation(
   }
 );
 export const rentModules: RemainingBinding<unknown>[] = [receive, reverse];
+
+async function verifyReceipt(
+  db: PoolClient,
+  c: number,
+  r: Row,
+  id: number,
+  expected: { amount: string; afterPaid: string; journals: ReturnType<typeof entries> }
+) {
+  const { amount, afterPaid, journals } = expected;
+  const { paymentDate } = r;
+  const saved = await payment(db, c, { paymentId: id });
+  if (!saved.voucherId || receiptDetailsChanged(saved, r, amount) || (await due(db, c, r)).beforePaid !== afterPaid)
+    throw Error("Receipt changed");
+  await journal(db, c, saved.voucherId, paymentDate, journals);
+}
+
+function receiptDetailsChanged(saved: Awaited<ReturnType<typeof payment>>, r: Row, amount: string) {
+  const { ledgerRowId, accountId, contractId, unitId, paymentDate } = r;
+  return (
+    saved.status !== "POSTED" ||
+    saved.amount !== amount ||
+    saved.ledgerRowId !== ledgerRowId ||
+    saved.accountId !== accountId ||
+    saved.contractId !== contractId ||
+    saved.unitId !== unitId ||
+    saved.paymentDate !== paymentDate
+  );
+}

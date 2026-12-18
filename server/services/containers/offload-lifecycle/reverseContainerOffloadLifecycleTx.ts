@@ -66,6 +66,33 @@ export async function reverseContainerOffloadLifecycleTx(
     );
   }
 
+  const lineItems = await reversalLines(tx, input);
+  const subLedgerDelta = await reverseExistingOffload(tx, container, offload, lineItems, {
+    sourceType: "container-reverse-offload",
+    actor: { userId: String(input.actor.userId), username: input.actor.username },
+    retirementReason: "container-offload-recalc-reverse",
+  });
+
+  await tx
+    .update(schema.containers)
+    .set({ status: "OTW", offloadDate: null })
+    .where(and(eq(schema.containers.id, input.containerId), eq(schema.containers.companyId, input.companyId)));
+  await syncContainerStockInTx(tx, input.companyId, input.containerId);
+  await postPreCutoverOffloadMovementTx(tx, {
+    companyId: input.companyId,
+    containerId: input.containerId,
+    containerNumber: container.containerNumber,
+    offloadDate: input.businessDate,
+    locationId: offload.locationId,
+    valueDelta: toMoney(subLedgerDelta),
+    mode: "toTransit",
+    reason: "Offload reversed",
+    actor: { userId: String(input.actor.userId), username: input.actor.username },
+  });
+  return { container, offload, subLedgerDelta };
+}
+
+async function reversalLines(tx: DbTransaction, input: ReverseContainerOffloadLifecycleInput) {
   const purchaseOrders = await tx
     .select({ id: schema.purchaseOrders.id })
     .from(schema.purchaseOrders)
@@ -91,27 +118,5 @@ export async function reverseContainerOffloadLifecycleTx(
           )
         )
     : [];
-  const subLedgerDelta = await reverseExistingOffload(tx, container, offload, lineItems, {
-    sourceType: "container-reverse-offload",
-    actor: { userId: String(input.actor.userId), username: input.actor.username },
-    retirementReason: "container-offload-recalc-reverse",
-  });
-
-  await tx
-    .update(schema.containers)
-    .set({ status: "OTW", offloadDate: null })
-    .where(and(eq(schema.containers.id, input.containerId), eq(schema.containers.companyId, input.companyId)));
-  await syncContainerStockInTx(tx, input.companyId, input.containerId);
-  await postPreCutoverOffloadMovementTx(tx, {
-    companyId: input.companyId,
-    containerId: input.containerId,
-    containerNumber: container.containerNumber,
-    offloadDate: input.businessDate,
-    locationId: offload.locationId,
-    valueDelta: toMoney(subLedgerDelta),
-    mode: "toTransit",
-    reason: "Offload reversed",
-    actor: { userId: String(input.actor.userId), username: input.actor.username },
-  });
-  return { container, offload, subLedgerDelta };
+  return lineItems;
 }

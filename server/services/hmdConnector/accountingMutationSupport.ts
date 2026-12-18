@@ -299,17 +299,7 @@ export async function planPostingDetailed(
     };
     return { status: "ready" as const, effect: { ...core, revision: revision(core) }, canonical };
   } catch (error: unknown) {
-    const code = error instanceof PostingValidationError ? error.code : "";
-    const message = errorChain(error);
-    if (code.includes("UNBALANCED")) return { status: "blocked" as const, code: "unbalanced" as const };
-    if (code.includes("CURRENCY")) return { status: "blocked" as const, code: "unsupported_currency" as const };
-    if (code.includes("IDEMPOTENCY")) return { status: "blocked" as const, code: "duplicate_source" as const };
-    if (code.includes("TARGET") || code.includes("OWNED"))
-      return { status: "blocked" as const, code: "invalid_account" as const };
-    if (/ACCOUNTING_PERIOD_CLOSED|period .*finalized|closed/i.test(message)) {
-      return { status: "blocked" as const, code: "closed_period" as const };
-    }
-    throw error;
+    return postingFailure(error);
   }
 }
 
@@ -317,9 +307,11 @@ export async function applyPosting(
   context: unknown,
   actor: ConnectorActor,
   companyId: number,
-  key: PostingKey,
-  plan: { request: PostingRequest; effect: PostingEffect },
-  idempotencyKey: string
+  {
+    key,
+    plan,
+    idempotencyKey,
+  }: { key: PostingKey; plan: { request: PostingRequest; effect: PostingEffect }; idempotencyKey: string }
 ) {
   if (!(await authorizeAccountingMutation(context, actor, companyId))) throw new Error("HMD accounting access revoked");
   const locked = await planPostingDetailed(context, actor, companyId, key, plan.request);
@@ -339,23 +331,7 @@ export async function applyPosting(
     total: actual.total,
     lines: actual.lines as PostingLine[],
   };
-  if (readBack.lines.length !== plan.effect.lines.length) {
-    throw new Error("HMD accounting posting read-back mismatch: line-count");
-  }
-  for (const [index, expectedLine] of plan.effect.lines.entries()) {
-    const actualLine = readBack.lines[index];
-    for (const field of Object.keys(expectedLine) as Array<keyof PostingLine>) {
-      if (!sameEffect(actualLine[field], expectedLine[field])) {
-        throw new Error(`HMD accounting posting read-back mismatch: line-${index}-${field}`);
-      }
-    }
-  }
-  for (const field of Object.keys(plan.effect) as Array<keyof PostingEffect>) {
-    if (field === "lines") continue;
-    if (!sameEffect(readBack[field], plan.effect[field])) {
-      throw new Error(`HMD accounting posting read-back mismatch: ${field}`);
-    }
-  }
+  verifyPostedEffect(readBack, plan.effect);
   if (!posted.replayed) {
     await writeAuditEvent(
       {
@@ -373,4 +349,38 @@ export async function applyPosting(
     );
   }
   return { receiptId: `accounting-${key}-${posted.voucher.id}`, effect: readBack };
+}
+
+function postingFailure(error: unknown) {
+  const code = error instanceof PostingValidationError ? error.code : "";
+  const message = errorChain(error);
+  if (code.includes("UNBALANCED")) return { status: "blocked" as const, code: "unbalanced" as const };
+  if (code.includes("CURRENCY")) return { status: "blocked" as const, code: "unsupported_currency" as const };
+  if (code.includes("IDEMPOTENCY")) return { status: "blocked" as const, code: "duplicate_source" as const };
+  if (code.includes("TARGET") || code.includes("OWNED"))
+    return { status: "blocked" as const, code: "invalid_account" as const };
+  if (/ACCOUNTING_PERIOD_CLOSED|period .*finalized|closed/i.test(message)) {
+    return { status: "blocked" as const, code: "closed_period" as const };
+  }
+  throw error;
+}
+
+function verifyPostedEffect(readBack: PostingEffect, expected: PostingEffect) {
+  if (readBack.lines.length !== expected.lines.length) {
+    throw new Error("HMD accounting posting read-back mismatch: line-count");
+  }
+  for (const [index, expectedLine] of expected.lines.entries()) {
+    const actualLine = readBack.lines[index];
+    for (const field of Object.keys(expectedLine) as Array<keyof PostingLine>) {
+      if (!sameEffect(actualLine[field], expectedLine[field])) {
+        throw new Error(`HMD accounting posting read-back mismatch: line-${index}-${field}`);
+      }
+    }
+  }
+  for (const field of Object.keys(expected) as Array<keyof PostingEffect>) {
+    if (field === "lines") continue;
+    if (!sameEffect(readBack[field], expected[field])) {
+      throw new Error(`HMD accounting posting read-back mismatch: ${field}`);
+    }
+  }
 }
