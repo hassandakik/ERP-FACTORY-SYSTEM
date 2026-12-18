@@ -111,110 +111,114 @@ export async function deleteStockTransferVoucher(input: {
       .where(eq(stockTransferVouchers.voucherId, voucherId))
       .for("update");
 
-    let reversedInventory = false;
-    if (transfer) {
-      const transferItems = sortStockTransferDeletionItems(
-        await tx.select().from(stockTransferItems).where(eq(stockTransferItems.transferId, transfer.id)).for("update")
-      );
+    const reverseInventory = async () => {
+      let reversedInventory = false;
+      if (transfer) {
+        const transferItems = sortStockTransferDeletionItems(
+          await tx.select().from(stockTransferItems).where(eq(stockTransferItems.transferId, transfer.id)).for("update")
+        );
 
-      if (
-        shouldReverseStockTransferOnDelete({
-          inventoryApplied: transfer.inventoryApplied,
-          optional: lockedVoucher.optional,
-        })
-      ) {
-        const destinationLocationId = Number(transfer.destinationLocationId);
-        validateDestination(destinationLocationId);
+        if (
+          shouldReverseStockTransferOnDelete({
+            inventoryApplied: transfer.inventoryApplied,
+            optional: lockedVoucher.optional,
+          })
+        ) {
+          const destinationLocationId = Number(transfer.destinationLocationId);
+          validateDestination(destinationLocationId);
 
-        const scopedItems = transferItems.map((item) => {
-          const sourceLocationId = Number(item.sourceLocationId ?? transfer.sourceLocationId);
-          if (!Number.isInteger(sourceLocationId) || sourceLocationId <= 0) {
-            throw new StockTransferDeletionError(
-              "STOCK_TRANSFER_SOURCE_MISSING",
-              `Stock transfer item ${item.id} is missing its source location`,
-              409
-            );
-          }
-          return { sourceLocationId, stockItemId: item.stockItemId, row: item };
-        });
-
-        await assertPersistedTransferScope({
-          tx,
-          companyId,
-          destinationLocationId,
-          items: scopedItems,
-        });
-
-        const canonicalRevision = await nextStockTransferRevision(tx, companyId, Number(transfer.id));
-        const deltas: Decimal[] = [];
-
-        for (const item of scopedItems) {
-          const quantity = Number(item.row.quantity);
-          const rate = Number(item.row.rate ?? 0);
-          // Wave 11: the exact value the line moved (legacy lines: their total).
-          const storedValue = lineValueMoved({
-            valueMoved: item.row.valueMoved,
-            total: item.row.totalAmount ?? quantity * rate,
-          }).toNumber();
-          if (hasInvalidLineAmounts(quantity, rate, storedValue)) {
-            throw new StockTransferDeletionError(
-              "STOCK_TRANSFER_ITEM_INVALID",
-              `Stock transfer item ${item.row.id} has invalid quantity, rate, or value`,
-              409
-            );
-          }
-
-          // Undo the transfer's exact historical effect. Reconstructing the
-          // destination issue from its blended current average can restore the
-          // right quantity while leaving the wrong asset value behind.
-          const reversed = await reverseTransferLegExactTx(tx, {
-            companyId,
-            sourceLocationId: item.sourceLocationId,
-            destinationLocationId,
-            stockItemId: item.stockItemId,
-            quantity,
-            value: storedValue,
-            sourceVoucherType: "stock_transfer_delete_reverse",
-            sourceVoucherId: voucherId,
+          const scopedItems = transferItems.map((item) => {
+            const sourceLocationId = Number(item.sourceLocationId ?? transfer.sourceLocationId);
+            if (!Number.isInteger(sourceLocationId) || sourceLocationId <= 0) {
+              throw new StockTransferDeletionError(
+                "STOCK_TRANSFER_SOURCE_MISSING",
+                `Stock transfer item ${item.id} is missing its source location`,
+                409
+              );
+            }
+            return { sourceLocationId, stockItemId: item.stockItemId, row: item };
           });
-          deltas.push(reversed.sourceDelta, reversed.destinationDelta);
 
-          await journalStockTransferLeg(tx, {
+          await assertPersistedTransferScope({
+            tx,
+            companyId,
+            destinationLocationId,
+            items: scopedItems,
+          });
+
+          const canonicalRevision = await nextStockTransferRevision(tx, companyId, Number(transfer.id));
+          const deltas: Decimal[] = [];
+
+          for (const item of scopedItems) {
+            const quantity = Number(item.row.quantity);
+            const rate = Number(item.row.rate ?? 0);
+            // Wave 11: the exact value the line moved (legacy lines: their total).
+            const storedValue = lineValueMoved({
+              valueMoved: item.row.valueMoved,
+              total: item.row.totalAmount ?? quantity * rate,
+            }).toNumber();
+            if (hasInvalidLineAmounts(quantity, rate, storedValue)) {
+              throw new StockTransferDeletionError(
+                "STOCK_TRANSFER_ITEM_INVALID",
+                `Stock transfer item ${item.row.id} has invalid quantity, rate, or value`,
+                409
+              );
+            }
+
+            // Undo the transfer's exact historical effect. Reconstructing the
+            // destination issue from its blended current average can restore the
+            // right quantity while leaving the wrong asset value behind.
+            const reversed = await reverseTransferLegExactTx(tx, {
+              companyId,
+              sourceLocationId: item.sourceLocationId,
+              destinationLocationId,
+              stockItemId: item.stockItemId,
+              quantity,
+              value: storedValue,
+              sourceVoucherType: "stock_transfer_delete_reverse",
+              sourceVoucherId: voucherId,
+            });
+            deltas.push(reversed.sourceDelta, reversed.destinationDelta);
+
+            await journalStockTransferLeg(tx, {
+              companyId,
+              transferId: Number(transfer.id),
+              revision: canonicalRevision,
+              phase: "reverse",
+              fromLocationId: destinationLocationId,
+              toLocationId: item.sourceLocationId,
+              leg: { stockItemId: item.stockItemId, quantity, rate },
+            });
+          }
+          reversedInventory = transferItems.length > 0;
+          await postTransferResidualTx(tx, {
             companyId,
             transferId: Number(transfer.id),
-            revision: canonicalRevision,
-            phase: "reverse",
-            fromLocationId: destinationLocationId,
-            toLocationId: item.sourceLocationId,
-            leg: { stockItemId: item.stockItemId, quantity, rate },
+            date: reversalDate(),
+            reference: lockedVoucher.voucherNumber,
+            deltas,
           });
         }
-        reversedInventory = transferItems.length > 0;
-        await postTransferResidualTx(tx, {
-          companyId,
-          transferId: Number(transfer.id),
-          date: reversalDate(),
-          reference: lockedVoucher.voucherNumber,
-          deltas,
-        });
-      }
 
-      // Unapplied optional transfers are drafts: soft-delete the voucher but
-      // retain their transfer header and line snapshots. Immutable revisions,
-      // approval batches, and audit history may refer to this transfer ID with
-      // RESTRICT foreign keys. Physically deleting it fails even though no
-      // inventory reversal is needed. The parent voucher's deletedAt hides the
-      // draft from active voucher/stock reports.
-      if (
-        shouldReverseStockTransferOnDelete({
-          inventoryApplied: transfer.inventoryApplied,
-          optional: lockedVoucher.optional,
-        })
-      ) {
-        await tx.delete(stockTransferItems).where(eq(stockTransferItems.transferId, transfer.id));
-        await tx.delete(stockTransferVouchers).where(eq(stockTransferVouchers.id, transfer.id));
+        // Unapplied optional transfers are drafts: soft-delete the voucher but
+        // retain their transfer header and line snapshots. Immutable revisions,
+        // approval batches, and audit history may refer to this transfer ID with
+        // RESTRICT foreign keys. Physically deleting it fails even though no
+        // inventory reversal is needed. The parent voucher's deletedAt hides the
+        // draft from active voucher/stock reports.
+        if (
+          shouldReverseStockTransferOnDelete({
+            inventoryApplied: transfer.inventoryApplied,
+            optional: lockedVoucher.optional,
+          })
+        ) {
+          await tx.delete(stockTransferItems).where(eq(stockTransferItems.transferId, transfer.id));
+          await tx.delete(stockTransferVouchers).where(eq(stockTransferVouchers.id, transfer.id));
+        }
       }
-    }
+      return reversedInventory;
+    };
+    let reversedInventory = await reverseInventory();
 
     if (!lockedVoucher.optional) {
       await applyEmployeeBalanceDeltasTx({

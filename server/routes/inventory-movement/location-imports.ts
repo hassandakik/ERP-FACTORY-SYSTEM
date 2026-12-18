@@ -127,106 +127,109 @@ export function registerLocationImportRoutes(app: Express) {
         // This prevents the same barcode from ever mapping to more than one product.
         const barcodeItemMap = new Map();
 
-        for (const item of items) {
-          try {
-            const barcodeKey = item.Item_barcode.trim().toLowerCase();
-            let stockItem = await findImportedStock(item, companyId, allStockItems, barcodeItemMap, barcodeKey);
-            if (!stockItem) {
-              const stockGroupId = matchStockGroup(allStockGroups, item);
+        const importLocationItems = async () => {
+          for (const item of items) {
+            try {
+              const barcodeKey = item.Item_barcode.trim().toLowerCase();
+              let stockItem = await findImportedStock(item, companyId, allStockItems, barcodeItemMap, barcodeKey);
+              if (!stockItem) {
+                const stockGroupId = matchStockGroup(allStockGroups, item);
 
-              // Require valid stock group - reject if none found
-              if (!stockGroupId) {
-                results.errors.push({
+                // Require valid stock group - reject if none found
+                if (!stockGroupId) {
+                  results.errors.push({
+                    code: item.Item_barcode,
+                    reason: `No matching stock group found for code prefix. Please create stock item "${item.Item_barcode}" manually with a valid stock group first.`,
+                  });
+                  continue;
+                }
+
+                // Create the stock item
+                const newStockItem = await storage.createStockItem({
+                  companyId: companyId,
                   code: item.Item_barcode,
-                  reason: `No matching stock group found for code prefix. Please create stock item "${item.Item_barcode}" manually with a valid stock group first.`,
+                  name: item.Item_barcode, // Use Item_barcode as name if not provided
+                  uom: "PCS", // Default unit
+                  stockGroupId: stockGroupId,
+                  active: true,
                 });
+
+                stockItem = newStockItem;
+                allStockItems.push(newStockItem); // Add to cache for subsequent rows
+                barcodeItemMap.set(barcodeKey, newStockItem); // lock barcode in session registry
+              }
+
+              const quantity = toMoney(item.quantity).toNumber();
+              const rate = toMoney(item.rate).toNumber();
+              const value = importedValue(item.value, quantity, rate);
+
+              if (importPlan.posted) {
+                // Applied below in one transaction with its journal.
+                postedRows.push({ code: item.Item_barcode, stockItem, quantity, rate, value });
                 continue;
               }
 
-              // Create the stock item
-              const newStockItem = await storage.createStockItem({
-                companyId: companyId,
-                code: item.Item_barcode,
-                name: item.Item_barcode, // Use Item_barcode as name if not provided
-                uom: "PCS", // Default unit
-                stockGroupId: stockGroupId,
-                active: true,
-              });
+              // Check if inventory already exists for this item at this location
+              const existingInventory = await storage.getLocationInventory(companyId, locationId);
+              const existing = existingInventory.find((inv) => inv.stockItemId === stockItem.id);
 
-              stockItem = newStockItem;
-              allStockItems.push(newStockItem); // Add to cache for subsequent rows
-              barcodeItemMap.set(barcodeKey, newStockItem); // lock barcode in session registry
-            }
+              if (existing) {
+                // Update existing inventory - add to existing quantities
+                const newQuantity = toMoney(existing.quantity).plus(quantity).toNumber();
+                const newTotalValue = toMoney(existing.totalValue).plus(value).toNumber();
+                const newAverageRate = importAverageRate(newQuantity, newTotalValue);
 
-            const quantity = toMoney(item.quantity).toNumber();
-            const rate = toMoney(item.rate).toNumber();
-            const value = importedValue(item.value,quantity,rate);
+                await storage.updateInventory(
+                  locationId,
+                  stockItem.id,
+                  newQuantity.toString(),
+                  newAverageRate.toString(),
+                  newTotalValue.toString()
+                );
 
-            if (importPlan.posted) {
-              // Applied below in one transaction with its journal.
-              postedRows.push({ code: item.Item_barcode, stockItem, quantity, rate, value });
-              continue;
-            }
+                results.updated.push({
+                  code: item.Item_barcode,
+                  itemName: stockItem.name,
+                  addedQuantity: quantity,
+                  newQuantity: newQuantity,
+                });
+              } else {
+                // Create new inventory record
+                await storage.updateInventory(
+                  locationId,
+                  stockItem.id,
+                  quantity.toString(),
+                  rate.toString(),
+                  value.toString()
+                );
 
-            // Check if inventory already exists for this item at this location
-            const existingInventory = await storage.getLocationInventory(companyId, locationId);
-            const existing = existingInventory.find((inv) => inv.stockItemId === stockItem.id);
-
-            if (existing) {
-              // Update existing inventory - add to existing quantities
-              const newQuantity = toMoney(existing.quantity).plus(quantity).toNumber();
-              const newTotalValue = toMoney(existing.totalValue).plus(value).toNumber();
-              const newAverageRate = importAverageRate(newQuantity,newTotalValue);
-
-              await storage.updateInventory(
-                locationId,
-                stockItem.id,
-                newQuantity.toString(),
-                newAverageRate.toString(),
-                newTotalValue.toString()
-              );
-
-              results.updated.push({
-                code: item.Item_barcode,
-                itemName: stockItem.name,
-                addedQuantity: quantity,
-                newQuantity: newQuantity,
-              });
-            } else {
-              // Create new inventory record
-              await storage.updateInventory(
-                locationId,
-                stockItem.id,
-                quantity.toString(),
-                rate.toString(),
-                value.toString()
-              );
-
-              results.created.push({
-                code: item.Item_barcode,
-                itemName: stockItem.name,
-                quantity: quantity,
+                results.created.push({
+                  code: item.Item_barcode,
+                  itemName: stockItem.name,
+                  quantity: quantity,
+                });
+              }
+            } catch (error: unknown) {
+              results.errors.push({
+                code: item.code,
+                error: getErrorMessage(error),
               });
             }
-          } catch (error: unknown) {
-            results.errors.push({
-              code: item.code,
-              error: getErrorMessage(error),
-            });
           }
-        }
 
-        if (importPlan.posted && postedRows.length > 0) {
-          const applied = await applyPostedLocationImport({
-            companyId: companyId,
-            locationId,
-            plan: importPlan,
-            rows: postedRows,
-            actor: { userId: getSessionUserId(req), username: req.session.username || "unknown" },
-          });
-          results.created.push(...applied.created);
-          results.updated.push(...applied.updated);
-        }
+          if (importPlan.posted && postedRows.length > 0) {
+            const applied = await applyPostedLocationImport({
+              companyId: companyId,
+              locationId,
+              plan: importPlan,
+              rows: postedRows,
+              actor: { userId: getSessionUserId(req), username: req.session.username || "unknown" },
+            });
+            results.created.push(...applied.created);
+            results.updated.push(...applied.updated);
+          }
+        };
+        await importLocationItems();
 
         res.json({ message: importSummary(results), results });
       } catch (error: unknown) {

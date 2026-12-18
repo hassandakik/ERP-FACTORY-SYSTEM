@@ -147,45 +147,48 @@ export async function stockAdjustmentCreateHandler(req: Request, res: Response) 
     );
     return res.status(201).json(adjustment);
   } catch (error: unknown) {
-    if (cleanupVoucherOnFailure && Number.isInteger(voucherId) && voucherId > 0) {
-      try {
-        const [existingAdjustment] = await db
-          .select({ id: stockAdjustmentVouchers.id })
-          .from(stockAdjustmentVouchers)
-          .where(eq(stockAdjustmentVouchers.voucherId, voucherId))
-          .limit(1);
+    const cleanupFailedVoucher = async () => {
+      if (cleanupVoucherOnFailure && Number.isInteger(voucherId) && voucherId > 0) {
+        try {
+          const [existingAdjustment] = await db
+            .select({ id: stockAdjustmentVouchers.id })
+            .from(stockAdjustmentVouchers)
+            .where(eq(stockAdjustmentVouchers.voucherId, voucherId))
+            .limit(1);
 
-        if (!existingAdjustment) {
-          await storage.deleteVoucher(voucherId);
-          logger.warn("removed orphan stock adjustment voucher after failed creation", {
+          if (!existingAdjustment) {
+            await storage.deleteVoucher(voucherId);
+            logger.warn("removed orphan stock adjustment voucher after failed creation", {
+              module: "stockAdjustment",
+              action: "cleanupOrphanVoucher",
+              userId,
+              companyId,
+              voucherId,
+            });
+          }
+        } catch (cleanupError: unknown) {
+          logger.error("failed to clean up orphan stock adjustment voucher", {
             module: "stockAdjustment",
             action: "cleanupOrphanVoucher",
             userId,
             companyId,
             voucherId,
+            error: getErrorMessage(cleanupError),
           });
         }
-      } catch (cleanupError: unknown) {
-        logger.error("failed to clean up orphan stock adjustment voucher", {
-          module: "stockAdjustment",
-          action: "cleanupOrphanVoucher",
-          userId,
-          companyId,
-          voucherId,
-          error: getErrorMessage(cleanupError),
-        });
       }
-    }
 
-    logger.error("stock adjustment create failed", {
-      module: "stockAdjustment",
-      action: "create",
-      userId,
-      companyId,
-      voucherId: Number.isFinite(voucherId) ? voucherId : undefined,
-      durationMs: Date.now() - startedAt,
-      error: getErrorMessage(error),
-    });
+      logger.error("stock adjustment create failed", {
+        module: "stockAdjustment",
+        action: "create",
+        userId,
+        companyId,
+        voucherId: Number.isFinite(voucherId) ? voucherId : undefined,
+        durationMs: Date.now() - startedAt,
+        error: getErrorMessage(error),
+      });
+    };
+    await cleanupFailedVoucher();
 
     return handleDuplicateAdjustment(error, res);
   }

@@ -95,35 +95,14 @@ export async function claimDueStockReport() {
 
   const pdfState = claim.attachments.find((attachment) => attachment.key === "pdf");
   if (pdfState?.status !== "sent") {
-    let pdfBuf: Awaited<ReturnType<typeof generateStockPdf>>["buffer"] | null = null;
-    try {
-      let generated: Awaited<ReturnType<typeof generateStockPdf>> | null;
+    const generatePdf = async () => {
+      let pdfBuf: Awaited<ReturnType<typeof generateStockPdf>>["buffer"] | null = null;
       try {
-        generated = await generateStockPdf(row.company_id, company.name, undefined, undefined, true);
-        pdfBuf = generated.buffer;
-      } catch (error) {
-        const attempt = await recordScheduledWhatsAppAttachmentPreparationFailure({
-          claim,
-          attachmentKey: "pdf",
-          error,
-        });
-        if (attempt) {
-          await logScheduledWhatsAppAttachmentResult({
-            claim,
-            recipient: recipientKey,
-            attachment: "pdf",
-            attempt,
-            success: false,
-            error,
-          });
-        }
-        generated = null;
-      }
-
-      if (pdfBuf && generated) {
-        const maxAllowedPages = Math.ceil(generated.rowCount / 20) + 5;
-        if (generated.pageCount > maxAllowedPages) {
-          const error = `PDF safety guard rejected ${generated.pageCount} pages for ${generated.rowCount} rows`;
+        let generated: Awaited<ReturnType<typeof generateStockPdf>> | null;
+        try {
+          generated = await generateStockPdf(row.company_id, company.name, undefined, undefined, true);
+          pdfBuf = generated.buffer;
+        } catch (error) {
           const attempt = await recordScheduledWhatsAppAttachmentPreparationFailure({
             claim,
             attachmentKey: "pdf",
@@ -139,23 +118,19 @@ export async function claimDueStockReport() {
               error,
             });
           }
-        } else {
-          const attempt = await beginScheduledWhatsAppAttachmentAttempt(claim, "pdf");
-          const sendStockPdf = async (attachment: NonNullable<typeof pdfBuf>) => {
-            if (!attempt) return;
-            const pdfName = `Stock_${company.name.replace(/[^a-z0-9]/gi, "_")}_${reportDate}.pdf`;
-            let pdfRes: Awaited<ReturnType<typeof sendWhatsAppFileToChatId>> | null = null;
-            try {
-              pdfRes = await sendWhatsAppFileToChatId(chatId, attachment, pdfName, "", "application/pdf");
-            } catch (error) {
-              // Exceptions here occur before the upload helper can classify a
-              // provider response, so this is a known local/pre-dispatch failure.
-              await finishScheduledWhatsAppAttachmentAttempt({
-                claim,
-                attachmentKey: "pdf",
-                success: false,
-                error: getErrorMessage(error),
-              });
+          generated = null;
+        }
+
+        if (pdfBuf && generated) {
+          const maxAllowedPages = Math.ceil(generated.rowCount / 20) + 5;
+          if (generated.pageCount > maxAllowedPages) {
+            const error = `PDF safety guard rejected ${generated.pageCount} pages for ${generated.rowCount} rows`;
+            const attempt = await recordScheduledWhatsAppAttachmentPreparationFailure({
+              claim,
+              attachmentKey: "pdf",
+              error,
+            });
+            if (attempt) {
               await logScheduledWhatsAppAttachmentResult({
                 claim,
                 recipient: recipientKey,
@@ -165,48 +140,76 @@ export async function claimDueStockReport() {
                 error,
               });
             }
+          } else {
+            const attempt = await beginScheduledWhatsAppAttachmentAttempt(claim, "pdf");
+            const sendStockPdf = async (attachment: NonNullable<typeof pdfBuf>) => {
+              if (!attempt) return;
+              const pdfName = `Stock_${company.name.replace(/[^a-z0-9]/gi, "_")}_${reportDate}.pdf`;
+              let pdfRes: Awaited<ReturnType<typeof sendWhatsAppFileToChatId>> | null = null;
+              try {
+                pdfRes = await sendWhatsAppFileToChatId(chatId, attachment, pdfName, "", "application/pdf");
+              } catch (error) {
+                // Exceptions here occur before the upload helper can classify a
+                // provider response, so this is a known local/pre-dispatch failure.
+                await finishScheduledWhatsAppAttachmentAttempt({
+                  claim,
+                  attachmentKey: "pdf",
+                  success: false,
+                  error: getErrorMessage(error),
+                });
+                await logScheduledWhatsAppAttachmentResult({
+                  claim,
+                  recipient: recipientKey,
+                  attachment: "pdf",
+                  attempt,
+                  success: false,
+                  error,
+                });
+              }
 
-            if (!pdfRes) return;
-            if (pdfRes.deliveryOutcome === "uncertain") {
-              await recordScheduledWhatsAppAttachmentUncertain({
-                claim,
-                attachmentKey: "pdf",
-                error: pdfRes.error,
-              });
-              await logScheduledWhatsAppAttachmentResult({
-                claim,
-                recipient: recipientKey,
-                attachment: "pdf",
-                attempt,
-                success: false,
-                error: pdfRes.error,
-              });
-            } else {
-              // Do not wrap persistence after a provider success in the
-              // send-failure catch. If this write fails, leaving "sending"
-              // is safer than converting an accepted file into a retryable failure.
-              await finishScheduledWhatsAppAttachmentAttempt({
-                claim,
-                attachmentKey: "pdf",
-                success: pdfRes.success,
-                error: pdfRes.error,
-              });
-              await logScheduledWhatsAppAttachmentResult({
-                claim,
-                recipient: recipientKey,
-                attachment: "pdf",
-                attempt,
-                success: pdfRes.success,
-                error: pdfRes.error,
-              });
-            }
-          };
-          await sendStockPdf(pdfBuf);
+              if (!pdfRes) return;
+              if (pdfRes.deliveryOutcome === "uncertain") {
+                await recordScheduledWhatsAppAttachmentUncertain({
+                  claim,
+                  attachmentKey: "pdf",
+                  error: pdfRes.error,
+                });
+                await logScheduledWhatsAppAttachmentResult({
+                  claim,
+                  recipient: recipientKey,
+                  attachment: "pdf",
+                  attempt,
+                  success: false,
+                  error: pdfRes.error,
+                });
+              } else {
+                // Do not wrap persistence after a provider success in the
+                // send-failure catch. If this write fails, leaving "sending"
+                // is safer than converting an accepted file into a retryable failure.
+                await finishScheduledWhatsAppAttachmentAttempt({
+                  claim,
+                  attachmentKey: "pdf",
+                  success: pdfRes.success,
+                  error: pdfRes.error,
+                });
+                await logScheduledWhatsAppAttachmentResult({
+                  claim,
+                  recipient: recipientKey,
+                  attachment: "pdf",
+                  attempt,
+                  success: pdfRes.success,
+                  error: pdfRes.error,
+                });
+              }
+            };
+            await sendStockPdf(pdfBuf);
+          }
         }
+      } finally {
+        if (pdfBuf) await releaseManagedExportAttachment(pdfBuf);
       }
-    } finally {
-      if (pdfBuf) await releaseManagedExportAttachment(pdfBuf);
-    }
+    };
+    await generatePdf();
   }
   return { done: false as const, row, chatId, company, recipientKey, claim, reportDate, yearStart };
 }

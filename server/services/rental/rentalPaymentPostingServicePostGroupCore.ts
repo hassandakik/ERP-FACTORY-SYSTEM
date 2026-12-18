@@ -1,3 +1,4 @@
+import { validatePrepaidBalance } from "./prepaidBalance";
 // Extracted from ./rentalPaymentPostingService.ts to keep that module under the source-size cap.
 import { db } from "../../db";
 import { sql } from "drizzle-orm";
@@ -104,8 +105,9 @@ export async function postGroupCore(
       // debiting that account in the payment voucher.
       let wasAccrued = false;
       if (alloc.ledgerRowId) {
-        const evidence = (
-          await tx.execute(sql`
+        const loadEvidence = async () => {
+          const evidence = (
+            await tx.execute(sql`
           SELECT ml.id, ml.notes, ml.expected_amount, ml.paid_amount,
             ml.used_prepaid_account, ml.used_advance_account, ml.accrual_voucher_id,
             v.id IS NOT NULL AS accrual_live,
@@ -132,20 +134,23 @@ export async function postGroupCore(
             AND ml.year=${alloc.forYear} AND ml.month=${alloc.forMonth}
           LIMIT 1
         `)
-        ).rows as Array<{
-          id: number;
-          notes: string | null;
-          accrual_live: boolean;
-          credited_payable: boolean;
-          expected_amount: string;
-          paid_amount: string;
-          used_prepaid_account: boolean;
-          used_advance_account: boolean;
-          accrual_voucher_id: number | null;
-        }>;
-        if (evidence.length !== 1) {
-          throw new Error("RENTAL_PAYMENT_MONTH_LINK_CHANGED");
-        }
+          ).rows as Array<{
+            id: number;
+            notes: string | null;
+            accrual_live: boolean;
+            credited_payable: boolean;
+            expected_amount: string;
+            paid_amount: string;
+            used_prepaid_account: boolean;
+            used_advance_account: boolean;
+            accrual_voucher_id: number | null;
+          }>;
+          if (evidence.length !== 1) {
+            throw new Error("RENTAL_PAYMENT_MONTH_LINK_CHANGED");
+          }
+          return evidence;
+        };
+        const evidence = await loadEvidence();
         wasAccrued = shouldSettleAccruedRentPayable({
           dueOnPaymentDate: due,
           accrualVoucherLive: evidence[0].accrual_live,
@@ -153,23 +158,25 @@ export async function postGroupCore(
           recognitionHold: isRentRecognitionHeld(evidence[0].notes),
         });
         const recognitionContractId = () => (isKitweCalendarContract(companyId, contract.id) ? 52 : undefined);
-        if (
-          !wasAccrued &&
-          evidence[0].used_prepaid_account &&
-          evidence[0].accrual_voucher_id === null &&
-          !isRentRecognitionHeld(evidence[0].notes) &&
-          toMoney(evidence[0].paid_amount).gt("0.005")
-        ) {
-          // Prepaid month becomes due while another payment is being made.
-          // Recognize only the original, live PRE-BILLING payment into
-          // expense; establish AP for the remaining rent, then settle the
-          // new payment against AP in THIS transaction. No unrelated rent
-          // months are accrued, and no existing voucher is modified.
-          const prior = toMoney(evidence[0].paid_amount).toDecimalPlaces(2);
-          const expected = toMoney(evidence[0].expected_amount).toDecimalPlaces(2);
-          const dueDate = allocationDueDate(alloc, billingDay, contract, terms);
-          const paidBeforeBilling = (
-            await tx.execute(sql`
+        const ledgerRowId = alloc.ledgerRowId;
+        const verifyEvidence = async () => {
+          if (
+            !wasAccrued &&
+            evidence[0].used_prepaid_account &&
+            evidence[0].accrual_voucher_id === null &&
+            !isRentRecognitionHeld(evidence[0].notes) &&
+            toMoney(evidence[0].paid_amount).gt("0.005")
+          ) {
+            // Prepaid month becomes due while another payment is being made.
+            // Recognize only the original, live PRE-BILLING payment into
+            // expense; establish AP for the remaining rent, then settle the
+            // new payment against AP in THIS transaction. No unrelated rent
+            // months are accrued, and no existing voucher is modified.
+            const prior = toMoney(evidence[0].paid_amount).toDecimalPlaces(2);
+            const expected = toMoney(evidence[0].expected_amount).toDecimalPlaces(2);
+            const dueDate = allocationDueDate(alloc, billingDay, contract, terms);
+            const paidBeforeBilling = (
+              await tx.execute(sql`
             SELECT COALESCE(SUM(p.amount::numeric),0) AS amount
             FROM property_payments p
             JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
@@ -178,79 +185,84 @@ export async function postGroupCore(
               AND p.posting_status='POSTED'
               AND p.payment_date < ${dueDate}::date
           `)
-          ).rows as Array<{ amount: string }>;
-          const actualPrepaid = toMoney(paidBeforeBilling[0]?.amount ?? 0).toDecimalPlaces(2);
-          const remainingPayable = expected.minus(actualPrepaid);
-          validatePrepaidBalance(actualPrepaid, prior, remainingPayable, chunk);
-          const expenseId = await findOrCreateLedgerAccount(
-            tx,
-            companyId,
-            shopExpenseAccountName,
-            "Indirect Expense",
-            "SHOP-RENT-EXP"
-          );
-          const prepaidId = await findOrCreateLedgerAccount(tx, companyId, "Prepaid Rent", "Asset", "PREP-RENT");
-          const payableId = await findOrCreateLedgerAccount(
-            tx,
-            companyId,
-            "Accrued Rent Payable",
-            "Liability",
-            "ACCR-RENT-PAY"
-          );
-          const desc = `Prepaid rent recognized - ${companyId} - ${String(alloc.forMonth).padStart(2, "0")}/${alloc.forYear}`;
-          await postAccrualPassTx(tx, {
-            companyId,
-            module: mod,
-            pass: "prepaid-recognition",
-            voucherDate: prepaidRecognitionVoucherDate(alloc, mod, paymentDate),
-            description: desc,
-            currency,
-            lines: [
-              { ledgerAccountId: expenseId, debit: expected, narration: desc },
-              { ledgerAccountId: prepaidId, credit: actualPrepaid, narration: desc },
-              { ledgerAccountId: payableId, credit: remainingPayable, narration: desc },
-            ],
-            ledgerRowIds: [alloc.ledgerRowId],
-            kitweContractId: recognitionContractId(),
-            options: { trigger: "route" },
-          });
-          wasAccrued = true;
-        }
-        if (!wasAccrued) {
-          // Do not silently treat deleted accruals, historical holds, or
-          // previously paid prepaid/advance months as new rent. They need
-          // existing-voucher review or normal scheduled recognition FIRST.
-          const lr = evidence[0];
-          function checkAdvanceEligibility() {
-            const review =
-              isRentRecognitionHeld(lr.notes) ||
-              lr.accrual_voucher_id !== null ||
-              lr.used_prepaid_account ||
-              lr.used_advance_account ||
-              toMoney(lr.paid_amount).gt("0.005") ||
-              toMoney(lr.expected_amount).lt(chunk);
-            if (review) {
-              const error: RentalPostingError = new Error(
-                "RENTAL_MONTH_RECOGNITION_REQUIRES_REVIEW: cannot settle or re-accrue this existing month until its posted voucher is reconciled"
-              );
-              error.status = 409;
-              throw error;
-            }
+            ).rows as Array<{ amount: string }>;
+            const actualPrepaid = toMoney(paidBeforeBilling[0]?.amount ?? 0).toDecimalPlaces(2);
+            const remainingPayable = expected.minus(actualPrepaid);
+            validatePrepaidBalance(actualPrepaid, prior, remainingPayable, chunk);
+            const expenseId = await findOrCreateLedgerAccount(
+              tx,
+              companyId,
+              shopExpenseAccountName,
+              "Indirect Expense",
+              "SHOP-RENT-EXP"
+            );
+            const prepaidId = await findOrCreateLedgerAccount(tx, companyId, "Prepaid Rent", "Asset", "PREP-RENT");
+            const payableId = await findOrCreateLedgerAccount(
+              tx,
+              companyId,
+              "Accrued Rent Payable",
+              "Liability",
+              "ACCR-RENT-PAY"
+            );
+            const desc = `Prepaid rent recognized - ${companyId} - ${String(alloc.forMonth).padStart(2, "0")}/${alloc.forYear}`;
+            await postAccrualPassTx(tx, {
+              companyId,
+              module: mod,
+              pass: "prepaid-recognition",
+              voucherDate: prepaidRecognitionVoucherDate(alloc, mod, paymentDate),
+              description: desc,
+              currency,
+              lines: [
+                { ledgerAccountId: expenseId, debit: expected, narration: desc },
+                { ledgerAccountId: prepaidId, credit: actualPrepaid, narration: desc },
+                { ledgerAccountId: payableId, credit: remainingPayable, narration: desc },
+              ],
+              ledgerRowIds: [ledgerRowId],
+              kitweContractId: recognitionContractId(),
+              options: { trigger: "route" },
+            });
+            wasAccrued = true;
           }
-          checkAdvanceEligibility();
-          advanceExpectedAmt = advanceExpectedAmt.plus(toMoney(lr.expected_amount));
-        }
+          if (!wasAccrued) {
+            // Do not silently treat deleted accruals, historical holds, or
+            // previously paid prepaid/advance months as new rent. They need
+            // existing-voucher review or normal scheduled recognition FIRST.
+            const lr = evidence[0];
+            function checkAdvanceEligibility() {
+              const review =
+                isRentRecognitionHeld(lr.notes) ||
+                lr.accrual_voucher_id !== null ||
+                lr.used_prepaid_account ||
+                lr.used_advance_account ||
+                toMoney(lr.paid_amount).gt("0.005") ||
+                toMoney(lr.expected_amount).lt(chunk);
+              if (review) {
+                const error: RentalPostingError = new Error(
+                  "RENTAL_MONTH_RECOGNITION_REQUIRES_REVIEW: cannot settle or re-accrue this existing month until its posted voucher is reconciled"
+                );
+                error.status = 409;
+                throw error;
+              }
+            }
+            checkAdvanceEligibility();
+            advanceExpectedAmt = advanceExpectedAmt.plus(toMoney(lr.expected_amount));
+          }
+        };
+        await verifyEvidence();
       }
-      if (wasAccrued) {
-        accrualAmt = accrualAmt.plus(chunk);
-        if (alloc.ledgerRowId) {
-          accrualLedgerIds.push(alloc.ledgerRowId);
-          bookedPayable?.allocations.push({ ledgerRowId: alloc.ledgerRowId, amount: chunk.toFixed(2) });
+      const applyAccrual = () => {
+        if (wasAccrued) {
+          accrualAmt = accrualAmt.plus(chunk);
+          if (alloc.ledgerRowId) {
+            accrualLedgerIds.push(alloc.ledgerRowId);
+            bookedPayable?.allocations.push({ ledgerRowId: alloc.ledgerRowId, amount: chunk.toFixed(2) });
+          }
+        } else {
+          advanceAmt = advanceAmt.plus(chunk);
+          if (alloc.ledgerRowId) advanceLedgerIds.push(alloc.ledgerRowId);
         }
-      } else {
-        advanceAmt = advanceAmt.plus(chunk);
-        if (alloc.ledgerRowId) advanceLedgerIds.push(alloc.ledgerRowId);
-      }
+      };
+      applyAccrual();
     }
 
     return await postShopRentPaymentGroup(
@@ -282,15 +294,5 @@ export async function postGroupCore(
       },
       tx
     );
-  }
-}
-
-function validatePrepaidBalance(actualPrepaid: Decimal, prior: Decimal, remainingPayable: Decimal, chunk: Decimal) {
-  if (!actualPrepaid.eq(prior) || remainingPayable.lt(chunk) || !remainingPayable.gt("0.005")) {
-    const error: RentalPostingError = new Error(
-      "RENTAL_PREPAID_SOURCE_REQUIRES_REVIEW: posted prepaid vouchers and monthly rent do not agree"
-    );
-    error.status = 409;
-    throw error;
   }
 }

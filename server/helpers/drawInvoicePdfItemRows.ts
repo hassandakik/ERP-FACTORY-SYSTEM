@@ -1,10 +1,10 @@
+import { summaryDimensions, lineSign, rowBackground, rowHeight, type InvoiceRowLayout } from "./invoiceRowLayout";
 // Extracted from ./generateInvoicePdfBuildPdf.ts
 import {
   CLR_ACCENT,
   CLR_BODY,
   CLR_BRAND,
   CLR_MUTED,
-  CLR_ROW_ALT,
   CLR_SEP,
   CLR_WHITE,
   PAGE_H,
@@ -13,17 +13,10 @@ import {
   fmtUSD,
   plColor,
   wrapText,
-  type InvoiceData,
 } from "./generateInvoicePdfWrapText";
-import Decimal from "decimal.js";
+
 import type { drawInvoicePdfHeader } from "./drawInvoicePdfHeader";
 import type { resolveInvoicePdfLayout } from "./resolveInvoicePdfLayout";
-
-function ledgerTotalUSD(d: InvoiceData, isZmwInvoice: boolean, totalAmt: number) {
-  return isZmwInvoice && d.nativeZmwTotal != null && d.exchangeRate != null
-    ? new Decimal(d.nativeZmwTotal).div(d.exchangeRate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber()
-    : totalAmt;
-}
 
 export function drawInvoicePdfItemRows(
   {
@@ -38,8 +31,17 @@ export function drawInvoicePdfItemRows(
     MARGIN_X,
     USABLE_W,
   }: Pick<ReturnType<typeof drawInvoicePdfHeader>, "y"> &
-    Pick<Awaited<ReturnType<typeof resolveInvoicePdfLayout>>,
-      "doc" | "FONT_ROW" | "MAX_DESC_LINES" | "ROW_H" | "LINE_H_PT" | "PDFKIT_LINE_SAFETY" | "MARGIN_Y" | "MARGIN_X" | "USABLE_W"
+    Pick<
+      Awaited<ReturnType<typeof resolveInvoicePdfLayout>>,
+      | "doc"
+      | "FONT_ROW"
+      | "MAX_DESC_LINES"
+      | "ROW_H"
+      | "LINE_H_PT"
+      | "PDFKIT_LINE_SAFETY"
+      | "MARGIN_Y"
+      | "MARGIN_X"
+      | "USABLE_W"
     >,
   {
     drawTableHeader,
@@ -190,108 +192,67 @@ export function drawInvoicePdfItemRows(
   y += totH + (d.compactMode ? 5 : 8);
 
   // ── TOTAL PAID block ──────────────────────────────────────────────────────────
-  const paidStr = fmtUSD(totalUSD);
-  doc.save();
-  doc.rect(MARGIN_X, y, USABLE_W, paidH).fill(CLR_BRAND);
-  const restoreDrawing = () => {
-    doc.restore();
-
-    doc
-      .font("Helvetica")
-      .fontSize(d.compactMode ? 7 : 8)
-      .fillColor(CLR_MUTED);
-    doc.text("TOTAL PAID", MARGIN_X + 10, y + (d.compactMode ? 6 : 8), {
-      lineBreak: false,
-    });
-
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(d.compactMode ? 11 : 14)
-      .fillColor(CLR_WHITE);
-    const paidW = doc.widthOfString(paidStr);
-    doc.text(paidStr, MARGIN_X + USABLE_W - paidW - 10, y + (d.compactMode ? 7 : 9), { lineBreak: false });
-  };
-  restoreDrawing();
-
-  y += paidH + (d.compactMode ? 5 : 8);
-
-  // ── Note box ──────────────────────────────────────────────────────────────────
-  if (d.description) {
-    doc.font("Helvetica-Bold").fontSize(d.compactMode ? 6.5 : 7.5);
-    const noteBodyH = doc.heightOfString(d.description, { width: USABLE_W - 16 });
-    const noteH = Math.ceil(noteBodyH) + 14;
-    if (y + noteH > PAGE_H - MARGIN_Y) {
-      doc.addPage({ size: "A4" });
-      pageCount++;
-      y = MARGIN_Y;
-    }
+  const drawPaymentSummary = () => {
+    const paidStr = fmtUSD(totalUSD);
     doc.save();
-    doc.rect(MARGIN_X, y, USABLE_W, noteH).fill("#fffbeb");
-    doc.rect(MARGIN_X, y, USABLE_W, noteH).strokeColor("#fde68a").lineWidth(0.75).stroke();
-    doc.restore();
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(d.compactMode ? 6.5 : 7.5)
-      .fillColor("#92400e");
-    doc.text("Note: ", MARGIN_X + 6, y + 5, { lineBreak: false });
-    const noteX = MARGIN_X + 6 + doc.widthOfString("Note: ");
-    doc
-      .font("Helvetica")
-      .fontSize(d.compactMode ? 6.5 : 7.5)
-      .fillColor(CLR_BODY);
-    doc.text(d.description, noteX, y + 5, {
-      width: USABLE_W - 6 - doc.widthOfString("Note: "),
-      lineBreak: false,
-    });
-    y += noteH + 8;
-  }
+    doc.rect(MARGIN_X, y, USABLE_W, paidH).fill(CLR_BRAND);
+    const restoreDrawing = () => {
+      doc.restore();
 
-  // ── Footer ────────────────────────────────────────────────────────────────────
-  y += 4;
-  doc.save();
-  return { y, pageCount };
+      doc
+        .font("Helvetica")
+        .fontSize(d.compactMode ? 7 : 8)
+        .fillColor(CLR_MUTED);
+      doc.text("TOTAL PAID", MARGIN_X + 10, y + (d.compactMode ? 6 : 8), {
+        lineBreak: false,
+      });
+
+      doc
+        .font("Helvetica-Bold")
+        .fontSize(d.compactMode ? 11 : 14)
+        .fillColor(CLR_WHITE);
+      const paidW = doc.widthOfString(paidStr);
+      doc.text(paidStr, MARGIN_X + USABLE_W - paidW - 10, y + (d.compactMode ? 7 : 9), { lineBreak: false });
+    };
+    restoreDrawing();
+
+    y += paidH + (d.compactMode ? 5 : 8);
+
+    // ── Note box ──────────────────────────────────────────────────────────────────
+    if (d.description) {
+      doc.font("Helvetica-Bold").fontSize(d.compactMode ? 6.5 : 7.5);
+      const noteBodyH = doc.heightOfString(d.description, { width: USABLE_W - 16 });
+      const noteH = Math.ceil(noteBodyH) + 14;
+      if (y + noteH > PAGE_H - MARGIN_Y) {
+        doc.addPage({ size: "A4" });
+        pageCount++;
+        y = MARGIN_Y;
+      }
+      doc.save();
+      doc.rect(MARGIN_X, y, USABLE_W, noteH).fill("#fffbeb");
+      doc.rect(MARGIN_X, y, USABLE_W, noteH).strokeColor("#fde68a").lineWidth(0.75).stroke();
+      doc.restore();
+      doc
+        .font("Helvetica-Bold")
+        .fontSize(d.compactMode ? 6.5 : 7.5)
+        .fillColor("#92400e");
+      doc.text("Note: ", MARGIN_X + 6, y + 5, { lineBreak: false });
+      const noteX = MARGIN_X + 6 + doc.widthOfString("Note: ");
+      doc
+        .font("Helvetica")
+        .fontSize(d.compactMode ? 6.5 : 7.5)
+        .fillColor(CLR_BODY);
+      doc.text(d.description, noteX, y + 5, {
+        width: USABLE_W - 6 - doc.widthOfString("Note: "),
+        lineBreak: false,
+      });
+      y += noteH + 8;
+    }
+
+    // ── Footer ────────────────────────────────────────────────────────────────────
+    y += 4;
+    doc.save();
+    return { y, pageCount };
+  };
+  return drawPaymentSummary();
 }
-
-function summaryDimensions(d: InvoiceData, isZmwInvoice: boolean, totalAmt: number) {
-  const totalUSD = ledgerTotalUSD(d, isZmwInvoice, totalAmt);
-
-  // ── TOTAL + TOTAL PAID + footer — keep together on the same page ─────────────
-  const totH = d.compactMode ? 14 : 18;
-  const paidH = d.compactMode ? 24 : 32;
-  return { totH, paidH, totalUSD };
-}
-
-function lineSign(totalPL: number) {
-  return totalPL > 0 ? "+" : totalPL < 0 ? "-" : "";
-}
-
-function rowBackground(rowIndex: number) {
-  return rowIndex % 2 === 1 ? CLR_ROW_ALT : CLR_WHITE;
-}
-
-function rowHeight(ROW_H: number, descLines: string[], LINE_H_PT: number, d: InvoiceData) {
-  return Math.max(ROW_H, descLines.length * LINE_H_PT + (d.compactMode ? 4 : 6));
-}
-
-type InvoiceRowLayout = {
-  drawTableHeader: (atY: number) => number;
-  d: InvoiceData;
-  COL_DESC_W: number;
-  pageCount: number;
-  innerDividers: number[];
-  X_DESC: number;
-  X_QTY: number;
-  COL_QTY_W: number;
-  X_RATE: number;
-  COL_RATE_W: number;
-  X_AMT: number;
-  COL_AMT_W: number;
-  hideProfitCols: boolean;
-  X_CFG: number;
-  COL_CFG_W: number;
-  X_PLB: number;
-  COL_PLB_W: number;
-  X_TPL: number;
-  COL_TPL_W: number;
-  isZmwInvoice: boolean;
-};

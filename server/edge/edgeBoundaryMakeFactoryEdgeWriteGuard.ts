@@ -82,26 +82,31 @@ export function makeFactoryEdgeWriteGuard(
 
     // When operator cutover was explicitly acknowledged, still reject writes
     // against a blank/unprovisioned local database.
-    if (config.mode === "lan" && config.primary && !["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase())) {
-      try {
-        if (!(await hasApprovedData())) {
-          return res.status(503).json({ code: "EDGE_DATABASE_NOT_PROVISIONED" });
+    const checkWriteOwnership = async () => {
+      if (config.mode === "lan" && config.primary && !["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase())) {
+        try {
+          if (!(await hasApprovedData())) {
+            return { value: res.status(503).json({ code: "EDGE_DATABASE_NOT_PROVISIONED" }) };
+          }
+        } catch {
+          return { value: res.status(503).json({ code: "EDGE_DATABASE_NOT_PROVISIONED" }) };
         }
-      } catch {
-        return res.status(503).json({ code: "EDGE_DATABASE_NOT_PROVISIONED" });
       }
-    }
-    // Phase 7: even a populated database + manual operator ACK must not
-    // unlock transactions unless an independently installed DB fence is live.
-    if (config.mode === "lan" && config.primary && !["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase())) {
-      try {
-        if (!(await hasWriterAuthority())) {
-          return res.status(503).json({ code: "EDGE_PHASE7_WRITER_AUTHORITY_UNVERIFIED" });
+      // Phase 7: even a populated database + manual operator ACK must not
+      // unlock transactions unless an independently installed DB fence is live.
+      if (config.mode === "lan" && config.primary && !["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase())) {
+        try {
+          if (!(await hasWriterAuthority())) {
+            return { value: res.status(503).json({ code: "EDGE_PHASE7_WRITER_AUTHORITY_UNVERIFIED" }) };
+          }
+        } catch {
+          return { value: res.status(503).json({ code: "EDGE_PHASE7_WRITER_AUTHORITY_UNVERIFIED" }) };
         }
-      } catch {
-        return res.status(503).json({ code: "EDGE_PHASE7_WRITER_AUTHORITY_UNVERIFIED" });
       }
-    }
+      return null;
+    };
+    const checkWriteOwnershipResult = await checkWriteOwnership();
+    if (checkWriteOwnershipResult) return checkWriteOwnershipResult.value;
     next();
   };
   return [limiter, guard];

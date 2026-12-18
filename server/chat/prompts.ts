@@ -32,10 +32,14 @@ async function loadToolData(intent: ChatIntent, companyId: number, userMessage: 
         searchStockItems(companyId, term, 20),
         getOrBuildAISnapshot(companyId, "low_stock"),
       ]);
-      let locationBreakdown: Awaited<ReturnType<typeof getStockByLocation>> = [];
-      if (items.length === 1) {
-        locationBreakdown = await getStockByLocation(companyId, items[0].id);
-      }
+      const loadLocationBreakdown = async () => {
+        let locationBreakdown: Awaited<ReturnType<typeof getStockByLocation>> = [];
+        if (items.length === 1) {
+          locationBreakdown = await getStockByLocation(companyId, items[0].id);
+        }
+        return locationBreakdown;
+      };
+      let locationBreakdown = await loadLocationBreakdown();
       return { items, lowStock: lowStockSnap.items.slice(0, 10), locationBreakdown };
     }
 
@@ -103,56 +107,62 @@ function buildToolSystemPrompt(
     case "inventory_query": {
       const { items, lowStock, locationBreakdown } = data as ToolDataByIntent["inventory_query"];
       prompt += `\n## INVENTORY DATA (real-time):\n`;
-      if (items.length === 0) {
-        prompt += "No matching stock items found.\n";
-      } else {
-        prompt +=
-          items
-            .map(
-              (i) =>
-                `- ${i.name} (${i.code}): qty=${i.totalQty}, sellingPrice=${i.sellingPrice}${costs(`, avgCost=${i.avgCost}, value=${i.totalValue}, pricing=${i.pricingStatus}`)}`
-            )
-            .join("\n") + "\n";
-      }
-      if (locationBreakdown.length > 0) {
-        prompt += `\n## LOCATION BREAKDOWN for ${items[0]?.name}:\n`;
-        prompt +=
-          locationBreakdown
-            .map((l) => `- ${l.location}: qty=${l.quantity}${costs(`, avgCost=${l.avgCost}, value=${l.totalValue}`)}`)
-            .join("\n") + "\n";
-      }
-      if (lowStock.length > 0) {
-        prompt += `\n## LOW STOCK ALERTS (${lowStock.length} items):\n`;
-        prompt +=
-          lowStock
-            .map((i) => `- ${i.name} (${i.code}): qty=${i.qty}, reorderLevel=${i.reorderLevel}, status=${i.status}`)
-            .join("\n") + "\n";
-      }
+      const appendInventorySummary = () => {
+        if (items.length === 0) {
+          prompt += "No matching stock items found.\n";
+        } else {
+          prompt +=
+            items
+              .map(
+                (i) =>
+                  `- ${i.name} (${i.code}): qty=${i.totalQty}, sellingPrice=${i.sellingPrice}${costs(`, avgCost=${i.avgCost}, value=${i.totalValue}, pricing=${i.pricingStatus}`)}`
+              )
+              .join("\n") + "\n";
+        }
+        if (locationBreakdown.length > 0) {
+          prompt += `\n## LOCATION BREAKDOWN for ${items[0]?.name}:\n`;
+          prompt +=
+            locationBreakdown
+              .map((l) => `- ${l.location}: qty=${l.quantity}${costs(`, avgCost=${l.avgCost}, value=${l.totalValue}`)}`)
+              .join("\n") + "\n";
+        }
+        if (lowStock.length > 0) {
+          prompt += `\n## LOW STOCK ALERTS (${lowStock.length} items):\n`;
+          prompt +=
+            lowStock
+              .map((i) => `- ${i.name} (${i.code}): qty=${i.qty}, reorderLevel=${i.reorderLevel}, status=${i.status}`)
+              .join("\n") + "\n";
+        }
+      };
+      appendInventorySummary();
       break;
     }
 
     case "supplier_query": {
       const { suppliers, supplierBalances } = data as ToolDataByIntent["supplier_query"];
       prompt += `\n## SUPPLIER SEARCH RESULTS:\n`;
-      if (suppliers.length === 0) {
-        prompt += "No matching suppliers found.\n";
-      } else {
-        prompt +=
-          suppliers
-            .map(
-              (s) =>
-                `- ${s.name} (${s.code}): phone=${s.phone || "—"}, email=${s.email || "—"}, openingBalance=${s.openingBalance}`
-            )
-            .join("\n") + "\n";
-      }
-      if (getSupplierBalances(supplierBalances)) {
-        prompt += `\n## SUPPLIER BALANCES (${supplierBalances.length} with non-zero balance):\n`;
-        prompt +=
-          supplierBalances
-            .slice(0, 15)
-            .map((s) => `- ${s.supplierName} (${s.supplierCode}): balance=${s.balance} [${s.status}]`)
-            .join("\n") + "\n";
-      }
+      const appendSupplierSummary = () => {
+        if (suppliers.length === 0) {
+          prompt += "No matching suppliers found.\n";
+        } else {
+          prompt +=
+            suppliers
+              .map(
+                (s) =>
+                  `- ${s.name} (${s.code}): phone=${s.phone || "—"}, email=${s.email || "—"}, openingBalance=${s.openingBalance}`
+              )
+              .join("\n") + "\n";
+        }
+        if (getSupplierBalances(supplierBalances)) {
+          prompt += `\n## SUPPLIER BALANCES (${supplierBalances.length} with non-zero balance):\n`;
+          prompt +=
+            supplierBalances
+              .slice(0, 15)
+              .map((s) => `- ${s.supplierName} (${s.supplierCode}): balance=${s.balance} [${s.status}]`)
+              .join("\n") + "\n";
+        }
+      };
+      appendSupplierSummary();
       break;
     }
 
@@ -172,28 +182,31 @@ function buildToolSystemPrompt(
       prompt += `\n## SALES SUMMARY:\n`;
       prompt += `Today (${summary.today.date}): revenue=${summary.today.revenue}${costs(`, profit=${summary.today.profit}, margin=${summary.today.margin}`)}, transactions=${summary.today.transactions}\n`;
       prompt += `This Month (since ${summary.thisMonth.monthStart}): revenue=${summary.thisMonth.revenue}${costs(`, profit=${summary.thisMonth.profit}, margin=${summary.thisMonth.margin}`)}, transactions=${summary.thisMonth.transactions}\n`;
-      if (summary.topItemsThisMonth.length > 0) {
-        prompt += `\nTop items this month:\n`;
-        prompt +=
-          summary.topItemsThisMonth
-            .map((i) => `- ${i.name}: revenue=${i.revenue}${costs(`, profit=${i.profit}`)}, qty=${i.qty}`)
-            .join("\n") + "\n";
-      }
-      if (matchedItems.length > 0) {
-        prompt += `\n## MATCHED ITEM: ${matchedItems[0].name} (${matchedItems[0].code})\n`;
-        prompt += `Current stock: qty=${matchedItems[0].totalQty}, sellingPrice=${matchedItems[0].sellingPrice}${costs(`, avgCost=${matchedItems[0].avgCost}`)}\n`;
-      }
-      if (salesHistory.length > 0) {
-        prompt += `\nRecent sales history for this item:\n`;
-        prompt +=
-          salesHistory
-            .slice(0, 10)
-            .map(
-              (s) =>
-                `- ${s.date} | ${s.voucherNumber} | qty=${s.qty} | price=${s.sellingPrice}${costs(` | cost=${s.costPrice} | profit=${s.profit}`)}`
-            )
-            .join("\n") + "\n";
-      }
+      const appendTopItems = () => {
+        if (summary.topItemsThisMonth.length > 0) {
+          prompt += `\nTop items this month:\n`;
+          prompt +=
+            summary.topItemsThisMonth
+              .map((i) => `- ${i.name}: revenue=${i.revenue}${costs(`, profit=${i.profit}`)}, qty=${i.qty}`)
+              .join("\n") + "\n";
+        }
+        if (matchedItems.length > 0) {
+          prompt += `\n## MATCHED ITEM: ${matchedItems[0].name} (${matchedItems[0].code})\n`;
+          prompt += `Current stock: qty=${matchedItems[0].totalQty}, sellingPrice=${matchedItems[0].sellingPrice}${costs(`, avgCost=${matchedItems[0].avgCost}`)}\n`;
+        }
+        if (salesHistory.length > 0) {
+          prompt += `\nRecent sales history for this item:\n`;
+          prompt +=
+            salesHistory
+              .slice(0, 10)
+              .map(
+                (s) =>
+                  `- ${s.date} | ${s.voucherNumber} | qty=${s.qty} | price=${s.sellingPrice}${costs(` | cost=${s.costPrice} | profit=${s.profit}`)}`
+              )
+              .join("\n") + "\n";
+        }
+      };
+      appendTopItems();
       break;
     }
 
@@ -203,20 +216,23 @@ function buildToolSystemPrompt(
       prompt += `Today (${summary.today.date}): revenue=${summary.today.revenue}${costs(`, cost=${summary.today.cost}, profit=${summary.today.profit}, margin=${summary.today.margin}`)}, transactions=${summary.today.transactions}\n`;
       prompt += `This Month (since ${summary.thisMonth.monthStart}): revenue=${summary.thisMonth.revenue}${costs(`, cost=${summary.thisMonth.cost}, profit=${summary.thisMonth.profit}, margin=${summary.thisMonth.margin}`)}, transactions=${summary.thisMonth.transactions}\n`;
       prompt += `Open Purchase Orders: ${summary.openPurchaseOrders}\n`;
-      if (summary.topItemsThisMonth.length > 0) {
-        prompt += `\nTop items this month:\n`;
-        prompt +=
-          summary.topItemsThisMonth
-            .map((i) => `- ${i.name}: revenue=${i.revenue}${costs(`, profit=${i.profit}`)}, qty=${i.qty}`)
-            .join("\n") + "\n";
-      }
-      if (lowStock.length > 0) {
-        prompt += `\nLow stock alerts (${lowStock.length} items): ${lowStock.map((i) => `${i.name} (${i.qty} left)`).join(", ")}\n`;
-      }
-      if (showCosts && pricingHealth.filter((i) => i.status === "LOSING").length > 0) {
-        const losing = pricingHealth.filter((i) => i.status === "LOSING");
-        prompt += `\nPricing issues — selling below cost: ${losing.map((i) => `${i.name} (gap=${i.priceGap})`).join(", ")}\n`;
-      }
+      const appendMonthlyHighlights = () => {
+        if (summary.topItemsThisMonth.length > 0) {
+          prompt += `\nTop items this month:\n`;
+          prompt +=
+            summary.topItemsThisMonth
+              .map((i) => `- ${i.name}: revenue=${i.revenue}${costs(`, profit=${i.profit}`)}, qty=${i.qty}`)
+              .join("\n") + "\n";
+        }
+        if (lowStock.length > 0) {
+          prompt += `\nLow stock alerts (${lowStock.length} items): ${lowStock.map((i) => `${i.name} (${i.qty} left)`).join(", ")}\n`;
+        }
+        if (showCosts && pricingHealth.filter((i) => i.status === "LOSING").length > 0) {
+          const losing = pricingHealth.filter((i) => i.status === "LOSING");
+          prompt += `\nPricing issues — selling below cost: ${losing.map((i) => `${i.name} (gap=${i.priceGap})`).join(", ")}\n`;
+        }
+      };
+      appendMonthlyHighlights();
       break;
     }
   }

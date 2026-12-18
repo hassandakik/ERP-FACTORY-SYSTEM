@@ -141,46 +141,52 @@ export function registerSpExportRoutes(app: Express) {
       const toDate = toDateRaw;
 
       // Validate the cash account belongs to this company; ignore silently if not.
-      if (cashId) {
-        try {
-          const [accountRow] = await db
-            .select({ id: ledgerAccounts.id })
-            .from(ledgerAccounts)
-            .where(and(eq(ledgerAccounts.id, cashId), eq(ledgerAccounts.companyId, companyId)));
-          if (!accountRow) {
-            logger.warn(
-              `[/api/sp/sales-form/export-v2] cashAccountId=${cashId} not found for companyId=${companyId}; ignoring`
-            );
+      const loadCashDetails = async () => {
+        if (cashId) {
+          try {
+            const [accountRow] = await db
+              .select({ id: ledgerAccounts.id })
+              .from(ledgerAccounts)
+              .where(and(eq(ledgerAccounts.id, cashId), eq(ledgerAccounts.companyId, companyId)));
+            if (!accountRow) {
+              logger.warn(
+                `[/api/sp/sales-form/export-v2] cashAccountId=${cashId} not found for companyId=${companyId}; ignoring`
+              );
+              cashId = undefined;
+            }
+          } catch (e) {
+            logger.warn(`[/api/sp/sales-form/export-v2] cashAccountId validation failed:`, { error: e });
             cashId = undefined;
           }
-        } catch (e) {
-          logger.warn(`[/api/sp/sales-form/export-v2] cashAccountId validation failed:`, { error: e });
-          cashId = undefined;
         }
-      }
+      };
+      await loadCashDetails();
 
       let locationName = "";
       let companyName = "";
-      try {
-        if (locId) {
-          const [locationRow] = await db
-            .select({ name: locations.name })
-            .from(locations)
-            .where(and(eq(locations.id, locId), eq(locations.companyId, companyId)));
-          locationName = exportName(locationRow);
+      const loadLocationDetails = async () => {
+        try {
+          if (locId) {
+            const [locationRow] = await db
+              .select({ name: locations.name })
+              .from(locations)
+              .where(and(eq(locations.id, locId), eq(locations.companyId, companyId)));
+            locationName = exportName(locationRow);
+          }
+        } catch {
+          // Failure here is non-fatal and the surrounding flow continues deliberately.
         }
-      } catch {
-        // Failure here is non-fatal and the surrounding flow continues deliberately.
-      }
-      try {
-        const [companyRow] = await db
-          .select({ name: companies.name })
-          .from(companies)
-          .where(eq(companies.id, companyId));
-        companyName = exportName(companyRow);
-      } catch {
-        // Failure here is non-fatal and the surrounding flow continues deliberately.
-      }
+        try {
+          const [companyRow] = await db
+            .select({ name: companies.name })
+            .from(companies)
+            .where(eq(companies.id, companyId));
+          companyName = exportName(companyRow);
+        } catch {
+          // Failure here is non-fatal and the surrounding flow continues deliberately.
+        }
+      };
+      await loadLocationDetails();
 
       const buffer = await generateSpSalesFormExcelV2({
         companyId,

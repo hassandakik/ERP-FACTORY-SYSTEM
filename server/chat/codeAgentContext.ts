@@ -1,3 +1,4 @@
+import { getKeywords, getContentSection, appendFileContext } from "./codePromptContext";
 /**
  * Code-agent context and response parsing for the chat service.
  *
@@ -69,24 +70,27 @@ export async function buildCodeReadPrompt(
     }
   } else {
     // No file paths — try grep for keywords
-    const pattern = extractSearchPattern(userMessage);
-    if (pattern) {
-      try {
-        const grepResult = await grepProjectFiles(pattern, ".");
-        codeContext = `\n\n**Search results for \`${pattern}\`:**\n\`\`\`\n${grepResult}\n\`\`\``;
-      } catch (err: unknown) {
-        codeContext = `\n\n**Search error:** ${(err as Error).message}`;
+    const gatherSearchContext = async () => {
+      const pattern = extractSearchPattern(userMessage);
+      if (pattern) {
+        try {
+          const grepResult = await grepProjectFiles(pattern, ".");
+          codeContext = `\n\n**Search results for \`${pattern}\`:**\n\`\`\`\n${grepResult}\n\`\`\``;
+        } catch (err: unknown) {
+          codeContext = `\n\n**Search error:** ${(err as Error).message}`;
+        }
+      } else if (/\b(?:list files|ls\b|what files|directory)\b/i.test(userMessage)) {
+        const dirMatch = userMessage.match(/\b(server|client|shared|scripts)\/[\w./+-]*/);
+        const dir = dirMatch ? dirMatch[0] : ".";
+        try {
+          const entries = await listProjectDir(dir);
+          codeContext = `\n\n**Directory listing for \`${dir}\`:**\n${entries.join("\n")}`;
+        } catch (err: unknown) {
+          codeContext = `\n\n**Listing error:** ${(err as Error).message}`;
+        }
       }
-    } else if (/\b(?:list files|ls\b|what files|directory)\b/i.test(userMessage)) {
-      const dirMatch = userMessage.match(/\b(server|client|shared|scripts)\/[\w./+-]*/);
-      const dir = dirMatch ? dirMatch[0] : ".";
-      try {
-        const entries = await listProjectDir(dir);
-        codeContext = `\n\n**Directory listing for \`${dir}\`:**\n${entries.join("\n")}`;
-      } catch (err: unknown) {
-        codeContext = `\n\n**Listing error:** ${(err as Error).message}`;
-      }
-    }
+    };
+    await gatherSearchContext();
   }
 
   const systemPrompt = `You are a coding assistant with access to this TypeScript ERP/POS project (React + Express + PostgreSQL). Answer the user's question clearly and concisely about the code.${codeContext}\n\nIf you reference specific parts of the code, use code blocks with the language specified.`;
@@ -137,44 +141,51 @@ export async function buildCodeEditPrompt(
 
   // Pathless edit: infer candidate file by grepping message keywords
   if (resolvedPaths.length === 0) {
-    const keywords = getKeywords(userMessage);
+    const inferEditContext = async () => {
+      const keywords = getKeywords(userMessage);
 
-    let grepResults = "";
-    for (const kw of keywords) {
-      const result = await grepProjectFiles(kw, "client/src").catch(() => "");
-      if (result && result !== "(no matches found)") {
-        grepResults += result + "\n";
-        break;
+      let grepResults = "";
+      for (const kw of keywords) {
+        const result = await grepProjectFiles(kw, "client/src").catch(() => "");
+        if (result && result !== "(no matches found)") {
+          grepResults += result + "\n";
+          break;
+        }
       }
-    }
-    const candidatePaths = [
-      ...new Set((grepResults.match(/^([\w/.-]+\.(?:tsx?|jsx?)):/gm) ?? []).map((l) => l.replace(/:$/, ""))),
-    ].slice(0, 1);
+      const readCandidateFiles = async () => {
+        const candidatePaths = [
+          ...new Set((grepResults.match(/^([\w/.-]+\.(?:tsx?|jsx?)):/gm) ?? []).map((l) => l.replace(/:$/, ""))),
+        ].slice(0, 1);
 
-    for (const fp of candidatePaths) {
-      const alreadyInSession = sessionReadFiles?.includes(fp);
-      try {
-        const { content, totalLines, truncated } = await readProjectFile(fp);
-        const raw = await readProjectFileRaw(fp).catch(() => "");
-        codeEditOriginalMap[fp] = raw;
-        if (!codeReadFiles.includes(fp)) codeReadFiles.push(fp);
-        const note = alreadyInSession ? " *(also seen earlier this session)*" : "";
+        for (const fp of candidatePaths) {
+          const alreadyInSession = sessionReadFiles?.includes(fp);
+          try {
+            const { content, totalLines, truncated } = await readProjectFile(fp);
+            const raw = await readProjectFileRaw(fp).catch(() => "");
+            codeEditOriginalMap[fp] = raw;
+            if (!codeReadFiles.includes(fp)) codeReadFiles.push(fp);
+            const note = alreadyInSession ? " *(also seen earlier this session)*" : "";
+            contentBlocks.push(
+              `Current content of \`${fp}\`${note} (${totalLines} lines${truncated ? ", first 300 shown" : ""}):\n\`\`\`typescript\n${content}\n\`\`\``
+            );
+            logger.info(
+              `[ChatService] code_edit (pathless) — inferred ${fp} (${totalLines} lines${truncated ? ", truncated" : ""})`
+            );
+          } catch {
+            /* File might not exist */
+          }
+        }
+        return candidatePaths;
+      };
+      const candidatePaths = await readCandidateFiles();
+
+      if (candidatePaths.length === 0) {
         contentBlocks.push(
-          `Current content of \`${fp}\`${note} (${totalLines} lines${truncated ? ", first 300 shown" : ""}):\n\`\`\`typescript\n${content}\n\`\`\``
+          `No specific file was found. Infer the best file to create or edit and set filePath accordingly.`
         );
-        logger.info(
-          `[ChatService] code_edit (pathless) — inferred ${fp} (${totalLines} lines${truncated ? ", truncated" : ""})`
-        );
-      } catch {
-        /* File might not exist */
       }
-    }
-
-    if (candidatePaths.length === 0) {
-      contentBlocks.push(
-        `No specific file was found. Infer the best file to create or edit and set filePath accordingly.`
-      );
-    }
+    };
+    await inferEditContext();
   }
 
   const contentSection = getContentSection(contentBlocks);
@@ -227,31 +238,39 @@ export function parseCodeEditResponse(
       const parsed: CodePatchPayload = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.patches) && parsed.patches.length > 0) {
         // Multi-file patches
-        filePatchDrafts = parsed.patches
-          .filter((p) => p.filePath && "newContent" in p)
-          .map((p) => ({
-            filePath: p.filePath as string,
-            description: p.description || parsed.description || "Apply code changes",
-            originalContent: p.originalContent ?? codeEditOriginalMap[p.filePath as string] ?? "",
-            newContent: p.newContent ?? "",
-          }));
-        if (filePatchDrafts && filePatchDrafts.length > 0) {
-          const fileList = filePatchDrafts.map((p) => `- \`${p.filePath}\``).join("\n");
-          finalResponse = `I've prepared changes for **${filePatchDrafts.length} file${filePatchDrafts.length > 1 ? "s" : ""}**.`;
-          finalResponse += `\n\n${parsed.description || "Review the diffs below."}\n\n${fileList}\n\nClick **Apply** on each diff, or **Apply All** to write all changes at once.`;
-        }
+        const patches = parsed.patches;
+        const collectPatchDrafts = () => {
+          filePatchDrafts = patches
+            .filter((p) => p.filePath && "newContent" in p)
+            .map((p) => ({
+              filePath: p.filePath as string,
+              description: p.description || parsed.description || "Apply code changes",
+              originalContent: p.originalContent ?? codeEditOriginalMap[p.filePath as string] ?? "",
+              newContent: p.newContent ?? "",
+            }));
+          if (filePatchDrafts && filePatchDrafts.length > 0) {
+            const fileList = filePatchDrafts.map((p) => `- \`${p.filePath}\``).join("\n");
+            finalResponse = `I've prepared changes for **${filePatchDrafts.length} file${filePatchDrafts.length > 1 ? "s" : ""}**.`;
+            finalResponse += `\n\n${parsed.description || "Review the diffs below."}\n\n${fileList}\n\nClick **Apply** on each diff, or **Apply All** to write all changes at once.`;
+          }
+        };
+        collectPatchDrafts();
       } else if (parsed && parsed.filePath && "newContent" in parsed) {
         // Single file patch
-        filePatchDrafts = [
-          {
-            filePath: parsed.filePath,
-            description: parsed.description || "Apply code changes",
-            originalContent: parsed.originalContent ?? codeEditOriginalMap[parsed.filePath] ?? "",
-            newContent: parsed.newContent ?? "",
-          },
-        ];
-        finalResponse = `I've prepared the changes for **\`${parsed.filePath}\`**.`;
-        finalResponse += `\n\n${parsed.description || "Review the diff below and click Apply when you're ready."}\n\nClick **Apply** to write the changes to disk, or **Cancel** to discard.`;
+        const filePath = parsed.filePath;
+        const collectSinglePatch = () => {
+          filePatchDrafts = [
+            {
+              filePath,
+              description: parsed.description || "Apply code changes",
+              originalContent: parsed.originalContent ?? codeEditOriginalMap[filePath] ?? "",
+              newContent: parsed.newContent ?? "",
+            },
+          ];
+          finalResponse = `I've prepared the changes for **\`${parsed.filePath}\`**.`;
+          finalResponse += `\n\n${parsed.description || "Review the diff below and click Apply when you're ready."}\n\nClick **Apply** to write the changes to disk, or **Cancel** to discard.`;
+        };
+        collectSinglePatch();
       }
     }
   } catch {
@@ -259,29 +278,4 @@ export function parseCodeEditResponse(
   }
 
   return { filePatchDrafts, finalResponse };
-}
-
-function getKeywords(userMessage: string) {
-  return [
-    ...new Set(
-      (
-        (userMessage.match(
-          /\b[A-Z][a-zA-Z]{3,}\b|\b[a-z]{4,}(?:Form|Page|Component|Hook|Route|Schema|Type|Service|Helper|Utils?)\b/g
-        ) ?? []) as string[]
-      ).concat(
-        (userMessage.match(
-          /\b(?:voucher|invoice|payment|receipt|stock|pos|purchase|sale|customer|supplier|company|user|auth|chat)\b/gi
-        ) ?? []) as string[]
-      )
-    ),
-  ].slice(0, 4);
-}
-
-function getContentSection(contentBlocks: string[]) {
-  return contentBlocks.length > 0 ? "\n\n" + contentBlocks.join("\n\n") : "";
-}
-
-function appendFileContext(contentBlocks: string[], fp: string, codeReadFiles: string[]) {
-  contentBlocks.push(`File \`${fp}\` does not exist yet — you will be creating it.`);
-  if (!codeReadFiles.includes(fp)) codeReadFiles.push(fp);
 }

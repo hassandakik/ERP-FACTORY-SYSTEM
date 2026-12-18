@@ -88,54 +88,62 @@ export function registerBalesFinalizeRoutes(app: Express) {
             const itemCode: string = factoryProduct.articleCode || factoryProduct.code;
             if (!itemCode) continue;
 
-            let stockGroupId: number | null = null;
-            if (factoryProduct.categoryId) {
-              const cat = categoryMap.get(factoryProduct.categoryId);
-              if (cat) {
-                const catName = cat.name as string;
-                const catId = cat.id as number;
-                const cacheKey = getCacheKey(catId, catName);
-                const cached = stockGroupCache.get(cacheKey);
-                if (cached) {
-                  stockGroupId = cached;
+            const resolveStockGroup = async () => {
+              let stockGroupId: number | null = null;
+              if (factoryProduct.categoryId) {
+                const cat = categoryMap.get(factoryProduct.categoryId);
+                if (cat) {
+                  const catName = cat.name as string;
+                  const catId = cat.id as number;
+                  const cacheKey = getCacheKey(catId, catName);
+                  const cached = stockGroupCache.get(cacheKey);
+                  if (cached) {
+                    stockGroupId = cached;
+                  } else {
+                    stockGroupId = await resolveFactoryStockGroup(tx, companyId, catName, () =>
+                      factoryStockGroupCode(catId, catName)
+                    );
+                    cacheResolvedGroup(stockGroupCache, cacheKey, stockGroupId);
+                  }
+                }
+              }
+              return stockGroupId;
+            };
+            let stockGroupId = await resolveStockGroup();
+
+            const resolveStockItem = async () => {
+              let erpStockItemId: number | undefined = stockItemCache.get(itemCode);
+
+              if (!erpStockItemId) {
+                const [existing] = await tx
+                  .select({ id: stockItems.id, stockGroupId: stockItems.stockGroupId })
+                  .from(stockItems)
+                  .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)));
+
+                if (existing) {
+                  erpStockItemId = existing.id;
+                  if (stockGroupId && !existing.stockGroupId) {
+                    await tx.update(stockItems).set({ stockGroupId }).where(eq(stockItems.id, existing.id));
+                  }
                 } else {
-                  stockGroupId = await resolveFactoryStockGroup(tx, companyId, catName, () =>
-                    factoryStockGroupCode(catId, catName)
-                  );
-                  cacheResolvedGroup(stockGroupCache, cacheKey, stockGroupId);
+                  const [created] = await tx
+                    .insert(stockItems)
+                    .values({
+                      companyId,
+                      code: itemCode,
+                      name: factoryProduct.name as string,
+                      uom: "BALE",
+                      active: true,
+                      ...getStockGroupId(stockGroupId),
+                    })
+                    .returning({ id: stockItems.id });
+                  erpStockItemId = created.id;
                 }
+                stockItemCache.set(itemCode, erpStockItemId);
               }
-            }
-
-            let erpStockItemId: number | undefined = stockItemCache.get(itemCode);
-
-            if (!erpStockItemId) {
-              const [existing] = await tx
-                .select({ id: stockItems.id, stockGroupId: stockItems.stockGroupId })
-                .from(stockItems)
-                .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)));
-
-              if (existing) {
-                erpStockItemId = existing.id;
-                if (stockGroupId && !existing.stockGroupId) {
-                  await tx.update(stockItems).set({ stockGroupId }).where(eq(stockItems.id, existing.id));
-                }
-              } else {
-                const [created] = await tx
-                  .insert(stockItems)
-                  .values({
-                    companyId,
-                    code: itemCode,
-                    name: factoryProduct.name as string,
-                    uom: "BALE",
-                    active: true,
-                    ...getStockGroupId(stockGroupId),
-                  })
-                  .returning({ id: stockItems.id });
-                erpStockItemId = created.id;
-              }
-              stockItemCache.set(itemCode, erpStockItemId);
-            }
+              return erpStockItemId;
+            };
+            let erpStockItemId = await resolveStockItem();
 
             // The ERP mirror of factory bales is quantity only (wave 11): the
             // factory values its bales, so the mirror receives at rate 0.

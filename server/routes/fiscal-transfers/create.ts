@@ -88,21 +88,29 @@ export function registerStockTransferCreateRoutes(app: Express) {
 
       // Original flow: Use existing voucher (voucherId required). The factory
       // LAN server records new transfers only; this form stays cloud-only.
-      if (isPhase9LanPrimary()) {
-        return res.status(409).json({
-          code: "EDGE_PHASE9_STOCK_TRANSFER_FORM_CLOUD_ONLY",
-          message: offlineEdgeText("stockTransferFormCloudOnly", req.headers["accept-language"]),
-        });
-      }
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
-      if (!voucherId) {
-        return res.status(400).json({ message: "Either voucherId or sourceLocationId is required" });
-      }
-      if (!destinationLocationId) {
-        return res.status(400).json({ message: "Destination location is required" });
-      }
+      const guardPrimaryWriter = () => {
+        if (isPhase9LanPrimary()) {
+          return {
+            value: res.status(409).json({
+              code: "EDGE_PHASE9_STOCK_TRANSFER_FORM_CLOUD_ONLY",
+              message: offlineEdgeText("stockTransferFormCloudOnly", req.headers["accept-language"]),
+            }),
+          };
+        }
+        if (!companyId) {
+          return { value: res.status(400).json({ message: "No company selected" }) };
+        }
+        if (!voucherId) {
+          return { value: res.status(400).json({ message: "Either voucherId or sourceLocationId is required" }) };
+        }
+        if (!destinationLocationId) {
+          return { value: res.status(400).json({ message: "Destination location is required" }) };
+        }
+
+        return null;
+      };
+      const guardPrimaryWriterResult = guardPrimaryWriter();
+      if (guardPrimaryWriterResult) return guardPrimaryWriterResult.value;
       if (!items || !Array.isArray(items) || items.length === 0) {
         return res.status(400).json({ message: "Items are required" });
       }
@@ -174,44 +182,47 @@ export function registerStockTransferCreateRoutes(app: Express) {
 
       // Fire-and-forget: POS notifications go to the group configured for the
       // POS user's assigned location, not the transfer destination.
-      if (hasRolePermission(req.user?.role, "pos.terminal"))
-        setImmediate(
-          voidAsync(async () => {
-            try {
-              const recipientLocationId = await resolvePosTransferRecipientLocationId(req);
-              if (!recipientLocationId) {
-                logger.warn("[TransferWA] POS user has no active assigned location; skipping notification", {
-                  userId: req.session.userId,
-                  companyId: req.session.currentCompanyId,
+      const scheduleTransferNotification = () => {
+        if (hasRolePermission(req.user?.role, "pos.terminal"))
+          setImmediate(
+            voidAsync(async () => {
+              try {
+                const recipientLocationId = await resolvePosTransferRecipientLocationId(req);
+                if (!recipientLocationId) {
+                  logger.warn("[TransferWA] POS user has no active assigned location; skipping notification", {
+                    userId: req.session.userId,
+                    companyId: req.session.currentCompanyId,
+                  });
+                  return;
+                }
+                const uniqueSrcIds = [...new Set(itemsWithRate.map((i) => Number(i.sourceLocationId)).filter(Boolean))];
+                let sourceName = "Multiple Sources";
+                if (uniqueSrcIds.length === 1) {
+                  const [srcLoc] = await db
+                    .select({ name: locations.name })
+                    .from(locations)
+                    .where(eq(locations.id, uniqueSrcIds[0]));
+                  if (srcLoc?.name) sourceName = srcLoc.name;
+                }
+                await sendTransferWhatsApp({
+                  destinationLocationId,
+                  recipientLocationId,
+                  sourceLocationName: sourceName,
+                  destLocationName: destLocation.name,
+                  items: transfer.items.map((i) => ({
+                    stockItemId: i.stockItemId,
+                    quantity: toMoney(i.quantity).toNumber(),
+                  })),
+                  voucherNumber: voucher.voucherNumber,
+                  voucherDate: voucher.voucherDate,
                 });
-                return;
+              } catch (e: unknown) {
+                logger.error("[TransferWA] Failed to send (original-flow):", { error: getErrorMessage(e) });
               }
-              const uniqueSrcIds = [...new Set(itemsWithRate.map((i) => Number(i.sourceLocationId)).filter(Boolean))];
-              let sourceName = "Multiple Sources";
-              if (uniqueSrcIds.length === 1) {
-                const [srcLoc] = await db
-                  .select({ name: locations.name })
-                  .from(locations)
-                  .where(eq(locations.id, uniqueSrcIds[0]));
-                if (srcLoc?.name) sourceName = srcLoc.name;
-              }
-              await sendTransferWhatsApp({
-                destinationLocationId,
-                recipientLocationId,
-                sourceLocationName: sourceName,
-                destLocationName: destLocation.name,
-                items: transfer.items.map((i) => ({
-                  stockItemId: i.stockItemId,
-                  quantity: toMoney(i.quantity).toNumber(),
-                })),
-                voucherNumber: voucher.voucherNumber,
-                voucherDate: voucher.voucherDate,
-              });
-            } catch (e: unknown) {
-              logger.error("[TransferWA] Failed to send (original-flow):", { error: getErrorMessage(e) });
-            }
-          })
-        );
+            })
+          );
+      };
+      scheduleTransferNotification();
     } catch (error: unknown) {
       return respondToTransferFailure(res, error, _uid, _cid, _t);
     }

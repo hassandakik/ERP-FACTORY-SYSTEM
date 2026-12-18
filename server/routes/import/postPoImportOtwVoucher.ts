@@ -86,20 +86,63 @@ export async function postPoImportOtwVoucher({
     });
   } else if (isSubsidiary && parentCompanyId !== null) {
     // Get the subsidiary's company settings for parent credit account
-    let parentCreditAccountId = configuredIntercompanyCreditAccountId;
+    const resolveParentCreditAccountId = async () => {
+      let parentCreditAccountId = configuredIntercompanyCreditAccountId;
 
-    // Get the current company name for the parent company's receivable account
-    const currentCompany = await storage.getCompanyById(currentCompanyId);
-    const subsidiaryName = currentCompany?.name || `Company ${currentCompanyId}`;
+      // Get the current company name for the parent company's receivable account
+      const currentCompany = await storage.getCompanyById(currentCompanyId);
+      const subsidiaryName = currentCompany?.name || `Company ${currentCompanyId}`;
 
-    // Auto-create Parent Credit Account if it doesn't exist
-    if (!parentCreditAccountId) {
-      parentCreditAccountId = await resolveParentCredit(currentCompanyId, parentCompanyId, parentCreditAccountId);
-    }
+      // Auto-create Parent Credit Account if it doesn't exist
+      if (!parentCreditAccountId) {
+        parentCreditAccountId = await resolveParentCredit(currentCompanyId, parentCompanyId, parentCreditAccountId);
+      }
 
-    if (parentCreditAccountId) {
-      // Find or create a Purchases account for the subsidiary
+      if (parentCreditAccountId) {
+        // Find or create a Purchases account for the subsidiary
+        let purchasesAccount = await storage.getLedgerAccountByName("Purchases", currentCompanyId);
+        if (!purchasesAccount) {
+          purchasesAccount = await storage.createLedgerAccount({
+            companyId: currentCompanyId,
+            name: "Purchases",
+            code: "PURCHASES",
+            accountType: "Expense",
+            subType: "Direct Expense",
+          });
+        }
+
+        // Create voucher entries in SUBSIDIARY: DR Purchases, CR Parent Credit Account
+        // When freight is parent-paid, the full grossTotal (including freight) is credited
+        // to the parent account — the parent will settle freight with the freight company.
+        const subsidiaryVoucherAmount =
+          resolvedFreightPaidBy === "parent" && poFreight.gt(0) ? poGrandTotal : poIntercoTotal;
+        localEntries.push({
+          ledgerAccountId: purchasesAccount.id,
+          debitAmount: subsidiaryVoucherAmount.toFixed(2),
+          creditAmount: "0",
+          narration: `PO ${poNumber} - Container ${containerNumber}`,
+        });
+
+        localEntries.push({
+          ledgerAccountId: parentCreditAccountId,
+          debitAmount: "0",
+          creditAmount: subsidiaryVoucherAmount.toFixed(2),
+          narration: `PO ${poNumber} - Credit from ${subsidiaryName}`,
+        });
+      }
+    };
+    await resolveParentCreditAccountId();
+  } else {
+    // === PARENT/STANDALONE COMPANY: Create local payable entry ===
+    // A configured intercompany account takes precedence for ERP companies.
+    // Without one, preserve the standard DR Purchases / CR Supplier behavior.
+
+    // Find or create a Purchases account for the parent company
+    const resolvePurchasesAccount = async () => {
       let purchasesAccount = await storage.getLedgerAccountByName("Purchases", currentCompanyId);
+      if (!purchasesAccount) {
+        purchasesAccount = await storage.getLedgerAccountByCode("PURCHASES", currentCompanyId);
+      }
       if (!purchasesAccount) {
         purchasesAccount = await storage.createLedgerAccount({
           companyId: currentCompanyId,
@@ -110,103 +153,66 @@ export async function postPoImportOtwVoucher({
         });
       }
 
-      // Create voucher entries in SUBSIDIARY: DR Purchases, CR Parent Credit Account
-      // When freight is parent-paid, the full grossTotal (including freight) is credited
-      // to the parent account — the parent will settle freight with the freight company.
-      const subsidiaryVoucherAmount =
-        resolvedFreightPaidBy === "parent" && poFreight.gt(0) ? poGrandTotal : poIntercoTotal;
+      // When freight is parent-paid, split the voucher:
+      //   DR Purchases (intercoTotal)  CR Supplier (intercoTotal)   ← goods
+      //   DR Purchases (freight)       CR FreightAccount (freight)  ← freight payable
+      // Otherwise use grandTotal for both legs (supplier carries freight in their price).
+      const hasParentFreight = resolvedFreightPaidBy === "parent" && resolvedFreightParentAccountId && poFreight.gt(0);
+      const goodsAmount = hasParentFreight ? poIntercoTotal : poGrandTotal;
+
+      // DR Purchases — goods portion
       localEntries.push({
         ledgerAccountId: purchasesAccount.id,
-        debitAmount: subsidiaryVoucherAmount.toFixed(2),
+        debitAmount: goodsAmount.toFixed(2),
         creditAmount: "0",
         narration: `PO ${poNumber} - Container ${containerNumber}`,
       });
 
-      localEntries.push({
-        ledgerAccountId: parentCreditAccountId,
-        debitAmount: "0",
-        creditAmount: subsidiaryVoucherAmount.toFixed(2),
-        narration: `PO ${poNumber} - Credit from ${subsidiaryName}`,
+      // CR configured intercompany account when explicitly selected for this
+      // ERP company; otherwise preserve the direct supplier payable behavior.
+      const creditTarget = resolvePoImportCreditTarget({
+        companyType: companyType,
+        // This branch is only for a root/standalone company. A stale
+        // parentCreditAccountId must never divert its supplier payable.
+        hasExplicitParentLink: false,
+        configuredIntercompanyCreditAccountId: configuredIntercompanyCreditAccountId,
+        supplierId: supplierId,
       });
-    }
-  } else {
-    // === PARENT/STANDALONE COMPANY: Create local payable entry ===
-    // A configured intercompany account takes precedence for ERP companies.
-    // Without one, preserve the standard DR Purchases / CR Supplier behavior.
+      if (creditTarget.kind === "intercompany") {
+        localEntries.push({
+          ledgerAccountId: creditTarget.ledgerAccountId,
+          debitAmount: "0",
+          creditAmount: goodsAmount.toFixed(2),
+          narration: `PO ${poNumber} - Intercompany credit`,
+        });
+      } else if (creditTarget.supplierId) {
+        localEntries.push({
+          supplierId: creditTarget.supplierId,
+          debitAmount: "0",
+          creditAmount: goodsAmount.toFixed(2),
+          narration: `PO ${poNumber} - Container ${containerNumber}`,
+        });
+      }
 
-    // Find or create a Purchases account for the parent company
-    let purchasesAccount = await storage.getLedgerAccountByName("Purchases", currentCompanyId);
-    if (!purchasesAccount) {
-      purchasesAccount = await storage.getLedgerAccountByCode("PURCHASES", currentCompanyId);
-    }
-    if (!purchasesAccount) {
-      purchasesAccount = await storage.createLedgerAccount({
-        companyId: currentCompanyId,
-        name: "Purchases",
-        code: "PURCHASES",
-        accountType: "Expense",
-        subType: "Direct Expense",
-      });
-    }
-
-    // When freight is parent-paid, split the voucher:
-    //   DR Purchases (intercoTotal)  CR Supplier (intercoTotal)   ← goods
-    //   DR Purchases (freight)       CR FreightAccount (freight)  ← freight payable
-    // Otherwise use grandTotal for both legs (supplier carries freight in their price).
-    const hasParentFreight = resolvedFreightPaidBy === "parent" && resolvedFreightParentAccountId && poFreight.gt(0);
-    const goodsAmount = hasParentFreight ? poIntercoTotal : poGrandTotal;
-
-    // DR Purchases — goods portion
-    localEntries.push({
-      ledgerAccountId: purchasesAccount.id,
-      debitAmount: goodsAmount.toFixed(2),
-      creditAmount: "0",
-      narration: `PO ${poNumber} - Container ${containerNumber}`,
-    });
-
-    // CR configured intercompany account when explicitly selected for this
-    // ERP company; otherwise preserve the direct supplier payable behavior.
-    const creditTarget = resolvePoImportCreditTarget({
-      companyType: companyType,
-      // This branch is only for a root/standalone company. A stale
-      // parentCreditAccountId must never divert its supplier payable.
-      hasExplicitParentLink: false,
-      configuredIntercompanyCreditAccountId: configuredIntercompanyCreditAccountId,
-      supplierId: supplierId,
-    });
-    if (creditTarget.kind === "intercompany") {
-      localEntries.push({
-        ledgerAccountId: creditTarget.ledgerAccountId,
-        debitAmount: "0",
-        creditAmount: goodsAmount.toFixed(2),
-        narration: `PO ${poNumber} - Intercompany credit`,
-      });
-    } else if (creditTarget.supplierId) {
-      localEntries.push({
-        supplierId: creditTarget.supplierId,
-        debitAmount: "0",
-        creditAmount: goodsAmount.toFixed(2),
-        narration: `PO ${poNumber} - Container ${containerNumber}`,
-      });
-    }
-
-    // When freight is parent-paid: add freight entries to this same purchase voucher
-    if (hasParentFreight) {
-      // DR Purchases — freight portion (same account as goods debit)
-      localEntries.push({
-        ledgerAccountId: purchasesAccount.id,
-        debitAmount: poFreight.toFixed(2),
-        creditAmount: "0",
-        narration: `Freight - PO ${poNumber} - Container ${containerNumber}`,
-      });
-      // CR FreightParentAccount — we owe money to the freight company
-      localEntries.push({
-        ledgerAccountId: defined(resolvedFreightParentAccountId, "parent freight account"),
-        debitAmount: "0",
-        creditAmount: poFreight.toFixed(2),
-        narration: `Freight - PO ${poNumber} - Container ${containerNumber}`,
-      });
-    }
+      // When freight is parent-paid: add freight entries to this same purchase voucher
+      if (hasParentFreight) {
+        // DR Purchases — freight portion (same account as goods debit)
+        localEntries.push({
+          ledgerAccountId: purchasesAccount.id,
+          debitAmount: poFreight.toFixed(2),
+          creditAmount: "0",
+          narration: `Freight - PO ${poNumber} - Container ${containerNumber}`,
+        });
+        // CR FreightParentAccount — we owe money to the freight company
+        localEntries.push({
+          ledgerAccountId: defined(resolvedFreightParentAccountId, "parent freight account"),
+          debitAmount: "0",
+          creditAmount: poFreight.toFixed(2),
+          narration: `Freight - PO ${poNumber} - Container ${containerNumber}`,
+        });
+      }
+    };
+    await resolvePurchasesAccount();
   }
 
   return { done: false as const };

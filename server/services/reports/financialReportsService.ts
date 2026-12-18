@@ -192,27 +192,30 @@ export async function getBalanceSheet(companyId: number, asOfDate: string | unde
       row.kind === "ledger"
         ? classifyAccountType(row.accountType, row.id === null ? null : subTypes.get(row.id))
         : "unknown";
-    switch (accountClass) {
-      case "asset":
-        assets.push(line(debit));
-        break;
-      case "liability":
-        liabilities.push(line(debit.negated()));
-        break;
-      case "equity":
-        equity.push(line(debit.negated()));
-        break;
-      case "income":
-      case "expense":
-        currentEarnings = currentEarnings.minus(debit);
-        break;
-      case "party":
-        bySign();
-        break;
-      default:
-        // Credit-positive, like the right-hand side it is compared with.
-        unclassified.push(line(debit.negated()));
-    }
+    const applyAccountClass = () => {
+      switch (accountClass) {
+        case "asset":
+          assets.push(line(debit));
+          break;
+        case "liability":
+          liabilities.push(line(debit.negated()));
+          break;
+        case "equity":
+          equity.push(line(debit.negated()));
+          break;
+        case "income":
+        case "expense":
+          currentEarnings = currentEarnings.minus(debit);
+          break;
+        case "party":
+          bySign();
+          break;
+        default:
+          // Credit-positive, like the right-hand side it is compared with.
+          unclassified.push(line(debit.negated()));
+      }
+    };
+    applyAccountClass();
   }
 
   const total = (lines: BalanceSheetLine[]) =>

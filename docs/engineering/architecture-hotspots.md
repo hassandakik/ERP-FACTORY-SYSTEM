@@ -4,17 +4,20 @@
 
 ## Phase 4 after synchronizing with main
 
-**Phase 4 is still open.** The [current worklist](architecture-phase-four-remaining.csv) contains 224 files scoring 13. The December 18 inventory covers 9,806 application files after synchronizing with main at `9334083e`. No application file exceeded 300 lines or scored above 13.
+**Phase 4 hotspot worklist complete.** The [remaining worklist](architecture-phase-four-remaining.csv) contains no application files scoring 13 or higher or exceeding 300 lines. The December 18 scan covered 9,838 application files with no parse errors. The maximum score was 12.
 
-| Remaining work | Files |
-| --- | ---: |
-| Client | 0 |
-| Server | 224 |
-| Total | 224 |
+| Application area | Files scanned | Remaining hotspots |
+| --- | ---: | ---: |
+| Client | 4,607 | 0 |
+| Server | 4,891 | 0 |
+| Shared and other | 340 | 0 |
+| Total | 9,838 | 0 |
 
-109 files need financial or inventory review. The other 115 need general review. The earlier cohort below is a historical comparison. Use the current worklist for planning, since main changed the set of files.
+The server worklist fell from 245 files at `8ec69fabb` to zero. The changes separate input validation, invoice and stock processing, transaction handling, financial reporting, and historical replay. The worklist uses the existing architecture scoring and line limits. Lower-scoring review signals remain outside this worklist.
 
-The frontend worklist fell from 18 to zero across 2,338 client application files. The changes separate keyboard navigation, table rendering, export preparation, stock availability and payment allocation. All 18 modules now score 9 or lower and stay within 300 lines.
+The frontend worklist fell from 18 to zero across 4,607 client application files. The changes separate keyboard navigation, table rendering, export preparation, stock availability and payment allocation. All 18 modules now score 9 or lower and stay within 300 lines.
+
+### Earlier backend checkpoints
 
 Nine additional modules fell below 13 after the 38-file pass at `b52b4981`. Five overlapping edits were reconciled separately to reduce function length. Those five are counted once. A separate pass at `62e85c29` moved nested helpers out of 28 previously reviewed modules and passed 135 focused tests.
 
@@ -40,7 +43,7 @@ Factory permission checks follow their original first-match order. Company selec
 
 ## Historical measurements before synchronization
 
-**Phase 4 in progress · 907 of 1,421 targeted files now score below 13.** The [file comparison](architecture-phase-four.csv) tracks the original cohort at `910f3c9e`. Filter the last column to 4 for the remaining work.
+**Historical Phase 4 checkpoint · 907 of 1,421 targeted files now score below 13.** The [file comparison](architecture-phase-four.csv) tracks the original cohort at `910f3c9e`. Filter the last column to 4 for the remaining work.
 
 | Review area | Starting files | Still scoring 13 |
 | --- | ---: | ---: |

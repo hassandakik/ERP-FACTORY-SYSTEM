@@ -163,31 +163,37 @@ export function registerFactoryTargetBonusRoutes(app: Express): void {
             // Already reviewed daily rows may still replay their immutable decision above.
             const monday = defined(mondayOfProductionBonusWeek(choice.date), "production bonus week start");
             let method = weeklyModes.get(monday);
-            if (method === undefined) {
-              const methodRow = resultRows(
-                await tx.execute(sql`
+            const validateMethod = async () => {
+              if (method === undefined) {
+                const methodRow = resultRows(
+                  await tx.execute(sql`
                 SELECT method FROM factory_production_target_bonus_weekly_methods
                 WHERE company_id = ${companyId} AND effective_week <= ${monday}::date
                 ORDER BY effective_week DESC, id DESC LIMIT 1
               `)
-              ) as Array<{ method: string }>;
-              method = methodRow[0]?.method ?? "per_extra_bale";
-              weeklyModes.set(monday, method);
-            }
-            if (method === "weekly_flat")
-              throw httpError(409, "Weekly flat bonus is selected for this week; daily per-bale reviews are disabled");
-            verifyProductionSnapshot(choice, item);
-            if (Math.round(item.proposedAmount * 100) !== Math.round(choice.expectedAmount * 100)) {
-              throw httpError(409, "Bonus amount changed since review; refresh and review again");
-            }
-            if (choice.decision === "approved" && item.targetConfigured === false)
-              throw httpError(409, "Set a valid production target before approving this live bonus");
-            if (
-              choice.decision === "approved" &&
-              (item.ratePerBale == null || item.ratePerBale <= 0 || item.extraBales <= 0)
-            ) {
-              throw httpError(409, "Set a positive rate and verify extra bales before approving");
-            }
+                ) as Array<{ method: string }>;
+                method = methodRow[0]?.method ?? "per_extra_bale";
+                weeklyModes.set(monday, method);
+              }
+              if (method === "weekly_flat")
+                throw httpError(
+                  409,
+                  "Weekly flat bonus is selected for this week; daily per-bale reviews are disabled"
+                );
+              verifyProductionSnapshot(choice, item);
+              if (Math.round(item.proposedAmount * 100) !== Math.round(choice.expectedAmount * 100)) {
+                throw httpError(409, "Bonus amount changed since review; refresh and review again");
+              }
+              if (choice.decision === "approved" && item.targetConfigured === false)
+                throw httpError(409, "Set a valid production target before approving this live bonus");
+              if (
+                choice.decision === "approved" &&
+                (item.ratePerBale == null || item.ratePerBale <= 0 || item.extraBales <= 0)
+              ) {
+                throw httpError(409, "Set a positive rate and verify extra bales before approving");
+              }
+            };
+            await validateMethod();
             const inserted = await tx.execute(sql`
               INSERT INTO factory_target_bonus_reviews (
                 company_id, production_date, worker_id, target_bales, produced_bales,

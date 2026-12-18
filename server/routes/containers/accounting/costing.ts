@@ -125,43 +125,49 @@ export function registerContainerCostingRoutes(app: Express) {
             });
 
             // ── Fix the parent INTERCO-PARENT voucher ───────────────────────
-            if (parentCompanyId && po.companyId !== parentCompanyId) {
-              const svResult = await syncIntercoParentVoucher(
-                db,
-                po.poNumber,
-                grossTotal,
-                cNum,
-                parentFreightOptions({ hasParentFreight, poFreight, poFreightParentAccountId }, po.companyId)
-              );
-              if (svResult.updated) {
-                poCounts.updatedParentVouchers++;
-              } else if (!svResult.found) {
-                notFoundParentVouchers.push(`PO ${po.poNumber}: no INTERCO-PARENT voucher in parent company`);
+            const applyParentCosting = async () => {
+              if (parentCompanyId && po.companyId !== parentCompanyId) {
+                const svResult = await syncIntercoParentVoucher(
+                  db,
+                  po.poNumber,
+                  grossTotal,
+                  cNum,
+                  parentFreightOptions({ hasParentFreight, poFreight, poFreightParentAccountId }, po.companyId)
+                );
+                if (svResult.updated) {
+                  poCounts.updatedParentVouchers++;
+                } else if (!svResult.found) {
+                  notFoundParentVouchers.push(`PO ${po.poNumber}: no INTERCO-PARENT voucher in parent company`);
+                }
               }
-            }
+            };
+            await applyParentCosting();
             // ── Stale FREIGHT- voucher cleanup / missing parent freight account warning ──
             const freightVoucherNum = `FREIGHT-${cNum}-${po.poNumber}`;
-            if (poFreightPaidBy === "parent" && poFreight.gt(0) && !po.freightParentAccountId) {
-              missingParentFreightAccount.push(
-                `PO ${po.poNumber}: freight set to parent-paid but no parent account configured`
-              );
-            }
+            const applyParentFreight = async () => {
+              if (poFreightPaidBy === "parent" && poFreight.gt(0) && !po.freightParentAccountId) {
+                missingParentFreightAccount.push(
+                  `PO ${po.poNumber}: freight set to parent-paid but no parent account configured`
+                );
+              }
 
-            if (await retireFreight(req, po.companyId, freightVoucherNum, "stale-freight-voucher-sync"))
-              poCounts.updatedFreightVouchers++;
-            if (
-              isSameCompanyPo &&
-              poFreightPaidBy === "parent" &&
-              (await retireFreight(
-                req,
-                po.companyId,
-                `PARENT-FREIGHT-${po.poNumber}`,
-                "stale-parent-freight-journal-sync"
-              ))
-            ) {
-              poCounts.updatedFreightVouchers++;
-              logger.info(`[SyncAll] Deleted stale PARENT-FREIGHT journal for same-company PO ${po.poNumber}`);
-            }
+              if (await retireFreight(req, po.companyId, freightVoucherNum, "stale-freight-voucher-sync"))
+                poCounts.updatedFreightVouchers++;
+              if (
+                isSameCompanyPo &&
+                poFreightPaidBy === "parent" &&
+                (await retireFreight(
+                  req,
+                  po.companyId,
+                  `PARENT-FREIGHT-${po.poNumber}`,
+                  "stale-parent-freight-journal-sync"
+                ))
+              ) {
+                poCounts.updatedFreightVouchers++;
+                logger.info(`[SyncAll] Deleted stale PARENT-FREIGHT journal for same-company PO ${po.poNumber}`);
+              }
+            };
+            await applyParentFreight();
 
             // INTERCO-FREIGHT vouchers are no longer created — freight is recorded
             // directly inside the purchase voucher. Legacy ones are left in place

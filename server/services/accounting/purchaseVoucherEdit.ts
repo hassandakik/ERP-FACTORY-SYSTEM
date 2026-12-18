@@ -125,32 +125,35 @@ export async function updatePurchaseVoucherTx(
   // left as they are. The voucher stays balanced.
   const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, id));
   // A voucher with no lines posts nothing; only its header total follows the PO, as before.
-  if (!difference.isZero() && entries.length > 0) {
-    const freightAccountIds = new Set(
-      [lockedPO.freightOwnAccountId, lockedPO.freightParentAccountId].filter((v): v is number => v != null)
-    );
-    const isFreight = (entry: (typeof entries)[number]) =>
-      (entry.ledgerAccountId != null && freightAccountIds.has(entry.ledgerAccountId)) ||
-      (entry.narration ?? "").startsWith("Freight");
-    const goodsDebit = entries.find((e) => toMoney(e.debitAmount).gt(0) && !isFreight(e));
-    const goodsCredit = entries.find((e) => toMoney(e.creditAmount).gt(0) && !isFreight(e));
-    if (!goodsDebit || !goodsCredit) {
-      throw new HttpError(409, "The purchase voucher has no goods lines to adjust; edit the purchase order instead.");
+  const postDifference = async () => {
+    if (!difference.isZero() && entries.length > 0) {
+      const freightAccountIds = new Set(
+        [lockedPO.freightOwnAccountId, lockedPO.freightParentAccountId].filter((v): v is number => v != null)
+      );
+      const isFreight = (entry: (typeof entries)[number]) =>
+        (entry.ledgerAccountId != null && freightAccountIds.has(entry.ledgerAccountId)) ||
+        (entry.narration ?? "").startsWith("Freight");
+      const goodsDebit = entries.find((e) => toMoney(e.debitAmount).gt(0) && !isFreight(e));
+      const goodsCredit = entries.find((e) => toMoney(e.creditAmount).gt(0) && !isFreight(e));
+      if (!goodsDebit || !goodsCredit) {
+        throw new HttpError(409, "The purchase voucher has no goods lines to adjust; edit the purchase order instead.");
+      }
+      const newDebit = toMoney(goodsDebit.debitAmount).plus(difference);
+      const newCredit = toMoney(goodsCredit.creditAmount).plus(difference);
+      if (newDebit.lt(0) || newCredit.lt(0)) {
+        throw new HttpError(400, "The new items total is below the purchase voucher's other lines");
+      }
+      await tx
+        .update(voucherEntries)
+        .set({ debitAmount: newDebit.toFixed(2) })
+        .where(eq(voucherEntries.id, goodsDebit.id));
+      await tx
+        .update(voucherEntries)
+        .set({ creditAmount: newCredit.toFixed(2) })
+        .where(eq(voucherEntries.id, goodsCredit.id));
     }
-    const newDebit = toMoney(goodsDebit.debitAmount).plus(difference);
-    const newCredit = toMoney(goodsCredit.creditAmount).plus(difference);
-    if (newDebit.lt(0) || newCredit.lt(0)) {
-      throw new HttpError(400, "The new items total is below the purchase voucher's other lines");
-    }
-    await tx
-      .update(voucherEntries)
-      .set({ debitAmount: newDebit.toFixed(2) })
-      .where(eq(voucherEntries.id, goodsDebit.id));
-    await tx
-      .update(voucherEntries)
-      .set({ creditAmount: newCredit.toFixed(2) })
-      .where(eq(voucherEntries.id, goodsCredit.id));
-  }
+  };
+  await postDifference();
 
   // The header total is the voucher's debit side as it now stands.
   const finalEntries = await tx

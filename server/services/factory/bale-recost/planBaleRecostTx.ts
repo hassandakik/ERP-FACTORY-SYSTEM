@@ -47,26 +47,34 @@ export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Pr
     mixRate.set(mixId, null); // a cycle resolves to "no rate"
     let weight: Decimal = new MoneyDecimal(0);
     let cost: Decimal = new MoneyDecimal(0);
-    let priced = true;
-    for (const source of sources) {
-      const basis = resolveMixSourcePricingBasis({
-        sourceBatchId: source.source_batch_id,
-        supplierId: source.supplier_id,
-        containerId: source.container_id,
-      });
-      let rate: Decimal | null = null;
-      if (basis === "BATCH") rate = await rateOf(defined(source.source_batch_id, "source batch id"), depth + 1);
-      else if (basis === "SUPPLIER_LOCKED_RATE") {
-        rate =
-          (await rawSourceUsdRate(tx, companyId, { supplierId: source.supplier_id, containerId: source.container_id }))
-            ?.rate ?? null;
-      } else if (basis === "CONTAINER_DIRECT")
-        rate = await containerUsdRate(tx, companyId, defined(source.container_id, "source container id"));
-      sourceRate.set(source.id, rate);
-      weight = weight.plus(toMoney(source.weight_kg));
-      if (rate === null) priced = false;
-      else cost = cost.plus(toMoney(source.weight_kg).times(rate));
-    }
+    const checkPricing = async () => {
+      let priced = true;
+      for (const source of sources) {
+        const basis = resolveMixSourcePricingBasis({
+          sourceBatchId: source.source_batch_id,
+          supplierId: source.supplier_id,
+          containerId: source.container_id,
+        });
+        let rate: Decimal | null = null;
+        if (basis === "BATCH") rate = await rateOf(defined(source.source_batch_id, "source batch id"), depth + 1);
+        else if (basis === "SUPPLIER_LOCKED_RATE") {
+          rate =
+            (
+              await rawSourceUsdRate(tx, companyId, {
+                supplierId: source.supplier_id,
+                containerId: source.container_id,
+              })
+            )?.rate ?? null;
+        } else if (basis === "CONTAINER_DIRECT")
+          rate = await containerUsdRate(tx, companyId, defined(source.container_id, "source container id"));
+        sourceRate.set(source.id, rate);
+        weight = weight.plus(toMoney(source.weight_kg));
+        if (rate === null) priced = false;
+        else cost = cost.plus(toMoney(source.weight_kg).times(rate));
+      }
+      return priced;
+    };
+    let priced = await checkPricing();
     const result = priced && weight.gt(0) ? cost.dividedBy(weight).toDecimalPlaces(FACTORY_COST_SCALE) : null;
     mixRate.set(mixId, result);
     return result;
@@ -75,34 +83,37 @@ export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Pr
   const mixes: RecostMixLine[] = [];
   let wipChange: Decimal = new MoneyDecimal(0);
   const openIds = new Set(openMixes.map((mix) => mix.id));
-  for (const mixId of [...mixIds].sort((a, b) => a - b)) {
-    const mix = mixById.get(mixId);
-    if (!mix) continue;
-    const rate = await rateOf(mixId, 0);
-    if (rate === null) {
-      unvalued.push({ source: "factory_mix_batches", id: mixId, reason: "a source has no USD rate" });
-      continue;
+  const collectMixCosts = async () => {
+    for (const mixId of [...mixIds].sort((a, b) => a - b)) {
+      const mix = mixById.get(mixId);
+      if (!mix) continue;
+      const rate = await rateOf(mixId, 0);
+      if (rate === null) {
+        unvalued.push({ source: "factory_mix_batches", id: mixId, reason: "a source has no USD rate" });
+        continue;
+      }
+      const sources = recostSourceLines(sourcesByMix.get(mixId) ?? [], sourceRate);
+      const oldRate = toMoney(mix.cost_per_kg);
+      const sourcesChange = sources.some((source) => source.oldCostPerKg !== source.newCostPerKg);
+      if (fixed(oldRate) === fixed(rate) && !sourcesChange) continue;
+      const wipKg = openIds.has(mixId) ? toMoney(mix.total_weight_kg).minus(toMoney(mix.used_kg)) : new MoneyDecimal(0);
+      const change = wipKg.times(rate).minus(wipKg.times(oldRate));
+      wipChange = wipChange.plus(change);
+      mixes.push({
+        id: mixId,
+        batchCode: mix.batch_code,
+        status: mix.status,
+        wipKg: wipKg.toFixed(3),
+        oldCostPerKg: fixed(oldRate),
+        newCostPerKg: fixed(rate),
+        oldTotalCost: fixed(toMoney(mix.total_cost)),
+        newTotalCost: fixed(sources.reduce((sum, source) => sum.plus(source.newTotalCost), new MoneyDecimal(0))),
+        wipChange: change.toFixed(2),
+        sources,
+      });
     }
-    const sources = recostSourceLines(sourcesByMix.get(mixId) ?? [], sourceRate);
-    const oldRate = toMoney(mix.cost_per_kg);
-    const sourcesChange = sources.some((source) => source.oldCostPerKg !== source.newCostPerKg);
-    if (fixed(oldRate) === fixed(rate) && !sourcesChange) continue;
-    const wipKg = openIds.has(mixId) ? toMoney(mix.total_weight_kg).minus(toMoney(mix.used_kg)) : new MoneyDecimal(0);
-    const change = wipKg.times(rate).minus(wipKg.times(oldRate));
-    wipChange = wipChange.plus(change);
-    mixes.push({
-      id: mixId,
-      batchCode: mix.batch_code,
-      status: mix.status,
-      wipKg: wipKg.toFixed(3),
-      oldCostPerKg: fixed(oldRate),
-      newCostPerKg: fixed(rate),
-      oldTotalCost: fixed(toMoney(mix.total_cost)),
-      newTotalCost: fixed(sources.reduce((sum, source) => sum.plus(source.newTotalCost), new MoneyDecimal(0))),
-      wipChange: change.toFixed(2),
-      sources,
-    });
-  }
+  };
+  await collectMixCosts();
 
   const baleLines: RecostBaleLine[] = [];
   let finishedChange: Decimal = new MoneyDecimal(0);
@@ -120,33 +131,41 @@ export async function planBaleRecostTx(tx: DbTransaction, companyId: number): Pr
       basis = "production-price";
       if (!bale.has_product) continue; // no catalogue product: the bale keeps its recorded cost
       if (bale.production_price === null && !bale.article_code?.startsWith("HMD16")) {
-        if (!toMoney(bale.total_cost).gt(0)) {
-          unvalued.push({ source: "factory_bales", id: bale.id, reason: "its product has no production price" });
-        }
+        const checkBaleCost = () => {
+          if (!toMoney(bale.total_cost).gt(0)) {
+            unvalued.push({ source: "factory_bales", id: bale.id, reason: "its product has no production price" });
+          }
+        };
+        checkBaleCost();
         continue;
       }
       next = stockEntryBaleCost(bale.production_price, bale.weight_kg, bale.article_code);
     }
     const oldTotal = toMoney(bale.total_cost);
-    if (fixed(oldTotal) === fixed(next.totalCost) && fixed(toMoney(bale.cost_per_kg)) === fixed(next.costPerKg)) {
+    const isUnchanged = () =>
+      fixed(oldTotal) === fixed(next.totalCost) && fixed(toMoney(bale.cost_per_kg)) === fixed(next.costPerKg);
+    if (isUnchanged()) {
       continue;
     }
     const change = next.totalCost.minus(oldTotal);
     finishedChange = finishedChange.plus(change);
-    baleLines.push({
-      id: bale.id,
-      referenceNumber: bale.reference_number,
-      status: bale.status,
-      eligibility: bale.status === "SOLD" ? "sold-on-uninvoiced-verified-order" : "unsold-stock",
-      mixBatchId: bale.mix_batch_id,
-      weightKg: toMoney(bale.weight_kg).toFixed(3),
-      basis,
-      oldCostPerKg: fixed(toMoney(bale.cost_per_kg)),
-      newCostPerKg: fixed(next.costPerKg),
-      oldTotalCost: fixed(oldTotal),
-      newTotalCost: fixed(next.totalCost),
-      change: change.toFixed(2),
-    });
+    const appendBaleLine = () => {
+      baleLines.push({
+        id: bale.id,
+        referenceNumber: bale.reference_number,
+        status: bale.status,
+        eligibility: bale.status === "SOLD" ? "sold-on-uninvoiced-verified-order" : "unsold-stock",
+        mixBatchId: bale.mix_batch_id,
+        weightKg: toMoney(bale.weight_kg).toFixed(3),
+        basis,
+        oldCostPerKg: fixed(toMoney(bale.cost_per_kg)),
+        newCostPerKg: fixed(next.costPerKg),
+        oldTotalCost: fixed(oldTotal),
+        newTotalCost: fixed(next.totalCost),
+        change: change.toFixed(2),
+      });
+    };
+    appendBaleLine();
   }
 
   const totals = {

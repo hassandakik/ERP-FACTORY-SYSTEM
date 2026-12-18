@@ -55,22 +55,25 @@ export function registerPoImportValidateRoute(app: Express) {
       // as a placeholder — the import will attach its PO/line items to that existing
       // record instead of creating a duplicate. Must be in the same company to be eligible.
       const existingContainer = await storage.getContainerByNumber(containerNumber);
-      if (existingContainer) {
-        if (existingContainer.companyId !== req.session.currentCompanyId) {
-          errors.push(`Container number "${containerNumber}" already exists — it cannot be imported again`);
-        } else if (existingContainer.status !== "OTW") {
-          errors.push(`Container number "${containerNumber}" already exists — it cannot be imported again`);
-        } else {
-          const [existingPOs, existingCharges, existingSale] = await Promise.all([
-            storage.getPurchaseOrdersByContainer(existingContainer.id),
-            storage.getChargesByContainer(existingContainer.id),
-            storage.getContainerSaleByContainerId(existingContainer.id, existingContainer.companyId),
-          ]);
-          if (existingPOs.length > 0 || existingCharges.length > 0 || existingSale) {
+      const checkExistingContainer = async () => {
+        if (existingContainer) {
+          if (existingContainer.companyId !== req.session.currentCompanyId) {
             errors.push(`Container number "${containerNumber}" already exists — it cannot be imported again`);
+          } else if (existingContainer.status !== "OTW") {
+            errors.push(`Container number "${containerNumber}" already exists — it cannot be imported again`);
+          } else {
+            const [existingPOs, existingCharges, existingSale] = await Promise.all([
+              storage.getPurchaseOrdersByContainer(existingContainer.id),
+              storage.getChargesByContainer(existingContainer.id),
+              storage.getContainerSaleByContainerId(existingContainer.id, existingContainer.companyId),
+            ]);
+            if (existingPOs.length > 0 || existingCharges.length > 0 || existingSale) {
+              errors.push(`Container number "${containerNumber}" already exists — it cannot be imported again`);
+            }
           }
         }
-      }
+      };
+      await checkExistingContainer();
 
       const companyId = getSessionCompanyId(req);
       // Get all stock items for validation

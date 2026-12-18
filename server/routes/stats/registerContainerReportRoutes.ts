@@ -36,14 +36,19 @@ export function registerContainerReportRoutes(app: Express) {
         if (companyIds.length > 0) reportCompanyIds = companyIds;
       } else if (specificCompanyId) {
         const requestedCompanyId = Number(specificCompanyId);
-        if (!Number.isInteger(requestedCompanyId) || requestedCompanyId <= 0) {
-          return res.status(400).json({ message: "Invalid company selected" });
-        }
-        if (!hasRolePermission(req.user?.role, "system.developer") && requestedCompanyId !== companyId) {
-          if (!(await memberCompanyIds(req.user)).includes(requestedCompanyId)) {
-            return res.status(403).json({ message: "No access to the requested company" });
+        const validateReportInput = async () => {
+          if (!Number.isInteger(requestedCompanyId) || requestedCompanyId <= 0) {
+            return { value: res.status(400).json({ message: "Invalid company selected" }) };
           }
-        }
+          if (!hasRolePermission(req.user?.role, "system.developer") && requestedCompanyId !== companyId) {
+            if (!(await memberCompanyIds(req.user)).includes(requestedCompanyId)) {
+              return { value: res.status(403).json({ message: "No access to the requested company" }) };
+            }
+          }
+          return null;
+        };
+        const validateReportInputResult = await validateReportInput();
+        if (validateReportInputResult) return validateReportInputResult.value;
         reportCompanyIds = [requestedCompanyId];
       }
       const supportsLinkedReports = await hasLinkedOffloadReadSchema();
@@ -186,14 +191,16 @@ export function registerContainerReportRoutes(app: Express) {
           totalContainerCost: sumMoney([container.grandTotal, offloadingCharges]).toFixed(2),
         };
       });
-      const linked = supportsLinkedReports
-        ? await readLinkedContainerReportRows(reportCompanyIds, {
-            status: normalizedStatus,
-            supplierId: typeof supplierId === "string" ? parseInt(supplierId) : undefined,
-            startDate: typeof startDate === "string" ? startDate : undefined,
-            endDate: typeof endDate === "string" ? endDate : undefined,
-          })
-        : [];
+      const loadLinkedReports = async () =>
+        supportsLinkedReports
+          ? await readLinkedContainerReportRows(reportCompanyIds, {
+              status: normalizedStatus,
+              supplierId: typeof supplierId === "string" ? parseInt(supplierId) : undefined,
+              startDate: typeof startDate === "string" ? startDate : undefined,
+              endDate: typeof endDate === "string" ? endDate : undefined,
+            })
+          : [];
+      const linked = await loadLinkedReports();
       const reportContainers = [
         ...legacyReportContainers,
         ...linked.map(({ linkedReceiptLocalCharges, ...container }) => ({

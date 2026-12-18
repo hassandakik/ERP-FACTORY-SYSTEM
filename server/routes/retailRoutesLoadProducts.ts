@@ -158,63 +158,70 @@ export async function loadProducts(companyId: number, productId?: number) {
   const variantMaps = new Map<number, Map<number, ProductResult["variants"][number]>>();
 
   for (const row of rows) {
-    let product = products.get(row.productId);
-    if (!product) {
-      product = {
-        id: row.productId,
-        code: row.code,
-        name: row.name,
-        category: row.category,
-        description: row.description,
-        imageUrls: Array.isArray(row.imageUrls) ? row.imageUrls : [],
-        active: row.active,
-        brand: { id: row.brandId ?? null, name: row.brandName ?? RETAIL_NO_BRAND_NAME },
-        variants: [],
-        availableColors: [],
-        availableSizes: [],
-        totalQuantity: 0,
-        minSellingPrice: 0,
-        maxSellingPrice: 0,
-      };
-      products.set(row.productId, product);
-      variantMaps.set(row.productId, new Map());
-    }
+    const resolveProduct = () => {
+      let product = products.get(row.productId);
+      if (!product) {
+        product = {
+          id: row.productId,
+          code: row.code,
+          name: row.name,
+          category: row.category,
+          description: row.description,
+          imageUrls: Array.isArray(row.imageUrls) ? row.imageUrls : [],
+          active: row.active,
+          brand: { id: row.brandId ?? null, name: row.brandName ?? RETAIL_NO_BRAND_NAME },
+          variants: [],
+          availableColors: [],
+          availableSizes: [],
+          totalQuantity: 0,
+          minSellingPrice: 0,
+          maxSellingPrice: 0,
+        };
+        products.set(row.productId, product);
+        variantMaps.set(row.productId, new Map());
+      }
+      return product;
+    };
+    let product = resolveProduct();
 
     if (!row.variantId) continue;
 
     const productVariantMap = defined(variantMaps.get(row.productId), "product variant map");
     let variant = productVariantMap.get(row.variantId);
-    if (!variant) {
-      variant = {
-        id: row.variantId,
-        color: row.color ?? RETAIL_DEFAULT_COLOR,
-        size: row.size ?? "",
-        imageUrls: Array.isArray(row.variantImageUrls)
-          ? row.variantImageUrls.filter((value): value is string => typeof value === "string")
-          : [],
-        barcode: row.barcode ?? "",
-        barcodeSource: row.barcodeSource ?? "manual",
-        sku: row.sku,
-        cost: asNumber(row.cost),
-        sellingPrice: asNumber(row.sellingPrice),
-        lowStockThreshold: asNumber(row.lowStockThreshold),
-        active: row.variantActive ?? true,
-        quantity: 0,
-        stocks: [],
-      };
-      productVariantMap.set(row.variantId, variant);
-      product.variants.push(variant);
-    }
+    const ensureVariant = () => {
+      if (!variant) {
+        variant = {
+          id: row.variantId,
+          color: row.color ?? RETAIL_DEFAULT_COLOR,
+          size: row.size ?? "",
+          imageUrls: Array.isArray(row.variantImageUrls)
+            ? row.variantImageUrls.filter((value): value is string => typeof value === "string")
+            : [],
+          barcode: row.barcode ?? "",
+          barcodeSource: row.barcodeSource ?? "manual",
+          sku: row.sku,
+          cost: asNumber(row.cost),
+          sellingPrice: asNumber(row.sellingPrice),
+          lowStockThreshold: asNumber(row.lowStockThreshold),
+          active: row.variantActive ?? true,
+          quantity: 0,
+          stocks: [],
+        };
+        productVariantMap.set(row.variantId, variant);
+        product.variants.push(variant);
+      }
 
-    if (row.locationId) {
-      const quantity = asNumber(row.quantity);
-      variant.quantity += quantity;
-      variant.stocks.push({
-        locationId: row.locationId,
-        locationName: row.locationName ?? "",
-        quantity,
-      });
-    }
+      if (row.locationId) {
+        const quantity = asNumber(row.quantity);
+        variant.quantity += quantity;
+        variant.stocks.push({
+          locationId: row.locationId,
+          locationName: row.locationName ?? "",
+          quantity,
+        });
+      }
+    };
+    ensureVariant();
   }
 
   for (const product of products.values()) {
@@ -251,23 +258,26 @@ export function filterProducts(products: Awaited<ReturnType<typeof loadProducts>
       return false;
     }
     if (brandId && product.brand.id !== brandId) return false;
-    if (category && normalize(product.category ?? "") !== category) return false;
-    if (color && !product.variants.some((variant) => normalize(variant.color) === color)) return false;
-    if (size && !product.variants.some((variant) => normalize(variant.size) === size)) return false;
-    if (
-      locationId &&
-      !product.variants.some((variant) => variant.stocks.some((stock) => stock.locationId === locationId))
-    ) {
-      return false;
-    }
-    if (stockStatus === "out" && product.totalQuantity !== 0) return false;
-    if (
-      stockStatus === "low" &&
-      !product.variants.some((variant) => variant.quantity > 0 && variant.quantity <= variant.lowStockThreshold)
-    ) {
-      return false;
-    }
-    if (stockStatus === "in" && product.totalQuantity <= 0) return false;
-    return true;
+    const assignCategory = () => {
+      if (category && normalize(product.category ?? "") !== category) return false;
+      if (color && !product.variants.some((variant) => normalize(variant.color) === color)) return false;
+      if (size && !product.variants.some((variant) => normalize(variant.size) === size)) return false;
+      if (
+        locationId &&
+        !product.variants.some((variant) => variant.stocks.some((stock) => stock.locationId === locationId))
+      ) {
+        return false;
+      }
+      if (stockStatus === "out" && product.totalQuantity !== 0) return false;
+      if (
+        stockStatus === "low" &&
+        !product.variants.some((variant) => variant.quantity > 0 && variant.quantity <= variant.lowStockThreshold)
+      ) {
+        return false;
+      }
+      if (stockStatus === "in" && product.totalQuantity <= 0) return false;
+      return true;
+    };
+    return assignCategory();
   });
 }

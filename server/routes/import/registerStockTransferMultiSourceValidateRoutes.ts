@@ -102,45 +102,48 @@ export function registerStockTransferMultiSourceValidateRoutes(app: Express) {
           // Find stock item by barcode (code or alias)
           const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, companyId);
 
-          if (!stockItem) {
-            validatedItem.error = `Barcode '${item.barcode}' not found in stock items`;
-            errors.push(`Row ${item.rowNum}: Barcode '${item.barcode}' not found`);
-          } else {
-            validatedItem.stockItemId = stockItem.id;
-            validatedItem.stockItemName = stockItem.name;
-
-            // Check inventory at source location
-            const inventoryResult = await db
-              .select()
-              .from(inventory)
-              .where(
-                and(
-                  eq(inventory.companyId, companyId),
-                  eq(inventory.locationId, item.sourceLocationId || sourceLocationId),
-                  eq(inventory.stockItemId, stockItem.id)
-                )
-              )
-              .limit(1);
-
-            const invRecord = inventoryResult[0];
-            if (!invRecord) {
-              validatedItem.warning = `No inventory at source location '${item.sourceLocation}', will go negative`;
-              validatedItem.currentStock = 0;
-              validatedItem.rate = "0";
-              warnings.push(`Row ${item.rowNum}: '${stockItem.name}' has no inventory at '${item.sourceLocation}'`);
+          const checkStockItem = async () => {
+            if (!stockItem) {
+              validatedItem.error = `Barcode '${item.barcode}' not found in stock items`;
+              errors.push(`Row ${item.rowNum}: Barcode '${item.barcode}' not found`);
             } else {
-              const currentQty = toMoney(invRecord.quantity).toNumber();
-              validatedItem.currentStock = currentQty;
-              validatedItem.rate = invRecord.averageRate;
+              validatedItem.stockItemId = stockItem.id;
+              validatedItem.stockItemName = stockItem.name;
 
-              if (item.quantity > currentQty) {
-                validatedItem.warning = `Stock will go negative (available: ${currentQty.toFixed(2)})`;
-                warnings.push(
-                  `Row ${item.rowNum}: '${stockItem.name}' - requested ${item.quantity}, available ${currentQty.toFixed(2)}`
-                );
+              // Check inventory at source location
+              const inventoryResult = await db
+                .select()
+                .from(inventory)
+                .where(
+                  and(
+                    eq(inventory.companyId, companyId),
+                    eq(inventory.locationId, item.sourceLocationId || sourceLocationId),
+                    eq(inventory.stockItemId, stockItem.id)
+                  )
+                )
+                .limit(1);
+
+              const invRecord = inventoryResult[0];
+              if (!invRecord) {
+                validatedItem.warning = `No inventory at source location '${item.sourceLocation}', will go negative`;
+                validatedItem.currentStock = 0;
+                validatedItem.rate = "0";
+                warnings.push(`Row ${item.rowNum}: '${stockItem.name}' has no inventory at '${item.sourceLocation}'`);
+              } else {
+                const currentQty = toMoney(invRecord.quantity).toNumber();
+                validatedItem.currentStock = currentQty;
+                validatedItem.rate = invRecord.averageRate;
+
+                if (item.quantity > currentQty) {
+                  validatedItem.warning = `Stock will go negative (available: ${currentQty.toFixed(2)})`;
+                  warnings.push(
+                    `Row ${item.rowNum}: '${stockItem.name}' - requested ${item.quantity}, available ${currentQty.toFixed(2)}`
+                  );
+                }
               }
             }
-          }
+          };
+          await checkStockItem();
 
           validatedItems.push(validatedItem);
         }

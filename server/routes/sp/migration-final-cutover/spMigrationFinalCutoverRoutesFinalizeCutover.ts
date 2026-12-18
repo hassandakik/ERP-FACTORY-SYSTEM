@@ -196,36 +196,43 @@ export async function finalizeCutover(req: Request, res: Response): Promise<Resp
       WHERE id = ${cutoverId} AND status = 'prepared'
       RETURNING *
     `);
-    if (!firstRow(activated)) throw new Error("Cutover activation state changed before the final commit.");
-    invalidatePhase4HoldCache();
-    return res.json({
-      success: true,
-      message: "Supplier Partner cutover is active and final verification is PASS.",
-      cutover: resultRows(activated)[0],
-      deltaSummary: { salesDelta, salesRepair, containerDelta, containerRepair, stockDelta, supplierLinksRepaired },
-      roleSummary,
-      verification,
-    });
+    const verifyActivation = () => {
+      if (!firstRow(activated)) throw new Error("Cutover activation state changed before the final commit.");
+      invalidatePhase4HoldCache();
+      return res.json({
+        success: true,
+        message: "Supplier Partner cutover is active and final verification is PASS.",
+        cutover: resultRows(activated)[0],
+        deltaSummary: { salesDelta, salesRepair, containerDelta, containerRepair, stockDelta, supplierLinksRepaired },
+        roleSummary,
+        verification,
+      });
+    };
+    return verifyActivation();
   } catch (caught) {
     const getMessage = () => (caught instanceof Error ? caught.message : String(caught));
     const message = getMessage();
-    const recovery: Record<string, unknown> = {};
-    try {
-      recovery.users = await restoreUsersToSourceExact(
-        cutoverId,
-        pair.sourceId,
-        pair.targetId,
-        pair.sourceCompany.name,
-        true
-      );
-    } catch (restoreError) {
-      recovery.userRestoreError = restoreError instanceof Error ? restoreError.message : String(restoreError);
-    }
-    try {
-      recovery.stock = await restoreExactCutoverStock(cutoverId, pair.targetId);
-    } catch (restoreError) {
-      recovery.stockRestoreError = restoreError instanceof Error ? restoreError.message : String(restoreError);
-    }
+    const buildRecovery = async () => {
+      const recovery: Record<string, unknown> = {};
+      try {
+        recovery.users = await restoreUsersToSourceExact(
+          cutoverId,
+          pair.sourceId,
+          pair.targetId,
+          pair.sourceCompany.name,
+          true
+        );
+      } catch (restoreError) {
+        recovery.userRestoreError = restoreError instanceof Error ? restoreError.message : String(restoreError);
+      }
+      try {
+        recovery.stock = await restoreExactCutoverStock(cutoverId, pair.targetId);
+      } catch (restoreError) {
+        recovery.stockRestoreError = restoreError instanceof Error ? restoreError.message : String(restoreError);
+      }
+      return recovery;
+    };
+    const recovery = await buildRecovery();
     await db
       .execute(
         sql`

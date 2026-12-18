@@ -40,102 +40,113 @@ export async function postChargeVouchers(
     });
   }
 
-  if (input.officeChargesAccountId && input.officeChargesCashAccountId && amount(input.officeCharges).greaterThan(0)) {
-    const [officeAccount] = await tx
-      .select({ accountType: schema.ledgerAccounts.accountType, name: schema.ledgerAccounts.name })
-      .from(schema.ledgerAccounts)
-      .where(
-        and(
-          eq(schema.ledgerAccounts.id, input.officeChargesAccountId),
-          eq(schema.ledgerAccounts.companyId, companyId),
-          isNull(schema.ledgerAccounts.deletedAt)
-        )
-      )
-      .limit(1);
-    const invalidTypes = new Set([
-      "Expense",
-      "Direct Expense",
-      "Indirect Expense",
-      "Income",
-      "Liability",
-      "Current Liability",
-      "Profit",
-      "Government Taxes",
-      "COGS",
-    ]);
-    if (!officeAccount || invalidTypes.has(officeAccount.accountType)) {
-      throw new ContainerOffloadLifecycleError(
-        `Office charges account "${officeAccount?.name ?? `ID ${input.officeChargesAccountId}`}" must be an Asset-type account.`,
-        400,
-        "CONTAINER_OFFLOAD_OFFICE_ACCOUNT_INVALID"
-      );
-    }
-    await postFactoryVoucherTx(tx, {
-      companyId,
-      voucherNumber: `OFFICE-${container.containerNumber}-${container.id}`,
-      voucherType: "Payment",
-      voucherDate,
-      description: `Office charges for container ${container.containerNumber}`,
-      sourceModule: "ERP",
-      source: { sourceType: "container-offload-charge", sourceId: `${companyId}:${container.id}`, phase: "office" },
-      lines: [
-        {
-          ledgerAccountId: input.officeChargesAccountId,
-          debit: input.officeCharges,
-          narration: `Office charges for container ${container.containerNumber}`,
-        },
-        {
-          ledgerAccountId: input.officeChargesCashAccountId,
-          credit: input.officeCharges,
-          narration: `Office charges for container ${container.containerNumber}`,
-        },
-      ],
-    });
-  }
-
-  if (amount(input.transportFees).greaterThan(0)) {
-    const expenseId = await accounts.expense("TRANSPORT", "Transport Charges");
-    let creditAccountId = input.transportAccountId ?? null;
-    if (creditAccountId) {
-      const [selected] = await tx
-        .select({ accountType: schema.ledgerAccounts.accountType })
+  const postOfficeCharges = async () => {
+    if (
+      input.officeChargesAccountId &&
+      input.officeChargesCashAccountId &&
+      amount(input.officeCharges).greaterThan(0)
+    ) {
+      const [officeAccount] = await tx
+        .select({ accountType: schema.ledgerAccounts.accountType, name: schema.ledgerAccounts.name })
         .from(schema.ledgerAccounts)
         .where(
           and(
-            eq(schema.ledgerAccounts.id, creditAccountId),
+            eq(schema.ledgerAccounts.id, input.officeChargesAccountId),
             eq(schema.ledgerAccounts.companyId, companyId),
             isNull(schema.ledgerAccounts.deletedAt)
           )
         )
         .limit(1);
-      if (!selected || ["Expense", "Direct Expense", "Indirect Expense"].includes(selected.accountType)) {
+      const invalidTypes = new Set([
+        "Expense",
+        "Direct Expense",
+        "Indirect Expense",
+        "Income",
+        "Liability",
+        "Current Liability",
+        "Profit",
+        "Government Taxes",
+        "COGS",
+      ]);
+      if (!officeAccount || invalidTypes.has(officeAccount.accountType)) {
+        throw new ContainerOffloadLifecycleError(
+          `Office charges account "${officeAccount?.name ?? `ID ${input.officeChargesAccountId}`}" must be an Asset-type account.`,
+          400,
+          "CONTAINER_OFFLOAD_OFFICE_ACCOUNT_INVALID"
+        );
+      }
+      await postFactoryVoucherTx(tx, {
+        companyId,
+        voucherNumber: `OFFICE-${container.containerNumber}-${container.id}`,
+        voucherType: "Payment",
+        voucherDate,
+        description: `Office charges for container ${container.containerNumber}`,
+        sourceModule: "ERP",
+        source: { sourceType: "container-offload-charge", sourceId: `${companyId}:${container.id}`, phase: "office" },
+        lines: [
+          {
+            ledgerAccountId: input.officeChargesAccountId,
+            debit: input.officeCharges,
+            narration: `Office charges for container ${container.containerNumber}`,
+          },
+          {
+            ledgerAccountId: input.officeChargesCashAccountId,
+            credit: input.officeCharges,
+            narration: `Office charges for container ${container.containerNumber}`,
+          },
+        ],
+      });
+    }
+
+    if (amount(input.transportFees).greaterThan(0)) {
+      const expenseId = await accounts.expense("TRANSPORT", "Transport Charges");
+      let creditAccountId = input.transportAccountId ?? null;
+      if (creditAccountId) {
+        const [selected] = await tx
+          .select({ accountType: schema.ledgerAccounts.accountType })
+          .from(schema.ledgerAccounts)
+          .where(
+            and(
+              eq(schema.ledgerAccounts.id, creditAccountId),
+              eq(schema.ledgerAccounts.companyId, companyId),
+              isNull(schema.ledgerAccounts.deletedAt)
+            )
+          )
+          .limit(1);
+        if (!selected || ["Expense", "Direct Expense", "Indirect Expense"].includes(selected.accountType)) {
+          creditAccountId = await accounts.payable("TRANSPORT_PAYABLE", "Transport Fees Payable");
+        }
+      } else {
         creditAccountId = await accounts.payable("TRANSPORT_PAYABLE", "Transport Fees Payable");
       }
-    } else {
-      creditAccountId = await accounts.payable("TRANSPORT_PAYABLE", "Transport Fees Payable");
+      await postFactoryVoucherTx(tx, {
+        companyId,
+        voucherNumber: `TRANS-${container.containerNumber}-${container.id}`,
+        voucherType: "Payment",
+        voucherDate,
+        description: `Transport fees for container ${container.containerNumber}`,
+        sourceModule: "ERP",
+        source: {
+          sourceType: "container-offload-charge",
+          sourceId: `${companyId}:${container.id}`,
+          phase: "transport",
+        },
+        lines: [
+          {
+            ledgerAccountId: expenseId,
+            debit: input.transportFees,
+            narration: `Transport fees for container ${container.containerNumber}`,
+          },
+          {
+            ledgerAccountId: creditAccountId,
+            credit: input.transportFees,
+            narration: `Transport fees for container ${container.containerNumber}`,
+          },
+        ],
+      });
     }
-    await postFactoryVoucherTx(tx, {
-      companyId,
-      voucherNumber: `TRANS-${container.containerNumber}-${container.id}`,
-      voucherType: "Payment",
-      voucherDate,
-      description: `Transport fees for container ${container.containerNumber}`,
-      sourceModule: "ERP",
-      source: { sourceType: "container-offload-charge", sourceId: `${companyId}:${container.id}`, phase: "transport" },
-      lines: [
-        {
-          ledgerAccountId: expenseId,
-          debit: input.transportFees,
-          narration: `Transport fees for container ${container.containerNumber}`,
-        },
-        {
-          ledgerAccountId: creditAccountId,
-          credit: input.transportFees,
-          narration: `Transport fees for container ${container.containerNumber}`,
-        },
-      ],
-    });
-  }
+  };
+  await postOfficeCharges();
 
   if (amount(input.transferCharges).greaterThan(0)) {
     const expenseId = await accounts.expense("TRANSFER_CHARGES", "Transfer Charges");

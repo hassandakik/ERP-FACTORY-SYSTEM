@@ -76,12 +76,16 @@ export function registerRawStockZeroCostSourceRoutes(app: Express) {
         if (parsedIds.length === 0) {
           return res.status(400).json({ message: "sourceIds must contain at least one valid id" });
         }
-        const parsedManualRates: Record<number, number> = {};
-        if (manualRates && typeof manualRates === "object") {
-          for (const [key, value] of Object.entries(manualRates)) {
-            applySourceRate(key, value, parsedManualRates);
+        const parseRates = () => {
+          const parsedManualRates: Record<number, number> = {};
+          if (manualRates && typeof manualRates === "object") {
+            for (const [key, value] of Object.entries(manualRates)) {
+              applySourceRate(key, value, parsedManualRates);
+            }
           }
-        }
+          return parsedManualRates;
+        };
+        const parsedManualRates = parseRates();
 
         if (!confirm) {
           const preview = await getZeroCostMixBatchSourcesPreview(companyId);
@@ -118,12 +122,9 @@ export function registerRawStockZeroCostSourceRoutes(app: Express) {
           tokenPayload.sourceIds.length === parsedIds.length &&
           tokenPayload.sourceIds.every((id, i) => id === parsedIds[i]);
         const sameRates = JSON.stringify(tokenPayload.manualRates) === JSON.stringify(parsedManualRates);
-        if (
-          tokenPayload.companyId !== companyId ||
-          !sameIds ||
-          !sameRates ||
-          tokenPayload.userId !== req.session.userId
-        ) {
+        const tokenScopeMismatch = () =>
+          tokenPayload.companyId !== companyId || !sameIds || !sameRates || tokenPayload.userId !== req.session.userId;
+        if (tokenScopeMismatch()) {
           return res.status(400).json({
             code: "INVALID_TOKEN",
             message: "confirmationToken does not match this exact request — re-run the dry-run preview first.",

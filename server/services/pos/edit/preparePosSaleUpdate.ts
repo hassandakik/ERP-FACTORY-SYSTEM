@@ -176,90 +176,96 @@ export async function preparePosSaleUpdate(
       } satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
     };
   }
-  const blockedVoucherReason = voucherMutationBlockReason(lockedVoucher);
-  if (blockedVoucherReason) {
-    return {
-      done: true as const,
-      value: { error: { status: 403, body: { message: blockedVoucherReason } } } satisfies Awaited<
-        Promise<PosSaleUpdateTransactionResult>
-      >,
-    };
-  }
-
-  const restrictionResult = applyPosRoleRestrictions(userRole, newLocationId, lockedVoucher.locationId);
-  if ("error" in restrictionResult)
-    return { done: true as const, value: restrictionResult satisfies Awaited<Promise<PosSaleUpdateTransactionResult>> };
-
-  // Phase 22 (B), PE9/G4: the correction policy — an open-period edit is audited
-  // below in this transaction; a sale dated (or re-dated) in a closed period is
-  // refused with 409 VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD (reverse it instead).
-  let editContext: VoucherEditContext;
-  try {
-    editContext = await assertVoucherEditableTx(tx, voucherId, {
-      companyId: currentCompanyId,
-      newVoucherDate: resolveNewVoucherDate(voucherDate),
-    });
-  } catch (error: unknown) {
-    if (error instanceof VoucherCorrectionError) {
+  const resolveVoucherBlock = async () => {
+    const blockedVoucherReason = voucherMutationBlockReason(lockedVoucher);
+    if (blockedVoucherReason) {
       return {
         done: true as const,
-        value: { error: { status: error.statusCode, body: error.body() } } satisfies Awaited<
+        value: { error: { status: 403, body: { message: blockedVoucherReason } } } satisfies Awaited<
           Promise<PosSaleUpdateTransactionResult>
         >,
       };
     }
-    throw error;
-  }
 
-  if (!lockedVoucher.locationId) {
-    return {
-      done: true as const,
-      value: { error: { status: 400, body: { message: "Existing sale is missing a location" } } } satisfies Awaited<
-        Promise<PosSaleUpdateTransactionResult>
-      >,
-    };
-  }
-
-  const { targetLocationId, oldLocationId, locationChanged } = resolveEditLocations(
-    lockedVoucher.locationId,
-    newLocationId
-  );
-
-  if (locationChanged) {
-    const newLocationResult = await validateNewLocationBelongsToCompany(
-      targetLocationId,
-      oldLocationId,
-      currentCompanyId,
-      tx
-    );
-    if ("error" in newLocationResult)
+    const restrictionResult = applyPosRoleRestrictions(userRole, newLocationId, lockedVoucher.locationId);
+    if ("error" in restrictionResult)
       return {
         done: true as const,
-        value: newLocationResult satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
+        value: restrictionResult satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
       };
-  }
-  return {
-    done: false as const,
-    voucherId,
-    currentCompanyId,
-    userId,
-    username,
-    canSellNegativeStock,
-    isSpCompanyEdit,
-    editSpPayableAccountId,
-    editSpDeductionClrAccountId,
-    description,
-    items,
-    rawPaymentAccountType,
-    rawPaymentAccountId,
-    isCreditSale,
-    voucherDate,
-    lockedVoucher,
-    editContext,
-    targetLocationId,
-    oldLocationId,
-    locationChanged,
+
+    // Phase 22 (B), PE9/G4: the correction policy — an open-period edit is audited
+    // below in this transaction; a sale dated (or re-dated) in a closed period is
+    // refused with 409 VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD (reverse it instead).
+    let editContext: VoucherEditContext;
+    try {
+      editContext = await assertVoucherEditableTx(tx, voucherId, {
+        companyId: currentCompanyId,
+        newVoucherDate: resolveNewVoucherDate(voucherDate),
+      });
+    } catch (error: unknown) {
+      if (error instanceof VoucherCorrectionError) {
+        return {
+          done: true as const,
+          value: { error: { status: error.statusCode, body: error.body() } } satisfies Awaited<
+            Promise<PosSaleUpdateTransactionResult>
+          >,
+        };
+      }
+      throw error;
+    }
+
+    if (!lockedVoucher.locationId) {
+      return {
+        done: true as const,
+        value: { error: { status: 400, body: { message: "Existing sale is missing a location" } } } satisfies Awaited<
+          Promise<PosSaleUpdateTransactionResult>
+        >,
+      };
+    }
+
+    const { targetLocationId, oldLocationId, locationChanged } = resolveEditLocations(
+      lockedVoucher.locationId,
+      newLocationId
+    );
+
+    if (locationChanged) {
+      const newLocationResult = await validateNewLocationBelongsToCompany(
+        targetLocationId,
+        oldLocationId,
+        currentCompanyId,
+        tx
+      );
+      if ("error" in newLocationResult)
+        return {
+          done: true as const,
+          value: newLocationResult satisfies Awaited<Promise<PosSaleUpdateTransactionResult>>,
+        };
+    }
+    return {
+      done: false as const,
+      voucherId,
+      currentCompanyId,
+      userId,
+      username,
+      canSellNegativeStock,
+      isSpCompanyEdit,
+      editSpPayableAccountId,
+      editSpDeductionClrAccountId,
+      description,
+      items,
+      rawPaymentAccountType,
+      rawPaymentAccountId,
+      isCreditSale,
+      voucherDate,
+      lockedVoucher,
+      editContext,
+      targetLocationId,
+      oldLocationId,
+      locationChanged,
+    };
   };
+  return await resolveVoucherBlock();
 }
 
 function getSaleError() {

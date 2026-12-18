@@ -42,96 +42,110 @@ export async function trackViaHttpScraperAndMaersk(
   // CMA containers bypass this step — DataDome blocks page scraping for CMA CGM.
   // The dedicated CMA chain below (official DCSA API → public endpoint → 17track)
   // is the correct path for all CMA prefixes.
-  if (detectedCarrier === "CMA") {
-    ep(containerId, "HTTP scraper", "skip", "CMA uses dedicated provider chain");
-  } else if (isHttpScraperAvailable()) {
-    ep(containerId, "HTTP scraper", "running");
-    const scraped = await httpScrapeTracking(containerNumber);
+  const handleDetectedCarrier = async () => {
+    if (detectedCarrier === "CMA") {
+      ep(containerId, "HTTP scraper", "skip", "CMA uses dedicated provider chain");
+    } else if (isHttpScraperAvailable()) {
+      ep(containerId, "HTTP scraper", "running");
+      const scraped = await httpScrapeTracking(containerNumber);
 
-    if (scraped.success && scraped.shipment) {
-      const shipment = scraped.shipment;
-      const lastStatus = deriveLastStatus(shipment);
-      const lastLocation = deriveLastLocation(shipment);
-      const lastEventDate = deriveLastEventDate(shipment);
-      const lastDescription = shipment.states?.[0]?.description ?? null;
-      const { eta: finalEta } = resolveEtaFromShipment(shipment, currentEta);
-      await saveParcelsAppEvents(containerId, shipment);
-      const updateSet: Record<string, unknown> = {
-        trackingLastCheckedAt: now,
-        trackingLastStatus: lastStatus,
-        trackingLastEventDate: lastEventDate,
-        trackingLastDescription: lastDescription,
-        trackingError: null,
-        trackingChangedAt: now,
-        trackingProvider: "http_scraper",
-        trackingDetectedCarrier: detectedCarrier,
-      };
-      if (finalEta) updateSet.arrivalDate = finalEta;
-      await db.update(factoryContainers).set(updateSet).where(eq(factoryContainers.id, containerId));
-      logScraperSuccess(containerId, lastStatus, containerNumber);
-      return {
-        done: true as const,
-        value: { success: true, lastStatus, lastLocation, lastDescription, lastCheckedAt: now, error: null },
-      };
+      if (scraped.success && scraped.shipment) {
+        const shipment = scraped.shipment;
+        const lastStatus = deriveLastStatus(shipment);
+        const lastLocation = deriveLastLocation(shipment);
+        const lastEventDate = deriveLastEventDate(shipment);
+        const lastDescription = shipment.states?.[0]?.description ?? null;
+        const { eta: finalEta } = resolveEtaFromShipment(shipment, currentEta);
+        await saveParcelsAppEvents(containerId, shipment);
+        const updateSet: Record<string, unknown> = {
+          trackingLastCheckedAt: now,
+          trackingLastStatus: lastStatus,
+          trackingLastEventDate: lastEventDate,
+          trackingLastDescription: lastDescription,
+          trackingError: null,
+          trackingChangedAt: now,
+          trackingProvider: "http_scraper",
+          trackingDetectedCarrier: detectedCarrier,
+        };
+        if (finalEta) updateSet.arrivalDate = finalEta;
+        await db.update(factoryContainers).set(updateSet).where(eq(factoryContainers.id, containerId));
+        logScraperSuccess(containerId, lastStatus, containerNumber);
+        return {
+          value: {
+            done: true as const,
+            value: { success: true, lastStatus, lastLocation, lastDescription, lastCheckedAt: now, error: null },
+          },
+        };
+      }
+      ep(containerId, "HTTP scraper", "fail", scraped.error ?? "no data");
     }
-    ep(containerId, "HTTP scraper", "fail", scraped.error ?? "no data");
-  }
+    return null;
+  };
+  const handleDetectedCarrierResult = await handleDetectedCarrier();
+  if (handleDetectedCarrierResult) return handleDetectedCarrierResult.value;
 
   // ── Maersk provider chain ─────────────────────────────────────────────────
   // Note: CAJU is a CMA CGM prefix — excluded from this regex intentionally.
   const MAERSK_PREFIXES = /^(MAEU|MSKU|MRKU|MRSU|HASU|HJSC|HJCU|SUDU|SAFM)/i;
   if (MAERSK_PREFIXES.test(containerNumber)) {
     // Maersk direct scraper (Puppeteer intercept)
-    if (isMaerskDirectScraperAvailable()) {
-      ep(containerId, "Maersk Puppeteer", "running");
-      const mdResult = await scrapeMaerskDirect(containerNumber);
-      await recordScraperFailure(containerId, mdResult);
+    const selectDirectScraper = async () => {
+      if (isMaerskDirectScraperAvailable()) {
+        ep(containerId, "Maersk Puppeteer", "running");
+        const mdResult = await scrapeMaerskDirect(containerNumber);
+        await recordScraperFailure(containerId, mdResult);
 
-      if (hasDirectUpdate(mdResult)) {
-        const { eta: finalEta } = resolveEtaFromProvider(mdResult.eta ?? null, mdResult.events, currentEta);
-        const updateSet: Record<string, unknown> = {
-          trackingLastCheckedAt: now,
-          trackingLastStatus: mdResult.latestStatus,
-          trackingLastEventDate: mdResult.latestEventDate,
-          trackingLastDescription: mdResult.latestDescription,
-          trackingError: null,
-          trackingChangedAt: now,
-          trackingProvider: "maersk_scraper",
-          trackingDetectedCarrier: detectedCarrier,
-        };
-        if (finalEta) updateSet.arrivalDate = finalEta;
-        await db.update(factoryContainers).set(updateSet).where(eq(factoryContainers.id, containerId));
-        if (mdResult.events?.length) {
-          const fakeShipment: ParcelsAppShipment = {
-            trackingId: containerNumber,
-            done: true,
-            attributes: directTrackingFields(mdResult, finalEta),
-            states: mdResult.events.map((e) => ({
-              date: e.date?.toISOString().slice(0, 10) ?? "",
-              status: e.status ?? "",
-              location: e.location ?? "",
-              description: e.description ?? "",
-            })),
+        if (hasDirectUpdate(mdResult)) {
+          const { eta: finalEta } = resolveEtaFromProvider(mdResult.eta ?? null, mdResult.events, currentEta);
+          const updateSet: Record<string, unknown> = {
+            trackingLastCheckedAt: now,
+            trackingLastStatus: mdResult.latestStatus,
+            trackingLastEventDate: mdResult.latestEventDate,
+            trackingLastDescription: mdResult.latestDescription,
+            trackingError: null,
+            trackingChangedAt: now,
+            trackingProvider: "maersk_scraper",
+            trackingDetectedCarrier: detectedCarrier,
           };
-          await saveParcelsAppEvents(containerId, fakeShipment);
+          if (finalEta) updateSet.arrivalDate = finalEta;
+          await db.update(factoryContainers).set(updateSet).where(eq(factoryContainers.id, containerId));
+          if (mdResult.events?.length) {
+            const fakeShipment: ParcelsAppShipment = {
+              trackingId: containerNumber,
+              done: true,
+              attributes: directTrackingFields(mdResult, finalEta),
+              states: mdResult.events.map((e) => ({
+                date: e.date?.toISOString().slice(0, 10) ?? "",
+                status: e.status ?? "",
+                location: e.location ?? "",
+                description: e.description ?? "",
+              })),
+            };
+            await saveParcelsAppEvents(containerId, fakeShipment);
+          }
+          logBrowserSuccess(containerId, mdResult, containerNumber);
+          return {
+            value: {
+              done: true as const,
+              value: {
+                success: true,
+                lastStatus: mdResult.latestStatus,
+                lastLocation: mdResult.latestLocation,
+                lastDescription: mdResult.latestDescription,
+                lastCheckedAt: now,
+                error: null,
+              },
+            },
+          };
         }
-        logBrowserSuccess(containerId, mdResult, containerNumber);
-        return {
-          done: true as const,
-          value: {
-            success: true,
-            lastStatus: mdResult.latestStatus,
-            lastLocation: mdResult.latestLocation,
-            lastDescription: mdResult.latestDescription,
-            lastCheckedAt: now,
-            error: null,
-          },
-        };
+        ep(containerId, "Maersk Puppeteer", "fail", mdResult.error ?? "no data");
+      } else {
+        ep(containerId, "Maersk Puppeteer", "skip", "not available");
       }
-      ep(containerId, "Maersk Puppeteer", "fail", mdResult.error ?? "no data");
-    } else {
-      ep(containerId, "Maersk Puppeteer", "skip", "not available");
-    }
+      return null;
+    };
+    const selectDirectScraperResult = await selectDirectScraper();
+    if (selectDirectScraperResult) return selectDirectScraperResult.value;
 
     // Maersk public HTTP (no credentials, always available)
     ep(containerId, "Maersk public HTTP", "running");

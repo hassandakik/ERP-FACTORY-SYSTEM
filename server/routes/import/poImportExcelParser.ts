@@ -129,13 +129,17 @@ export async function parsePoImportSheetRows(
     // Check if it's a charge row or item row
     const chargeType = getColumnValue(row, "Charge_Type", "Charge Type");
     const chargeAmount = getColumnValue(row, "Charge_Amount", "Charge Amount");
-    if (chargeType && chargeAmount) {
-      chargeRows.push({
-        rowNum,
-        chargeType: String(chargeType),
-        amount: parseMoneyInput(String(chargeAmount))?.toNumber() ?? NaN,
-        containerNumber: columnText(row, "Container_Number", "Container Number"),
-      });
+    const hasCharge = () => chargeType && chargeAmount;
+    if (hasCharge()) {
+      const appendCharge = () => {
+        chargeRows.push({
+          rowNum,
+          chargeType: String(chargeType),
+          amount: parseMoneyInput(String(chargeAmount))?.toNumber() ?? NaN,
+          containerNumber: columnText(row, "Container_Number", "Container Number"),
+        });
+      };
+      appendCharge();
     } else if (getColumnValue(row, "Item_Barcode", "Item Barcode") || getColumnValue(row, "Item_Name", "Item Name")) {
       const itemBarcode = columnText(row, "Item_Barcode", "Item Barcode");
       const itemNameValue = columnText(row, "Item_Name", "Item Name");
@@ -144,133 +148,141 @@ export async function parsePoImportSheetRows(
       const quantity = columnNumber(row, "Quantity");
       const rate = columnNumber(row, "Rate");
 
-      if (quantity === 0 || isNaN(quantity)) {
+      const isInvalidQuantity = () => quantity === 0 || isNaN(quantity);
+      if (isInvalidQuantity()) {
         errors.push(`Row ${rowNum}: Quantity must be a non-zero number (negative quantities are allowed)`);
         continue;
       }
 
-      if (rate === undefined || rate < 0) {
+      const isMissingRate = () => rate === undefined || rate < 0;
+      if (isMissingRate()) {
         errors.push(`Row ${rowNum}: Rate must be non-negative`);
         continue;
       }
 
       const sheetCurrency = columnText(row, "Currency").trim();
-      itemRows.push({
-        rowNum,
-        poNumber: columnText(row, "PO_Number", "PO Number"),
-        containerNumber: columnText(row, "Container_Number", "Container Number"),
-        supplierCode: columnText(row, "Supplier_Code", "Supplier Code"),
-        barcode: itemBarcode || null,
-        stockItemId: stockItem?.id || null,
-        itemName: itemName,
-        quantity: quantity,
-        rate: rate,
-        lineTotal: quantity * rate,
-        currency: sheetCurrency || "USD",
-        currencyExplicit: Boolean(sheetCurrency),
-        freight: columnNumber(row, "Freight"),
-        surcharge: columnNumber(row, "Surcharge"),
-        fumigation: columnNumber(row, "Fumigation"),
-        discount: columnNumber(row, "Discount"),
-        documentCharges: columnNumber(row, "Document_Charges", "Document Charges"),
-      });
+      const appendItem = () => {
+        itemRows.push({
+          rowNum,
+          poNumber: columnText(row, "PO_Number", "PO Number"),
+          containerNumber: columnText(row, "Container_Number", "Container Number"),
+          supplierCode: columnText(row, "Supplier_Code", "Supplier Code"),
+          barcode: itemBarcode || null,
+          stockItemId: stockItem?.id || null,
+          itemName: itemName,
+          quantity: quantity,
+          rate: rate,
+          lineTotal: quantity * rate,
+          currency: sheetCurrency || "USD",
+          currencyExplicit: Boolean(sheetCurrency),
+          freight: columnNumber(row, "Freight"),
+          surcharge: columnNumber(row, "Surcharge"),
+          fumigation: columnNumber(row, "Fumigation"),
+          discount: columnNumber(row, "Discount"),
+          documentCharges: columnNumber(row, "Document_Charges", "Document Charges"),
+        });
+      };
+      appendItem();
     }
   }
 
   // Basic structural errors only (validation of item existence happens in validate step)
-  if (errors.length > 0) {
-    return { ok: false, kind: "row-errors", errors };
-  }
+  const reportErrors = (): PoImportSheetResult => {
+    if (errors.length > 0) {
+      return { ok: false, kind: "row-errors", errors };
+    }
 
-  if (itemRows.length === 0) {
-    return { ok: false, kind: "no-items" };
-  }
+    if (itemRows.length === 0) {
+      return { ok: false, kind: "no-items" };
+    }
 
-  // Group by container
-  const containerGroups = itemRows.reduce<Record<string, ContainerGroup>>((acc, row) => {
-    if (!acc[row.containerNumber]) {
-      acc[row.containerNumber] = {
-        containerNumber: row.containerNumber,
-        supplierCode: row.supplierCode,
-        items: [],
-        pos: new Map(),
+    // Group by container
+    const containerGroups = itemRows.reduce<Record<string, ContainerGroup>>((acc, row) => {
+      if (!acc[row.containerNumber]) {
+        acc[row.containerNumber] = {
+          containerNumber: row.containerNumber,
+          supplierCode: row.supplierCode,
+          items: [],
+          pos: new Map(),
+        };
+      }
+
+      const container = acc[row.containerNumber];
+      container.items.push(row);
+
+      if (!container.pos.has(row.poNumber)) container.pos.set(row.poNumber, []);
+      container.pos.get(row.poNumber)?.push(row);
+
+      return acc;
+    }, {});
+
+    // Calculate container totals
+    const preview = Object.values(containerGroups).map((container): ParsedContainerPreview => {
+      const itemsTotal = container.items.reduce((sum, item) => sum + item.lineTotal, 0);
+
+      // Get charges from rows or aggregate from columns
+      const charges: ParsedContainerCharges = {
+        freight: 0,
+        surcharge: 0,
+        fumigation: 0,
+        discount: 0,
+        documentCharges: 0,
       };
-    }
 
-    const container = acc[row.containerNumber];
-    container.items.push(row);
+      // Check if charges are in separate rows
+      const containerCharges = chargeRows.filter((c) => c.containerNumber === container.containerNumber);
+      if (containerCharges.length > 0) {
+        containerCharges.forEach((charge) => {
+          const chargeType = (charge.chargeType || "").toLowerCase().replace(/[_\s]/g, "");
+          switch (chargeType) {
+            case "freight":
+              charges.freight = charge.amount;
+              break;
+            case "surcharge":
+              charges.surcharge = charge.amount;
+              break;
+            case "fumigation":
+              charges.fumigation = charge.amount;
+              break;
+            case "discount":
+              charges.discount = charge.amount;
+              break;
+            default:
+              if (chargeType.includes("document")) charges.documentCharges = charge.amount;
+          }
+        });
+      } else {
+        // Aggregate from item row columns
+        container.items.forEach((item) => {
+          charges.freight += item.freight;
+          charges.surcharge += item.surcharge;
+          charges.fumigation += item.fumigation;
+          charges.discount += item.discount;
+          charges.documentCharges += item.documentCharges;
+        });
+      }
 
-    if (!container.pos.has(row.poNumber)) container.pos.set(row.poNumber, []);
-    container.pos.get(row.poNumber)?.push(row);
+      const chargesTotal =
+        charges.freight + charges.surcharge + charges.fumigation + charges.documentCharges - charges.discount;
+      const grandTotal = itemsTotal + chargesTotal;
 
-    return acc;
-  }, {});
+      return {
+        containerNumber: container.containerNumber,
+        supplierCode: container.supplierCode,
+        itemsCount: container.items.length,
+        posCount: container.pos.size,
+        itemsTotal,
+        charges,
+        chargesTotal,
+        grandTotal,
+        items: container.items,
+        pos: Array.from(container.pos.keys()),
+      };
+    });
 
-  // Calculate container totals
-  const preview = Object.values(containerGroups).map((container): ParsedContainerPreview => {
-    const itemsTotal = container.items.reduce((sum, item) => sum + item.lineTotal, 0);
-
-    // Get charges from rows or aggregate from columns
-    const charges: ParsedContainerCharges = {
-      freight: 0,
-      surcharge: 0,
-      fumigation: 0,
-      discount: 0,
-      documentCharges: 0,
-    };
-
-    // Check if charges are in separate rows
-    const containerCharges = chargeRows.filter((c) => c.containerNumber === container.containerNumber);
-    if (containerCharges.length > 0) {
-      containerCharges.forEach((charge) => {
-        const chargeType = (charge.chargeType || "").toLowerCase().replace(/[_\s]/g, "");
-        switch (chargeType) {
-          case "freight":
-            charges.freight = charge.amount;
-            break;
-          case "surcharge":
-            charges.surcharge = charge.amount;
-            break;
-          case "fumigation":
-            charges.fumigation = charge.amount;
-            break;
-          case "discount":
-            charges.discount = charge.amount;
-            break;
-          default:
-            if (chargeType.includes("document")) charges.documentCharges = charge.amount;
-        }
-      });
-    } else {
-      // Aggregate from item row columns
-      container.items.forEach((item) => {
-        charges.freight += item.freight;
-        charges.surcharge += item.surcharge;
-        charges.fumigation += item.fumigation;
-        charges.discount += item.discount;
-        charges.documentCharges += item.documentCharges;
-      });
-    }
-
-    const chargesTotal =
-      charges.freight + charges.surcharge + charges.fumigation + charges.documentCharges - charges.discount;
-    const grandTotal = itemsTotal + chargesTotal;
-
-    return {
-      containerNumber: container.containerNumber,
-      supplierCode: container.supplierCode,
-      itemsCount: container.items.length,
-      posCount: container.pos.size,
-      itemsTotal,
-      charges,
-      chargesTotal,
-      grandTotal,
-      items: container.items,
-      pos: Array.from(container.pos.keys()),
-    };
-  });
-
-  return { ok: true, preview };
+    return { ok: true, preview };
+  };
+  return reportErrors();
 }
 
 async function previewStockItem(lookups: PoImportSheetLookups, barcode: string, name: string) {

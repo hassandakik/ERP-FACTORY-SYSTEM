@@ -121,81 +121,85 @@ export async function prepareRentalReaccrue(req: Request, res: Response, module:
       // the payment was pre-accrual and the phantom fix is needed.
       let phantomFixTotal = new MoneyDecimal(0);
       type PhantomRow = { id: number; correction: Decimal };
-      const phantomRows: PhantomRow[] = [];
+      const collectPhantomRows = async () => {
+        const phantomRows: PhantomRow[] = [];
 
-      for (const row of candidateRows) {
-        const paid = toMoney(row.paidAmount).toDecimalPlaces(2);
-        if (!paid.gt(0)) continue;
+        for (const row of candidateRows) {
+          const paid = toMoney(row.paidAmount).toDecimalPlaces(2);
+          if (!paid.gt(0)) continue;
 
-        // Find payment voucher IDs for this ledger row
-        const paymentVouchers = await db
-          .select({ voucherId: propertyPayments.voucherId })
-          .from(propertyPayments)
-          .where(eq(propertyPayments.ledgerRowId, row.id));
+          // Find payment voucher IDs for this ledger row
+          const paymentVouchers = await db
+            .select({ voucherId: propertyPayments.voucherId })
+            .from(propertyPayments)
+            .where(eq(propertyPayments.ledgerRowId, row.id));
 
-        const payVoucherIds = paymentVouchers
-          .map((p) => p.voucherId)
-          .filter((id): id is number => id !== null && id !== undefined);
+          const payVoucherIds = paymentVouchers
+            .map((p) => p.voucherId)
+            .filter((id): id is number => id !== null && id !== undefined);
 
-        if (payVoucherIds.length === 0) continue;
+          if (payVoucherIds.length === 0) continue;
 
-        // Check if any of those vouchers have a debit to AP
-        const [apDebitEntry] = await db
-          .select({ id: voucherEntries.id })
-          .from(voucherEntries)
-          .where(
-            and(
-              inArray(voucherEntries.voucherId, payVoucherIds),
-              eq(voucherEntries.ledgerAccountId, apAcct.id),
-              sql`${voucherEntries.debitAmount}::numeric > 0`
-            )
-          )
-          .limit(1);
-
-        // Also check for AP-CLEAR auto-clearing journals linked to these payment vouchers.
-        // New payment flow posts a separate journal (voucherNumber = "AP-CLEAR-{payVoucherId}")
-        // with the AP debit instead of embedding it in the payment voucher itself.
-        const hasClearingDebit = async () => {
-          for (const pvId of payVoucherIds) {
-            const [clj] = await db
-              .select({ id: vouchers.id })
-              .from(vouchers)
-              .where(
-                and(
-                  eq(vouchers.companyId, companyId),
-                  eq(vouchers.voucherNumber, `AP-CLEAR-${pvId}`),
-                  isNull(vouchers.deletedAt)
-                )
+          // Check if any of those vouchers have a debit to AP
+          const [apDebitEntry] = await db
+            .select({ id: voucherEntries.id })
+            .from(voucherEntries)
+            .where(
+              and(
+                inArray(voucherEntries.voucherId, payVoucherIds),
+                eq(voucherEntries.ledgerAccountId, apAcct.id),
+                sql`${voucherEntries.debitAmount}::numeric > 0`
               )
-              .limit(1);
-            if (clj) {
-              const [apDr] = await db
-                .select({ id: voucherEntries.id })
-                .from(voucherEntries)
+            )
+            .limit(1);
+
+          // Also check for AP-CLEAR auto-clearing journals linked to these payment vouchers.
+          // New payment flow posts a separate journal (voucherNumber = "AP-CLEAR-{payVoucherId}")
+          // with the AP debit instead of embedding it in the payment voucher itself.
+          const hasClearingDebit = async () => {
+            for (const pvId of payVoucherIds) {
+              const [clj] = await db
+                .select({ id: vouchers.id })
+                .from(vouchers)
                 .where(
                   and(
-                    eq(voucherEntries.voucherId, clj.id),
-                    eq(voucherEntries.ledgerAccountId, apAcct.id),
-                    sql`${voucherEntries.debitAmount}::numeric > 0`
+                    eq(vouchers.companyId, companyId),
+                    eq(vouchers.voucherNumber, `AP-CLEAR-${pvId}`),
+                    isNull(vouchers.deletedAt)
                   )
                 )
                 .limit(1);
-              if (apDr) {
-                return true;
+              if (clj) {
+                const [apDr] = await db
+                  .select({ id: voucherEntries.id })
+                  .from(voucherEntries)
+                  .where(
+                    and(
+                      eq(voucherEntries.voucherId, clj.id),
+                      eq(voucherEntries.ledgerAccountId, apAcct.id),
+                      sql`${voucherEntries.debitAmount}::numeric > 0`
+                    )
+                  )
+                  .limit(1);
+                if (apDr) {
+                  return true;
+                }
               }
             }
-          }
-          return false;
-        };
-        const apClearJournalDebit = !apDebitEntry && (await hasClearingDebit());
+            return false;
+          };
+          const apClearJournalDebit = !apDebitEntry && (await hasClearingDebit());
 
-        if (!apDebitEntry && !apClearJournalDebit) {
-          // No AP debit in any payment → pre-accrual payment → phantom
-          const correction = MoneyDecimal.min(paid, toMoney(row.expectedAmount).toDecimalPlaces(2));
-          phantomRows.push({ id: row.id, correction });
-          phantomFixTotal = phantomFixTotal.plus(correction);
+          if (!apDebitEntry && !apClearJournalDebit) {
+            // No AP debit in any payment → pre-accrual payment → phantom
+            const correction = MoneyDecimal.min(paid, toMoney(row.expectedAmount).toDecimalPlaces(2));
+            phantomRows.push({ id: row.id, correction });
+            phantomFixTotal = phantomFixTotal.plus(correction);
+          }
         }
-      }
+        return phantomRows;
+      };
+      const phantomRows = await collectPhantomRows();
 
       // A row corrected by an earlier run is not corrected again (the old
       // code posted the same correction on every re-accrue).

@@ -77,23 +77,26 @@ export function assertReceiptStockImage(
     receivedValue: evidence.receivedValue,
     image: { before: evidence.before, after: evidence.after, existedBefore: evidence.existedBefore },
   });
-  if (
-    rebuilt.digest !== evidence.digest ||
-    evidence.companyId !== receipt.destinationCompanyId ||
-    evidence.receiptId !== receipt.id ||
-    evidence.locationId !== receipt.locationId ||
-    evidence.stockItemId !== item.stockItemId ||
-    item.receiptId !== receipt.id ||
-    evidence.movementId !== item.canonicalMovementId ||
-    !equal(item.quantity, evidence.receivedQuantity) ||
-    !equal(item.landedValue, evidence.receivedValue) ||
-    !equal(item.valueMoved, evidence.receivedValue)
-  ) {
-    throw new Error("Receipt stock before/after evidence does not match the original received line");
-  }
-  if (getMovementEvidence(movement, evidence, receipt)) {
-    throw new Error("Original canonical receipt movement does not reconcile");
-  }
+  const verifyDigest = () => {
+    if (
+      rebuilt.digest !== evidence.digest ||
+      evidence.companyId !== receipt.destinationCompanyId ||
+      evidence.receiptId !== receipt.id ||
+      evidence.locationId !== receipt.locationId ||
+      evidence.stockItemId !== item.stockItemId ||
+      item.receiptId !== receipt.id ||
+      evidence.movementId !== item.canonicalMovementId ||
+      !equal(item.quantity, evidence.receivedQuantity) ||
+      !equal(item.landedValue, evidence.receivedValue) ||
+      !equal(item.valueMoved, evidence.receivedValue)
+    ) {
+      throw new Error("Receipt stock before/after evidence does not match the original received line");
+    }
+    if (getMovementEvidence(movement, evidence, receipt)) {
+      throw new Error("Original canonical receipt movement does not reconcile");
+    }
+  };
+  verifyDigest();
   if (
     current.companyId !== evidence.companyId ||
     current.locationId !== evidence.locationId ||
@@ -157,15 +160,19 @@ export async function verifyPristineLinkedReceiptStockTx(tx: DbTransaction, data
     .where(eq(intercompanyDestinationReceiptItems.receiptId, receipt.id))
     .orderBy(intercompanyDestinationReceiptItems.stockItemId)
     .for("update");
-  const images = new Map(evidence.stockEvidence.map((row) => [row.stockItemId, row]));
-  if (
-    !items.length ||
-    items.length !== evidence.stockEvidence.length ||
-    images.size !== items.length ||
-    new Set(items.map((row) => row.stockItemId)).size !== items.length ||
-    new Set(evidence.stockEvidence.map((row) => row.movementId)).size !== items.length
-  )
-    throw new Error("Receipt stock evidence is missing or duplicated");
+  const indexImages = () => {
+    const images = new Map(evidence.stockEvidence.map((row) => [row.stockItemId, row]));
+    if (
+      !items.length ||
+      items.length !== evidence.stockEvidence.length ||
+      images.size !== items.length ||
+      new Set(items.map((row) => row.stockItemId)).size !== items.length ||
+      new Set(evidence.stockEvidence.map((row) => row.movementId)).size !== items.length
+    )
+      throw new Error("Receipt stock evidence is missing or duplicated");
+    return images;
+  };
+  const images = indexImages();
   const live = await tx
     .select()
     .from(inventory)

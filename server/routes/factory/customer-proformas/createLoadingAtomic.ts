@@ -117,30 +117,31 @@ export async function createLoadingFromProformaAtomically(input: CreateLoadingFr
       })
       .returning();
 
-    let totalBalesAdded = 0;
-    const insufficientStock: string[] = [];
+    const insertLoadings = async () => {
+      let totalBalesAdded = 0;
+      const insufficientStock: string[] = [];
 
-    for (const allocation of remainingAllocations) {
-      const { line, remainingQty: remainingToLoad } = allocation;
-      if (!line.articleCode || remainingToLoad <= 0) continue;
+      for (const allocation of remainingAllocations) {
+        const { line, remainingQty: remainingToLoad } = allocation;
+        if (!line.articleCode || remainingToLoad <= 0) continue;
 
-      // Lock the physical candidates while the proforma lock is held. This
-      // protects against a concurrent non-proforma sale/exchange selecting the
-      // same IN_STOCK bale while this transaction is building the loading.
-      const available = await tx
-        .select()
-        .from(factoryBales)
-        .where(
-          and(
-            eq(factoryBales.companyId, input.companyId),
-            eq(factoryBales.status, "IN_STOCK"),
-            eq(factoryBales.erpLocationId, input.locationId),
-            sql`LOWER(TRIM(COALESCE(
+        // Lock the physical candidates while the proforma lock is held. This
+        // protects against a concurrent non-proforma sale/exchange selecting the
+        // same IN_STOCK bale while this transaction is building the loading.
+        const available = await tx
+          .select()
+          .from(factoryBales)
+          .where(
+            and(
+              eq(factoryBales.companyId, input.companyId),
+              eq(factoryBales.status, "IN_STOCK"),
+              eq(factoryBales.erpLocationId, input.locationId),
+              sql`LOWER(TRIM(COALESCE(
               NULLIF(${factoryBales.articleCode}, ''),
               (SELECT fbp.article_code FROM factory_bale_products fbp WHERE fbp.id = ${factoryBales.productId} AND fbp.company_id = ${input.companyId} LIMIT 1),
               ''
             ))) = ${allocation.normalizedArticleCode}`,
-            sql`NOT EXISTS (
+              sql`NOT EXISTS (
               SELECT 1
               FROM customer_order_bales existing_cob
               JOIN customer_orders existing_co ON existing_co.id = existing_cob.order_id
@@ -148,72 +149,70 @@ export async function createLoadingFromProformaAtomically(input: CreateLoadingFr
                 AND existing_co.status <> 'CANCELLED'
                 AND existing_co.deleted_at IS NULL
             )`
+            )
           )
-        )
-        .orderBy(factoryBales.id)
-        .limit(remainingToLoad)
-        .for("update");
+          .orderBy(factoryBales.id)
+          .limit(remainingToLoad)
+          .for("update");
 
-      if (available.length === 0) {
-        insufficientStock.push(`${line.articleCode}: 0 eligible bales in stock (need ${remainingToLoad})`);
-        continue;
+        if (available.length === 0) {
+          insufficientStock.push(`${line.articleCode}: 0 eligible bales in stock (need ${remainingToLoad})`);
+          continue;
+        }
+
+        for (const bale of available) {
+          const { resolvedBaleName, resolvedPriceUsed } = resolveBaleDetails(proformaProductNameMap, bale, line);
+
+          await tx.insert(customerOrderBales).values({
+            orderId: order.id,
+            baleId: bale.id,
+            baleReference: bale.referenceNumber,
+            locationId: input.locationId,
+            weight: bale.weightKg,
+            articleCode: bale.articleCode,
+            baleName: resolvedBaleName,
+            priceUsed: resolvedPriceUsed,
+          });
+          await tx
+            .update(factoryBales)
+            .set({ status: "RESERVED_FOR_ORDER", updatedAt: new Date() })
+            .where(eq(factoryBales.id, bale.id));
+          totalBalesAdded++;
+        }
+
+        if (available.length < remainingToLoad) {
+          insufficientStock.push(
+            `${line.articleCode}: ${available.length} eligible bale(s) in stock (need ${remainingToLoad})`
+          );
+        }
       }
 
-      for (const bale of available) {
-        const { resolvedBaleName, resolvedPriceUsed } = resolveBaleDetails(
-          proformaProductNameMap,
-          bale,
-          line
-        );
+      await recalculateOrderTotals(tx, order.id);
+      await syncProformaReservations(tx, input.companyId, input.proformaId);
 
-        await tx.insert(customerOrderBales).values({
-          orderId: order.id,
-          baleId: bale.id,
-          baleReference: bale.referenceNumber,
-          locationId: input.locationId,
-          weight: bale.weightKg,
-          articleCode: bale.articleCode,
-          baleName: resolvedBaleName,
-          priceUsed: resolvedPriceUsed,
-        });
-        await tx
-          .update(factoryBales)
-          .set({ status: "RESERVED_FOR_ORDER", updatedAt: new Date() })
-          .where(eq(factoryBales.id, bale.id));
-        totalBalesAdded++;
-      }
+      const [loadingCustomer] = await tx
+        .select({ legalName: customers.legalName })
+        .from(customers)
+        .where(eq(customers.id, proforma.customerId));
+      const insufficientNote = insufficientStock.length > 0 ? ` (${insufficientStock.join(", ")})` : "";
+      await writeDaybookEntry(tx, {
+        companyId: input.companyId,
+        txDate: input.orderDate,
+        txType: "LOADING_CREATED",
+        referenceId: order.id,
+        referenceTable: "customer_orders",
+        description: `Loading created from proforma "${proforma.name}" for ${loadingCustomer?.legalName || "customer"} — ${totalBalesAdded} bale(s) added${insufficientNote}`,
+      });
+      // Bales may already have been allocated before the daybook event exists.
+      await syncLoadingStartedDaybookTotal(tx, order.id);
 
-      if (available.length < remainingToLoad) {
-        insufficientStock.push(
-          `${line.articleCode}: ${available.length} eligible bale(s) in stock (need ${remainingToLoad})`
-        );
-      }
-    }
-
-    await recalculateOrderTotals(tx, order.id);
-    await syncProformaReservations(tx, input.companyId, input.proformaId);
-
-    const [loadingCustomer] = await tx
-      .select({ legalName: customers.legalName })
-      .from(customers)
-      .where(eq(customers.id, proforma.customerId));
-    const insufficientNote = insufficientStock.length > 0 ? ` (${insufficientStock.join(", ")})` : "";
-    await writeDaybookEntry(tx, {
-      companyId: input.companyId,
-      txDate: input.orderDate,
-      txType: "LOADING_CREATED",
-      referenceId: order.id,
-      referenceTable: "customer_orders",
-      description: `Loading created from proforma "${proforma.name}" for ${loadingCustomer?.legalName || "customer"} — ${totalBalesAdded} bale(s) added${insufficientNote}`,
-    });
-    // Bales may already have been allocated before the daybook event exists.
-    await syncLoadingStartedDaybookTotal(tx, order.id);
-
-    return {
-      order,
-      balesAdded: totalBalesAdded,
-      ...(insufficientStock.length > 0 ? { warnings: insufficientStock } : {}),
+      return {
+        order,
+        balesAdded: totalBalesAdded,
+        ...(insufficientStock.length > 0 ? { warnings: insufficientStock } : {}),
+      };
     };
+    return await insertLoadings();
   });
 }
 

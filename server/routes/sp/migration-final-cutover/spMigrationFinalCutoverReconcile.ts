@@ -89,15 +89,16 @@ export async function reconcileHistoricalSalesCopy(params: { runId: string; sour
       const targetItems = resultRows(targetItemsResult);
       const linkedTargetItemIds = new Set(Array.from(itemLinks.values()));
 
-      for (const sourceItem of resultRows(sourceItemsResult)) {
-        const targetStockItemId = stockMap.get(pn(sourceItem.stock_item_id));
-        if (!targetStockItemId) {
-          blockers.push(`Sale item ${sourceItem.id} has no target stock-item mapping.`);
-          continue;
-        }
-        const linkedTargetItemId = itemLinks.get(pn(sourceItem.id));
-        if (linkedTargetItemId) {
-          await tx.execute(sql`
+      const mapSourceItems = async () => {
+        for (const sourceItem of resultRows(sourceItemsResult)) {
+          const targetStockItemId = stockMap.get(pn(sourceItem.stock_item_id));
+          if (!targetStockItemId) {
+            blockers.push(`Sale item ${sourceItem.id} has no target stock-item mapping.`);
+            continue;
+          }
+          const linkedTargetItemId = itemLinks.get(pn(sourceItem.id));
+          if (linkedTargetItemId) {
+            await tx.execute(sql`
           UPDATE sales_items
           SET stock_item_id = ${targetStockItemId}, quantity = ${sourceItem.quantity},
               selling_price = ${sourceItem.selling_price}, cost_price = ${sourceItem.cost_price},
@@ -105,25 +106,25 @@ export async function reconcileHistoricalSalesCopy(params: { runId: string; sour
               profit = ${sourceItem.profit ?? "0"}, configured_price = ${sourceItem.configured_price ?? null}
           WHERE id = ${linkedTargetItemId} AND voucher_id = ${targetVoucherId}
         `);
-          itemsUpdated++;
-          continue;
-        }
-        const candidates = targetItems.filter(
-          (targetItem) =>
-            !linkedTargetItemIds.has(pn(targetItem.id)) &&
-            pn(targetItem.stock_item_id) === targetStockItemId &&
-            numericEqual(targetItem.quantity, sourceItem.quantity) &&
-            numericEqual(targetItem.selling_price, sourceItem.selling_price) &&
-            numericEqual(targetItem.cost_price, sourceItem.cost_price) &&
-            numericEqual(targetItem.total_sales, sourceItem.total_sales, 0.01) &&
-            numericEqual(targetItem.total_cost, sourceItem.total_cost, 0.01)
-        );
-        let targetItemId: number;
-        if (candidates.length === 1) {
-          targetItemId = pn(candidates[0].id);
-          itemLinksAdded++;
-        } else if (candidates.length === 0) {
-          const inserted = await tx.execute(sql`
+            itemsUpdated++;
+            continue;
+          }
+          const candidates = targetItems.filter(
+            (targetItem) =>
+              !linkedTargetItemIds.has(pn(targetItem.id)) &&
+              pn(targetItem.stock_item_id) === targetStockItemId &&
+              numericEqual(targetItem.quantity, sourceItem.quantity) &&
+              numericEqual(targetItem.selling_price, sourceItem.selling_price) &&
+              numericEqual(targetItem.cost_price, sourceItem.cost_price) &&
+              numericEqual(targetItem.total_sales, sourceItem.total_sales, 0.01) &&
+              numericEqual(targetItem.total_cost, sourceItem.total_cost, 0.01)
+          );
+          let targetItemId: number;
+          if (candidates.length === 1) {
+            targetItemId = pn(candidates[0].id);
+            itemLinksAdded++;
+          } else if (candidates.length === 0) {
+            const inserted = await tx.execute(sql`
           INSERT INTO sales_items
             (voucher_id, stock_item_id, quantity, selling_price, cost_price, total_sales, total_cost, profit, configured_price)
           VALUES
@@ -132,17 +133,19 @@ export async function reconcileHistoricalSalesCopy(params: { runId: string; sour
              ${sourceItem.profit ?? "0"}, ${sourceItem.configured_price ?? null})
           RETURNING id
         `);
-          targetItemId = pn(resultRows(inserted)[0].id);
-          afterCommit.push(() => trackRow(runId, "sales_items", targetItemId));
-          itemsInserted++;
-        } else {
-          blockers.push(`Sale item ${sourceItem.id} has ${candidates.length} ambiguous target matches.`);
-          continue;
+            targetItemId = pn(resultRows(inserted)[0].id);
+            afterCommit.push(() => trackRow(runId, "sales_items", targetItemId));
+            itemsInserted++;
+          } else {
+            blockers.push(`Sale item ${sourceItem.id} has ${candidates.length} ambiguous target matches.`);
+            continue;
+          }
+          afterCommit.push(() => linkSourceRow(runId, "sales_items", pn(sourceItem.id), "sales_items", targetItemId));
+          itemLinks.set(pn(sourceItem.id), targetItemId);
+          linkedTargetItemIds.add(targetItemId);
         }
-        afterCommit.push(() => linkSourceRow(runId, "sales_items", pn(sourceItem.id), "sales_items", targetItemId));
-        itemLinks.set(pn(sourceItem.id), targetItemId);
-        linkedTargetItemIds.add(targetItemId);
-      }
+      };
+      await mapSourceItems();
 
       const sourceEntriesResult = await tx.execute(sql`
       SELECT id, ledger_account_id, debit_amount, credit_amount, narration
@@ -172,43 +175,49 @@ export async function reconcileHistoricalSalesCopy(params: { runId: string; sour
       const linkedTargetEntryIds = new Set(Array.from(entryLinks.values()));
       const unlinkedTargets = targetEntries.filter((entry) => !linkedTargetEntryIds.has(pn(entry.id)));
 
-      if (unlinkedEntries(unlinkedSources, sourceEntries, targetEntries, unlinkedTargets)) {
-        for (let index = 0; index < unlinkedSources.length; index++) {
-          const sourceEntryId = pn(unlinkedSources[index].id);
-          const targetEntryId = pn(unlinkedTargets[index].id);
-          afterCommit.push(() =>
-            linkSourceRow(runId, "voucher_entries", sourceEntryId, "voucher_entries", targetEntryId)
-          );
-          entryLinks.set(sourceEntryId, targetEntryId);
-          entryLinksAdded++;
-        }
-      } else if (unlinkedSources.length > 0 && targetEntries.length < sourceEntries.length) {
-        const missingCount = sourceEntries.length - targetEntries.length;
-        if (missingCount !== unlinkedSources.length) {
-          blockers.push(`Voucher ${sourceVoucher.voucher_number} has an ambiguous entry-count mismatch.`);
-        } else {
-          for (const sourceEntry of unlinkedSources) {
-            const targetLedgerAccountId = resolveTargetLedgerAccountId(sourceEntry, accountMap);
-            const insertMigrationRecord = () =>
-              tx.execute(sql`
+      const checkUnlinkedEntries = async () => {
+        if (unlinkedEntries(unlinkedSources, sourceEntries, targetEntries, unlinkedTargets)) {
+          const verifyAssignments = () => {
+            for (let index = 0; index < unlinkedSources.length; index++) {
+              const sourceEntryId = pn(unlinkedSources[index].id);
+              const targetEntryId = pn(unlinkedTargets[index].id);
+              afterCommit.push(() =>
+                linkSourceRow(runId, "voucher_entries", sourceEntryId, "voucher_entries", targetEntryId)
+              );
+              entryLinks.set(sourceEntryId, targetEntryId);
+              entryLinksAdded++;
+            }
+          };
+          verifyAssignments();
+        } else if (unlinkedSources.length > 0 && targetEntries.length < sourceEntries.length) {
+          const missingCount = sourceEntries.length - targetEntries.length;
+          if (missingCount !== unlinkedSources.length) {
+            blockers.push(`Voucher ${sourceVoucher.voucher_number} has an ambiguous entry-count mismatch.`);
+          } else {
+            for (const sourceEntry of unlinkedSources) {
+              const targetLedgerAccountId = resolveTargetLedgerAccountId(sourceEntry, accountMap);
+              const insertMigrationRecord = () =>
+                tx.execute(sql`
             INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount, narration)
             VALUES (${targetVoucherId}, ${targetLedgerAccountId}, ${sourceEntry.debit_amount ?? "0"},
                     ${sourceEntry.credit_amount ?? "0"}, ${sourceEntry.narration ?? null})
             RETURNING id
           `);
-            const inserted = await insertMigrationRecord();
-            const targetEntryId = pn(resultRows(inserted)[0].id);
-            afterCommit.push(() => trackRow(runId, "voucher_entries", targetEntryId));
-            afterCommit.push(() =>
-              linkSourceRow(runId, "voucher_entries", pn(sourceEntry.id), "voucher_entries", targetEntryId)
-            );
-            entryLinks.set(pn(sourceEntry.id), targetEntryId);
-            entriesInserted++;
+              const inserted = await insertMigrationRecord();
+              const targetEntryId = pn(resultRows(inserted)[0].id);
+              afterCommit.push(() => trackRow(runId, "voucher_entries", targetEntryId));
+              afterCommit.push(() =>
+                linkSourceRow(runId, "voucher_entries", pn(sourceEntry.id), "voucher_entries", targetEntryId)
+              );
+              entryLinks.set(pn(sourceEntry.id), targetEntryId);
+              entriesInserted++;
+            }
           }
+        } else if (unlinkedSources.length > 0) {
+          blockers.push(`Voucher ${sourceVoucher.voucher_number} has unlinked entries that cannot be paired safely.`);
         }
-      } else if (unlinkedSources.length > 0) {
-        blockers.push(`Voucher ${sourceVoucher.voucher_number} has unlinked entries that cannot be paired safely.`);
-      }
+      };
+      await checkUnlinkedEntries();
     });
     for (const record of afterCommit) await record();
   }

@@ -45,11 +45,19 @@ export function registerSpContainerCreateRoutes(app: Express) {
           otwClearingAccountId,
         } = req.body;
 
-        if (!invoiceNumber || !invoiceDate || (importSource !== "excel" && !requestedSupplierName)) {
-          return res.status(400).json({ message: "supplierName, invoiceNumber, invoiceDate are required" });
-        }
+        const validateInvoice = () => {
+          if (!invoiceNumber || !invoiceDate || (importSource !== "excel" && !requestedSupplierName)) {
+            return {
+              value: res.status(400).json({ message: "supplierName, invoiceNumber, invoiceDate are required" }),
+            };
+          }
+          return null;
+        };
+        const validateInvoiceResult = validateInvoice();
+        if (validateInvoiceResult) return validateInvoiceResult.value;
         const freshStartOtw = importSource === "excel" && (await isFreshStartOtwCompany(companyId));
-        const supplierName = freshStartOtw ? FRESH_START_OTW_SOURCE_NAME : requestedSupplierName;
+        const resolveSupplierName = () => (freshStartOtw ? FRESH_START_OTW_SOURCE_NAME : requestedSupplierName);
+        const supplierName = resolveSupplierName();
 
         if (importSource === "excel" && (otwAccountId || otwClearingAccountId)) {
           return res.status(400).json({
@@ -157,12 +165,19 @@ export function registerSpContainerCreateRoutes(app: Express) {
 
         res.json(result);
       } catch (error: unknown) {
-        if ((error as { code?: string })?.code === "SP_EXCEL_IMPORT_INVALID") {
-          return res.status(409).json({ code: "SP_EXCEL_IMPORT_INVALID", message: getErrorMessage(error) });
-        }
-        if (sendVoucherCorrectionRefusal(res, error)) return;
-        if (error instanceof PostingValidationError)
-          return res.status(400).json({ code: error.code, message: error.message });
+        const handleConflict = () => {
+          if ((error as { code?: string })?.code === "SP_EXCEL_IMPORT_INVALID") {
+            return {
+              value: res.status(409).json({ code: "SP_EXCEL_IMPORT_INVALID", message: getErrorMessage(error) }),
+            };
+          }
+          if (sendVoucherCorrectionRefusal(res, error)) return { value: undefined };
+          if (error instanceof PostingValidationError)
+            return { value: res.status(400).json({ code: error.code, message: error.message }) };
+          return null;
+        };
+        const handleConflictResult = handleConflict();
+        if (handleConflictResult) return handleConflictResult.value;
         res.status(500).json({ message: getErrorMessage(error) });
       }
     }

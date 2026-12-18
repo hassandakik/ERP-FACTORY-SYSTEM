@@ -132,79 +132,83 @@ export async function prepareLoadingFinalizationTx(
     expectedQty: number;
     proformaLineId: number | null;
   }> = [];
-  let nextLoadingRemainingBales = 0;
-  if (createNextLoading) {
-    if (!order.proformaIdUsed) {
-      throw new Error("A linked proforma is required to open a loading for remaining quantities");
-    }
-    const [proforma] = await tx
-      .select({ id: customerProformas.id, isActive: customerProformas.isActive })
-      .from(customerProformas)
-      .where(
-        and(
-          eq(customerProformas.id, order.proformaIdUsed),
-          eq(customerProformas.companyId, companyId),
-          eq(customerProformas.customerId, order.customerId),
-          isNull(customerProformas.deletedAt)
-        )
-      );
-    if (!proforma?.isActive) throw new Error("Linked proforma is no longer active");
+  const calculateRemainingBales = async () => {
+    let nextLoadingRemainingBales = 0;
+    if (createNextLoading) {
+      if (!order.proformaIdUsed) {
+        throw new Error("A linked proforma is required to open a loading for remaining quantities");
+      }
+      const [proforma] = await tx
+        .select({ id: customerProformas.id, isActive: customerProformas.isActive })
+        .from(customerProformas)
+        .where(
+          and(
+            eq(customerProformas.id, order.proformaIdUsed),
+            eq(customerProformas.companyId, companyId),
+            eq(customerProformas.customerId, order.customerId),
+            isNull(customerProformas.deletedAt)
+          )
+        );
+      if (!proforma?.isActive) throw new Error("Linked proforma is no longer active");
 
-    const existingPlan = await tx
-      .select({
-        articleCode: customerOrderExpectedLines.articleCode,
-        productName: customerOrderExpectedLines.productName,
-        expectedQty: customerOrderExpectedLines.expectedQty,
-        proformaLineId: customerOrderExpectedLines.proformaLineId,
-      })
-      .from(customerOrderExpectedLines)
-      .where(
-        and(
-          eq(customerOrderExpectedLines.orderId, orderId),
-          eq(customerOrderExpectedLines.companyId, companyId),
-          eq(customerOrderExpectedLines.proformaId, proforma.id)
-        )
-      );
-    const proformaLines = await tx
-      .select({
-        id: customerProformaLines.id,
-        articleCode: customerProformaLines.articleCode,
-        productName: customerProformaLines.productName,
-        quantity: customerProformaLines.quantity,
-        createdAt: customerProformaLines.createdAt,
-      })
-      .from(customerProformaLines)
-      .where(eq(customerProformaLines.proformaId, proforma.id));
+      const existingPlan = await tx
+        .select({
+          articleCode: customerOrderExpectedLines.articleCode,
+          productName: customerOrderExpectedLines.productName,
+          expectedQty: customerOrderExpectedLines.expectedQty,
+          proformaLineId: customerOrderExpectedLines.proformaLineId,
+        })
+        .from(customerOrderExpectedLines)
+        .where(
+          and(
+            eq(customerOrderExpectedLines.orderId, orderId),
+            eq(customerOrderExpectedLines.companyId, companyId),
+            eq(customerOrderExpectedLines.proformaId, proforma.id)
+          )
+        );
+      const proformaLines = await tx
+        .select({
+          id: customerProformaLines.id,
+          articleCode: customerProformaLines.articleCode,
+          productName: customerProformaLines.productName,
+          quantity: customerProformaLines.quantity,
+          createdAt: customerProformaLines.createdAt,
+        })
+        .from(customerProformaLines)
+        .where(eq(customerProformaLines.proformaId, proforma.id));
 
-    // The shared capacity engine counts each distinct physical bale once,
-    // including the article-code fallbacks used by the scan route.
-    const capacity = await getProformaCapacitySnapshot(tx, {
-      companyId,
-      proformaId: proforma.id,
-      currentOrderId: orderId,
-    });
-    if (!capacity) throw new Error("Unable to read loading capacity");
-    const loadedByArticle = new Map(
-      capacity.articles.map((article) => [article.normalizedArticleCode, article.currentOrderLoadedQty])
-    );
-    const masterPlan = proformaLines.map((line) => ({
-      articleCode: line.articleCode,
-      productName: line.productName,
-      expectedQty: line.quantity,
-      proformaLineId: line.id,
-      createdAt: line.createdAt,
-    }));
-    const plan = buildRemainingLoadingPlan(
-      usesLiveMaster
-        ? masterPlan
-        : mergeNewProformaArticles(existingPlan, masterPlan, planKind === "continuation", order.createdAt),
-      loadedByArticle
-    );
-    nextLoadingLines.push(...plan.lines);
-    nextLoadingRemainingBales = plan.remainingBales;
-    if (nextLoadingRemainingBales <= 0) {
-      throw new Error("This loading has no remaining proforma quantities; use Finalize Only");
+      // The shared capacity engine counts each distinct physical bale once,
+      // including the article-code fallbacks used by the scan route.
+      const capacity = await getProformaCapacitySnapshot(tx, {
+        companyId,
+        proformaId: proforma.id,
+        currentOrderId: orderId,
+      });
+      if (!capacity) throw new Error("Unable to read loading capacity");
+      const loadedByArticle = new Map(
+        capacity.articles.map((article) => [article.normalizedArticleCode, article.currentOrderLoadedQty])
+      );
+      const masterPlan = proformaLines.map((line) => ({
+        articleCode: line.articleCode,
+        productName: line.productName,
+        expectedQty: line.quantity,
+        proformaLineId: line.id,
+        createdAt: line.createdAt,
+      }));
+      const plan = buildRemainingLoadingPlan(
+        usesLiveMaster
+          ? masterPlan
+          : mergeNewProformaArticles(existingPlan, masterPlan, planKind === "continuation", order.createdAt),
+        loadedByArticle
+      );
+      nextLoadingLines.push(...plan.lines);
+      nextLoadingRemainingBales = plan.remainingBales;
+      if (nextLoadingRemainingBales <= 0) {
+        throw new Error("This loading has no remaining proforma quantities; use Finalize Only");
+      }
     }
-  }
+    return nextLoadingRemainingBales;
+  };
+  let nextLoadingRemainingBales = await calculateRemainingBales();
   return { order, bales, nextLoadingLines, nextLoadingRemainingBales };
 }

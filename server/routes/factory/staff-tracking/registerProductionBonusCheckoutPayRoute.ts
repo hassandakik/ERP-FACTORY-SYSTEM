@@ -63,15 +63,19 @@ export function registerProductionBonusCheckoutPayRoute(app: Express) {
           fail(400, "Refresh the bonus calculation before paying");
         const firstDate = command.selections[0].date;
         const lastDate = command.selections[command.selections.length - 1].date;
-        const rosterDate = req.body?.rosterDate ?? lastDate;
-        // The exact as-of date used for the preview must also be used during
-        // the locked payment recheck, even if only an earlier day is selected.
-        if (
-          !targetBonusValidRange(firstDate, lastDate) ||
-          !targetBonusValidRange(firstDate, rosterDate) ||
-          rosterDate < lastDate
-        )
-          fail(400, "Select production dates within a 32-day window");
+        const resolveRosterDate = () => {
+          const rosterDate = req.body?.rosterDate ?? lastDate;
+          // The exact as-of date used for the preview must also be used during
+          // the locked payment recheck, even if only an earlier day is selected.
+          if (
+            !targetBonusValidRange(firstDate, lastDate) ||
+            !targetBonusValidRange(firstDate, rosterDate) ||
+            rosterDate < lastDate
+          )
+            fail(400, "Select production dates within a 32-day window");
+          return rosterDate;
+        };
+        const rosterDate = resolveRosterDate();
         const result = await db.transaction(async (tx) => {
           await tx.execute(sql`SELECT pg_advisory_xact_lock(84023,${id})`);
           const quotes = await calculateOffers(tx, id, firstDate, lastDate, method, rosterDate);
@@ -90,13 +94,14 @@ export function registerProductionBonusCheckoutPayRoute(app: Express) {
                 !(quote.status === "paid" && quote.issue === null && quote.method === method))
             )
               fail(409, "Bonus amount or eligibility changed; refresh before paying");
-            if (quote.status === "pending") {
-              const rate =
-                quote.extra > 0
-                  ? new Decimal(quote.amount).div(quote.extra).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toFixed(4)
-                  : "0.0000";
-              const inserted = rows(
-                await tx.execute(sql`
+            const checkQuote = async () => {
+              if (quote.status === "pending") {
+                const rate =
+                  quote.extra > 0
+                    ? new Decimal(quote.amount).div(quote.extra).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toFixed(4)
+                    : "0.0000";
+                const inserted = rows(
+                  await tx.execute(sql`
                 INSERT INTO factory_target_bonus_reviews
                   (company_id,production_date,worker_id,target_bales,produced_bales,
                    extra_bales,rate_per_bale,bonus_amount,status,reviewed_by)
@@ -104,20 +109,21 @@ export function registerProductionBonusCheckoutPayRoute(app: Express) {
                   ${quote.extra},${rate},${quote.amount},'approved',${actor(req).userId})
                 ON CONFLICT (company_id,production_date,worker_id) DO NOTHING RETURNING id
               `)
-              );
-              if (inserted.length !== 1) fail(409, "Bonus was reviewed concurrently; refresh");
-              await tx.execute(sql`
+                );
+                if (inserted.length !== 1) fail(409, "Bonus was reviewed concurrently; refresh");
+                await tx.execute(sql`
                 INSERT INTO factory_target_bonus_checkout_details
                   (company_id,review_id,method,breakdown,calculation_hash,created_by)
                 VALUES (${id},${Number(inserted[0].id)},${method},
                         ${JSON.stringify(quote.lines)}::jsonb,${quote.token},${actor(req).userId})
               `);
-            } else if (quote.status === "approved") {
-              // The payment has not been posted. Reprice only in the SAME
-              // atomic approval/payment transaction; save the old reviewed
-              // amount to an append-only audit table before changing it.
-              const original = rows(
-                await tx.execute(sql`
+              } else if (quote.status === "approved") {
+                // The payment has not been posted. Reprice only in the SAME
+                // atomic approval/payment transaction; save the old reviewed
+                // amount to an append-only audit table before changing it.
+                const loadOriginal = async () => {
+                  const original = rows(
+                    await tx.execute(sql`
                 SELECT rv.id,rv.bonus_amount::text AS amount,
                   rv.extra_bales::text AS "extraBales",
                   rv.rate_per_bale::text AS rate,
@@ -133,18 +139,18 @@ export function registerProductionBonusCheckoutPayRoute(app: Express) {
                   )
                 FOR UPDATE OF rv
               `)
-              )[0];
-              const { oldAmount, newLines, oldLinesJson } = prepareBonusComparison(original, quote);
-              const repricedRate =
-                quote.extra > 0
-                  ? new Decimal(quote.amount).div(quote.extra).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toFixed(4)
-                  : "0.0000";
-              if (
-                oldAmount !== quote.amount ||
-                Number(original.extraBales) !== quote.extra ||
-                (oldLinesJson !== null && oldLinesJson !== newLines)
-              ) {
-                await tx.execute(sql`
+                  )[0];
+                  const { oldAmount, newLines, oldLinesJson } = prepareBonusComparison(original, quote);
+                  const repricedRate =
+                    quote.extra > 0
+                      ? new Decimal(quote.amount).div(quote.extra).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toFixed(4)
+                      : "0.0000";
+                  if (
+                    oldAmount !== quote.amount ||
+                    Number(original.extraBales) !== quote.extra ||
+                    (oldLinesJson !== null && oldLinesJson !== newLines)
+                  ) {
+                    await tx.execute(sql`
                   INSERT INTO factory_target_bonus_unpaid_rate_revisions
                     (company_id,review_id,worker_id,production_date,method,
                      old_amount,new_amount,old_rate,new_rate,old_breakdown,
@@ -154,15 +160,15 @@ export function registerProductionBonusCheckoutPayRoute(app: Express) {
                     ${String(original.rate)},${repricedRate},
                     ${oldLinesJson}::jsonb,${newLines}::jsonb,${actor(req).userId})
                 `);
-                await tx.execute(sql`
+                    await tx.execute(sql`
                   UPDATE factory_target_bonus_reviews
                   SET target_bales=${quote.target}::numeric,
                     produced_bales=${quote.produced}::integer,extra_bales=${quote.extra}::numeric,
                     bonus_amount=${quote.amount}::numeric,rate_per_bale=${repricedRate}::numeric
                   WHERE id=${Number(original.id)} AND company_id=${id}
                 `);
-              }
-              await tx.execute(sql`
+                  }
+                  await tx.execute(sql`
                 INSERT INTO factory_target_bonus_checkout_details
                   (company_id,review_id,method,breakdown,calculation_hash,created_by)
                 VALUES (${id},${Number(original.id)},${method},
@@ -170,7 +176,11 @@ export function registerProductionBonusCheckoutPayRoute(app: Express) {
                 ON CONFLICT (company_id,review_id) DO UPDATE
                   SET breakdown=EXCLUDED.breakdown,calculation_hash=EXCLUDED.calculation_hash
               `);
-            }
+                };
+                await loadOriginal();
+              }
+            };
+            await checkQuote();
           }
           return postTargetBonusPaymentsInTransaction(tx, id, command, actor(req));
         });
@@ -178,13 +188,17 @@ export function registerProductionBonusCheckoutPayRoute(app: Express) {
         return res.status(result.posted ? 201 : 200).json(result);
       } catch (error) {
         const translated = translateDatabaseError(error);
-        const status = translated
-          ? translated.statusCode
-          : errorStatus(
-              error,
-              typeof (error as { status?: unknown })?.status === "number" ? (error as { status: number }).status : 500
-            );
-        if (status === 500) logger.error("Production bonus checkout payment failed", { error });
+        const resolveStatus = () => {
+          const status = translated
+            ? translated.statusCode
+            : errorStatus(
+                error,
+                typeof (error as { status?: unknown })?.status === "number" ? (error as { status: number }).status : 500
+              );
+          if (status === 500) logger.error("Production bonus checkout payment failed", { error });
+          return status;
+        };
+        const status = resolveStatus();
         return res.status(status).json({
           message:
             status === 500

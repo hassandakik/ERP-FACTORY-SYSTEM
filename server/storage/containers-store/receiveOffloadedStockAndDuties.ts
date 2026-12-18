@@ -68,70 +68,73 @@ export async function receiveOffloadedStockAndDuties({
       .where(eq(schema.inventory.id, correctionRow.id));
   }
 
-  for (let index = 0; index < itemsArray.length; index++) {
-    const [stockItemId, data] = itemsArray[index];
-    if (data.totalQuantity.isZero()) continue;
+  const processOffloadLines = async () => {
+    for (let index = 0; index < itemsArray.length; index++) {
+      const [stockItemId, data] = itemsArray[index];
+      if (data.totalQuantity.isZero()) continue;
 
-    const averageOriginalRate = divideInventoryValues(data.weightedRateSum, data.totalQuantity);
-    const newRate = addInventoryValues(averageOriginalRate, additionalCostPerBale);
-    let offloadValue = multiplyInventoryValues(data.totalQuantity, newRate).toDecimalPlaces(2);
-    if (index === lastItemIndex && !roundingDifference.isZero()) {
-      offloadValue = addInventoryValues(offloadValue, roundingDifference);
-    }
-    const adjustedRate = resolveAdjustedRate(offloadValue, data, offloadItemsToStore, stockItemId, newRate);
+      const averageOriginalRate = divideInventoryValues(data.weightedRateSum, data.totalQuantity);
+      const newRate = addInventoryValues(averageOriginalRate, additionalCostPerBale);
+      let offloadValue = multiplyInventoryValues(data.totalQuantity, newRate).toDecimalPlaces(2);
+      if (index === lastItemIndex && !roundingDifference.isZero()) {
+        offloadValue = addInventoryValues(offloadValue, roundingDifference);
+      }
+      const adjustedRate = resolveAdjustedRate(offloadValue, data, offloadItemsToStore, stockItemId, newRate);
 
-    const existing = await lockInventoryRow(tx, locationId, stockItemId);
+      const existing = await lockInventoryRow(tx, locationId, stockItemId);
 
-    if (existing) {
-      const existingQuantity = toInventoryDecimal(existing.quantity);
-      const existingValue = toInventoryDecimal(existing.total_value);
-      const newQuantity = addInventoryValues(existingQuantity, data.totalQuantity);
-      const valueAfterReceipt = () => {
-        if (newQuantity.isZero()) return { weightedAverageRate: adjustedRate, newTotalValue: toInventoryDecimal(0) };
-        if (newQuantity.isNegative()) {
-          return {
-            weightedAverageRate: adjustedRate,
-            newTotalValue: multiplyInventoryValues(newQuantity, adjustedRate),
-          };
-        }
-        let newTotalValue: Decimal;
-        if (existingQuantity.isNegative()) {
-          newTotalValue = multiplyInventoryValues(newQuantity, DecimalMax(adjustedRate, 0));
-        } else {
-          newTotalValue = addInventoryValues(existingValue, offloadValue);
-          if (newTotalValue.isNegative()) {
-            newTotalValue = multiplyInventoryValues(newQuantity, DecimalMax(adjustedRate, 0));
+      if (existing) {
+        const existingQuantity = toInventoryDecimal(existing.quantity);
+        const existingValue = toInventoryDecimal(existing.total_value);
+        const newQuantity = addInventoryValues(existingQuantity, data.totalQuantity);
+        const valueAfterReceipt = () => {
+          if (newQuantity.isZero()) return { weightedAverageRate: adjustedRate, newTotalValue: toInventoryDecimal(0) };
+          if (newQuantity.isNegative()) {
+            return {
+              weightedAverageRate: adjustedRate,
+              newTotalValue: multiplyInventoryValues(newQuantity, adjustedRate),
+            };
           }
-        }
-        return { newTotalValue, weightedAverageRate: divideInventoryValues(newTotalValue, newQuantity) };
-      };
-      const { weightedAverageRate, newTotalValue } = valueAfterReceipt();
+          let newTotalValue: Decimal;
+          if (existingQuantity.isNegative()) {
+            newTotalValue = multiplyInventoryValues(newQuantity, DecimalMax(adjustedRate, 0));
+          } else {
+            newTotalValue = addInventoryValues(existingValue, offloadValue);
+            if (newTotalValue.isNegative()) {
+              newTotalValue = multiplyInventoryValues(newQuantity, DecimalMax(adjustedRate, 0));
+            }
+          }
+          return { newTotalValue, weightedAverageRate: divideInventoryValues(newTotalValue, newQuantity) };
+        };
+        const { weightedAverageRate, newTotalValue } = valueAfterReceipt();
 
-      validateAverageRate(weightedAverageRate, stockItemId);
+        validateAverageRate(weightedAverageRate, stockItemId);
 
-      await tx
-        .update(schema.inventory)
-        .set({
-          quantity: inventoryQuantity(newQuantity),
-          averageRate: inventoryUnitCost(weightedAverageRate),
-          totalValue: inventoryMoney(newTotalValue),
+        await tx
+          .update(schema.inventory)
+          .set({
+            quantity: inventoryQuantity(newQuantity),
+            averageRate: inventoryUnitCost(weightedAverageRate),
+            totalValue: inventoryMoney(newTotalValue),
+            lastUpdated: new Date(),
+          })
+          .where(eq(schema.inventory.id, existing.id));
+      } else {
+        const [location] = await tx.select().from(schema.locations).where(eq(schema.locations.id, locationId));
+        if (!location) throw new Error(`Location ${locationId} not found when creating inventory record`);
+        await tx.insert(schema.inventory).values({
+          companyId: location.companyId,
+          locationId,
+          stockItemId,
+          quantity: inventoryQuantity(data.totalQuantity),
+          averageRate: inventoryUnitCost(adjustedRate),
+          totalValue: inventoryMoney(offloadValue),
           lastUpdated: new Date(),
-        })
-        .where(eq(schema.inventory.id, existing.id));
-    } else {
-      const [location] = await tx.select().from(schema.locations).where(eq(schema.locations.id, locationId));
-      if (!location) throw new Error(`Location ${locationId} not found when creating inventory record`);
-      await tx.insert(schema.inventory).values({
-        companyId: location.companyId,
-        locationId,
-        stockItemId,
-        quantity: inventoryQuantity(data.totalQuantity),
-        averageRate: inventoryUnitCost(adjustedRate),
-        totalValue: inventoryMoney(offloadValue),
-        lastUpdated: new Date(),
-      });
+        });
+      }
     }
-  }
+  };
+  await processOffloadLines();
 
   const containerUpdateSet = buildContainerUpdate(offloadDate, duties);
   await tx.update(schema.containers).set(containerUpdateSet).where(eq(schema.containers.id, containerId));

@@ -47,31 +47,34 @@ export async function accountStatementRoutesStep({ req, res }: { req: Request; r
     txRows = projected.rows;
     heldBeforeExport = projected.heldBefore;
   } else {
-    switch (accountType) {
-      case "ledger":
-        txRows = await storage.getVoucherEntriesByLedger(accountId, startDate, endDate, companyId);
-        break;
-      case "bank":
-        txRows = await storage.getVoucherEntriesByBankAccount(accountId, startDate, endDate, companyId, {
-          ownedOnly: true,
-        });
-        break;
-      case "fixed-asset":
-        txRows = await storage.getVoucherEntriesByFixedAsset(accountId, startDate, endDate, companyId, {
-          ownedOnly: true,
-        });
-        break;
-      case "supplier":
-        txRows = await storage.getVoucherEntriesBySupplier(accountId, companyId, startDate, endDate, {
-          ownedOnly: true,
-        });
-        break;
-      case "employee":
-        txRows = await storage.getVoucherEntriesByEmployee(accountId, companyId, startDate, endDate, {
-          ownedOnly: true,
-        });
-        break;
-    }
+    const loadAccountActivity = async () => {
+      switch (accountType) {
+        case "ledger":
+          txRows = await storage.getVoucherEntriesByLedger(accountId, startDate, endDate, companyId);
+          break;
+        case "bank":
+          txRows = await storage.getVoucherEntriesByBankAccount(accountId, startDate, endDate, companyId, {
+            ownedOnly: true,
+          });
+          break;
+        case "fixed-asset":
+          txRows = await storage.getVoucherEntriesByFixedAsset(accountId, startDate, endDate, companyId, {
+            ownedOnly: true,
+          });
+          break;
+        case "supplier":
+          txRows = await storage.getVoucherEntriesBySupplier(accountId, companyId, startDate, endDate, {
+            ownedOnly: true,
+          });
+          break;
+        case "employee":
+          txRows = await storage.getVoucherEntriesByEmployee(accountId, companyId, startDate, endDate, {
+            ownedOnly: true,
+          });
+          break;
+      }
+    };
+    await loadAccountActivity();
   }
   // The supplier and employee lists come newest first; the running balance needs them in date order.
   txRows = [...txRows].sort(

@@ -52,17 +52,18 @@ export async function buildStockTransferDraftsMultiSource(args: {
   let optional = false;
   let onlyDestinationStockGroups = true;
   let dateStr = today;
-  let haveParsedParams = false;
+  const parseTransferParameters = async () => {
+    let haveParsedParams = false;
 
-  if (deterministic) {
-    destinationName = deterministic.destinationName;
-    sourceNames = deterministic.sourceNames;
-    targetQty = deterministic.targetQty;
-    optional = deterministic.optional;
-    onlyDestinationStockGroups = RE_STOCK_GROUP_FILTER_HINT.test(userMessage) || onlyDestinationStockGroups;
-    haveParsedParams = true;
-  } else {
-    const multiPrompt = `You are a stock-transfer request parser for a request that targets a TOTAL QUANTITY across possibly MULTIPLE source locations (not a fixed item list).
+    if (deterministic) {
+      destinationName = deterministic.destinationName;
+      sourceNames = deterministic.sourceNames;
+      targetQty = deterministic.targetQty;
+      optional = deterministic.optional;
+      onlyDestinationStockGroups = RE_STOCK_GROUP_FILTER_HINT.test(userMessage) || onlyDestinationStockGroups;
+      haveParsedParams = true;
+    } else {
+      const multiPrompt = `You are a stock-transfer request parser for a request that targets a TOTAL QUANTITY across possibly MULTIPLE source locations (not a fixed item list).
 User message: "${userMessage}"
 Today: ${today}
 Locations (id:name:code): ${locRows.map((l) => `${l.id}:${l.name}:${l.code}`).join(" | ")}
@@ -80,23 +81,26 @@ Respond with ONLY valid JSON (no markdown):
 
 If this is not this kind of quantity-target multi-source transfer request, respond with exactly: null`;
 
-    const multiResult = await callAIWithFallback(
-      selectedProvider,
-      multiPrompt,
-      [],
-      "Extract multi-source target-quantity stock transfer parameters or return null"
-    );
-    const rawMulti = multiResult.response
-      .trim()
-      .replace(/```json\n?|```/g, "")
-      .trim();
+      const multiResult = await callAIWithFallback(
+        selectedProvider,
+        multiPrompt,
+        [],
+        "Extract multi-source target-quantity stock transfer parameters or return null"
+      );
+      const rawMulti = multiResult.response
+        .trim()
+        .replace(/```json\n?|```/g, "")
+        .trim();
 
-    const parsed = parseTransferRequest(rawMulti, today);
-    if (parsed) {
-      ({ destinationName, sourceNames, targetQty, optional, onlyDestinationStockGroups, dateStr } = parsed);
-      haveParsedParams = true;
+      const parsed = parseTransferRequest(rawMulti, today);
+      if (parsed) {
+        ({ destinationName, sourceNames, targetQty, optional, onlyDestinationStockGroups, dateStr } = parsed);
+        haveParsedParams = true;
+      }
     }
-  }
+    return haveParsedParams;
+  };
+  let haveParsedParams = await parseTransferParameters();
 
   if (haveParsedParams) {
     destinationName = destinationName || "";
@@ -104,42 +108,49 @@ If this is not this kind of quantity-target multi-source transfer request, respo
     // Destination must match STRICTLY — never silently pick "Kolwezi 2" for "Kolwezi".
     const destMatch = await matchLocationByName(companyId, destinationName, { strict: true });
 
-    if (!destinationName) {
-      stockTransferResponseOverride =
-        "I need a destination location to build this transfer — which location should receive the stock?";
-      return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
-    }
-    if (!destMatch.matched && destMatch.candidates.length > 0) {
-      stockTransferDraft = {
-        date: dateStr,
-        sourceLocationId: 0,
-        sourceLocationName: sourceNames.join(", "),
-        destinationLocationId: 0,
-        destinationLocationName: destinationName,
-        items: [],
-        locationCandidates: destMatch.candidates.map((c) => ({ id: c.id, name: `${c.name} (${c.code})` })),
-        optional,
-      };
-      stockTransferResponseOverride = `"${destinationName}" matches more than one location. Please tell me exactly which one you mean before I build the transfer.`;
-      return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
-    }
-    if (!destMatch.matched) {
-      stockTransferResponseOverride = `I couldn't find a location matching "${destinationName}". Please give the exact destination location name.`;
-      return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
-    }
-    if (sourceNames.length === 0) {
-      stockTransferResponseOverride = `Which source location(s) should I pull stock from for the transfer to ${destMatch.matched.name}?`;
-      return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
-    }
-    if (!targetQty) {
-      stockTransferResponseOverride = `How many bales/items in total would you like transferred to ${destMatch.matched.name}?`;
-      return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
-    }
+    const resolveTransferQuestions = () => {
+      if (!destinationName) {
+        stockTransferResponseOverride =
+          "I need a destination location to build this transfer — which location should receive the stock?";
+        return { value: { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride } };
+      }
+      if (!destMatch.matched && destMatch.candidates.length > 0) {
+        stockTransferDraft = {
+          date: dateStr,
+          sourceLocationId: 0,
+          sourceLocationName: sourceNames.join(", "),
+          destinationLocationId: 0,
+          destinationLocationName: destinationName,
+          items: [],
+          locationCandidates: destMatch.candidates.map((c) => ({ id: c.id, name: `${c.name} (${c.code})` })),
+          optional,
+        };
+        stockTransferResponseOverride = `"${destinationName}" matches more than one location. Please tell me exactly which one you mean before I build the transfer.`;
+        return { value: { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride } };
+      }
+      if (!destMatch.matched) {
+        stockTransferResponseOverride = `I couldn't find a location matching "${destinationName}". Please give the exact destination location name.`;
+        return { value: { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride } };
+      }
+      if (sourceNames.length === 0) {
+        stockTransferResponseOverride = `Which source location(s) should I pull stock from for the transfer to ${destMatch.matched.name}?`;
+        return { value: { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride } };
+      }
+      if (!targetQty) {
+        stockTransferResponseOverride = `How many bales/items in total would you like transferred to ${destMatch.matched.name}?`;
+        return { value: { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride } };
+      }
+      return { destination: destMatch.matched, quantity: targetQty };
+    };
+    const resolveTransferQuestionsResult = resolveTransferQuestions();
+    if ("value" in resolveTransferQuestionsResult && resolveTransferQuestionsResult.value)
+      return resolveTransferQuestionsResult.value;
+    const { destination, quantity } = resolveTransferQuestionsResult;
 
     const { matchedSources, unresolvedSources, usableSources, sameAsDestination } = await resolveMultiSourceLocations(
       companyId,
       sourceNames,
-      destMatch.matched.id
+      destination.id
     );
 
     if (matchedSources.length === 0) {
@@ -147,15 +158,15 @@ If this is not this kind of quantity-target multi-source transfer request, respo
       return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
     }
     if (usableSources.length === 0) {
-      stockTransferResponseOverride = `The source location(s) you gave (${sameAsDestination.map((s) => s.name).join(", ")}) are the same as the destination (${destMatch.matched.name}) — please give different source location(s) to transfer from.`;
+      stockTransferResponseOverride = `The source location(s) you gave (${sameAsDestination.map((s) => s.name).join(", ")}) are the same as the destination (${destination.name}) — please give different source location(s) to transfer from.`;
       return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
     }
 
     const ctx = await buildStockTransferByTargetQuantityContext(
       companyId,
       usableSources.map((s) => s.id),
-      destMatch.matched.id,
-      targetQty,
+      destination.id,
+      quantity,
       { onlyDestinationStockGroups }
     );
 
@@ -163,17 +174,17 @@ If this is not this kind of quantity-target multi-source transfer request, respo
 
     if (ctx.noEligibleStock) {
       stockTransferResponseOverride = onlyDestinationStockGroups
-        ? `I didn't find any eligible stock at ${usableSources.map((s) => s.name).join(", ")}${missingNote} in stock groups already carried at ${destMatch.matched.name}, so I did not create a transfer draft.`
+        ? `I didn't find any eligible stock at ${usableSources.map((s) => s.name).join(", ")}${missingNote} in stock groups already carried at ${destination.name}, so I did not create a transfer draft.`
         : `I didn't find any stock available at ${usableSources.map((s) => s.name).join(", ")}${missingNote}, so I did not create a transfer draft.`;
       return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
     }
 
     const draftsPayload = multiSourceDraftsPayload(ctx, {
       dateStr,
-      destinationName: destMatch.matched.name,
+      destinationName: destination.name,
       onlyDestinationStockGroups,
       optional,
-      targetQty,
+      targetQty: quantity,
       missingNote,
     });
 
@@ -185,9 +196,12 @@ If this is not this kind of quantity-target multi-source transfer request, respo
 
     const sourcesLabel = usableSources.map((s) => s.name).join("/");
     const draftWord = draftLabel(draftsPayload.length);
-    stockTransferResponseOverride = ctx.shortfall
-      ? `Only ${ctx.achievedQty} eligible bale(s)/item(s) found out of requested ${targetQty}${missingNote}. I prepared ${optional ? "optional " : ""}stock transfer ${draftWord} for ${destMatch.matched.name} using the available eligible stock from ${sourcesLabel}. Review below.`
-      : `I prepared ${optional ? "an optional " : ""}stock transfer ${draftWord} for ${ctx.achievedQty} bale(s)/item(s) from ${sourcesLabel} to ${destMatch.matched.name}${missingNote}. Review below.`;
+    const describeTransferCoverage = () => {
+      stockTransferResponseOverride = ctx.shortfall
+        ? `Only ${ctx.achievedQty} eligible bale(s)/item(s) found out of requested ${targetQty}${missingNote}. I prepared ${optional ? "optional " : ""}stock transfer ${draftWord} for ${destination.name} using the available eligible stock from ${sourcesLabel}. Review below.`
+        : `I prepared ${optional ? "an optional " : ""}stock transfer ${draftWord} for ${ctx.achievedQty} bale(s)/item(s) from ${sourcesLabel} to ${destination.name}${missingNote}. Review below.`;
+    };
+    describeTransferCoverage();
   } else {
     stockTransferResponseOverride =
       'I couldn\'t tell which destination, source location(s), and total quantity you want for this transfer. Could you restate it, e.g. "transfer 410 bales to Kolwezi from Hadi 1,2,3,4"?';

@@ -69,31 +69,34 @@ export async function validateSpExcelImport(
 
   let itemsTotal = 0;
   if (Array.isArray(lines) && lines.length > 0 && lines.length <= 10000) {
-    for (const [index, line] of lines.entries()) {
-      const qty = Number(line?.qty);
-      const rate = Number(line?.unitRateUsd);
-      if (lineArticleCode(line, qty, rate)) {
-        errors.push("Invalid code, quantity or rate on line " + (index + 1) + ".");
-        if (errors.length > 20) break;
-      } else {
-        itemsTotal += qty * rate;
+    const processContainerLines = async () => {
+      for (const [index, line] of lines.entries()) {
+        const qty = Number(line?.qty);
+        const rate = Number(line?.unitRateUsd);
+        if (lineArticleCode(line, qty, rate)) {
+          errors.push("Invalid code, quantity or rate on line " + (index + 1) + ".");
+          if (errors.length > 20) break;
+        } else {
+          itemsTotal += qty * rate;
+        }
       }
-    }
-    collectUnmatchedLines(lines, freshStartOtw, errors, warnings);
-    const linkedIds = [
-      ...new Set<number>(lines.filter((line) => line?.stockItemId != null).map((line) => Number(line.stockItemId))),
-    ];
-    if (linkedIds.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
-      errors.push("Invalid stock item link in the imported Excel lines.");
-    } else if (linkedIds.length > 0) {
-      const found = await tx
-        .select({ id: stockItems.id })
-        .from(stockItems)
-        .where(and(eq(stockItems.companyId, companyId), inArray(stockItems.id, linkedIds)));
-      if (found.length !== linkedIds.length) {
-        errors.push("An imported stock item belongs to another company or no longer exists.");
+      collectUnmatchedLines(lines, freshStartOtw, errors, warnings);
+      const linkedIds = [
+        ...new Set<number>(lines.filter((line) => line?.stockItemId != null).map((line) => Number(line.stockItemId))),
+      ];
+      if (linkedIds.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
+        errors.push("Invalid stock item link in the imported Excel lines.");
+      } else if (linkedIds.length > 0) {
+        const found = await tx
+          .select({ id: stockItems.id })
+          .from(stockItems)
+          .where(and(eq(stockItems.companyId, companyId), inArray(stockItems.id, linkedIds)));
+        if (found.length !== linkedIds.length) {
+          errors.push("An imported stock item belongs to another company or no longer exists.");
+        }
       }
-    }
+    };
+    await processContainerLines();
   }
 
   if (errors.length === 0) {

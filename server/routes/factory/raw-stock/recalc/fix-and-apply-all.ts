@@ -79,33 +79,36 @@ export function registerRawStockRecalcApplyAllRoutes(app: Express) {
       try {
         if (!confirm) {
           // ── Dry-run: identify all safe containers, build token ──────────
-          const dryRun = await computeApplyAllDryRun(companyId, { includeHistoricalContainers: wantsHistorical });
+          const runRepair = async () => {
+            const dryRun = await computeApplyAllDryRun(companyId, { includeHistoricalContainers: wantsHistorical });
 
-          // DEFECT 12: containers feeding supplier-priced (SUPPLIER_LOCKED_RATE)
-          // sources are never safe here; getFullAuditScan already leaves them out.
-          if (dryRun.safeContainerIds.length === 0) {
-            return res.json({ dryRun: true, safeCount: 0, confirmationToken: null, summary: dryRun });
-          }
+            // DEFECT 12: containers feeding supplier-priced (SUPPLIER_LOCKED_RATE)
+            // sources are never safe here; getFullAuditScan already leaves them out.
+            if (dryRun.safeContainerIds.length === 0) {
+              return res.json({ dryRun: true, safeCount: 0, confirmationToken: null, summary: dryRun });
+            }
 
-          // Build per-container fingerprints so we can reject stale tokens at confirm
-          const fingerprintByContainer: Record<number, string> = {};
-          for (const cid of dryRun.safeContainerIds) {
-            const inputs = await loadRecalcFingerprintInputs(companyId, cid);
-            if (inputs) fingerprintByContainer[cid] = computeRecalcFingerprint(inputs);
-          }
+            // Build per-container fingerprints so we can reject stale tokens at confirm
+            const fingerprintByContainer: Record<number, string> = {};
+            for (const cid of dryRun.safeContainerIds) {
+              const inputs = await loadRecalcFingerprintInputs(companyId, cid);
+              if (inputs) fingerprintByContainer[cid] = computeRecalcFingerprint(inputs);
+            }
 
-          const tokenPayload: ApplyAllSafeTokenPayload = {
-            companyId,
-            safeContainerIds: dryRun.safeContainerIds,
-            userId: requireSessionUserId(req),
-            expiresAt: Date.now() + REPAIR_TOKEN_TTL_MS,
-            includeHistoricalContainers: wantsHistorical,
-            includeCompletedBatches: wantsCompletedBatches,
-            fingerprintByContainer,
+            const tokenPayload: ApplyAllSafeTokenPayload = {
+              companyId,
+              safeContainerIds: dryRun.safeContainerIds,
+              userId: requireSessionUserId(req),
+              expiresAt: Date.now() + REPAIR_TOKEN_TTL_MS,
+              includeHistoricalContainers: wantsHistorical,
+              includeCompletedBatches: wantsCompletedBatches,
+              fingerprintByContainer,
+            };
+
+            const token = signRepairToken(tokenPayload);
+            return res.json({ dryRun: true, summary: dryRun, confirmationToken: token });
           };
-
-          const token = signRepairToken(tokenPayload);
-          return res.json({ dryRun: true, summary: dryRun, confirmationToken: token });
+          return await runRepair();
         }
 
         // ── Confirm: verify token, check staleness, apply ─────────────────
@@ -169,24 +172,27 @@ export function registerRawStockRecalcApplyAllRoutes(app: Express) {
 
         // Persist undo snapshot (non-fatal if it fails)
         const containerNumbersForDescription = results.filter((r) => r.applied).map((r) => r.containerNumber);
-        try {
-          await pool.query(
-            `INSERT INTO factory_recalc_undo_log
+        const rollbackRepair = async () => {
+          try {
+            await pool.query(
+              `INSERT INTO factory_recalc_undo_log
                (company_id, user_id, username, description, container_count, container_numbers, snapshot)
              VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-            [
-              companyId,
-              req.session.userId ?? null,
-              req.session.username ?? null,
-              `Applied all-safe cost recalc to ${results.filter((r) => r.applied).length} container(s)`,
-              safeContainerIds.length,
-              containerNumbersForDescription,
-              JSON.stringify(snapshot),
-            ]
-          );
-        } catch (undoErr) {
-          logger.error("[recalc] Failed to save undo snapshot:", { error: undoErr });
-        }
+              [
+                companyId,
+                req.session.userId ?? null,
+                req.session.username ?? null,
+                `Applied all-safe cost recalc to ${results.filter((r) => r.applied).length} container(s)`,
+                safeContainerIds.length,
+                containerNumbersForDescription,
+                JSON.stringify(snapshot),
+              ]
+            );
+          } catch (undoErr) {
+            logger.error("[recalc] Failed to save undo snapshot:", { error: undoErr });
+          }
+        };
+        await rollbackRepair();
 
         res.json({ dryRun: false, results });
       } catch (err: unknown) {

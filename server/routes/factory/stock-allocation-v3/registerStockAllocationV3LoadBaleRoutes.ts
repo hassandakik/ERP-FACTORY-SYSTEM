@@ -58,7 +58,8 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
           return res.status(400).json({ message: "Can only scan bales into a load that is currently Loading" });
 
         const locationPolicy = await factoryOperationalLocationPolicy(req);
-        if (locationPolicy.restricted && locationPolicy.allowedLocationId === null) return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
+        if (locationPolicy.restricted && locationPolicy.allowedLocationId === null)
+          return res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE });
         const scanLower = scanCode.toLowerCase().trim();
 
         type ScannedBaleRow = {
@@ -88,11 +89,12 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
         LIMIT 1
       `);
 
-        let bale = balesFound.rows[0] as ScannedBaleRow | undefined;
+        const resolveBale = async () => {
+          let bale = balesFound.rows[0] as ScannedBaleRow | undefined;
 
-        // If not found by ref/baleCode, try articleCode (adds one IN_STOCK bale of that article)
-        if (!bale) {
-          const byArticle = await db.execute(sql`
+          // If not found by ref/baleCode, try articleCode (adds one IN_STOCK bale of that article)
+          if (!bale) {
+            const byArticle = await db.execute(sql`
           SELECT id, bale_code AS "baleCode", reference_number AS "referenceNumber",
                  article_code AS "articleCode", product_name AS "productName",
                  weight_kg AS "weightKg", status
@@ -104,8 +106,11 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
           ORDER BY id
           LIMIT 1
         `);
-          bale = byArticle.rows[0] as ScannedBaleRow | undefined;
-        }
+            bale = byArticle.rows[0] as ScannedBaleRow | undefined;
+          }
+          return bale;
+        };
+        let bale = await resolveBale();
 
         if (!bale) return res.status(404).json({ message: `No bale found for scan code: ${scanCode}` });
 
@@ -121,18 +126,25 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
         SELECT id FROM factory_v3_load_bales
         WHERE load_id = ${loadId} AND bale_id = ${bale.id} AND removed_at IS NULL
       `);
-        if (alreadyInLoad.rows.length > 0) {
-          return res.status(400).json({ message: `Bale ${bale.referenceNumber} is already in this load` });
-        }
+        const checkExistingLoad = () => {
+          if (alreadyInLoad.rows.length > 0) {
+            return { value: res.status(400).json({ message: `Bale ${bale.referenceNumber} is already in this load` }) };
+          }
 
-        // Warn if RESERVED_FOR_ORDER (old system) — allow bypass
-        if (bale.status === "RESERVED_FOR_ORDER" && !bypass) {
-          return res.status(409).json({
-            code: "RESERVED_WARNING",
-            message: `Bale ${bale.referenceNumber} is reserved for another loading order. Scan again to confirm.`,
-            bale,
-          });
-        }
+          // Warn if RESERVED_FOR_ORDER (old system) — allow bypass
+          if (bale.status === "RESERVED_FOR_ORDER" && !bypass) {
+            return {
+              value: res.status(409).json({
+                code: "RESERVED_WARNING",
+                message: `Bale ${bale.referenceNumber} is reserved for another loading order. Scan again to confirm.`,
+                bale,
+              }),
+            };
+          }
+          return null;
+        };
+        const checkExistingLoadResult = checkExistingLoad();
+        if (checkExistingLoadResult) return checkExistingLoadResult.value;
 
         // Warn if bale is already in another active v3 load (not removed)
         const inOtherV3 = await db.execute(sql`
@@ -158,24 +170,35 @@ export function registerStockAllocationV3LoadBaleRoutes(app: Express) {
         const user = getUserInfo(req);
         const selectedBale = bale;
         const [added] = await db.transaction(async (tx) => {
-          const [locked] = await tx.select({ status: factoryBales.status, erpLocationId: factoryBales.erpLocationId }).from(factoryBales).where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.id, selectedBale.id))).for("update");
-          if (!locked || locked.status === "LOST" || locked.status !== selectedBale.status || !operationalLocationAllowed(locationPolicy, locked.erpLocationId)) return [];
+          const [locked] = await tx
+            .select({ status: factoryBales.status, erpLocationId: factoryBales.erpLocationId })
+            .from(factoryBales)
+            .where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.id, selectedBale.id)))
+            .for("update");
+          if (
+            !locked ||
+            locked.status === "LOST" ||
+            locked.status !== selectedBale.status ||
+            !operationalLocationAllowed(locationPolicy, locked.erpLocationId)
+          )
+            return [];
           return tx
-          .insert(factoryV3LoadBales)
-          .values({
-            loadId,
-            baleId: selectedBale.id,
-            baleReference: selectedBale.referenceNumber || selectedBale.baleCode,
-            articleCode: selectedBale.articleCode,
-            productName: selectedBale.productName,
-            weightKg: selectedBale.weightKg,
-            phase: "scanned",
-            addedBy: user.id,
-            addedByName: user.name,
-          })
-          .returning();
+            .insert(factoryV3LoadBales)
+            .values({
+              loadId,
+              baleId: selectedBale.id,
+              baleReference: selectedBale.referenceNumber || selectedBale.baleCode,
+              articleCode: selectedBale.articleCode,
+              productName: selectedBale.productName,
+              weightKg: selectedBale.weightKg,
+              phase: "scanned",
+              addedBy: user.id,
+              addedByName: user.name,
+            })
+            .returning();
         });
-        if (!added) return res.status(409).json({ message: "Bale status changed or is lost; please check the REF again." });
+        if (!added)
+          return res.status(409).json({ message: "Bale status changed or is lost; please check the REF again." });
 
         res.status(201).json({ ...added, baleStatus: bale.status });
       } catch (e: unknown) {

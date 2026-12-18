@@ -42,15 +42,18 @@ export async function trackOneContainer(
     ep(containerId, "JSON Cargo ETA", "running");
     try {
       const jc = await refreshJsonCargoEta(containerId);
-      if (jc.newEta) currentEta = jc.newEta;
-      if (jc.status === "skipped_recent") ep(containerId, "JSON Cargo ETA", "skip", jc.message);
-      else if (jc.status === "updated" || jc.status === "unchanged") {
-        ep(containerId, "JSON Cargo ETA", "success", jc.message);
-        logger.info(`[FactoryTracking] ${containerNumber}: jsoncargo → ${jc.status} (${jc.message})`);
-      } else {
-        ep(containerId, "JSON Cargo ETA", "fail", jc.message);
-        logger.info(`[FactoryTracking] ${containerNumber}: jsoncargo → ${jc.status} (${jc.message})`);
-      }
+      const updateEta = () => {
+        if (jc.newEta) currentEta = jc.newEta;
+        if (jc.status === "skipped_recent") ep(containerId, "JSON Cargo ETA", "skip", jc.message);
+        else if (jc.status === "updated" || jc.status === "unchanged") {
+          ep(containerId, "JSON Cargo ETA", "success", jc.message);
+          logger.info(`[FactoryTracking] ${containerNumber}: jsoncargo → ${jc.status} (${jc.message})`);
+        } else {
+          ep(containerId, "JSON Cargo ETA", "fail", jc.message);
+          logger.info(`[FactoryTracking] ${containerNumber}: jsoncargo → ${jc.status} (${jc.message})`);
+        }
+      };
+      updateEta();
     } catch (err: unknown) {
       const recordAttempt = () => {
         ep(containerId, "JSON Cargo ETA", "fail", getErrorMessage(err) ?? "Unexpected error");
@@ -74,40 +77,47 @@ export async function trackOneContainer(
   let lastDirectFallbackReason: string | null = null;
   for (const attempt of tryDirect) {
     const result = await attempt();
-    if (result.success) {
-      await saveDirectEvents(containerId, result);
-      await saveTrackingCheck(containerId, result.provider, "success", null, result.raw);
-      const identity = result.vessel ?? extractVesselIdentity(result.raw);
-      if (identity) {
-        await saveVesselMapping(containerId, {
-          ...identity,
-          carrier: result.carrier ?? detectedCarrier,
-          source: result.provider,
-          confidence: identity.mmsi || identity.imo ? "verified" : "probable",
-        });
+    const applyTrackingSuccess = async () => {
+      if (result.success) {
+        await saveDirectEvents(containerId, result);
+        await saveTrackingCheck(containerId, result.provider, "success", null, result.raw);
+        const identity = result.vessel ?? extractVesselIdentity(result.raw);
+        if (identity) {
+          await saveVesselMapping(containerId, {
+            ...identity,
+            carrier: result.carrier ?? detectedCarrier,
+            source: result.provider,
+            confidence: identity.mmsi || identity.imo ? "verified" : "probable",
+          });
+        }
+        const { eta: finalEta } = resolveEtaFromProvider(result.eta ?? null, result.events, currentEta);
+        const updateSet: Record<string, unknown> = {
+          trackingLastCheckedAt: now,
+          trackingLastStatus: result.latestStatus,
+          trackingLastEventDate: result.latestEventDate,
+          trackingLastDescription: result.latestDescription,
+          trackingError: null,
+          trackingChangedAt: now,
+          trackingProvider: result.provider,
+          trackingDetectedCarrier: detectedCarrier,
+        };
+        if (finalEta) updateSet.arrivalDate = finalEta;
+        await db.update(factoryContainers).set(updateSet).where(eq(factoryContainers.id, containerId));
+        return {
+          value: {
+            success: true,
+            lastStatus: result.latestStatus,
+            lastLocation: result.latestLocation,
+            lastDescription: result.latestDescription,
+            lastCheckedAt: now,
+            error: null,
+          },
+        };
       }
-      const { eta: finalEta } = resolveEtaFromProvider(result.eta ?? null, result.events, currentEta);
-      const updateSet: Record<string, unknown> = {
-        trackingLastCheckedAt: now,
-        trackingLastStatus: result.latestStatus,
-        trackingLastEventDate: result.latestEventDate,
-        trackingLastDescription: result.latestDescription,
-        trackingError: null,
-        trackingChangedAt: now,
-        trackingProvider: result.provider,
-        trackingDetectedCarrier: detectedCarrier,
-      };
-      if (finalEta) updateSet.arrivalDate = finalEta;
-      await db.update(factoryContainers).set(updateSet).where(eq(factoryContainers.id, containerId));
-      return {
-        success: true,
-        lastStatus: result.latestStatus,
-        lastLocation: result.latestLocation,
-        lastDescription: result.latestDescription,
-        lastCheckedAt: now,
-        error: null,
-      };
-    }
+      return null;
+    };
+    const applyTrackingSuccessResult = await applyTrackingSuccess();
+    if (applyTrackingSuccessResult) return applyTrackingSuccessResult.value;
     const resolveCheckStatus = () => (result.blocked ? "blocked" : result.noData ? "no_data" : "error");
     const checkStatus = resolveCheckStatus();
     await saveTrackingCheck(containerId, result.provider, checkStatus, result.error ?? null, null);

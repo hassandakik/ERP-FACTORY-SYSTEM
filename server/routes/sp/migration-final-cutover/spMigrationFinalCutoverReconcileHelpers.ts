@@ -100,13 +100,17 @@ export async function reconcileMigrationOwnedContainers(params: {
       ORDER BY id DESC LIMIT 1
     `);
     const po = firstRow(poResult) ?? null;
-    const supplier = await resolveSupplier(
-      sourceContainer.supplier_id ? pn(sourceContainer.supplier_id) : null,
-      sourceContainer.source_supplier_name == null ? null : String(sourceContainer.source_supplier_name)
-    );
-    if (!supplier.supplierId) {
-      blockers.push(`Container ${sourceContainer.container_number}: supplier remains unresolved.`);
-    }
+    const loadSupplier = async () => {
+      const supplier = await resolveSupplier(
+        sourceContainer.supplier_id ? pn(sourceContainer.supplier_id) : null,
+        sourceContainer.source_supplier_name == null ? null : String(sourceContainer.source_supplier_name)
+      );
+      if (!supplier.supplierId) {
+        blockers.push(`Container ${sourceContainer.container_number}: supplier remains unresolved.`);
+      }
+      return supplier;
+    };
+    const supplier = await loadSupplier();
     const status = getStatus(sourceContainer);
     const invoiceTotal = pn(po?.items_total ?? sourceContainer.items_total);
     const freight = pn(po?.freight);
@@ -157,25 +161,26 @@ export async function reconcileMigrationOwnedContainers(params: {
     const allLineIds = resultRows(allLinesResult).map((row) => pn(row.id));
     const untrackedLineIds = allLineIds.filter((id: number) => !trackedLineIds.has(id));
 
-    if (untrackedLineIds.length > 0) {
-      blockers.push(
-        `Container ${sourceContainer.container_number}: ${untrackedLineIds.length} untracked target line(s) prevent automatic line rebuilding.`
-      );
-    } else {
-      for (const lineId of allLineIds) {
-        await db.execute(sql`DELETE FROM sp_container_lines WHERE id = ${lineId} AND company_id = ${targetId}`);
-      }
-      for (const sourceLine of sourceLines.rows) {
-        const sourceStockItemId = sourceLine.stock_item_id ? pn(sourceLine.stock_item_id) : null;
-        const targetStockItemId = getTargetStockItemId(sourceStockItemId, stockMap);
-        if (sourceStockItemId && !targetStockItemId) {
-          blockers.push(
-            `Container ${sourceContainer.container_number}: line item ${sourceStockItemId} has no target mapping.`
-          );
-          continue;
+    const checkLineCoverage = async () => {
+      if (untrackedLineIds.length > 0) {
+        blockers.push(
+          `Container ${sourceContainer.container_number}: ${untrackedLineIds.length} untracked target line(s) prevent automatic line rebuilding.`
+        );
+      } else {
+        for (const lineId of allLineIds) {
+          await db.execute(sql`DELETE FROM sp_container_lines WHERE id = ${lineId} AND company_id = ${targetId}`);
         }
-        const articleCode = getArticleCode(sourceLine, sourceContainerId);
-        const inserted = await db.execute(sql`
+        for (const sourceLine of sourceLines.rows) {
+          const sourceStockItemId = sourceLine.stock_item_id ? pn(sourceLine.stock_item_id) : null;
+          const targetStockItemId = getTargetStockItemId(sourceStockItemId, stockMap);
+          if (sourceStockItemId && !targetStockItemId) {
+            blockers.push(
+              `Container ${sourceContainer.container_number}: line item ${sourceStockItemId} has no target mapping.`
+            );
+            continue;
+          }
+          const articleCode = getArticleCode(sourceLine, sourceContainerId);
+          const inserted = await db.execute(sql`
           INSERT INTO sp_container_lines
             (container_id, company_id, article_code, description, qty, unit_rate_usd, stock_item_id)
           VALUES
@@ -183,10 +188,12 @@ export async function reconcileMigrationOwnedContainers(params: {
              ${pn(sourceLine.quantity).toFixed(4)}, ${pn(sourceLine.rate).toFixed(4)}, ${targetStockItemId})
           RETURNING id
         `);
-        await trackRow(runId, "sp_container_lines", pn(resultRows(inserted)[0].id));
-        linesRebuilt++;
+          await trackRow(runId, "sp_container_lines", pn(resultRows(inserted)[0].id));
+          linesRebuilt++;
+        }
       }
-    }
+    };
+    await checkLineCoverage();
 
     if (status === "open") {
       const deterministicNumber = `GC-OTW-${targetId}-${sourceContainerId}`;
@@ -224,15 +231,20 @@ export async function reconcileMigrationOwnedContainers(params: {
         AND voucher_number = ${`GC-OTW-${targetId}-${sourceContainerId}`}
       RETURNING id
     `);
-    if (firstRow(retired)) {
-      await db.execute(sql`
+    const checkRetirement = async () => {
+      if (firstRow(retired)) {
+        await db.execute(sql`
         UPDATE sp_containers SET goods_otw_voucher_id = NULL
         WHERE id = ${spContainerId} AND company_id = ${targetId}
       `);
-      otwVouchersRetired++;
-    } else {
-      blockers.push(`Container ${sourceContainer.container_number}: linked OTW voucher is not safely migration-owned.`);
-    }
+        otwVouchersRetired++;
+      } else {
+        blockers.push(
+          `Container ${sourceContainer.container_number}: linked OTW voucher is not safely migration-owned.`
+        );
+      }
+    };
+    await checkRetirement();
   }
 
   return { headersUpdated, linesRebuilt, otwVouchersRetired, otwVouchersReactivated, blockers };

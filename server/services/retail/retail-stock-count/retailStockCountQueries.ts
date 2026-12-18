@@ -53,14 +53,17 @@ function historyPredicate(
     if (field === skip) continue;
     const expression = historyExpression(field, timeZone);
     const selection = headers.filters[field];
-    if (selection) {
-      const strings = selection.values.filter((value): value is string => value !== null);
-      const values =
-        retailStockCountHistoryKinds[field] === "number" ? strings.map(Number).filter(Number.isFinite) : strings;
-      const exact = values.length ? inArray(expression, values) : sql`FALSE`;
-      const selected = selection.values.includes(null) ? sql`(${exact} OR ${expression} IS NULL)` : exact;
-      parts.push(selection.mode === "exclude" ? sql`NOT COALESCE(${selected}, FALSE)` : selected);
-    }
+    const applySelection = () => {
+      if (selection) {
+        const strings = selection.values.filter((value): value is string => value !== null);
+        const values =
+          retailStockCountHistoryKinds[field] === "number" ? strings.map(Number).filter(Number.isFinite) : strings;
+        const exact = values.length ? inArray(expression, values) : sql`FALSE`;
+        const selected = selection.values.includes(null) ? sql`(${exact} OR ${expression} IS NULL)` : exact;
+        parts.push(selection.mode === "exclude" ? sql`NOT COALESCE(${selected}, FALSE)` : selected);
+      }
+    };
+    applySelection();
     const condition = headers.conditions?.[field];
     if (!condition) continue;
     const kind = retailStockCountHistoryKinds[field];
@@ -74,15 +77,18 @@ function historyPredicate(
       );
       continue;
     }
-    if (condition.operator === "equals") parts.push(sql`${expression} = ${low}`);
-    if (condition.operator === "gte") parts.push(sql`${expression} >= ${low}`);
-    if (condition.operator === "lte") parts.push(sql`${expression} <= ${low}`);
-    if (condition.operator === "gt") parts.push(sql`${expression} > ${low}`);
-    if (condition.operator === "lt") parts.push(sql`${expression} < ${low}`);
-    if (condition.operator === "between")
-      parts.push(
-        sql`${expression} BETWEEN ${low} AND ${parseHeaderOperand(kind, defined(condition.end, "between filter end"))}`
-      );
+    const applyCondition = () => {
+      if (condition.operator === "equals") parts.push(sql`${expression} = ${low}`);
+      if (condition.operator === "gte") parts.push(sql`${expression} >= ${low}`);
+      if (condition.operator === "lte") parts.push(sql`${expression} <= ${low}`);
+      if (condition.operator === "gt") parts.push(sql`${expression} > ${low}`);
+      if (condition.operator === "lt") parts.push(sql`${expression} < ${low}`);
+      if (condition.operator === "between")
+        parts.push(
+          sql`${expression} BETWEEN ${low} AND ${parseHeaderOperand(kind, defined(condition.end, "between filter end"))}`
+        );
+    };
+    applyCondition();
   }
   return parts.length ? and(...parts) : undefined;
 }
@@ -140,77 +146,80 @@ export async function pageRetailStockCountSessions(input: {
     .from(retailStockCountSessions)
     .leftJoin(locations, locationJoin)
     .where(where);
-  const total = Number(totalRow?.value ?? 0);
-  const totalPages = total ? Math.ceil(total / input.pageSize) : 0;
-  const page = totalPages ? Math.min(input.page, totalPages) : 1;
-  const rawOrder = headers.sort ? historyExpression(headers.sort.field, timeZone) : undefined;
-  const order =
-    headers.sort && rawOrder && retailStockCountHistoryKinds[headers.sort.field] === "text"
-      ? sql`LOWER(${rawOrder})`
-      : rawOrder;
-  const direction = headers.sort?.direction === "asc" ? asc : desc;
-  const rows = await db
-    .select({
-      id: retailStockCountSessions.id,
-      code: retailStockCountSessions.code,
-      status: retailStockCountSessions.status,
-      locationId: retailStockCountSessions.locationId,
-      locationName: locations.name,
-      lineCount: retailStockCountSessions.lineCount,
-      countedLineCount: retailStockCountSessions.countedLineCount,
-      uncountedLineCount: retailStockCountSessions.uncountedLineCount,
-      varianceLineCount: retailStockCountSessions.varianceLineCount,
-      unexpectedLineCount: retailStockCountSessions.unexpectedLineCount,
-      recountLineCount: retailStockCountSessions.recountLineCount,
-      expectedQuantityTotal: retailStockCountSessions.expectedQuantityTotal,
-      countedQuantityTotal: retailStockCountSessions.countedQuantityTotal,
-      varianceQuantityTotal: retailStockCountSessions.varianceQuantityTotal,
-      varianceValueTotal: retailStockCountSessions.varianceValueTotal,
-      createdAt: retailStockCountSessions.createdAt,
-      snapshotAt: retailStockCountSessions.snapshotAt,
-      finalizedAt: retailStockCountSessions.finalizedAt,
-      canceledAt: retailStockCountSessions.canceledAt,
-      notes: retailStockCountSessions.notes,
-    })
-    .from(retailStockCountSessions)
-    .leftJoin(locations, locationJoin)
-    .where(where)
-    .orderBy(
-      ...(order
-        ? [direction(order), desc(retailStockCountSessions.id)]
-        : [desc(retailStockCountSessions.createdAt), desc(retailStockCountSessions.id)])
-    )
-    .limit(input.pageSize)
-    .offset((page - 1) * input.pageSize);
-  const items = rows.map((row) => ({
-    ...row,
-    expectedQuantityTotal: toNumber(row.expectedQuantityTotal),
-    countedQuantityTotal: toNumber(row.countedQuantityTotal),
-    varianceQuantityTotal: toNumber(row.varianceQuantityTotal),
-    varianceValueTotal: toNumber(row.varianceValueTotal),
-  }));
-  const [summary] = await db
-    .select({
-      sessionCount: count(),
-      finalizedCount: count(sql`CASE WHEN ${retailStockCountSessions.status} = 'finalized' THEN 1 END`),
-      varianceQuantityTotal: sum(retailStockCountSessions.varianceQuantityTotal),
-      varianceValueTotal: sum(retailStockCountSessions.varianceValueTotal),
-    })
-    .from(retailStockCountSessions)
-    .where(base);
-  return {
-    items,
-    total,
-    page,
-    pageSize: input.pageSize,
-    totalPages,
-    summary: {
-      sessionCount: Number(summary?.sessionCount ?? 0),
-      finalizedCount: Number(summary?.finalizedCount ?? 0),
-      varianceQuantityTotal: toNumber(summary?.varianceQuantityTotal),
-      varianceValueTotal: toNumber(summary?.varianceValueTotal),
-    },
+  const readTotal = async () => {
+    const total = Number(totalRow?.value ?? 0);
+    const totalPages = total ? Math.ceil(total / input.pageSize) : 0;
+    const page = totalPages ? Math.min(input.page, totalPages) : 1;
+    const rawOrder = headers.sort ? historyExpression(headers.sort.field, timeZone) : undefined;
+    const order =
+      headers.sort && rawOrder && retailStockCountHistoryKinds[headers.sort.field] === "text"
+        ? sql`LOWER(${rawOrder})`
+        : rawOrder;
+    const direction = headers.sort?.direction === "asc" ? asc : desc;
+    const rows = await db
+      .select({
+        id: retailStockCountSessions.id,
+        code: retailStockCountSessions.code,
+        status: retailStockCountSessions.status,
+        locationId: retailStockCountSessions.locationId,
+        locationName: locations.name,
+        lineCount: retailStockCountSessions.lineCount,
+        countedLineCount: retailStockCountSessions.countedLineCount,
+        uncountedLineCount: retailStockCountSessions.uncountedLineCount,
+        varianceLineCount: retailStockCountSessions.varianceLineCount,
+        unexpectedLineCount: retailStockCountSessions.unexpectedLineCount,
+        recountLineCount: retailStockCountSessions.recountLineCount,
+        expectedQuantityTotal: retailStockCountSessions.expectedQuantityTotal,
+        countedQuantityTotal: retailStockCountSessions.countedQuantityTotal,
+        varianceQuantityTotal: retailStockCountSessions.varianceQuantityTotal,
+        varianceValueTotal: retailStockCountSessions.varianceValueTotal,
+        createdAt: retailStockCountSessions.createdAt,
+        snapshotAt: retailStockCountSessions.snapshotAt,
+        finalizedAt: retailStockCountSessions.finalizedAt,
+        canceledAt: retailStockCountSessions.canceledAt,
+        notes: retailStockCountSessions.notes,
+      })
+      .from(retailStockCountSessions)
+      .leftJoin(locations, locationJoin)
+      .where(where)
+      .orderBy(
+        ...(order
+          ? [direction(order), desc(retailStockCountSessions.id)]
+          : [desc(retailStockCountSessions.createdAt), desc(retailStockCountSessions.id)])
+      )
+      .limit(input.pageSize)
+      .offset((page - 1) * input.pageSize);
+    const items = rows.map((row) => ({
+      ...row,
+      expectedQuantityTotal: toNumber(row.expectedQuantityTotal),
+      countedQuantityTotal: toNumber(row.countedQuantityTotal),
+      varianceQuantityTotal: toNumber(row.varianceQuantityTotal),
+      varianceValueTotal: toNumber(row.varianceValueTotal),
+    }));
+    const [summary] = await db
+      .select({
+        sessionCount: count(),
+        finalizedCount: count(sql`CASE WHEN ${retailStockCountSessions.status} = 'finalized' THEN 1 END`),
+        varianceQuantityTotal: sum(retailStockCountSessions.varianceQuantityTotal),
+        varianceValueTotal: sum(retailStockCountSessions.varianceValueTotal),
+      })
+      .from(retailStockCountSessions)
+      .where(base);
+    return {
+      items,
+      total,
+      page,
+      pageSize: input.pageSize,
+      totalPages,
+      summary: {
+        sessionCount: Number(summary?.sessionCount ?? 0),
+        finalizedCount: Number(summary?.finalizedCount ?? 0),
+        varianceQuantityTotal: toNumber(summary?.varianceQuantityTotal),
+        varianceValueTotal: toNumber(summary?.varianceValueTotal),
+      },
+    };
   };
+  return await readTotal();
 }
 
 export async function listRetailStockCountSessions(companyId: number, filters: RetailStockCountFilters = {}) {

@@ -41,27 +41,30 @@ export async function handlePostSale(req: Request, res: Response): Promise<void>
 
     logSettlement();
 
-    res.json({
-      clientRequestId: sale.clientRequestId,
-      locationId: sale.locationId,
-      replayed: result.replayed,
-      revenueUsd: result.plan?.revenueUsd ?? revenueUsd,
-      cogsUsd: result.plan?.cogsUsd ?? null,
-      grossProfitUsd: result.plan?.grossProfitUsd ?? null,
-      specialLocationDeductionUsd: result.deductionPlan?.deductionUsd ?? "0.00",
-      deductionPerQtyUsd: result.deductionPlan?.deductionPerQtyUsd ?? "0.0000",
-      automaticHadiCollection: result.automaticHadiCollection
-        ? {
-            replayed: result.automaticHadiCollection.replayed,
-            hadiCompanyId: result.automaticHadiCollection.pair.hadiCompanyId,
-            amountUsd: result.automaticHadiCollection.transfer.amountUsd,
-            hadiCashAccount: result.automaticHadiCollection.hadiCashAccount,
-          }
-        : null,
-      lines: result.plan?.lines ?? null,
-      allocations: result.plan?.allocations ?? null,
-      postings: result.postings.map((item) => ({ role: item.role, voucher: item.voucher, entries: item.entries })),
-    });
+    const sendPartnerResponse = () => {
+      res.json({
+        clientRequestId: sale.clientRequestId,
+        locationId: sale.locationId,
+        replayed: result.replayed,
+        revenueUsd: result.plan?.revenueUsd ?? revenueUsd,
+        cogsUsd: result.plan?.cogsUsd ?? null,
+        grossProfitUsd: result.plan?.grossProfitUsd ?? null,
+        specialLocationDeductionUsd: result.deductionPlan?.deductionUsd ?? "0.00",
+        deductionPerQtyUsd: result.deductionPlan?.deductionPerQtyUsd ?? "0.0000",
+        automaticHadiCollection: result.automaticHadiCollection
+          ? {
+              replayed: result.automaticHadiCollection.replayed,
+              hadiCompanyId: result.automaticHadiCollection.pair.hadiCompanyId,
+              amountUsd: result.automaticHadiCollection.transfer.amountUsd,
+              hadiCashAccount: result.automaticHadiCollection.hadiCashAccount,
+            }
+          : null,
+        lines: result.plan?.lines ?? null,
+        allocations: result.plan?.allocations ?? null,
+        postings: result.postings.map((item) => ({ role: item.role, voucher: item.voucher, entries: item.entries })),
+      });
+    };
+    sendPartnerResponse();
   } catch (error: unknown) {
     logger.error("Golden Coast Phase 6 POS sale failed", {
       module: "golden-coast-phase6",
@@ -70,29 +73,34 @@ export async function handlePostSale(req: Request, res: Response): Promise<void>
       durationMs: Date.now() - startedAt,
       error,
     });
-    if (error instanceof GoldenCoastPhase6RouteError) {
-      res.status(error.status).json({ code: error.code, message: error.message });
-      return;
-    }
-    if (error instanceof GoldenCoastPhase6AutoHadiError) {
-      res.status(error.status).json({ code: error.code, message: error.message });
-      return;
-    }
-    if (error instanceof GoldenCoastPhase7TransferError) {
-      const conflictCodes = new Set(["GC_PHASE7_REMITTANCE_EXCEEDS_COLLECTIONS", "GC_PHASE7_SCOPE_INVALID"]);
-      res.status(conflictCodes.has(error.code) ? 409 : 400).json({ code: error.code, message: error.message });
-      return;
-    }
-    if (error instanceof GoldenCoastPhase6DeductionError) {
-      res
-        .status(error.code === "GC_PHASE6_DEDUCTION_INVALID" ? 400 : 409)
-        .json({ code: error.code, message: error.message });
-      return;
-    }
-    if (error instanceof GoldenCoastPhase5SaleError) {
-      respondWithSettlementError(error, res);
-      return;
-    }
+    const handlePartnerError = () => {
+      if (error instanceof GoldenCoastPhase6RouteError) {
+        res.status(error.status).json({ code: error.code, message: error.message });
+        return { value: undefined };
+      }
+      if (error instanceof GoldenCoastPhase6AutoHadiError) {
+        res.status(error.status).json({ code: error.code, message: error.message });
+        return { value: undefined };
+      }
+      if (error instanceof GoldenCoastPhase7TransferError) {
+        const conflictCodes = new Set(["GC_PHASE7_REMITTANCE_EXCEEDS_COLLECTIONS", "GC_PHASE7_SCOPE_INVALID"]);
+        res.status(conflictCodes.has(error.code) ? 409 : 400).json({ code: error.code, message: error.message });
+        return { value: undefined };
+      }
+      if (error instanceof GoldenCoastPhase6DeductionError) {
+        res
+          .status(error.code === "GC_PHASE6_DEDUCTION_INVALID" ? 400 : 409)
+          .json({ code: error.code, message: error.message });
+        return { value: undefined };
+      }
+      if (error instanceof GoldenCoastPhase5SaleError) {
+        respondWithSettlementError(error, res);
+        return { value: undefined };
+      }
+      return null;
+    };
+    const handlePartnerErrorResult = handlePartnerError();
+    if (handlePartnerErrorResult) return handlePartnerErrorResult.value;
     if (respondToSpInventoryIntegrityError(res, error)) return;
     if (error instanceof PostingValidationError) {
       respondWithPostingError(res, error);

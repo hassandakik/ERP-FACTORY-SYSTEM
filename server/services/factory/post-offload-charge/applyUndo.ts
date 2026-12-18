@@ -195,45 +195,51 @@ export async function applyPostOffloadChargeUndo({
   }
 
   // Create reversing daybook entry (avoid duplicate if already reversed)
-  let reversalDaybookEntryId: number | null = chargeRow.reversalDaybookEntryId || null;
-  if (!reversalDaybookEntryId && chargeRow.daybookEntryId) {
-    // Load the original daybook entry for amounts
-    const [origEntry] = await tx
-      .select()
-      .from(factoryDaybookEntries)
-      .where(eq(factoryDaybookEntries.id, chargeRow.daybookEntryId));
+  const resolveReversalEntry = async () => {
+    let reversalDaybookEntryId: number | null = chargeRow.reversalDaybookEntryId || null;
+    if (!reversalDaybookEntryId && chargeRow.daybookEntryId) {
+      // Load the original daybook entry for amounts
+      const [origEntry] = await tx
+        .select()
+        .from(factoryDaybookEntries)
+        .where(eq(factoryDaybookEntries.id, chargeRow.daybookEntryId));
 
-    if (origEntry) {
-      const reversalEntry = await writeDaybookEntry(tx, {
-        companyId,
-        txDate: params.txDate,
-        txType: "OTHER_CHARGE",
-        referenceId: containerId,
-        description: `REVERSAL: ${chargeRow.description} (post-offload) — container ${container.containerNumber}`,
-        currencyCode: origEntry.currencyCode,
-        amountCurrency: toMoney(origEntry.amountCurrency).neg().toNumber(),
-        fxRateToUsd: toMoney(origEntry.fxRateToUsd || "1").toNumber(),
-        amountUsd: toMoney(origEntry.amountUsd).neg().toNumber(),
-        metaJson: JSON.stringify({
-          sourceType: "POST_OFFLOAD_ADDITIONAL_REVERSAL",
-          chargeId,
-          reversesDaybookEntryId: chargeRow.daybookEntryId,
-        }),
-      });
-      reversalDaybookEntryId = reversalEntry.id;
+      if (origEntry) {
+        const reversalEntry = await writeDaybookEntry(tx, {
+          companyId,
+          txDate: params.txDate,
+          txType: "OTHER_CHARGE",
+          referenceId: containerId,
+          description: `REVERSAL: ${chargeRow.description} (post-offload) — container ${container.containerNumber}`,
+          currencyCode: origEntry.currencyCode,
+          amountCurrency: toMoney(origEntry.amountCurrency).neg().toNumber(),
+          fxRateToUsd: toMoney(origEntry.fxRateToUsd || "1").toNumber(),
+          amountUsd: toMoney(origEntry.amountUsd).neg().toNumber(),
+          metaJson: JSON.stringify({
+            sourceType: "POST_OFFLOAD_ADDITIONAL_REVERSAL",
+            chargeId,
+            reversesDaybookEntryId: chargeRow.daybookEntryId,
+          }),
+        });
+        reversalDaybookEntryId = reversalEntry.id;
+      }
     }
-  }
 
-  // Persist reversalDaybookEntryId on the charge row
-  if (reversalDaybookEntryId) {
-    await tx
-      .update(factoryOffloadAdditionalCharges)
-      .set({
-        reversalDaybookEntryId,
-        supplierLockedRateAfter: isLegacyUnknownBaseline ? String(params.legacyBaselineRate) : supplierLockedRateAfter,
-      })
-      .where(eq(factoryOffloadAdditionalCharges.id, chargeId));
-  }
+    // Persist reversalDaybookEntryId on the charge row
+    if (reversalDaybookEntryId) {
+      await tx
+        .update(factoryOffloadAdditionalCharges)
+        .set({
+          reversalDaybookEntryId,
+          supplierLockedRateAfter: isLegacyUnknownBaseline
+            ? String(params.legacyBaselineRate)
+            : supplierLockedRateAfter,
+        })
+        .where(eq(factoryOffloadAdditionalCharges.id, chargeId));
+    }
+    return reversalDaybookEntryId;
+  };
+  let reversalDaybookEntryId = await resolveReversalEntry();
 
   const supplierValueAfterUsd = updatedSupplierValue(supplierLockedRateAfter, dAuthKg);
 

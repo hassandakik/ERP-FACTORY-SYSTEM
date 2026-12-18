@@ -82,81 +82,85 @@ export function registerSilentTransferUploadRoutes(app: Express) {
 
         // Three output buckets
         const errorLines: Array<{ rowNum: number; barcode: string; reason: string }> = [];
-        const validItems = [];
-        const warnItems = []; // insufficient stock but can still be applied
 
         // Track barcodes already seen to detect duplicates in the file
         const seenBarcodes = new Map<string, number>(); // barcode → first rowNum
 
-        for (let i = 0; i < rawData.length; i++) {
-          const row = rawData[i];
-          const rowNum = i + 2;
-          const { barcode, parsedQuantity } = readBarcodeAndQuantity(row);
+        const processImportRows = async () => {
+          const validItems = [];
+          const warnItems = []; // insufficient stock but can still be applied
+          for (let i = 0; i < rawData.length; i++) {
+            const row = rawData[i];
+            const rowNum = i + 2;
+            const { barcode, parsedQuantity } = readBarcodeAndQuantity(row);
 
-          if (!barcode) continue; // blank row — silently skip
+            if (!barcode) continue; // blank row — silently skip
 
-          // Duplicate barcode in same file
-          if (seenBarcodes.has(barcode)) {
-            errorLines.push({
+            // Duplicate barcode in same file
+            if (seenBarcodes.has(barcode)) {
+              errorLines.push({
+                rowNum,
+                barcode,
+                reason: `Duplicate — already listed at row ${seenBarcodes.get(barcode)}`,
+              });
+              continue;
+            }
+            seenBarcodes.set(barcode, rowNum);
+
+            // Invalid quantity
+            if (invalidQuantity(parsedQuantity)) {
+              errorLines.push({ rowNum, barcode, reason: "Quantity must be a positive number" });
+              continue;
+            }
+            const quantity = Number(inventoryQuantity(parsedQuantity));
+
+            // Look up stock item
+            const stockItem = await storage.getStockItemByCodeOrAlias(barcode, companyId);
+            if (!stockItem) {
+              errorLines.push({ rowNum, barcode, reason: "Barcode / code not found in stock items" });
+              continue;
+            }
+
+            // Check inventory at source
+            const [srcInv] = await db
+              .select()
+              .from(inventory)
+              .where(and(eq(inventory.stockItemId, stockItem.id), eq(inventory.locationId, srcId)))
+              .limit(1);
+
+            const currentStock = Number(inventoryQuantity(toInventoryDecimal(srcInv?.quantity)));
+            const averageRate = toInventoryDecimal(srcInv?.averageRate).toNumber();
+            const afterTransfer = Number(inventoryQuantity(subtractInventoryValues(srcInv?.quantity, quantity)));
+
+            const getItem = () => ({
               rowNum,
               barcode,
-              reason: `Duplicate — already listed at row ${seenBarcodes.get(barcode)}`,
+              stockItemId: stockItem.id,
+              stockItemName: stockItem.name,
+              uom: stockItem.uom || "",
+              quantity,
+              currentStock,
+              averageRate,
+              afterTransfer,
             });
-            continue;
+            const item = getItem();
+
+            if (currentStock <= 0 && quantity > 0) {
+              // No stock at all at this source
+              warnItems.push({ ...item, warnReason: `No stock at source (available: 0)` });
+            } else if (afterTransfer < 0) {
+              // Partial stock — will go negative
+              warnItems.push({
+                ...item,
+                warnReason: `Insufficient stock (available: ${currentStock.toFixed(2)}, short by: ${Math.abs(afterTransfer).toFixed(2)})`,
+              });
+            } else {
+              validItems.push(item);
+            }
           }
-          seenBarcodes.set(barcode, rowNum);
-
-          // Invalid quantity
-          if (invalidQuantity(parsedQuantity)) {
-            errorLines.push({ rowNum, barcode, reason: "Quantity must be a positive number" });
-            continue;
-          }
-          const quantity = Number(inventoryQuantity(parsedQuantity));
-
-          // Look up stock item
-          const stockItem = await storage.getStockItemByCodeOrAlias(barcode, companyId);
-          if (!stockItem) {
-            errorLines.push({ rowNum, barcode, reason: "Barcode / code not found in stock items" });
-            continue;
-          }
-
-          // Check inventory at source
-          const [srcInv] = await db
-            .select()
-            .from(inventory)
-            .where(and(eq(inventory.stockItemId, stockItem.id), eq(inventory.locationId, srcId)))
-            .limit(1);
-
-          const currentStock = Number(inventoryQuantity(toInventoryDecimal(srcInv?.quantity)));
-          const averageRate = toInventoryDecimal(srcInv?.averageRate).toNumber();
-          const afterTransfer = Number(inventoryQuantity(subtractInventoryValues(srcInv?.quantity, quantity)));
-
-          const getItem = () => ({
-            rowNum,
-            barcode,
-            stockItemId: stockItem.id,
-            stockItemName: stockItem.name,
-            uom: stockItem.uom || "",
-            quantity,
-            currentStock,
-            averageRate,
-            afterTransfer,
-          });
-          const item = getItem();
-
-          if (currentStock <= 0 && quantity > 0) {
-            // No stock at all at this source
-            warnItems.push({ ...item, warnReason: `No stock at source (available: 0)` });
-          } else if (afterTransfer < 0) {
-            // Partial stock — will go negative
-            warnItems.push({
-              ...item,
-              warnReason: `Insufficient stock (available: ${currentStock.toFixed(2)}, short by: ${Math.abs(afterTransfer).toFixed(2)})`,
-            });
-          } else {
-            validItems.push(item);
-          }
-        }
+          return { validItems, warnItems };
+        };
+        const { validItems, warnItems } = await processImportRows();
 
         res.json({
           validItems,

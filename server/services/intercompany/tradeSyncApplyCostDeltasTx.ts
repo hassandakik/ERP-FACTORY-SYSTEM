@@ -96,100 +96,108 @@ export async function applyCostDeltasTx(tx: DbTransaction, data: CostDeltaTradeD
   // keep the import's own evidence, otherwise record the invoice evidence of this revision.
   const chargeEvidence = buildChargeEvidence(chargesDelta, data, input);
   const netted = await isNettedIntercompanyTradeTx(tx, data.trade.id);
-  const vouchers: number[] = [];
-  for (const change of input.poDeltas) {
-    if (change.goods.isZero() && change.charge.isZero()) continue;
-    const po = original.get(change.poId);
-    if (!po) rejectEdit("Source PO does not belong to the linked container");
-    const lines = [
-      ...signedPair(
-        { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
-        { supplierId: po.supplierId },
-        change.goods,
-        "External supplier price adjustment, PO " + po.poNumber
-      ),
-      ...signedPair(
-        { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
-        netted
-          ? { supplierId: po.supplierId }
-          : { ledgerAccountId: defined(p.sourceChargeAccrualAccountId, "policy sourceChargeAccrualAccountId") },
-        change.charge,
-        "Confirmed charge accrual adjustment, PO " + po.poNumber
-      ),
-    ];
-    const voucher = await postErpVoucherTx(tx, {
-      companyId: data.trade.sourceCompanyId,
-      voucherType: "Journal",
-      voucherDate: input.postingDate,
-      sourceModule: "INTERCOMPANY_CONTAINER",
-      description: "Original PO adjustment: " + po.poNumber,
-      source: { type: "ic-phase3-source-adjustment", id: input.revisionId, revision: po.id },
-      actor: { userId: input.actorUserId, reason: input.reason },
-      lines,
-    });
-    if (historical && voucher.replayed) rejectEdit("Historical adjustment already posted without revision evidence");
-    vouchers.push(voucher.voucher.id);
-    const update = sourcePoUpdate(po, change);
-    if (historical) await assertTransactionCompanyScope(tx, data.trade.sourceCompanyId);
-    await tx.update(purchaseOrders).set(update).where(eq(purchaseOrders.id, po.id));
-  }
-  if (!totalDelta.isZero()) {
-    for (const step of [
-      {
-        companyId: data.trade.sourceCompanyId,
-        key: "source-sale",
-        lines: signedPair(
-          { ledgerAccountId: defined(p.sourceReceivableAccountId, "policy sourceReceivableAccountId") },
-          { ledgerAccountId: defined(p.sourceSalesAccountId, "policy sourceSalesAccountId") },
-          totalDelta,
-          "At-cost intercompany resale adjustment"
-        ),
-      },
-      {
-        companyId: data.trade.sourceCompanyId,
-        key: "source-cost",
-        lines: signedPair(
-          { ledgerAccountId: defined(p.sourceCostAccountId, "policy sourceCostAccountId") },
+  const collectVouchers = async () => {
+    const vouchers: number[] = [];
+    for (const change of input.poDeltas) {
+      if (change.goods.isZero() && change.charge.isZero()) continue;
+      const po = original.get(change.poId);
+      if (!po) rejectEdit("Source PO does not belong to the linked container");
+      const lines = [
+        ...signedPair(
           { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
-          totalDelta,
-          "Cost of goods sold reclassification"
-        ).concat(
+          { supplierId: po.supplierId },
+          change.goods,
+          "External supplier price adjustment, PO " + po.poNumber
+        ),
+        ...signedPair(
+          { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
           netted
-            ? signedPair(
-                { ledgerAccountId: defined(p.sourceSalesAccountId, "policy sourceSalesAccountId") },
-                { ledgerAccountId: defined(p.sourceCostAccountId, "policy sourceCostAccountId") },
-                totalDelta,
-                "Eliminate internal sales and COGS at cost"
-              )
-            : []
+            ? { supplierId: po.supplierId }
+            : { ledgerAccountId: defined(p.sourceChargeAccrualAccountId, "policy sourceChargeAccrualAccountId") },
+          change.charge,
+          "Confirmed charge accrual adjustment, PO " + po.poNumber
         ),
-      },
-      {
-        companyId: data.trade.destinationCompanyId,
-        key: "destination-git",
-        lines: signedPair(
-          { ledgerAccountId: destinationBasisId },
-          { supplierId: defined(p.destinationSupplierId, "policy destinationSupplierId") },
-          totalDelta,
-          "Destination GIT / Hassan Properties supplier payable"
-        ),
-      },
-    ]) {
-      const posted = await postErpVoucherTx(tx, {
-        companyId: step.companyId,
+      ];
+      const voucher = await postErpVoucherTx(tx, {
+        companyId: data.trade.sourceCompanyId,
         voucherType: "Journal",
         voucherDate: input.postingDate,
         sourceModule: "INTERCOMPANY_CONTAINER",
-        description: "Atomic linked cost adjustment",
-        source: { type: "ic-phase3-" + step.key, id: input.revisionId },
+        description: "Original PO adjustment: " + po.poNumber,
+        source: { type: "ic-phase3-source-adjustment", id: input.revisionId, revision: po.id },
         actor: { userId: input.actorUserId, reason: input.reason },
-        lines: step.lines,
+        lines,
       });
-      if (historical && posted.replayed)
-        rejectEdit("Historical linked adjustment already posted without revision evidence");
-      vouchers.push(posted.voucher.id);
+      if (historical && voucher.replayed) rejectEdit("Historical adjustment already posted without revision evidence");
+      vouchers.push(voucher.voucher.id);
+      const update = sourcePoUpdate(po, change);
+      if (historical) await assertTransactionCompanyScope(tx, data.trade.sourceCompanyId);
+      await tx.update(purchaseOrders).set(update).where(eq(purchaseOrders.id, po.id));
     }
-  }
+    return vouchers;
+  };
+  const prepareVoucherSet = async () => {
+    const vouchers = await collectVouchers();
+    if (!totalDelta.isZero()) {
+      for (const step of [
+        {
+          companyId: data.trade.sourceCompanyId,
+          key: "source-sale",
+          lines: signedPair(
+            { ledgerAccountId: defined(p.sourceReceivableAccountId, "policy sourceReceivableAccountId") },
+            { ledgerAccountId: defined(p.sourceSalesAccountId, "policy sourceSalesAccountId") },
+            totalDelta,
+            "At-cost intercompany resale adjustment"
+          ),
+        },
+        {
+          companyId: data.trade.sourceCompanyId,
+          key: "source-cost",
+          lines: signedPair(
+            { ledgerAccountId: defined(p.sourceCostAccountId, "policy sourceCostAccountId") },
+            { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
+            totalDelta,
+            "Cost of goods sold reclassification"
+          ).concat(
+            netted
+              ? signedPair(
+                  { ledgerAccountId: defined(p.sourceSalesAccountId, "policy sourceSalesAccountId") },
+                  { ledgerAccountId: defined(p.sourceCostAccountId, "policy sourceCostAccountId") },
+                  totalDelta,
+                  "Eliminate internal sales and COGS at cost"
+                )
+              : []
+          ),
+        },
+        {
+          companyId: data.trade.destinationCompanyId,
+          key: "destination-git",
+          lines: signedPair(
+            { ledgerAccountId: destinationBasisId },
+            { supplierId: defined(p.destinationSupplierId, "policy destinationSupplierId") },
+            totalDelta,
+            "Destination GIT / Hassan Properties supplier payable"
+          ),
+        },
+      ]) {
+        const posted = await postErpVoucherTx(tx, {
+          companyId: step.companyId,
+          voucherType: "Journal",
+          voucherDate: input.postingDate,
+          sourceModule: "INTERCOMPANY_CONTAINER",
+          description: "Atomic linked cost adjustment",
+          source: { type: "ic-phase3-" + step.key, id: input.revisionId },
+          actor: { userId: input.actorUserId, reason: input.reason },
+          lines: step.lines,
+        });
+        if (historical && posted.replayed)
+          rejectEdit("Historical linked adjustment already posted without revision evidence");
+        vouchers.push(posted.voucher.id);
+      }
+    }
+    return vouchers;
+  };
+  const vouchers = await prepareVoucherSet();
   if (!totalDelta.isZero()) {
     const update = buildCostUpdate(goodsDelta, data, chargesDelta, input);
     if (historical) await assertTransactionCompanyScope(tx, data.trade.destinationCompanyId);

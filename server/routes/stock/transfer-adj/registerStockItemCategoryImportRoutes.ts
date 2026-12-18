@@ -156,47 +156,55 @@ export function registerStockItemCategoryImportRoutes(app: Express) {
 
             // Resolve grade
             const rawGrade = String(row["Current Grade"] ?? "").trim();
-            let gradeId: number | null = null;
-            if (rawGrade) {
-              const gradeKey = rawGrade.toLowerCase();
-              let grade = gradeByName.get(gradeKey);
-              if (!grade) {
-                // Create new grade
-                const [created] = await tx
-                  .insert(stockGrades)
-                  .values({ name: rawGrade, companyId, active: true })
-                  .returning();
-                gradeByName.set(gradeKey, created);
-                summary.gradesCreated++;
-                grade = created;
-              } else if (!grade.active) {
-                // Reactivate inactive grade
-                await tx.update(stockGrades).set({ active: true }).where(eq(stockGrades.id, grade.id));
-                grade.active = true;
+            const resolveGrade = async () => {
+              let gradeId: number | null = null;
+              if (rawGrade) {
+                const gradeKey = rawGrade.toLowerCase();
+                let grade = gradeByName.get(gradeKey);
+                if (!grade) {
+                  // Create new grade
+                  const [created] = await tx
+                    .insert(stockGrades)
+                    .values({ name: rawGrade, companyId, active: true })
+                    .returning();
+                  gradeByName.set(gradeKey, created);
+                  summary.gradesCreated++;
+                  grade = created;
+                } else if (!grade.active) {
+                  // Reactivate inactive grade
+                  await tx.update(stockGrades).set({ active: true }).where(eq(stockGrades.id, grade.id));
+                  grade.active = true;
+                }
+                gradeId = grade.id;
               }
-              gradeId = grade.id;
-            }
+              return gradeId;
+            };
+            let gradeId = await resolveGrade();
 
             // Resolve category
             const rawCategory = String(row["Current Category"] ?? "").trim();
-            let categoryId: number | null = null;
-            if (rawCategory) {
-              const catKey = rawCategory.toLowerCase();
-              let category = categoryByName.get(catKey);
-              if (!category) {
-                const [created] = await tx
-                  .insert(stockCategories)
-                  .values({ name: rawCategory, companyId, active: true })
-                  .returning();
-                categoryByName.set(catKey, created);
-                summary.categoriesCreated++;
-                category = created;
-              } else if (!category.active) {
-                await tx.update(stockCategories).set({ active: true }).where(eq(stockCategories.id, category.id));
-                category.active = true;
+            const resolveCategory = async () => {
+              let categoryId: number | null = null;
+              if (rawCategory) {
+                const catKey = rawCategory.toLowerCase();
+                let category = categoryByName.get(catKey);
+                if (!category) {
+                  const [created] = await tx
+                    .insert(stockCategories)
+                    .values({ name: rawCategory, companyId, active: true })
+                    .returning();
+                  categoryByName.set(catKey, created);
+                  summary.categoriesCreated++;
+                  category = created;
+                } else if (!category.active) {
+                  await tx.update(stockCategories).set({ active: true }).where(eq(stockCategories.id, category.id));
+                  category.active = true;
+                }
+                categoryId = category.id;
               }
-              categoryId = category.id;
-            }
+              return categoryId;
+            };
+            let categoryId = await resolveCategory();
 
             // Update stock item — only gradeId and categoryId
             await tx.update(stockItems).set({ gradeId, categoryId }).where(eq(stockItems.id, stockItemId));

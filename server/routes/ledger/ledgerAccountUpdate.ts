@@ -1,3 +1,5 @@
+import { LedgerAccountUpdateRefusal, parseLedgerInput } from "./ledgerUpdateInput";
+export { LedgerAccountUpdateRefusal } from "./ledgerUpdateInput";
 /**
  * One edit of a ledger account on the caller's transaction: the one way the
  * live route (PUT /api/ledger-accounts/:id) and the replay of an edit made
@@ -10,7 +12,7 @@
  */
 import type { DbTransaction } from "../../db";
 import { logAudit } from "../helpers/_helpers";
-import { customers, ledgerAccounts, updateLedgerAccountSchema, type LedgerAccount } from "@shared/schema";
+import { customers, ledgerAccounts, type LedgerAccount } from "@shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
 import { buildAuditChanges } from "../../services/audit";
@@ -25,24 +27,12 @@ import {
 import {
   LEDGER_ACCOUNT_CODE_ACTIVE_FORBIDDEN_CODE,
   LEDGER_ACCOUNT_CODE_ACTIVE_FORBIDDEN_MESSAGE,
-  LEDGER_ACCOUNT_DELETE_VIA_EDIT_CODE,
-  LEDGER_ACCOUNT_DELETE_VIA_EDIT_MESSAGE,
   SYSTEM_ACCOUNT_CODE_RESERVED_CODE,
   SYSTEM_ACCOUNT_CODE_RESERVED_MESSAGE,
   SYSTEM_ACCOUNT_RENAME_FORBIDDEN_CODE,
   SYSTEM_ACCOUNT_RENAME_FORBIDDEN_MESSAGE,
   VALID_LEDGER_SUBTYPES,
 } from "./ledgerParentErrorResponse";
-
-export class LedgerAccountUpdateRefusal extends Error {
-  constructor(
-    readonly status: number,
-    readonly body: { message: string; code?: string }
-  ) {
-    super(body.message);
-    this.name = "LedgerAccountUpdateRefusal";
-  }
-}
 
 export async function updateLedgerAccountTx(
   tx: DbTransaction,
@@ -96,49 +86,52 @@ export async function updateLedgerAccountTx(
   // The account code (not the display name) is the stable accounting identity.
   // Permit an audited system-account rename for privileged roles while still
   // refusing duplicate names within the company.
-  if (parsed.name !== undefined && parsed.name.trim() !== existingAccount.name.trim()) {
-    const validateSystemAccount = () => {
-      if (isSystemResolvedAccountCode(existingAccount.code) && !ACCOUNT_HISTORY_EDIT_ROLES.has(String(role ?? ""))) {
-        throw new LedgerAccountUpdateRefusal(403, {
-          message: SYSTEM_ACCOUNT_RENAME_FORBIDDEN_MESSAGE,
-          code: SYSTEM_ACCOUNT_RENAME_FORBIDDEN_CODE,
+  const applyAccountFields = async () => {
+    if (parsed.name !== undefined && parsed.name.trim() !== existingAccount.name.trim()) {
+      const validateSystemAccount = () => {
+        if (isSystemResolvedAccountCode(existingAccount.code) && !ACCOUNT_HISTORY_EDIT_ROLES.has(String(role ?? ""))) {
+          throw new LedgerAccountUpdateRefusal(403, {
+            message: SYSTEM_ACCOUNT_RENAME_FORBIDDEN_MESSAGE,
+            code: SYSTEM_ACCOUNT_RENAME_FORBIDDEN_CODE,
+          });
+        }
+      };
+      validateSystemAccount();
+      const [sameName] = await tx
+        .select()
+        .from(ledgerAccounts)
+        .where(
+          and(
+            eq(ledgerAccounts.name, parsed.name),
+            eq(ledgerAccounts.companyId, companyId),
+            isNull(ledgerAccounts.deletedAt)
+          )
+        );
+      if (sameName && sameName.id !== accountId) {
+        throw new LedgerAccountUpdateRefusal(400, {
+          message: "Duplicate ledger: A ledger account with this name already exists",
         });
       }
-    };
-    validateSystemAccount();
-    const [sameName] = await tx
-      .select()
-      .from(ledgerAccounts)
-      .where(
-        and(
-          eq(ledgerAccounts.name, parsed.name),
-          eq(ledgerAccounts.companyId, companyId),
-          isNull(ledgerAccounts.deletedAt)
-        )
-      );
-    if (sameName && sameName.id !== accountId) {
-      throw new LedgerAccountUpdateRefusal(400, {
-        message: "Duplicate ledger: A ledger account with this name already exists",
-      });
     }
-  }
 
-  // Check for duplicate code if code is being changed
-  if (parsed.code && parsed.code !== existingAccount.code) {
-    const [duplicate] = await tx
-      .select()
-      .from(ledgerAccounts)
-      .where(
-        and(
-          eq(ledgerAccounts.code, parsed.code),
-          eq(ledgerAccounts.companyId, companyId),
-          isNull(ledgerAccounts.deletedAt)
-        )
-      );
-    if (duplicate) {
-      throw new LedgerAccountUpdateRefusal(400, { message: "Ledger account code already exists" });
+    // Check for duplicate code if code is being changed
+    if (parsed.code && parsed.code !== existingAccount.code) {
+      const [duplicate] = await tx
+        .select()
+        .from(ledgerAccounts)
+        .where(
+          and(
+            eq(ledgerAccounts.code, parsed.code),
+            eq(ledgerAccounts.companyId, companyId),
+            isNull(ledgerAccounts.deletedAt)
+          )
+        );
+      if (duplicate) {
+        throw new LedgerAccountUpdateRefusal(400, { message: "Ledger account code already exists" });
+      }
     }
-  }
+  };
+  await applyAccountFields();
 
   // Validate opening balance amount and side must both be present or both absent
   const hasBalance = parsed.openingBalance && !toMoney(parsed.openingBalance).isZero();
@@ -194,53 +187,56 @@ export async function updateLedgerAccountTx(
 
     const [updated] = await tx.update(ledgerAccounts).set(updates).where(eq(ledgerAccounts.id, accountId)).returning();
 
-    if (parsed.openingBalance !== undefined || parsed.openingBalanceSide !== undefined) {
-      const [linkedCust] = await tx
-        .select({
-          id: customers.id,
-          legalName: customers.legalName,
-          openingBalance: customers.openingBalance,
-          openingBalanceSide: customers.openingBalanceSide,
-        })
-        .from(customers)
-        .where(eq(customers.ledgerAccountId, accountId))
-        .limit(1);
-      if (linkedCust) {
-        const buildAccountUpdate = () => {
-          const update: { openingBalance?: string; openingBalanceSide?: string } = {};
-          if (parsed.openingBalance !== undefined) {
-            update.openingBalance = updated.openingBalance ?? "0";
-          }
-          if (parsed.openingBalanceSide !== undefined) {
-            update.openingBalanceSide = updated.openingBalanceSide ?? "Dr";
-          }
-          return update;
-        };
-        const update = buildAccountUpdate();
-        if (Object.keys(update).length > 0) {
-          const changes = buildAuditChanges(linkedCust, { ...linkedCust, ...update }, [
-            "openingBalance",
-            "openingBalanceSide",
-          ]);
-          await tx.update(customers).set(update).where(eq(customers.id, linkedCust.id));
-          if (Object.keys(changes).length > 0) {
-            await logAudit(
-              {
-                userId: actor.userId,
-                username: actor.username,
-                companyId: companyId,
-                action: "update",
-                tableName: "customers",
-                recordId: linkedCust.id,
-                recordIdentifier: linkedCust.legalName,
-                changes,
-              },
-              tx
-            );
+    const applyOpeningBalance = async () => {
+      if (parsed.openingBalance !== undefined || parsed.openingBalanceSide !== undefined) {
+        const [linkedCust] = await tx
+          .select({
+            id: customers.id,
+            legalName: customers.legalName,
+            openingBalance: customers.openingBalance,
+            openingBalanceSide: customers.openingBalanceSide,
+          })
+          .from(customers)
+          .where(eq(customers.ledgerAccountId, accountId))
+          .limit(1);
+        if (linkedCust) {
+          const buildAccountUpdate = () => {
+            const update: { openingBalance?: string; openingBalanceSide?: string } = {};
+            if (parsed.openingBalance !== undefined) {
+              update.openingBalance = updated.openingBalance ?? "0";
+            }
+            if (parsed.openingBalanceSide !== undefined) {
+              update.openingBalanceSide = updated.openingBalanceSide ?? "Dr";
+            }
+            return update;
+          };
+          const update = buildAccountUpdate();
+          if (Object.keys(update).length > 0) {
+            const changes = buildAuditChanges(linkedCust, { ...linkedCust, ...update }, [
+              "openingBalance",
+              "openingBalanceSide",
+            ]);
+            await tx.update(customers).set(update).where(eq(customers.id, linkedCust.id));
+            if (Object.keys(changes).length > 0) {
+              await logAudit(
+                {
+                  userId: actor.userId,
+                  username: actor.username,
+                  companyId: companyId,
+                  action: "update",
+                  tableName: "customers",
+                  recordId: linkedCust.id,
+                  recordIdentifier: linkedCust.legalName,
+                  changes,
+                },
+                tx
+              );
+            }
           }
         }
       }
-    }
+    };
+    await applyOpeningBalance();
 
     await logAudit(
       {
@@ -270,26 +266,4 @@ export async function updateLedgerAccountTx(
     );
     return updated;
   }
-}
-
-function parseLedgerInput(input: Record<string, unknown> | null | undefined, accountId: number) {
-  if (input && typeof input === "object" && "deletedAt" in input) {
-    throw new LedgerAccountUpdateRefusal(400, {
-      message: LEDGER_ACCOUNT_DELETE_VIA_EDIT_MESSAGE,
-      code: LEDGER_ACCOUNT_DELETE_VIA_EDIT_CODE,
-    });
-  }
-
-  const parsed = updateLedgerAccountSchema.parse({
-    ...input,
-    id: accountId,
-  });
-
-  // A partial edit must only write fields explicitly supplied by the caller.
-  // Defaults from the insert-derived schema are not changes (especially for
-  // account class, group membership, active state, and opening balances).
-  for (const key of Object.keys(parsed) as Array<keyof typeof parsed>) {
-    if (key !== "id" && !Object.prototype.hasOwnProperty.call(input ?? {}, key)) delete parsed[key];
-  }
-  return parsed;
 }

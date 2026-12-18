@@ -132,9 +132,14 @@ export function registerDaybookEntryEditRoutes(app: Express) {
           const currency = sourceVoucher.currency || "USD";
           const fxRate = voucherFxRate(sourceVoucher.exchangeRate);
           const amtCurrency = toMoney(sourceVoucher.totalAmount);
-          const amtUsd = currency === "USD" ? amtCurrency : amtCurrency.times(fxRate);
+          const convertAmount = () => (currency === "USD" ? amtCurrency : amtCurrency.times(fxRate));
+          const amtUsd = convertAmount();
 
           // Insert a real daybook entry from this voucher so it can be edited going forward
+          const resolveDescription = () =>
+            description !== undefined
+              ? description
+              : sourceVoucher.description || `${sourceVoucher.voucherType} voucher #${sourceVoucher.voucherNumber}`;
           const [inserted] = await db
             .insert(factoryDaybookEntries)
             .values({
@@ -143,10 +148,7 @@ export function registerDaybookEntryEditRoutes(app: Express) {
               txType: txTypeVal,
               referenceId: realVoucherId,
               referenceTable: "vouchers",
-              description:
-                description !== undefined
-                  ? description
-                  : sourceVoucher.description || `${sourceVoucher.voucherType} voucher #${sourceVoucher.voucherNumber}`,
+              description: resolveDescription(),
               currencyCode: currency,
               amountCurrency: amtCurrency.toFixed(2),
               fxRateToUsd: fxRate.toFixed(),
@@ -162,15 +164,20 @@ export function registerDaybookEntryEditRoutes(app: Express) {
             .select()
             .from(factoryDaybookEntries)
             .where(and(eq(factoryDaybookEntries.id, rawEntryId), eq(factoryDaybookEntries.companyId, companyId)));
-          if (!found) return res.status(404).json({ message: "Daybook entry not found" });
-          if (found.referenceTable === "vouchers" && found.referenceId) {
-            const [sourceVoucher] = await db
-              .select()
-              .from(vouchers)
-              .where(and(eq(vouchers.id, found.referenceId), eq(vouchers.companyId, companyId)));
-            const blockedReason = sourceVoucher ? voucherMutationBlockReason(sourceVoucher) : null;
-            if (blockedReason) return res.status(409).json({ message: blockedReason });
-          }
+          const checkEntry = async () => {
+            if (!found) return { value: res.status(404).json({ message: "Daybook entry not found" }) };
+            if (found.referenceTable === "vouchers" && found.referenceId) {
+              const [sourceVoucher] = await db
+                .select()
+                .from(vouchers)
+                .where(and(eq(vouchers.id, found.referenceId), eq(vouchers.companyId, companyId)));
+              const blockedReason = sourceVoucher ? voucherMutationBlockReason(sourceVoucher) : null;
+              if (blockedReason) return { value: res.status(409).json({ message: blockedReason }) };
+            }
+            return null;
+          };
+          const checkEntryResult = await checkEntry();
+          if (checkEntryResult) return checkEntryResult.value;
           existing = found;
           realEntryId = rawEntryId;
         }

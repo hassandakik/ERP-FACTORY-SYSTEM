@@ -141,11 +141,14 @@ export async function removePhysicalBalesTx(
         and(eq(factoryPhysicalBaleDeletions.companyId, companyId), eq(factoryPhysicalBaleDeletions.baleId, baleId))
       );
     const cycles = await inspectBaleRemovalCyclesTx(tx, companyId, baleId);
-    if (!cycles.valid || cycles.open.length || history.length !== cycles.removals.length) {
-      throw new PhysicalBaleDeletionError(
-        `Bale ${locked.referenceNumber} has an unresolved stock removal. Reconcile it before deleting again.`
-      );
-    }
+    const checkCycles = () => {
+      if (!cycles.valid || cycles.open.length || history.length !== cycles.removals.length) {
+        throw new PhysicalBaleDeletionError(
+          `Bale ${locked.referenceNumber} has an unresolved stock removal. Reconcile it before deleting again.`
+        );
+      }
+    };
+    checkCycles();
     const [deletion] = await tx
       .insert(factoryPhysicalBaleDeletions)
       .values({
@@ -166,68 +169,73 @@ export async function removePhysicalBalesTx(
     let erpInventoryAdjusted = false;
     if (ERP_COUNTED_STATUSES.has(locked.status) && locked.erpLocationId) {
       // Same stock item code Stock Entry used for the receipt.
-      const [product] = locked.productId
-        ? await tx
-            .select({
-              articleCode: factoryBaleProducts.articleCode,
-              code: factoryBaleProducts.code,
-            })
-            .from(factoryBaleProducts)
-            .where(and(eq(factoryBaleProducts.companyId, companyId), eq(factoryBaleProducts.id, locked.productId)))
-            .limit(1)
-        : [];
-      const itemCode = locked.productId ? product?.articleCode || product?.code : locked.articleCode || locked.baleCode;
-      const [item] = itemCode
-        ? await tx
-            .select({ id: stockItems.id })
-            .from(stockItems)
-            .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)))
-            .limit(1)
-        : [];
-      const [balance] = item
-        ? await tx
-            .select({ averageRate: inventory.averageRate })
-            .from(inventory)
-            .where(
-              and(
-                eq(inventory.companyId, companyId),
-                eq(inventory.locationId, locked.erpLocationId),
-                eq(inventory.stockItemId, item.id)
+      const lockProduct = async () => {
+        const [product] = locked.productId
+          ? await tx
+              .select({
+                articleCode: factoryBaleProducts.articleCode,
+                code: factoryBaleProducts.code,
+              })
+              .from(factoryBaleProducts)
+              .where(and(eq(factoryBaleProducts.companyId, companyId), eq(factoryBaleProducts.id, locked.productId)))
+              .limit(1)
+          : [];
+        const itemCode = locked.productId
+          ? product?.articleCode || product?.code
+          : locked.articleCode || locked.baleCode;
+        const [item] = itemCode
+          ? await tx
+              .select({ id: stockItems.id })
+              .from(stockItems)
+              .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)))
+              .limit(1)
+          : [];
+        const [balance] = item
+          ? await tx
+              .select({ averageRate: inventory.averageRate })
+              .from(inventory)
+              .where(
+                and(
+                  eq(inventory.companyId, companyId),
+                  eq(inventory.locationId, locked.erpLocationId),
+                  eq(inventory.stockItemId, item.id)
+                )
               )
-            )
-            .limit(1)
-        : [];
-      // Stock Entry skips the receipt when a product has no stock item code
-      // and imports may never have created a balance. Such a bale was never
-      // counted, so deleting it has no ERP effect (recorded in the daybook).
-      if (item && balance) {
-        const unitCost = calculateUnitCost(balance);
-        // Each new removal cycle has a distinct key. An existing key for this
-        // cycle still refuses a duplicate stock debit.
-        const movement = await postStockMovementTx(
-          tx,
-          {
-            companyId,
-            stockItemId: item.id,
-            kind: "adjustment",
-            quantity: "1",
-            unitCost,
-            fromLocationId: locked.erpLocationId,
-            occurredAt: new Date().toISOString(),
-            source: getSource(baleId, companyId, history, deletion),
-            actor: { userId: actorId, username: actorName, reason },
-            allowNegativeStock: true,
-          },
-          movementAdapter
-        );
-        if (movement.idempotent) {
-          throw new PhysicalBaleDeletionError(
-            `Bale ${locked.referenceNumber} already has a stock removal recorded. Reconcile it before deleting again.`
+              .limit(1)
+          : [];
+        // Stock Entry skips the receipt when a product has no stock item code
+        // and imports may never have created a balance. Such a bale was never
+        // counted, so deleting it has no ERP effect (recorded in the daybook).
+        if (item && balance) {
+          const unitCost = calculateUnitCost(balance);
+          // Each new removal cycle has a distinct key. An existing key for this
+          // cycle still refuses a duplicate stock debit.
+          const movement = await postStockMovementTx(
+            tx,
+            {
+              companyId,
+              stockItemId: item.id,
+              kind: "adjustment",
+              quantity: "1",
+              unitCost,
+              fromLocationId: locked.erpLocationId,
+              occurredAt: new Date().toISOString(),
+              source: getSource(baleId, companyId, history, deletion),
+              actor: { userId: actorId, username: actorName, reason },
+              allowNegativeStock: true,
+            },
+            movementAdapter
           );
+          if (movement.idempotent) {
+            throw new PhysicalBaleDeletionError(
+              `Bale ${locked.referenceNumber} already has a stock removal recorded. Reconcile it before deleting again.`
+            );
+          }
+          await adjustInventory(tx, locked.erpLocationId, item.id, -1, companyId);
+          erpInventoryAdjusted = true;
         }
-        await adjustInventory(tx, locked.erpLocationId, item.id, -1, companyId);
-        erpInventoryAdjusted = true;
-      }
+      };
+      await lockProduct();
     }
     validateInventoryHistory(history, erpInventoryAdjusted, inventoryEffects, baleId);
 

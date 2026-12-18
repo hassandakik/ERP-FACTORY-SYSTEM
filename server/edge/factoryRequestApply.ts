@@ -178,70 +178,77 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
   checkReplayResponse(response);
 
   // 5. File the rows the replay created against the PC's.
-  let firstCloudId: number | null = null;
-  for (const [table, localIds] of inserted) {
-    const position = positions.get(table);
-    if (position === null || position === undefined) continue;
-    const found = await client.query("SELECT x AS id FROM factory_edge_rows_inserted_since($1, $2) x", [
-      table,
-      position,
-    ]);
-    const cloudIds = found.rows.map((row) => Number(row.id));
-    if (cloudIds.length !== localIds.length) {
-      throw new Phase9EventConflict("PHASE9_FACTORY_REPLAY_DIVERGED", {
+  const mapCloudRecords = async () => {
+    let firstCloudId: number | null = null;
+    for (const [table, localIds] of inserted) {
+      const position = positions.get(table);
+      if (position === null || position === undefined) continue;
+      const found = await client.query("SELECT x AS id FROM factory_edge_rows_inserted_since($1, $2) x", [
         table,
-        pcRows: localIds.length,
-        cloudRows: cloudIds.length,
-      });
+        position,
+      ]);
+      const cloudIds = found.rows.map((row) => Number(row.id));
+      if (cloudIds.length !== localIds.length) {
+        throw new Phase9EventConflict("PHASE9_FACTORY_REPLAY_DIVERGED", {
+          table,
+          pcRows: localIds.length,
+          cloudRows: cloudIds.length,
+        });
+      }
+      for (const [i, localId] of localIds.entries()) {
+        await recordPhase9PcRecordMapping(client, {
+          siteId: site,
+          recordType: `row:${table}`,
+          localId,
+          cloudId: cloudIds[i],
+          companyId: event.companyId,
+          operationId: event.operationId,
+        });
+        firstCloudId ??= cloudIds[i];
+      }
     }
-    for (const [i, localId] of localIds.entries()) {
-      await recordPhase9PcRecordMapping(client, {
-        siteId: site,
-        recordType: `row:${table}`,
-        localId,
-        cloudId: cloudIds[i],
-        companyId: event.companyId,
-        operationId: event.operationId,
-      });
-      firstCloudId ??= cloudIds[i];
-    }
-  }
+    return firstCloudId;
+  };
+  let firstCloudId = await mapCloudRecords();
   // 6. Remember each row this replay wrote for the PC, as it left it.
   const written = new Map<string, { table: string; key: Record<string, unknown>; op: string }>();
-  for (const write of p.writes) {
-    const key = translateLocalIds(write.key, map);
-    const local = Object.keys(write.key).length === 1 ? localIdOf(write.key.id) : null;
-    const cloudKey =
-      write.op === "I" && local !== null
-        ? await filedIds(client, site, event.companyId, [local]).then((m) => {
-            const id = m.get(local);
-            return id === undefined ? null : { id };
-          })
-        : hasLocalKey(key);
-    if (!cloudKey) continue;
-    written.set(`${write.table}:${keyText(cloudKey)}`, { table: write.table, key: cloudKey, op: write.op });
-  }
-  for (const { table, key, op } of written.values()) {
-    const found = await client.query("SELECT factory_edge_row_json($1, $2::jsonb) AS row", [
-      table,
-      JSON.stringify(key),
-    ]);
-    const row = found.rows[0]?.row as Record<string, unknown> | null;
-    if (op === "D" || !row) {
-      await client.query(
-        "DELETE FROM factory_edge_pc_row_digests WHERE site_id = $1::uuid AND table_name = $2 AND row_key = $3",
-        [site, table, keyText(key)]
-      );
-      continue;
+  const applyRequestWrites = async () => {
+    for (const write of p.writes) {
+      const key = translateLocalIds(write.key, map);
+      const local = Object.keys(write.key).length === 1 ? localIdOf(write.key.id) : null;
+      const cloudKey =
+        write.op === "I" && local !== null
+          ? await filedIds(client, site, event.companyId, [local]).then((m) => {
+              const id = m.get(local);
+              return id === undefined ? null : { id };
+            })
+          : hasLocalKey(key);
+      if (!cloudKey) continue;
+      written.set(`${write.table}:${keyText(cloudKey)}`, { table: write.table, key: cloudKey, op: write.op });
     }
-    await client.query(
-      `INSERT INTO factory_edge_pc_row_digests (site_id, company_id, table_name, row_key, sha256, operation_id)
+    for (const { table, key, op } of written.values()) {
+      const found = await client.query("SELECT factory_edge_row_json($1, $2::jsonb) AS row", [
+        table,
+        JSON.stringify(key),
+      ]);
+      const row = found.rows[0]?.row as Record<string, unknown> | null;
+      if (op === "D" || !row) {
+        await client.query(
+          "DELETE FROM factory_edge_pc_row_digests WHERE site_id = $1::uuid AND table_name = $2 AND row_key = $3",
+          [site, table, keyText(key)]
+        );
+        continue;
+      }
+      await client.query(
+        `INSERT INTO factory_edge_pc_row_digests (site_id, company_id, table_name, row_key, sha256, operation_id)
        VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid)
        ON CONFLICT (site_id, table_name, row_key)
        DO UPDATE SET sha256 = EXCLUDED.sha256, operation_id = EXCLUDED.operation_id, written_at = clock_timestamp()`,
-      [site, event.companyId, table, keyText(key), digestOf(table, row), event.operationId]
-    );
-  }
+        [site, event.companyId, table, keyText(key), digestOf(table, row), event.operationId]
+      );
+    }
+  };
+  await applyRequestWrites();
 
   const pathRef = pathRefOf(match.params, map);
   return replyToReplay(firstCloudId, pathRef, event, p);

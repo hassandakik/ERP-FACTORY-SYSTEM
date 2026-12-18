@@ -193,45 +193,48 @@ export async function loadOtwStockByItem(companyId: number, destinationLocationI
     // (there is nothing to exclude it from) — only classify direct/other once
     // an actual destination location was given.
     let matchType: "direct" | "unknown" | "other" = "unknown";
-    if (destinationLocationId && shopNorm) {
-      matchType = destLocationNeedles.includes(shopNorm) ? "direct" : "other";
-    }
+    const applyDestination = () => {
+      if (destinationLocationId && shopNorm) {
+        matchType = destLocationNeedles.includes(shopNorm) ? "direct" : "other";
+      }
 
-    for (const poId of poIds) {
-      const items = lineItemsByPo.get(poId) || [];
-      for (const li of items) {
-        const stockItemId = resolveStockMatch(li, byCode, byName);
-        if (!stockItemId) continue; // do not guess unsafe matches
+      for (const poId of poIds) {
+        const items = lineItemsByPo.get(poId) || [];
+        for (const li of items) {
+          const stockItemId = resolveStockMatch(li, byCode, byName);
+          if (!stockItemId) continue; // do not guess unsafe matches
 
-        const qty = toMoney(li.quantity).toNumber();
-        if (qty <= 0) continue;
-        function buildContainerDetail(stockItemId: number) {
-          if (matchType !== "other") {
-            otwQtyByItem.set(stockItemId, (otwQtyByItem.get(stockItemId) || 0) + qty);
+          const qty = toMoney(li.quantity).toNumber();
+          if (qty <= 0) continue;
+          function buildContainerDetail(stockItemId: number) {
+            if (matchType !== "other") {
+              otwQtyByItem.set(stockItemId, (otwQtyByItem.get(stockItemId) || 0) + qty);
+            }
+
+            const detail: OtwContainerDetail = {
+              containerNumber: c.containerNumber,
+              quantity: qty,
+              eta: c.eta || null,
+              trackingStatus: c.trackingLastStatus || null,
+              currentLocation: c.trackingLastLocation || c.trackingLocation || null,
+              shopName: c.shopName || null,
+              supplierName: supplierNameById.get(c.supplierId) || null,
+              importDate: c.importDate || null,
+              matchType,
+            };
+            return detail;
           }
 
-          const detail: OtwContainerDetail = {
-            containerNumber: c.containerNumber,
-            quantity: qty,
-            eta: c.eta || null,
-            trackingStatus: c.trackingLastStatus || null,
-            currentLocation: c.trackingLastLocation || c.trackingLocation || null,
-            shopName: c.shopName || null,
-            supplierName: supplierNameById.get(c.supplierId) || null,
-            importDate: c.importDate || null,
-            matchType,
-          };
-          return detail;
+          // Only "direct" (matches destination) and "unknown" (shop not recorded,
+          // disclosed as such) count toward this destination's OTW need.
+          const detail = buildContainerDetail(stockItemId);
+          const list = otwDetailsByItem.get(stockItemId) || [];
+          list.push(detail);
+          otwDetailsByItem.set(stockItemId, list);
         }
-
-        // Only "direct" (matches destination) and "unknown" (shop not recorded,
-        // disclosed as such) count toward this destination's OTW need.
-        const detail = buildContainerDetail(stockItemId);
-        const list = otwDetailsByItem.get(stockItemId) || [];
-        list.push(detail);
-        otwDetailsByItem.set(stockItemId, list);
       }
-    }
+    };
+    applyDestination();
   }
 
   return { otwQtyByItem, otwDetailsByItem };

@@ -82,144 +82,147 @@ export async function executeStockTransferCreate(
 
   // Branch: Create new transfer from scratch (sourceLocationId provided, no voucherId)
   if (startsNewTransfer(voucherId, sourceLocationId, items)) {
-    if (!companyId) {
-      return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
-    }
+    const checkCompany = async () => {
+      if (!companyId) {
+        return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+      }
 
-    if (!destinationLocationId) {
-      return { done: true as const, value: res.status(400).json({ message: "Destination location is required" }) };
-    }
-    if (!Array.isArray(items) || items.length === 0) {
-      return { done: true as const, value: res.status(400).json({ message: "Items are required" }) };
-    }
-    const invalid = validateTransferItems(items, sourceLocationId, destinationLocationId, res);
-    if (invalid) return invalid;
+      if (!destinationLocationId) {
+        return { done: true as const, value: res.status(400).json({ message: "Destination location is required" }) };
+      }
+      if (!Array.isArray(items) || items.length === 0) {
+        return { done: true as const, value: res.status(400).json({ message: "Items are required" }) };
+      }
+      const invalid = validateTransferItems(items, sourceLocationId, destinationLocationId, res);
+      if (invalid) return invalid;
 
-    const header = transferHeaderSource(items, sourceLocationId, destinationLocationId, res);
-    if (header.done) return header;
-    const { resolvedHeaderSourceId } = header;
+      const header = transferHeaderSource(items, sourceLocationId, destinationLocationId, res);
+      if (header.done) return header;
+      const { resolvedHeaderSourceId } = header;
 
-    // Every location is a body id, outside the path-based company scope:
-    // the destination and every source must be locations of this company.
-    const ownedLocations = await ownLocationIds(companyId, [
-      destinationLocationId,
-      sourceLocationId,
-      ...items.map((item: { sourceLocationId?: unknown }) => item?.sourceLocationId),
-    ]);
-    const destLocation = ownedLocations.has(Number(destinationLocationId))
-      ? await storage.getLocationById(destinationLocationId)
-      : undefined;
-    if (!destLocation) {
-      return { done: true as const, value: res.status(404).json({ message: "Destination location not found" }) };
-    }
-    if (containsUnownedSource(items, sourceLocationId, ownedLocations)) {
-      return { done: true as const, value: res.status(404).json({ message: "Source location not found" }) };
-    }
-    if (
-      !(await allStockItemsOwned(
-        companyId,
-        items.map((item: { stockItemId?: unknown }) => item?.stockItemId)
-      ))
-    ) {
-      return { done: true as const, value: res.status(400).json({ message: "Stock item not found" }) };
-    }
-
-    const sourceError = checkTransferSources(items, sourceLocationId, destinationLocationId, res);
-    if (sourceError) return sourceError;
-    // Voucher, items and the journalled inventory movement are created atomically by createStockTransferTx.
-    const effectiveDate = voucherDate || getClientDate(req);
-
-    // A transfer moves stock the moment it commits, so a double click or a
-    // retried request must not move it twice: createStockTransferTx keys it
-    // on the caller's own request id (stockDocumentIdempotencyKey); a caller
-    // that sends none is served exactly as before.
-    const lanCapture = isPhase9LanPrimary();
-    const txResult = await db.transaction(async (tx) => {
-      const created = await createStockTransferTx(tx, {
-        companyId,
-        requestId,
-        items,
-        sourceLocationId,
+      // Every location is a body id, outside the path-based company scope:
+      // the destination and every source must be locations of this company.
+      const ownedLocations = await ownLocationIds(companyId, [
         destinationLocationId,
-        resolvedHeaderSourceId,
-        effectiveDate,
-        notes,
-        optional,
-        allowNegativeInventory,
-        actorUserId: _uid,
-        workflowOrigin,
+        sourceLocationId,
+        ...items.map((item: { sourceLocationId?: unknown }) => item?.sourceLocationId),
+      ]);
+      const destLocation = ownedLocations.has(Number(destinationLocationId))
+        ? await storage.getLocationById(destinationLocationId)
+        : undefined;
+      if (!destLocation) {
+        return { done: true as const, value: res.status(404).json({ message: "Destination location not found" }) };
+      }
+      if (containsUnownedSource(items, sourceLocationId, ownedLocations)) {
+        return { done: true as const, value: res.status(404).json({ message: "Source location not found" }) };
+      }
+      if (
+        !(await allStockItemsOwned(
+          companyId,
+          items.map((item: { stockItemId?: unknown }) => item?.stockItemId)
+        ))
+      ) {
+        return { done: true as const, value: res.status(400).json({ message: "Stock item not found" }) };
+      }
+
+      const sourceError = checkTransferSources(items, sourceLocationId, destinationLocationId, res);
+      if (sourceError) return sourceError;
+      // Voucher, items and the journalled inventory movement are created atomically by createStockTransferTx.
+      const effectiveDate = voucherDate || getClientDate(req);
+
+      // A transfer moves stock the moment it commits, so a double click or a
+      // retried request must not move it twice: createStockTransferTx keys it
+      // on the caller's own request id (stockDocumentIdempotencyKey); a caller
+      // that sends none is served exactly as before.
+      const lanCapture = isPhase9LanPrimary();
+      const txResult = await db.transaction(async (tx) => {
+        const created = await createStockTransferTx(tx, {
+          companyId,
+          requestId,
+          items,
+          sourceLocationId,
+          destinationLocationId,
+          resolvedHeaderSourceId,
+          effectiveDate,
+          notes,
+          optional,
+          allowNegativeInventory,
+          actorUserId: _uid,
+          workflowOrigin,
+        });
+        // Factory LAN server during an outage: record the transfer's inputs
+        // on the "stock" stream, in this transaction.
+        if (lanCapture && !created.replayed) {
+          await capturePhase9StockTransferTx(
+            tx,
+            stockTransferEvidence(req, created, {
+              companyId,
+              requestId,
+              items,
+              sourceLocationId,
+              destinationLocationId,
+              effectiveDate,
+              notes,
+              optional,
+              allowNegativeInventory,
+            })
+          );
+        }
+        return created;
       });
-      // Factory LAN server during an outage: record the transfer's inputs
-      // on the "stock" stream, in this transaction.
-      if (lanCapture && !created.replayed) {
-        await capturePhase9StockTransferTx(
-          tx,
-          stockTransferEvidence(req, created, {
-            companyId,
-            requestId,
-            items,
-            sourceLocationId,
-            destinationLocationId,
-            effectiveDate,
-            notes,
-            optional,
-            allowNegativeInventory,
+
+      res.status(201).json({
+        transfer: txResult.transfer,
+        items: txResult.transferItems,
+        voucher: txResult.newVoucher,
+        replayed: txResult.replayed,
+      });
+
+      // Fire-and-forget: POS notifications go to the group configured for
+      // the POS user's assigned location, not the transfer destination. A
+      // replay already sent it; sending again would notify the branch twice
+      // about one delivery.
+      if (hasRolePermission(req.user?.role, "pos.terminal") && !txResult.replayed)
+        setImmediate(
+          voidAsync(async () => {
+            try {
+              const recipientLocationId = await resolvePosTransferRecipientLocationId(req);
+              if (!recipientLocationId) {
+                logger.warn("[TransferWA] POS user has no active assigned location; skipping notification", {
+                  userId: req.session.userId,
+                  companyId: req.session.currentCompanyId,
+                });
+                return;
+              }
+              const waSourceId = txResult.transfer.sourceLocationId;
+              let sourceName = "Multiple Sources";
+              if (waSourceId) {
+                const [srcLoc] = await db
+                  .select({ name: locations.name })
+                  .from(locations)
+                  .where(eq(locations.id, waSourceId));
+                if (srcLoc?.name) sourceName = srcLoc.name;
+              }
+              await sendTransferWhatsApp({
+                destinationLocationId,
+                recipientLocationId,
+                sourceLocationName: sourceName,
+                destLocationName: destLocation.name,
+                items: txResult.transferItems.map((i) => ({
+                  stockItemId: i.stockItemId,
+                  quantity: toMoney(i.quantity).toNumber(),
+                })),
+                voucherNumber: txResult.newVoucher.voucherNumber,
+                voucherDate: txResult.newVoucher.voucherDate,
+              });
+            } catch (e: unknown) {
+              logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
+            }
           })
         );
-      }
-      return created;
-    });
-
-    res.status(201).json({
-      transfer: txResult.transfer,
-      items: txResult.transferItems,
-      voucher: txResult.newVoucher,
-      replayed: txResult.replayed,
-    });
-
-    // Fire-and-forget: POS notifications go to the group configured for
-    // the POS user's assigned location, not the transfer destination. A
-    // replay already sent it; sending again would notify the branch twice
-    // about one delivery.
-    if (hasRolePermission(req.user?.role, "pos.terminal") && !txResult.replayed)
-      setImmediate(
-        voidAsync(async () => {
-          try {
-            const recipientLocationId = await resolvePosTransferRecipientLocationId(req);
-            if (!recipientLocationId) {
-              logger.warn("[TransferWA] POS user has no active assigned location; skipping notification", {
-                userId: req.session.userId,
-                companyId: req.session.currentCompanyId,
-              });
-              return;
-            }
-            const waSourceId = txResult.transfer.sourceLocationId;
-            let sourceName = "Multiple Sources";
-            if (waSourceId) {
-              const [srcLoc] = await db
-                .select({ name: locations.name })
-                .from(locations)
-                .where(eq(locations.id, waSourceId));
-              if (srcLoc?.name) sourceName = srcLoc.name;
-            }
-            await sendTransferWhatsApp({
-              destinationLocationId,
-              recipientLocationId,
-              sourceLocationName: sourceName,
-              destLocationName: destLocation.name,
-              items: txResult.transferItems.map((i) => ({
-                stockItemId: i.stockItemId,
-                quantity: toMoney(i.quantity).toNumber(),
-              })),
-              voucherNumber: txResult.newVoucher.voucherNumber,
-              voucherDate: txResult.newVoucher.voucherDate,
-            });
-          } catch (e: unknown) {
-            logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
-          }
-        })
-      );
-    return { done: true as const, value: undefined };
+      return { done: true as const, value: undefined };
+    };
+    return await checkCompany();
   }
   return { done: false as const, companyId };
 }

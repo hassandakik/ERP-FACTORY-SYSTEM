@@ -43,69 +43,83 @@ export function registerFactoryMixBatchReadRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
       if (!reportAccess) return;
-
-      if (
-        [
-          "integrity-monitor",
-          "lifecycle-audit",
-          "downstream-audit",
-          "raw-provenance-audit",
-          "historical-audit",
-        ].includes(String(req.query.profile)) &&
-        !reportAccess.visibility.costs
-      ) {
-        return res.status(403).json({ message: "Recorded mix costs are restricted." });
-      }
-
-      // Phase 7: lightweight stored monitor status. This GET does not
-      // trigger a full scan or write any alert.
-      if (req.query.profile === "integrity-monitor") {
-        const role = String(reportAccess.context.role).trim().toLowerCase();
-        if (!["admin", "owner", "developer", "dev"].includes(role)) {
-          return res.status(403).json({ message: "Factory mix monitoring requires Admin, Owner or Developer access." });
+      const checkReportAccess = async () => {
+        if (
+          [
+            "integrity-monitor",
+            "lifecycle-audit",
+            "downstream-audit",
+            "raw-provenance-audit",
+            "historical-audit",
+          ].includes(String(req.query.profile)) &&
+          !reportAccess.visibility.costs
+        ) {
+          return { value: res.status(403).json({ message: "Recorded mix costs are restricted." }) };
         }
-        const report = await getMixMonitorStatus(companyId);
-        res.set("Cache-Control", "private, no-store");
-        res.set("X-ERP-Payload-Profile", "factory-mix-monitor-status");
-        return res.json(report);
-      }
+
+        // Phase 7: lightweight stored monitor status. This GET does not
+        // trigger a full scan or write any alert.
+        if (req.query.profile === "integrity-monitor") {
+          const role = String(reportAccess.context.role).trim().toLowerCase();
+          if (!["admin", "owner", "developer", "dev"].includes(role)) {
+            return {
+              value: res
+                .status(403)
+                .json({ message: "Factory mix monitoring requires Admin, Owner or Developer access." }),
+            };
+          }
+          const report = await getMixMonitorStatus(companyId);
+          res.set("Cache-Control", "private, no-store");
+          res.set("X-ERP-Payload-Profile", "factory-mix-monitor-status");
+          return { value: res.json(report) };
+        }
+        return null;
+      };
+      const checkReportAccessResult = await checkReportAccess();
+      if (checkReportAccessResult) return checkReportAccessResult.value;
 
       // Phase 6: historical status, used kg and carry-forward integrity.
       if (req.query.profile === "lifecycle-audit") {
-        const role = String(reportAccess.context.role).trim().toLowerCase();
-        if (!["admin", "owner", "developer", "dev"].includes(role)) {
-          return res
-            .status(403)
-            .json({ message: "Mix lifecycle reconciliation requires Admin, Owner or Developer access." });
-        }
-        const report = await getPhase6MixLifecycleReport(companyId);
-        res.set("Cache-Control", "private, no-store");
-        res.set("X-ERP-Payload-Profile", "factory-mix-lifecycle-audit-read-only");
-        if (req.query.format === "csv") {
-          res.set("Content-Type", "text/csv; charset=utf-8");
-          res.set("Content-Disposition", 'attachment; filename="factory-mix-lifecycle-audit.csv"');
-          return res.send(phase6MixLifecycleCsv(report));
-        }
-        return res.json(report);
+        const readReportRole = async () => {
+          const role = String(reportAccess.context.role).trim().toLowerCase();
+          if (!["admin", "owner", "developer", "dev"].includes(role)) {
+            return res
+              .status(403)
+              .json({ message: "Mix lifecycle reconciliation requires Admin, Owner or Developer access." });
+          }
+          const report = await getPhase6MixLifecycleReport(companyId);
+          res.set("Cache-Control", "private, no-store");
+          res.set("X-ERP-Payload-Profile", "factory-mix-lifecycle-audit-read-only");
+          if (req.query.format === "csv") {
+            res.set("Content-Type", "text/csv; charset=utf-8");
+            res.set("Content-Disposition", 'attachment; filename="factory-mix-lifecycle-audit.csv"');
+            return res.send(phase6MixLifecycleCsv(report));
+          }
+          return res.json(report);
+        };
+        return await readReportRole();
       }
 
       // Phase 5: all-mix downstream production/bale/sales/GL lineage.
       if (req.query.profile === "downstream-audit") {
-        const role = String(reportAccess.context.role).trim().toLowerCase();
-        if (!["admin", "owner", "developer", "dev"].includes(role)) {
-          return res
-            .status(403)
-            .json({ message: "Downstream cost reconciliation requires Admin, Owner or Developer access." });
-        }
-        const report = await getPhase5MixDownstreamReconciliation(companyId);
-        res.set("Cache-Control", "private, no-store");
-        res.set("X-ERP-Payload-Profile", "factory-mix-downstream-audit-read-only");
-        if (req.query.format === "csv") {
-          res.set("Content-Type", "text/csv; charset=utf-8");
-          res.set("Content-Disposition", 'attachment; filename="factory-mix-downstream-audit.csv"');
-          return res.send(phase5MixDownstreamCsv(report));
-        }
-        return res.json(report);
+        const readViewerRole = async () => {
+          const role = String(reportAccess.context.role).trim().toLowerCase();
+          if (!["admin", "owner", "developer", "dev"].includes(role)) {
+            return res
+              .status(403)
+              .json({ message: "Downstream cost reconciliation requires Admin, Owner or Developer access." });
+          }
+          const report = await getPhase5MixDownstreamReconciliation(companyId);
+          res.set("Cache-Control", "private, no-store");
+          res.set("X-ERP-Payload-Profile", "factory-mix-downstream-audit-read-only");
+          if (req.query.format === "csv") {
+            res.set("Content-Type", "text/csv; charset=utf-8");
+            res.set("Content-Disposition", 'attachment; filename="factory-mix-downstream-audit.csv"');
+            return res.send(phase5MixDownstreamCsv(report));
+          }
+          return res.json(report);
+        };
+        return await readViewerRole();
       }
 
       // Phase 4 supplier and ADD/raw-stock provenance. Access and exports

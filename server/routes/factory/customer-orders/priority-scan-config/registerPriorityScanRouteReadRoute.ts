@@ -160,27 +160,31 @@ export function registerPriorityScanRouteReadRoute(app: Express) {
         proformaId: number;
         remainingQty: number;
       }> = [];
-      let matchesAnyActiveProforma = false;
+      const checkActiveProformas = async () => {
+        let matchesAnyActiveProforma = false;
 
-      for (const row of queue) {
-        if (!row.proformaIdUsed) continue;
-        const snapshot = await getProformaCapacitySnapshot(db, {
-          companyId,
-          proformaId: row.proformaIdUsed,
-          currentOrderId: row.orderId,
-        });
-        if (!snapshot) continue;
-        const decision = evaluateProformaArticleCapacity(snapshot, effectiveArticleCode, 1, "per_loading");
-        if (decision.reason !== "not_in_proforma") matchesAnyActiveProforma = true;
-        if (!decision.allowed) continue;
-        candidates.push({
-          orderId: row.orderId,
-          priority: row.priority,
-          color: row.color,
-          proformaId: row.proformaIdUsed,
-          remainingQty: decision.remainingQty,
-        });
-      }
+        for (const row of queue) {
+          if (!row.proformaIdUsed) continue;
+          const snapshot = await getProformaCapacitySnapshot(db, {
+            companyId,
+            proformaId: row.proformaIdUsed,
+            currentOrderId: row.orderId,
+          });
+          if (!snapshot) continue;
+          const decision = evaluateProformaArticleCapacity(snapshot, effectiveArticleCode, 1, "per_loading");
+          if (decision.reason !== "not_in_proforma") matchesAnyActiveProforma = true;
+          if (!decision.allowed) continue;
+          candidates.push({
+            orderId: row.orderId,
+            priority: row.priority,
+            color: row.color,
+            proformaId: row.proformaIdUsed,
+            remainingQty: decision.remainingQty,
+          });
+        }
+        return matchesAnyActiveProforma;
+      };
+      let matchesAnyActiveProforma = await checkActiveProformas();
 
       const resolveCodeCandidates = () => {
         if (candidates.length === 0) {

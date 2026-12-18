@@ -45,65 +45,68 @@ export function registerProductDetailRoute(app: Express) {
       const pressed = Array.from(pressedMap.values()).sort((a, b) => b.date.localeCompare(a.date));
 
       // 2. Sales: finalized orders for this article code
-      const sales = [];
+      const sales: ReturnType<typeof buildEntry>[] = [];
       // 3. Loaded/OTW: loading-status orders for this article code
-      const loaded = [];
+      const loaded: ReturnType<typeof buildEntry>[] = [];
 
       if (articleCode) {
-        const orderBalesForProduct = await db
-          .select({
-            orderId: customerOrderBales.orderId,
-            weight: customerOrderBales.weight,
-            priceUsed: customerOrderBales.priceUsed,
-          })
-          .from(customerOrderBales)
-          .innerJoin(
-            customerOrders,
-            and(eq(customerOrderBales.orderId, customerOrders.id), eq(customerOrders.companyId, companyId))
-          )
-          .where(eq(customerOrderBales.articleCode, articleCode));
-
-        if (orderBalesForProduct.length > 0) {
-          const orderIds = [...new Set(orderBalesForProduct.map((b) => b.orderId))];
-
-          const allRelevantOrders = await db
+        const loadOrderBales = async () => {
+          const orderBalesForProduct = await db
             .select({
-              id: customerOrders.id,
-              invoiceNumber: customerOrders.invoiceNumber,
-              orderDate: customerOrders.orderDate,
-              customerId: customerOrders.customerId,
-              status: customerOrders.status,
-              containerNumber: customerOrders.containerNumber,
+              orderId: customerOrderBales.orderId,
+              weight: customerOrderBales.weight,
+              priceUsed: customerOrderBales.priceUsed,
             })
-            .from(customerOrders)
-            .where(and(eq(customerOrders.companyId, companyId), inArray(customerOrders.id, orderIds)));
+            .from(customerOrderBales)
+            .innerJoin(
+              customerOrders,
+              and(eq(customerOrderBales.orderId, customerOrders.id), eq(customerOrders.companyId, companyId))
+            )
+            .where(eq(customerOrderBales.articleCode, articleCode));
 
-          for (const order of allRelevantOrders) {
-            const balesInOrder = orderBalesForProduct.filter((b) => b.orderId === order.id);
-            const qty = balesInOrder.length;
-            const exactTotal = sumMoney(balesInOrder.map((b) => b.priceUsed));
-            const total = exactTotal.toNumber();
-            const pricePerBale = qty > 0 ? exactTotal.dividedBy(qty).toNumber() : 0;
+          if (orderBalesForProduct.length > 0) {
+            const orderIds = [...new Set(orderBalesForProduct.map((b) => b.orderId))];
 
-            const [customer] = await db
-              .select({ legalName: customers.legalName })
-              .from(customers)
-              .where(and(eq(customers.id, order.customerId), eq(customers.companyId, companyId)));
+            const allRelevantOrders = await db
+              .select({
+                id: customerOrders.id,
+                invoiceNumber: customerOrders.invoiceNumber,
+                orderDate: customerOrders.orderDate,
+                customerId: customerOrders.customerId,
+                status: customerOrders.status,
+                containerNumber: customerOrders.containerNumber,
+              })
+              .from(customerOrders)
+              .where(and(eq(customerOrders.companyId, companyId), inArray(customerOrders.id, orderIds)));
 
-            const entry = buildEntry(order, customer, qty, pricePerBale, total);
+            for (const order of allRelevantOrders) {
+              const balesInOrder = orderBalesForProduct.filter((b) => b.orderId === order.id);
+              const qty = balesInOrder.length;
+              const exactTotal = sumMoney(balesInOrder.map((b) => b.priceUsed));
+              const total = exactTotal.toNumber();
+              const pricePerBale = qty > 0 ? exactTotal.dividedBy(qty).toNumber() : 0;
 
-            if (order.status === "FINALIZED") {
-              sales.push(entry);
-              continue;
+              const [customer] = await db
+                .select({ legalName: customers.legalName })
+                .from(customers)
+                .where(and(eq(customers.id, order.customerId), eq(customers.companyId, companyId)));
+
+              const entry = buildEntry(order, customer, qty, pricePerBale, total);
+
+              if (order.status === "FINALIZED") {
+                sales.push(entry);
+                continue;
+              }
+              if (["LOADING", "PENDING_VERIFICATION", "VERIFIED"].includes(order.status)) {
+                loaded.push(entry);
+              }
             }
-            if (["LOADING", "PENDING_VERIFICATION", "VERIFIED"].includes(order.status)) {
-              loaded.push(entry);
-            }
+
+            sales.sort((a, b) => b.orderDate.localeCompare(a.orderDate));
+            loaded.sort((a, b) => b.orderDate.localeCompare(a.orderDate));
           }
-
-          sales.sort((a, b) => b.orderDate.localeCompare(a.orderDate));
-          loaded.sort((a, b) => b.orderDate.localeCompare(a.orderDate));
-        }
+        };
+        await loadOrderBales();
       }
 
       // Current stock: IN_STOCK + FINALIZED bales grouped by location
@@ -122,22 +125,26 @@ export function registerProductDetailRoute(app: Express) {
           )
         );
 
-      const locStockMap = new Map<
-        number,
-        { locationId: number; locationName: string; qty: number; totalWeight: number }
-      >();
-      for (const bale of inStockBales) {
-        const locId = bale.erpLocationId ?? 0;
-        const existing = locStockMap.get(locId) ?? {
-          locationId: locId,
-          locationName: "Unknown",
-          qty: 0,
-          totalWeight: 0,
-        };
-        existing.qty += 1;
-        existing.totalWeight = plusMoney(existing.totalWeight, bale.weightKg);
-        locStockMap.set(locId, existing);
-      }
+      const mapLocationStock = () => {
+        const locStockMap = new Map<
+          number,
+          { locationId: number; locationName: string; qty: number; totalWeight: number }
+        >();
+        for (const bale of inStockBales) {
+          const locId = bale.erpLocationId ?? 0;
+          const existing = locStockMap.get(locId) ?? {
+            locationId: locId,
+            locationName: "Unknown",
+            qty: 0,
+            totalWeight: 0,
+          };
+          existing.qty += 1;
+          existing.totalWeight = plusMoney(existing.totalWeight, bale.weightKg);
+          locStockMap.set(locId, existing);
+        }
+        return locStockMap;
+      };
+      const locStockMap = mapLocationStock();
       const locIds = [...locStockMap.keys()].filter((id) => id > 0);
       if (locIds.length > 0) {
         const locRecords = await db

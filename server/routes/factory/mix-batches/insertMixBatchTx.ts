@@ -119,21 +119,25 @@ export async function insertMixBatchTx(
       adjustmentBacked?: boolean;
       supplierAdvance?: boolean;
     }> = [];
-    let remaining = weight;
-    for (const rs of supplierRawStocks) {
-      if (remaining.lessThanOrEqualTo(0.001)) break;
-      const avail = toMoney(rs.receivedKg).minus(toMoney(rs.usedKg));
-      if (avail.lessThanOrEqualTo(0)) continue;
+    const allocateWeight = async () => {
+      let remaining = weight;
+      for (const rs of supplierRawStocks) {
+        if (remaining.lessThanOrEqualTo(0.001)) break;
+        const avail = toMoney(rs.receivedKg).minus(toMoney(rs.usedKg));
+        if (avail.lessThanOrEqualTo(0)) continue;
 
-      const deduct = MoneyDecimal.min(remaining, avail);
-      await tx
-        .update(factoryRawStock)
-        .set({ usedKg: sql`${factoryRawStock.usedKg} + ${deduct.toFixed()}` })
-        .where(eq(factoryRawStock.id, rs.id));
+        const deduct = MoneyDecimal.min(remaining, avail);
+        await tx
+          .update(factoryRawStock)
+          .set({ usedKg: sql`${factoryRawStock.usedKg} + ${deduct.toFixed()}` })
+          .where(eq(factoryRawStock.id, rs.id));
 
-      perRsDeductions.push({ containerId: rs.containerId, deduct });
-      remaining = remaining.minus(deduct);
-    }
+        perRsDeductions.push({ containerId: rs.containerId, deduct });
+        remaining = remaining.minus(deduct);
+      }
+      return remaining;
+    };
+    let remaining = await allocateWeight();
 
     // Supplier mixes may run ahead of on-hand stock. Record an explicit
     // advance at the established locked USD rate; a later receipt nets
@@ -146,72 +150,75 @@ export async function insertMixBatchTx(
       supplierRawStocks,
       batchDate || getClientDate(req)
     );
-    if (supplierRawStocks.length > 0 && remaining.gt(0)) {
-      const { adjustmentKg, advanceKg } = splitSupplierShortfall(remaining.toFixed(3), addAllowance.toFixed(3));
-      const getLastBatch = () => {
-        if (advanceKg.gt(0) && (lockedRate === null || lockedRate.lte(0))) {
-          throw new MixRawStockShortageError(
-            `Supplier #${supplierId} needs a known positive locked USD rate before using stock from a future offload.`
+    const verifyStock = async () => {
+      if (supplierRawStocks.length > 0 && remaining.gt(0)) {
+        const { adjustmentKg, advanceKg } = splitSupplierShortfall(remaining.toFixed(3), addAllowance.toFixed(3));
+        const getLastBatch = () => {
+          if (advanceKg.gt(0) && (lockedRate === null || lockedRate.lte(0))) {
+            throw new MixRawStockShortageError(
+              `Supplier #${supplierId} needs a known positive locked USD rate before using stock from a future offload.`
+            );
+          }
+          const last = supplierRawStocks[supplierRawStocks.length - 1];
+          return last;
+        };
+        const last = getLastBatch();
+        await tx
+          .update(factoryRawStock)
+          .set({ usedKg: sql`${factoryRawStock.usedKg} + ${remaining.toFixed(3)}` })
+          .where(and(eq(factoryRawStock.id, last.id), eq(factoryRawStock.companyId, companyId)));
+        if (adjustmentKg.gt(0)) {
+          perRsDeductions.push({ containerId: last.containerId, deduct: adjustmentKg, adjustmentBacked: true });
+        }
+        if (advanceKg.gt(0)) {
+          perRsDeductions.push({ containerId: last.containerId, deduct: advanceKg, supplierAdvance: true });
+        }
+      }
+      if (supplierRawStocks.length === 0) {
+        // No historical receipt exists to anchor a negative stock
+        // balance. Keep the existing ADD-backed manual-supplier behavior.
+        requireMixFifoFullyAllocated(weight.toFixed(3), supplierId, addAllowance.toFixed(3));
+      }
+
+      if (supplierRawStocks.length === 0) {
+        // MANUAL supplier — no container raw-stock rows to deduct from. Still
+        // must use the supplier's locked rate (e.g. set by a prior ADD/OB), never
+        // a client-supplied value; reject if no rate has ever been established.
+        if (lockedRate === null) {
+          throw new Error(
+            `Supplier has no established raw-material rate yet. Record a container offload or opening-balance/ADD adjustment before using it as a mix-batch source.`
           );
         }
-        const last = supplierRawStocks[supplierRawStocks.length - 1];
-        return last;
-      };
-      const last = getLastBatch();
-      await tx
-        .update(factoryRawStock)
-        .set({ usedKg: sql`${factoryRawStock.usedKg} + ${remaining.toFixed(3)}` })
-        .where(and(eq(factoryRawStock.id, last.id), eq(factoryRawStock.companyId, companyId)));
-      if (adjustmentKg.gt(0)) {
-        perRsDeductions.push({ containerId: last.containerId, deduct: adjustmentKg, adjustmentBacked: true });
-      }
-      if (advanceKg.gt(0)) {
-        perRsDeductions.push({ containerId: last.containerId, deduct: advanceKg, supplierAdvance: true });
-      }
-    }
-    if (supplierRawStocks.length === 0) {
-      // No historical receipt exists to anchor a negative stock
-      // balance. Keep the existing ADD-backed manual-supplier behavior.
-      requireMixFifoFullyAllocated(weight.toFixed(3), supplierId, addAllowance.toFixed(3));
-    }
-
-    if (supplierRawStocks.length === 0) {
-      // MANUAL supplier — no container raw-stock rows to deduct from. Still
-      // must use the supplier's locked rate (e.g. set by a prior ADD/OB), never
-      // a client-supplied value; reject if no rate has ever been established.
-      if (lockedRate === null) {
-        throw new Error(
-          `Supplier has no established raw-material rate yet. Record a container offload or opening-balance/ADD adjustment before using it as a mix-batch source.`
-        );
-      }
-      mixCost.add(weight, lockedRate, { supplierId });
-      sourceRecords.push({
-        supplierId,
-        weightKg: weight.toFixed(),
-        costPerKg: lockedRate.toFixed(),
-        totalCost: weight.times(lockedRate).toDecimalPlaces(6).toFixed(6),
-      });
-    } else {
-      // Push one source record per raw stock container so deletion can correctly reverse each one
-      for (const d of perRsDeductions) {
-        const landed = await containerUsdRate(tx, companyId, d.containerId);
-        const rate = lockedRate ?? landed;
-        mixCost.add(d.deduct, rate, { supplierId, containerId: d.containerId });
-        mixCost.addPriceDifference(d.deduct, rate, landed);
+        mixCost.add(weight, lockedRate, { supplierId });
         sourceRecords.push({
           supplierId,
-          containerId: d.containerId,
-          adjustmentBacked: d.adjustmentBacked,
-          supplierAdvance: d.supplierAdvance,
-          weightKg: d.deduct.toFixed(),
-          costPerKg: storedRate(rate),
-          totalCost: d.deduct
-            .times(rate ?? 0)
-            .toDecimalPlaces(6)
-            .toFixed(6),
+          weightKg: weight.toFixed(),
+          costPerKg: lockedRate.toFixed(),
+          totalCost: weight.times(lockedRate).toDecimalPlaces(6).toFixed(6),
         });
+      } else {
+        // Push one source record per raw stock container so deletion can correctly reverse each one
+        for (const d of perRsDeductions) {
+          const landed = await containerUsdRate(tx, companyId, d.containerId);
+          const rate = lockedRate ?? landed;
+          mixCost.add(d.deduct, rate, { supplierId, containerId: d.containerId });
+          mixCost.addPriceDifference(d.deduct, rate, landed);
+          sourceRecords.push({
+            supplierId,
+            containerId: d.containerId,
+            adjustmentBacked: d.adjustmentBacked,
+            supplierAdvance: d.supplierAdvance,
+            weightKg: d.deduct.toFixed(),
+            costPerKg: storedRate(rate),
+            totalCost: d.deduct
+              .times(rate ?? 0)
+              .toDecimalPlaces(6)
+              .toFixed(6),
+          });
+        }
       }
-    }
+    };
+    await verifyStock();
   }
   return { batchCode, mixCost, sourceRecords };
 }

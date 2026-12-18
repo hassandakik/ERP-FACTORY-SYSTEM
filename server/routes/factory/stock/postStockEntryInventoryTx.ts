@@ -111,64 +111,74 @@ export async function postStockEntryInventoryTx(
   // Accumulate inventory adjustments per stockItemId instead of per bale.
   // The ERP mirror of factory bales is quantity only (wave 11): the factory
   // values its bales, so the mirror receives at rate 0.
-  const inventoryAdjMap = new Map<number, { qty: number }>();
+  const buildAdjustments = async () => {
+    const inventoryAdjMap = new Map<number, { qty: number }>();
 
-  for (const bale of bales) {
-    const factoryProduct = productMap.get(bale.productId as number);
-    if (!factoryProduct) continue;
+    for (const bale of bales) {
+      const factoryProduct = productMap.get(bale.productId as number);
+      if (!factoryProduct) continue;
 
-    const itemCode: string = factoryProduct.articleCode || factoryProduct.code;
-    if (!itemCode) continue;
+      const itemCode: string = factoryProduct.articleCode || factoryProduct.code;
+      if (!itemCode) continue;
 
-    let stockGroupId: number | null = null;
-    if (factoryProduct.categoryId) {
-      const cat = categoryMap.get(factoryProduct.categoryId);
-      if (cat) {
-        const catName = cat.name as string;
-        const catId = cat.id as number;
-        const { cacheKey, cached } = groupCacheKey(catId, catName, stockGroupCache);
-        if (cached) {
-          stockGroupId = cached;
+      const resolveStockGroup = async () => {
+        let stockGroupId: number | null = null;
+        if (factoryProduct.categoryId) {
+          const cat = categoryMap.get(factoryProduct.categoryId);
+          if (cat) {
+            const catName = cat.name as string;
+            const catId = cat.id as number;
+            const { cacheKey, cached } = groupCacheKey(catId, catName, stockGroupCache);
+            if (cached) {
+              stockGroupId = cached;
+            } else {
+              stockGroupId = await resolveFactoryStockGroup(tx, companyId, catName, () =>
+                resolveGroupCode(catId, catName)
+              );
+              rememberGroup(stockGroupId, stockGroupCache, cacheKey);
+            }
+          }
+        }
+        return stockGroupId;
+      };
+      let stockGroupId = await resolveStockGroup();
+
+      let erpStockItemId: number | undefined = stockItemCache.get(itemCode);
+
+      if (!erpStockItemId) {
+        const [existing] = await tx
+          .select({ id: stockItems.id, stockGroupId: stockItems.stockGroupId })
+          .from(stockItems)
+          .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)));
+
+        if (existing) {
+          erpStockItemId = existing.id;
+          if (shouldSetGroup(stockGroupId, existing)) {
+            await tx.update(stockItems).set({ stockGroupId }).where(eq(stockItems.id, existing.id));
+          }
         } else {
-          stockGroupId = await resolveFactoryStockGroup(tx, companyId, catName, () => resolveGroupCode(catId, catName));
-          rememberGroup(stockGroupId, stockGroupCache, cacheKey);
+          const [created] = await tx
+            .insert(stockItems)
+            .values({
+              companyId,
+              code: itemCode,
+              name: factoryProduct.name as string,
+              uom: "BALE",
+              active: true,
+              ...optionalGroup(stockGroupId),
+            })
+            .returning({ id: stockItems.id });
+          erpStockItemId = created.id;
         }
+        stockItemCache.set(itemCode, erpStockItemId);
       }
+
+      // Accumulate instead of calling adjustInventory per bale
+      addQuantity(inventoryAdjMap, erpStockItemId);
     }
-
-    let erpStockItemId: number | undefined = stockItemCache.get(itemCode);
-
-    if (!erpStockItemId) {
-      const [existing] = await tx
-        .select({ id: stockItems.id, stockGroupId: stockItems.stockGroupId })
-        .from(stockItems)
-        .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)));
-
-      if (existing) {
-        erpStockItemId = existing.id;
-        if (shouldSetGroup(stockGroupId, existing)) {
-          await tx.update(stockItems).set({ stockGroupId }).where(eq(stockItems.id, existing.id));
-        }
-      } else {
-        const [created] = await tx
-          .insert(stockItems)
-          .values({
-            companyId,
-            code: itemCode,
-            name: factoryProduct.name as string,
-            uom: "BALE",
-            active: true,
-            ...optionalGroup(stockGroupId),
-          })
-          .returning({ id: stockItems.id });
-        erpStockItemId = created.id;
-      }
-      stockItemCache.set(itemCode, erpStockItemId);
-    }
-
-    // Accumulate instead of calling adjustInventory per bale
-    addQuantity(inventoryAdjMap, erpStockItemId);
-  }
+    return inventoryAdjMap;
+  };
+  const inventoryAdjMap = await buildAdjustments();
 
   // A stock entry has no header row of its own — it writes a batch of
   // bales — so the canonical journal keys its evidence on the smallest

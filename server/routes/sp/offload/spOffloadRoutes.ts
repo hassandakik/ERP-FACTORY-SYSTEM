@@ -114,13 +114,16 @@ export function registerSpOffloadRoutes(app: Express) {
               );
               const prepaidRow = firstRow(prepaidRows);
               verifyPrepaidBalance(prepaidRow, charge.prepaidChargeId, chargeAmt);
-              if (prepaidAcct) {
-                stockCredits.push({
-                  ledgerAccountId: prepaidAcct.id,
-                  credit: chargeAmt,
-                  narration: `Prepaid used — ${chargeLabel} for container #${container.id}`,
-                });
-              }
+              const applyPrepayment = () => {
+                if (prepaidAcct) {
+                  stockCredits.push({
+                    ledgerAccountId: prepaidAcct.id,
+                    credit: chargeAmt,
+                    narration: `Prepaid used — ${chargeLabel} for container #${container.id}`,
+                  });
+                }
+              };
+              applyPrepayment();
               await tx.execute(
                 sql`UPDATE sp_prepaid_charges SET amount_used_usd = amount_used_usd + ${chargeAmt.toFixed(2)} WHERE id = ${parseInt(charge.prepaidChargeId)} AND company_id = ${companyId}`
               );
@@ -133,7 +136,10 @@ export function registerSpOffloadRoutes(app: Express) {
                 .where(
                   and(eq(bankAccounts.id, parseInt(charge.creditBankAccountId)), eq(bankAccounts.companyId, companyId))
                 );
-              if (!bankRow) throw new Error(`Bank account #${charge.creditBankAccountId} not found for this company`);
+              const verifyBank = () => {
+                if (!bankRow) throw new Error(`Bank account #${charge.creditBankAccountId} not found for this company`);
+              };
+              verifyBank();
               stockCredits.push({
                 bankAccountId: parseInt(charge.creditBankAccountId),
                 credit: chargeAmt,
@@ -152,8 +158,11 @@ export function registerSpOffloadRoutes(app: Express) {
                     isNull(ledgerAccounts.deletedAt)
                   )
                 );
-              if (!ledgerRow)
-                throw new Error(`Ledger account #${charge.creditLedgerAccountId} not found for this company`);
+              const verifyLedger = () => {
+                if (!ledgerRow)
+                  throw new Error(`Ledger account #${charge.creditLedgerAccountId} not found for this company`);
+              };
+              verifyLedger();
               stockCredits.push({
                 ledgerAccountId: parseInt(charge.creditLedgerAccountId),
                 credit: chargeAmt,
@@ -161,46 +170,49 @@ export function registerSpOffloadRoutes(app: Express) {
               });
               continue;
             }
-            if (charge.chargeType === "other" && charge.creditLedgerAccountId) {
-              const [otherRow] = await tx
-                .select()
-                .from(ledgerAccounts)
-                .where(
-                  and(
-                    eq(ledgerAccounts.id, parseInt(charge.creditLedgerAccountId)),
-                    eq(ledgerAccounts.companyId, companyId),
-                    isNull(ledgerAccounts.deletedAt)
-                  )
-                );
-              if (!otherRow)
-                throw new Error(`Ledger account #${charge.creditLedgerAccountId} not found for this company`);
-              stockCredits.push({
-                ledgerAccountId: parseInt(charge.creditLedgerAccountId),
-                credit: chargeAmt,
-                narration: `Other charge — ${chargeLabel}`,
-              });
-            } else if (charge.chargeType === "parent_agent") {
-              const prepaidExpAcct = await getSpAccount(companyId, "sp_prepaid_expenses");
-              if (!prepaidExpAcct)
-                throw new Error("Prepaid Expenses account (SP-PREEXP) not found. Run SP setup or contact admin.");
-              stockCredits.push({
-                ledgerAccountId: prepaidExpAcct.id,
-                credit: chargeAmt,
-                narration: `Agent charge via HADI L'SHI — ${charge.description || ""}`,
-              });
-            } else if (charge.chargeType === SP_CONTAINER_INVOICE_CHARGE_TYPE) {
-              stockCredits.push({
-                ledgerAccountId: costClrAcct.id,
-                credit: chargeAmt,
-                narration: `${invoiceChargeLabel(charge.description)} — container #${container.id}`,
-              });
-            } else {
-              stockCredits.push({
-                ledgerAccountId: costClrAcct.id,
-                credit: chargeAmt,
-                narration: `Supplier freight/other — ${chargeLabel}`,
-              });
-            }
+            const applyCharge = async () => {
+              if (charge.chargeType === "other" && charge.creditLedgerAccountId) {
+                const [otherRow] = await tx
+                  .select()
+                  .from(ledgerAccounts)
+                  .where(
+                    and(
+                      eq(ledgerAccounts.id, parseInt(charge.creditLedgerAccountId)),
+                      eq(ledgerAccounts.companyId, companyId),
+                      isNull(ledgerAccounts.deletedAt)
+                    )
+                  );
+                if (!otherRow)
+                  throw new Error(`Ledger account #${charge.creditLedgerAccountId} not found for this company`);
+                stockCredits.push({
+                  ledgerAccountId: parseInt(charge.creditLedgerAccountId),
+                  credit: chargeAmt,
+                  narration: `Other charge — ${chargeLabel}`,
+                });
+              } else if (charge.chargeType === "parent_agent") {
+                const prepaidExpAcct = await getSpAccount(companyId, "sp_prepaid_expenses");
+                if (!prepaidExpAcct)
+                  throw new Error("Prepaid Expenses account (SP-PREEXP) not found. Run SP setup or contact admin.");
+                stockCredits.push({
+                  ledgerAccountId: prepaidExpAcct.id,
+                  credit: chargeAmt,
+                  narration: `Agent charge via HADI L'SHI — ${charge.description || ""}`,
+                });
+              } else if (charge.chargeType === SP_CONTAINER_INVOICE_CHARGE_TYPE) {
+                stockCredits.push({
+                  ledgerAccountId: costClrAcct.id,
+                  credit: chargeAmt,
+                  narration: `${invoiceChargeLabel(charge.description)} — container #${container.id}`,
+                });
+              } else {
+                stockCredits.push({
+                  ledgerAccountId: costClrAcct.id,
+                  credit: chargeAmt,
+                  narration: `Supplier freight/other — ${chargeLabel}`,
+                });
+              }
+            };
+            await applyCharge();
           }
           return await recordSpOffload(
             {

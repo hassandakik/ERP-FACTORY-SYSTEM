@@ -1,4 +1,5 @@
-import type { EntryRow } from "./partyOpenItemServiceValidateOpenItemTarget";
+import { calculateOverdueDays, invoiceDueDate } from "./openItemDueDates";
+
 /**
  * Phase 3 — source-document matching for ERP customers, ERP suppliers, and
  * Factory suppliers. Matching is metadata: it NEVER posts journals, nets FX
@@ -57,40 +58,46 @@ export async function loadPartyOpenItemsTx(tx: DbTransaction, target: PartyOpenI
   for (const entry of entries) {
     if (held.has(Number(entry.voucher_id))) continue;
     const value = rowValue(entry);
-    const charge = target.domain === "customer" ? value.debit : value.credit;
-    const settlement = target.domain === "customer" ? value.credit : value.debit;
+    const resolveCharge = () => (target.domain === "customer" ? value.debit : value.credit);
+    const charge = resolveCharge();
+    const resolveSettlement = () => (target.domain === "customer" ? value.credit : value.debit);
+    const settlement = resolveSettlement();
     if (charge.isZero() && settlement.isZero()) continue;
     if (charge.gt(0) && settlement.gt(0)) continue; // ambiguous legacy line, not a standalone item
     const isCharge = charge.gt(0);
     const original = isCharge ? charge : settlement;
     const matched = allocated.get(Number(entry.entry_id)) ?? new Decimal(0);
     const outstanding = Decimal.max(new Decimal(0), original.minus(matched));
-    const side = isCharge ? "charge" : "settlement";
+    const resolveSide = () => (isCharge ? "charge" : "settlement");
+    const side = resolveSide();
     const dueDate = invoiceDueDate(party, entry, isCharge, target);
     const overdueDays = calculateOverdueDays(dueDate, outstanding, asOfBusinessDate);
-    items.push({
-      entryId: Number(entry.entry_id),
-      voucherId: Number(entry.voucher_id),
-      voucherNumber: String(entry.voucher_number),
-      voucherType: String(entry.voucher_type),
-      businessDate: String(entry.booked_on),
-      dueDate,
-      overdueDays,
-      side,
-      currency: value.currency,
-      originalAmount: fmt(original),
-      matchedAmount: fmt(matched),
-      outstandingAmount: fmt(outstanding),
-      currencyVerified: value.verified,
-      status: matched.gt(original)
-        ? "inconsistent"
-        : outstanding.isZero()
-          ? "settled"
-          : matched.isZero()
-            ? "open"
-            : "partial",
-      allocations: links.get(Number(entry.entry_id)) ?? [],
-    });
+    const appendOpenItem = () => {
+      items.push({
+        entryId: Number(entry.entry_id),
+        voucherId: Number(entry.voucher_id),
+        voucherNumber: String(entry.voucher_number),
+        voucherType: String(entry.voucher_type),
+        businessDate: String(entry.booked_on),
+        dueDate,
+        overdueDays,
+        side,
+        currency: value.currency,
+        originalAmount: fmt(original),
+        matchedAmount: fmt(matched),
+        outstandingAmount: fmt(outstanding),
+        currencyVerified: value.verified,
+        status: matched.gt(original)
+          ? "inconsistent"
+          : outstanding.isZero()
+            ? "settled"
+            : matched.isZero()
+              ? "open"
+              : "partial",
+        allocations: links.get(Number(entry.entry_id)) ?? [],
+      });
+    };
+    appendOpenItem();
     const c = currencies[value.currency] ?? {
       charges: "0.000000",
       settlements: "0.000000",
@@ -100,21 +107,24 @@ export async function loadPartyOpenItemsTx(tx: DbTransaction, target: PartyOpenI
     accumulateCurrencyTotals(c, isCharge, original, outstanding);
     currencies[value.currency] = c;
   }
-  return {
-    companyId: target.companyId,
-    domain: target.domain,
-    partyId: target.partyId,
-    asOfDate: target.asOfDate ?? null,
-    items,
-    currencies,
-    // Legacy party opening balances are not individual posted documents: never
-    // invent a synthetic invoice or silently allocate a payment to them.
-    openingBalance: {
-      amount: fmt(money(party.opening_balance)),
-      side: party.opening_balance_side,
-      includedInMatching: false,
-    },
+  const buildPartyContext = () => {
+    return {
+      companyId: target.companyId,
+      domain: target.domain,
+      partyId: target.partyId,
+      asOfDate: target.asOfDate ?? null,
+      items,
+      currencies,
+      // Legacy party opening balances are not individual posted documents: never
+      // invent a synthetic invoice or silently allocate a payment to them.
+      openingBalance: {
+        amount: fmt(money(party.opening_balance)),
+        side: party.opening_balance_side,
+        includedInMatching: false as const,
+      },
+    };
   };
+  return buildPartyContext();
 }
 
 export async function applyPartyOpenItemMatchTx(tx: DbTransaction, input: ApplyOpenItemMatch) {
@@ -170,23 +180,28 @@ export async function applyPartyOpenItemMatchTx(tx: DbTransaction, input: ApplyO
     partyId: input.partyId,
     asOfDate: appliedOn,
   });
-  const charge = summary.items.find((item) => item.entryId === chargeId && item.side === "charge");
-  const payment = summary.items.find((item) => item.entryId === paymentId && item.side === "settlement");
-  if (!charge || !payment)
-    throw new OpenItemError(
-      "OPEN_ITEM_NOT_ELIGIBLE",
-      "Both entries must be live, posted, company-owned charges/settlements of this party"
-    );
-  if (!charge.currencyVerified || !payment.currencyVerified)
-    throw new OpenItemError(
-      "OPEN_ITEM_CURRENCY_UNVERIFIED",
-      "Legacy foreign-currency amounts require reviewed normalization before matching"
-    );
-  if (charge.currency !== payment.currency)
-    throw new OpenItemError(
-      "OPEN_ITEM_CURRENCY_MISMATCH",
-      "A match cannot convert currencies; exchange settlement requires a separate FX posting"
-    );
+
+  const resolvePayment = () => {
+    const charge = summary.items.find((item) => item.entryId === chargeId && item.side === "charge");
+    const payment = summary.items.find((item) => item.entryId === paymentId && item.side === "settlement");
+    if (!charge || !payment)
+      throw new OpenItemError(
+        "OPEN_ITEM_NOT_ELIGIBLE",
+        "Both entries must be live, posted, company-owned charges/settlements of this party"
+      );
+    if (!charge.currencyVerified || !payment.currencyVerified)
+      throw new OpenItemError(
+        "OPEN_ITEM_CURRENCY_UNVERIFIED",
+        "Legacy foreign-currency amounts require reviewed normalization before matching"
+      );
+    if (charge.currency !== payment.currency)
+      throw new OpenItemError(
+        "OPEN_ITEM_CURRENCY_MISMATCH",
+        "A match cannot convert currencies; exchange settlement requires a separate FX posting"
+      );
+    return { payment, charge };
+  };
+  const { payment, charge } = resolvePayment();
   if (amount.gt(money(charge.outstandingAmount)) || amount.gt(money(payment.outstandingAmount)))
     throw new OpenItemError("OPEN_ITEM_OVERALLOCATION", "Match exceeds the available charge or settlement");
   const inserted = resultRows<{ id: number }>(
@@ -233,40 +248,6 @@ function accumulateCurrencyTotals(
 ) {
   c[isCharge ? "charges" : "settlements"] = fmt(money(c[isCharge ? "charges" : "settlements"]).plus(original));
   c[isCharge ? "outstanding" : "unapplied"] = fmt(money(c[isCharge ? "outstanding" : "unapplied"]).plus(outstanding));
-}
-
-function calculateOverdueDays(dueDate: string | null, outstanding: Decimal, asOfBusinessDate: string) {
-  const overdueDays =
-    dueDate && outstanding.gt(0) && dueDate < asOfBusinessDate
-      ? Math.max(
-          0,
-          Math.round((Date.parse(asOfBusinessDate + "T00:00:00Z") - Date.parse(dueDate + "T00:00:00Z")) / 86400000)
-        )
-      : null;
-  return overdueDays;
-}
-
-function invoiceDueDate(
-  party: { opening_balance: string | null; opening_balance_side: string | null; payment_terms_days: number | null },
-  entry: EntryRow,
-  isCharge: boolean,
-  target: PartyOpenItemTarget
-) {
-  const days = Number(party.payment_terms_days);
-  const invoiceLike = /^(sales?|invoice)$/i.test(String(entry.voucher_type).trim());
-  const dueDate =
-    isCharge &&
-    target.domain === "customer" &&
-    invoiceLike &&
-    party.payment_terms_days !== null &&
-    Number.isInteger(days) &&
-    days >= 0 &&
-    days <= 3650
-      ? new Date(Date.parse(String(entry.booked_on).slice(0, 10) + "T00:00:00Z") + days * 86400000)
-          .toISOString()
-          .slice(0, 10)
-      : null;
-  return dueDate;
 }
 
 function indexOpenItemAllocations(allocations: Awaited<ReturnType<typeof loadAllocationsTx>>) {

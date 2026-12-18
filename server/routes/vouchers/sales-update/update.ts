@@ -93,14 +93,19 @@ export function registerVoucherUpdateRoutes(app: Express) {
       // legs) and recorded again. A description-only edit is allowed.
 
       const financialEdit = changesPosting(req, existingVoucher);
-      if (financialEdit) {
-        try {
-          await assertNotIntercompanyTransferLeg(id);
-        } catch (legError: unknown) {
-          if (sendIntercompanyTransferLegRefusal(res, legError)) return;
-          throw legError;
+      const processFinancialEdit = async () => {
+        if (financialEdit) {
+          try {
+            await assertNotIntercompanyTransferLeg(id);
+          } catch (legError: unknown) {
+            if (sendIntercompanyTransferLegRefusal(res, legError)) return { value: undefined };
+            throw legError;
+          }
         }
-      }
+        return null;
+      };
+      const processFinancialEditResult = await processFinancialEdit();
+      if (processFinancialEditResult) return processFinancialEditResult.value;
 
       const oldEntries = await storage.getVoucherEntriesByVoucher(id);
       const wasOptional = existingVoucher.optional;
@@ -113,22 +118,27 @@ export function registerVoucherUpdateRoutes(app: Express) {
       // Lines are replaced only when the request sends them. A header-only edit
       // (date, description, optional flag) used to delete every line.
       let replacementTargets: ReplacementEntryTargets[] = [];
-      try {
-        if (replacesEntries) {
-          replacementTargets = assertValidReplacementEntries(
-            existingVoucher.voucherType,
-            willBeOptional,
-            req.body.entries
-          );
-        } else if (wasOptional && !willBeOptional) {
-          // Activating an optional voucher posts its existing lines.
-          assertReplacementEntryAmounts(existingVoucher.voucherType, false, storedEntriesAsAmountInput(oldEntries));
+      const replaceVoucherEntries = () => {
+        try {
+          if (replacesEntries) {
+            replacementTargets = assertValidReplacementEntries(
+              existingVoucher.voucherType,
+              willBeOptional,
+              req.body.entries
+            );
+          } else if (wasOptional && !willBeOptional) {
+            // Activating an optional voucher posts its existing lines.
+            assertReplacementEntryAmounts(existingVoucher.voucherType, false, storedEntriesAsAmountInput(oldEntries));
+          }
+        } catch (validationError: unknown) {
+          const status = replacementErrorStatus(validationError);
+          if (status) return { value: res.status(status).json({ message: getErrorMessage(validationError) }) };
+          throw validationError;
         }
-      } catch (validationError: unknown) {
-        const status = replacementErrorStatus(validationError);
-        if (status) return res.status(status).json({ message: getErrorMessage(validationError) });
-        throw validationError;
-      }
+        return null;
+      };
+      const replaceVoucherEntriesResult = replaceVoucherEntries();
+      if (replaceVoucherEntriesResult) return replaceVoucherEntriesResult.value;
 
       // Phase 22 A (correction policy, G10): a change of date, lines or the
       // optional flag (posted -> optional included) is an edit: refused in a

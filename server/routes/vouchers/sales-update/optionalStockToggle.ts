@@ -59,23 +59,24 @@ export async function toggleVoucherStockTx(tx: DbTransaction, context: ToggleCon
     context
   );
   if (saleItems.length > 0) {
-    validateVoucherLocation(voucher);
+    const validateLocations = async () => {
+      validateVoucherLocation(voucher);
 
-    // Reactivation must not quietly oversell stock that was sold after the
-    // voucher became optional. Lock every affected row in a stable order,
-    // checking the combined quantity for repeated item lines before issuing
-    // ANY stock. The transaction keeps these row locks until commit.
-    if (!willBeOptional) {
-      const requiredByItem = new Map<number, Decimal>();
-      for (const item of saleItems) {
-        requiredByItem.set(
-          item.stockItemId,
-          (requiredByItem.get(item.stockItemId) ?? new MoneyDecimal(0)).plus(toMoney(item.quantity).abs())
-        );
-      }
-      for (const [stockItemId, required] of [...requiredByItem.entries()].sort((a, b) => a[0] - b[0])) {
-        const current = firstRow<{ quantity: string | number | null }>(
-          await tx.execute(sql`
+      // Reactivation must not quietly oversell stock that was sold after the
+      // voucher became optional. Lock every affected row in a stable order,
+      // checking the combined quantity for repeated item lines before issuing
+      // ANY stock. The transaction keeps these row locks until commit.
+      if (!willBeOptional) {
+        const requiredByItem = new Map<number, Decimal>();
+        for (const item of saleItems) {
+          requiredByItem.set(
+            item.stockItemId,
+            (requiredByItem.get(item.stockItemId) ?? new MoneyDecimal(0)).plus(toMoney(item.quantity).abs())
+          );
+        }
+        for (const [stockItemId, required] of [...requiredByItem.entries()].sort((a, b) => a[0] - b[0])) {
+          const current = firstRow<{ quantity: string | number | null }>(
+            await tx.execute(sql`
             SELECT quantity::text AS quantity
             FROM inventory
             WHERE company_id = ${companyId}
@@ -83,78 +84,84 @@ export async function toggleVoucherStockTx(tx: DbTransaction, context: ToggleCon
               AND stock_item_id = ${stockItemId}
             FOR UPDATE
           `)
-        );
-        validateCurrentBalance(current, required, voucher, stockItemId);
-      }
-    }
-
-    let saleRelieved = new MoneyDecimal(0);
-    if (voucher.locationId) {
-      const values = willBeOptional ? await saleLineValuesTx(tx, companyId, voucher.id, saleItems) : null;
-      for (const item of saleItems) {
-        const quantity = toMoney(item.quantity).abs();
-        let value: Decimal;
-        if (values) {
-          const entry = values.get(item.id);
-          value = entry?.value ?? new MoneyDecimal(0);
-          // Use the POS reversal path to release only negative-stock shortage
-          // layers actually resolved by this sale. A generic stock receipt
-          // would consume unrelated historical layers and corrupt valuation.
-          const restored = await restorePosSaleInventoryForReversal(tx, {
-            companyId,
-            locationId: voucher.locationId,
-            stockItemId: item.stockItemId,
-            quantity: quantity.toNumber(),
-            voucherId: voucher.id,
-            value,
-            exact: entry?.exact,
-          });
-          deltas.push(toMoney(restored.newTotalValue).minus(toMoney(restored.previousTotalValue)));
-        } else {
-          const issued = await adjustInventory(
-            tx,
-            voucher.locationId,
-            item.stockItemId,
-            quantity.negated().toNumber(),
-            companyId,
-            undefined,
-            "pos-sale",
-            voucher.id
           );
-          value = relievedValue(issued);
-          saleRelieved = saleRelieved.plus(value);
-          deltas.push(toMoney(issued.valueDelta));
-          await tx
-            .update(salesItems)
-            .set({ valueMoved: value.toFixed(2) })
-            .where(eq(salesItems.id, item.id));
+          validateCurrentBalance(current, required, voucher, stockItemId);
         }
-        await movement({
-          stockItemId: item.stockItemId,
-          kind: "adjustment",
-          quantity,
-          unitCost: toMoney(item.costPrice),
-          fromLocationId: willBeOptional ? undefined : voucher.locationId,
-          toLocationId: willBeOptional ? voucher.locationId : undefined,
-          sourceType: "voucher-optional-toggle-sale",
-          keySuffix: `sale:${item.id}`,
+      }
+
+      const computeSaleRelief = async () => {
+        let saleRelieved = new MoneyDecimal(0);
+        if (voucher.locationId) {
+          const values = willBeOptional ? await saleLineValuesTx(tx, companyId, voucher.id, saleItems) : null;
+          for (const item of saleItems) {
+            const quantity = toMoney(item.quantity).abs();
+            let value: Decimal;
+            if (values) {
+              const entry = values.get(item.id);
+              value = entry?.value ?? new MoneyDecimal(0);
+              // Use the POS reversal path to release only negative-stock shortage
+              // layers actually resolved by this sale. A generic stock receipt
+              // would consume unrelated historical layers and corrupt valuation.
+              const restored = await restorePosSaleInventoryForReversal(tx, {
+                companyId,
+                locationId: voucher.locationId,
+                stockItemId: item.stockItemId,
+                quantity: quantity.toNumber(),
+                voucherId: voucher.id,
+                value,
+                exact: entry?.exact,
+              });
+              deltas.push(toMoney(restored.newTotalValue).minus(toMoney(restored.previousTotalValue)));
+            } else {
+              const issued = await adjustInventory(
+                tx,
+                voucher.locationId,
+                item.stockItemId,
+                quantity.negated().toNumber(),
+                companyId,
+                undefined,
+                "pos-sale",
+                voucher.id
+              );
+              value = relievedValue(issued);
+              saleRelieved = saleRelieved.plus(value);
+              deltas.push(toMoney(issued.valueDelta));
+              await tx
+                .update(salesItems)
+                .set({ valueMoved: value.toFixed(2) })
+                .where(eq(salesItems.id, item.id));
+            }
+            await movement({
+              stockItemId: item.stockItemId,
+              kind: "adjustment",
+              quantity,
+              unitCost: toMoney(item.costPrice),
+              fromLocationId: willBeOptional ? undefined : voucher.locationId,
+              toLocationId: willBeOptional ? voucher.locationId : undefined,
+              sourceType: "voucher-optional-toggle-sale",
+              keySuffix: `sale:${item.id}`,
+            });
+          }
+        }
+        return saleRelieved;
+      };
+      let saleRelieved = await computeSaleRelief();
+      // Perpetual inventory (wave 8.1): an optional sale holds no stock, so it
+      // has no COGS; activating it posts the exact value it takes out again.
+      if (willBeOptional) {
+        await removeSaleCogsTx(tx, companyId, voucher.id);
+      } else {
+        await postSaleCogsTx(tx, {
+          companyId,
+          saleVoucherId: voucher.id,
+          saleVoucherNumber: voucher.voucherNumber,
+          voucherDate: voucher.voucherDate,
+          locationId: voucher.locationId,
+          relieved: saleRelieved,
         });
       }
-    }
-    // Perpetual inventory (wave 8.1): an optional sale holds no stock, so it
-    // has no COGS; activating it posts the exact value it takes out again.
-    if (willBeOptional) {
-      await removeSaleCogsTx(tx, companyId, voucher.id);
-    } else {
-      await postSaleCogsTx(tx, {
-        companyId,
-        saleVoucherId: voucher.id,
-        saleVoucherNumber: voucher.voucherNumber,
-        voucherDate: voucher.voucherDate,
-        locationId: voucher.locationId,
-        relieved: saleRelieved,
-      });
-    }
+    };
+    await validateLocations();
   }
 
   if (voucher.voucherType === "Credit Note" || voucher.voucherType === "Debit Note") {

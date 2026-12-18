@@ -1,3 +1,4 @@
+import { productLookup } from "./inventoryProductLookup";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -18,25 +19,11 @@ export function registerFactoryLocationInventoryRoutes(app: Express) {
   registerLocationInventoryExcelExportRoute(app);
 }
 
-/** Finds a bale's product by id, falling back to its article code (bales with a null/0 productId). */
-function productLookup<P extends { id: number; articleCode: string | null }>(allProducts: P[]) {
-  // Primary lookup: by product id
-  const productById = new Map(allProducts.map((p) => [p.id, p]));
-  // Fallback lookup: by articleCode (for bales where productId is null/0)
-  const productByArticleCode = new Map<string, P>();
-  for (const p of allProducts) if (p.articleCode) productByArticleCode.set(p.articleCode.toLowerCase(), p);
-
-  return (bale: { productId: number | null; articleCode: string | null }) => {
-    const byId = bale.productId ? productById.get(bale.productId) : undefined;
-    if (byId) return byId;
-    return bale.articleCode ? productByArticleCode.get(bale.articleCode.toLowerCase()) : undefined;
-  };
-}
-
 function registerLocationInventoryReadRoutes(app: Express) {
   app.get("/api/factory/location-inventory/:locationId", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const resolveCompany = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveCompany();
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const locationId = parseId(req.params.locationId);
@@ -51,14 +38,21 @@ function registerLocationInventoryReadRoutes(app: Express) {
         const decision = await authorizeFactoryPageAccess(req, "factory/location-inventory");
         if (!decision.allowed) return sendFactoryAccessDenied(res, decision);
         const context = await getActiveCompanyPermissionContext(req);
-        if (
-          context.companyId !== companyId ||
-          (context.assignedLocationId !== null && context.assignedLocationId !== locationId)
-        ) {
-          return res.status(403).json({ message: "Location is outside your assigned factory inventory." });
-        }
+        const checkContext = () => {
+          if (
+            context.companyId !== companyId ||
+            (context.assignedLocationId !== null && context.assignedLocationId !== locationId)
+          ) {
+            return { value: res.status(403).json({ message: "Location is outside your assigned factory inventory." }) };
+          }
+          return null;
+        };
+        const checkContextResult = checkContext();
+        if (checkContextResult) return checkContextResult.value;
       }
 
+      const buildLocationFilter = () =>
+        bookView ? inArray(factoryBales.status, ["IN_STOCK", "LOST"]) : eq(factoryBales.status, "IN_STOCK");
       const bales = await db
         .select()
         .from(factoryBales)
@@ -66,7 +60,7 @@ function registerLocationInventoryReadRoutes(app: Express) {
           and(
             eq(factoryBales.companyId, companyId),
             eq(factoryBales.erpLocationId, locationId),
-            bookView ? inArray(factoryBales.status, ["IN_STOCK", "LOST"]) : eq(factoryBales.status, "IN_STOCK"),
+            buildLocationFilter(),
             isNull(factoryBales.deletedAt),
             not(hasCurrentBaleOrder(companyId))
           )
@@ -116,50 +110,60 @@ function registerLocationInventoryReadRoutes(app: Express) {
 
       for (const b of bales) {
         const product = getProduct(b);
-        const groupKey = product ? `p:${product.id}` : `a:${b.articleCode || b.baleCode || "unknown"}`;
+        const resolveGroupKey = () => (product ? `p:${product.id}` : `a:${b.articleCode || b.baleCode || "unknown"}`);
+        const groupKey = resolveGroupKey();
         const existing = grouped.get(groupKey);
         const qty = amount(b.quantity, "1").toNumber();
         const weight = amount(b.weightKg).toNumber();
         const productionPrice = amount(product?.productionPrice).toNumber();
-        const sellingPrice = String(product?.sellingPrice || "0");
-        const categoryName = product?.categoryId
-          ? categoryMap.get(product.categoryId) || b.category || null
-          : b.category || null;
+        const resolveSellingPrice = () => String(product?.sellingPrice || "0");
+        const sellingPrice = resolveSellingPrice();
+        const resolveCategory = () =>
+          product?.categoryId ? categoryMap.get(product.categoryId) || b.category || null : b.category || null;
+        const categoryName = resolveCategory();
         const categoryId = product?.categoryId || null;
         const refNum: string = b.referenceNumber || "";
         const lost = b.status === "LOST";
         if (existing) {
-          existing.quantity = plus(existing.quantity, qty);
-          existing.totalWeight = plus(existing.totalWeight, weight);
-          existing.totalCost = plus(existing.totalCost, productionPrice);
-          existing.baleCount += 1;
-          if (bookView) {
-            existing.lostCount = (existing.lostCount ?? 0) + (lost ? 1 : 0);
-            existing.lostWeight = plus(existing.lostWeight ?? 0, lost ? weight : 0);
-            existing.availableBaleCount = (existing.availableBaleCount ?? 0) + (lost ? 0 : 1);
-          }
-          if (refNum) existing.referenceNumbers.push(refNum);
+          const accumulateQuantity = () => {
+            existing.quantity = plus(existing.quantity, qty);
+            existing.totalWeight = plus(existing.totalWeight, weight);
+            existing.totalCost = plus(existing.totalCost, productionPrice);
+            existing.baleCount += 1;
+            if (bookView) {
+              existing.lostCount = (existing.lostCount ?? 0) + (lost ? 1 : 0);
+              existing.lostWeight = plus(existing.lostWeight ?? 0, lost ? weight : 0);
+              existing.availableBaleCount = (existing.availableBaleCount ?? 0) + (lost ? 0 : 1);
+            }
+            if (refNum) existing.referenceNumbers.push(refNum);
+          };
+          accumulateQuantity();
         } else {
-          grouped.set(groupKey, {
-            productId: product?.id || b.productId || 0,
-            articleCode: product?.articleCode || b.articleCode || b.baleCode || "",
-            productName: product?.name || b.productName || "Unknown",
-            productNameAr: product?.nameAr || null,
-            category: categoryName,
-            categoryId,
-            quantity: qty,
-            totalWeight: weight,
-            totalCost: productionPrice,
-            baleCount: 1,
-            // The query already returns net available stock; do not subtract loading twice.
-            loadingCount: 0,
-            sellingPrice,
-            productionPrice,
-            referenceNumbers: refNum ? [refNum] : [],
-            ...(bookView
-              ? { lostCount: lost ? 1 : 0, lostWeight: lost ? weight : 0, availableBaleCount: lost ? 0 : 1 }
-              : {}),
-          });
+          const addInventoryGroup = () => {
+            const buildLossCounts = () =>
+              bookView
+                ? { lostCount: lost ? 1 : 0, lostWeight: lost ? weight : 0, availableBaleCount: lost ? 0 : 1 }
+                : {};
+            grouped.set(groupKey, {
+              productId: product?.id || b.productId || 0,
+              articleCode: product?.articleCode || b.articleCode || b.baleCode || "",
+              productName: product?.name || b.productName || "Unknown",
+              productNameAr: product?.nameAr || null,
+              category: categoryName,
+              categoryId,
+              quantity: qty,
+              totalWeight: weight,
+              totalCost: productionPrice,
+              baleCount: 1,
+              // The query already returns net available stock; do not subtract loading twice.
+              loadingCount: 0,
+              sellingPrice,
+              productionPrice,
+              referenceNumbers: refNum ? [refNum] : [],
+              ...buildLossCounts(),
+            });
+          };
+          addInventoryGroup();
         }
       }
 
@@ -237,31 +241,35 @@ function registerLocationInventoryReadRoutes(app: Express) {
         const weight = amount(b.weightKg).toNumber();
         const productionPrice = amount(product?.productionPrice).toNumber();
         const sellingPrice = String(product?.sellingPrice || "0");
-        const categoryName = product?.categoryId
-          ? categoryMap.get(product.categoryId) || b.category || null
-          : b.category || null;
-        const categoryId = product?.categoryId || null;
-        if (existing) {
-          existing.quantity = plus(existing.quantity, qty);
-          existing.totalWeight = plus(existing.totalWeight, weight);
-          existing.totalCost = plus(existing.totalCost, productionPrice);
-          existing.baleCount += 1;
-        } else {
-          grouped.set(groupKey, {
-            productId: product?.id || b.productId || 0,
-            articleCode: product?.articleCode || b.articleCode || b.baleCode || "",
-            productName: product?.name || b.productName || "Unknown",
-            productNameAr: product?.nameAr || null,
-            category: categoryName,
-            categoryId,
-            quantity: qty,
-            totalWeight: weight,
-            totalCost: productionPrice,
-            baleCount: 1,
-            sellingPrice,
-            productionPrice,
-          });
-        }
+        const readCategoryName = () =>
+          product?.categoryId ? categoryMap.get(product.categoryId) || b.category || null : b.category || null;
+        const categoryName = readCategoryName();
+        const resolveCategoryId = () => {
+          const categoryId = product?.categoryId || null;
+          if (existing) {
+            existing.quantity = plus(existing.quantity, qty);
+            existing.totalWeight = plus(existing.totalWeight, weight);
+            existing.totalCost = plus(existing.totalCost, productionPrice);
+            existing.baleCount += 1;
+          } else {
+            grouped.set(groupKey, {
+              productId: product?.id || b.productId || 0,
+              articleCode: product?.articleCode || b.articleCode || b.baleCode || "",
+              productName: product?.name || b.productName || "Unknown",
+              productNameAr: product?.nameAr || null,
+              category: categoryName,
+              categoryId,
+              quantity: qty,
+              totalWeight: weight,
+              totalCost: productionPrice,
+              baleCount: 1,
+              sellingPrice,
+              productionPrice,
+            });
+          }
+          return categoryId;
+        };
+        const categoryId = resolveCategoryId();
       }
 
       // Return stock as-is — no reservation subtraction

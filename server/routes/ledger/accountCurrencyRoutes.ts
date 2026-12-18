@@ -59,45 +59,48 @@ export const normalizeAccountOpeningBalance: RequestHandler = async (req, res, n
     if (!isLedger && !isBank) return next();
     if (!hasOpeningPayload(req.body || {})) return next();
 
-    const companyId = req.session.currentCompanyId ?? Number(req.body?.companyId);
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
-    const baseCurrency = await getBaseCurrency(companyId);
-    if (String(req.body?.openingBalanceCurrency || "").toUpperCase() === "ZMW") {
-      const [company] = await db
-        .select({
-          baseCurrency: companies.baseCurrency,
-          displayCurrency: companies.displayCurrency,
-        })
-        .from(companies)
-        .where(eq(companies.id, companyId))
-        .limit(1);
-      if (
-        String(company?.baseCurrency).toUpperCase() !== "USD" ||
-        String(company?.displayCurrency).toUpperCase() !== "ZMW"
-      ) {
-        return res.status(409).json({
-          code: "ZMW_OPENING_COMPANY_MISMATCH",
-          message: "A Kwacha cash/bank opening must belong to a USD-base, ZMW-display company.",
-        });
+    const loadCurrencyContext = async () => {
+      const companyId = req.session.currentCompanyId ?? Number(req.body?.companyId);
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const baseCurrency = await getBaseCurrency(companyId);
+      if (String(req.body?.openingBalanceCurrency || "").toUpperCase() === "ZMW") {
+        const [company] = await db
+          .select({
+            baseCurrency: companies.baseCurrency,
+            displayCurrency: companies.displayCurrency,
+          })
+          .from(companies)
+          .where(eq(companies.id, companyId))
+          .limit(1);
+        if (
+          String(company?.baseCurrency).toUpperCase() !== "USD" ||
+          String(company?.displayCurrency).toUpperCase() !== "ZMW"
+        ) {
+          return res.status(409).json({
+            code: "ZMW_OPENING_COMPANY_MISMATCH",
+            message: "A Kwacha cash/bank opening must belong to a USD-base, ZMW-display company.",
+          });
+        }
       }
-    }
 
-    let existing: typeof ledgerAccounts.$inferSelect | typeof bankAccounts.$inferSelect | null = null;
-    const idMatch = req.path.match(/\/(\d+)$/);
-    if (idMatch) {
-      const id = Number.parseInt(idMatch[1], 10);
-      const table = isLedger ? ledgerAccounts : bankAccounts;
-      const rows = await db
-        .select()
-        .from(table)
-        .where(and(eq(table.id, id), eq(table.companyId, companyId)))
-        .limit(1);
-      existing = rows[0] || null;
-      if (!existing) return res.status(404).json({ message: "Account not found" });
-    }
+      let existing: typeof ledgerAccounts.$inferSelect | typeof bankAccounts.$inferSelect | null = null;
+      const idMatch = req.path.match(/\/(\d+)$/);
+      if (idMatch) {
+        const id = Number.parseInt(idMatch[1], 10);
+        const table = isLedger ? ledgerAccounts : bankAccounts;
+        const rows = await db
+          .select()
+          .from(table)
+          .where(and(eq(table.id, id), eq(table.companyId, companyId)))
+          .limit(1);
+        existing = rows[0] || null;
+        if (!existing) return res.status(404).json({ message: "Account not found" });
+      }
 
-    req.body = normalizedOpeningPayload(req.body || {}, existing, baseCurrency);
-    return next();
+      req.body = normalizedOpeningPayload(req.body || {}, existing, baseCurrency);
+      return next();
+    };
+    return await loadCurrencyContext();
   } catch (error: unknown) {
     return res.status(400).json({ message: getErrorMessage(error) });
   }
@@ -163,39 +166,42 @@ export function registerAccountCurrencyRoutes(app: Express) {
       }
       // Book balances are posted voucher debits/credits (rounded per line), not
       // a live translation or a 6-decimal historical currency conversion.
-      const postedBookBalance = async (kind: "ledger" | "bank"): Promise<number | null> => {
-        const { getPartyBalance } = await import("../../services/accounting/balances/ledgerBalanceEngine");
-        const party = await getPartyBalance(db, { companyId, kind, id, asOf });
-        return party ? Number(party.closing) : null;
-      };
+      const calculateBookBalance = async () => {
+        const postedBookBalance = async (kind: "ledger" | "bank"): Promise<number | null> => {
+          const { getPartyBalance } = await import("../../services/accounting/balances/ledgerBalanceEngine");
+          const party = await getPartyBalance(db, { companyId, kind, id, asOf });
+          return party ? Number(party.closing) : null;
+        };
 
-      // The cash/bank currency summary has no date cut, so a dated balance is
-      // the historical-base ledger balance below (the engine's basis).
-      const cashSummary = asOf ? null : await getCashLedgerAccountSummary(companyId, id);
-      if (cashSummary) {
-        if (balanceBasis === "book") {
-          const bookBalance = await postedBookBalance("ledger");
-          if (bookBalance === null) return res.status(404).json({ message: "Account not found" });
-          // Keep both USD figures available, but book is the primary number
-          // on voucher and statement screens; no journal or rate is changed.
-          return res.json({ balance: bookBalance, balanceBasis: "book", ...cashSummary });
+        // The cash/bank currency summary has no date cut, so a dated balance is
+        // the historical-base ledger balance below (the engine's basis).
+        const cashSummary = asOf ? null : await getCashLedgerAccountSummary(companyId, id);
+        if (cashSummary) {
+          if (balanceBasis === "book") {
+            const bookBalance = await postedBookBalance("ledger");
+            if (bookBalance === null) return res.status(404).json({ message: "Account not found" });
+            // Keep both USD figures available, but book is the primary number
+            // on voucher and statement screens; no journal or rate is changed.
+            return res.json({ balance: bookBalance, balanceBasis: "book", ...cashSummary });
+          }
+          const balance = displayAmount(cashSummary);
+          return res.json({ balance, ...cashSummary });
         }
-        const balance = displayAmount(cashSummary);
-        return res.json({ balance, ...cashSummary });
-      }
 
-      const historical = await getHistoricalLedgerBalance(companyId, id, asOf);
-      if (historical) return await historicalResponse(historical, balanceBasis, postedBookBalance, res);
-      if (asOf) return await datedBankResponse(companyId, id, asOf, balanceBasis, res);
-      const bankSummary = await getCashBankAccountSummary(companyId, "bank", id);
-      if (!bankSummary) return res.status(404).json({ message: "Account not found" });
-      if (balanceBasis === "book") {
-        const bookBalance = await postedBookBalance("bank");
-        if (bookBalance === null) return res.status(404).json({ message: "Account not found" });
-        return res.json({ balance: bookBalance, balanceBasis: "book", ...bankSummary });
-      }
-      const bankBalance = displayAmount(bankSummary);
-      return res.json({ balance: bankBalance, ...bankSummary });
+        const historical = await getHistoricalLedgerBalance(companyId, id, asOf);
+        if (historical) return await historicalResponse(historical, balanceBasis, postedBookBalance, res);
+        if (asOf) return await datedBankResponse(companyId, id, asOf, balanceBasis, res);
+        const bankSummary = await getCashBankAccountSummary(companyId, "bank", id);
+        if (!bankSummary) return res.status(404).json({ message: "Account not found" });
+        if (balanceBasis === "book") {
+          const bookBalance = await postedBookBalance("bank");
+          if (bookBalance === null) return res.status(404).json({ message: "Account not found" });
+          return res.json({ balance: bookBalance, balanceBasis: "book", ...bankSummary });
+        }
+        const bankBalance = displayAmount(bankSummary);
+        return res.json({ balance: bankBalance, ...bankSummary });
+      };
+      return await calculateBookBalance();
     } catch (error: unknown) {
       return res.status(500).json({ message: getErrorMessage(error) });
     }

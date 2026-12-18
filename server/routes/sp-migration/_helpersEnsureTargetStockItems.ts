@@ -168,19 +168,22 @@ export async function ensureTargetStockItems(
     `)
     ).rows[0];
 
-    let targetItemId: number;
-    if (existingByCode) {
-      targetItemId = pn(existingByCode.id);
-      itemsReused++;
-    } else {
-      const targetGroupId = item.stock_group_id ? (groupMap.get(pn(item.stock_group_id)) ?? null) : null;
-      const targetGradeId = item.grade_id ? (gradeMap.get(pn(item.grade_id)) ?? null) : null;
-      const targetCategoryId = item.category_id ? (categoryMap.get(pn(item.category_id)) ?? null) : null;
-      const [row] = (await getInsertResult(targetId, item, targetGroupId, targetGradeId, targetCategoryId)).rows;
-      targetItemId = pn(row.id);
-      await trackRow(runId, "stock_items", targetItemId);
-      itemsCreated++;
-    }
+    const matchByCode = async () => {
+      if (existingByCode) {
+        return pn(existingByCode.id);
+        itemsReused++;
+      } else {
+        const targetGroupId = item.stock_group_id ? (groupMap.get(pn(item.stock_group_id)) ?? null) : null;
+        const targetGradeId = item.grade_id ? (gradeMap.get(pn(item.grade_id)) ?? null) : null;
+        const targetCategoryId = item.category_id ? (categoryMap.get(pn(item.category_id)) ?? null) : null;
+        const [row] = (await getInsertResult(targetId, item, targetGroupId, targetGradeId, targetCategoryId)).rows;
+        const targetItemId = pn(row.id);
+        await trackRow(runId, "stock_items", targetItemId);
+        return targetItemId;
+        itemsCreated++;
+      }
+    };
+    const targetItemId = await matchByCode();
 
     await db.execute(sql`
       INSERT INTO sp_migration_source_links (run_id, source_table, source_id, target_table, target_id)

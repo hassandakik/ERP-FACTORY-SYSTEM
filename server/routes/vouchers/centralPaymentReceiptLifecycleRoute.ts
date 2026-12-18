@@ -84,15 +84,18 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
     // for the cloud serves it; an intercompany transfer leg stays online-only.
     // A PC in entry mode is served the same way: its recording route captures the change.
     if (phase9PaymentFollowUpCaptureActive()) {
-      if (linkedTransfer) {
-        res.status(409).json({
-          code: "EDGE_PAYMENT_INTERCOMPANY_ONLINE_ONLY",
-          message: offlineEdgeText("paymentIntercompanyOnlineOnly", req.headers["accept-language"]),
-        });
+      const handleLinkedTransfer = () => {
+        if (linkedTransfer) {
+          res.status(409).json({
+            code: "EDGE_PAYMENT_INTERCOMPANY_ONLINE_ONLY",
+            message: offlineEdgeText("paymentIntercompanyOnlineOnly", req.headers["accept-language"]),
+          });
+          return;
+        }
+        next();
         return;
-      }
-      next();
-      return;
+      };
+      return handleLinkedTransfer();
     }
     if (linkedTransfer) {
       // Only a same-amount, same-date ledger-account correction is permitted
@@ -227,13 +230,18 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
       durationMs: Date.now() - startedAt,
       error,
     });
-    if (sendIntercompanyTransferLegRefusal(res, error)) return;
-    if (sendVoucherCorrectionRefusal(res, error)) return;
-    if (sendPropertiesCutoverRefusal(res, error)) return;
-    if (error instanceof PostingValidationError) {
-      res.status(400).json({ message: error.message, code: error.code });
-      return;
-    }
+    const sendIntercompanyPayment = () => {
+      if (sendIntercompanyTransferLegRefusal(res, error)) return { value: undefined };
+      if (sendVoucherCorrectionRefusal(res, error)) return { value: undefined };
+      if (sendPropertiesCutoverRefusal(res, error)) return { value: undefined };
+      if (error instanceof PostingValidationError) {
+        res.status(400).json({ message: error.message, code: error.code });
+        return { value: undefined };
+      }
+      return null;
+    };
+    const sendIntercompanyPaymentResult = sendIntercompanyPayment();
+    if (sendIntercompanyPaymentResult) return sendIntercompanyPaymentResult.value;
     res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
   }
 }

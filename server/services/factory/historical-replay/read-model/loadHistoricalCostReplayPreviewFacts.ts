@@ -14,21 +14,25 @@ export async function loadHistoricalCostReplayPreviewFacts(executor: ReplayQuery
   const canonicals = await computeCanonicalCosts(executor, companyId, universe);
   const { canonicalRateByContainer, supplierIds } = indexContainerRates(canonicals);
 
-  let supplierRows: Array<{ id: number; name: string; currentRawMaterialCostPerKgUsd: string | null }> = [];
-  if (supplierIds.size > 0) {
-    const supplierResult = await executor.query<{
-      id: number;
-      name: string;
-      currentRawMaterialCostPerKgUsd: string | null;
-    }>(
-      `SELECT id, name,
+  const loadSuppliers = async () => {
+    let supplierRows: Array<{ id: number; name: string; currentRawMaterialCostPerKgUsd: string | null }> = [];
+    if (supplierIds.size > 0) {
+      const supplierResult = await executor.query<{
+        id: number;
+        name: string;
+        currentRawMaterialCostPerKgUsd: string | null;
+      }>(
+        `SELECT id, name,
               current_raw_material_cost_per_kg_usd AS "currentRawMaterialCostPerKgUsd"
        FROM factory_suppliers
        WHERE company_id = $1 AND id = ANY($2)`,
-      [companyId, [...supplierIds]]
-    );
-    supplierRows = supplierResult.rows;
-  }
+        [companyId, [...supplierIds]]
+      );
+      supplierRows = supplierResult.rows;
+    }
+    return supplierRows;
+  };
+  let supplierRows = await loadSuppliers();
   const supplierMap = new Map(supplierRows.map((supplier) => [supplier.id, supplier]));
 
   const receiptEvents = await buildReceiptEvents(executor, companyId, canonicals);
@@ -61,40 +65,44 @@ export async function loadHistoricalCostReplayPreviewFacts(executor: ReplayQuery
   );
 
   const timelineResults: SupplierTimelineResult[] = [];
-  const allExpectedRatesAtBatch = new Map<string, number>();
-  for (const supplierId of supplierIds) {
-    const supplier = supplierMap.get(supplierId);
-    if (!supplier) continue;
-    const allEvents = collectSupplierEvents(
-      receiptsBySupplier,
-      supplierId,
-      adjustmentsBySupplier,
-      consumptionBySupplier
-    );
-    if (allEvents.length === 0) continue;
+  const collectBatchRates = async () => {
+    const allExpectedRatesAtBatch = new Map<string, number>();
+    for (const supplierId of supplierIds) {
+      const supplier = supplierMap.get(supplierId);
+      if (!supplier) continue;
+      const allEvents = collectSupplierEvents(
+        receiptsBySupplier,
+        supplierId,
+        adjustmentsBySupplier,
+        consumptionBySupplier
+      );
+      if (allEvents.length === 0) continue;
 
-    const authoritativeRemainingKg = await getAuthoritativeSupplierRemainingKgWithExecutor(
-      executor,
-      companyId,
-      supplierId
-    );
-    const timeline = await replaySupplierTimeline(
-      companyId,
-      supplierId,
-      supplier.name,
-      numeric(supplier.currentRawMaterialCostPerKgUsd),
-      allEvents,
-      authoritativeRemainingKg
-    );
-    // Block suppliers with unclassified valued adjustments.
-    validateAdjustments(
-      unclassifiedAdjustmentSupplierIds,
-      supplierId,
-      timeline,
-      timelineResults,
-      allExpectedRatesAtBatch
-    );
-  }
+      const authoritativeRemainingKg = await getAuthoritativeSupplierRemainingKgWithExecutor(
+        executor,
+        companyId,
+        supplierId
+      );
+      const timeline = await replaySupplierTimeline(
+        companyId,
+        supplierId,
+        supplier.name,
+        numeric(supplier.currentRawMaterialCostPerKgUsd),
+        allEvents,
+        authoritativeRemainingKg
+      );
+      // Block suppliers with unclassified valued adjustments.
+      validateAdjustments(
+        unclassifiedAdjustmentSupplierIds,
+        supplierId,
+        timeline,
+        timelineResults,
+        allExpectedRatesAtBatch
+      );
+    }
+    return allExpectedRatesAtBatch;
+  };
+  const allExpectedRatesAtBatch = await collectBatchRates();
 
   const { corrections: batchCorrections } = computeBatchCorrections(
     batchInfoMap,
@@ -123,40 +131,50 @@ export async function loadHistoricalCostReplayPreviewFacts(executor: ReplayQuery
   }));
 
   const sourceRows: ReplaySourceRow[] = [];
-  for (const source of sourceInfos) {
-    if (source.pricingBasis === "MANUAL_REVIEW") continue;
+  const reviewSource = (source: (typeof sourceInfos)[number]) => {
+    if (source.pricingBasis === "MANUAL_REVIEW") return;
     let expectedCost = source.storedCostPerKg;
     let safeToRepair = true;
     let reason: string | null = null;
 
-    if (source.pricingBasis === "SUPPLIER_LOCKED_RATE" && source.supplierId != null) {
-      const expected = allExpectedRatesAtBatch.get(`${source.supplierId}:${source.batchId}`);
-      if (expected == null) {
-        safeToRepair = false;
-        reason = "SUPPLIER_TIMELINE_UNAVAILABLE";
-      } else {
-        expectedCost = expected;
-        const timeline = timelineResults.find((item) => item.supplierId === source.supplierId);
-        if (timeline && !timeline.safeToRepair) {
+    const usesSupplierPricing = () => source.pricingBasis === "SUPPLIER_LOCKED_RATE" && source.supplierId != null;
+    if (usesSupplierPricing()) {
+      const resolveExpectedRate = () => {
+        const expected = allExpectedRatesAtBatch.get(`${source.supplierId}:${source.batchId}`);
+        if (expected == null) {
           safeToRepair = false;
-          reason = timeline.reasons[0] ?? "TIMELINE_NOT_SAFE";
+          reason = "SUPPLIER_TIMELINE_UNAVAILABLE";
+        } else {
+          expectedCost = expected;
+          const timeline = timelineResults.find((item) => item.supplierId === source.supplierId);
+          if (timeline && !timeline.safeToRepair) {
+            safeToRepair = false;
+            reason = timeline.reasons[0] ?? "TIMELINE_NOT_SAFE";
+          }
         }
-      }
+      };
+      resolveExpectedRate();
     } else if (source.pricingBasis === "CONTAINER_DIRECT" && source.containerId != null) {
-      const expected = canonicalRateByContainer.get(source.containerId);
-      if (expected == null) {
-        safeToRepair = false;
-        reason = "UNRESOLVED_FX";
-      } else {
-        expectedCost = expected;
-      }
+      const resolveCanonicalRate = () => {
+        const expected = canonicalRateByContainer.get(source.containerId);
+        if (expected == null) {
+          safeToRepair = false;
+          reason = "UNRESOLVED_FX";
+        } else {
+          expectedCost = expected;
+        }
+      };
+      resolveCanonicalRate();
     } else if (source.pricingBasis === "BATCH" && source.sourceBatchId != null) {
-      expectedCost = correctionByBatch.get(source.sourceBatchId)?.expectedCostPerKg ?? source.storedCostPerKg;
+      const applyCorrection = () => {
+        expectedCost = correctionByBatch.get(source.sourceBatchId)?.expectedCostPerKg ?? source.storedCostPerKg;
+      };
+      applyCorrection();
     } else {
-      continue;
+      return;
     }
 
-    if (Math.abs(expectedCost - source.storedCostPerKg) < 0.000001) continue;
+    if (Math.abs(expectedCost - source.storedCostPerKg) < 0.000001) return;
     sourceRows.push({
       sourceId: source.sourceId,
       batchId: source.batchId,
@@ -173,7 +191,8 @@ export async function loadHistoricalCostReplayPreviewFacts(executor: ReplayQuery
       safeToRepair,
       reason,
     });
-  }
+  };
+  for (const source of sourceInfos) reviewSource(source);
   return {
     universe,
     canonicals,

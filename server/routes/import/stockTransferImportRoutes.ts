@@ -94,56 +94,67 @@ function registerStockTransferImportCommitRoutes(app: Express) {
           provisional?: ProvisionalRateBasis;
         }> = [];
 
-        for (const item of items) {
-          // Validate source location belongs to this company
-          if (!validLocationIds.has(item.sourceLocationId)) {
-            return res.status(400).json({
-              message: `Source location ${item.sourceLocationId} not found or access denied`,
-            });
-          }
+        const applyTransferItems = async () => {
+          for (const item of items) {
+            // Validate source location belongs to this company
+            if (!validLocationIds.has(item.sourceLocationId)) {
+              return {
+                value: res.status(400).json({
+                  message: `Source location ${item.sourceLocationId} not found or access denied`,
+                }),
+              };
+            }
 
-          // Validate stock item exists and belongs to this company
-          const stockItem = await storage.getStockItemById(item.stockItemId);
-          if (!stockItem || stockItem.companyId !== req.session.currentCompanyId) {
-            return res.status(400).json({
-              message: `Stock item ${item.stockItemId} not found or access denied`,
-            });
-          }
+            // Validate stock item exists and belongs to this company
+            const stockItem = await storage.getStockItemById(item.stockItemId);
+            if (!stockItem || stockItem.companyId !== req.session.currentCompanyId) {
+              return {
+                value: res.status(400).json({
+                  message: `Stock item ${item.stockItemId} not found or access denied`,
+                }),
+              };
+            }
 
-          // Validate source != destination
-          if (item.sourceLocationId === destinationLocationId) {
-            return res.status(400).json({
-              message: "Source and destination locations cannot be the same",
-            });
-          }
+            // Validate source != destination
+            if (item.sourceLocationId === destinationLocationId) {
+              return {
+                value: res.status(400).json({
+                  message: "Source and destination locations cannot be the same",
+                }),
+              };
+            }
 
-          // Get inventory at source location to derive rate (don't trust client rate)
-          const sourceInv = await db
-            .select()
-            .from(inventory)
-            .where(
-              and(
-                eq(inventory.companyId, companyId),
-                eq(inventory.locationId, item.sourceLocationId),
-                eq(inventory.stockItemId, item.stockItemId)
+            // Get inventory at source location to derive rate (don't trust client rate)
+            const sourceInv = await db
+              .select()
+              .from(inventory)
+              .where(
+                and(
+                  eq(inventory.companyId, companyId),
+                  eq(inventory.locationId, item.sourceLocationId),
+                  eq(inventory.stockItemId, item.stockItemId)
+                )
               )
-            )
-            .limit(1);
+              .limit(1);
 
-          // Server-derived rate from the source's inventory; with no source row, the
-          // item's latest cost as a provisional cost (selling price only when it has none).
-          const provisional = sourceInv[0] ? null : await provisionalTransferImportRate(db, companyId, stockItem);
-          const serverRate = provisional ? provisional.rate : toMoney(sourceInv[0].averageRate);
-          const requestedQty = requestQuantity(item.quantity);
+            // Server-derived rate from the source's inventory; with no source row, the
+            // item's latest cost as a provisional cost (selling price only when it has none).
+            const provisional = sourceInv[0] ? null : await provisionalTransferImportRate(db, companyId, stockItem);
+            const serverRate = provisional ? provisional.rate : toMoney(sourceInv[0].averageRate);
+            const requestedQty = requestQuantity(item.quantity);
 
-          processedItems.push({
-            stockItemId: item.stockItemId,
-            sourceLocationId: item.sourceLocationId,
-            quantity: requestedQty,
-            rate: serverRate,
-            ...(provisional ? { provisional: provisional.basis } : {}),
-          });
-        }
+            processedItems.push({
+              stockItemId: item.stockItemId,
+              sourceLocationId: item.sourceLocationId,
+              quantity: requestedQty,
+              rate: serverRate,
+              ...(provisional ? { provisional: provisional.basis } : {}),
+            });
+          }
+          return null;
+        };
+        const applyTransferItemsResult = await applyTransferItems();
+        if (applyTransferItemsResult) return applyTransferItemsResult.value;
 
         // Calculate total value using server-derived rates
         let totalValue = new MoneyDecimal(0);

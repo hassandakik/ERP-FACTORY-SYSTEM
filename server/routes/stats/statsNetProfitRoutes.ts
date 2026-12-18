@@ -13,19 +13,19 @@ import { minusMoney, plusMoney, toMoney } from "../../lib/money";
 import { computeNetProfitIncomeStatement } from "./computeNetProfitIncomeStatement";
 import { computeNetProfitBalances } from "./computeNetProfitBalances";
 import {
-    rebuildBreakdown,
-    readNetProfitErpReconciliation,
-    buildSpPosProfitPeriodStartDate,
-    mergeStockAccounts,
+  rebuildBreakdown,
+  readNetProfitErpReconciliation,
+  buildSpPosProfitPeriodStartDate,
+  mergeStockAccounts,
 } from "./netProfitReconciliationRows";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import {
-    parseOfflineNetPositionSummaryQuery,
-    projectOfflineNetPositionSummary,
-    type NetPositionProjector,
-    sendNetProfitError,
-    calculateOwnersCapital,
+  parseOfflineNetPositionSummaryQuery,
+  projectOfflineNetPositionSummary,
+  type NetPositionProjector,
+  sendNetProfitError,
+  calculateOwnersCapital,
 } from "./netPositionSummary";
 export {
   OFFLINE_NET_POSITION_BASIS,
@@ -140,10 +140,11 @@ async function sendNetPositionResult(req: Request, res: Response, project?: NetP
           })
         : undefined;
 
-    const stockAdjustmentNet =
+    const resolveAdjustment = async () =>
       req.query.stockAdjustments === "1" && companyRecord?.companyType === "erp"
         ? await readStockAdjustmentNet(companyId, toDate || businessToday)
         : undefined;
+    const stockAdjustmentNet = await resolveAdjustment();
 
     // SP companies: calculate realized POS profit from salesItems.profit
     // (source of truth: totalSales − totalCost per line, stored at sale time).
@@ -200,77 +201,83 @@ async function sendNetPositionResult(req: Request, res: Response, project?: NetP
       netPosition,
     };
 
-    const beiraReconciliationBasis =
+    const useBeiraReconciliation = async () =>
       companyId === 7 && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
         ? await readBeiraNetPositionBasis(companyId, companyAccounts, accountBalances).catch((error: unknown) => {
             logger.warn("Beira reconciliation inputs unavailable", { error });
             return undefined;
           })
         : undefined;
+    const beiraReconciliationBasis = await useBeiraReconciliation();
 
-    const maliLedgerBasis =
+    const useMaliLedger = async () =>
       companyId === 9 && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
         ? await readMaliNetPositionBasis(companyId, toDate).catch((error: unknown) => {
             logger.warn("Mali reconciliation inputs unavailable", { error });
             return undefined;
           })
         : undefined;
+    const maliLedgerBasis = await useMaliLedger();
 
-    const _result = {
-      totalIncome: snp1.incomeTotal,
-      totalExpenses: snp1.expensesTotal,
-      netProfit,
-      spPosProfit,
-      ...(isSpCompany ? { spPosProfitPeriodStartDate, spPosProfitAsOfDate } : {}),
-      ...(spPosProfitBaselineDate ? { spPosProfitBaselineDate } : {}),
-      forUs: {
-        total: snp1.forUsTotal,
-        breakdown: forUsBreakdown,
-        accounts: forUsAccounts,
-      },
-      onUs: {
-        total: snp1.onUsTotal,
-        breakdown: onUsBreakdown,
-        accounts: onUsAccounts,
-      },
-      income: {
-        total: snp1.incomeTotal,
-        breakdown: incomeBreakdown,
-        accounts: incomeAccounts,
-      },
-      expenses: {
-        total: snp1.expensesTotal,
-        breakdown: expensesBreakdown,
-        accounts: expensesAccounts,
-      },
-      equity: {
-        ...equity,
-        includedInNetPosition: equityIncludedInNetPosition,
-      },
-      ownersCapital,
-      netWorth,
-      netPosition,
-      netPositionLabel,
-      netPositionBreakdown,
-      ...(erpReconciliation ? { erpReconciliation } : {}),
-      ...(maliLedgerBasis !== undefined ? { maliLedgerBasis } : {}),
-      ...(beiraReconciliationBasis ? { beiraReconciliationBasis } : {}),
-      ...(stockAdjustmentNet !== undefined ? { stockAdjustmentNet } : {}),
-      forUsTotal: snp1.forUsTotal,
-      onUsTotal: snp1.onUsTotal,
-      incomeTotal: snp1.incomeTotal,
-      expensesTotal: snp1.expensesTotal,
-      notInLedger: parties.notInLedger,
-      currency: {
-        ...netPositionCurrency,
-        currentCashBankTranslationApplied: false,
-        historicalValuesLocked: true,
-      },
-      currencyRevaluation: {
-        reportTotalsProvisional: netPositionCurrency.totalsProvisional,
-      },
+    const buildProfitResult = () => {
+      const _result = {
+        totalIncome: snp1.incomeTotal,
+        totalExpenses: snp1.expensesTotal,
+        netProfit,
+        spPosProfit,
+        ...(isSpCompany ? { spPosProfitPeriodStartDate, spPosProfitAsOfDate } : {}),
+        ...(spPosProfitBaselineDate ? { spPosProfitBaselineDate } : {}),
+        forUs: {
+          total: snp1.forUsTotal,
+          breakdown: forUsBreakdown,
+          accounts: forUsAccounts,
+        },
+        onUs: {
+          total: snp1.onUsTotal,
+          breakdown: onUsBreakdown,
+          accounts: onUsAccounts,
+        },
+        income: {
+          total: snp1.incomeTotal,
+          breakdown: incomeBreakdown,
+          accounts: incomeAccounts,
+        },
+        expenses: {
+          total: snp1.expensesTotal,
+          breakdown: expensesBreakdown,
+          accounts: expensesAccounts,
+        },
+        equity: {
+          ...equity,
+          includedInNetPosition: equityIncludedInNetPosition,
+        },
+        ownersCapital,
+        netWorth,
+        netPosition,
+        netPositionLabel,
+        netPositionBreakdown,
+        ...(erpReconciliation ? { erpReconciliation } : {}),
+        ...(maliLedgerBasis !== undefined ? { maliLedgerBasis } : {}),
+        ...(beiraReconciliationBasis ? { beiraReconciliationBasis } : {}),
+        ...(stockAdjustmentNet !== undefined ? { stockAdjustmentNet } : {}),
+        forUsTotal: snp1.forUsTotal,
+        onUsTotal: snp1.onUsTotal,
+        incomeTotal: snp1.incomeTotal,
+        expensesTotal: snp1.expensesTotal,
+        notInLedger: parties.notInLedger,
+        currency: {
+          ...netPositionCurrency,
+          currentCashBankTranslationApplied: false,
+          historicalValuesLocked: true,
+        },
+        currencyRevaluation: {
+          reportTotalsProvisional: netPositionCurrency.totalsProvisional,
+        },
+      };
+      if (toDate && req.query.stockAdjustments !== "1") _setCached(_cacheKey, _result);
+      return _result;
     };
-    if (toDate && req.query.stockAdjustments !== "1") _setCached(_cacheKey, _result);
+    const _result = buildProfitResult();
     res.json(project ? project(_result, { companyId, asOf: toDate || businessToday }) : _result);
   } catch (error: unknown) {
     sendNetProfitError(res, error);

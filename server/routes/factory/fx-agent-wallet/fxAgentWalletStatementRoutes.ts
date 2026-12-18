@@ -120,27 +120,33 @@ async function build(req: Request): Promise<EurStatement> {
         AND changes::jsonb->'reason'->>'new' = 'fx-agent-payment-cancel'
         AND changes::jsonb->'nativeSettlement'->'old'->>'walletId' = ${String(walletId)}
     `);
-    for (const entry of audit.rows) {
-      const old = entry.movement as Record<string, unknown> | null;
-      if (!old) continue;
-      const date = String(old.date || "").slice(0, 10);
-      if (!isoDate.test(date) || date > toDate || (fromDate && date < fromDate)) continue;
-      const opId = Number(old.id);
-      if (!Number.isSafeInteger(opId)) continue;
-      rows.push({
-        id: opId,
-        date,
-        kind: "EUR_SETTLEMENT",
-        deleted: true,
-        description: "Deleted EUR payment",
-        detail: String(old.narration || ""),
-        eurIn: "0.000000",
-        eurOut: toMoney(String(old.eurPaid || "0")).toFixed(6),
-        balance: "",
-        rateUsdPerEur: String(old.rateUsdPerEur || "0"),
-        voucherId: old.voucherId == null ? null : Number(old.voucherId),
-      });
-    }
+    const applyAuditEntries = () => {
+      for (const entry of audit.rows) {
+        const old = entry.movement as Record<string, unknown> | null;
+        if (!old) continue;
+        const date = String(old.date || "").slice(0, 10);
+        if (!isoDate.test(date) || date > toDate || (fromDate && date < fromDate)) continue;
+        const opId = Number(old.id);
+        if (!Number.isSafeInteger(opId)) continue;
+        const appendOperation = () => {
+          rows.push({
+            id: opId,
+            date,
+            kind: "EUR_SETTLEMENT",
+            deleted: true,
+            description: "Deleted EUR payment",
+            detail: String(old.narration || ""),
+            eurIn: "0.000000",
+            eurOut: toMoney(String(old.eurPaid || "0")).toFixed(6),
+            balance: "",
+            rateUsdPerEur: String(old.rateUsdPerEur || "0"),
+            voucherId: old.voucherId == null ? null : Number(old.voucherId),
+          });
+        };
+        appendOperation();
+      }
+    };
+    applyAuditEntries();
     rows.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
   }
   return {
@@ -177,25 +183,28 @@ async function xlsx(s: EurStatement): Promise<Buffer> {
   head.font = { bold: true, color: { argb: "FFFFFFFF" } };
   head.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF183153" } };
   sheet.addRow([s.fromDate || s.activatedOn, "Opening Balance", "", null, null, Number(s.openingEur)]);
-  for (const row of s.rows) {
-    const notes = [
-      row.detail,
-      row.rateUsdPerEur ? "USD/EUR " + row.rateUsdPerEur : "",
-      row.voucherId ? "Voucher #" + row.voucherId : "",
-      row.deleted ? "DELETED (not in balances)" : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    const record = sheet.addRow([
-      row.date,
-      row.description,
-      notes,
-      row.eurIn === "0.000000" ? null : Number(row.eurIn),
-      row.eurOut === "0.000000" ? null : Number(row.eurOut),
-      row.deleted ? null : Number(row.balance),
-    ]);
-    if (row.deleted) record.font = { italic: true, color: { argb: "FF94A3B8" } };
-  }
+  const appendSettlements = () => {
+    for (const row of s.rows) {
+      const notes = [
+        row.detail,
+        row.rateUsdPerEur ? "USD/EUR " + row.rateUsdPerEur : "",
+        row.voucherId ? "Voucher #" + row.voucherId : "",
+        row.deleted ? "DELETED (not in balances)" : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const record = sheet.addRow([
+        row.date,
+        row.description,
+        notes,
+        row.eurIn === "0.000000" ? null : Number(row.eurIn),
+        row.eurOut === "0.000000" ? null : Number(row.eurOut),
+        row.deleted ? null : Number(row.balance),
+      ]);
+      if (row.deleted) record.font = { italic: true, color: { argb: "FF94A3B8" } };
+    }
+  };
+  appendSettlements();
   const total = sheet.addRow([
     "",
     "Closing Total",

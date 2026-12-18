@@ -60,66 +60,69 @@ export function registerItemSalePriceRoutes(app: Express) {
 
       try {
         const companyId = parsed.data.companyId;
-        await assertCompaniesAccess(userId, [companyId]);
+        const checkCompanyAccess = async () => {
+          await assertCompaniesAccess(userId, [companyId]);
 
-        const companyResult = await pool.query<{
-          id: number;
-          name: string;
-          company_type: string | null;
-        }>(
-          `SELECT id, name, company_type
+          const companyResult = await pool.query<{
+            id: number;
+            name: string;
+            company_type: string | null;
+          }>(
+            `SELECT id, name, company_type
              FROM companies
             WHERE id = $1
               AND active = true
             LIMIT 1`,
-          [companyId]
-        );
-        const company = companyResult.rows[0];
-        if (!company) {
-          return res.status(404).json({ message: "Selected company could not be found" });
-        }
-        if (String(company.company_type || "erp") !== "erp") {
-          return res.status(403).json({ message: "Item Market Analysis is available for ERP companies only" });
-        }
-
-        const assignment =
-          companyId === activeCompanyId ? undefined : await storage.getUserCompanyRole(userId, companyId);
-        const role = requireCompanyRole(companyId, activeCompanyId, activeRole, assignment, company);
-
-        if (!hasRolePermission(role, "system.admin")) {
-          const permissionMap = await loadUserPermissionMap(companyId, role, userId);
-          if (!canAccess(role, "page_sales_report", permissionMap)) {
-            throw new CompanyAccessError(
-              403,
-              `You do not have Sales Report access in ${company.name}`,
-              "COMPANY_REPORT_ACCESS_DENIED"
-            );
+            [companyId]
+          );
+          const company = companyResult.rows[0];
+          if (!company) {
+            return res.status(404).json({ message: "Selected company could not be found" });
           }
-        }
+          if (String(company.company_type || "erp") !== "erp") {
+            return res.status(403).json({ message: "Item Market Analysis is available for ERP companies only" });
+          }
 
-        const locationIds = await resolveStockInSalesLocationIds({
-          companyId,
-          userId,
-          role,
-          currentLocationId:
-            companyId === activeCompanyId ? req.session.currentLocationId : (assignment?.assignedLocationId ?? null),
-          requestedLocationIds: [],
-        });
+          const assignment =
+            companyId === activeCompanyId ? undefined : await storage.getUserCompanyRole(userId, companyId);
+          const role = requireCompanyRole(companyId, activeCompanyId, activeRole, assignment, company);
 
-        const breakdown = await runWithDatabaseScopeRuntimeContext(
-          createTenantDatabaseScope(activeCompanyId, [companyId], "authorized-companies"),
-          () =>
-            getItemMarketSalePriceBreakdown({
-              companyId,
-              stockItemId: parsed.data.stockItemId,
-              locationIds,
-              startDate: parsed.data.startDate,
-              endDate: parsed.data.endDate,
-            })
-        );
+          if (!hasRolePermission(role, "system.admin")) {
+            const permissionMap = await loadUserPermissionMap(companyId, role, userId);
+            if (!canAccess(role, "page_sales_report", permissionMap)) {
+              throw new CompanyAccessError(
+                403,
+                `You do not have Sales Report access in ${company.name}`,
+                "COMPANY_REPORT_ACCESS_DENIED"
+              );
+            }
+          }
 
-        res.setHeader("Cache-Control", "private, no-store");
-        return res.json(breakdown);
+          const locationIds = await resolveStockInSalesLocationIds({
+            companyId,
+            userId,
+            role,
+            currentLocationId:
+              companyId === activeCompanyId ? req.session.currentLocationId : (assignment?.assignedLocationId ?? null),
+            requestedLocationIds: [],
+          });
+
+          const breakdown = await runWithDatabaseScopeRuntimeContext(
+            createTenantDatabaseScope(activeCompanyId, [companyId], "authorized-companies"),
+            () =>
+              getItemMarketSalePriceBreakdown({
+                companyId,
+                stockItemId: parsed.data.stockItemId,
+                locationIds,
+                startDate: parsed.data.startDate,
+                endDate: parsed.data.endDate,
+              })
+          );
+
+          res.setHeader("Cache-Control", "private, no-store");
+          return res.json(breakdown);
+        };
+        return await checkCompanyAccess();
       } catch (error: unknown) {
         if (error instanceof CompanyAccessError) {
           return sendCompanyAccessError(res, error);
@@ -171,76 +174,83 @@ export function registerItemSalePriceRoutes(app: Express) {
 
       try {
         await assertCompaniesAccess(userId, companyIds);
-        const companyResult = await pool.query<{ id: number; name: string; company_type: string | null }>(
-          `SELECT id, name, company_type FROM companies
+        const loadCompany = async () => {
+          const companyResult = await pool.query<{ id: number; name: string; company_type: string | null }>(
+            `SELECT id, name, company_type FROM companies
             WHERE id = ANY($1::int[]) AND active = true`,
-          [companyIds]
-        );
-        const byId = new Map(companyResult.rows.map((company) => [Number(company.id), company]));
-        if (byId.size !== companyIds.length) {
-          return res.status(404).json({ message: "One or more companies could not be found" });
-        }
-        if ([...byId.values()].some((company) => String(company.company_type || "erp") !== "erp")) {
-          return res.status(403).json({ message: "Item Market Analysis is available for ERP companies only" });
-        }
-
-        const rows = await runWithDatabaseScopeRuntimeContext(
-          createTenantDatabaseScope(activeCompanyId, companyIds, "authorized-companies"),
-          async () => {
-            const result = [];
-            for (const entry of companyItems) {
-              const company = defined(byId.get(entry.companyId), "validated sale-price company");
-              const assignment =
-                entry.companyId === activeCompanyId
-                  ? undefined
-                  : await storage.getUserCompanyRole(userId, entry.companyId);
-              const role =
-                entry.companyId === activeCompanyId
-                  ? activeRole
-                  : (assignment?.role ?? (hasRolePermission(activeRole, "system.developer") ? "Developer" : null));
-
-              if (!role || hasRolePermission(role, "pos.terminal")) {
-                throw new CompanyAccessError(
-                  403,
-                  `You do not have report access to ${company.name}`,
-                  "COMPANY_REPORT_ACCESS_DENIED"
-                );
-              }
-              if (!hasRolePermission(role, "system.admin")) {
-                const permissionMap = await loadUserPermissionMap(entry.companyId, role, userId);
-                if (!canAccess(role, "page_sales_report", permissionMap)) {
-                  throw new CompanyAccessError(
-                    403,
-                    `You do not have Sales Report access in ${company.name}`,
-                    "COMPANY_REPORT_ACCESS_DENIED"
-                  );
-                }
-              }
-
-              const locationIds = await resolveStockInSalesLocationIds({
-                companyId: entry.companyId,
-                userId,
-                role,
-                currentLocationId:
-                  entry.companyId === activeCompanyId
-                    ? req.session.currentLocationId
-                    : (assignment?.assignedLocationId ?? null),
-                requestedLocationIds: [],
-              });
-              const breakdown = await getItemMarketBulkSalePrices({
-                companyId: entry.companyId,
-                stockItemIds: [...new Set(entry.stockItemIds)],
-                locationIds,
-                startDate,
-                endDate,
-              });
-              result.push(...breakdown);
-            }
-            return result;
+            [companyIds]
+          );
+          const byId = new Map(companyResult.rows.map((company) => [Number(company.id), company]));
+          if (byId.size !== companyIds.length) {
+            return res.status(404).json({ message: "One or more companies could not be found" });
           }
-        );
-        res.setHeader("Cache-Control", "private, no-store");
-        return res.json({ rows });
+          if ([...byId.values()].some((company) => String(company.company_type || "erp") !== "erp")) {
+            return res.status(403).json({ message: "Item Market Analysis is available for ERP companies only" });
+          }
+
+          const rows = await runWithDatabaseScopeRuntimeContext(
+            createTenantDatabaseScope(activeCompanyId, companyIds, "authorized-companies"),
+            async () => {
+              const result = [];
+              for (const entry of companyItems) {
+                const company = defined(byId.get(entry.companyId), "validated sale-price company");
+                const assignment =
+                  entry.companyId === activeCompanyId
+                    ? undefined
+                    : await storage.getUserCompanyRole(userId, entry.companyId);
+                const resolveCompanyRole = () => {
+                  const role =
+                    entry.companyId === activeCompanyId
+                      ? activeRole
+                      : (assignment?.role ?? (hasRolePermission(activeRole, "system.developer") ? "Developer" : null));
+
+                  if (!role || hasRolePermission(role, "pos.terminal")) {
+                    throw new CompanyAccessError(
+                      403,
+                      `You do not have report access to ${company.name}`,
+                      "COMPANY_REPORT_ACCESS_DENIED"
+                    );
+                  }
+                  return role;
+                };
+                const role = resolveCompanyRole();
+                if (!hasRolePermission(role, "system.admin")) {
+                  const permissionMap = await loadUserPermissionMap(entry.companyId, role, userId);
+                  if (!canAccess(role, "page_sales_report", permissionMap)) {
+                    throw new CompanyAccessError(
+                      403,
+                      `You do not have Sales Report access in ${company.name}`,
+                      "COMPANY_REPORT_ACCESS_DENIED"
+                    );
+                  }
+                }
+
+                const locationIds = await resolveStockInSalesLocationIds({
+                  companyId: entry.companyId,
+                  userId,
+                  role,
+                  currentLocationId:
+                    entry.companyId === activeCompanyId
+                      ? req.session.currentLocationId
+                      : (assignment?.assignedLocationId ?? null),
+                  requestedLocationIds: [],
+                });
+                const breakdown = await getItemMarketBulkSalePrices({
+                  companyId: entry.companyId,
+                  stockItemIds: [...new Set(entry.stockItemIds)],
+                  locationIds,
+                  startDate,
+                  endDate,
+                });
+                result.push(...breakdown);
+              }
+              return result;
+            }
+          );
+          res.setHeader("Cache-Control", "private, no-store");
+          return res.json({ rows });
+        };
+        return await loadCompany();
       } catch (error: unknown) {
         if (error instanceof CompanyAccessError) return sendCompanyAccessError(res, error);
         if (error instanceof StockInSalesLocationAccessError) {

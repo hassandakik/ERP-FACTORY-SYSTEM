@@ -135,59 +135,62 @@ export async function resolvePaymentAccount(params: {
 
     return { accountType: "cash", accountId: cashAccountId, customerAccount: null };
   }
-  if (paymentAccountId) {
-    // Infer account type by checking if ID exists in ledger accounts or bank accounts
-    // IMPORTANT: Scope by company to prevent cross-tenant access
-    const [ledgerAccount] = await db
-      .select()
-      .from(ledgerAccounts)
-      .where(and(eq(ledgerAccounts.id, paymentAccountId), eq(ledgerAccounts.companyId, companyId)))
-      .limit(1);
+  const checkPaymentAccount = async (): Promise<ResolvedPaymentAccount | { error: HandlerErrorResult }> => {
+    if (paymentAccountId) {
+      // Infer account type by checking if ID exists in ledger accounts or bank accounts
+      // IMPORTANT: Scope by company to prevent cross-tenant access
+      const [ledgerAccount] = await db
+        .select()
+        .from(ledgerAccounts)
+        .where(and(eq(ledgerAccounts.id, paymentAccountId), eq(ledgerAccounts.companyId, companyId)))
+        .limit(1);
 
-    if (ledgerAccount) {
-      // It's a ledger account - validate it's appropriate for POS sales
-      if (ledgerAccount.accountType === "Cash") {
-        return { accountType: "cash", accountId: paymentAccountId, customerAccount: null };
-      } else if (ledgerAccount.accountType === "Asset") {
-        // Asset accounts are customer receivables - should only be used for credit sales
-        return {
-          error: {
-            status: 400,
-            body: {
-              message:
-                "Asset accounts (customer receivables) can only be used for credit sales. Please enable 'Credit Sale' or select a Cash/Bank account.",
+      if (ledgerAccount) {
+        // It's a ledger account - validate it's appropriate for POS sales
+        if (ledgerAccount.accountType === "Cash") {
+          return { accountType: "cash", accountId: paymentAccountId, customerAccount: null };
+        } else if (ledgerAccount.accountType === "Asset") {
+          // Asset accounts are customer receivables - should only be used for credit sales
+          return {
+            error: {
+              status: 400,
+              body: {
+                message:
+                  "Asset accounts (customer receivables) can only be used for credit sales. Please enable 'Credit Sale' or select a Cash/Bank account.",
+              },
             },
-          },
-        };
+          };
+        } else {
+          // Other ledger account types (Expense, Liability, etc.) are not valid for POS sales
+          return {
+            error: {
+              status: 400,
+              body: {
+                message: `Invalid payment account type: ${ledgerAccount.accountType}. POS sales require Cash accounts or Bank accounts for cash/bank payments, or Asset accounts for credit sales.`,
+              },
+            },
+          };
+        }
       } else {
-        // Other ledger account types (Expense, Liability, etc.) are not valid for POS sales
+        // Check if it's a bank account
+        const [bankAccount] = await db
+          .select()
+          .from(bankAccounts)
+          .where(and(eq(bankAccounts.id, paymentAccountId), eq(bankAccounts.companyId, companyId)))
+          .limit(1);
+
+        if (bankAccount) return { accountType: "bank", accountId: paymentAccountId, customerAccount: null };
         return {
           error: {
             status: 400,
-            body: {
-              message: `Invalid payment account type: ${ledgerAccount.accountType}. POS sales require Cash accounts or Bank accounts for cash/bank payments, or Asset accounts for credit sales.`,
-            },
+            body: { message: "Invalid payment account ID - account not found or does not belong to this company" },
           },
         };
       }
-    } else {
-      // Check if it's a bank account
-      const [bankAccount] = await db
-        .select()
-        .from(bankAccounts)
-        .where(and(eq(bankAccounts.id, paymentAccountId), eq(bankAccounts.companyId, companyId)))
-        .limit(1);
-
-      if (bankAccount) return { accountType: "bank", accountId: paymentAccountId, customerAccount: null };
-      return {
-        error: {
-          status: 400,
-          body: { message: "Invalid payment account ID - account not found or does not belong to this company" },
-        },
-      };
     }
-  }
-  return { error: { status: 400, body: { message: "Payment account is required" } } };
+    return { error: { status: 400, body: { message: "Payment account is required" } } };
+  };
+  return await checkPaymentAccount();
 }
 
 /** Get location, validate it exists, belongs to the company, and (for POS users) is assigned to the user. */

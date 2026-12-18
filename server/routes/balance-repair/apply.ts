@@ -99,66 +99,69 @@ export function registerBalanceRepairApplyRoutes(app: Express) {
               sql`SELECT COUNT(*) AS cnt FROM voucher_entries WHERE voucher_id = ${vid}`
             );
             const cnt = Number(resultRows(countAfter)[0]?.cnt ?? 0);
-            if (cnt === 0 && cashAccId) {
-              const amtStr = toMoney(amount).toFixed(2);
-              let incomeOrExpenseId: number;
+            const restoreCashEntry = async () => {
+              if (cnt === 0 && cashAccId) {
+                const amtStr = toMoney(amount).toFixed(2);
+                let incomeOrExpenseId: number;
 
-              if (isShop) {
-                incomeOrExpenseId = await findOrCreateLedgerAccount(
-                  tx,
-                  companyId,
-                  "Rent Expense - Shops",
-                  "Indirect Expense",
-                  "SHOP-RENT-EXP"
-                );
-              } else {
-                // Pick income account name matching the module
-                const incomeAccName = rentalIncomeAccount(module);
-                incomeOrExpenseId = await findOrCreateLedgerAccount(
-                  tx,
-                  companyId,
-                  incomeAccName,
-                  "Income",
-                  "RENT-INC",
-                  "Indirect Income"
-                );
-              }
+                if (isShop) {
+                  incomeOrExpenseId = await findOrCreateLedgerAccount(
+                    tx,
+                    companyId,
+                    "Rent Expense - Shops",
+                    "Indirect Expense",
+                    "SHOP-RENT-EXP"
+                  );
+                } else {
+                  // Pick income account name matching the module
+                  const incomeAccName = rentalIncomeAccount(module);
+                  incomeOrExpenseId = await findOrCreateLedgerAccount(
+                    tx,
+                    companyId,
+                    incomeAccName,
+                    "Income",
+                    "RENT-INC",
+                    "Indirect Income"
+                  );
+                }
 
-              const narration = row.voucher_desc ?? (isShop ? `Rent paid` : `Rent received`);
-              let inserted: { id: number }[];
-              if (isShop) {
-                // Debit: expense, Credit: cash
-                inserted = await tx
-                  .insert(voucherEntries)
-                  .values([
-                    {
-                      voucherId: vid,
-                      ledgerAccountId: incomeOrExpenseId,
-                      debitAmount: amtStr,
-                      creditAmount: "0",
-                      narration,
-                    },
-                    { voucherId: vid, ledgerAccountId: cashAccId, debitAmount: "0", creditAmount: amtStr, narration },
-                  ])
-                  .returning({ id: voucherEntries.id });
-              } else {
-                // Debit: cash, Credit: income
-                inserted = await tx
-                  .insert(voucherEntries)
-                  .values([
-                    { voucherId: vid, ledgerAccountId: cashAccId, debitAmount: amtStr, creditAmount: "0", narration },
-                    {
-                      voucherId: vid,
-                      ledgerAccountId: incomeOrExpenseId,
-                      debitAmount: "0",
-                      creditAmount: amtStr,
-                      narration,
-                    },
-                  ])
-                  .returning({ id: voucherEntries.id });
+                const narration = row.voucher_desc ?? (isShop ? `Rent paid` : `Rent received`);
+                let inserted: { id: number }[];
+                if (isShop) {
+                  // Debit: expense, Credit: cash
+                  inserted = await tx
+                    .insert(voucherEntries)
+                    .values([
+                      {
+                        voucherId: vid,
+                        ledgerAccountId: incomeOrExpenseId,
+                        debitAmount: amtStr,
+                        creditAmount: "0",
+                        narration,
+                      },
+                      { voucherId: vid, ledgerAccountId: cashAccId, debitAmount: "0", creditAmount: amtStr, narration },
+                    ])
+                    .returning({ id: voucherEntries.id });
+                } else {
+                  // Debit: cash, Credit: income
+                  inserted = await tx
+                    .insert(voucherEntries)
+                    .values([
+                      { voucherId: vid, ledgerAccountId: cashAccId, debitAmount: amtStr, creditAmount: "0", narration },
+                      {
+                        voucherId: vid,
+                        ledgerAccountId: incomeOrExpenseId,
+                        debitAmount: "0",
+                        creditAmount: amtStr,
+                        narration,
+                      },
+                    ])
+                    .returning({ id: voucherEntries.id });
+                }
+                snapshot.voucherEntriesAdded.push(...inserted.map((r) => r.id));
               }
-              snapshot.voucherEntriesAdded.push(...inserted.map((r) => r.id));
-            }
+            };
+            await restoreCashEntry();
           }
 
           await repairOrphanedTransferSides({ contracts }, { tx, companyId, snapshot, deletedTransferRows, req });

@@ -87,26 +87,30 @@ export function registerDaybookCostEditRoute(app: Express) {
         const meta = parseEntryMeta(entry.metaJson);
 
         // Resolve containerId from metaJson or txType + referenceId fallback
-        let containerId: number | null = toPositiveInteger(meta.containerId) ?? null;
-        if (!containerId) {
-          if (isDirectContainerChargeType(entry.txType)) {
-            containerId = entry.referenceId;
-          } else if (entry.txType === "OFFLOAD_RAW_STOCK" && entry.referenceId !== null) {
-            // referenceId = rawStock.id; look up containerId from rawStock
-            const [rs] = await db
-              .select({ containerId: factoryRawStock.containerId })
-              .from(factoryRawStock)
-              .where(eq(factoryRawStock.id, entry.referenceId));
-            containerId = rs?.containerId ?? null;
-          } else if (entry.txType === "COMMISSION" && entry.referenceId !== null) {
-            // referenceId = commissionRecord.id; look up containerId from commission
-            const [comm] = await db
-              .select({ containerId: factoryContainerCommissions.containerId })
-              .from(factoryContainerCommissions)
-              .where(eq(factoryContainerCommissions.id, entry.referenceId));
-            containerId = comm?.containerId ?? null;
+        const resolveContainer = async () => {
+          let containerId: number | null = toPositiveInteger(meta.containerId) ?? null;
+          if (!containerId) {
+            if (isDirectContainerChargeType(entry.txType)) {
+              containerId = entry.referenceId;
+            } else if (entry.txType === "OFFLOAD_RAW_STOCK" && entry.referenceId !== null) {
+              // referenceId = rawStock.id; look up containerId from rawStock
+              const [rs] = await db
+                .select({ containerId: factoryRawStock.containerId })
+                .from(factoryRawStock)
+                .where(eq(factoryRawStock.id, entry.referenceId));
+              containerId = rs?.containerId ?? null;
+            } else if (entry.txType === "COMMISSION" && entry.referenceId !== null) {
+              // referenceId = commissionRecord.id; look up containerId from commission
+              const [comm] = await db
+                .select({ containerId: factoryContainerCommissions.containerId })
+                .from(factoryContainerCommissions)
+                .where(eq(factoryContainerCommissions.id, entry.referenceId));
+              containerId = comm?.containerId ?? null;
+            }
           }
-        }
+          return containerId;
+        };
+        let containerId = await resolveContainer();
         if (!containerId) return res.status(400).json({ message: "Cannot resolve container from this daybook entry" });
         const resolvedContainerId = containerId;
 

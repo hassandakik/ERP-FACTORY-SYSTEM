@@ -59,14 +59,20 @@ export function registerRawStockAdjustmentCreateRoute(app: Express) {
         // to take a fetched rate, or 1 when the fetch failed, and then the legacy
         // shape (native amount in the USD columns).
         let fxRate = "1";
-        if (rawMaterialAcctId && totalAmount.gt(0) && ccy !== "USD") {
-          try {
-            fxRate = (await factoryDocumentRate(db, companyId, ccy, String(date).slice(0, 10))).rate;
-          } catch (rateError) {
-            if (rateError instanceof FactoryFxRateRequiredError) return res.status(409).json(rateError.body);
-            throw rateError;
+        const postRawMaterial = async () => {
+          if (rawMaterialAcctId && totalAmount.gt(0) && ccy !== "USD") {
+            try {
+              fxRate = (await factoryDocumentRate(db, companyId, ccy, String(date).slice(0, 10))).rate;
+            } catch (rateError) {
+              if (rateError instanceof FactoryFxRateRequiredError)
+                return { value: res.status(409).json(rateError.body) };
+              throw rateError;
+            }
           }
-        }
+          return null;
+        };
+        const postRawMaterialResult = await postRawMaterial();
+        if (postRawMaterialResult) return postRawMaterialResult.value;
 
         let inserted: typeof factoryRawMaterialAdjustments.$inferSelect | undefined;
         await db.transaction(async (tx) => {

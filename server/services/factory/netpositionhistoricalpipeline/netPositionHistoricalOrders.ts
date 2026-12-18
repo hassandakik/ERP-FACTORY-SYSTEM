@@ -1,3 +1,4 @@
+import { type OrderRow, recordedOrdersAt } from "./recordedOrders";
 // Extracted from ./netPositionHistoricalPipeline.ts to keep that module under the source-size cap.
 /** Read-only historical Factory customer-order reconstruction. */
 import { sql } from "drizzle-orm";
@@ -5,8 +6,7 @@ import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 import { db } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import { netPositionLegacyScanKnown } from "../netPositionAsOf";
-import { loadFactoryRowsKnownAt } from "../shared/netPositionRowHistoryReader";
-import { sqlArray } from "../../../lib/sqlArray";
+
 import {
   decimal,
   cents,
@@ -16,95 +16,6 @@ import {
   type DatedPipelineOrder,
   type HistoricalOrderStage,
 } from "./netPositionHistoricalOtw";
-
-type OrderRow = {
-  id: number;
-  customer_name: string;
-  order_date: string;
-  current_status: string;
-  grand_total: string;
-  total_qty_bales: number;
-  loading_started_at: string | null;
-  verified_at: string | null;
-  finalized_at: string | null;
-  updated_at: string;
-  loading_before: boolean;
-  verified_before: boolean;
-  finalized_before: boolean;
-  state_known_before: boolean;
-  scanned_qty: string;
-  scanned_value: string;
-  known_charges: string;
-  unknown_scans: string;
-  had_charges: boolean;
-  had_unknown_restores: boolean;
-  unproven_verification: boolean;
-  unchanged_since_cutoff: boolean;
-};
-
-// On and after the baseline, a recorded order image is a better source than
-// inferring yesterday's stage from today's mutable flags and old daybook events.
-// It also restores orders subsequently hard-deleted or rewritten. grand_total
-// and total_qty_bales come from the same recorded version, avoiding today's
-// revised charges and scan prices in an earlier date.
-async function recordedOrdersAt(
-  companyId: number,
-  scope: FactoryNetPositionAsOf
-): Promise<{
-  pendingOrders: DatedPipelineOrder[];
-  verifiedOrders: DatedPipelineOrder[];
-  loadingOrders: DatedPipelineOrder[];
-  warnings: string[];
-} | null> {
-  const snapshot = await loadFactoryRowsKnownAt("customer_orders", companyId, scope);
-  if (!snapshot.ready) return null;
-  const orders = [...snapshot.rows.values()]
-    .filter(
-      (row) => row.deleted_at == null && typeof row.order_date === "string" && row.order_date.slice(0, 10) <= scope.asOf
-    )
-    .sort((a, b) => String(b.order_date).localeCompare(String(a.order_date)) || Number(b.id) - Number(a.id));
-  const customerIds = [
-    ...new Set(orders.map((row) => Number(row.customer_id)).filter((id) => Number.isSafeInteger(id) && id > 0)),
-  ];
-  const customerNames = new Map<number, string>();
-  if (customerIds.length) {
-    const names = resultRows<{ id: number; legal_name: string | null }>(
-      await db.execute(sql`SELECT id, legal_name FROM customers
-        WHERE company_id = ${companyId} AND id = ANY(${sqlArray(customerIds)})`)
-    );
-    for (const c of names) if (c.legal_name) customerNames.set(Number(c.id), c.legal_name);
-  }
-  const pendingOrders: DatedPipelineOrder[] = [];
-  const verifiedOrders: DatedPipelineOrder[] = [];
-  const loadingOrders: DatedPipelineOrder[] = [];
-  const warnings = new Set<string>();
-  for (const row of orders) {
-    const status = String(row.status ?? "").toUpperCase();
-    if (!["PENDING_VERIFICATION", "VERIFIED", "LOADING"].includes(status)) {
-      if (!["FINALIZED", "DISPATCHED", "SOLD", "CANCELLED", "DELETED"].includes(status)) {
-        warnings.add("HISTORICAL_ORDER_LIFECYCLE_UNVERSIONED");
-      }
-      continue;
-    }
-    const id = Number(row.id);
-    if (!Number.isSafeInteger(id) || id <= 0) throw new Error("HISTORICAL_ORDER_ROW_HISTORY_INVALID");
-    const customerId = Number(row.customer_id);
-    const item: DatedPipelineOrder = {
-      id,
-      customerName: customerNames.get(customerId) ?? `Customer #${customerId}`,
-      orderDate: String(row.order_date).slice(0, 10),
-      grandTotal: cents(decimal(row.grand_total)),
-      totalQtyBales: Number(row.total_qty_bales ?? 0),
-    };
-    if (!Number.isSafeInteger(item.totalQtyBales) || item.totalQtyBales < 0) {
-      throw new Error("HISTORICAL_ORDER_ROW_HISTORY_QUANTITY_INVALID");
-    }
-    if (status === "VERIFIED") verifiedOrders.push(item);
-    else if (status === "LOADING") loadingOrders.push(item);
-    else pendingOrders.push(item);
-  }
-  return { pendingOrders, verifiedOrders, loadingOrders, warnings: [...warnings] };
-}
 
 export async function getHistoricalOrders(
   companyId: number,
@@ -267,31 +178,42 @@ export async function getHistoricalOrders(
       warnings.add("HISTORICAL_ORDER_LIFECYCLE_UNVERSIONED");
       continue;
     }
-    if (r.current_status === "FINALIZED" && !r.finalized_at) {
-      warnings.add("HISTORICAL_ORDER_FINALIZATION_MISSING");
-    }
-    if (r.had_unknown_restores) warnings.add("HISTORICAL_ORDER_RESTORE_TIME_UNKNOWN");
-    if (Number(r.unknown_scans) > 0) warnings.add("HISTORICAL_ORDER_SCAN_TIME_MISSING");
+    const applyCurrentStatus = () => {
+      if (r.current_status === "FINALIZED" && !r.finalized_at) {
+        warnings.add("HISTORICAL_ORDER_FINALIZATION_MISSING");
+      }
+      if (r.had_unknown_restores) warnings.add("HISTORICAL_ORDER_RESTORE_TIME_UNKNOWN");
+      if (Number(r.unknown_scans) > 0) warnings.add("HISTORICAL_ORDER_SCAN_TIME_MISSING");
+    };
+    applyCurrentStatus();
     // An order untouched since the cutoff keeps today's valuation rule
     // (grand_total incl. freight/charges and per-kg pricing). Otherwise the
     // historic subtotal is the individually recorded bale scans plus the
     // charges posted by then, never today's mutable grand_total /
     // total_qty_bales.
-    const exact = Boolean(r.unchanged_since_cutoff);
-    if (!exact) {
-      if (r.had_charges) warnings.add("HISTORICAL_ORDER_CHARGES_UNVERSIONED");
-      if (decimal(r.scanned_value).gt(0)) warnings.add("HISTORICAL_ORDER_SCAN_PRICE_EDITS_UNVERSIONED");
-    }
-    const item: DatedPipelineOrder = {
-      id: Number(r.id),
-      customerName: r.customer_name,
-      orderDate: r.order_date,
-      grandTotal: cents(exact ? decimal(r.grand_total) : decimal(r.scanned_value).plus(decimal(r.known_charges))),
-      totalQtyBales: exact ? Number(r.total_qty_bales ?? 0) : Number(r.scanned_qty),
+    const checkExactStatus = () => {
+      const exact = Boolean(r.unchanged_since_cutoff);
+      if (!exact) {
+        if (r.had_charges) warnings.add("HISTORICAL_ORDER_CHARGES_UNVERSIONED");
+        if (decimal(r.scanned_value).gt(0)) warnings.add("HISTORICAL_ORDER_SCAN_PRICE_EDITS_UNVERSIONED");
+      }
+      return exact;
     };
-    if (stage === "VERIFIED") verifiedOrders.push(item);
-    else if (stage === "LOADING") loadingOrders.push(item);
-    else pendingOrders.push(item);
+    const exact = checkExactStatus();
+    const buildHistoricalItem = () => {
+      const item: DatedPipelineOrder = {
+        id: Number(r.id),
+        customerName: r.customer_name,
+        orderDate: r.order_date,
+        grandTotal: cents(exact ? decimal(r.grand_total) : decimal(r.scanned_value).plus(decimal(r.known_charges))),
+        totalQtyBales: exact ? Number(r.total_qty_bales ?? 0) : Number(r.scanned_qty),
+      };
+      if (stage === "VERIFIED") verifiedOrders.push(item);
+      else if (stage === "LOADING") loadingOrders.push(item);
+      else pendingOrders.push(item);
+      return item;
+    };
+    const item = buildHistoricalItem();
   }
   return { pendingOrders, verifiedOrders, loadingOrders, warnings: [...warnings] };
 }

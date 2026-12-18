@@ -127,46 +127,51 @@ export async function runDevSeed() {
     .set({ nextNumber: nextNum + 25 })
     .where(eq(baleSequences.companyId, COMPANY_ID));
 
-  const createdLabels = [];
   const sampleRefs: string[] = [];
   const sampleArticles: string[] = [];
   let labelIdx = 0;
 
+  const createdLabels = [];
   for (const bale of createdBales) {
-    const numPrints = getNumPrints(labelIdx);
-    for (let p = 0; p < numPrints; p++) {
-      const refNum = String(100000000 + Math.floor(Math.random() * 899999999));
-      const printUser = userIds[labelIdx % 2];
-      const daysAgo = Math.floor(Math.random() * 14);
-      const printedAt = new Date(now - daysAgo * 86400000);
+    const seedPrints = async () => {
+      const labels = [];
+      const numPrints = getNumPrints(labelIdx);
+      for (let p = 0; p < numPrints; p++) {
+        const refNum = String(100000000 + Math.floor(Math.random() * 899999999));
+        const printUser = userIds[labelIdx % 2];
+        const daysAgo = Math.floor(Math.random() * 14);
+        const printedAt = new Date(now - daysAgo * 86400000);
 
-      const articleCode = bale.product.articleCode || bale.product.code;
-      try {
-        const [lp] = await db
-          .insert(baleLabelPrints)
-          .values({
-            companyId: COMPANY_ID,
-            productionBaleId: bale.id,
-            productId: bale.product.id,
-            articleCode,
-            referenceNumber: refNum,
-            pieces: bale.quantity || bale.pieces || 1,
-            approxWeightKg: bale.weight_kg || bale.weightKg || "25.000",
-            printedByUserId: printUser,
-            printedAt,
-            scannedByUserId: labelIdx < 10 ? userIds[(labelIdx + 1) % 2] : null,
-            scannedAt: labelIdx < 10 ? new Date(printedAt.getTime() + 3600000) : null,
-          })
-          .returning();
-        createdLabels.push(lp);
+        const articleCode = bale.product.articleCode || bale.product.code;
+        try {
+          const [lp] = await db
+            .insert(baleLabelPrints)
+            .values({
+              companyId: COMPANY_ID,
+              productionBaleId: bale.id,
+              productId: bale.product.id,
+              articleCode,
+              referenceNumber: refNum,
+              pieces: bale.quantity || bale.pieces || 1,
+              approxWeightKg: bale.weight_kg || bale.weightKg || "25.000",
+              printedByUserId: printUser,
+              printedAt,
+              scannedByUserId: labelIdx < 10 ? userIds[(labelIdx + 1) % 2] : null,
+              scannedAt: labelIdx < 10 ? new Date(printedAt.getTime() + 3600000) : null,
+            })
+            .returning();
+          labels.push(lp);
 
-        collectSampleReference(sampleRefs, refNum, sampleArticles, articleCode);
-      } catch (e: unknown) {
-        if (getErrorMessage(e)?.includes("duplicate")) continue;
-        throw e;
+          collectSampleReference(sampleRefs, refNum, sampleArticles, articleCode);
+        } catch (e: unknown) {
+          if (getErrorMessage(e)?.includes("duplicate")) continue;
+          throw e;
+        }
+        labelIdx++;
       }
-      labelIdx++;
-    }
+      return labels;
+    };
+    createdLabels.push(...(await seedPrints()));
   }
 
   return {

@@ -31,25 +31,29 @@ export async function loadAgentOpeningBalance(
   // engine's period opening: the customer's opening plus the lines the
   // engine attributes to it before endDate (effective-date basis). Amounts
   // not yet in the ledger before endDate are reported separately.
-  let customerOwnerId: number | null = null;
-  if (accountType === "customer" || accountType === "ledger") {
-    if (accountType === "customer") {
-      const [cust] = await db
-        .select({ id: customers.id })
-        .from(customers)
-        .where(and(eq(customers.id, accountId), eq(customers.companyId, companyId)));
-      if (!cust) throw new HttpError(404, "Account not found");
-      customerOwnerId = cust.id;
-    } else {
-      const [acct] = await db
-        .select({ id: ledgerAccounts.id })
-        .from(ledgerAccounts)
-        .where(and(eq(ledgerAccounts.id, accountId), eq(ledgerAccounts.companyId, companyId)));
-      if (!acct) throw new HttpError(404, "Account not found");
-      const owner = await getCustomerByLedgerId(accountId);
-      if (owner && owner.companyId === companyId) customerOwnerId = owner.id;
+  const resolveCustomerOwner = async () => {
+    let customerOwnerId: number | null = null;
+    if (accountType === "customer" || accountType === "ledger") {
+      if (accountType === "customer") {
+        const [cust] = await db
+          .select({ id: customers.id })
+          .from(customers)
+          .where(and(eq(customers.id, accountId), eq(customers.companyId, companyId)));
+        if (!cust) throw new HttpError(404, "Account not found");
+        customerOwnerId = cust.id;
+      } else {
+        const [acct] = await db
+          .select({ id: ledgerAccounts.id })
+          .from(ledgerAccounts)
+          .where(and(eq(ledgerAccounts.id, accountId), eq(ledgerAccounts.companyId, companyId)));
+        if (!acct) throw new HttpError(404, "Account not found");
+        const owner = await getCustomerByLedgerId(accountId);
+        if (owner && owner.companyId === companyId) customerOwnerId = owner.id;
+      }
     }
-  }
+    return customerOwnerId;
+  };
+  let customerOwnerId = await resolveCustomerOwner();
   if (customerOwnerId !== null) {
     const window = { companyId, customerId: customerOwnerId, from: endDate ?? null, to: null };
     const [party, notInLedger] = await Promise.all([

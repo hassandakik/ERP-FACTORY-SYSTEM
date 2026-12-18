@@ -1,3 +1,5 @@
+import { parseDecimal, closeEnough } from "./postOffloadMetadata";
+export { parseDecimal, closeEnough, metadata, verifyOriginalDaybook } from "./postOffloadMetadata";
 // Extracted from ./postOffloadReconciliation.ts to keep that module under the source-size cap.
 import Decimal from "decimal.js";
 import { normalizeFactoryVoucherEntryAmounts } from "../factoryVoucherEntryAmounts";
@@ -34,34 +36,6 @@ export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function parseDecimal(value: string | number | null | undefined, fallback = "0"): Decimal {
-  try {
-    const parsed = new Decimal(value ?? fallback);
-    return parsed.isFinite() ? parsed : new Decimal(fallback);
-  } catch {
-    return new Decimal(fallback);
-  }
-}
-
-export function closeEnough(left: Decimal, right: Decimal, tolerance = "0.000001"): boolean {
-  return left.minus(right).abs().lte(new Decimal(tolerance));
-}
-
-export function metadata(value: unknown): Record<string, unknown> {
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    return value as Record<string, unknown>;
-  }
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return {};
-}
-
 export function uniqueIssues(values: string[]): string[] {
   return [...new Set(values)];
 }
@@ -77,41 +51,6 @@ export async function loadDaybook(client: ReconciliationQueryClient, id: number 
     [id]
   );
   return result.rows[0] ?? null;
-}
-
-export function verifyOriginalDaybook(params: {
-  row: DaybookRow | null;
-  companyId: number;
-  containerId: number;
-  charge: ChargeRow;
-  issues: string[];
-}): void {
-  const { row, companyId, containerId, charge, issues } = params;
-  if (!row) {
-    issues.push(`charge ${charge.id}: original daybook entry is missing`);
-    return;
-  }
-
-  const amount = parseDecimal(charge.amount);
-  const fxRate = parseDecimal(charge.fx_rate_to_usd);
-  const expectedUsd = amount.times(fxRate);
-  const meta = metadata(row.meta_json);
-
-  if (row.company_id !== companyId || row.reference_id !== containerId || row.tx_type !== "OTHER_CHARGE") {
-    issues.push(`charge ${charge.id}: original daybook scope or type does not match the charge`);
-  }
-  if (meta.sourceType !== "POST_OFFLOAD_ADDITIONAL" || Number(meta.chargeId) !== charge.id) {
-    issues.push(`charge ${charge.id}: original daybook metadata does not identify the charge`);
-  }
-  if (!closeEnough(parseDecimal(row.amount_currency), amount, "0.01")) {
-    issues.push(`charge ${charge.id}: original daybook transaction amount does not reconcile`);
-  }
-  if (!closeEnough(parseDecimal(row.fx_rate_to_usd), fxRate, "0.000001")) {
-    issues.push(`charge ${charge.id}: original daybook FX rate does not reconcile`);
-  }
-  if (!closeEnough(parseDecimal(row.amount_usd), expectedUsd, "0.01")) {
-    issues.push(`charge ${charge.id}: original daybook USD amount does not reconcile`);
-  }
 }
 
 export async function reconcileActiveVoucher(params: {
@@ -187,34 +126,35 @@ export async function reconcileActiveVoucher(params: {
   let creditCount = 0;
   let baseDebitTotal = new Decimal(0);
   let baseCreditTotal = new Decimal(0);
-  let entriesNormalized = 0;
+  const normalizeEntries = async () => {
+    let entriesNormalized = 0;
 
-  for (const entry of entriesResult.rows) {
-    const { debitSide, creditSide } = getPostingSides(entry);
-    if (!debitSide && !creditSide) {
-      accountingIssues.push(`charge ${charge.id}: voucher entry ${entry.id} has an invalid debit/credit side`);
-      continue;
-    }
-
-    if (debitSide) {
-      debitCount += 1;
-      if (!entry.ledger_account_id) {
-        accountingIssues.push(`charge ${charge.id}: payable debit entry has no ledger account`);
+    for (const entry of entriesResult.rows) {
+      const { debitSide, creditSide } = getPostingSides(entry);
+      if (!debitSide && !creditSide) {
+        accountingIssues.push(`charge ${charge.id}: voucher entry ${entry.id} has an invalid debit/credit side`);
+        continue;
       }
-    } else {
-      creditCount += 1;
-      validateChargeAccount(charge, entry, accountingIssues);
-    }
 
-    const normalized = normalizeFactoryVoucherEntryAmounts({
-      transactionCurrency: currency,
-      transactionDebitAmount: debitSide ? amount.toFixed() : "0",
-      transactionCreditAmount: creditSide ? amount.toFixed() : "0",
-      fxRateToUsd: fxRate.toFixed(),
-    });
+      if (debitSide) {
+        debitCount += 1;
+        if (!entry.ledger_account_id) {
+          accountingIssues.push(`charge ${charge.id}: payable debit entry has no ledger account`);
+        }
+      } else {
+        creditCount += 1;
+        validateChargeAccount(charge, entry, accountingIssues);
+      }
 
-    const updateResult = await client.query(
-      `UPDATE voucher_entries
+      const normalized = normalizeFactoryVoucherEntryAmounts({
+        transactionCurrency: currency,
+        transactionDebitAmount: debitSide ? amount.toFixed() : "0",
+        transactionCreditAmount: creditSide ? amount.toFixed() : "0",
+        fxRateToUsd: fxRate.toFixed(),
+      });
+
+      const updateResult = await client.query(
+        `UPDATE voucher_entries
        SET debit_amount = $1,
            credit_amount = $2,
            transaction_currency = $3,
@@ -225,29 +165,32 @@ export async function reconcileActiveVoucher(params: {
            historical_exchange_rate = $8,
            rate_convention = $9
        WHERE id = $10 AND voucher_id = $11`,
-      [
-        normalized.debitAmount,
-        normalized.creditAmount,
-        normalized.transactionCurrency,
-        normalized.transactionDebitAmount,
-        normalized.transactionCreditAmount,
-        normalized.baseDebitAmount,
-        normalized.baseCreditAmount,
-        normalized.historicalExchangeRate,
-        normalized.rateConvention,
-        entry.id,
-        voucher.id,
-      ]
-    );
-    if (updateResult.rowCount !== 1) {
-      accountingIssues.push(`charge ${charge.id}: voucher entry ${entry.id} was not normalized exactly once`);
-      continue;
-    }
+        [
+          normalized.debitAmount,
+          normalized.creditAmount,
+          normalized.transactionCurrency,
+          normalized.transactionDebitAmount,
+          normalized.transactionCreditAmount,
+          normalized.baseDebitAmount,
+          normalized.baseCreditAmount,
+          normalized.historicalExchangeRate,
+          normalized.rateConvention,
+          entry.id,
+          voucher.id,
+        ]
+      );
+      if (updateResult.rowCount !== 1) {
+        accountingIssues.push(`charge ${charge.id}: voucher entry ${entry.id} was not normalized exactly once`);
+        continue;
+      }
 
-    entriesNormalized += 1;
-    baseDebitTotal = baseDebitTotal.plus(normalized.baseDebitAmount);
-    baseCreditTotal = baseCreditTotal.plus(normalized.baseCreditAmount);
-  }
+      entriesNormalized += 1;
+      baseDebitTotal = baseDebitTotal.plus(normalized.baseDebitAmount);
+      baseCreditTotal = baseCreditTotal.plus(normalized.baseCreditAmount);
+    }
+    return entriesNormalized;
+  };
+  let entriesNormalized = await normalizeEntries();
 
   if (debitCount !== 1 || creditCount !== 1) {
     accountingIssues.push(`charge ${charge.id}: voucher does not have one debit and one credit entry`);

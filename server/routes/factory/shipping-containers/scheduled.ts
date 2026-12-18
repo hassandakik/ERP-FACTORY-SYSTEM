@@ -64,34 +64,43 @@ export function registerScheduledContainerRoutes(app: Express) {
         const { id } = validatedInput(req, schemas.updateScheduledContainerInput).params;
         const { date, shippingCompany, scheduledContainers, note, details, isArchived } = req.body;
         const updates: Record<string, unknown> = {};
-        if (date !== undefined) {
-          // A blank or unparseable date passed the !== undefined check and
-          // reached the date column as-is, failing the query as a 500.
-          if (
-            typeof date !== "string" ||
-            date.trim() === "" ||
-            !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-            Number.isNaN(Date.parse(date))
-          ) {
-            return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "date" });
+        const applySchedule = () => {
+          if (date !== undefined) {
+            // A blank or unparseable date passed the !== undefined check and
+            // reached the date column as-is, failing the query as a 500.
+            if (
+              typeof date !== "string" ||
+              date.trim() === "" ||
+              !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+              Number.isNaN(Date.parse(date))
+            ) {
+              return { value: res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "date" }) };
+            }
+            updates.date = date;
           }
-          updates.date = date;
-        }
-        if (shippingCompany !== undefined) {
-          if (typeof shippingCompany !== "string" || !shippingCompany.trim()) {
-            return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "shippingCompany" });
+          if (shippingCompany !== undefined) {
+            if (typeof shippingCompany !== "string" || !shippingCompany.trim()) {
+              return {
+                value: res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "shippingCompany" }),
+              };
+            }
+            updates.shippingCompany = shippingCompany.trim();
           }
-          updates.shippingCompany = shippingCompany.trim();
-        }
-        if (scheduledContainers !== undefined) {
-          // Number("") is 0 and Number("abc") is NaN; neither belongs in an
-          // integer column straight from the request body.
-          const parsed = Number(scheduledContainers);
-          if (!Number.isInteger(parsed) || parsed < 0) {
-            return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "scheduledContainers" });
+          if (scheduledContainers !== undefined) {
+            // Number("") is 0 and Number("abc") is NaN; neither belongs in an
+            // integer column straight from the request body.
+            const parsed = Number(scheduledContainers);
+            if (!Number.isInteger(parsed) || parsed < 0) {
+              return {
+                value: res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "scheduledContainers" }),
+              };
+            }
+            updates.scheduledContainers = parsed;
           }
-          updates.scheduledContainers = parsed;
-        }
+          return null;
+        };
+        const applyScheduleResult = applySchedule();
+        if (applyScheduleResult) return applyScheduleResult.value;
         applyScheduleNotes(updates, note, details);
         if (isArchived !== undefined) {
           if (typeof isArchived !== "boolean") {

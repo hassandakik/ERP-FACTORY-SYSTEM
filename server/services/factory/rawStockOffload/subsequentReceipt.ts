@@ -148,27 +148,30 @@ export async function applySubsequentReceipt(
   // 2. Mix-batch sources use the supplier's already-locked moving-average for
   //    supplier-backed material. Container-direct material keeps its own fixed
   //    landed cost. Neither path mutates supplier cost during a continuation.
-  for (const alloc of mixBatchAllocationsArr) {
-    const allocKg = toMoney(alloc.weightKg).toNumber();
-    if (!alloc.mixBatchId || allocKg <= 0) continue;
-    const dAllocKg = new Decimal(allocKg);
-    const dAllocRate = lockedContainer.supplierId ? new Decimal(supplierLockedRate) : new Decimal(fixedCostPerKgUsd);
-    // sourceType: SUPPLIER_FIFO when both supplierId + containerId present,
-    //             CONTAINER_DIRECT when no supplier.
-    const subseqSrcType = lockedContainer.supplierId ? "SUPPLIER_FIFO" : "CONTAINER_DIRECT";
-    await tx.insert(factoryMixBatchSources).values({
-      mixBatchId: parseInt(alloc.mixBatchId),
-      containerId,
-      supplierId: lockedContainer.supplierId || null,
-      sourceType: subseqSrcType,
-      weightKg: String(allocKg),
-      costPerKg: dAllocRate.toDecimalPlaces(6).toFixed(6),
-      totalCost: dAllocKg.times(dAllocRate).toDecimalPlaces(6).toFixed(6),
-      // V7: container.supplierId is the inventory owner for both SUPPLIER_FIFO
-      // and CONTAINER_DIRECT source types. Null for containers without a supplier.
-      inventorySupplierId: lockedContainer.supplierId || null,
-    });
-  }
+  const applyAllocations = async () => {
+    for (const alloc of mixBatchAllocationsArr) {
+      const allocKg = toMoney(alloc.weightKg).toNumber();
+      if (!alloc.mixBatchId || allocKg <= 0) continue;
+      const dAllocKg = new Decimal(allocKg);
+      const dAllocRate = lockedContainer.supplierId ? new Decimal(supplierLockedRate) : new Decimal(fixedCostPerKgUsd);
+      // sourceType: SUPPLIER_FIFO when both supplierId + containerId present,
+      //             CONTAINER_DIRECT when no supplier.
+      const subseqSrcType = lockedContainer.supplierId ? "SUPPLIER_FIFO" : "CONTAINER_DIRECT";
+      await tx.insert(factoryMixBatchSources).values({
+        mixBatchId: parseInt(alloc.mixBatchId),
+        containerId,
+        supplierId: lockedContainer.supplierId || null,
+        sourceType: subseqSrcType,
+        weightKg: String(allocKg),
+        costPerKg: dAllocRate.toDecimalPlaces(6).toFixed(6),
+        totalCost: dAllocKg.times(dAllocRate).toDecimalPlaces(6).toFixed(6),
+        // V7: container.supplierId is the inventory owner for both SUPPLIER_FIFO
+        // and CONTAINER_DIRECT source types. Null for containers without a supplier.
+        inventorySupplierId: lockedContainer.supplierId || null,
+      });
+    }
+  };
+  await applyAllocations();
 
   // 3. Update container cumulative actualReceivedKg and status
   const subsequentStatus = receiptStatus(newCumulativeKg, lockedValuationKgNum);

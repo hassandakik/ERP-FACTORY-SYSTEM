@@ -125,48 +125,51 @@ export async function resyncPurchaseOrderVoucher({
             //   CR parentCreditAccountId (newGrandTotal — full intercompany payable)
             //
             // Strategy: keep the parentCredit CR, delete everything else, rebuild DRs.
-            const childSettings = await storage.getCompanySettings(existingPO.companyId);
-            const parentCreditAcctId = childSettings?.parentCreditAccountId ?? null;
+            const syncChildFreight = async () => {
+              const childSettings = await storage.getCompanySettings(existingPO.companyId);
+              const parentCreditAcctId = childSettings?.parentCreditAccountId ?? null;
 
-            const { parentCreditEntryId, purchasesAcctId, toDeleteIds } = classifyParentEntries(
-              existingEntries,
-              parentCreditAcctId,
-              newFreightParentAccountId
-            );
-            if (toDeleteIds.length > 0) {
-              await tx.delete(voucherEntries).where(inArray(voucherEntries.id, toDeleteIds));
-            }
+              const { parentCreditEntryId, purchasesAcctId, toDeleteIds } = classifyParentEntries(
+                existingEntries,
+                parentCreditAcctId,
+                newFreightParentAccountId
+              );
+              if (toDeleteIds.length > 0) {
+                await tx.delete(voucherEntries).where(inArray(voucherEntries.id, toDeleteIds));
+              }
 
-            if (parentCreditEntryId !== null) {
-              await tx
-                .update(voucherEntries)
-                .set(usdLineAmounts(0, moneyString(newGrandTotal)))
-                .where(eq(voucherEntries.id, parentCreditEntryId));
-            } else if (parentCreditAcctId) {
-              await tx.insert(voucherEntries).values({
-                voucherId: poVoucherId,
-                ledgerAccountId: parentCreditAcctId,
-                ...usdLineAmounts(0, moneyString(newGrandTotal)),
-                narration: `PO ${existingPO.poNumber} - Credit to parent`,
-              });
-            }
-
-            if (purchasesAcctId) {
-              await tx.insert(voucherEntries).values([
-                {
+              if (parentCreditEntryId !== null) {
+                await tx
+                  .update(voucherEntries)
+                  .set(usdLineAmounts(0, moneyString(newGrandTotal)))
+                  .where(eq(voucherEntries.id, parentCreditEntryId));
+              } else if (parentCreditAcctId) {
+                await tx.insert(voucherEntries).values({
                   voucherId: poVoucherId,
-                  ledgerAccountId: purchasesAcctId,
-                  ...usdLineAmounts(moneyString(supplierTotal), 0),
-                  narration: `${existingPO.poNumber}`,
-                },
-                {
-                  voucherId: poVoucherId,
-                  ledgerAccountId: purchasesAcctId,
-                  ...usdLineAmounts(moneyString(newFreight), 0),
-                  narration: _freightNarration,
-                },
-              ]);
-            }
+                  ledgerAccountId: parentCreditAcctId,
+                  ...usdLineAmounts(0, moneyString(newGrandTotal)),
+                  narration: `PO ${existingPO.poNumber} - Credit to parent`,
+                });
+              }
+
+              if (purchasesAcctId) {
+                await tx.insert(voucherEntries).values([
+                  {
+                    voucherId: poVoucherId,
+                    ledgerAccountId: purchasesAcctId,
+                    ...usdLineAmounts(moneyString(supplierTotal), 0),
+                    narration: `${existingPO.poNumber}`,
+                  },
+                  {
+                    voucherId: poVoucherId,
+                    ledgerAccountId: purchasesAcctId,
+                    ...usdLineAmounts(moneyString(newFreight), 0),
+                    narration: _freightNarration,
+                  },
+                ]);
+              }
+            };
+            await syncChildFreight();
           }
         } else if (newHasOwnFreight && newFreightOwnAccountId) {
           // Own-paid freight: split inside purchase voucher

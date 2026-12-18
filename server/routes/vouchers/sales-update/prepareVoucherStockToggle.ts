@@ -103,67 +103,70 @@ export async function prepareVoucherStockToggle(tx: DbTransaction, context: Togg
     await assertNoBaleMirrorMovementTx(tx, companyId, transferItemIds, "stock-transfer-activate");
     await assertNoBaleMirrorMovementTx(tx, companyId, saleItemIds, "optional-sale-activate");
   }
-  if (transfer) {
-    const items = await tx.select().from(stockTransferItems).where(eq(stockTransferItems.transferId, transfer.id));
-    const relievedByGroup = new Map<string, Decimal>();
-    for (const item of items) {
-      const { sourceLocationId, destinationLocationId } = resolveTransferLocations(item, transfer);
-      const quantity = toMoney(item.quantity).abs();
-      // Guard on inventoryApplied: only reverse what was applied, only apply what was not.
-      if (willBeOptional && transfer.inventoryApplied) {
-        const value = lineValueMoved({ valueMoved: item.valueMoved, total: item.totalAmount });
-        const reversed = await reverseTransferLegExactTx(tx, {
-          companyId,
-          sourceLocationId,
-          destinationLocationId,
-          stockItemId: item.stockItemId,
-          quantity,
-          value,
-        });
-        deltas.push(reversed.sourceDelta, reversed.destinationDelta);
-        await movement({
-          stockItemId: item.stockItemId,
-          kind: "transfer",
-          quantity,
-          unitCost: rateOf(value, quantity),
-          fromLocationId: destinationLocationId,
-          toLocationId: sourceLocationId,
-          sourceType: "voucher-optional-toggle-transfer-reverse",
-          keySuffix: `transfer-reverse:${item.id}`,
-        });
-      } else if (!willBeOptional && !transfer.inventoryApplied) {
-        const moved = await moveTransferLegConservedTx(tx, {
-          companyId,
-          sourceLocationId,
-          destinationLocationId,
-          stockItemId: item.stockItemId,
-          quantity,
-          fallbackRate: item.rate,
-        });
-        const key = `${sourceLocationId}:${item.stockItemId}`;
-        relievedByGroup.set(key, (relievedByGroup.get(key) ?? new MoneyDecimal(0)).plus(moved.relieved));
-        deltas.push(moved.sourceDelta, moved.destinationDelta);
-        await movement({
-          stockItemId: item.stockItemId,
-          kind: "transfer",
-          quantity,
-          unitCost: moved.rate,
-          fromLocationId: sourceLocationId,
-          toLocationId: destinationLocationId,
-          sourceType: "voucher-optional-toggle-transfer-apply",
-          keySuffix: `transfer-apply:${item.id}`,
-        });
+  const prepareTransfer = async () => {
+    if (transfer) {
+      const items = await tx.select().from(stockTransferItems).where(eq(stockTransferItems.transferId, transfer.id));
+      const relievedByGroup = new Map<string, Decimal>();
+      for (const item of items) {
+        const { sourceLocationId, destinationLocationId } = resolveTransferLocations(item, transfer);
+        const quantity = toMoney(item.quantity).abs();
+        // Guard on inventoryApplied: only reverse what was applied, only apply what was not.
+        if (willBeOptional && transfer.inventoryApplied) {
+          const value = lineValueMoved({ valueMoved: item.valueMoved, total: item.totalAmount });
+          const reversed = await reverseTransferLegExactTx(tx, {
+            companyId,
+            sourceLocationId,
+            destinationLocationId,
+            stockItemId: item.stockItemId,
+            quantity,
+            value,
+          });
+          deltas.push(reversed.sourceDelta, reversed.destinationDelta);
+          await movement({
+            stockItemId: item.stockItemId,
+            kind: "transfer",
+            quantity,
+            unitCost: rateOf(value, quantity),
+            fromLocationId: destinationLocationId,
+            toLocationId: sourceLocationId,
+            sourceType: "voucher-optional-toggle-transfer-reverse",
+            keySuffix: `transfer-reverse:${item.id}`,
+          });
+        } else if (!willBeOptional && !transfer.inventoryApplied) {
+          const moved = await moveTransferLegConservedTx(tx, {
+            companyId,
+            sourceLocationId,
+            destinationLocationId,
+            stockItemId: item.stockItemId,
+            quantity,
+            fallbackRate: item.rate,
+          });
+          const key = `${sourceLocationId}:${item.stockItemId}`;
+          relievedByGroup.set(key, (relievedByGroup.get(key) ?? new MoneyDecimal(0)).plus(moved.relieved));
+          deltas.push(moved.sourceDelta, moved.destinationDelta);
+          await movement({
+            stockItemId: item.stockItemId,
+            kind: "transfer",
+            quantity,
+            unitCost: moved.rate,
+            fromLocationId: sourceLocationId,
+            toLocationId: destinationLocationId,
+            sourceType: "voucher-optional-toggle-transfer-apply",
+            keySuffix: `transfer-apply:${item.id}`,
+          });
+        }
       }
+      if (relievedByGroup.size > 0) {
+        await recordTransferValueMovedTx(tx, transfer.id, relievedByGroup, transfer.sourceLocationId);
+      }
+      // A later updateStockTransfer must know the applied state.
+      await tx
+        .update(stockTransferVouchers)
+        .set({ inventoryApplied: !willBeOptional })
+        .where(eq(stockTransferVouchers.id, transfer.id));
     }
-    if (relievedByGroup.size > 0) {
-      await recordTransferValueMovedTx(tx, transfer.id, relievedByGroup, transfer.sourceLocationId);
-    }
-    // A later updateStockTransfer must know the applied state.
-    await tx
-      .update(stockTransferVouchers)
-      .set({ inventoryApplied: !willBeOptional })
-      .where(eq(stockTransferVouchers.id, transfer.id));
-  }
+  };
+  await prepareTransfer();
 
   const [adjustment] = await tx
     .select()
@@ -176,53 +179,59 @@ export async function prepareVoucherStockToggle(tx: DbTransaction, context: Togg
       .from(stockAdjustmentItems)
       .where(eq(stockAdjustmentItems.adjustmentId, adjustment.id));
     const type = (adjustment.adjustmentType || "").trim().toLowerCase();
-    for (const item of items) {
-      const { quantity, isProduction } = resolveTransferQuantity(item, type);
-      let outgoing: boolean;
-      let unitCost: Decimal;
-      if (willBeOptional) {
-        const value = lineValueMoved({ valueMoved: item.valueMoved, total: item.totalAmount });
-        const reversal = {
-          companyId,
-          locationId: adjustment.locationId,
-          stockItemId: item.stockItemId,
-          quantity,
-          value,
+    const validateItems = async () => {
+      for (const item of items) {
+        const prepareQuantity = async () => {
+          const { quantity, isProduction } = resolveTransferQuantity(item, type);
+          let outgoing: boolean;
+          let unitCost: Decimal;
+          if (willBeOptional) {
+            const value = lineValueMoved({ valueMoved: item.valueMoved, total: item.totalAmount });
+            const reversal = {
+              companyId,
+              locationId: adjustment.locationId,
+              stockItemId: item.stockItemId,
+              quantity,
+              value,
+            };
+            deltas.push(
+              isProduction ? await reverseReceivedValueTx(tx, reversal) : await restoreIssuedValueTx(tx, reversal)
+            );
+            outgoing = isProduction;
+            unitCost = rateOf(value, quantity);
+          } else {
+            const moved = await adjustInventory(
+              tx,
+              adjustment.locationId,
+              item.stockItemId,
+              (isProduction ? quantity : quantity.negated()).toNumber(),
+              companyId,
+              isProduction ? toMoney(item.rate).toNumber() : undefined
+            );
+            const delta = toMoney(moved.valueDelta);
+            deltas.push(delta);
+            await tx
+              .update(stockAdjustmentItems)
+              .set({ valueMoved: delta.abs().toFixed(2) })
+              .where(eq(stockAdjustmentItems.id, item.id));
+            outgoing = !isProduction;
+            unitCost = rateOf(delta.abs(), quantity);
+          }
+          await movement({
+            stockItemId: item.stockItemId,
+            kind: "adjustment",
+            quantity,
+            unitCost,
+            fromLocationId: outgoing ? adjustment.locationId : undefined,
+            toLocationId: outgoing ? undefined : adjustment.locationId,
+            sourceType: "voucher-optional-toggle-adjustment",
+            keySuffix: `adjustment:${item.id}`,
+          });
         };
-        deltas.push(
-          isProduction ? await reverseReceivedValueTx(tx, reversal) : await restoreIssuedValueTx(tx, reversal)
-        );
-        outgoing = isProduction;
-        unitCost = rateOf(value, quantity);
-      } else {
-        const moved = await adjustInventory(
-          tx,
-          adjustment.locationId,
-          item.stockItemId,
-          (isProduction ? quantity : quantity.negated()).toNumber(),
-          companyId,
-          isProduction ? toMoney(item.rate).toNumber() : undefined
-        );
-        const delta = toMoney(moved.valueDelta);
-        deltas.push(delta);
-        await tx
-          .update(stockAdjustmentItems)
-          .set({ valueMoved: delta.abs().toFixed(2) })
-          .where(eq(stockAdjustmentItems.id, item.id));
-        outgoing = !isProduction;
-        unitCost = rateOf(delta.abs(), quantity);
+        await prepareQuantity();
       }
-      await movement({
-        stockItemId: item.stockItemId,
-        kind: "adjustment",
-        quantity,
-        unitCost,
-        fromLocationId: outgoing ? adjustment.locationId : undefined,
-        toLocationId: outgoing ? undefined : adjustment.locationId,
-        sourceType: "voucher-optional-toggle-adjustment",
-        keySuffix: `adjustment:${item.id}`,
-      });
-    }
+    };
+    await validateItems();
   }
 
   const saleItems = await tx.select().from(salesItems).where(eq(salesItems.voucherId, voucher.id));

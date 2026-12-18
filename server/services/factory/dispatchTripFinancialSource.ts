@@ -42,51 +42,58 @@ export function createDispatchTripFinancialSource(input: DispatchSourceInput): D
   const seenBales = new Set<number>();
   const result: DispatchSourceBale[] = [];
   for (const manifestRow of signedManifestRows(input.manifest)) {
-    const scanId = idString(manifestRow.scanId);
-    const baleId = Number(manifestRow.baleId);
-    if (!scanId || !Number.isSafeInteger(baleId) || baleId <= 0 || seenScans.has(scanId) || seenBales.has(baleId)) {
-      refuse("MANIFEST_INVALID", "Saved manifest contains an invalid or duplicate barcode");
-    }
-    if (activeTripScans.get(scanId) !== baleId) {
-      refuse("SCANS_CHANGED", "A saved closure scan no longer matches the active dispatch");
-    }
-    const orderBale = orderBales.get(baleId);
-    if (!orderBale) refuse("LOADING_CHANGED", "Signed trip bale was removed from Pending Loading");
+    const resolveScan = () => {
+      const scanId = idString(manifestRow.scanId);
+      const resolveBale = () => {
+        const baleId = Number(manifestRow.baleId);
+        if (!scanId || !Number.isSafeInteger(baleId) || baleId <= 0 || seenScans.has(scanId) || seenBales.has(baleId)) {
+          refuse("MANIFEST_INVALID", "Saved manifest contains an invalid or duplicate barcode");
+        }
+        if (activeTripScans.get(scanId) !== baleId) {
+          refuse("SCANS_CHANGED", "A saved closure scan no longer matches the active dispatch");
+        }
+        return baleId;
+      };
+      const baleId = resolveBale();
+      const orderBale = orderBales.get(baleId);
+      if (!orderBale) refuse("LOADING_CHANGED", "Signed trip bale was removed from Pending Loading");
 
-    const reference = typeof manifestRow.baleReference === "string" ? manifestRow.baleReference.trim() : "";
-    if (!reference || reference !== orderBale.baleReference.trim()) {
-      refuse("LOADING_CHANGED", "Bale reference differs from the signed closure");
-    }
-    const article = articleCode(manifestRow.articleCode);
-    if (articleCode(orderBale.articleCode) !== article) {
-      refuse("LOADING_CHANGED", "Bale article differs from Pending Loading");
-    }
-    const weight = decimal(manifestRow.weightKg, 3, "Signed bale KG");
-    const orderWeight = decimal(orderBale.weightKg, 3, "Loading bale KG");
-    if (!weight.equals(orderWeight)) refuse("LOADING_CHANGED", "Bale KG differs from the signed closure");
-    const rawPrice = String(orderBale.priceUsed ?? "");
-    if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$/.test(rawPrice)) {
-      refuse("PRICE_UNRESOLVED", "Loading bale price is invalid");
-    }
-    const price = new MoneyDecimal(rawPrice);
-    const productName = (orderBale.productName || String(manifestRow.productName ?? "")).trim();
-    if (!productName) refuse("MANIFEST_INVALID", "Bale product name is missing");
+      const reference = typeof manifestRow.baleReference === "string" ? manifestRow.baleReference.trim() : "";
+      if (!reference || reference !== orderBale.baleReference.trim()) {
+        refuse("LOADING_CHANGED", "Bale reference differs from the signed closure");
+      }
+      const article = articleCode(manifestRow.articleCode);
+      if (articleCode(orderBale.articleCode) !== article) {
+        refuse("LOADING_CHANGED", "Bale article differs from Pending Loading");
+      }
+      const weight = decimal(manifestRow.weightKg, 3, "Signed bale KG");
+      const orderWeight = decimal(orderBale.weightKg, 3, "Loading bale KG");
+      if (!weight.equals(orderWeight)) refuse("LOADING_CHANGED", "Bale KG differs from the signed closure");
+      const rawPrice = String(orderBale.priceUsed ?? "");
+      if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$/.test(rawPrice)) {
+        refuse("PRICE_UNRESOLVED", "Loading bale price is invalid");
+      }
+      const price = new MoneyDecimal(rawPrice);
+      const productName = (orderBale.productName || String(manifestRow.productName ?? "")).trim();
+      if (!productName) refuse("MANIFEST_INVALID", "Bale product name is missing");
 
-    result.push({
-      scanId,
-      baleId,
-      baleReference: reference,
-      articleCode: article,
-      productName,
-      weightKg: weight.toFixed(3),
-      priceUsed: price.toFixed(2),
-      priceSource: "ORDER_BALE_PRICE_USED",
-      pricingMode: "per_bale",
-      unitPrice: price.toFixed(6),
-      lineTotal: price.toFixed(2),
-    });
-    seenScans.add(scanId);
-    seenBales.add(baleId);
+      result.push({
+        scanId,
+        baleId,
+        baleReference: reference,
+        articleCode: article,
+        productName,
+        weightKg: weight.toFixed(3),
+        priceUsed: price.toFixed(2),
+        priceSource: "ORDER_BALE_PRICE_USED",
+        pricingMode: "per_bale",
+        unitPrice: price.toFixed(6),
+        lineTotal: price.toFixed(2),
+      });
+      seenScans.add(scanId);
+      seenBales.add(baleId);
+    };
+    resolveScan();
   }
   if (seenScans.size !== activeTripScans.size) {
     refuse("SCANS_CHANGED", "Closure manifest and currently active trip scans differ");

@@ -38,27 +38,30 @@ export async function loadFundedContainer(
     .where(and(eq(spContainers.id, containerId), eq(spContainers.companyId, companyId)))
     .limit(1)
     .for("update");
-  if (!container) {
-    throw new GoldenCoastPhase8RouteError(
-      "Container was not found in this company",
-      "GC_PHASE8_CONTAINER_NOT_FOUND",
-      404
-    );
-  }
-  if (!container.goodsOtwVoucherId) {
-    throw new GoldenCoastPhase8RouteError(
-      "Container does not have a Phase 8 funding voucher",
-      "GC_PHASE8_CONTAINER_NOT_FUNDED",
-      409
-    );
-  }
-  if (container.status === "cancelled") {
-    throw new GoldenCoastPhase8RouteError(
-      "Cancelled containers cannot be offloaded",
-      "GC_PHASE8_CONTAINER_CLOSED",
-      409
-    );
-  }
+  const checkContainer = () => {
+    if (!container) {
+      throw new GoldenCoastPhase8RouteError(
+        "Container was not found in this company",
+        "GC_PHASE8_CONTAINER_NOT_FOUND",
+        404
+      );
+    }
+    if (!container.goodsOtwVoucherId) {
+      throw new GoldenCoastPhase8RouteError(
+        "Container does not have a Phase 8 funding voucher",
+        "GC_PHASE8_CONTAINER_NOT_FUNDED",
+        409
+      );
+    }
+    if (container.status === "cancelled") {
+      throw new GoldenCoastPhase8RouteError(
+        "Cancelled containers cannot be offloaded",
+        "GC_PHASE8_CONTAINER_CLOSED",
+        409
+      );
+    }
+  };
+  checkContainer();
 
   // A container reaches Phase 8 by one of two routes. Either this phase funded
   // it (an accounting_posting_requests marker ending ":fund"), or the migration
@@ -140,51 +143,55 @@ export async function loadFundedContainer(
 
   validateStockEntries();
   const credit = creditEntries[0];
-  const fundingAccount: GoldenCoastPhase8PostingAccount = credit.bankAccountId
-    ? { kind: "bank", id: Number(credit.bankAccountId) }
-    : credit.ledgerAccountId
-      ? { kind: "ledger", id: Number(credit.ledgerAccountId) }
-      : (() => {
-          throw new GoldenCoastPhase8RouteError(
-            "Phase 8 funding credit has no bank/ledger target",
-            "GC_PHASE8_FUNDING_CORRUPT",
-            409
-          );
-        })();
-  // The cutover credit is the migration's OTW clearing account, not a Cash/Bank
-  // funding account, so it must not be run through the funding-account check.
-  // Nothing debits it back either: a cutover container has no reserve to return.
-  if (origin === "phase8") {
-    await validateFundingAccount(tx, companyId, fundingAccount);
-  } else if (origin === "fresh_start_excel") {
-    const clearingRows = await tx
-      .select({ id: ledgerAccounts.id })
-      .from(ledgerAccounts)
-      .where(
-        and(
-          eq(ledgerAccounts.companyId, companyId),
-          eq(ledgerAccounts.subType, "sp_otw_clearing"),
-          eq(ledgerAccounts.active, true),
-          isNull(ledgerAccounts.deletedAt)
+  const resolveFundingAccount = async () => {
+    const fundingAccount: GoldenCoastPhase8PostingAccount = credit.bankAccountId
+      ? { kind: "bank", id: Number(credit.bankAccountId) }
+      : credit.ledgerAccountId
+        ? { kind: "ledger", id: Number(credit.ledgerAccountId) }
+        : (() => {
+            throw new GoldenCoastPhase8RouteError(
+              "Phase 8 funding credit has no bank/ledger target",
+              "GC_PHASE8_FUNDING_CORRUPT",
+              409
+            );
+          })();
+    // The cutover credit is the migration's OTW clearing account, not a Cash/Bank
+    // funding account, so it must not be run through the funding-account check.
+    // Nothing debits it back either: a cutover container has no reserve to return.
+    if (origin === "phase8") {
+      await validateFundingAccount(tx, companyId, fundingAccount);
+    } else if (origin === "fresh_start_excel") {
+      const clearingRows = await tx
+        .select({ id: ledgerAccounts.id })
+        .from(ledgerAccounts)
+        .where(
+          and(
+            eq(ledgerAccounts.companyId, companyId),
+            eq(ledgerAccounts.subType, "sp_otw_clearing"),
+            eq(ledgerAccounts.active, true),
+            isNull(ledgerAccounts.deletedAt)
+          )
         )
-      )
-      .limit(2);
-    validateFundingRows(clearingRows, fundingAccount);
-    if (container.supplierId != null || container.supplierName !== FRESH_START_OTW_SOURCE_NAME) {
-      throw new GoldenCoastPhase8RouteError(
-        "Fresh Start invoice has an unexpected supplier link",
-        "GC_PHASE8_FUNDING_CORRUPT",
-        409
-      );
+        .limit(2);
+      validateFundingRows(clearingRows, fundingAccount);
+      if (container.supplierId != null || container.supplierName !== FRESH_START_OTW_SOURCE_NAME) {
+        throw new GoldenCoastPhase8RouteError(
+          "Fresh Start invoice has an unexpected supplier link",
+          "GC_PHASE8_FUNDING_CORRUPT",
+          409
+        );
+      }
+      if (toMoney(container.invoiceTotalUsd).minus(toMoney(stockEntry[0].debitAmount)).abs().greaterThan("0.005")) {
+        throw new GoldenCoastPhase8RouteError(
+          "Fresh Start invoice total differs from Goods OTW voucher",
+          "GC_PHASE8_FUNDING_CORRUPT",
+          409
+        );
+      }
     }
-    if (toMoney(container.invoiceTotalUsd).minus(toMoney(stockEntry[0].debitAmount)).abs().greaterThan("0.005")) {
-      throw new GoldenCoastPhase8RouteError(
-        "Fresh Start invoice total differs from Goods OTW voucher",
-        "GC_PHASE8_FUNDING_CORRUPT",
-        409
-      );
-    }
-  }
+    return fundingAccount;
+  };
+  const fundingAccount = await resolveFundingAccount();
 
   // Phase 22 (C), PE13: exact Decimal checks (were float arithmetic).
   const goodsCostUsd = toMoney(stockEntry[0].debitAmount).toFixed(2);

@@ -133,54 +133,57 @@ export async function repairOrphanedTransferSides(
     formatVoucherReference(row, guarContractIds2, guarAmountMap2);
   }
   for (const c of contracts) {
-    const gAmt = toMoney(c.guaranteeAmount).toNumber();
-    const flagOn = c.guaranteePostedToStatement;
-    const hasVouc = guarContractIds2.has(c.id);
-    const postedAmtExact = toMoney(c.guaranteePostedAmount ?? String(gAmt));
-    const postedAmt = postedAmtExact.toNumber();
-    const voucherAmtExact = guarAmountMap2.get(c.id) ?? new MoneyDecimal(0);
-    const voucherAmt = voucherAmtExact.toNumber();
+    const repairGuarantee = async () => {
+      const gAmt = toMoney(c.guaranteeAmount).toNumber();
+      const flagOn = c.guaranteePostedToStatement;
+      const hasVouc = guarContractIds2.has(c.id);
+      const postedAmtExact = toMoney(c.guaranteePostedAmount ?? String(gAmt));
+      const postedAmt = postedAmtExact.toNumber();
+      const voucherAmtExact = guarAmountMap2.get(c.id) ?? new MoneyDecimal(0);
+      const voucherAmt = voucherAmtExact.toNumber();
 
-    if (flagOn && !hasVouc) {
-      // Reset flag — no voucher entry exists, UI was showing green incorrectly
-      snapshot.depositSnapshots.push({
-        contractId: c.id,
-        oldFlag: true,
-        newFlag: false,
-        oldPostedAmount: postedAmt,
-        newPostedAmount: 0,
-      });
-      await tx
-        .update(propertyContracts)
-        .set({ guaranteePostedToStatement: false, guaranteePostedAmount: "0" })
-        .where(eq(propertyContracts.id, c.id));
-    } else if (!flagOn && hasVouc && gAmt > 0) {
-      // Set flag — voucher exists, just the contract flag was stale
-      snapshot.depositSnapshots.push({
-        contractId: c.id,
-        oldFlag: false,
-        newFlag: true,
-        oldPostedAmount: 0,
-        newPostedAmount: gAmt,
-      });
-      await tx
-        .update(propertyContracts)
-        .set({ guaranteePostedToStatement: true, guaranteePostedAmount: String(gAmt) })
-        .where(eq(propertyContracts.id, c.id));
-    } else if (flagOn && hasVouc && voucherAmtExact.minus(postedAmtExact).abs().gt("0.01")) {
-      // Sync amount on contract to match actual voucher amount
-      snapshot.depositSnapshots.push({
-        contractId: c.id,
-        oldFlag: true,
-        newFlag: true,
-        oldPostedAmount: postedAmt,
-        newPostedAmount: voucherAmt,
-      });
-      await tx
-        .update(propertyContracts)
-        .set({ guaranteePostedAmount: voucherAmtExact.toFixed(2) })
-        .where(eq(propertyContracts.id, c.id));
-    }
+      if (flagOn && !hasVouc) {
+        // Reset flag — no voucher entry exists, UI was showing green incorrectly
+        snapshot.depositSnapshots.push({
+          contractId: c.id,
+          oldFlag: true,
+          newFlag: false,
+          oldPostedAmount: postedAmt,
+          newPostedAmount: 0,
+        });
+        await tx
+          .update(propertyContracts)
+          .set({ guaranteePostedToStatement: false, guaranteePostedAmount: "0" })
+          .where(eq(propertyContracts.id, c.id));
+      } else if (!flagOn && hasVouc && gAmt > 0) {
+        // Set flag — voucher exists, just the contract flag was stale
+        snapshot.depositSnapshots.push({
+          contractId: c.id,
+          oldFlag: false,
+          newFlag: true,
+          oldPostedAmount: 0,
+          newPostedAmount: gAmt,
+        });
+        await tx
+          .update(propertyContracts)
+          .set({ guaranteePostedToStatement: true, guaranteePostedAmount: String(gAmt) })
+          .where(eq(propertyContracts.id, c.id));
+      } else if (flagOn && hasVouc && voucherAmtExact.minus(postedAmtExact).abs().gt("0.01")) {
+        // Sync amount on contract to match actual voucher amount
+        snapshot.depositSnapshots.push({
+          contractId: c.id,
+          oldFlag: true,
+          newFlag: true,
+          oldPostedAmount: postedAmt,
+          newPostedAmount: voucherAmt,
+        });
+        await tx
+          .update(propertyContracts)
+          .set({ guaranteePostedAmount: voucherAmtExact.toFixed(2) })
+          .where(eq(propertyContracts.id, c.id));
+      }
+    };
+    await repairGuarantee();
   }
 }
 

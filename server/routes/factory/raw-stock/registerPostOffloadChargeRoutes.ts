@@ -65,29 +65,34 @@ export function registerPostOffloadChargeRoutes(app: Express) {
           accountingCtx: AccountingContext;
         }> = [];
 
-        for (const charge of validCharges) {
-          const chargeCcy = charge.currencyCode || "USD";
-          let fxResolved: { fxRateToUsd: number; fxRateConfirmed: boolean; fxRateDate: string };
-          try {
-            fxResolved = await resolvePostOffloadChargeFx({
-              chargeCcy,
-              containerCcy,
-              containerFxRate,
-              containerFxRateDateOffload: container.fxRateDateOffload || null,
-              containerFxConfirmed: !!container.fxRateConfirmed,
-              txDate,
-              companyId,
-            });
-          } catch (e: unknown) {
-            if (e instanceof FactoryFxRateRequiredError) return res.status(409).json(e.body);
-            return res.status(400).json({ message: getErrorMessage(e) });
+        const postCharges = async () => {
+          for (const charge of validCharges) {
+            const chargeCcy = charge.currencyCode || "USD";
+            let fxResolved: { fxRateToUsd: number; fxRateConfirmed: boolean; fxRateDate: string };
+            try {
+              fxResolved = await resolvePostOffloadChargeFx({
+                chargeCcy,
+                containerCcy,
+                containerFxRate,
+                containerFxRateDateOffload: container.fxRateDateOffload || null,
+                containerFxConfirmed: !!container.fxRateConfirmed,
+                txDate,
+                companyId,
+              });
+            } catch (e: unknown) {
+              if (e instanceof FactoryFxRateRequiredError) return { value: res.status(409).json(e.body) };
+              return { value: res.status(400).json({ message: getErrorMessage(e) }) };
+            }
+
+            const acctCtx = await chargeAccounting(charge, companyId, res);
+            if (!acctCtx) return { value: undefined };
+
+            resolvedChargeInputs.push({ ...fxResolved, accountingCtx: acctCtx });
           }
-
-          const acctCtx = await chargeAccounting(charge, companyId, res);
-          if (!acctCtx) return;
-
-          resolvedChargeInputs.push({ ...fxResolved, accountingCtx: acctCtx });
-        }
+          return null;
+        };
+        const postChargesResult = await postCharges();
+        if (postChargesResult) return postChargesResult.value;
 
         const oldContainerCostPerKgUsd = toMoney(container.ratePerKgUsd).toNumber();
         const oldContainerTotalUsd = toMoney(container.finalPayableAmountUsd).toNumber();

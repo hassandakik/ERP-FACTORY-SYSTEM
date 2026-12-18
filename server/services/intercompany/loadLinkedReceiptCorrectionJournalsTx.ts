@@ -187,26 +187,30 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
     ...localSteps,
   ].sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
   let receiptDoc: Awaited<ReturnType<typeof linkedJournalTx>> = null;
-  const localDocs = new Map<number, NonNullable<Awaited<ReturnType<typeof linkedJournalTx>>>>();
-  for (const step of steps) {
-    const match = suspension?.journals.find((row) => row.originalVoucherId === step.id);
-    if (
-      suspension &&
-      step.id !== null &&
-      (!match ||
-        !Number.isSafeInteger(match.compensationVoucherId) ||
-        match.compensationVoucherId < 1 ||
-        match.replacementVoucherId !== null)
-    )
-      throw new Error("Missing suspension journal chain");
-    const doc = await linkedJournalTx(tx, companyId, step.id, step.source, {
-      date: receipt.date,
-      sourceId: step.sourceId,
-      allowedCompensationId: match?.compensationVoucherId ?? null,
-    });
-    if (step.key === "receipt") receiptDoc = doc;
-    else if (doc) localDocs.set(step.position, doc);
-  }
+  const indexLocalDocuments = async () => {
+    const localDocs = new Map<number, NonNullable<Awaited<ReturnType<typeof linkedJournalTx>>>>();
+    for (const step of steps) {
+      const match = suspension?.journals.find((row) => row.originalVoucherId === step.id);
+      if (
+        suspension &&
+        step.id !== null &&
+        (!match ||
+          !Number.isSafeInteger(match.compensationVoucherId) ||
+          match.compensationVoucherId < 1 ||
+          match.replacementVoucherId !== null)
+      )
+        throw new Error("Missing suspension journal chain");
+      const doc = await linkedJournalTx(tx, companyId, step.id, step.source, {
+        date: receipt.date,
+        sourceId: step.sourceId,
+        allowedCompensationId: match?.compensationVoucherId ?? null,
+      });
+      if (step.key === "receipt") receiptDoc = doc;
+      else if (doc) localDocs.set(step.position, doc);
+    }
+    return localDocs;
+  };
+  const localDocs = await indexLocalDocuments();
   const local = localSteps
     .map((step) => localDocs.get(step.position))
     .filter((doc): doc is NonNullable<typeof doc> => !!doc);

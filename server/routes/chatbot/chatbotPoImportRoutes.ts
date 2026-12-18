@@ -1,5 +1,6 @@
+import { validatePurchaseImport } from "./validatePurchaseImport";
 import { prepareZmwPurchaseCost } from "../../services/accounting/zambia/zambiaPurchaseCosting";
-import { requiresExplicitImportCurrency } from "../import/poImportCurrency";
+
 import { HttpError } from "../../lib/httpError";
 /**
  * Chatbot PO-import routes.
@@ -50,23 +51,9 @@ function registerChatbotPoConfirmRoutes(app: Express) {
         const { poNumber, containerNumber, importDate, currency, supplierId, lines, charges } = req.body;
         const nativeZmw = String(currency || "USD").toUpperCase() === "ZMW";
 
-        // The AI draft takes its currency from the sheet and defaults to USD. For
-        // a USD-base / ZMW-display company the reviewer must confirm USD or ZMW
-        // explicitly, so Kwacha prices can never be booked as dollars by default.
-        if (requiresExplicitImportCurrency(await storage.getCompanyById(companyId))) {
-          const confirmedCurrency = String(currency || "").toUpperCase();
-          if (req.body.currencyConfirmed !== true || (confirmedCurrency !== "USD" && confirmedCurrency !== "ZMW")) {
-            return res.status(409).json({
-              code: "PO_IMPORT_CURRENCY_UNCONFIRMED",
-              message: "Confirm whether this purchase is in USD or Kwacha (ZMW) before importing it for this company.",
-            });
-          }
-        }
+        const validateCurrencyResult = await validatePurchaseImport(req, res, companyId);
 
-        if (!poNumber) return res.status(400).json({ message: "PO number is required" });
-        if (!containerNumber) return res.status(400).json({ message: "Container number is required" });
-        if (!supplierId) return res.status(400).json({ message: "Supplier is required" });
-        if (!lines?.length) return res.status(400).json({ message: "At least one line item is required" });
+        if (validateCurrencyResult) return validateCurrencyResult.value;
 
         const visibleSuppliers = await supplierService.list(companyId, "", true);
         if (!visibleSuppliers.some((supplier) => supplier.id === Number(supplierId))) {
@@ -85,15 +72,17 @@ function registerChatbotPoConfirmRoutes(app: Express) {
         const effectiveImportDate: string = importDate || new Date().toISOString().split("T")[0];
         // Rate approval and ALL native line/charge normalization precede any
         // container or accounting write. Existing USD import remains unchanged.
-        const zwmHistorical = nativeZmw
-          ? await prepareZmwPurchaseCost({
-              companyId,
-              date: effectiveImportDate,
-              exchangeRate: req.body.exchangeRate,
-              lines: parsedLines.map((line) => ({ quantity: line.qty.toFixed(), rate: line.rate.toFixed() })),
-              charges: charges || {},
-            })
-          : null;
+        const prepareHistoricalAmounts = async () =>
+          nativeZmw
+            ? await prepareZmwPurchaseCost({
+                companyId,
+                date: effectiveImportDate,
+                exchangeRate: req.body.exchangeRate,
+                lines: parsedLines.map((line) => ({ quantity: line.qty.toFixed(), rate: line.rate.toFixed() })),
+                charges: charges || {},
+              })
+            : null;
+        const zwmHistorical = await prepareHistoricalAmounts();
 
         const unresolved = lines.filter((l: { stockItemId?: unknown }) => !l.stockItemId);
         if (unresolved.length > 0) {
@@ -116,28 +105,35 @@ function registerChatbotPoConfirmRoutes(app: Express) {
 
         // Get or create container
         let container = await storage.getContainerByNumber(containerNumber);
-        if (!container) {
-          container = await storage.createContainer({
-            companyId,
-            containerNumber,
-            supplierId: Number(supplierId),
-            status: "OTW",
-            importDate: effectiveImportDate,
-          });
-        } else {
-          // Container-level duplicate check: prevent re-importing same container
-          const existingPOs = await db
-            .select({ id: purchaseOrders.id, poNumber: purchaseOrders.poNumber })
-            .from(purchaseOrders)
-            .where(and(eq(purchaseOrders.containerId, container.id), eq(purchaseOrders.companyId, companyId)))
-            .limit(5);
-
-          if (existingPOs.length > 0) {
-            return res.status(409).json({
-              message: `Container "${containerNumber}" already has ${existingPOs.length} PO(s) imported (${existingPOs.map((p) => p.poNumber).join(", ")}). To avoid duplicates, please delete the existing POs first or use a different container number.`,
+        const ensureContainer = async () => {
+          if (!container) {
+            container = await storage.createContainer({
+              companyId,
+              containerNumber,
+              supplierId: Number(supplierId),
+              status: "OTW",
+              importDate: effectiveImportDate,
             });
+          } else {
+            // Container-level duplicate check: prevent re-importing same container
+            const existingPOs = await db
+              .select({ id: purchaseOrders.id, poNumber: purchaseOrders.poNumber })
+              .from(purchaseOrders)
+              .where(and(eq(purchaseOrders.containerId, container.id), eq(purchaseOrders.companyId, companyId)))
+              .limit(5);
+
+            if (existingPOs.length > 0) {
+              return {
+                value: res.status(409).json({
+                  message: `Container "${containerNumber}" already has ${existingPOs.length} PO(s) imported (${existingPOs.map((p) => p.poNumber).join(", ")}). To avoid duplicates, please delete the existing POs first or use a different container number.`,
+                }),
+              };
+            }
           }
-        }
+          return null;
+        };
+        const ensureContainerResult = await ensureContainer();
+        if (ensureContainerResult) return ensureContainerResult.value;
 
         // Each line total is qty x rate rounded half up to cents, and the PO's
         // items total is the sum of those line totals, so the two always agree.
@@ -164,27 +160,29 @@ function registerChatbotPoConfirmRoutes(app: Express) {
           .minus(discountAmt)
           .plus(otherChargesAmt);
 
-        const atomicNativeLines = zwmHistorical
-          ? lines.map(
-              (
-                line: {
-                  stockItemId: unknown;
-                  itemName?: string;
-                  rawName?: string;
-                },
-                index: number
-              ) => ({
-                stockItemId: Number(line.stockItemId),
-                itemName: line.itemName || line.rawName || "Unknown Item",
-                quantity: storedLines[index].qty.toFixed(3),
-                rate: storedLines[index].rate.toFixed(2),
-                lineTotal: storedLines[index].lineTotal.toFixed(2),
-                nativeRate: zwmHistorical.lines[index].nativeRate,
-                nativeLineTotal: zwmHistorical.lines[index].nativeLineTotal,
-              })
-            )
-          : undefined;
-        const purchaseOrderInput = {
+        const buildNativeLines = () =>
+          zwmHistorical
+            ? lines.map(
+                (
+                  line: {
+                    stockItemId: unknown;
+                    itemName?: string;
+                    rawName?: string;
+                  },
+                  index: number
+                ) => ({
+                  stockItemId: Number(line.stockItemId),
+                  itemName: line.itemName || line.rawName || "Unknown Item",
+                  quantity: storedLines[index].qty.toFixed(3),
+                  rate: storedLines[index].rate.toFixed(2),
+                  lineTotal: storedLines[index].lineTotal.toFixed(2),
+                  nativeRate: zwmHistorical.lines[index].nativeRate,
+                  nativeLineTotal: zwmHistorical.lines[index].nativeLineTotal,
+                })
+              )
+            : undefined;
+        const atomicNativeLines = buildNativeLines();
+        const buildPurchaseOrderInput = () => ({
           companyId,
           poNumber,
           containerId: container.id,
@@ -215,27 +213,32 @@ function registerChatbotPoConfirmRoutes(app: Express) {
           chargesEdited: [freightAmt, surchargeAmt, fumigationAmt, docChargesAmt, discountAmt, otherChargesAmt].some(
             (amount) => amount.greaterThan(0)
           ),
-        };
+        });
+        const purchaseOrderInput = buildPurchaseOrderInput();
         // Native Kwacha lines commit atomically with the PO and both company
         // vouchers; the USD path keeps its original two-argument call.
-        const po = atomicNativeLines
-          ? await storage.createPurchaseOrder(purchaseOrderInput, effectiveImportDate, atomicNativeLines)
-          : await storage.createPurchaseOrder(purchaseOrderInput, importDate);
+        const savePurchaseOrder = async () => {
+          const po = atomicNativeLines
+            ? await storage.createPurchaseOrder(purchaseOrderInput, effectiveImportDate, atomicNativeLines)
+            : await storage.createPurchaseOrder(purchaseOrderInput, importDate);
 
-        // ZMW entries were inserted alongside both company vouchers; a later
-        // line insert failure cannot leave an orphaned posted purchase.
-        if (!zwmHistorical)
-          for (const [index, line] of lines.entries()) {
-            const stored = storedLines[index];
-            await db.insert(poLineItems).values({
-              poId: po.id,
-              stockItemId: Number(line.stockItemId),
-              itemName: line.itemName || line.rawName || "Unknown Item",
-              quantity: stored.qty.toFixed(3),
-              rate: stored.rate.toFixed(2),
-              lineTotal: stored.lineTotal.toFixed(2),
-            });
-          }
+          // ZMW entries were inserted alongside both company vouchers; a later
+          // line insert failure cannot leave an orphaned posted purchase.
+          if (!zwmHistorical)
+            for (const [index, line] of lines.entries()) {
+              const stored = storedLines[index];
+              await db.insert(poLineItems).values({
+                poId: po.id,
+                stockItemId: Number(line.stockItemId),
+                itemName: line.itemName || line.rawName || "Unknown Item",
+                quantity: stored.qty.toFixed(3),
+                rate: stored.rate.toFixed(2),
+                lineTotal: stored.lineTotal.toFixed(2),
+              });
+            }
+          return po;
+        };
+        const po = await savePurchaseOrder();
 
         // Fetch available proformas for the download-after-import offer
         const availableProformas = await db

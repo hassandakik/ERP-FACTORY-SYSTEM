@@ -95,119 +95,122 @@ export function registerV5ContainerPlanUpdateRoutes(app: Express) {
         const articleCode = typeof req.body?.articleCode === "string" ? req.body.articleCode.trim() : "";
 
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        if (!planId || !fromContainerId || !toContainerId || !quantity || !articleCode) {
-          return res
-            .status(400)
-            .json({ message: "Plan, source, destination, product and positive quantity are required" });
-        }
-        if (fromContainerId === toContainerId) {
-          return res.status(400).json({ message: "Choose a different destination container" });
-        }
+        const checkPlan = async () => {
+          if (!planId || !fromContainerId || !toContainerId || !quantity || !articleCode) {
+            return res
+              .status(400)
+              .json({ message: "Plan, source, destination, product and positive quantity are required" });
+          }
+          if (fromContainerId === toContainerId) {
+            return res.status(400).json({ message: "Choose a different destination container" });
+          }
 
-        await client.query("BEGIN");
-        const plan = await lockPlan(client, planId, companyId);
-        if (!plan) {
-          await client.query("ROLLBACK");
-          return res.status(404).json({ message: "Container plan not found" });
-        }
+          await client.query("BEGIN");
+          const plan = await lockPlan(client, planId, companyId);
+          if (!plan) {
+            await client.query("ROLLBACK");
+            return res.status(404).json({ message: "Container plan not found" });
+          }
 
-        const containerResult = await client.query(
-          `SELECT id, position, name, capacity_bales, is_locked
+          const containerResult = await client.query(
+            `SELECT id, position, name, capacity_bales, is_locked
          FROM factory_container_plan_containers
          WHERE plan_id = $1 AND company_id = $2 AND id = ANY($3::int[])
          ORDER BY id
          FOR UPDATE`,
-          [planId, companyId, [fromContainerId, toContainerId]]
-        );
-        if (containerResult.rows.length !== 2) {
-          await client.query("ROLLBACK");
-          return res.status(404).json({ message: "Source or destination container not found" });
-        }
+            [planId, companyId, [fromContainerId, toContainerId]]
+          );
+          if (containerResult.rows.length !== 2) {
+            await client.query("ROLLBACK");
+            return res.status(404).json({ message: "Source or destination container not found" });
+          }
 
-        const byId = new Map(containerResult.rows.map((row) => [Number(row.id), row]));
-        const from = byId.get(fromContainerId);
-        const to = byId.get(toContainerId);
-        if (from?.is_locked || to?.is_locked) {
-          await client.query("ROLLBACK");
-          return res.status(409).json({ message: "Locked containers cannot be edited. Unlock them first." });
-        }
+          const byId = new Map(containerResult.rows.map((row) => [Number(row.id), row]));
+          const from = byId.get(fromContainerId);
+          const to = byId.get(toContainerId);
+          if (from?.is_locked || to?.is_locked) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({ message: "Locked containers cannot be edited. Unlock them first." });
+          }
 
-        const linesResult = await client.query(
-          `SELECT id, plan_container_id, article_code, product_name, planned_qty
+          const linesResult = await client.query(
+            `SELECT id, plan_container_id, article_code, product_name, planned_qty
          FROM factory_container_plan_lines
          WHERE plan_id = $1 AND company_id = $2 AND plan_container_id = ANY($3::int[])
          FOR UPDATE`,
-          [planId, companyId, [fromContainerId, toContainerId]]
-        );
-        const fromLine = linesResult.rows.find(
-          (line) => Number(line.plan_container_id) === fromContainerId && String(line.article_code) === articleCode
-        );
-        if (!fromLine || Number(fromLine.planned_qty) < quantity) {
-          await client.query("ROLLBACK");
-          return res.status(409).json({ message: "The source container does not have enough of this product." });
-        }
-
-        const destinationTotal = linesResult.rows
-          .filter((line) => Number(line.plan_container_id) === toContainerId)
-          .reduce((sum, line) => sum + Number(line.planned_qty || 0), 0);
-        const destinationCapacity = Number(to.capacity_bales);
-        if (destinationTotal + quantity > destinationCapacity) {
-          await client.query("ROLLBACK");
-          return res.status(409).json({
-            message: `Destination capacity exceeded. Only ${Math.max(destinationCapacity - destinationTotal, 0)} more bales fit.`,
-          });
-        }
-
-        const remaining = Number(fromLine.planned_qty) - quantity;
-        if (remaining === 0) {
-          await client.query(
-            `DELETE FROM factory_container_plan_lines
-           WHERE id = $1 AND company_id = $2 AND plan_id = $3`,
-            [fromLine.id, companyId, planId]
+            [planId, companyId, [fromContainerId, toContainerId]]
           );
-        } else {
-          await client.query(
-            `UPDATE factory_container_plan_lines
+          const fromLine = linesResult.rows.find(
+            (line) => Number(line.plan_container_id) === fromContainerId && String(line.article_code) === articleCode
+          );
+          if (!fromLine || Number(fromLine.planned_qty) < quantity) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({ message: "The source container does not have enough of this product." });
+          }
+
+          const destinationTotal = linesResult.rows
+            .filter((line) => Number(line.plan_container_id) === toContainerId)
+            .reduce((sum, line) => sum + Number(line.planned_qty || 0), 0);
+          const destinationCapacity = Number(to.capacity_bales);
+          if (destinationTotal + quantity > destinationCapacity) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({
+              message: `Destination capacity exceeded. Only ${Math.max(destinationCapacity - destinationTotal, 0)} more bales fit.`,
+            });
+          }
+
+          const remaining = Number(fromLine.planned_qty) - quantity;
+          if (remaining === 0) {
+            await client.query(
+              `DELETE FROM factory_container_plan_lines
+           WHERE id = $1 AND company_id = $2 AND plan_id = $3`,
+              [fromLine.id, companyId, planId]
+            );
+          } else {
+            await client.query(
+              `UPDATE factory_container_plan_lines
            SET planned_qty = $1, updated_at = NOW()
            WHERE id = $2 AND company_id = $3 AND plan_id = $4`,
-            [remaining, fromLine.id, companyId, planId]
-          );
-        }
+              [remaining, fromLine.id, companyId, planId]
+            );
+          }
 
-        await client.query(
-          `INSERT INTO factory_container_plan_lines
+          await client.query(
+            `INSERT INTO factory_container_plan_lines
            (company_id, plan_id, plan_container_id, article_code, product_name, planned_qty, created_at, updated_at)
          VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
          ON CONFLICT (plan_container_id, article_code)
          DO UPDATE SET planned_qty = factory_container_plan_lines.planned_qty + EXCLUDED.planned_qty,
                        product_name = EXCLUDED.product_name,
                        updated_at = NOW()`,
-          [companyId, planId, toContainerId, articleCode, fromLine.product_name || articleCode, quantity]
-        );
+            [companyId, planId, toContainerId, articleCode, fromLine.product_name || articleCode, quantity]
+          );
 
-        // Quantities just moved, so Phase 4 assignments above the new per-product
-        // quota are released back into unassigned stock.
-        const releasedBales = await pruneOverAssignedPlanBales(client, companyId, planId);
-        const adjustedAllocations = await pruneOverAllocatedPlanAllocations(client, companyId, planId);
+          // Quantities just moved, so Phase 4 assignments above the new per-product
+          // quota are released back into unassigned stock.
+          const releasedBales = await pruneOverAssignedPlanBales(client, companyId, planId);
+          const adjustedAllocations = await pruneOverAllocatedPlanAllocations(client, companyId, planId);
 
-        await client.query(
-          `UPDATE factory_container_plans SET revision = revision + 1, updated_at = NOW()
+          await client.query(
+            `UPDATE factory_container_plans SET revision = revision + 1, updated_at = NOW()
          WHERE id = $1 AND company_id = $2`,
-          [planId, companyId]
-        );
-        await writePlannerAudit(client, req, companyId, "update", planId, plan.name, {
-          move: {
-            articleCode,
-            quantity,
-            fromContainerId,
-            toContainerId,
-            releasedBales,
-            adjustedAllocations,
-          },
-        });
-        const detail = await loadPlanDetail(client, companyId, planId);
-        await client.query("COMMIT");
-        return res.json({ plan: detail, releasedBales, adjustedAllocations });
+            [planId, companyId]
+          );
+          await writePlannerAudit(client, req, companyId, "update", planId, plan.name, {
+            move: {
+              articleCode,
+              quantity,
+              fromContainerId,
+              toContainerId,
+              releasedBales,
+              adjustedAllocations,
+            },
+          });
+          const detail = await loadPlanDetail(client, companyId, planId);
+          await client.query("COMMIT");
+          return res.json({ plan: detail, releasedBales, adjustedAllocations });
+        };
+        return await checkPlan();
       } catch (error: unknown) {
         await client.query("ROLLBACK").catch(() => undefined);
         logger.error("[V5] container planner move error", { error });

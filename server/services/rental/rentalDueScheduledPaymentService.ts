@@ -121,34 +121,41 @@ export async function postDueScheduledRentalPaymentsDetailed({
         .select()
         .from(propertyContracts)
         .where(and(eq(propertyContracts.id, firstRow.contractId), eq(propertyContracts.module, module)));
-      if (!contract || (contract.companyId !== companyId && contract.linkedCompanyId !== companyId)) {
-        throw new Error(`Rental payment group ${row.payment_group_id} does not belong to an accessible contract`);
-      }
+      const checkContract = () => {
+        if (!contract || (contract.companyId !== companyId && contract.linkedCompanyId !== companyId)) {
+          throw new Error(`Rental payment group ${row.payment_group_id} does not belong to an accessible contract`);
+        }
+      };
+      checkContract();
       const [unit] = await db.select().from(propertyUnits).where(eq(propertyUnits.id, contract.unitId));
 
       const isShared = !!contract?.linkedCompanyId;
 
-      const didPost = await postScheduledGroup(
-        companyId,
-        contract.companyId,
-        module,
-        contract,
-        unit,
-        row.payment_group_id,
-        row.payment_date,
-        asOfDate,
-        row.cash_account_id,
-        row.currency,
-        // Phase 19 (B), PE2: the recorded rate on or before the payment date
-        // (the stored row rate was the client's, defaulted to "1").
-        await recordedRentalPaymentRate(companyId, row.currency, paymentDate),
-        firstRow.notes as string | null,
-        shopExpenseAccountName,
-        incomeAccountName,
-        isShared,
-        { actor: options.actor ?? SCHEDULED_PAYMENT_ACTOR, trigger: options.trigger ?? "route" }
-      );
-      if (didPost) posted++;
+      const postRental = async () => {
+        const didPost = await postScheduledGroup(
+          companyId,
+          contract.companyId,
+          module,
+          contract,
+          unit,
+          row.payment_group_id,
+          row.payment_date,
+          asOfDate,
+          row.cash_account_id,
+          row.currency,
+          // Phase 19 (B), PE2: the recorded rate on or before the payment date
+          // (the stored row rate was the client's, defaulted to "1").
+          await recordedRentalPaymentRate(companyId, row.currency, paymentDate),
+          firstRow.notes as string | null,
+          shopExpenseAccountName,
+          incomeAccountName,
+          isShared,
+          { actor: options.actor ?? SCHEDULED_PAYMENT_ACTOR, trigger: options.trigger ?? "route" }
+        );
+        if (didPost) posted++;
+        return didPost;
+      };
+      const didPost = await postRental();
     } catch (err: unknown) {
       if (isClosedPeriodError(err)) {
         skipped.push({ paymentGroupId: row.payment_group_id, paymentDate, reason: "PERIOD_CLOSED", closedThrough });

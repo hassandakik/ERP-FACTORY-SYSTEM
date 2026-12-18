@@ -66,33 +66,38 @@ export function registerPosPriceListReadRoutes(app: Express) {
         if (showAll && isPOS) return res.status(403).json(apiError("ROLE_FORBIDDEN"));
       };
       const resolveSalesRangeResult = resolveSalesRange();
-      if (resolveSalesRangeResult !== undefined) return resolveSalesRangeResult;
+      const checkSalesRange = async () => {
+        if (resolveSalesRangeResult !== undefined) return { value: resolveSalesRangeResult };
 
-      if (!showAll) {
-        if (isPOS) {
-          const assigned = await db
-            .select({ locationId: userLocations.locationId })
-            .from(userLocations)
-            .where(
-              and(
-                eq(userLocations.userId, defined(req.user, "authenticated user").id),
-                eq(userLocations.companyId, companyId)
-              )
-            );
-          const assignedIds = assigned.map((r) => r.locationId);
-          if (!assignedIds.includes(locationId as number)) {
-            return res.status(403).json({ message: "Forbidden: location not assigned to this user" });
-          }
-        } else {
-          const [loc] = await db
-            .select({ id: locations.id })
-            .from(locations)
-            .where(and(eq(locations.id, locationId as number), eq(locations.companyId, companyId)));
-          if (!loc) {
-            return res.status(403).json({ message: "Forbidden: location not found" });
+        if (!showAll) {
+          if (isPOS) {
+            const assigned = await db
+              .select({ locationId: userLocations.locationId })
+              .from(userLocations)
+              .where(
+                and(
+                  eq(userLocations.userId, defined(req.user, "authenticated user").id),
+                  eq(userLocations.companyId, companyId)
+                )
+              );
+            const assignedIds = assigned.map((r) => r.locationId);
+            if (!assignedIds.includes(locationId as number)) {
+              return { value: res.status(403).json({ message: "Forbidden: location not assigned to this user" }) };
+            }
+          } else {
+            const [loc] = await db
+              .select({ id: locations.id })
+              .from(locations)
+              .where(and(eq(locations.id, locationId as number), eq(locations.companyId, companyId)));
+            if (!loc) {
+              return { value: res.status(403).json({ message: "Forbidden: location not found" }) };
+            }
           }
         }
-      }
+        return null;
+      };
+      const checkSalesRangeResult = await checkSalesRange();
+      if (checkSalesRangeResult) return checkSalesRangeResult.value;
 
       let rows: PriceListRow[];
 

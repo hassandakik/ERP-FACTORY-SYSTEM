@@ -114,102 +114,109 @@ export async function planFactoryContainerUpdateSync({
       delete updateData.ratePerKgUsd;
     }
   }
-  const existingImports = goodsNeedsSync
-    ? await db
-        .select()
+  const prepareImportSync = async () => {
+    const existingImports = goodsNeedsSync
+      ? await db
+          .select()
+          .from(vouchers)
+          .where(
+            and(
+              eq(vouchers.companyId, companyId),
+              isNull(vouchers.deletedAt),
+              ilike(vouchers.voucherNumber, `FACTORY-IMPORT-${id}-%`)
+            )
+          )
+          .limit(2)
+      : [];
+    if (goodsNeedsSync && existingImports.length > 1) {
+      return {
+        done: true as const,
+        value: res.status(409).json({
+          code: "FACTORY_IMPORT_DUPLICATE_JOURNALS",
+          message:
+            "Multiple live import journals exist for this container. Reconcile them before changing supplier or goods value.",
+        }),
+      };
+    }
+
+    // A container created with no goods quantity/value has no initial goods
+    // payable. When a user explicitly enters its FIRST positive goods value,
+    // post the initial liability through the normal voucher engine. This is
+    // not a historical backfill: a container whose old goods value was
+    // positive must still follow the reviewed backfill workflow.
+    const previousGoodsValue = toMoney(existing.totalKg).times(toMoney(existing.ratePerKg));
+    let firstGoodsCostAccountId: number | null = null;
+    if (goodsNeedsSync && existingImports.length === 0 && previousGoodsValue.isZero()) {
+      // A retired/soft-deleted voucher is historical evidence. Never post a
+      // replacement automatically merely because the live query finds none.
+      const [historicalImport] = await db
+        .select({ id: vouchers.id })
         .from(vouchers)
-        .where(
-          and(
-            eq(vouchers.companyId, companyId),
-            isNull(vouchers.deletedAt),
-            ilike(vouchers.voucherNumber, `FACTORY-IMPORT-${id}-%`)
+        .where(and(eq(vouchers.companyId, companyId), ilike(vouchers.voucherNumber, `FACTORY-IMPORT-${id}-%`)))
+        .limit(1);
+      if (!historicalImport) {
+        firstGoodsCostAccountId = await getOrCreateLedgerAccount(
+          companyId,
+          "FACTORY_IMPORT_COST",
+          "Factory Import Cost"
+        );
+      }
+    }
+
+    // Find any existing freight voucher for this container (stable or timestamped number)
+    const existingFreightVouchers = await db
+      .select()
+      .from(vouchers)
+      .where(
+        and(
+          eq(vouchers.companyId, companyId),
+          isNull(vouchers.deletedAt),
+          or(
+            eq(vouchers.voucherNumber, `FACTORY-FREIGHT-${id}`),
+            ilike(vouchers.voucherNumber, `FACTORY-FREIGHT-${id}-%`)
           )
         )
-        .limit(2)
-    : [];
-  if (goodsNeedsSync && existingImports.length > 1) {
-    return {
-      done: true as const,
-      value: res.status(409).json({
-        code: "FACTORY_IMPORT_DUPLICATE_JOURNALS",
-        message:
-          "Multiple live import journals exist for this container. Reconcile them before changing supplier or goods value.",
-      }),
-    };
-  }
-
-  // A container created with no goods quantity/value has no initial goods
-  // payable. When a user explicitly enters its FIRST positive goods value,
-  // post the initial liability through the normal voucher engine. This is
-  // not a historical backfill: a container whose old goods value was
-  // positive must still follow the reviewed backfill workflow.
-  const previousGoodsValue = toMoney(existing.totalKg).times(toMoney(existing.ratePerKg));
-  let firstGoodsCostAccountId: number | null = null;
-  if (goodsNeedsSync && existingImports.length === 0 && previousGoodsValue.isZero()) {
-    // A retired/soft-deleted voucher is historical evidence. Never post a
-    // replacement automatically merely because the live query finds none.
-    const [historicalImport] = await db
-      .select({ id: vouchers.id })
-      .from(vouchers)
-      .where(and(eq(vouchers.companyId, companyId), ilike(vouchers.voucherNumber, `FACTORY-IMPORT-${id}-%`)))
-      .limit(1);
-    if (!historicalImport) {
-      firstGoodsCostAccountId = await getOrCreateLedgerAccount(companyId, "FACTORY_IMPORT_COST", "Factory Import Cost");
-    }
-  }
-
-  // Find any existing freight voucher for this container (stable or timestamped number)
-  const existingFreightVouchers = await db
-    .select()
-    .from(vouchers)
-    .where(
-      and(
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        or(
-          eq(vouchers.voucherNumber, `FACTORY-FREIGHT-${id}`),
-          ilike(vouchers.voucherNumber, `FACTORY-FREIGHT-${id}-%`)
-        )
       )
-    )
-    .limit(2);
-  // Never edit only the first of multiple live freight journals. That would
-  // leave the other journal posting the same amount, or the wrong payable.
-  if (freightNeedsSync && existingFreightVouchers.length > 1) {
+      .limit(2);
+    // Never edit only the first of multiple live freight journals. That would
+    // leave the other journal posting the same amount, or the wrong payable.
+    if (freightNeedsSync && existingFreightVouchers.length > 1) {
+      return {
+        done: true as const,
+        value: res.status(409).json({
+          code: "FACTORY_FREIGHT_DUPLICATE_JOURNALS",
+          message:
+            "Multiple live freight journals exist for this container. Reconcile them before changing freight or its supplier.",
+        }),
+      };
+    }
+    const existingFV = existingFreightVouchers[0];
+
+    // Wave 8.4 continuation: the commission journal FACTORY-COMM-{container}
+    // follows every change to the commission or what it is posted at.
+    const commissionNeedsSync = [
+      "commissionAmount",
+      "commissionCurrencyCode",
+      "commissionAccountId",
+      "commissionSupplierId",
+      "supplierId",
+      "currencyCode",
+      "fxRateToUsd",
+      "fxRateSource",
+      "ratePerKg",
+      "arrivalDate",
+    ].some((f) => f in b);
+
     return {
-      done: true as const,
-      value: res.status(409).json({
-        code: "FACTORY_FREIGHT_DUPLICATE_JOURNALS",
-        message:
-          "Multiple live freight journals exist for this container. Reconcile them before changing freight or its supplier.",
-      }),
+      done: false as const,
+      freightNeedsSync,
+      goodsNeedsSync,
+      existingImports,
+      previousGoodsValue,
+      firstGoodsCostAccountId,
+      existingFV,
+      commissionNeedsSync,
     };
-  }
-  const existingFV = existingFreightVouchers[0];
-
-  // Wave 8.4 continuation: the commission journal FACTORY-COMM-{container}
-  // follows every change to the commission or what it is posted at.
-  const commissionNeedsSync = [
-    "commissionAmount",
-    "commissionCurrencyCode",
-    "commissionAccountId",
-    "commissionSupplierId",
-    "supplierId",
-    "currencyCode",
-    "fxRateToUsd",
-    "fxRateSource",
-    "ratePerKg",
-    "arrivalDate",
-  ].some((f) => f in b);
-
-  return {
-    done: false as const,
-    freightNeedsSync,
-    goodsNeedsSync,
-    existingImports,
-    previousGoodsValue,
-    firstGoodsCostAccountId,
-    existingFV,
-    commissionNeedsSync,
   };
+  return await prepareImportSync();
 }

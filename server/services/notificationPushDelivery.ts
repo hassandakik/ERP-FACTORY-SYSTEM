@@ -91,13 +91,13 @@ export async function processPendingWebPush(): Promise<void> {
           .innerJoin(users, eq(users.id, notificationPushSubscriptions.userId))
           .where(eq(notificationPushSubscriptions.id, job.subscriptionId))
           .limit(1);
-        if (
+        const isInactiveDevice = () =>
           !device ||
           !device.active ||
           device.disabledAt ||
           device.userId !== job.recipientUserId ||
-          job.companyId == null
-        ) {
+          job.companyId == null;
+        if (isInactiveDevice()) {
           await db.update(notificationPushDeliveries).set({ status: "cancelled" }).where(ownedAttempt);
           continue;
         }
@@ -137,43 +137,49 @@ export async function processPendingWebPush(): Promise<void> {
           },
           { notificationId: job.notificationId, companyId: job.companyId, title: job.title }
         );
-        if (code === 404 || code === 410) {
-          const [expired] = await db
-            .update(notificationPushDeliveries)
-            .set({ status: "expired" })
-            .where(ownedAttempt)
-            .returning({ id: notificationPushDeliveries.id });
-          if (expired) {
-            await db
-              .update(notificationPushSubscriptions)
-              .set({ disabledAt: new Date() })
-              .where(eq(notificationPushSubscriptions.id, job.subscriptionId));
+        const handlePushFailure = async () => {
+          if (code === 404 || code === 410) {
+            const [expired] = await db
+              .update(notificationPushDeliveries)
+              .set({ status: "expired" })
+              .where(ownedAttempt)
+              .returning({ id: notificationPushDeliveries.id });
+            if (expired) {
+              await db
+                .update(notificationPushSubscriptions)
+                .set({ disabledAt: new Date() })
+                .where(eq(notificationPushSubscriptions.id, job.subscriptionId));
+            }
+          } else if (code >= 200 && code < 300) {
+            const [sent] = await db
+              .update(notificationPushDeliveries)
+              .set({ status: "sent", deliveredAt: new Date(), lastError: null })
+              .where(ownedAttempt)
+              .returning({ id: notificationPushDeliveries.id });
+            if (sent) {
+              await db
+                .update(notificationPushSubscriptions)
+                .set({ lastSuccessAt: new Date() })
+                .where(eq(notificationPushSubscriptions.id, job.subscriptionId));
+            }
+          } else {
+            throw new Error(`Push provider HTTP ${code}`);
           }
-        } else if (code >= 200 && code < 300) {
-          const [sent] = await db
-            .update(notificationPushDeliveries)
-            .set({ status: "sent", deliveredAt: new Date(), lastError: null })
-            .where(ownedAttempt)
-            .returning({ id: notificationPushDeliveries.id });
-          if (sent) {
-            await db
-              .update(notificationPushSubscriptions)
-              .set({ lastSuccessAt: new Date() })
-              .where(eq(notificationPushSubscriptions.id, job.subscriptionId));
-          }
-        } else {
-          throw new Error(`Push provider HTTP ${code}`);
-        }
+        };
+        await handlePushFailure();
       } catch (error: unknown) {
         const attempts = claimed.attempts;
-        await db
-          .update(notificationPushDeliveries)
-          .set({
-            status: attempts >= 5 ? "failed" : "retry",
-            nextAttemptAt: new Date(Date.now() + Math.min(3600, 30 * 2 ** attempts) * 1000),
-            lastError: getLastError(error),
-          })
-          .where(ownedAttempt);
+        const updateNotification = async () => {
+          await db
+            .update(notificationPushDeliveries)
+            .set({
+              status: attempts >= 5 ? "failed" : "retry",
+              nextAttemptAt: new Date(Date.now() + Math.min(3600, 30 * 2 ** attempts) * 1000),
+              lastError: getLastError(error),
+            })
+            .where(ownedAttempt);
+        };
+        await updateNotification();
       }
     }
   } finally {

@@ -59,25 +59,28 @@ export async function applyDaybookCostEditTx(
       "USD";
     const ccy = getCurrency();
     let fx: string;
-    if (requestFx) {
-      fx = requestFx.toFixed(); // fresh explicit request input — trust it even if it equals 1
-    } else {
-      const fallbackRaw = container.fxRateToUsdOffload || container.fxRateToUsd;
-      const { fxRate: resolvedFx, looksSet } = resolveStoredFxRate(ccy, fallbackRaw, container.fxRateConfirmed);
-      if (!looksSet) throw new UnresolvedExchangeRateError(ccy);
-      fx = String(resolvedFx);
-    }
-    await tx
-      .update(factoryContainers)
-      .set({ freight: amountText, updatedAt: new Date() })
-      .where(eq(factoryContainers.id, containerId));
-    // Also update the daybook entry currency if it changed
-    if (newCurrencyCode) {
+    const resolveExchangeRate = async () => {
+      if (requestFx) {
+        fx = requestFx.toFixed(); // fresh explicit request input — trust it even if it equals 1
+      } else {
+        const fallbackRaw = container.fxRateToUsdOffload || container.fxRateToUsd;
+        const { fxRate: resolvedFx, looksSet } = resolveStoredFxRate(ccy, fallbackRaw, container.fxRateConfirmed);
+        if (!looksSet) throw new UnresolvedExchangeRateError(ccy);
+        fx = String(resolvedFx);
+      }
       await tx
-        .update(factoryDaybookEntries)
-        .set({ currencyCode: ccy, fxRateToUsd: fx })
-        .where(eq(factoryDaybookEntries.id, entryId));
-    }
+        .update(factoryContainers)
+        .set({ freight: amountText, updatedAt: new Date() })
+        .where(eq(factoryContainers.id, containerId));
+      // Also update the daybook entry currency if it changed
+      if (newCurrencyCode) {
+        await tx
+          .update(factoryDaybookEntries)
+          .set({ currencyCode: ccy, fxRateToUsd: fx })
+          .where(eq(factoryDaybookEntries.id, entryId));
+      }
+    };
+    await resolveExchangeRate();
     return;
   }
   if (sourceType === "COMMISSION" || entry.txType === "COMMISSION") {
@@ -108,23 +111,29 @@ export async function applyDaybookCostEditTx(
       .where(eq(factoryContainers.id, containerId));
     return;
   }
-  if (sourceType === "OFFLOAD_ADDITIONAL" || sourceType === "POST_OFFLOAD_ADDITIONAL") {
-    const chargeId = getChargeId(meta);
-    await tx
-      .update(factoryOffloadAdditionalCharges)
-      .set({ amount: amountText })
-      .where(
-        and(eq(factoryOffloadAdditionalCharges.id, chargeId), eq(factoryOffloadAdditionalCharges.companyId, companyId))
-      );
-  } else {
-    // Legacy fallback for entries with no metaJson — infer from txType
-    if (entry.txType === "OTHER_CHARGE") {
+  const applyOffloadCost = async () => {
+    if (sourceType === "OFFLOAD_ADDITIONAL" || sourceType === "POST_OFFLOAD_ADDITIONAL") {
+      const chargeId = getChargeId(meta);
       await tx
-        .update(factoryContainers)
-        .set({ otherCharges: amountText, updatedAt: new Date() })
-        .where(eq(factoryContainers.id, containerId));
+        .update(factoryOffloadAdditionalCharges)
+        .set({ amount: amountText })
+        .where(
+          and(
+            eq(factoryOffloadAdditionalCharges.id, chargeId),
+            eq(factoryOffloadAdditionalCharges.companyId, companyId)
+          )
+        );
+    } else {
+      // Legacy fallback for entries with no metaJson — infer from txType
+      if (entry.txType === "OTHER_CHARGE") {
+        await tx
+          .update(factoryContainers)
+          .set({ otherCharges: amountText, updatedAt: new Date() })
+          .where(eq(factoryContainers.id, containerId));
+      }
     }
-  }
+  };
+  await applyOffloadCost();
 }
 
 function getChargeId(meta: Record<string, unknown>) {

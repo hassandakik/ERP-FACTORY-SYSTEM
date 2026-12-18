@@ -128,26 +128,29 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
           // Fingerprint EVERY approved calculation input per container (not just its
           // old cost) so the token is bound to the exact calculation the admin saw,
           // not merely the numeric outcome.
-          const fingerprintByContainer: Record<number, string> = {};
-          for (const id of parsedIds) {
-            const inputs = await loadRecalcFingerprintInputs(companyId, id);
-            if (inputs) fingerprintByContainer[id] = computeRecalcFingerprint(inputs);
-          }
-          const tokenPayload: RecalcTokenPayload = {
-            companyId,
-            containerIds: parsedIds,
-            fingerprintByContainer,
-            userId: requireSessionUserId(req),
-            expiresAt: Date.now() + REPAIR_TOKEN_TTL_MS,
-            includeCompletedBatches: wantsCompletedBatches,
-            includeHistoricalContainers: wantsHistorical,
+          const buildFingerprintIndex = async () => {
+            const fingerprintByContainer: Record<number, string> = {};
+            for (const id of parsedIds) {
+              const inputs = await loadRecalcFingerprintInputs(companyId, id);
+              if (inputs) fingerprintByContainer[id] = computeRecalcFingerprint(inputs);
+            }
+            const tokenPayload: RecalcTokenPayload = {
+              companyId,
+              containerIds: parsedIds,
+              fingerprintByContainer,
+              userId: requireSessionUserId(req),
+              expiresAt: Date.now() + REPAIR_TOKEN_TTL_MS,
+              includeCompletedBatches: wantsCompletedBatches,
+              includeHistoricalContainers: wantsHistorical,
+            };
+            const token = signRepairToken(tokenPayload);
+            return res.json({
+              dryRun: true,
+              rows: parsedIds.map((id: number) => previewByContainer.get(id)).filter(Boolean),
+              confirmationToken: token,
+            });
           };
-          const token = signRepairToken(tokenPayload);
-          return res.json({
-            dryRun: true,
-            rows: parsedIds.map((id: number) => previewByContainer.get(id)).filter(Boolean),
-            confirmationToken: token,
-          });
+          return await buildFingerprintIndex();
         }
 
         let tokenPayload: RecalcTokenPayload;
@@ -185,18 +188,25 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
         // reach the service-layer no-op path rather than hitting STALE_TOKEN here.
         const freshPreview = await getRawStockRecalcPreview(companyId);
         const freshPreviewByContainer = new Map(freshPreview.map((r) => [r.containerId, r]));
-        for (const id of parsedIds) {
-          const freshRow = freshPreviewByContainer.get(id);
-          if (freshRow && freshRow.changed === false) continue; // already correct — let service handle idempotency
-          const inputs = await loadRecalcFingerprintInputs(companyId, id);
-          const { freshFingerprint, tokenFingerprint } = readFingerprints(inputs, tokenPayload, id);
-          if (hasStaleFingerprint(tokenFingerprint, freshFingerprint)) {
-            return res.status(400).json({
-              code: "STALE_TOKEN",
-              message: `Container #${id} changed since the dry-run preview was issued — re-run the preview and try again.`,
-            });
+        const checkContainers = async () => {
+          for (const id of parsedIds) {
+            const freshRow = freshPreviewByContainer.get(id);
+            if (freshRow && freshRow.changed === false) continue; // already correct — let service handle idempotency
+            const inputs = await loadRecalcFingerprintInputs(companyId, id);
+            const { freshFingerprint, tokenFingerprint } = readFingerprints(inputs, tokenPayload, id);
+            if (hasStaleFingerprint(tokenFingerprint, freshFingerprint)) {
+              return {
+                value: res.status(400).json({
+                  code: "STALE_TOKEN",
+                  message: `Container #${id} changed since the dry-run preview was issued — re-run the preview and try again.`,
+                }),
+              };
+            }
           }
-        }
+          return null;
+        };
+        const checkContainersResult = await checkContainers();
+        if (checkContainersResult) return checkContainersResult.value;
 
         // Capture before-state snapshot (must happen before any writes)
         const snapshot = await captureRecalcSnapshot(companyId, parsedIds);

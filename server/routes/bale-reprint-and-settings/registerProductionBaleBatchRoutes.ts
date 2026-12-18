@@ -62,17 +62,22 @@ export function registerProductionBaleBatchRoutes(app: Express) {
 
         const isPressing = mode === "pressing";
 
-        if (!productId || !quantity || !weightPerBale) {
-          return res.status(400).json({ message: "Missing required fields" });
-        }
+        const validateBatch = () => {
+          if (!productId || !quantity || !weightPerBale) {
+            return { value: res.status(400).json({ message: "Missing required fields" }) };
+          }
 
-        if (!isPressing && !mixBatchId) {
-          return res.status(400).json({ message: "Mix batch is required for counting mode" });
-        }
+          if (!isPressing && !mixBatchId) {
+            return { value: res.status(400).json({ message: "Mix batch is required for counting mode" }) };
+          }
 
-        if (!isPressing && !locationId) {
-          return res.status(400).json({ message: "Location is required for counting mode" });
-        }
+          if (!isPressing && !locationId) {
+            return { value: res.status(400).json({ message: "Location is required for counting mode" }) };
+          }
+          return null;
+        };
+        const validateBatchResult = validateBatch();
+        if (validateBatchResult) return validateBatchResult.value;
 
         const numBales = parseInt(quantity);
         const weight = parseMoneyInput(weightPerBale);
@@ -116,67 +121,70 @@ export function registerProductionBaleBatchRoutes(app: Express) {
 
         // Wrap everything in a transaction for atomicity
         const result = await db.transaction(async (tx) => {
-          const createdBales = [];
+          const resolvePressingBatch = async () => {
+            const createdBales = [];
+            let pressingBatchId: number | null = null;
+            if (isPressing) {
+              const [pb] = await tx
+                .insert(pressingBatches)
+                .values({
+                  companyId,
+                  mixBatchId: mixBatchId || null,
+                  productId,
+                  expectedCount: numBales,
+                  status: "PENDING",
+                  createdBy: req.session.userId || null,
+                })
+                .returning();
+              pressingBatchId = pb.id;
+            }
 
-          let pressingBatchId: number | null = null;
-          if (isPressing) {
-            const [pb] = await tx
-              .insert(pressingBatches)
-              .values({
+            // Create bales with unique barcodes (all within transaction)
+            for (let i = 0; i < numBales; i++) {
+              // Generate unique barcode within transaction
+              const [sequence] = await tx
+                .select()
+                .from(baleSequences)
+                .where(eq(baleSequences.companyId, companyId))
+                .for("update"); // Lock the row
+
+              let barcode: string;
+              if (!sequence) {
+                // Create new sequence
+                const [newSeq] = await tx.insert(baleSequences).values({ companyId, nextNumber: 2 }).returning();
+                barcode = `HD${String(newSeq.nextNumber - 1).padStart(5, "0")}`;
+              } else {
+                // Increment and use
+                barcode = `HD${String(sequence.nextNumber).padStart(5, "0")}`;
+                await tx
+                  .update(baleSequences)
+                  .set({ nextNumber: sequence.nextNumber + 1 })
+                  .where(eq(baleSequences.id, sequence.id));
+              }
+
+              // Create bale within transaction
+              const baleData = {
                 companyId,
                 mixBatchId: mixBatchId || null,
                 productId,
-                expectedCount: numBales,
-                status: "PENDING",
-                createdBy: req.session.userId || null,
-              })
-              .returning();
-            pressingBatchId = pb.id;
-          }
+                locationId: isPressing ? null : locationId,
+                pressingBatchId,
+                baleCode: product.code,
+                barcodeValue: barcode,
+                quantity: 1,
+                weightKg: weight.toString(),
+                costPerKg: costPerKg.gt(0) ? costPerKg.toString() : "0",
+                totalCost: costPerKg.gt(0) ? totalCostPerBale : "0",
+                status: isPressing ? "PENDING" : "IN_STOCK",
+                pressedAt: new Date(),
+              };
 
-          // Create bales with unique barcodes (all within transaction)
-          for (let i = 0; i < numBales; i++) {
-            // Generate unique barcode within transaction
-            const [sequence] = await tx
-              .select()
-              .from(baleSequences)
-              .where(eq(baleSequences.companyId, companyId))
-              .for("update"); // Lock the row
-
-            let barcode: string;
-            if (!sequence) {
-              // Create new sequence
-              const [newSeq] = await tx.insert(baleSequences).values({ companyId, nextNumber: 2 }).returning();
-              barcode = `HD${String(newSeq.nextNumber - 1).padStart(5, "0")}`;
-            } else {
-              // Increment and use
-              barcode = `HD${String(sequence.nextNumber).padStart(5, "0")}`;
-              await tx
-                .update(baleSequences)
-                .set({ nextNumber: sequence.nextNumber + 1 })
-                .where(eq(baleSequences.id, sequence.id));
+              const [bale] = await tx.insert(productionBales).values(baleData).returning();
+              createdBales.push(bale);
             }
-
-            // Create bale within transaction
-            const baleData = {
-              companyId,
-              mixBatchId: mixBatchId || null,
-              productId,
-              locationId: isPressing ? null : locationId,
-              pressingBatchId,
-              baleCode: product.code,
-              barcodeValue: barcode,
-              quantity: 1,
-              weightKg: weight.toString(),
-              costPerKg: costPerKg.gt(0) ? costPerKg.toString() : "0",
-              totalCost: costPerKg.gt(0) ? totalCostPerBale : "0",
-              status: isPressing ? "PENDING" : "IN_STOCK",
-              pressedAt: new Date(),
-            };
-
-            const [bale] = await tx.insert(productionBales).values(baleData).returning();
-            createdBales.push(bale);
-          }
+            return { pressingBatchId, createdBales };
+          };
+          const { pressingBatchId, createdBales } = await resolvePressingBatch();
 
           if (batch && mixBatchId) {
             const newUsedKg = toMoney(batch.usedKg).plus(totalWeight);

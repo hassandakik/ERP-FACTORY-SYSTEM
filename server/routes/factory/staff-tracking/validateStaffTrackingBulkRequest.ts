@@ -83,64 +83,67 @@ export async function validateStaffTrackingBulkRequest(req: Request, res: Respon
   }
 
   const staff = await loadStaff(companyId, page, periodType, periodStart);
-  const { activeProductionLinks } = staff;
-  const normalizedRecords: NormalizedTrackingRow[] = [];
-  const recordKeys = new Set<string>();
+  const checkStaffAccess = () => {
+    const { activeProductionLinks } = staff;
+    const normalizedRecords: NormalizedTrackingRow[] = [];
+    const recordKeys = new Set<string>();
 
-  for (const raw of records) {
-    const person = readPerson(raw);
-    const error = validatePerson(person, staff, page);
-    if (error) return { done: true as const, value: res.status(400).json({ message: error }) };
-    const { personId, personType } = person;
-    const recordKey = `${personType}:${personId}`;
-    if (recordKeys.has(recordKey)) {
-      return {
-        done: true as const,
-        value: res.status(400).json({ message: factoryStaffTrackingMessages.duplicatePersonInBatch }),
-      };
+    for (const raw of records) {
+      const person = readPerson(raw);
+      const error = validatePerson(person, staff, page);
+      if (error) return { done: true as const, value: res.status(400).json({ message: error }) };
+      const { personId, personType } = person;
+      const recordKey = `${personType}:${personId}`;
+      if (recordKeys.has(recordKey)) {
+        return {
+          done: true as const,
+          value: res.status(400).json({ message: factoryStaffTrackingMessages.duplicatePersonInBatch }),
+        };
+      }
+      recordKeys.add(recordKey);
+
+      const { category, notes } = readTrackingText(raw);
+      const dailyProduction = page === "production" && periodType === "daily";
+      const categoryOverridden = dailyProduction && raw?.categoryOverridden === true;
+      const targetBalesOverridden = dailyProduction && raw?.targetBalesOverridden === true;
+      const quantities = readQuantities(raw, page);
+      if (!quantities) {
+        return {
+          done: true as const,
+          value: res.status(400).json({ message: factoryStaffTrackingMessages.invalidBaleNumbers }),
+        };
+      }
+
+      const { targetBales, producedBales } = quantities;
+      const { status, groupName } = resolveTrackingAssignment(person, staff, page, periodStart, periodEnd);
+      normalizedRecords.push({
+        personType,
+        personId,
+        groupName,
+        category,
+        categoryOverridden,
+        notes,
+        targetBales,
+        targetBalesOverridden,
+        producedBales,
+        status,
+      });
     }
-    recordKeys.add(recordKey);
-
-    const { category, notes } = readTrackingText(raw);
-    const dailyProduction = page === "production" && periodType === "daily";
-    const categoryOverridden = dailyProduction && raw?.categoryOverridden === true;
-    const targetBalesOverridden = dailyProduction && raw?.targetBalesOverridden === true;
-    const quantities = readQuantities(raw, page);
-    if (!quantities) {
-      return {
-        done: true as const,
-        value: res.status(400).json({ message: factoryStaffTrackingMessages.invalidBaleNumbers }),
-      };
-    }
-
-    const { targetBales, producedBales } = quantities;
-    const { status, groupName } = resolveTrackingAssignment(person, staff, page, periodStart, periodEnd);
-    normalizedRecords.push({
-      personType,
-      personId,
-      groupName,
-      category,
-      categoryOverridden,
-      notes,
-      targetBales,
-      targetBalesOverridden,
-      producedBales,
-      status,
-    });
-  }
-  return {
-    done: false as const,
-    companyId,
-    page,
-    periodType,
-    periodStart,
-    periodEnd,
-    finalize,
-    records,
-    attendanceApprover,
-    activeProductionLinks,
-    normalizedRecords,
+    return {
+      done: false as const,
+      companyId,
+      page,
+      periodType,
+      periodStart,
+      periodEnd,
+      finalize,
+      records,
+      attendanceApprover,
+      activeProductionLinks,
+      normalizedRecords,
+    };
   };
+  return checkStaffAccess();
 }
 
 function readPeriod(req: Request) {

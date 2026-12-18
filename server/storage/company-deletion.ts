@@ -76,12 +76,15 @@ async function detachOrRejectExternalRestrictiveReferences(
       `SELECT 1 FROM ${quoteIdent(foreignKey.childTable)} WHERE ${outsideDeleteScope} LIMIT 1`,
       [companyId]
     );
-    if (blocker.rowCount && blocker.rowCount > 0) {
-      throw new Error(
-        `Company deletion is blocked by ${foreignKey.childTable} (${foreignKey.constraintName}). ` +
-          "That record belongs outside the company being deleted and cannot be removed automatically. No data was deleted."
-      );
-    }
+    const checkBlockers = () => {
+      if (blocker.rowCount && blocker.rowCount > 0) {
+        throw new Error(
+          `Company deletion is blocked by ${foreignKey.childTable} (${foreignKey.constraintName}). ` +
+            "That record belongs outside the company being deleted and cannot be removed automatically. No data was deleted."
+        );
+      }
+    };
+    checkBlockers();
   }
 }
 
@@ -102,22 +105,26 @@ async function findTablesWithRows(
 
 function buildDeletionOrder(activeTables: Set<string>, foreignKeys: ForeignKey[]): string[] {
   const indegree = new Map<string, number>();
-  const parentsByChild = new Map<string, Set<string>>();
-  for (const table of activeTables) {
-    indegree.set(table, 0);
-    parentsByChild.set(table, new Set<string>());
-  }
+  const mapParents = () => {
+    const parentsByChild = new Map<string, Set<string>>();
+    for (const table of activeTables) {
+      indegree.set(table, 0);
+      parentsByChild.set(table, new Set<string>());
+    }
 
-  for (const foreignKey of foreignKeys) {
-    if (!RESTRICTIVE_DELETE_ACTIONS.has(foreignKey.deleteAction)) continue;
-    if (foreignKey.childTable === foreignKey.parentTable) continue;
-    if (!activeTables.has(foreignKey.childTable) || !activeTables.has(foreignKey.parentTable)) continue;
+    for (const foreignKey of foreignKeys) {
+      if (!RESTRICTIVE_DELETE_ACTIONS.has(foreignKey.deleteAction)) continue;
+      if (foreignKey.childTable === foreignKey.parentTable) continue;
+      if (!activeTables.has(foreignKey.childTable) || !activeTables.has(foreignKey.parentTable)) continue;
 
-    const parents = defined(parentsByChild.get(foreignKey.childTable), "parents for active table");
-    if (parents.has(foreignKey.parentTable)) continue;
-    parents.add(foreignKey.parentTable);
-    indegree.set(foreignKey.parentTable, (indegree.get(foreignKey.parentTable) ?? 0) + 1);
-  }
+      const parents = defined(parentsByChild.get(foreignKey.childTable), "parents for active table");
+      if (parents.has(foreignKey.parentTable)) continue;
+      parents.add(foreignKey.parentTable);
+      indegree.set(foreignKey.parentTable, (indegree.get(foreignKey.parentTable) ?? 0) + 1);
+    }
+    return parentsByChild;
+  };
+  const parentsByChild = mapParents();
 
   const queue = [...activeTables].filter((table) => (indegree.get(table) ?? 0) === 0).sort();
   const order: string[] = [];
@@ -193,15 +200,18 @@ export async function deleteCompany(id: number, actor: CompanyDeletionActor = {}
     const { columnsByTable, foreignKeys } = await loadSchemaMetadata(client);
 
     const history = await findCompanyHistory(client, columnsByTable, id);
-    if (history.length > 0) {
-      if (!actor.forceDeleteWithHistory) throw new CompanyHasHistoryError(history);
-      if (company.rows[0].active !== false) {
-        throw new Error("Deactivate this company before permanently deleting its history.");
+    const checkHistory = () => {
+      if (history.length > 0) {
+        if (!actor.forceDeleteWithHistory) throw new CompanyHasHistoryError(history);
+        if (company.rows[0].active !== false) {
+          throw new Error("Deactivate this company before permanently deleting its history.");
+        }
+        if (!actor.confirmedCompanyCode || actor.confirmedCompanyCode !== String(company.rows[0].code)) {
+          throw new Error("Enter the exact company code to authorize deletion of its accounting history.");
+        }
       }
-      if (!actor.confirmedCompanyCode || actor.confirmedCompanyCode !== String(company.rows[0].code)) {
-        throw new Error("Enter the exact company code to authorize deletion of its accounting history.");
-      }
-    }
+    };
+    checkHistory();
     // Audited first, in this transaction: if the audit row cannot be written
     // nothing is deleted. It keeps the company id and survives the delete.
     const loadCompanyRecords = () =>

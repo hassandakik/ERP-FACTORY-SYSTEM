@@ -180,45 +180,48 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
       };
 
       // Process Container Offload Inwards — modern method (exact inventory values)
-      for (const row of modernPoInwards) {
-        const month = Number(row.month);
-        addIn(month, toMoney(row.quantity), toMoney(row.totalValue));
-      }
+      const collectModernRows = () => {
+        for (const row of modernPoInwards) {
+          const month = Number(row.month);
+          addIn(month, toMoney(row.quantity), toMoney(row.totalValue));
+        }
 
-      // Legacy fallback — older offloads without containerOffloadItems records
-      for (const row of legacyPoInwards) {
-        if (modernPoOffloadIds.has(row.offloadId)) continue;
-        const month = Number(row.month);
-        const qty = toMoney(row.quantity);
-        addIn(month, qty, toMoney(row.lineTotal).plus(toMoney(row.additionalCostPerBale).times(qty)));
-      }
+        // Legacy fallback — older offloads without containerOffloadItems records
+        for (const row of legacyPoInwards) {
+          if (modernPoOffloadIds.has(row.offloadId)) continue;
+          const month = Number(row.month);
+          const qty = toMoney(row.quantity);
+          addIn(month, qty, toMoney(row.lineTotal).plus(toMoney(row.additionalCostPerBale).times(qty)));
+        }
 
-      // Process Credit / Debit Notes
-      // Credit Notes = customer returned goods = INWARD; Debit Notes = stock reduced = OUTWARD
-      for (const row of creditDebitNotes) {
-        const month = Number(row.month);
-        const qty = toMoney(row.quantity);
-        const val = toMoney(row.inventoryCost).times(qty);
-        if (row.noteType === "Credit Note") addIn(month, qty, val);
-        else addOut(month, qty, val);
-      }
+        // Process Credit / Debit Notes
+        // Credit Notes = customer returned goods = INWARD; Debit Notes = stock reduced = OUTWARD
+        for (const row of creditDebitNotes) {
+          const month = Number(row.month);
+          const qty = toMoney(row.quantity);
+          const val = toMoney(row.inventoryCost).times(qty);
+          if (row.noteType === "Credit Note") addIn(month, qty, val);
+          else addOut(month, qty, val);
+        }
 
-      // Process Stock Adjustments
-      for (const row of stockAdjustments) {
-        const month = Number(row.month);
-        const signedQty = toMoney(row.quantity);
-        const qty = signedQty.abs();
-        const val = toMoney(row.totalAmount);
-        if (row.adjustmentType === "Production" || signedQty.gt(0)) addIn(month, qty, val);
-        else addOut(month, qty, val);
-      }
+        // Process Stock Adjustments
+        for (const row of stockAdjustments) {
+          const month = Number(row.month);
+          const signedQty = toMoney(row.quantity);
+          const qty = signedQty.abs();
+          const val = toMoney(row.totalAmount);
+          if (row.adjustmentType === "Production" || signedQty.gt(0)) addIn(month, qty, val);
+          else addOut(month, qty, val);
+        }
 
-      // Process Sales (always outward) — value = selling revenue
-      for (const row of salesData) {
-        const month = Number(row.month);
-        addOut(month, toMoney(row.quantity), toMoney(row.totalSales));
-        addSale(month, toMoney(row.quantity), toMoney(row.totalSales));
-      }
+        // Process Sales (always outward) — value = selling revenue
+        for (const row of salesData) {
+          const month = Number(row.month);
+          addOut(month, toMoney(row.quantity), toMoney(row.totalSales));
+          addSale(month, toMoney(row.quantity), toMoney(row.totalSales));
+        }
+      };
+      collectModernRows();
 
       // Calculate running closing balance
       let runningQty: Decimal = ZERO;

@@ -119,24 +119,31 @@ export function registerInventoryMovementSummaryRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const {
-        stockItemId: stockItemIdRaw,
-        locationId: locationIdRaw,
-        startDate: startDateRaw,
-        endDate: endDateRaw,
-      } = req.query;
-      if (typeof stockItemIdRaw !== "string") {
-        return res.status(400).json({ message: "stockItemId must be a single positive integer" });
-      }
-      if (locationIdRaw !== undefined && typeof locationIdRaw !== "string") {
-        return res.status(400).json({ message: "locationId must be a single positive integer" });
-      }
-      if (startDateRaw !== undefined && typeof startDateRaw !== "string") {
-        return res.status(400).json({ message: "startDate must be a single YYYY-MM-DD value" });
-      }
-      if (endDateRaw !== undefined && typeof endDateRaw !== "string") {
-        return res.status(400).json({ message: "endDate must be a single YYYY-MM-DD value" });
-      }
+      const checkStockItemInput = () => {
+        const {
+          stockItemId: stockItemIdRaw,
+          locationId: locationIdRaw,
+          startDate: startDateRaw,
+          endDate: endDateRaw,
+        } = req.query;
+
+        if (typeof stockItemIdRaw !== "string") {
+          return { value: res.status(400).json({ message: "stockItemId must be a single positive integer" }) };
+        }
+        if (locationIdRaw !== undefined && typeof locationIdRaw !== "string") {
+          return { value: res.status(400).json({ message: "locationId must be a single positive integer" }) };
+        }
+        if (startDateRaw !== undefined && typeof startDateRaw !== "string") {
+          return { value: res.status(400).json({ message: "startDate must be a single YYYY-MM-DD value" }) };
+        }
+        if (endDateRaw !== undefined && typeof endDateRaw !== "string") {
+          return { value: res.status(400).json({ message: "endDate must be a single YYYY-MM-DD value" }) };
+        }
+        return { query: { stockItemIdRaw, locationIdRaw, startDateRaw, endDateRaw } };
+      };
+      const checkStockItemInputResult = checkStockItemInput();
+      if ("value" in checkStockItemInputResult) return checkStockItemInputResult.value;
+      const { stockItemIdRaw, locationIdRaw, startDateRaw, endDateRaw } = checkStockItemInputResult.query;
 
       const stockItemId = Number.parseInt(stockItemIdRaw, 10);
       if (!Number.isSafeInteger(stockItemId) || stockItemId <= 0) {

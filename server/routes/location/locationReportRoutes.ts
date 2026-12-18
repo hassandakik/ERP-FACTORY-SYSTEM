@@ -86,26 +86,31 @@ export function registerLocationReportRoutes(app: Express) {
         let stockGroupId: number | null | undefined = undefined;
         let stockGroupName: string | null = null;
 
-        if (hasGroupFilter) {
-          const rawGroupId = req.body?.stockGroupId;
-          if (rawGroupId === null || rawGroupId === "none") {
-            stockGroupId = null;
-            stockGroupName = "Unassigned";
-          } else {
-            const parsedGroupId = Number.parseInt(String(rawGroupId), 10);
-            if (!Number.isFinite(parsedGroupId) || parsedGroupId <= 0) {
-              return res.status(400).json({ message: "Invalid stock group ID" });
+        const applyGroupFilter = async () => {
+          if (hasGroupFilter) {
+            const rawGroupId = req.body?.stockGroupId;
+            if (rawGroupId === null || rawGroupId === "none") {
+              stockGroupId = null;
+              stockGroupName = "Unassigned";
+            } else {
+              const parsedGroupId = Number.parseInt(String(rawGroupId), 10);
+              if (!Number.isFinite(parsedGroupId) || parsedGroupId <= 0) {
+                return { value: res.status(400).json({ message: "Invalid stock group ID" }) };
+              }
+              const [group] = await db
+                .select({ id: stockGroups.id, name: stockGroups.name })
+                .from(stockGroups)
+                .where(and(eq(stockGroups.id, parsedGroupId), eq(stockGroups.companyId, companyId)))
+                .limit(1);
+              if (!group) return { value: res.status(404).json({ message: "Stock group not found for this company" }) };
+              stockGroupId = group.id;
+              stockGroupName = group.name;
             }
-            const [group] = await db
-              .select({ id: stockGroups.id, name: stockGroups.name })
-              .from(stockGroups)
-              .where(and(eq(stockGroups.id, parsedGroupId), eq(stockGroups.companyId, companyId)))
-              .limit(1);
-            if (!group) return res.status(404).json({ message: "Stock group not found for this company" });
-            stockGroupId = group.id;
-            stockGroupName = group.name;
           }
-        }
+          return null;
+        };
+        const applyGroupFilterResult = await applyGroupFilter();
+        if (applyGroupFilterResult) return applyGroupFilterResult.value;
 
         const result = await deliverLocationStockWhatsApp({
           companyId,

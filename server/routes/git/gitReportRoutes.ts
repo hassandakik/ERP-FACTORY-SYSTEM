@@ -103,24 +103,29 @@ export function registerGitReportRoutes(app: Express) {
         query: continuousQueryIdentity(req),
       });
 
-      if (continuous && typeof req.query.cursor === "string" && req.query.cursor.trim()) {
-        const chunk = readGitContinuousSnapshot<
-          ReturnType<typeof toGitCompactRow> | EnrichedContainer,
-          unknown,
-          unknown
-        >({
-          scope: continuousScope,
-          cursor: req.query.cursor.trim(),
-          limit: chunkSize,
-        });
-        res.setHeader("Cache-Control", "private, no-store");
-        if (scope.mode === "all") {
-          res.json({ mode: "all", limit: chunkSize, ...chunk });
-        } else {
-          res.json({ mode: "single", companyId: scope.companyId, limit: chunkSize, ...chunk });
+      const applyContinuousOptions = () => {
+        if (continuous && typeof req.query.cursor === "string" && req.query.cursor.trim()) {
+          const chunk = readGitContinuousSnapshot<
+            ReturnType<typeof toGitCompactRow> | EnrichedContainer,
+            unknown,
+            unknown
+          >({
+            scope: continuousScope,
+            cursor: req.query.cursor.trim(),
+            limit: chunkSize,
+          });
+          res.setHeader("Cache-Control", "private, no-store");
+          if (scope.mode === "all") {
+            res.json({ mode: "all", limit: chunkSize, ...chunk });
+          } else {
+            res.json({ mode: "single", companyId: scope.companyId, limit: chunkSize, ...chunk });
+          }
+          return { value: undefined };
         }
-        return;
-      }
+        return null;
+      };
+      const applyContinuousOptionsResult = applyContinuousOptions();
+      if (applyContinuousOptionsResult) return applyContinuousOptionsResult.value;
 
       const includeOffloaded = req.query.includeOffloaded === "true";
 
@@ -163,23 +168,26 @@ export function registerGitReportRoutes(app: Express) {
       const asOf = new Date().toISOString();
 
       if (continuous) {
-        const continuousRows = listingQuery.profile === "full" ? filtered : filtered.map(toGitCompactRow);
-        const chunk = createGitContinuousSnapshot({
-          scope: continuousScope,
-          rows: continuousRows,
-          facets,
-          summary,
-          asOf,
-          limit: chunkSize,
-        });
-        res.setHeader("Cache-Control", "private, no-store");
-        if (scope.mode === "all") {
-          res.json({ mode: "all", limit: chunkSize, ...chunk });
-        } else {
-          const companyName = nameMap[scope.companyId] ?? `Company ${scope.companyId}`;
-          res.json({ mode: "single", companyId: scope.companyId, companyName, limit: chunkSize, ...chunk });
-        }
-        return;
+        const buildContinuousRows = () => {
+          const continuousRows = listingQuery.profile === "full" ? filtered : filtered.map(toGitCompactRow);
+          const chunk = createGitContinuousSnapshot({
+            scope: continuousScope,
+            rows: continuousRows,
+            facets,
+            summary,
+            asOf,
+            limit: chunkSize,
+          });
+          res.setHeader("Cache-Control", "private, no-store");
+          if (scope.mode === "all") {
+            res.json({ mode: "all", limit: chunkSize, ...chunk });
+          } else {
+            const companyName = nameMap[scope.companyId] ?? `Company ${scope.companyId}`;
+            res.json({ mode: "single", companyId: scope.companyId, companyName, limit: chunkSize, ...chunk });
+          }
+          return;
+        };
+        return buildContinuousRows();
       }
 
       const applyListingOptions = () => {
