@@ -1,8 +1,9 @@
 [
   {
-    "version": "3.17.2",
+    "version": "3.18.0",
     "date": "2026-12-18",
     "changes": [
+      "Allocate the reviewed Mali rental vouchers at original USD cost and recognize covered periods automatically without another cash entry.",
       "Show ERP shop rent as outgoing payments, warn about existing vouchers and explain how the ERP selects a dated exchange rate."
     ]
   },

@@ -19,6 +19,7 @@
  * - every voucher it posts has an audit row in its posting transaction, with
  *   the actor and the trigger.
  */
+import { runMaliBookedRent } from "./maliBookedRent";
 import { logger } from "../../lib/logger";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { RENTAL_MODULE_ACCOUNTS } from "../accounting/unifiedAccountingFoundation";
@@ -93,6 +94,7 @@ export function postDueRentalForCompany(
       });
     }
 
+    const booked = companyId === 9 && module === "ERP" ? await runMaliBookedRent("due") : 0;
     let accrued = 0;
     let alreadyAccrued = 0;
     // The accrual vouchers are dated on the business date.
@@ -129,7 +131,7 @@ export function postDueRentalForCompany(
       closedThrough,
       scheduledPaymentsPosted,
       scheduledPaymentsFailed,
-      accrued,
+      accrued: accrued + booked,
       alreadyAccrued,
       skipped,
     };
