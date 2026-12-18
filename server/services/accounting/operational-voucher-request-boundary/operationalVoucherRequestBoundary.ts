@@ -83,14 +83,7 @@ export function isPhase4OperationalVoucherRequest(method: string, pathname: stri
     return false;
   }
 
-  if (verb === "PATCH") {
-    if (/^\/api\/payroll\/runs\/[^/]+$/.test(pathname)) {
-      return isRecord(body) && body.action === "pay";
-    }
-    if (/^\/api\/factory\/payrolls\/[^/]+\/(?:mark-paid|fix-accounting)$/.test(pathname)) return true;
-  }
-
-  return false;
+  return isPayrollVoucherPatch(verb, pathname, body);
 }
 
 export function resolvePhase4OperationalVoucherCompanyId(req: Request): number | null {
@@ -273,4 +266,15 @@ export function registerOperationalVoucherRequestBoundary(app: Express): void {
       void operationalVoucherBoundary(req, res, next).catch(next);
     });
   });
+}
+
+function isPayrollVoucherPatch(verb: string, pathname: string, body: unknown) {
+  if (verb === "PATCH") {
+    if (/^\/api\/payroll\/runs\/[^/]+$/.test(pathname)) {
+      return isRecord(body) && body.action === "pay";
+    }
+    if (/^\/api\/factory\/payrolls\/[^/]+\/(?:mark-paid|fix-accounting)$/.test(pathname)) return true;
+  }
+
+  return false;
 }

@@ -60,7 +60,7 @@ function registerBaleNameBulkEditRoutes(app: Express) {
         // Phase 21 (B): the renames and their audit row commit together.
         await db.transaction(async (tx) => {
           for (const row of rows) {
-            const id = parseInt(String(row["ID (do not edit)"] ?? row["id"] ?? row["ID"] ?? ""), 10);
+            const id = readImportedBaleId(row);
             const productName = String(row["Product Name"] ?? row["productName"] ?? "").trim();
 
             if (!id || isNaN(id)) {
@@ -95,21 +95,19 @@ function registerBaleNameBulkEditRoutes(app: Express) {
             updated++;
           }
 
-          const auditReimport = () =>
-            logAudit(
-              {
-                userId: getSessionUserId(req),
-                username: req.session.username || getSessionUserId(req),
-                companyId,
-                action: "update",
-                tableName: "factory_bales",
-                recordId: null,
-                recordIdentifier: `bulk-rename: ${updated} bale(s) updated, ${skipped} skipped`,
-                changes: null,
-              },
-              tx
-            );
-          await auditReimport();
+          await logAudit(
+            {
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
+              companyId,
+              action: "update",
+              tableName: "factory_bales",
+              recordId: null,
+              recordIdentifier: `bulk-rename: ${updated} bale(s) updated, ${skipped} skipped`,
+              changes: null,
+            },
+            tx
+          );
         });
 
         res.json({ updated, skipped, errors });
@@ -194,4 +192,8 @@ async function streamBaleNamesWorkbook(
   await sheet.protect("", { selectLockedCells: true, selectUnlockedCells: true });
   sheet.commit();
   await workbook.commit();
+}
+
+function readImportedBaleId(row: Record<string, unknown>) {
+  return parseInt(String(row["ID (do not edit)"] ?? row["id"] ?? row["ID"] ?? ""), 10);
 }

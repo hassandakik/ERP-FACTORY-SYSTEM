@@ -111,9 +111,7 @@ export async function insertInfrastructureVoucherTx(
 ): Promise<{ voucher: VoucherRow; replayed: boolean }> {
   const source = assertPostingSourceIdentity(sourceInput);
   const companyId = Number(voucher.companyId);
-  if (!Number.isInteger(companyId) || companyId <= 0) {
-    throw new PostingValidationError("POSTING_COMPANY_INVALID", "A valid companyId is required");
-  }
+  validatePostingCompany(companyId);
 
   await assertTransactionCompanyScope(tx, companyId);
   const requestFingerprint = stableVoucherFingerprint(voucher, source, fingerprintPayload);
@@ -162,11 +160,7 @@ export async function insertInfrastructureVoucherTx(
     // forever. Self-heal only that provably orphaned state: same deterministic
     // source identity, changed fingerprint, and no posted entry rows. Real
     // posted vouchers keep strict conflict protection.
-    if (
-      marker.sourceType === source.sourceType &&
-      marker.sourceId === source.sourceId &&
-      marker.requestFingerprint !== requestFingerprint
-    ) {
+    if (hasConflictingPostingFingerprint(marker, source, requestFingerprint)) {
       const [entry] = await tx
         .select({ id: voucherEntries.id })
         .from(voucherEntries)
@@ -253,4 +247,22 @@ export async function deleteInfrastructurePostingIdentityForVoucherTx(
   voucherId: number
 ): Promise<void> {
   await tx.delete(accountingPostingRequests).where(eq(accountingPostingRequests.voucherId, voucherId));
+}
+
+function validatePostingCompany(companyId: number) {
+  if (!Number.isInteger(companyId) || companyId <= 0) {
+    throw new PostingValidationError("POSTING_COMPANY_INVALID", "A valid companyId is required");
+  }
+}
+
+function hasConflictingPostingFingerprint(
+  marker: { id: number; sourceType: string; sourceId: string; requestFingerprint: string; voucherId: number },
+  source: PostingSourceIdentity,
+  requestFingerprint: string
+) {
+  return (
+    marker.sourceType === source.sourceType &&
+    marker.sourceId === source.sourceId &&
+    marker.requestFingerprint !== requestFingerprint
+  );
 }

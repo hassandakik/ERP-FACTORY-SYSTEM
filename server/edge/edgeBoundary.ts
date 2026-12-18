@@ -62,7 +62,8 @@ export function registerFactoryEdgeBoundary(app: Express): void {
         if (config.mode !== "lan") return res.status(404).json({ code: "EDGE_OPERATION_NOT_FOUND" });
         const userId = req.session?.userId;
         const companyId = req.session?.currentCompanyId;
-        if (!userId || !Number.isSafeInteger(companyId) || Number(companyId) <= 0) {
+        const actor = operationActor(userId, companyId);
+        if (!actor) {
           return res.status(401).json({ code: "EDGE_OPERATION_AUTH_REQUIRED" });
         }
         if (typeof req.query.operationId !== "string") {
@@ -75,8 +76,7 @@ export function registerFactoryEdgeBoundary(app: Express): void {
           const status = await readPhase9OperationStatus(pool, {
             siteId: config.siteId,
             operationId: req.query.operationId,
-            companyId: Number(companyId),
-            actorUserId: userId,
+            ...actor,
           });
           if (!status) return res.status(404).json({ code: "EDGE_OPERATION_NOT_FOUND" });
           return res.json(status);
@@ -268,4 +268,9 @@ function registerGetEdgeOperatorStatus(
       return res.status(503).json({ code: "EDGE_OPERATOR_STATUS_UNAVAILABLE" });
     }
   });
+}
+
+function operationActor(userId: string | undefined, companyId: number | undefined) {
+  if (!userId || !Number.isSafeInteger(companyId) || Number(companyId) <= 0) return null;
+  return { companyId: Number(companyId), actorUserId: userId };
 }

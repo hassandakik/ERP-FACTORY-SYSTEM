@@ -41,20 +41,20 @@ export function registerFactoryLoadingDispatchScanRoutes(app: Express): void {
         if (!canCorrect(role)) {
           return res.status(403).json({ message: "Only Admin, Owner or Developer may remove dispatch scans" });
         }
-        const reason = parseRemovalReason();
+        const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
         if (reason.length < 3 || reason.length > 500) {
           return res.status(400).json({ message: "Enter a correction reason (3–500 characters)" });
         }
         const all = req.body?.all === true;
         const rawIds: unknown = req.body?.scanIds;
-        if (hasInvalidScanIds()) {
+        if (invalidScanSelectionSize(all, rawIds)) {
           return res.status(400).json({ message: "Select between 1 and 10,000 active scans" });
         }
         if (all && rawIds !== undefined) {
           return res.status(400).json({ message: "Choose either all scans or selected scans" });
         }
-        const ids = all ? [] : (rawIds as unknown[]).map((id) => String(id));
-        if (ids.some((id) => !/^[1-9][0-9]{0,18}$/.test(id)) || new Set(ids).size !== ids.length) {
+        const ids = normalizeScanIds(all, rawIds);
+        if (invalidOrDuplicateScanIds(ids)) {
           return res.status(400).json({ message: "Scan IDs must be unique positive integers" });
         }
 
@@ -136,18 +136,8 @@ export function registerFactoryLoadingDispatchScanRoutes(app: Express): void {
         if ("status" in outcome && typeof outcome.status === "number") {
           return res.status(outcome.status).json({ message: outcome.message });
         }
-        if (!("count" in outcome) || !("scanIds" in outcome)) {
-          throw new Error("Bulk correction did not return a completed batch");
-        }
+        requireCompletedBatch(outcome);
         return res.json({ success: true, count: outcome.count, scanIds: outcome.scanIds });
-
-        function parseRemovalReason() {
-          return typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
-        }
-
-        function hasInvalidScanIds() {
-          return !all && (!Array.isArray(rawIds) || rawIds.length < 1 || rawIds.length > 10000);
-        }
       } catch (error) {
         logger.error("Error bulk correcting truck dispatch scans", { error });
         return res.status(500).json({ message: "Bulk correction failed; no partial removal was committed" });
@@ -231,4 +221,22 @@ export function registerFactoryLoadingDispatchScanRoutes(app: Express): void {
       }
     }
   );
+}
+
+function invalidScanSelectionSize(all: boolean, rawIds: unknown) {
+  return !all && (!Array.isArray(rawIds) || rawIds.length < 1 || rawIds.length > 10000);
+}
+
+function normalizeScanIds(all: boolean, rawIds: unknown) {
+  return all ? [] : (rawIds as unknown[]).map((id) => String(id));
+}
+
+function invalidOrDuplicateScanIds(ids: string[]) {
+  return ids.some((id) => !/^[1-9][0-9]{0,18}$/.test(id)) || new Set(ids).size !== ids.length;
+}
+
+function requireCompletedBatch(outcome: object) {
+  if (!("count" in outcome) || !("scanIds" in outcome)) {
+    throw new Error("Bulk correction did not return a completed batch");
+  }
 }

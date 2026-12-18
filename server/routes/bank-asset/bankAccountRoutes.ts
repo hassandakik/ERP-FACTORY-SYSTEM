@@ -143,13 +143,7 @@ export function registerBankAccountRoutes(app: Express) {
                     isNull(ledgerAccounts.deletedAt)
                   )
                 );
-              if (!linkedLedger) throw new BankAccountRouteError(400, "Linked ledger account not found");
-              if (linkedLedger.accountType !== "Bank" && linkedLedger.accountType !== "Cash") {
-                throw new BankAccountRouteError(
-                  400,
-                  `Linked ledger must be Bank or Cash type. Found: ${linkedLedger.accountType}`
-                );
-              }
+              validateLinkedLedger(linkedLedger);
             }
           }
 
@@ -264,4 +258,11 @@ export function registerBankAccountRoutes(app: Express) {
       }
     }
   );
+}
+
+function validateLinkedLedger(linkedLedger: { accountType: string } | undefined) {
+  if (!linkedLedger) throw new BankAccountRouteError(400, "Linked ledger account not found");
+  if (linkedLedger.accountType !== "Bank" && linkedLedger.accountType !== "Cash") {
+    throw new BankAccountRouteError(400, `Linked ledger must be Bank or Cash type. Found: ${linkedLedger.accountType}`);
+  }
 }

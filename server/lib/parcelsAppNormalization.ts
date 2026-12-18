@@ -22,13 +22,7 @@ function getShipmentAttribute(shipment: ParcelsAppShipment, key: string): string
 
   const normalizedKey = key.trim().toLowerCase();
   if (Array.isArray(attributes)) {
-    for (const attribute of attributes) {
-      if (!attribute || typeof attribute !== "object") continue;
-      const label = typeof attribute.l === "string" ? attribute.l.trim() : "";
-      if (!label || label.toLowerCase() !== normalizedKey) continue;
-      return typeof attribute.val === "string" ? attribute.val : undefined;
-    }
-    return undefined;
+    return findLabeledAttribute(attributes, normalizedKey);
   }
 
   const exactValue = attributes[key];
@@ -136,53 +130,14 @@ export function deriveEstimatedDeliveryDate(shipment: ParcelsAppShipment): strin
     if (d) return d;
   }
 
-  // Catch-all: scan attribute keys for unambiguous ETA/estimated-arrival terms.
-  // Explicitly excluded patterns: actual, ata, discharge, berth, gate, loaded,
-  // departed, movement — those all describe past events, not future ETAs.
-  const etaKeyPattern =
-    /^(eta|estimatedArrival|estimatedDelivery|expectedDelivery|scheduledArrival|plannedArrival|predictedETA)/i;
-  for (const [key, val] of Object.entries(attrsDict)) {
-    if (!val || !etaKeyPattern.test(key)) continue;
-    const d = tryDate(val);
-    if (d) return d;
-  }
+  const attributeDate = scanArrivalAttributes(attrsDict, tryDate);
+  if (attributeDate) return attributeDate;
 
   // Last resort: ParcelsApp sometimes puts the predicted arrival in `delivered_by`.
   // It can also be a past actual-delivery date, so only use it when the date is
   // strictly in the future (> today).  This is the ONLY circumstance where we
   // use delivered_by — never for containers that have already been delivered.
-  const deliveredByRaw = shipment.delivered_by as string | undefined;
-  if (deliveredByRaw) {
-    const d = tryDate(deliveredByRaw);
-    if (d && d > todayStr) {
-      logger.info(`[ParcelsApp] deriveEDD: using delivered_by=${deliveredByRaw} as future ETA (${d})`);
-      return d;
-    }
-  }
-
-  // Last-resort: when the latest event's status text explicitly describes
-  // an estimated arrival/ETA (e.g. "Estimated Time of Arrival, Vessel: …"),
-  // that event's own date IS the ETA.  We only use future (or today) dates
-  // to avoid mistaking past events for ETAs.
-  const latestState = shipment.states?.[0];
-  if (latestState?.date && latestState?.status) {
-    const sLower = latestState.status.toLowerCase();
-    const isEtaEvent = resolveIsEtaEvent(sLower);
-    if (isEtaEvent) {
-      const d = tryDate(latestState.date);
-      if (d && d >= todayStr) {
-        logger.info(`[ParcelsApp] deriveEDD: using event status "${latestState.status}" date=${d} as ETA`);
-        return d;
-      }
-    }
-  }
-
-  // Actual-arrival fallback: once a container has discharged/arrived at
-  // destination there will be no future ETA field anywhere in the response.
-  // Rather than falling back to a stale old DB date, find the most recent
-  // discharge or arrival event and use its date as the actual arrival date.
-  // states[] is ordered newest-first, so the first match is the latest event.
-  return identifyArrival(shipment, tryDate);
+  return fallbackArrivalDate(shipment, tryDate, todayStr);
 }
 
 function identifyArrival(shipment: ParcelsAppShipment, tryDate: (raw: unknown) => string | null) {
@@ -222,4 +177,67 @@ function collectTrackingAttributes(
       attrsDict[entry.l] = entry.val;
     }
   }
+}
+
+function fallbackArrivalDate(
+  shipment: ParcelsAppShipment,
+  tryDate: (raw: unknown) => string | null,
+  todayStr: string
+) {
+  const deliveredByRaw = shipment.delivered_by as string | undefined;
+  if (deliveredByRaw) {
+    const d = tryDate(deliveredByRaw);
+    if (d && d > todayStr) {
+      logger.info(`[ParcelsApp] deriveEDD: using delivered_by=${deliveredByRaw} as future ETA (${d})`);
+      return d;
+    }
+  }
+
+  // Last-resort: when the latest event's status text explicitly describes
+  // an estimated arrival/ETA (e.g. "Estimated Time of Arrival, Vessel: …"),
+  // that event's own date IS the ETA.  We only use future (or today) dates
+  // to avoid mistaking past events for ETAs.
+  const latestState = shipment.states?.[0];
+  if (latestState?.date && latestState?.status) {
+    const sLower = latestState.status.toLowerCase();
+    const isEtaEvent = resolveIsEtaEvent(sLower);
+    if (isEtaEvent) {
+      const d = tryDate(latestState.date);
+      if (d && d >= todayStr) {
+        logger.info(`[ParcelsApp] deriveEDD: using event status "${latestState.status}" date=${d} as ETA`);
+        return d;
+      }
+    }
+  }
+
+  // Actual-arrival fallback: once a container has discharged/arrived at
+  // destination there will be no future ETA field anywhere in the response.
+  // Rather than falling back to a stale old DB date, find the most recent
+  // discharge or arrival event and use its date as the actual arrival date.
+  // states[] is ordered newest-first, so the first match is the latest event.
+  return identifyArrival(shipment, tryDate);
+}
+
+function findLabeledAttribute(attributes: Extract<ParcelsAppShipment["attributes"], unknown[]>, normalizedKey: string) {
+  for (const attribute of attributes) {
+    if (!attribute || typeof attribute !== "object") continue;
+    const label = typeof attribute.l === "string" ? attribute.l.trim() : "";
+    if (!label || label.toLowerCase() !== normalizedKey) continue;
+    return typeof attribute.val === "string" ? attribute.val : undefined;
+  }
+  return undefined;
+}
+
+function scanArrivalAttributes(attrsDict: Record<string, string>, tryDate: (raw: unknown) => string | null) {
+  // Catch-all: scan attribute keys for unambiguous ETA/estimated-arrival terms.
+  // Explicitly excluded patterns: actual, ata, discharge, berth, gate, loaded,
+  // departed, movement — those all describe past events, not future ETAs.
+  const etaKeyPattern =
+    /^(eta|estimatedArrival|estimatedDelivery|expectedDelivery|scheduledArrival|plannedArrival|predictedETA)/i;
+  for (const [key, val] of Object.entries(attrsDict)) {
+    if (!val || !etaKeyPattern.test(key)) continue;
+    const d = tryDate(val);
+    if (d) return d;
+  }
+  return null;
 }

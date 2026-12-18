@@ -93,7 +93,7 @@ export async function serveCompleteHistory<T>(
       return res.status(409).json({ message: "History scope changed; reload from the first page." });
     }
     const existing = decoded && typeof decoded.id === "string" ? entries.get(decoded.id) : undefined;
-    if (!existing || existing.scope !== scope || existing.expires <= Date.now())
+    if (!canResumeSnapshot(existing, scope))
       return res.status(409).json({ message: "History snapshot expired; reload from the first page." });
     entry = existing;
     entry.expires = Date.now() + IDLE_MS;
@@ -101,17 +101,11 @@ export async function serveCompleteHistory<T>(
     entries.set(decoded.id, entry);
     snapshotToken = token;
   } else {
-    if (activeLoads >= MAX_CONCURRENT_LOADS) throw new HistoryBusyError();
+    assertLoadSlotAvailable();
     activeLoads++;
     try {
       const result = await load();
-      if (!Array.isArray(result.items)) throw new Error("Invalid complete history source");
-      assertHistoryCapacity(result.items.length);
-      // Serialize once to determine transport/memory size and freeze Date values.
-      const encoded = JSON.stringify({ items: result.items, metadata: result.metadata ?? null });
-      const bytes = Buffer.byteLength(encoded, "utf8");
-      if (bytes > MAX_BYTES) throw new HistoryCapacityError();
-      const frozen = JSON.parse(encoded) as { items: unknown[]; metadata: unknown };
+      const { frozen, bytes } = freezeSnapshot(result);
       const id = randomUUID();
       entry = { scope, companyId: context.companyId, ...frozen, bytes, expires: Date.now() + IDLE_MS };
       entries.set(id, entry);
@@ -153,4 +147,23 @@ export function sendHistoryCapacityError(res: Response, error: unknown): boolean
   if (!(error instanceof HistoryCapacityError)) return false;
   res.status(413).json({ message: error.message });
   return true;
+}
+
+function canResumeSnapshot(existing: Entry | undefined, scope: string): existing is Entry {
+  return !!existing && existing.scope === scope && existing.expires > Date.now();
+}
+
+function assertLoadSlotAvailable() {
+  if (activeLoads >= MAX_CONCURRENT_LOADS) throw new HistoryBusyError();
+}
+
+function freezeSnapshot(result: { items: unknown[]; metadata?: unknown }) {
+  if (!Array.isArray(result.items)) throw new Error("Invalid complete history source");
+  assertHistoryCapacity(result.items.length);
+  // Serialize once to determine transport/memory size and freeze Date values.
+  const encoded = JSON.stringify({ items: result.items, metadata: result.metadata ?? null });
+  const bytes = Buffer.byteLength(encoded, "utf8");
+  if (bytes > MAX_BYTES) throw new HistoryCapacityError();
+  const frozen = JSON.parse(encoded) as { items: unknown[]; metadata: unknown };
+  return { frozen, bytes };
 }

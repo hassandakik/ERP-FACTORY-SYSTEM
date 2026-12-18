@@ -136,7 +136,7 @@ export function registerOrderReconciliationRemoveUnshippedRoute(app: Express): v
              AND bale_id IN (${sql.join(physicalIds.map(n=>sql`${n}`),sql`,`)})
              AND removed_at IS NULL LIMIT 1
         `));
-        if(active.length) refusal("RECONCILIATION_BALE_ALREADY_SCANNED","A selected bale has a live physical scan and cannot be returned to stock");
+        rejectLiveScans(active);
         const bales=await tx.select().from(factoryBales)
           .where(and(eq(factoryBales.companyId,s.companyId),inArray(factoryBales.id,physicalIds)))
           .for("update");
@@ -157,19 +157,16 @@ export function registerOrderReconciliationRemoveUnshippedRoute(app: Express): v
             AND co.deleted_at IS NULL AND co.status NOT IN ('CANCELLED')
           LIMIT 1
         `));
-        if(otherOwner){
-          refusal("RECONCILIATION_BALE_SHARED_WITH_OTHER_LOADING",
-            "The selected bale also belongs to another active loading; release requires inventory reconciliation");
-        }
+        rejectSharedOwnership(otherOwner);
         const removed=await tx.delete(customerOrderBales)
           .where(and(eq(customerOrderBales.orderId,s.orderId),inArray(customerOrderBales.id,ids)))
           .returning({id:customerOrderBales.id,baleId:customerOrderBales.baleId});
-        if(removed.length!==ids.length) refusal("RECONCILIATION_CHANGED","One selected bale was removed concurrently");
+        verifyRemovalCount(removed, ids);
         const updated=await tx.update(factoryBales)
           .set({status:"IN_STOCK",updatedAt:new Date()})
           .where(and(eq(factoryBales.companyId,s.companyId),inArray(factoryBales.id,physicalIds)))
           .returning({id:factoryBales.id});
-        if(updated.length!==physicalIds.length) refusal("RECONCILIATION_STOCK_UPDATE_FAILED","Could not restore every unshipped bale to stock");
+        verifyRestoredStockCount(updated, physicalIds);
         await tx.insert(customerOrderBaleRemovals).values(bales.map(b=>({
           orderId:s.orderId,baleId:b.id,referenceNumber:b.referenceNumber,
           articleCode:b.articleCode||null,productName:b.productName||null,
@@ -201,4 +198,30 @@ export function registerOrderReconciliationRemoveUnshippedRoute(app: Express): v
       return res.json(output);
     }catch(error){return handle(res,error);}
   });
+}
+
+function rejectLiveScans(active: Record<string, unknown>[]) {
+  if (active.length)
+    refusal(
+      "RECONCILIATION_BALE_ALREADY_SCANNED",
+      "A selected bale has a live physical scan and cannot be returned to stock"
+    );
+}
+
+function rejectSharedOwnership(otherOwner: Record<string, unknown> | undefined) {
+  if (otherOwner) {
+    refusal(
+      "RECONCILIATION_BALE_SHARED_WITH_OTHER_LOADING",
+      "The selected bale also belongs to another active loading; release requires inventory reconciliation"
+    );
+  }
+}
+
+function verifyRemovalCount(removed: { id: number; baleId: number }[], ids: number[]) {
+  if (removed.length !== ids.length) refusal("RECONCILIATION_CHANGED", "One selected bale was removed concurrently");
+}
+
+function verifyRestoredStockCount(updated: { id: number }[], physicalIds: number[]) {
+  if (updated.length !== physicalIds.length)
+    refusal("RECONCILIATION_STOCK_UPDATE_FAILED", "Could not restore every unshipped bale to stock");
 }

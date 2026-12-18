@@ -57,12 +57,7 @@ export async function loadPostedTripPoSourceTx(
          AND event_type=${jnah27.event} LIMIT 1
     `
     );
-    if (amendment) {
-      throw new TripPoExportError(
-        "PO_ALREADY_RECEIVED",
-        "Jnah already received PO-2024-0116553. This Factory-only correction must not be exported or imported again."
-      );
-    }
+    rejectReceivedAmendment(amendment);
   }
   if (!o || o.deletedAt || o.status === "CANCELLED") {
     throw new TripPoExportError("PO_ORDER_UNAVAILABLE", "Original Factory loading is unavailable");
@@ -79,10 +74,9 @@ export async function loadPostedTripPoSourceTx(
   if (!trip || trip.status !== "CLOSED") {
     throw new TripPoExportError("PO_TRIP_NOT_CLOSED", "Only a physically closed Factory truck can produce a PO file");
   }
-  const loadPostingHistory = () =>
-    query(
-      tx,
-      sql`
+  const [f] = await query(
+    tx,
+    sql`
     SELECT id, status, posting_revision AS "revision", snapshot_revision AS "snapshotRevision",
            source_fingerprint AS "sourceFingerprint", currency,
            goods_subtotal::text AS "goodsSubtotal",
@@ -94,8 +88,7 @@ export async function loadPostedTripPoSourceTx(
        AND dispatch_id=${scope.dispatchId}
      ${lock ? sql`FOR UPDATE` : sql``}
   `
-    );
-  const [f] = await loadPostingHistory();
+  );
   if (!f || (f.status !== "POSTED" && f.status !== "CONSOLIDATED")) {
     throw new TripPoExportError(
       "PO_TRIP_NOT_FINANCIALLY_POSTED",
@@ -293,6 +286,15 @@ async function verifyUniqueTripBalesTx(tx: ExecuteTx, scope: TripPoScope) {
     throw new TripPoExportError(
       "PO_OVERLAPPING_TRIP_BALES",
       "A bale is financially allocated to more than one trip; resolve this before exporting"
+    );
+  }
+}
+
+function rejectReceivedAmendment(amendment: Record<string, unknown> | undefined) {
+  if (amendment) {
+    throw new TripPoExportError(
+      "PO_ALREADY_RECEIVED",
+      "Jnah already received PO-2024-0116553. This Factory-only correction must not be exported or imported again."
     );
   }
 }
