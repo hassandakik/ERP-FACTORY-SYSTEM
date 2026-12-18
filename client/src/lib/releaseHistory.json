@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.20.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Automatically recover missing release entries on main and display the deployed commit beside the sidebar version."
+    ]
+  },
+  {
     "version": "3.19.1",
     "date": "2026-12-18",
     "changes": [

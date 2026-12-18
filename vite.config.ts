@@ -2,6 +2,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { execFileSync } from "node:child_process";
 import releaseHistory from "./client/src/lib/releaseHistory.json";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { labelAssetExtractionPlugin } from "./build/viteLabelAssetExtractionPlugin.ts";
@@ -37,11 +38,18 @@ const productionNodeEnvPlugin = {
   },
 };
 
+function releaseCommit(): string {
+  const provided = process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA;
+  if (provided) return provided;
+  try { return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(); }
+  catch { return ""; }
+}
+
 export default defineConfig({
   define: {
     __DAKZO_RELEASE_VERSION__: JSON.stringify(releaseHistory[0].version),
     __DAKZO_RELEASE_BUILD__: JSON.stringify({
-      commit: process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA || "",
+      commit: releaseCommit(),
       builtAt: new Date().toISOString(),
     }),
   },
