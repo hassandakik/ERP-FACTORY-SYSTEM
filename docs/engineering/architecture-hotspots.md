@@ -4,16 +4,21 @@
 
 ## Phase 4 after synchronizing with main
 
-The [remaining file list](architecture-phase-four-remaining.csv) covers 9,803 application files. The source scan used the repository’s measurements, import counts and ranking thresholds. To limit memory use it omitted clone grouping and history. The scan found no application parse errors.
+**Phase 4 is still open.** The [current worklist](architecture-phase-four-remaining.csv) covers all 490 remaining files at score 13. It includes changes from main through `f06a38ec`. The December 18 scan at `88ddd2f2` covered 9,803 application files and found no files above 300 lines or above score 13. The previous synchronized inventory had 561 files needing review, including 38 above 300 lines.
 
 | Remaining work | Files |
 | --- | ---: |
-| Score above 13 | 0 |
-| Score exactly 13 | 490 |
-| Over 300 lines | 0 |
-| Distinct files | 490 |
+| Client | 83 |
+| Server | 407 |
+| Total | 490 |
 
-The remaining files include 228 financial or inventory modules and 262 general modules. The earlier 561-file list included 38 oversized files and 19 files scoring above 13. Those groups overlapped on 17 files. All 40 distinct files now score below 13, along with PropertiesRoutes and DateJumpDialog.
+228 files need financial or inventory review. The other 262 need general review. The earlier cohort below is a historical comparison. Use the current worklist for planning, since main changed the set of files.
+
+The repository census covered 14,024 source files with no skips or parse errors. The comparison against main found zero new architecture regressions. The offline downloader now imports the pack builder directly, and the preparation views use type-only imports for state. This removes the new runtime dependency cycles from the module split.
+
+Three Properties suites passed 21 tests after the route groups were separated. Four intercompany voucher and offline suites passed 21 tests. On the isolated PostgreSQL instance, browser sync and rental reads passed 20 tests, weekly bonus decisions passed four, and dispatch, FX and historical cost checks passed 63. The SQL register and all three version checks passed. Both full TypeScript projects hit memory limits. Targeted TypeScript batches passed, and full-project verification remains open.
+
+### Earlier verification before the route split
 
 After reconciling the parallel module splits at `ef473c1e`, the next pass separated report filters, voucher creation and edits, payment button states, offline queue selection and stock transfer updates. Six focused UI suites passed 62 tests. Three Properties route suites passed 17 tests with longer local waits. Nine historical cost suites passed 169 tests after separating offload, receipt and issue reversals. The date parser produced identical results on 546 inputs. Local PostgreSQL refused connections and two backend test workers exited under memory pressure. Full database and TypeScript verification remains open.
 
@@ -164,5 +169,5 @@ Use a clean checkout of each listed revision with dependencies installed. Run th
 ```sh
 node scripts/audit-architecture-census.mjs
 node scripts/audit-god-file-boundaries.mjs
-node scripts/audit-architecture-ratchet.mjs --compare-ref 7a416dbea5b146f642eec98dded2ba8fd3c8bf6c
+node scripts/audit-architecture-ratchet.mjs --compare-ref f06a38ec51d995466690229537fbed4273a397e2
 ```
