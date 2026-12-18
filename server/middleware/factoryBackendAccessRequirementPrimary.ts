@@ -2,25 +2,26 @@
 /** Factory API requirement rules: ordered first half, preserving first-match order. */
 import type { Request } from "express";
 import {
-  anyOf,
-  hasPrefix,
-  isWrite,
-  requirement,
-  type FactoryApiAccessRequirement,
+    anyOf,
+    hasPrefix,
+    isWrite,
+    requirement,
+    type FactoryApiAccessRequirement,
 } from "./factoryBackendAccessBoundaryRules";
 import {
-  PAYROLL_WORKERS,
-  PAYROLL_EMPLOYEES,
-  WORKERS_PAYROLL,
-  WORKERS_REPORT,
-  EMPLOYEES_PAYROLL,
-  EMPLOYEES_ATTENDANCE,
-  EMPLOYEES_ADVANCES,
-  EMPLOYEES_BONUSES,
-  attendanceRequirement,
+    PAYROLL_WORKERS,
+    PAYROLL_EMPLOYEES,
+    WORKERS_PAYROLL,
+    WORKERS_REPORT,
+    EMPLOYEES_PAYROLL,
+    EMPLOYEES_ATTENDANCE,
+    EMPLOYEES_ADVANCES,
+    EMPLOYEES_BONUSES,
+    attendanceRequirement,
 } from "./factoryBackendAccessRequirementHelpers";
 
 import { walletAndLayoutAccess, costCenterAccess, accountingAccess } from "./factoryFinanceAccess";
+import { pressingAccess } from "./factoryStockEntryAccess";
 export function resolvePrimaryRequirement(req: Request, path: string): FactoryApiAccessRequirement | null {
   return (
     pressingAccess(req, path) ??
@@ -259,44 +260,4 @@ function isAttendanceRequest(req: Request, path: string) {
       String(req.query.page || req.body?.page || "") === "attendance") ||
     (hasPrefix(path, "/settings") && String(req.query.scope || "") === "attendance")
   );
-}
-
-function pressingAccess(req: Request, path: string) {
-  // Pressing operators may create/print pressing batches and perform the
-  // stock-entry workflow, but must not inherit access to scan history,
-  // ground/daily scans, or production target administration.
-  if (
-    hasPrefix(path, "/pressing") ||
-    path === "/stock-entry" ||
-    path === "/finalize" ||
-    path === "/bales/create-batch"
-  ) {
-    return requirement("factory/stock-entry", ["hide_tab_stockentry_entry"]);
-  }
-  if (
-    hasPrefix(path, "/daily-bale-scans") ||
-    hasPrefix(path, "/ground-scan") ||
-    hasPrefix(path, "/ground-scan-items") ||
-    hasPrefix(path, "/bales/stock-entry-history")
-  ) {
-    return requirement("factory/stock-entry", [
-      hasPrefix(path, "/daily-bale-scans")
-        ? "hide_tab_stockentry_daily_scan"
-        : hasPrefix(path, "/ground-scan")
-          ? "hide_tab_stockentry_ground_scan"
-          : "hide_tab_stockentry_history",
-    ]);
-  }
-  if (
-    hasPrefix(path, "/production-planner") ||
-    hasPrefix(path, "/production-position-planner") ||
-    hasPrefix(path, "/production-positions") ||
-    path === "/stock-entry/production-session" ||
-    path === "/stock-entry/end-production" ||
-    ((path === "/staff-tracking" || path === "/staff-tracking/bulk") &&
-      String(req.query.page || req.body?.page || "") === "production")
-  ) {
-    return requirement("factory/stock-entry", ["hide_tab_stockentry_production_targets"]);
-  }
-  return null;
 }

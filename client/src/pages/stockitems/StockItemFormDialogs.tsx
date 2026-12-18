@@ -8,12 +8,12 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { MinusCircle, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -22,10 +22,8 @@ import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
 import { STOCK_ITEMS_PATHS } from "@/lib/api/stockItemsReads";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { Location, StockCategory, StockItem } from "./types";
-import type { StockItemSelection } from "./stockItemsFeatureTypes";
-import { invalidateStockItemLists } from "./DeleteStockItemsDialog";
-
+import type { Location, StockItem } from "./types";
+export { useAssignCategoryDialog, AssignCategoryDialog } from "./AssignCategoryDialog";
 type AdjustType = "add" | "subtract";
 
 export function useAdjustStockDialog(locations: Location[]) {
@@ -206,101 +204,6 @@ export function AdjustStockDialog({
           </Button>
           <Button onClick={submit} disabled={saving} data-testid="button-adjust-confirm">
             {saving ? "Adjusting..." : `${form.type === "add" ? "Add" : "Subtract"} Stock`}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export function useAssignCategoryDialog(selection: StockItemSelection, stockCategories: StockCategory[]) {
-  const { toast } = useToast();
-  const [open, setOpen] = useState(false);
-  const [pendingCategoryId, setPendingCategoryId] = useState("");
-  const assignCategoryMutation = useMutation({
-    mutationFn: async ({ ids, categoryId }: { ids: number[]; categoryId: number | null }) =>
-      apiRequest("POST", STOCK_ITEMS_PATHS.bulkAssignCategory, { ids, categoryId }),
-    onSuccess: () => {
-      invalidateStockItemLists();
-      selection.clear();
-      setOpen(false);
-      setPendingCategoryId("");
-      toast({ title: "Updated", description: "Category assigned successfully" });
-    },
-    onError: (error: ClientErrorLike) => {
-      if (error._handledGlobally) return;
-      toast({
-        title: "Update failed",
-        description: error.message || "Failed to assign category",
-        variant: "destructive",
-      });
-    },
-  });
-  return {
-    open: () => {
-      setPendingCategoryId("");
-      setOpen(true);
-    },
-    dialogProps: {
-      open,
-      onOpenChange: setOpen,
-      count: selection.selectedIds.length,
-      stockCategories,
-      pendingCategoryId,
-      setPendingCategoryId,
-      saving: assignCategoryMutation.isPending,
-      onAssign: () => {
-        const categoryId = pendingCategoryId === "" ? null : parseInt(pendingCategoryId);
-        assignCategoryMutation.mutate({ ids: selection.selectedIds, categoryId });
-      },
-    },
-  };
-}
-
-export function AssignCategoryDialog({
-  open,
-  onOpenChange,
-  count,
-  stockCategories,
-  pendingCategoryId,
-  setPendingCategoryId,
-  saving,
-  onAssign,
-}: ReturnType<typeof useAssignCategoryDialog>["dialogProps"]) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-testid="dialog-assign-category">
-        <DialogHeader>
-          <DialogTitle>Assign Category</DialogTitle>
-          <DialogDescription>
-            Choose a category to assign to the {count} selected {count === 1 ? "item" : "items"}.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="py-4">
-          <Label className="mb-2 block">Category</Label>
-          <Select value={pendingCategoryId} onValueChange={setPendingCategoryId}>
-            <SelectTrigger aria-label="Category" data-testid="select-assign-category">
-              <SelectValue placeholder="Select a category..." />
-            </SelectTrigger>
-            <SelectContent>
-              {stockCategories.map((category) => (
-                <SelectItem key={category.id} value={category.id.toString()}>
-                  {category.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel-assign-category">
-            Cancel
-          </Button>
-          <Button
-            onClick={onAssign}
-            disabled={pendingCategoryId === "" || saving}
-            data-testid="button-confirm-assign-category"
-          >
-            {saving ? "Saving..." : "Assign"}
           </Button>
         </DialogFooter>
       </DialogContent>

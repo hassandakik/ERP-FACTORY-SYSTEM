@@ -1,78 +1,18 @@
+import {
+    assertCombinedCapture,
+    assertNetPositionCapture,
+    assertNetProfitCapture,
+    assertSupplierProfitCapture,
+    assertOffloadSearchCapture,
+} from "./reportCaptureValidation";
 import type { Spec } from "./offlineCaptureSpecs";
 
 export function assertCompleteCapture(value: unknown, spec: Spec, response: Response, companyId: number) {
-  if (spec.shape === "combined") {
-    const record = value as Record<string, unknown>;
-    if (
-      !record ||
-      record.basisVersion !== "combined-inventory-atomic-v1" ||
-      record.companyId !== companyId ||
-      record.complete !== true ||
-      typeof record.capturedAt !== "string" ||
-      !Number.isFinite(Date.parse(record.capturedAt)) ||
-      !Array.isArray(record.locationIds) ||
-      !record.locationIds.every((id) => Number.isSafeInteger(id) && Number(id) > 0) ||
-      !Array.isArray(record.rows) ||
-      record.rows.length > spec.maxRows
-    )
-      throw new Error("OFFLINE_COMBINED_INVENTORY_CAPTURE_INVALID");
-    return;
-  }
-  if (spec.shape === "netPosition") {
-    const record = value as Record<string, unknown>;
-    if (
-      !record ||
-      record.basisVersion !== "net-position-canonical-v3-3868" ||
-      record.companyId !== companyId ||
-      record.currency !== "USD" ||
-      typeof record.asOf !== "string" ||
-      !spec.url.endsWith(`toDate=${record.asOf}`) ||
-      ![record.forUsTotal, record.onUsTotal, record.netPosition].every(
-        (total) => typeof total === "number" && Number.isFinite(total)
-      ) ||
-      typeof record.capturedAt !== "string" ||
-      !Number.isFinite(Date.parse(record.capturedAt))
-    )
-      throw new Error("OFFLINE_NET_POSITION_CAPTURE_INVALID");
-    return;
-  }
-  if (spec.shape === "netProfit") {
-    const record = value as Record<string, unknown>;
-    const url = new URL(spec.url, "https://offline.invalid");
-    if (
-      !record ||
-      record.basisVersion !== "net-profit-statement-canonical-v1" ||
-      record.companyId !== companyId ||
-      record.currency !== "USD" ||
-      record.startDate !== url.searchParams.get("startDate") ||
-      record.endDate !== url.searchParams.get("endDate") ||
-      typeof record.capturedAt !== "string" ||
-      !Number.isFinite(Date.parse(record.capturedAt)) ||
-      !record.leftPane ||
-      typeof record.leftPane !== "object" ||
-      Array.isArray(record.leftPane) ||
-      !record.rightPane ||
-      typeof record.rightPane !== "object" ||
-      Array.isArray(record.rightPane)
-    )
-      throw new Error("OFFLINE_NET_PROFIT_CAPTURE_INVALID");
-    return;
-  }
-  if (spec.shape === "supplierProfit") {
-    const record = value as Record<string, unknown>;
-    if (
-      !record ||
-      record.basisVersion !== "supplier-profit-reconciliation-v1" ||
-      record.companyId !== companyId ||
-      record.complete !== true ||
-      record.detailsTruncated === true ||
-      record.itemsTruncated === true ||
-      !Array.isArray(record.items) ||
-      record.items.length > spec.maxRows
-    )
-      throw new Error("OFFLINE_SUPPLIER_PROFIT_CAPTURE_INVALID");
-    return;
-  }
+  if (spec.shape === "combined") return assertCombinedCapture(value, spec, companyId);
+  if (spec.shape === "netPosition") return assertNetPositionCapture(value, spec, companyId);
+  if (spec.shape === "netProfit") return assertNetProfitCapture(value, spec, companyId);
+  if (spec.shape === "supplierProfit") return assertSupplierProfitCapture(value, spec, companyId);
+  if (spec.shape === "offloadSearch") return assertOffloadSearchCapture(value, spec, companyId);
   if (spec.shape === "salesComparison") {
     const record = value as Record<string, unknown>;
     const url = new URL(spec.url, "https://offline.invalid");
@@ -237,21 +177,6 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
       Number(record.page) > Math.max(1, Number(record.totalPages))
     )
       throw new Error("OFFLINE_STOCK_QUERY_PAGE_CAPTURE_INVALID");
-    return;
-  }
-  if (spec.shape === "offloadSearch") {
-    const record = value as Record<string, unknown>;
-    const url = new URL(spec.url, "https://offline.invalid");
-    if (
-      !record ||
-      record.basisVersion !== "offline-offload-search-v1" ||
-      record.companyId !== companyId ||
-      record.complete !== true ||
-      record.query !== url.searchParams.get("q") ||
-      !Array.isArray(record.rows) ||
-      record.rows.length > spec.maxRows
-    )
-      throw new Error("OFFLINE_OFFLOAD_SEARCH_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "locationStockMovements") {

@@ -4,85 +4,34 @@ import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "../compan
 import { getAppDate } from "../queryClientGetAppDate";
 import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
 import {
-  offlineSeedReads,
-  summarizePreparedPageReads,
-  validateOfflineRecipe,
-  type OfflineReadRecipe,
+    offlineSeedReads,
+    summarizePreparedPageReads,
+    validateOfflineRecipe,
+    type OfflineReadRecipe,
 } from "./offlineBackgroundCatalog";
 import {
-  getVerifiedOfflineReadScope,
-  unlockedVault,
-  isColdStartReadOnly,
-  reverifyUnlockedOfflineScope,
-  verificationVersion,
+    getVerifiedOfflineReadScope,
+    unlockedVault,
+    isColdStartReadOnly,
+    reverifyUnlockedOfflineScope,
+    verificationVersion,
 } from "./saveVerifiedOfflineReadBatch";
 import { getOfflineReadGrant, type OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 import {
-  pageReadContext,
-  mayCapturePage,
-  savePageResponse,
-  discardPageResponse,
-  listOfflineRefreshRecipes,
+    pageReadContext,
+    mayCapturePage,
+    savePageResponse,
+    discardPageResponse,
+    listOfflineRefreshRecipes,
 } from "./offlinePageSnapshots";
 import { refreshPreparedCore } from "./offlineCoreRefresh";
-
-export const BACKGROUND_STATUS_EVENT = "erp:offline-background-status";
-export const BACKGROUND_REFRESH_EVENT = "erp:offline-background-refresh";
-export const BACKGROUND_PREFERENCE_EVENT = "erp:offline-background-preference";
+import { BACKGROUND_REFRESH_EVENT, BACKGROUND_PREFERENCE_EVENT, type OfflineBackgroundStatus, publish, preferenceKey, isOfflineAutoPreparationEnabled, seedRecipe } from "./offlineBackgroundStatus";
+export { BACKGROUND_STATUS_EVENT, BACKGROUND_REFRESH_EVENT, BACKGROUND_PREFERENCE_EVENT, type OfflineBackgroundStatus, getOfflineBackgroundStatus, isOfflineAutoPreparationEnabled, setOfflineAutoPreparationEnabled } from "./offlineBackgroundStatus";
 const PERIOD = 30 * 60 * 1000;
 const FAILURE_DELAY = 5 * 60 * 1000;
 const MIN_START_GAP = 60 * 1000;
 const MAX_RUN = 5 * 60 * 1000;
 const MAX_PAGE_REQUESTS = 50;
-
-export interface OfflineBackgroundStatus {
-  companyId: number;
-  userId: string;
-  state: "waiting" | "paused" | "refreshing" | "ready" | "partial";
-  completed: number;
-  total: number;
-  lastUpdatedAt: number | null;
-  detail: string;
-}
-let status: OfflineBackgroundStatus | null = null;
-export function getOfflineBackgroundStatus(): OfflineBackgroundStatus | null {
-  return status;
-}
-
-function publish(value: OfflineBackgroundStatus | null) {
-  status = value;
-  window.dispatchEvent(new Event(BACKGROUND_STATUS_EVENT));
-}
-
-function preferenceKey(actor: OfflineReadActor) {
-  return "erp:offline-auto:" + JSON.stringify([actor.companyId, actor.userId]);
-}
-export function isOfflineAutoPreparationEnabled(actor: OfflineReadActor): boolean {
-  try {
-    return localStorage.getItem(preferenceKey(actor)) !== "off";
-  } catch {
-    return false;
-  }
-}
-export function setOfflineAutoPreparationEnabled(actor: OfflineReadActor, enabled: boolean): void {
-  try {
-    localStorage.setItem(preferenceKey(actor), enabled ? "on" : "off");
-  } catch {
-    return;
-  }
-  window.dispatchEvent(new Event(BACKGROUND_PREFERENCE_EVENT));
-}
-
-function seedRecipe(page: string, url: string): OfflineReadRecipe {
-  // The normal ERP/POS readers use the exact no-variant representation.
-  // Adding x-client-date here produced encrypted rows that those readers must
-  // (correctly) reject as a different representation. Factory requests have
-  // an explicit page contract and retain their business-date header.
-  const headers: [string, string][] = [];
-  if (page.startsWith("/factory/"))
-    headers.push(["x-client-date", getAppDate()], ["x-app-mode", "factory"], ["x-factory-page", page]);
-  return { page, url, headers };
-}
 
 /** The scheduler is scoped to the current company, never switches the shared
  * session, and never stores a passphrase. Foreground/browser connectivity and

@@ -27,9 +27,52 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
     ...vouchers.map((v) => v.currency),
   ]);
   if (!model.statementSupplierId) return null;
-  function buildStatementRows() {
+  function addAdjustments(allRows: StatementDisplayRow[]) {
     const fxTransfers = model.statementData?.fxTransfers || [];
     const openingCommissions = model.statementData?.obCommissions || [];
+    for (const transfer of fxTransfers) {
+      allRows.push({
+        key: `f-${transfer.id}`,
+        date: transfer.date,
+        type: "fx",
+        ref: "FX Settlement",
+        detail: transfer.notes || undefined,
+        amount: model.formatNum(transfer.toAmountUsd),
+        amountVal: parseFloat(transfer.toAmountUsd),
+        rowCc: "USD",
+      });
+    }
+
+    for (const commission of openingCommissions) {
+      allRows.push({
+        key: `o-${commission.rawStockId}`,
+        date: commission.date,
+        type: "commission",
+        ref: `OB: ${commission.containerNumber}`,
+        amount: model.formatNum(commission.amount),
+        amountVal: parseFloat(commission.amountUsd),
+        rowCc: "USD",
+        onEdit: !model.canChangeExistingRecords
+          ? undefined
+          : () =>
+              model.setEditObComm({
+                rawStockId: commission.rawStockId,
+                amount: commission.amount,
+                currencyCode: commission.currencyCode,
+                personName: commission.personName,
+                notes: "",
+              }),
+        onDelete: !model.canChangeExistingRecords
+          ? undefined
+          : () =>
+              model.wrapAdminAction(
+                () => model.deleteObCommissionMutation.mutate(commission.rawStockId),
+                "Delete OB Commission"
+              ),
+      });
+    }
+  }
+  function buildStatementRows() {
     const allRows: StatementDisplayRow[] = [];
 
     for (const row of rows) {
@@ -82,48 +125,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
       });
     }
 
-    for (const transfer of fxTransfers) {
-      allRows.push({
-        key: `f-${transfer.id}`,
-        date: transfer.date,
-        type: "fx",
-        ref: "FX Settlement",
-        detail: transfer.notes || undefined,
-        amount: model.formatNum(transfer.toAmountUsd),
-        amountVal: parseFloat(transfer.toAmountUsd),
-        rowCc: "USD",
-      });
-    }
-
-    for (const commission of openingCommissions) {
-      allRows.push({
-        key: `o-${commission.rawStockId}`,
-        date: commission.date,
-        type: "commission",
-        ref: `OB: ${commission.containerNumber}`,
-        amount: model.formatNum(commission.amount),
-        amountVal: parseFloat(commission.amountUsd),
-        rowCc: "USD",
-        onEdit: !model.canChangeExistingRecords
-          ? undefined
-          : () =>
-              model.setEditObComm({
-                rawStockId: commission.rawStockId,
-                amount: commission.amount,
-                currencyCode: commission.currencyCode,
-                personName: commission.personName,
-                notes: "",
-              }),
-        onDelete: !model.canChangeExistingRecords
-          ? undefined
-          : () =>
-              model.wrapAdminAction(
-                () => model.deleteObCommissionMutation.mutate(commission.rawStockId),
-                "Delete OB Commission"
-              ),
-      });
-    }
-
+    addAdjustments(allRows);
     return allRows;
   }
   const allRows = buildStatementRows();

@@ -222,7 +222,7 @@ function rentalBalance(unit: Unit, landlordView: boolean, fmtMoneyCurrency: Mone
       tone: unit.isInternalLeaseProjection ? "text-muted-foreground" : "text-destructive-soft-foreground",
     };
   return {
-    label: !landlordView && rentPaid(unit) ? "Paid" : "Outstanding",
+    label: settledRentLabel(unit, landlordView),
     text: fmtMoneyCurrency(0, currency),
     tone: "text-muted-foreground",
   };
@@ -235,10 +235,20 @@ function outstandingPresentation(unit: Unit, landlordView: boolean) {
     : { label: "Outstanding", tone: "text-destructive-soft-foreground" };
 }
 
+function displayGuarantee(unit: Unit, landlordView: boolean, fmtMoneyCurrency: MoneyFormatter) {
+  const contract = unit.contract;
+  if (!contract) return "—";
+  const currency = contract.currency;
+  const guarantee = unit.guaranteeRemaining ?? contract?.guaranteeAmount;
+  return !landlordView && guaranteePaid(contract) && Number(guarantee) === Number(contract.guaranteeAmount)
+    ? `Paid · ${fmtMoneyCurrency(guarantee, currency)}`
+    : guarantee != null
+      ? fmtMoneyCurrency(guarantee, currency)
+      : "—";
+}
 function rentalFields(unit: Unit, landlordView: boolean, fmtMoneyCurrency: MoneyFormatter) {
   const contract = unit.contract;
   const currency = contract?.currency;
-  const guarantee = unit.guaranteeRemaining ?? contract?.guaranteeAmount;
   return contract
     ? [
         { label: "Monthly Rent", value: fmtMoneyCurrency(contract.rentalAmount, currency), numeric: true },
@@ -248,12 +258,7 @@ function rentalFields(unit: Unit, landlordView: boolean, fmtMoneyCurrency: Money
         },
         {
           label: landlordView ? "Guarantee held" : "Guarantee",
-          value:
-            !landlordView && guaranteePaid(contract) && Number(guarantee) === Number(contract.guaranteeAmount)
-              ? `Paid · ${fmtMoneyCurrency(guarantee, currency)}`
-              : guarantee != null
-                ? fmtMoneyCurrency(guarantee, currency)
-                : "—",
+          value: displayGuarantee(unit, landlordView, fmtMoneyCurrency),
           numeric: true,
         },
         { label: "Start", value: format(new Date(contract.startDate), "dd MMM yyyy") },
@@ -277,4 +282,8 @@ function rentalDetails(unit: Unit, landlordView: boolean, fmtMoneyCurrency: Mone
         },
       ]
     : [];
+}
+
+function settledRentLabel(unit: Unit, landlordView: boolean) {
+  return !landlordView && rentPaid(unit) ? "Paid" : "Outstanding";
 }

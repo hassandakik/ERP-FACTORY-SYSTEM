@@ -1,6 +1,5 @@
-import type { PrepProgress } from "../lib/offlinePrepBuildPacksHelpers";
 // Extracted from ./OfflinePrepPanel.tsx to keep that module under the source-size cap.
-import { AlertCircle, CheckCircle2, ChevronDown, Clock, Download, Loader2, RefreshCw, WifiOff } from "lucide-react";
+import { ChevronDown, Download, Loader2, RefreshCw, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
@@ -10,38 +9,13 @@ import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { OfflineWriteStatusPanel } from "@/components/OfflineWriteStatusPanel";
 import { FactoryEdgeOperatorPanel } from "@/components/FactoryEdgeOperatorPanel";
 import { FactoryEdgeConflictsPanel } from "@/components/FactoryEdgeConflictsPanel";
-import { formatRelativeTime } from "./OfflinePrepPanelFormatRelativeTime";
 import { OfflinePrepPackSummaryGrid } from "./OfflinePrepPackSummaryGrid";
 import { OfflinePrepDatasetDetails } from "./OfflinePrepDatasetDetails";
 import { useOfflinePrepPanelState } from "./useOfflinePrepPanelState";
 import { voidAsync } from "@/lib/voidAsync";
-
-type OfflinePrepReadiness = NonNullable<ReturnType<typeof useOfflinePrepPanelState>["readiness"]>;
-
-function LastPreparedInfo({
-  readiness,
-  preparedAt,
-}: {
-  readiness: OfflinePrepReadiness;
-  preparedAt: NonNullable<OfflinePrepReadiness["preparedAt"]>;
-}) {
-  return (
-    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-      <Clock className="h-3.5 w-3.5" />
-      <span>
-        Last prepared: <span className="text-foreground font-medium">{formatRelativeTime(preparedAt)}</span>
-      </span>
-      {readiness.completedDatasets > 0 && (
-        <span className="text-muted-foreground">
-          · {readiness.completedDatasets}/{readiness.totalDatasets} datasets
-        </span>
-      )}
-    </div>
-  );
-}
 import { OfflineAutomaticPreparationCard } from "./OfflineAutomaticPreparationCard";
 import { OfflinePreparationScopeSelector } from "./OfflinePreparationScopeSelector";
-
+import { LastPreparedInfo, renderPreparationOutcome } from "./OfflinePreparationOutcome";
 export function OfflinePrepPanelContent() {
   const offlinePrepPanelState = useOfflinePrepPanelState();
   const {
@@ -275,31 +249,6 @@ export function OfflinePrepPanelContent() {
           </div>
         </CollapsibleContent>
       </Collapsible>
-    </div>
-  );
-}
-
-function renderPreparationOutcome(progress: PrepProgress, t: ReturnType<typeof useOfflinePrepPanelState>["t"]) {
-  return (
-    <div
-      className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
-        progress.phase === "done" && progress.failedDatasets === 0
-          ? "bg-success-soft border border-success-soft-border text-success-soft-foreground"
-          : "bg-warning-soft border border-warning-soft-border text-warning-soft-foreground"
-      }`}
-    >
-      {progress.phase === "done" && progress.failedDatasets === 0 ? (
-        <CheckCircle2 className="h-4 w-4 shrink-0" />
-      ) : (
-        <AlertCircle className="h-4 w-4 shrink-0" />
-      )}
-      <span>
-        {progress.phase === "done" && progress.failedDatasets === 0
-          ? t("offlineReads.preparedDetail")
-          : progress.phase === "cancelled"
-            ? "Preparation cancelled. The previous valid offline data was kept."
-            : t("offlineReads.incompleteDetail")}
-      </span>
     </div>
   );
 }

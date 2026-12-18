@@ -1,70 +1,21 @@
+import { useWorkspaceAccess } from "./useWorkspaceAccess";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { Suspense, type ReactNode, useEffect, useState } from "react";
-import { useOfflineReadScopeLifecycle } from "./useOfflineReadScopeLifecycle";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
-import { useMobilePerformanceLifecycle } from "@/hooks/use-mobile-performance-lifecycle";
-import { useLocation, useSearch } from "wouter";
-import { useCompany } from "@/contexts/CompanyContext";
-import { useWsInvalidation } from "@/hooks/use-ws-invalidation";
 import type { AuthenticatedUser } from "@/contracts/sessionContracts";
-import { useAppNavigation } from "./useAppNavigation";
-import { useAuthenticatedAppData } from "./useAuthenticatedAppData";
 import { resolveAuthenticatedAppRoute } from "./authenticatedAppRouteGuard";
 import { AppLeaveConfirmDialog } from "./AppLeaveConfirmDialog";
 import { AppLoadingState } from "./AppLoadingState";
 import { AppWorkspaceRedirect } from "./AppWorkspaceRedirect";
 import { FactoryAccessRecovery } from "./FactoryAccessRecovery";
 import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
-import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
 import { voidAsync } from "@/lib/voidAsync";
 import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
 import { RetailOrderCompanySwitch } from "./RetailOrderCompanySwitch";
-
+import { WorkspaceFrame } from "./WorkspaceFrame";
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
 const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));
 const FactoryShell = lazy(() => import("./FactoryShell").then((module) => ({ default: module.FactoryShell })));
 const ErpShell = lazy(() => import("./ErpShell").then((module) => ({ default: module.ErpShell })));
-
-const AuthenticatedAppOverlays = lazy(() =>
-  import("./AuthenticatedAppOverlays").then((module) => ({ default: module.AuthenticatedAppOverlays }))
-);
-
-// Keep optional global decoration/support dependencies out of the critical
-// workspace startup path. Mount them once the browser has idle time.
-function useOptionalOverlaysReady() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    let timer: number | null = null;
-    let idleCallback: number | null = null;
-    if (typeof window.requestIdleCallback === "function") {
-      idleCallback = window.requestIdleCallback(() => setReady(true), { timeout: 1200 });
-    } else {
-      timer = window.setTimeout(() => setReady(true), 500);
-    }
-    return () => {
-      if (idleCallback !== null && typeof window.cancelIdleCallback === "function") {
-        window.cancelIdleCallback(idleCallback);
-      }
-      if (timer !== null) window.clearTimeout(timer);
-    };
-  }, []);
-  return ready;
-}
-
-// Optional overlays must never suspend the workspace or its leave dialog.
-function WorkspaceFrame({ children }: { children: ReactNode }) {
-  const overlaysReady = useOptionalOverlaysReady();
-  return (
-    <>
-      <Suspense fallback={<AppLoadingState />}>{children}</Suspense>
-      {overlaysReady && (
-        <Suspense fallback={null}>
-          <AuthenticatedAppOverlays />
-        </Suspense>
-      )}
-    </>
-  );
-}
 
 interface AuthenticatedAppProps {
   user: AuthenticatedUser;
@@ -72,28 +23,22 @@ interface AuthenticatedAppProps {
 }
 
 export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) {
-  const { selectedCompany, isLoading: companyLoading, isCheckingCompanySession } = useCompany();
-  useOfflineReadScopeLifecycle(
-    selectedCompany?.id ?? null,
-    String(user.id),
-    selectedCompany?.companyType,
-    selectedCompany?.role
-  );
-  useMobilePerformanceLifecycle();
-  useWsInvalidation();
-  const [currentLocation] = useLocation();
-  const search = useSearch();
-  useWorkspaceNavigationHistory(currentLocation, user, selectedCompany);
-  const { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave } = useAppNavigation();
-  const isPOS = hasRolePermission(user.role, "pos.terminal");
-
-  const { chatUnread, posImportEnabled, retryFactoryAccess, ...access } = useAuthenticatedAppData({
-    selectedCompanyId: selectedCompany?.id,
-    companyType: selectedCompany?.companyType,
-    userPresent: true,
+  const {
+    selectedCompany,
+    companyLoading,
+    isCheckingCompanySession,
+    currentLocation,
+    search,
+    showLeaveConfirm,
+    setShowLeaveConfirm,
+    handleGoBack,
+    handleConfirmLeave,
     isPOS,
-    userRole: user.role ?? undefined,
-  });
+    chatUnread,
+    posImportEnabled,
+    retryFactoryAccess,
+    access,
+  } = useWorkspaceAccess(user);
 
   if (!selectedCompany || (companyLoading && !isCheckingCompanySession)) return <AppLoadingState />;
   const onlineOrder = parseOnlineOrderLink(currentLocation, search);

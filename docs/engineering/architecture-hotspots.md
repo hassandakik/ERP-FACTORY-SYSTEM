@@ -2,11 +2,30 @@
 
 18 December 2026 · [PR #4021](https://github.com/hassandakik/ERP-FACTORY-SYSTEM/pull/4021) · `refactor/phase1-architecture-hotspots`
 
-**Start with the two files where function metrics worsened.** The branch has 101 fewer application files scoring 13 or higher than main, but three more exceed 300 lines. None exceeds 500 lines.
+**Phase 1 complete · 37 of 37 application files and the browser verification script.** The next group is Phase 2, with 124 files scoring 15. The inventory below preserves the starting assignments for comparison.
+
+## Phase 1 results
+
+The follow-up census covered 9,779 application files, including 52 new modules. No file exceeded 300 lines or scored 16 or higher. The application shell dropped from 175 to 120 lines against its 150-line limit. Moving the browser fixture into its own module brought the verification script from 1,092 to 792 lines against a 900-line limit. The boundary check passed without changing limits.
+
+| Remaining work | Files after Phase 1 |
+| --- | ---: |
+| Phase 2 · score 15 | 124 |
+| Phase 3 · score 14 | 66 |
+| Phase 4 · score 13 | 1,295 |
+| Phase 5 · scores 1–12 | 3,460 |
+
+These counts include files that moved into a lower band and newly extracted modules. The number of files scoring at least 13 fell from 1,494 to 1,485. The census found 2 runtime dependency cycles and 36 groups of exact duplicate candidates. The longest function in `OfflineSavedWorkspace.tsx` fell from 428 to 115 lines. The selection parser in `offlinePreparationSelections.ts` still has peak cyclomatic complexity 108 and belongs in Phase 3.
+
+The supplier statement now builds FX and opening commission rows separately. Rental cards separate guarantee status from rent and credit labels. Focused tests in `tests/ui/architecture-phase-one.test.tsx` exercise posted USD balances, optional vouchers, read-only adjustments and both rental views.
+
+The architecture comparison against `a9bc4410` reported zero regressions. Targeted TypeScript checks covered all 91 changed application files. Lint, the history-aware file-size audit, 128 frontend tests, 21 backend tests and three release checks passed. A separate run of 25 offline tests after removing circular dependencies also passed, with overlapping coverage. The SQL register still shows the same four unreviewed queries and one stale approval. Full verification remains in Phase 5.
+
+## Starting inventory at 0046ba09
 
 [Open the file inventory](architecture-hotspots.csv) for the assigned phase, three scores, review signals, largest function, dependency counts and complexity measures. Filter by phase, then by path. Blank historical scores mean the path was absent. Zero means the census found no scoring signal. The eight “Cleared” rows had a previous score of at least 13 and now score zero. They are excluded from the phase totals.
 
-## What changed
+## Changes before Phase 1
 
 | Measure | Original 87ddadc5 | Main a9bc4410 | Branch 0046ba09 |
 | --- | ---: | ---: | ---: |
@@ -27,7 +46,7 @@ All 35 original top-priority files now score below 16. Of those, 20 still score 
 
 Relative to main, 102 files fell below 13 and one rose above 12, `server/services/intercompany/verifyLinkedReceiptStock.ts` (8 to 13). Review its stock checks before extracting logic. All seven current scores of 16 or more match main. Start the offline review with `OfflineSavedWorkspace.tsx` (score 20, longest function 428 lines) and `offlinePreparationSelections.ts` (peak cyclomatic complexity 108).
 
-## Phase 1 priorities
+## Original Phase 1 priorities
 
 The architecture comparison reported three findings across two files.
 
@@ -40,7 +59,7 @@ Three files newly crossed 300 lines. Review `OfflinePrepPanelContent.tsx` (299 t
 
 ## Five cleanup phases for PR #4021
 
-Each application file goes into the first matching row. Counts describe the current snapshot. Recheck after each batch so a smaller file with a complex function stays visible. The phase numbers apply to this PR, separate from the [repository architecture program](architecture-optimization-program.md).
+Each application file goes into the first matching row. Counts describe the starting snapshot. Recheck after each batch so a smaller file with a complex function stays visible. The phase numbers apply to this PR, separate from the [repository architecture program](architecture-optimization-program.md).
 
 | Phase | Application files | Work and exit criteria |
 | --- | ---: | --- |
@@ -52,7 +71,7 @@ Each application file goes into the first matching row. Counts describe the curr
 
 A lower score moves a file out of a priority band. It does not establish equivalent behavior. For phases 2–4, remeasure the whole band and verify that extracted files do not recreate the same problem. Keep existing limits and test thresholds.
 
-## Verification before review
+## Verification at the start of Phase 1
 
 - The boundary check fails on two paths unchanged from main. The application shell at `client/src/app/AuthenticatedApp.tsx` has 175 lines against a 150-line limit. The separate tooling script `scripts/verify-offline-normal-route-browser.mjs` has 1,092 lines against 900. The script is outside the application totals.
 - The synchronization checks passed 43 frontend tests and 53 backend tests. The ground-scan permission test failed because `/ground-scan-items` resolves to history. PostgreSQL was unavailable for 16 sync tests. Repeat these tests with an isolated database.

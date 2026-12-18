@@ -13,15 +13,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { supplierProfitReconciliationReportBody } from "./supplierProfitReconciliationRoutesReport";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
-
-const positiveId = (value: unknown): number | null =>
-  typeof value === "string" && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
-const validDate = (value: unknown): value is string =>
-  typeof value === "string" &&
-  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  !Number.isNaN(Date.parse(value)) &&
-  new Date(value).toISOString().slice(0, 10) === value;
-
+import { positiveId, getValidDateString } from "./supplierProfitDates";
 export function registerSupplierProfitReconciliationRoutes(app: Express) {
   app.get("/api/supplier-profit-reconciliation/options", requireAuth, requireNonPOS, requirePermission("mod_analytics"), requirePageAccess("page_sales_report"), async (req, res) => {
     const companyId = req.session.currentCompanyId;
@@ -287,15 +279,4 @@ export function registerSupplierProfitReconciliationRoutes(app: Express) {
       client.release();
     }
   });
-}
-
-function getValidDateString(
-  from: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[] | null,
-  to: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[] | null
-) {
-  return (
-    (from !== null && !validDate(from)) ||
-    (to !== null && !validDate(to)) ||
-    (typeof from === "string" && typeof to === "string" && from > to)
-  );
 }

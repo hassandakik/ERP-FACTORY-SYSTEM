@@ -1,23 +1,23 @@
+import { useImportReferenceData } from "./useImportReferenceData";
+import { readPurchaseDraft, storePurchaseDraft } from "./purchaseDraftStorage";
 // Extracted from ./POImport.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { getSheetImportCurrency, type PurchaseImportCurrency } from "@shared/poImportCurrency";
-import type { Supplier } from "@shared/schema";
 import {
-  draftStorageKey,
-  type POImportContainer,
-  type POImportDraft,
-  type POImportPayload,
-  type POImportPreview,
-  type POValidationResult,
-  withResolvedStockItems,
+    draftStorageKey,
+    type POImportContainer,
+    type POImportDraft,
+    type POImportPayload,
+    type POImportPreview,
+    type POValidationResult,
+    withResolvedStockItems,
 } from "./poImportShared";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
@@ -60,12 +60,8 @@ export function useErpPOImportData() {
     if (!companyId) return;
     setFile(null);
     setValidationResult(null);
-    // Never restore old, unscoped plaintext previews when secure offline mode is on.
-    if (!OFFLINE_MODE_ENABLED) try {
-      const saved = window.sessionStorage.getItem(draftStorageKey(companyId));
-      if (saved) {
-        const draft = JSON.parse(saved) as POImportDraft;
-        if (draft.preview && Array.isArray(draft.preview.preview)) {
+    const draft=readPurchaseDraft(companyId);
+    if(draft){
           setPreview(draft.preview);
           setPreviewCompanyId(companyId);
           setSelectedSupplier(draft.selectedSupplier || "");
@@ -76,11 +72,6 @@ export function useErpPOImportData() {
           setImportCurrency(draft.importCurrency || "");
           return;
         }
-      }
-    } catch {
-      // Storage can be unavailable (private browsing or quota); regular
-      // in-memory imports still work.
-    }
     setPreview(null);
     setPreviewCompanyId(companyId);
     setSelectedSupplier("");
@@ -101,11 +92,7 @@ export function useErpPOImportData() {
       freightParentAccountId,
       importCurrency: selectedImportCurrency,
     };
-    try {
-      window.sessionStorage.setItem(draftStorageKey(companyId), JSON.stringify(draft));
-    } catch {
-      // Browser storage is optional; the active preview remains intact.
-    }
+storePurchaseDraft(companyId,draft);
   }, [
     selectedCompany?.id,
     previewCompanyId,
@@ -118,37 +105,7 @@ export function useErpPOImportData() {
     selectedImportCurrency,
   ]);
 
-  const {
-    data: suppliers = [],
-    isLoading: suppliersLoading,
-    isError: suppliersError,
-  } = useQuery<Supplier[]>({
-    queryKey: companyQueryKey("/api/suppliers?allowParentFallback=true", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    // Parent-company assignment can change while this page's company-scoped
-    // supplier cache is still inside the normal 30-minute reference-data
-    // stale window. PO Import must always re-check the server relationship on
-    // entry so a newly created/linked child immediately inherits its parent's
-    // suppliers instead of reusing an old empty list.
-    staleTime: 0,
-    refetchOnMount: "always",
-  });
-
-  const { data: parentFreightAccounts = [] } = useQuery<{ id: number; name: string; code: string }[]>({
-    queryKey: companyQueryKey("/api/purchase-orders/parent-freight-accounts", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    retry: false,
-  });
-
-  // Keep the parsed preview usable while a stock item is created elsewhere in
-  // the app. StockItemCreateDialog invalidates this shared query key, which
-  // gives the import screen a signal to re-check missing item references.
-  const { dataUpdatedAt: stockItemsUpdatedAt } = useQuery({
-    queryKey: [API.stockItems.list.path],
-    enabled: Boolean(selectedCompany?.id),
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-  });
+const {suppliers,suppliersLoading,suppliersError,parentFreightAccounts,stockItemsUpdatedAt}=useImportReferenceData(selectedCompany?.id);
   const [validatedAgainstStockItemsAt, setValidatedAgainstStockItemsAt] = useState(0);
   const refreshInFlight = useRef(false);
   const reviewDraft = useOfflineReviewDraft<POImportDraft>({
