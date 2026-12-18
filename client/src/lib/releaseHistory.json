@@ -3,7 +3,7 @@
     "version": "3.19.0",
     "date": "2026-12-18",
     "changes": [
-      "Prepare HMD connector access for inventory, purchasing and reports with personal sign-in, company permissions and separate approval for sensitive actions. Live access remains disabled."
+      "Prepare company-scoped ERP lookups, exports and multi-order purchase imports for the HMD connector. Personal sign-in and separate approval protect sensitive actions. Live access remains disabled."
     ]
   },
   {

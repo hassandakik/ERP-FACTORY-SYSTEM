@@ -1,3 +1,4 @@
+import { allocatePoCharges } from "../../lib/poChargeAllocation";
 import { requirePresent } from "../../lib/requirePresent";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
@@ -202,7 +203,7 @@ async function planPurchase(
   }
   if (document.items.some((line) => new Decimal(line.rate).decimalPlaces() > 2)) return blocked(0, "invalid_amount");
   const orderNumbers = [...new Set(document.items.map((line) => line.poNumber))];
-  if (orderNumbers.length !== 1) return blocked(0, "unsupported_workflow");
+  if (!orderNumbers.length) return blocked(0, "unsupported_workflow");
   const [supplier] = await database
     .select()
     .from(companyScopedSuppliers)
@@ -226,7 +227,7 @@ async function planPurchase(
   const [duplicateOrder] = await database
     .select({ id: purchaseOrders.id })
     .from(purchaseOrders)
-    .where(and(eq(purchaseOrders.companyId, companyId), eq(purchaseOrders.poNumber, orderNumbers[0])))
+    .where(and(eq(purchaseOrders.companyId, companyId), inArray(purchaseOrders.poNumber, orderNumbers)))
     .limit(1);
   if (duplicateOrder) return blocked(0, "duplicate_import");
   const period = await database.execute<{ closed: boolean }>(sql`
@@ -275,35 +276,58 @@ async function planPurchase(
       match: exact.length ? "code" : "alias",
     });
   }
-  const order = {
-    poNumber: orderNumbers[0],
-    itemsTotal: document.itemsTotal,
-    charges: document.charges,
-    grandTotal: document.grandTotal,
-  };
+  // Preserve first appearance order, including the ERP allocator's residual cents.
+  const splits = allocatePoCharges(
+    orderNumbers.map((number) =>
+      document.items.filter((line) => line.poNumber === number).map((line) => line.lineTotal)
+    ),
+    document.charges,
+    false
+  );
+  const orders = orderNumbers.map((poNumber, index) => {
+    const split = splits[index];
+    return {
+      poNumber,
+      itemsTotal: split.itemsTotal.toFixed(2),
+      grandTotal: split.grandTotal.toFixed(2),
+      charges: {
+        freight: split.freight.toFixed(2),
+        surcharge: split.surcharge.toFixed(2),
+        fumigation: split.fumigation.toFixed(2),
+        documentCharges: split.documentCharges.toFixed(2),
+        discount: split.discount.toFixed(2),
+        otherCharges: split.otherCharges.toFixed(2),
+      },
+    };
+  });
+  if (
+    splits.some((split) => !split.grandTotal.gt(0)) ||
+    !splits.reduce((total, part) => total.plus(part.grandTotal), new Decimal(0)).eq(document.grandTotal)
+  )
+    return blocked(0, "invalid_amount");
+  const journal = orders.flatMap((order) => {
+    const voucherKey = stableRevision({ fileSha256, poNumber: order.poNumber });
+    return [
+      { voucherKey, accountId: accounts[0].id, side: "debit" as const, amount: order.grandTotal },
+      { voucherKey, accountId: supplier.id, side: "credit" as const, amount: order.grandTotal },
+    ];
+  });
   const revisionBasis = {
     companyId,
     supplierId: supplier.id,
     request,
     fileSha256,
     mappings,
-    order,
+    orders,
+    journal,
     purchasesAccountId: accounts[0].id,
   };
   return {
     status: "ready",
     supplierCode: supplier.code,
     mappings,
-    orders: [order],
-    journal: [
-      {
-        voucherKey: `purchase:${order.poNumber}`,
-        accountId: accounts[0].id,
-        side: "debit",
-        amount: document.grandTotal,
-      },
-      { voucherKey: `purchase:${order.poNumber}`, accountId: supplier.id, side: "credit", amount: document.grandTotal },
-    ],
+    orders,
+    journal,
     effectRevision: stableRevision(revisionBasis),
   };
 }
@@ -329,7 +353,7 @@ async function postAtomically(
     .for("update")
     .limit(1);
   if (!company?.active || !supplier?.active || supplier.deletedAt) throw new Error("HMD purchase scope changed");
-  const mappedIds = fresh.mappings.map((mapping) => mapping.stockItemId);
+  const mappedIds = [...new Set(fresh.mappings.map((mapping) => mapping.stockItemId))];
   const lockedStock = await database
     .select({ id: stockItems.id })
     .from(stockItems)
@@ -337,7 +361,7 @@ async function postAtomically(
     .orderBy(stockItems.id)
     .for("share");
   if (lockedStock.length !== mappedIds.length) throw new Error("HMD purchase stock mapping changed");
-  const order = fresh.orders[0];
+
   const purchasesAccountId = requirePresent(fresh.journal.find((line) => line.side === "debit")).accountId;
   const [container] = await database
     .insert(containers)
@@ -352,58 +376,12 @@ async function postAtomically(
       grandTotal: plan.document.grandTotal,
     })
     .returning();
-  const description = `HMD purchase ${order.poNumber} - Container ${plan.request.containerNumber}`;
-  const posted = await postErpVoucherTx(database, {
-    companyId,
-    voucherType: "Purchase",
-    voucherDate: plan.request.importDate,
-    description,
-    source: { type: "hmd-purchase-import", id: plan.fileSha256 },
-    actor: {
-      userId: actor.employeeId,
-      username: actor.employeeId,
-      reason: `Approved HMD purchase import ${idempotencyKey}`,
-    },
-    lines: [
-      { ledgerAccountId: purchasesAccountId, debit: plan.document.grandTotal, narration: description },
-      { supplierId: supplier.id, credit: plan.document.grandTotal, narration: description },
-    ],
-  });
-  if (posted.replayed) throw new Error("HMD purchase import already posted");
-  const [purchaseOrder] = await database
-    .insert(purchaseOrders)
-    .values({
-      companyId,
-      poNumber: order.poNumber,
-      containerId: container.id,
-      supplierId: supplier.id,
-      voucherId: posted.voucher.id,
-      currency: "USD",
-      status: "Open",
-      itemsTotal: order.itemsTotal,
-      ...order.charges,
-      chargesEdited: CHARGES.some((key) => new Decimal(order.charges[key]).gt(0)),
-      freightPaidBy: "supplier",
-    })
-    .returning();
-  const byRow = new Map(fresh.mappings.map((mapping) => [mapping.row, mapping.stockItemId]));
-  await database.insert(poLineItems).values(
-    plan.document.items.map((line) => ({
-      poId: purchaseOrder.id,
-      stockItemId: requirePresent(byRow.get(line.row)),
-      itemName: line.itemName || line.barcode,
-      quantity: line.quantity,
-      rate: new Decimal(line.rate).toFixed(2),
-      lineTotal: line.lineTotal,
-    }))
-  );
-  const chargeRows = CHARGES.filter((key) => new Decimal(order.charges[key]).gt(0)).map((key) => ({
+  const chargeRows = CHARGES.filter((key) => new Decimal(plan.document.charges[key]).gt(0)).map((key) => ({
     containerId: container.id,
     chargeType: key,
-    amount: order.charges[key],
+    amount: plan.document.charges[key],
   }));
   if (chargeRows.length) await database.insert(containerCharges).values(chargeRows);
-  await syncPurchaseOrderGitTx(database, companyId, purchaseOrder.id);
   const [log] = await database
     .insert(importLogs)
     .values({
@@ -414,32 +392,100 @@ async function postAtomically(
       status: "Success",
     })
     .returning();
-  await writeAuditEvent(
-    {
-      userId: actor.employeeId,
-      username: actor.employeeId,
+  const ids: number[] = [];
+  for (const order of fresh.orders) {
+    const description = `HMD purchase ${order.poNumber} - Container ${plan.request.containerNumber}`;
+    const posted = await postErpVoucherTx(database, {
       companyId,
-      action: "import",
-      tableName: "purchase_orders",
-      recordId: purchaseOrder.id,
-      recordIdentifier: order.poNumber,
-      reason: "Approved HMD purchase import",
-      metadata: {
-        containerId: container.id,
-        voucherId: posted.voucher.id,
-        importLogId: log.id,
-        effectRevision: fresh.effectRevision,
+      voucherType: "Purchase",
+      voucherDate: plan.request.importDate,
+      description,
+      source: {
+        type: "hmd-purchase-import",
+        id: fresh.orders.length === 1 ? plan.fileSha256 : stableRevision({ file: plan.fileSha256, po: order.poNumber }),
       },
-    },
-    database
-  );
-  const [voucher] = await database
-    .select({ id: vouchers.id })
-    .from(vouchers)
-    .where(and(eq(vouchers.id, posted.voucher.id), eq(vouchers.companyId, companyId)))
-    .limit(1);
-  if (!voucher) throw new Error("HMD purchase accounting readback failed");
-  return { receiptId: `purchase-${purchaseOrder.id}` };
+      actor: {
+        userId: actor.employeeId,
+        username: actor.employeeId,
+        reason: `Approved HMD purchase import ${idempotencyKey}`,
+      },
+      lines: [
+        { ledgerAccountId: purchasesAccountId, debit: order.grandTotal, narration: description },
+        { supplierId: supplier.id, credit: order.grandTotal, narration: description },
+      ],
+    });
+    if (posted.replayed) throw new Error("HMD purchase import already posted");
+    const [purchaseOrder] = await database
+      .insert(purchaseOrders)
+      .values({
+        companyId,
+        poNumber: order.poNumber,
+        containerId: container.id,
+        supplierId: supplier.id,
+        voucherId: posted.voucher.id,
+        currency: "USD",
+        status: "Open",
+        itemsTotal: order.itemsTotal,
+        ...order.charges,
+        chargesEdited: CHARGES.some((key) => new Decimal(order.charges[key]).gt(0)),
+        freightPaidBy: "supplier",
+      })
+      .returning();
+    const byRow = new Map(fresh.mappings.map((mapping) => [mapping.row, mapping.stockItemId]));
+    await database.insert(poLineItems).values(
+      plan.document.items
+        .filter((line) => line.poNumber === order.poNumber)
+        .map((line) => ({
+          poId: purchaseOrder.id,
+          stockItemId: requirePresent(byRow.get(line.row)),
+          itemName: line.itemName || line.barcode,
+          quantity: line.quantity,
+          rate: new Decimal(line.rate).toFixed(2),
+          lineTotal: line.lineTotal,
+        }))
+    );
+    await syncPurchaseOrderGitTx(database, companyId, purchaseOrder.id);
+    await writeAuditEvent(
+      {
+        userId: actor.employeeId,
+        username: actor.employeeId,
+        companyId,
+        action: "import",
+        tableName: "purchase_orders",
+        recordId: purchaseOrder.id,
+        recordIdentifier: order.poNumber,
+        reason: "Approved HMD purchase import",
+        metadata: {
+          containerId: container.id,
+          voucherId: posted.voucher.id,
+          importLogId: log.id,
+          effectRevision: fresh.effectRevision,
+        },
+      },
+      database
+    );
+    const [voucher] = await database
+      .select({
+        id: vouchers.id,
+        total: vouchers.totalAmount,
+        currency: vouchers.currency,
+        optional: vouchers.optional,
+        deletedAt: vouchers.deletedAt,
+      })
+      .from(vouchers)
+      .where(and(eq(vouchers.id, posted.voucher.id), eq(vouchers.companyId, companyId)))
+      .limit(1);
+    if (
+      !voucher ||
+      voucher.deletedAt ||
+      voucher.optional ||
+      voucher.currency !== "USD" ||
+      !new Decimal(voucher.total).eq(order.grandTotal)
+    )
+      throw new Error("HMD purchase accounting readback failed");
+    ids.push(purchaseOrder.id);
+  }
+  return { receiptId: ids.length === 1 ? `purchase-${ids[0]}` : `purchase-container-${container.id}` };
 }
 
 export function createHmdPurchaseImportServices(input: { erpCommit: string }): PurchasingServices<unknown> {

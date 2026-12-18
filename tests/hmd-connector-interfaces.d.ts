@@ -24,6 +24,7 @@ declare module "hmd-system-connector/mcp/registry" {
       effect: { stock: unknown[]; journals: unknown[]; originalStock: unknown[]; retirements: unknown[] };
       document: { items: { quantity: string }[]; charges: { documentCharges: string } };
       canonicalPlan: {
+        orders: { poNumber: string; itemsTotal: string; charges: { freight: string }; grandTotal: string }[];
         rows: { afterValue: string }[];
         inventoryValue: string;
         destinationOrder: { grandTotal: string };

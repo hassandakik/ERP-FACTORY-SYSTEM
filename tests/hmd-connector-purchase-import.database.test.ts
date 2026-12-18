@@ -78,6 +78,18 @@ async function workbook(containerNumber: string, poNumber: string, marker = "a")
     "USD",
     "1.00",
   ]);
+  if (marker === "multi")
+    sheet.addRow([
+      poNumber + "-B",
+      containerNumber,
+      `SUP-${suffix}`,
+      `B-${suffix}`,
+      "Second",
+      "1.000",
+      "20.00",
+      "USD",
+      "0.00",
+    ]);
   return new Uint8Array(await book.xlsx.writeBuffer());
 }
 
@@ -447,5 +459,52 @@ describe("HMD public canonical XLSX purchase import on PostgreSQL", () => {
     await isolated.query("DROP FUNCTION hmd_force_purchase_audit_failure() CASCADE");
     const afterRollback = await execute(rollbackView, rollbackPending, `purchase-${suffix}-rollback`);
     expect(afterRollback).toMatchObject({ status: "committed", replayed: false });
+    await db.insert(stockItems).values({ companyId, code: `B-${suffix}`, name: "Second", uom: "EA", active: true });
+    const multiNumber = `MULTI-${suffix}`,
+      multiPo = `PO-${suffix}-multi`,
+      multiKey = `purchase-${suffix}-multi`;
+    const multiRef = await put(multiNumber, multiPo, "multi");
+    const multiView = await preview(multiRef, multiNumber, multiPo);
+    expect(multiView.plan.canonicalPlan.orders).toMatchObject([
+      { poNumber: multiPo, itemsTotal: "10.00", charges: { freight: "0.33" }, grandTotal: "10.33" },
+      { poNumber: multiPo + "-B", itemsTotal: "20.00", charges: { freight: "0.67" }, grandTotal: "20.67" },
+    ]);
+    const multiPending = await prepare(multiView, multiKey);
+    await approve(multiPending);
+    const changed = structuredClone(multiView);
+    changed.plan.canonicalPlan.orders[1].charges.freight = "0.68";
+    await expect(execute(changed, multiPending, multiKey)).rejects.toThrow();
+    await isolated.query(
+      `CREATE OR REPLACE FUNCTION hmd_force_purchase_audit_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action='import' AND NEW.table_name='purchase_orders' AND (SELECT po_number FROM purchase_orders WHERE id=NEW.record_id::integer) LIKE '%-B' THEN RAISE EXCEPTION 'second PO failure'; END IF; RETURN NEW; END $$`
+    );
+    await isolated.query(
+      "CREATE TRIGGER hmd_force_purchase_audit_failure BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION hmd_force_purchase_audit_failure()"
+    );
+    await expect(execute(multiView, multiPending, multiKey)).rejects.toThrow();
+    expect(await db.select().from(containers).where(eq(containers.containerNumber, multiNumber))).toHaveLength(0);
+    await isolated.query("DROP FUNCTION hmd_force_purchase_audit_failure() CASCADE");
+    const multiResult = await execute(multiView, multiPending, multiKey);
+    expect(multiResult).toMatchObject({ status: "committed", replayed: false });
+    expect(await execute(multiView, multiPending, multiKey)).toMatchObject({
+      receiptId: multiResult.receiptId,
+      replayed: true,
+    });
+    const rows = await db
+      .select({
+        number: purchaseOrders.poNumber,
+        freight: purchaseOrders.freight,
+        amount: vouchers.totalAmount,
+        item: poLineItems.itemName,
+      })
+      .from(purchaseOrders)
+      .innerJoin(containers, eq(containers.id, purchaseOrders.containerId))
+      .innerJoin(vouchers, eq(vouchers.id, purchaseOrders.voucherId))
+      .innerJoin(poLineItems, eq(poLineItems.poId, purchaseOrders.id))
+      .where(and(eq(purchaseOrders.companyId, companyId), eq(containers.containerNumber, multiNumber)))
+      .orderBy(purchaseOrders.id);
+    expect(rows).toEqual([
+      { number: multiPo, freight: "0.33", amount: "10.33", item: "Synthetic purchase item" },
+      { number: multiPo + "-B", freight: "0.67", amount: "20.67", item: "Second" },
+    ]);
   });
 });

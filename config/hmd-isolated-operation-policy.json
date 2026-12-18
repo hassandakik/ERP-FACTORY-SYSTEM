@@ -10,7 +10,16 @@
       "risk": "read",
       "permission": "erp.purchase_orders",
       "requires": "import",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "act_import_data",
+        "act_bulk_operations",
+        "page_stock_otw",
+        "page_suppliers",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase6.purchase.post",
@@ -19,7 +28,16 @@
       "risk": "sensitive",
       "permission": "erp.purchase_orders",
       "requires": "import",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "act_import_data",
+        "act_bulk_operations",
+        "page_stock_otw",
+        "page_suppliers",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase6.purchase.linked.preview",
@@ -28,7 +46,16 @@
       "risk": "read",
       "permission": "erp.purchase_orders",
       "requires": "import",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "act_import_data",
+        "act_bulk_operations",
+        "page_stock_otw",
+        "page_suppliers",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase6.purchase.linked.post",
@@ -37,7 +64,16 @@
       "risk": "sensitive",
       "permission": "erp.purchase_orders",
       "requires": "import",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "act_import_data",
+        "act_bulk_operations",
+        "page_stock_otw",
+        "page_suppliers",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.linked_receipt.preview",
@@ -46,7 +82,14 @@
       "risk": "read",
       "permission": "erp.containers",
       "requires": "finalize",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.linked_receipt.post",
@@ -55,7 +98,14 @@
       "risk": "sensitive",
       "permission": "erp.containers",
       "requires": "finalize",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.linked_receipt_reversal.preview",
@@ -64,7 +114,14 @@
       "risk": "read",
       "permission": "erp.containers",
       "requires": "reverse",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.linked_receipt_reversal.post",
@@ -73,7 +130,14 @@
       "risk": "sensitive",
       "permission": "erp.containers",
       "requires": "reverse",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.tracking_read",
@@ -82,7 +146,11 @@
       "risk": "read",
       "permission": "erp.containers",
       "requires": "view",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers"
+      ]
     },
     {
       "id": "phase7.inventory.stock_read",
@@ -91,7 +159,12 @@
       "risk": "read",
       "permission": "erp.inventory",
       "requires": "view",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_location_inventory",
+        "page_stock_items"
+      ]
     },
     {
       "id": "phase7.inventory.offload_charges_read",
@@ -100,7 +173,13 @@
       "risk": "read",
       "permission": "erp.containers",
       "requires": "view",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.tracking_update",
@@ -109,7 +188,11 @@
       "risk": "write",
       "permission": "erp.containers",
       "requires": "edit",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers"
+      ]
     },
     {
       "id": "phase7.inventory.stock_transfer.preview",
@@ -118,7 +201,14 @@
       "risk": "read",
       "permission": "erp.stock_transfers",
       "requires": "create",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_location_inventory",
+        "act_transfer_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.stock_transfer.post",
@@ -127,7 +217,14 @@
       "risk": "sensitive",
       "permission": "erp.stock_transfers",
       "requires": "create",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_location_inventory",
+        "act_transfer_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.stock_adjust.preview",
@@ -136,7 +233,14 @@
       "risk": "read",
       "permission": "erp.stock_items",
       "requires": "edit",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_location_inventory",
+        "act_adjust_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.stock_adjust.post",
@@ -145,7 +249,14 @@
       "risk": "sensitive",
       "permission": "erp.stock_items",
       "requires": "edit",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_location_inventory",
+        "act_adjust_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.container_offload.preview",
@@ -154,7 +265,14 @@
       "risk": "read",
       "permission": "erp.containers",
       "requires": "finalize",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.container_offload.post",
@@ -163,7 +281,14 @@
       "risk": "sensitive",
       "permission": "erp.containers",
       "requires": "finalize",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.offload_reverse.preview",
@@ -172,7 +297,14 @@
       "risk": "read",
       "permission": "erp.containers",
       "requires": "reverse",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.offload_reverse.post",
@@ -181,7 +313,14 @@
       "risk": "sensitive",
       "permission": "erp.containers",
       "requires": "reverse",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_containers",
+        "page_location_inventory",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.transfer_reverse.preview",
@@ -190,7 +329,15 @@
       "risk": "read",
       "permission": "erp.vouchers",
       "requires": "reverse",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_vouchers",
+        "page_location_inventory",
+        "act_transfer_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.transfer_reverse.post",
@@ -199,7 +346,15 @@
       "risk": "sensitive",
       "permission": "erp.vouchers",
       "requires": "reverse",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_vouchers",
+        "page_location_inventory",
+        "act_transfer_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.adjustment_reverse.preview",
@@ -208,7 +363,15 @@
       "risk": "read",
       "permission": "erp.vouchers",
       "requires": "reverse",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_vouchers",
+        "page_location_inventory",
+        "act_adjust_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase7.inventory.adjustment_reverse.post",
@@ -217,7 +380,15 @@
       "risk": "sensitive",
       "permission": "erp.vouchers",
       "requires": "reverse",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_inventory",
+        "page_vouchers",
+        "page_location_inventory",
+        "act_adjust_stock",
+        "fld_cost_price",
+        "fld_total_value"
+      ]
     },
     {
       "id": "phase8.accounting.statement",
@@ -226,7 +397,11 @@
       "risk": "read",
       "permission": "erp.accounts",
       "requires": "view",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts"
+      ]
     },
     {
       "id": "phase8.accounting.trial_balance",
@@ -235,7 +410,11 @@
       "risk": "read",
       "permission": "erp.accounts",
       "requires": "view",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts"
+      ]
     },
     {
       "id": "phase8.accounting.voucher_read",
@@ -244,7 +423,12 @@
       "risk": "read",
       "permission": "erp.vouchers",
       "requires": "view",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers"
+      ]
     },
     {
       "id": "phase8.accounting.fx_rate_read",
@@ -253,7 +437,11 @@
       "risk": "read",
       "permission": "erp.accounts",
       "requires": "view",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts"
+      ]
     },
     {
       "id": "phase8.accounting.reconciliation_read",
@@ -262,7 +450,11 @@
       "risk": "read",
       "permission": "erp.accounts",
       "requires": "view",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts"
+      ]
     },
     {
       "id": "phase8.accounting.journal_post.preview",
@@ -271,7 +463,17 @@
       "risk": "read",
       "permission": "erp.vouchers",
       "requires": "create",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "act_create_voucher",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
     },
     {
       "id": "phase8.accounting.journal_post.post",
@@ -280,7 +482,17 @@
       "risk": "sensitive",
       "permission": "erp.vouchers",
       "requires": "create",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "act_create_voucher",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
     },
     {
       "id": "phase8.accounting.receipt_post.preview",
@@ -289,7 +501,17 @@
       "risk": "read",
       "permission": "erp.vouchers",
       "requires": "create",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "act_create_voucher",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
     },
     {
       "id": "phase8.accounting.receipt_post.post",
@@ -298,7 +520,17 @@
       "risk": "sensitive",
       "permission": "erp.vouchers",
       "requires": "create",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "act_create_voucher",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
     },
     {
       "id": "phase8.accounting.payment_post.preview",
@@ -307,7 +539,17 @@
       "risk": "read",
       "permission": "erp.vouchers",
       "requires": "create",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "act_create_voucher",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
     },
     {
       "id": "phase8.accounting.payment_post.post",
@@ -316,7 +558,17 @@
       "risk": "sensitive",
       "permission": "erp.vouchers",
       "requires": "create",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "act_create_voucher",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
     },
     {
       "id": "phase8.accounting.voucher_reverse.preview",
@@ -325,7 +577,16 @@
       "risk": "read",
       "permission": "erp.vouchers",
       "requires": "reverse",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
     },
     {
       "id": "phase8.accounting.voucher_reverse.post",
@@ -334,7 +595,16 @@
       "risk": "sensitive",
       "permission": "erp.vouchers",
       "requires": "reverse",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "page_vouchers",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
     },
     {
       "id": "phase8.accounting.reconciliation_match.preview",
@@ -343,7 +613,15 @@
       "risk": "read",
       "permission": "erp.accounts",
       "requires": "edit",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
     },
     {
       "id": "phase8.accounting.reconciliation_match.post",
@@ -352,7 +630,15 @@
       "risk": "sensitive",
       "permission": "erp.accounts",
       "requires": "edit",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
     },
     {
       "id": "phase8.accounting.reconciliation_void.preview",
@@ -361,7 +647,15 @@
       "risk": "read",
       "permission": "erp.accounts",
       "requires": "edit",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
     },
     {
       "id": "phase8.accounting.reconciliation_void.post",
@@ -370,7 +664,15 @@
       "risk": "sensitive",
       "permission": "erp.accounts",
       "requires": "edit",
-      "registration": "isolated"
+      "registration": "isolated",
+      "features": [
+        "mod_accounting",
+        "page_accounts",
+        "fld_account_balances",
+        "fld_bank_balance",
+        "fld_customer_balance",
+        "fld_supplier_balance"
+      ]
     },
     {
       "id": "phase9.factory.attendance_read",
@@ -596,6 +898,357 @@
       "permission": "factory.bales",
       "requires": "export",
       "registration": "blocked_bulk_export"
+    },
+    {
+      "id": "phase5.hmd_erp_customers",
+      "resource": "erp.customers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.customers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_customers_export",
+      "resource": "erp.customers",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.customers",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_suppliers",
+      "resource": "erp.suppliers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.suppliers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_proformas",
+      "resource": "erp.suppliers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.suppliers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_proformas_export",
+      "resource": "erp.suppliers",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.suppliers",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_accounts",
+      "resource": "erp.accounts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_accounts_export",
+      "resource": "erp.accounts",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_banks",
+      "resource": "erp.accounts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_banks_export",
+      "resource": "erp.accounts",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_rates",
+      "resource": "erp.accounts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_rates_export",
+      "resource": "erp.accounts",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_vouchers",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_vouchers_export",
+      "resource": "erp.vouchers",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_optional",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_sales",
+      "resource": "erp.sales",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.sales",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_sales_export",
+      "resource": "erp.sales",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.sales",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_stock",
+      "resource": "erp.stock_items",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_stock_export",
+      "resource": "erp.stock_items",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_aliases",
+      "resource": "erp.stock_items",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_aliases_export",
+      "resource": "erp.stock_items",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_locations",
+      "resource": "erp.inventory",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.inventory",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_locations_export",
+      "resource": "erp.inventory",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.inventory",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_inventory",
+      "resource": "erp.inventory",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.inventory",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_inventory_export",
+      "resource": "erp.inventory",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.inventory",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_containers",
+      "resource": "erp.containers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.containers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_containers_export",
+      "resource": "erp.containers",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.containers",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_purchases",
+      "resource": "erp.purchase_orders",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.purchase_orders",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_purchase_lines",
+      "resource": "erp.purchase_orders",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.purchase_orders",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_transfers",
+      "resource": "erp.stock_transfers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.stock_transfers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_adjustments",
+      "resource": "erp.stock_items",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_adjustments_export",
+      "resource": "erp.stock_items",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.stock_items",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_daybook",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_daybook_export",
+      "resource": "erp.vouchers",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_container_orders",
+      "resource": "erp.containers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.containers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_container_orders_export",
+      "resource": "erp.containers",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.containers",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_journal",
+      "resource": "erp.vouchers",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_journal_export",
+      "resource": "erp.vouchers",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.vouchers",
+      "requires": "export",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_ledger",
+      "resource": "erp.accounts",
+      "action": "view",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "view",
+      "registration": "isolated"
+    },
+    {
+      "id": "phase5.hmd_erp_ledger_export",
+      "resource": "erp.accounts",
+      "action": "export",
+      "risk": "read",
+      "permission": "erp.accounts",
+      "requires": "export",
+      "registration": "isolated"
     }
   ]
 }

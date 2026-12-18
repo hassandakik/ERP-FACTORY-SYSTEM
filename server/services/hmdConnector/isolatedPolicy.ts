@@ -1,6 +1,15 @@
+import { allowErpFeatures, allowErpPage } from "./isolatedErpReads";
 import { and, eq } from "drizzle-orm";
 import { intercompanyTrades } from "@shared/schema";
-import type { Actor, Intent, Json, PolicyPort } from "hmd-system-connector/security";
+import {
+  canonical,
+  type SecurityCrypto,
+  type SecurityTransaction,
+  type Actor,
+  type Intent,
+  type Json,
+  type PolicyPort,
+} from "hmd-system-connector/security";
 import type { PoolClient } from "pg";
 import { connectorTransaction } from "./connectorTransaction";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
@@ -37,7 +46,9 @@ export function permits(access: Access, rule: Rule, approval: boolean) {
 }
 export function isolatedPolicy(
   identity: ReturnType<typeof isolatedIdentity>,
-  registry: ReturnType<typeof isolatedRegistry>
+  registry: ReturnType<typeof isolatedRegistry>,
+  crypto: SecurityCrypto,
+  current: () => SecurityTransaction<PoolClient> | undefined
 ): PolicyPort<PoolClient> {
   async function scope(client: PoolClient, id: string, intent: Intent, approval: boolean) {
     const rule = registry.match(intent);
@@ -46,6 +57,19 @@ export function isolatedPolicy(
     if (!access || !permits(access, rule, approval)) return false;
     const tx = connectorTransaction(client);
     await assertTransactionCompanyScope(tx, intent.companyId);
+    if (rule.id.startsWith("phase5.")) return allowErpPage(client, access, intent);
+    if (/^phase[678]\./.test(rule.id)) {
+      if (
+        !access.can(rule.permission, "view") ||
+        !(await allowErpFeatures(client, access, rule.features ?? [], approval))
+      )
+        return false;
+      if (
+        !["erp.linked_receipts", "erp.linked_purchase_orders"].includes(rule.resource) &&
+        access.companyType !== "erp"
+      )
+        return false;
+    }
     const request = rule.risk === "sensitive" ? field(field(intent.input, "plan"), "request") : intent.input;
     if (access.locationId !== null && field(request, "locationId") !== access.locationId) return false;
     if (rule.resource === "erp.linked_receipts" || rule.resource === "erp.linked_purchase_orders") {
@@ -69,12 +93,34 @@ export function isolatedPolicy(
       }
       if (typeof destination !== "number" || destination === intent.companyId) return false;
       const other = await identity.resolve(client, id, destination);
-      if (other?.companyType !== "erp" || !permits(other, rule, approval)) return false;
+      if (
+        other?.companyType !== "erp" ||
+        !permits(other, rule, approval) ||
+        !other.can(rule.permission, "view") ||
+        !(await allowErpFeatures(client, other, rule.features ?? [], approval))
+      )
+        return false;
     }
     return true;
   }
   async function allowOperation(client: PoolClient, actor: Actor, intent: Intent) {
-    return registry.valid(actor, intent) && (await scope(client, actor.employeeId, intent, false));
+    if (!(await scope(client, actor.employeeId, intent, false))) return false;
+    if (registry.valid(actor, intent)) return true;
+    // An expired in-memory preview cannot authorize work. After restart, the
+    // kernel can still replay the exact committed receipt locked by this same
+    // transaction. It checks the fingerprint again before returning the receipt.
+    if (intent.risk !== "sensitive" || !intent.idempotencyKey || !/^phase[678]\./.test(intent.operationId))
+      return false;
+    const tx = current();
+    if (!tx || tx.context !== client) return false;
+    const employeeId = actor.employeeId;
+    const index = crypto.sha256(canonical({ employeeId, companyId: intent.companyId, key: intent.idempotencyKey }));
+    const previous = await tx.get("idempotency", index);
+    return (
+      typeof previous?.receiptId === "string" &&
+      typeof previous.fingerprint === "string" &&
+      crypto.equal(previous.fingerprint, crypto.sha256(canonical({ employeeId, intent })))
+    );
   }
   return {
     allowEnrollmentChange: identity.allowEnrollmentChange,
@@ -89,6 +135,12 @@ export function isolatedPolicy(
     },
     async projectRead(client, actor, intent, raw) {
       if (!(await allowOperation(client, actor, intent))) throw Error("HMD projection denied");
+      if (intent.operationId.startsWith("phase5.")) {
+        const access = await identity.resolve(client, actor.employeeId, intent.companyId);
+        const rule = registry.match(intent);
+        if (!rule || !access || !permits(access, rule, false)) throw Error("ERP page revoked");
+        return registry.projectPage(client, access, intent, raw);
+      }
       return registry.project(intent, raw);
     },
   };

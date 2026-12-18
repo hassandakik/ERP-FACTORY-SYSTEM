@@ -13,7 +13,7 @@ const CONFIRMATION = "CREATE_AND_DROP_DISPOSABLE_DATABASE";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
 const scenarios = Object.freeze([
-  ["purchase-import", "tests/hmd-connector-purchase-import.database.test.ts", ["authorization", "company isolation", "replay", "rollback", "voucher totals"]],
+  ["purchase-import", "tests/hmd-connector-purchase-import.database.test.ts", ["authorization", "company isolation", "replay", "rollback", "voucher totals", "multi-order allocation"]],
   ["linked-purchase-landed-cost", "tests/hmd-connector-linked-purchase.database.test.ts", ["dual-company authorization", "exact approval", "quantity-weighted charges", "replay", "concurrency", "rollback", "inventory and voucher parity"]],
   ["tracking", "tests/hmd-connector-tracking.database.test.ts", ["authorization", "company isolation", "revision conflict", "rollback"]],
   ["inventory-reads", "tests/hmd-connector-inventory-reads.database.test.ts", ["authorization", "company isolation", "bounded projections"]],
@@ -30,7 +30,7 @@ const scenarios = Object.freeze([
   ["retail-sale-read", "tests/hmd-connector-retail-sale.database.test.ts", ["POS and cost permissions", "company and location scope", "membership revocation", "exact sale and refund history", "data minimization", "canonical parity", "read-only state"]],
   ["financial-report", "tests/hmd-connector-financial-report.database.test.ts", ["authorization", "company isolation", "role revocation", "period and currency", "XLSX parity"]],
   ["automation-store", "tests/hmd-connector-automation-store.database.test.ts", ["authorization", "revocation disablement", "durable claims", "replay", "rollback"]],
-  ["isolated-host", "tests/hmd-connector-isolated-host.database.test.ts", ["personal consent", "PKCE", "company isolation", "revocation"]],
+  ["isolated-host", "tests/hmd-connector-isolated-host.database.test.ts", ["personal consent", "PKCE", "company isolation", "revocation", "scoped reads", "export rights", "journal replay after restart"]],
 ]);
 
 export function assertDisposableAdminUrl(value, confirmation) {

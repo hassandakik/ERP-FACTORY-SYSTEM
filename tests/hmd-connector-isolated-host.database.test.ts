@@ -1,3 +1,4 @@
+import { erpReadFixture } from "./helpers/hmdErpReadFixture";
 import { createHash, randomUUID, randomBytes } from "node:crypto";
 import express from "express";
 import session from "express-session";
@@ -92,20 +93,24 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
     .values([admin, employee].map((userId) => ({ userId, companyId: shop.id, role: "Admin" })));
   const deletion = ["phase10.remaining.draft_delete.preview", "phase10.remaining.draft_delete.post"];
   let enabled = true;
-  const host = createIsolatedHmdHost({
-    ...options,
-    enabled: () => enabled,
-    grants: [
-      { companyId: shop.id, employeeId: admin, operations: deletion, approve: true, manageEnrollment: true },
-      {
-        companyId: shop.id,
-        employeeId: employee,
-        operations: [...deletion, "phase10.remaining.draft_create", "phase10.remaining.pos_draft"],
-      },
-      { companyId, employeeId: admin, operations: [], manageEnrollment: true },
-      { companyId, employeeId: employee, operations: ["phase9.factory.attendance_read"] },
-    ],
-  });
+  const erp = await erpReadFixture(employee, admin, companyId);
+  const start = () =>
+    createIsolatedHmdHost({
+      ...options,
+      enabled: () => enabled,
+      grants: [
+        ...erp.grants,
+        { companyId: shop.id, employeeId: admin, operations: deletion, approve: true, manageEnrollment: true },
+        {
+          companyId: shop.id,
+          employeeId: employee,
+          operations: [...deletion, "phase10.remaining.draft_create", "phase10.remaining.pos_draft"],
+        },
+        { companyId, employeeId: admin, operations: [], manageEnrollment: true },
+        { companyId, employeeId: employee, operations: ["phase9.factory.attendance_read"] },
+      ],
+    });
+  let host = start();
   const app = express();
   app.use(
     session({
@@ -144,7 +149,7 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
       res.sendStatus(403);
     }
   });
-  app.use(host.handler);
+  app.use((req, res, next) => host.handler(req, res, next));
   const staff = request.agent(app),
     owner = request.agent(app),
     master = request.agent(app);
@@ -217,6 +222,39 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
             },
           },
         });
+    await erp.exercise(async (name, args, status) => await call(name, args).expect(status));
+    const journal = async (action: string, input: object, extra: object = {}) => {
+      const r = await call("hmd_accounting_journal_post_" + action, { companyId: erp.companyId, input, ...extra });
+      expect(r.body.result, action).toMatchObject({ isError: false });
+      return r.body.result.structuredContent;
+    };
+    const plan = (await journal("preview", await erp.journalInput())).data;
+    expect(plan).toMatchObject({ status: "ready" });
+    const exact = { previewId: plan.previewId, plan: plan.plan };
+    const journalKey = { idempotencyKey: "journal-key" };
+    const pending = await journal("prepare", exact, journalKey);
+    const journalHeaders = { ...headers, "x-csrf-token": csrf };
+    await owner.post("/review").set(journalHeaders).send({ approvalId: pending.approvalId }).expect(200);
+    await owner
+      .post("/decide")
+      .set(journalHeaders)
+      .send({ approvalId: pending.approvalId, fingerprint: pending.fingerprint, decision: "approve" })
+      .expect(200);
+    const approved = { ...journalKey, approvalId: pending.approvalId };
+    const posted = await journal("execute", exact, approved);
+    expect(posted).toMatchObject({ status: "committed", replayed: false });
+    await host.close();
+    host = start();
+    const changed = structuredClone(exact);
+    changed.plan.request.reason = "Altered journal";
+    const denied = await call("hmd_accounting_journal_post_execute", {
+      companyId: erp.companyId,
+      input: changed,
+      ...approved,
+    });
+    expect(denied.body.result?.structuredContent?.receiptId).toBeUndefined();
+    expect(await journal("execute", exact, approved)).toMatchObject({ receiptId: posted.receiptId, replayed: true });
+    await erp.checkJournal();
     const invoke = (id: number) =>
       call(name, { companyId: id, input: { workerId: worker.id, date: factoryAttendanceToday() } });
     const ok = await invoke(companyId).expect(200);
@@ -278,6 +316,7 @@ it("enforces consent, PKCE, company revocation and separate human approval for P
     await db.delete(draftPosSales).where(eq(draftPosSales.userId, employee));
     await db.delete(stockItems).where(eq(stockItems.id, item.id));
     await db.delete(locations).where(eq(locations.id, location.id));
+    await erp.dispose();
     await db.delete(factoryWorkers).where(eq(factoryWorkers.id, worker.id));
     await db.delete(userCompanyRoles).where(eq(userCompanyRoles.userId, admin));
     await db.delete(userCompanyRoles).where(eq(userCompanyRoles.userId, employee));

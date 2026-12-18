@@ -1,3 +1,4 @@
+import { allowErpFeatures } from "./isolatedErpReads";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { Pool, type PoolClient } from "pg";
 import type { Request, Response } from "express";
@@ -11,7 +12,7 @@ import { createIsolatedFileVault, type AttachmentInput } from "hmd-system-connec
 import { runWithPinnedDbClient } from "../../lib/pinnedDbClient";
 import { isolatedIdentity, type IsolatedGrant } from "./isolatedIdentity";
 import { isolatedBrowser, personalSession } from "./isolatedBrowser";
-import { isolatedRegistry } from "./isolatedRegistry";
+import { isolatedRegistry, selectedRules } from "./isolatedRegistry";
 import { isolatedPolicy } from "./isolatedPolicy";
 
 export interface IsolatedHostConfig {
@@ -59,6 +60,7 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
   const identity = isolatedIdentity(config.grants, () => process.env.NODE_ENV === "test" && isEnabled() === true);
   const browser = isolatedBrowser(store, crypto, identity, issuer);
 
+  const rules = selectedRules(config.grants);
   const vault = createIsolatedFileVault({
     crypto,
     clock,
@@ -70,9 +72,11 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
       if (enrollment?.enabled !== true) return false;
       const access = await identity.resolve(tx.context, actor.employeeId, companyId);
       if (!access || access.hidden.length || access.locationId !== null) return false;
-      const purchase = access.grant.operations.some(
-        (id) => id === "phase6.purchase.preview" || id === "phase6.purchase.linked.preview"
-      );
+      const key = access.companyType === "properties" ? "phase6.purchase.linked.preview" : "phase6.purchase.preview";
+      const purchase =
+        ["properties", "erp"].includes(access.companyType) &&
+        access.grant.operations.includes(key) &&
+        (await allowErpFeatures(tx.context, access, rules.get(key)?.features ?? []));
       return (
         purchase &&
         !access.viewOnly &&
@@ -82,7 +86,7 @@ export function createIsolatedHmdHost(config: IsolatedHostConfig) {
     },
   });
   const registry = isolatedRegistry(config.grants, crypto, vault);
-  const policy = isolatedPolicy(identity, registry);
+  const policy = isolatedPolicy(identity, registry, crypto, () => current.getStore());
   const host = createIsolatedMcpHost<PoolClient>({
     environment: "isolated",
     issuer,

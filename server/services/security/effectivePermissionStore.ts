@@ -50,13 +50,13 @@ export async function canonicalCompanyRole(
   return result.rows[0]?.role ?? null;
 }
 
-async function loadLegacyModules(
+export async function readLegacyFeatureMap(
   companyId: number,
   role: string,
   userId: string,
   db: Queryable,
   executor?: DatabaseOrTransaction
-): Promise<Record<string, boolean>> {
+): Promise<Map<string, boolean>> {
   const rows = await db.query<{ feature_key: string; enabled: boolean }>(
     "SELECT feature_key, enabled FROM role_feature_permissions WHERE company_id=$1 AND role=$2",
     [companyId, role]
@@ -65,7 +65,7 @@ async function loadLegacyModules(
   const overrides = executor
     ? await getApplicableUserFeatureOverrides(companyId, role, userId, executor)
     : await getApplicableUserFeatureOverrides(companyId, role, userId);
-  const permissionMap = applyUserFeatureOverrides(
+  return applyUserFeatureOverrides(
     buildPermissionMap(
       rows.rows.map((row) => ({ role, featureKey: row.feature_key, enabled: row.enabled })),
       role
@@ -73,6 +73,16 @@ async function loadLegacyModules(
     role,
     overrides
   );
+}
+
+async function loadLegacyModules(
+  companyId: number,
+  role: string,
+  userId: string,
+  db: Queryable,
+  executor?: DatabaseOrTransaction
+): Promise<Record<string, boolean>> {
+  const permissionMap = await readLegacyFeatureMap(companyId, role, userId, db, executor);
   return Object.fromEntries(LEGACY_MODULE_KEYS.map((key) => [key, canAccessModule(role, key, permissionMap)]));
 }
 
