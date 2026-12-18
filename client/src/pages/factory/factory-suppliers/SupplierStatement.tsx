@@ -267,7 +267,7 @@ export function SupplierStatement({
             <Button
               variant="destructive"
               onClick={() => {
-                onDeleteSupplier!(statementSupplierId);
+                onDeleteSupplier?.(statementSupplierId);
                 setShowDeleteConfirm(false);
               }}
               data-testid="button-confirm-delete-supplier"

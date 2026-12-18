@@ -32,7 +32,7 @@ export function InsuranceClearDialog({ open, companyName, onClose }: InsuranceCl
       return response.json();
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries();
+      void queryClient.invalidateQueries();
       toast({
         title: "Insurance records cleared",
         description: `${result.membersDeleted} member(s), ${result.vouchersDeleted} voucher(s), and ${result.ledgerAccountsArchived} Insurance account(s) removed.`,

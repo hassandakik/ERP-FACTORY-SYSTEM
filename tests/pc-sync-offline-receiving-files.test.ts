@@ -18,7 +18,8 @@ import request from "supertest";
 import express from "express";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { pool, type DbTransaction } from "../server/db";
+import * as schema from "@shared/schema";
+import { pool } from "../server/db";
 import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnlyGuard";
 import { capturePhase9ReceivingTx } from "../server/edge/receivingOutbox";
 import { capturePhase9AttachmentUpdateTx, phase9AttachmentFileRefTx } from "../server/edge/attachmentOutbox";
@@ -28,6 +29,7 @@ import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcrecv_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -162,11 +164,11 @@ describe("PC offline receiving and file changes: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_recv_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_recv_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_recv_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_recv_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
   }, 120_000);
 
   afterAll(async () => {
@@ -179,18 +181,17 @@ describe("PC offline receiving and file changes: on the PC", () => {
   it("records an offload and a file rename as finished envelopes in the change's own transaction", async () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
-      const pcDb = drizzle(local);
+      const pcDb = drizzle(local, { schema });
       const offloadId = randomUUID();
       const renameId = randomUUID();
       await pcDb.transaction(async (tx) => {
-        const t = tx as unknown as DbTransaction;
-        expect(await phase9AttachmentFileRefTx(t, 1_000_000_050)).toEqual({
+        expect(await phase9AttachmentFileRefTx(tx, 1_000_000_050)).toEqual({
           origin: "lan",
           localFileId: 1_000_000_050,
         });
-        expect(await phase9AttachmentFileRefTx(t, 50)).toEqual({ origin: "cloud", fileId: 50 });
-        await capturePhase9ReceivingTx(t, receivingEvidence(offloadId, 44));
-        await capturePhase9AttachmentUpdateTx(t, {
+        expect(await phase9AttachmentFileRefTx(tx, 50)).toEqual({ origin: "cloud", fileId: 50 });
+        await capturePhase9ReceivingTx(tx, receivingEvidence(offloadId, 44));
+        await capturePhase9AttachmentUpdateTx(tx, {
           ...actor(renameId),
           localFileId: 50,
           fileRef: { origin: "cloud", fileId: 50 },
@@ -210,7 +211,7 @@ describe("PC offline receiving and file changes: on the PC", () => {
       const rolledBack = randomUUID();
       await expect(
         pcDb.transaction(async (tx) => {
-          await capturePhase9ReceivingTx(tx as unknown as DbTransaction, receivingEvidence(rolledBack, 44));
+          await capturePhase9ReceivingTx(tx, receivingEvidence(rolledBack, 44));
           throw new Error("the offload failed");
         })
       ).rejects.toThrow("the offload failed");
@@ -232,7 +233,7 @@ describe("PC offline receiving and file changes: on the PC", () => {
       const app = express();
       app.use(express.json());
       app.use((req, _res, next) => {
-        (req as unknown as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
+        Object.assign(req, { session: { userId: "u1", currentCompanyId: 1 } });
         next();
       });
       app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect));

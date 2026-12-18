@@ -7,17 +7,21 @@ import type { PoolClient } from "pg";
 
 export async function recordWorldQueries(client: PoolClient, work: () => Promise<unknown>): Promise<string[]> {
   const issued: string[] = [];
-  const patched = client as unknown as { query: (...args: unknown[]) => unknown };
-  const original = patched.query;
-  patched.query = (text: unknown, ...rest: unknown[]) => {
-    const sql = typeof text === "string" ? text : (text as { text?: string } | null)?.text;
-    if (sql) issued.push(sql.replace(/\s+/g, " ").trim());
-    return original.call(client, text, ...rest);
-  };
+  const original = client.query;
+  const query = original.bind(client) as (...args: unknown[]) => unknown;
+  Object.defineProperty(client, "query", {
+    configurable: true,
+    writable: true,
+    value: (text: unknown, ...rest: unknown[]) => {
+      const sql = typeof text === "string" ? text : (text as { text?: string } | null)?.text;
+      if (sql) issued.push(sql.replace(/\s+/g, " ").trim());
+      return query(text, ...rest);
+    },
+  });
   try {
     await work();
   } finally {
-    patched.query = original;
+    client.query = original;
   }
   return issued;
 }

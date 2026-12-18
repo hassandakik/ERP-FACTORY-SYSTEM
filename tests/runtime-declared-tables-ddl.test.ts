@@ -24,7 +24,8 @@ function migratedColumns(table: string, schema = "public"): Set<string> {
 }
 
 describe("declared runtime tables", () => {
-  const tables = Object.values(runtimeTables).filter((value): value is PgTable => value instanceof PgTable);
+  const exported: unknown[] = Object.values(runtimeTables);
+  const tables = exported.filter((value): value is PgTable => value instanceof PgTable);
 
   it("declares every runtime table it exports", () => {
     expect(tables.length).toBeGreaterThan(0);

@@ -12,6 +12,7 @@ import path from "path";
 import fs from "fs";
 import { factoryWorkers, factoryPayrolls, companies } from "@shared/schema";
 import { getProductionBonusTotalsForPayrollIds } from "../../services/payroll/productionBonusPayrollService";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export function money(value: string | number | null | undefined): number {
   const parsed = Number(value ?? 0);
@@ -27,8 +28,8 @@ export async function auditExport(
 ) {
   try {
     await logAudit({
-      userId: req.session.userId!,
-      username: req.session.username || req.session.userId!,
+      userId: getSessionUserId(req),
+      username: req.session.username || getSessionUserId(req),
       companyId,
       action: "export",
       tableName: "factory_payrolls",

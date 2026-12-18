@@ -4,7 +4,8 @@ import { CurrencyContext } from "@/contexts/CurrencyContextValueProvider";
 import { formatNativeMoney } from "@/lib/moneyDisplay";
 
 const usdAmount = (amount: number | string | null | undefined) => formatNativeMoney(amount, "USD");
-const usdContext: NonNullable<ContextType<typeof CurrencyContext>> = {
+/** The USD-only currency context value, for tests that mount their own provider. */
+export const usdContext: NonNullable<ContextType<typeof CurrencyContext>> = {
   selectedCurrency: "USD",
   baseCurrency: "USD",
   displayCurrency: null,
@@ -13,8 +14,8 @@ const usdContext: NonNullable<ContextType<typeof CurrencyContext>> = {
   isLoadingCompany: false,
   isMultiCurrency: false,
   hasExchangeRate: true,
-  setCurrency: () => {},
-  toggleCurrency: () => {},
+  setCurrency: () => undefined,
+  toggleCurrency: () => undefined,
   formatAmount: (amount, currency = "USD") => formatNativeMoney(amount, currency),
   formatAmountRaw: usdAmount,
   formatCashAmount: usdAmount,

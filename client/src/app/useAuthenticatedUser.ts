@@ -14,6 +14,7 @@ import {
   reconcileBrowserPushAccount,
   setAuthenticatedBrowserPushAccount,
 } from "@/lib/browserPushAccount";
+import { clientLog } from "@/lib/clientLog";
 
 /**
  * Manages the authenticated user session:
@@ -95,7 +96,7 @@ export function useAuthenticatedUser({ managePushAccount = false }: { managePush
       }
       window.location.replace("/login");
     } catch (logoutError: unknown) {
-      console.error("Logout failed:", logoutError);
+      clientLog.error("Logout failed:", logoutError);
     }
   };
 

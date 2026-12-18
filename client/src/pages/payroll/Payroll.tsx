@@ -1,3 +1,4 @@
+import { usePositionStatement } from "@/hooks/use-position-statement";
 import { AdvancesTab } from "./AdvancesTab";
 import { EmployeeStatementDialog } from "./EmployeeStatementDialog";
 import { EmployeesTab } from "./EmployeesTab";
@@ -16,7 +17,12 @@ import { WorkersTab } from "./WorkersTab";
 export default function Payroll() {
   const env = usePayrollActionEnv();
   const directory = usePayrollDirectory();
-  const statement = useEmployeeStatement();
+  const statement = useEmployeeStatement(env.companyId);
+  usePositionStatement(
+    directory.selectedCompany?.id,
+    [...directory.employeeStaff, ...directory.workerStaff],
+    statement.openStatement
+  );
   const employees = usePayrollEmployeesFeature(env, directory, statement.openStatement);
   const workers = usePayrollWorkersFeature(env, directory, statement.openStatement);
 

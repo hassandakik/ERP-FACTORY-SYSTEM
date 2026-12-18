@@ -22,6 +22,8 @@ import {
 } from "./useStockItemDetailState";
 import { StockItemDetailMovementCards } from "./StockItemDetailMovementCards";
 import type { StockItemDetails } from "./useStockItemDetailStateTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockSummaryCatalog, StockSummaryMessage } from "@/i18n/catalog/stock-summary";
 
 function sumField<Row>(rows: readonly Row[] | undefined, key: keyof Row): number {
   return (rows ?? []).reduce((sum, row) => sum + parseFloat(String(row[key] ?? "0") || "0"), 0);
@@ -45,6 +47,8 @@ const purchaseFooter = (rows: Purchase[] | undefined) => [
 ];
 
 export default function StockItemDetail() {
+  const { t, tNode } = useModuleTranslation(stockSummaryCatalog);
+
   const {
     applyPreset,
     detailsError,
@@ -72,14 +76,7 @@ export default function StockItemDetail() {
   } = useStockItemDetailState();
   const { selectedCompany } = useCompany();
 
-  if (!itemId || itemDetails === null) {
-    return (
-      <div className="space-y-4 sm:p-6">
-        <PageHeader title="Stock Item Detail" onBack={handleBack} backButtonTestId="button-back-to-stock-query" />
-        <EmptyState icon={Package} title="Stock item not found" />
-      </div>
-    );
-  }
+  if (!itemId || itemDetails === null) return <StockItemNotFound handleBack={handleBack} />;
 
   return (
     <div className="space-y-4 sm:space-y-6 sm:p-6">
@@ -90,7 +87,7 @@ export default function StockItemDetail() {
         backButtonTestId="button-back-to-stock-query"
       >
         <RowsExportMenu
-          title={`${selectedItem?.name ?? "Stock Item"} Details`}
+          title={t("stock.detail.details", { name: String(selectedItem?.name ?? "Stock Item") })}
           sheetName="Purchases"
           rows={itemDetails?.purchases ?? []}
           columns={PURCHASE_COLUMNS}
@@ -166,38 +163,12 @@ export default function StockItemDetail() {
                 onClick={() => applyPreset("custom")}
                 className={preset === "custom" ? "bg-accent" : ""}
               >
-                Custom Range...
+                {t("stock.detail.customRange")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="gap-2" data-testid="button-location-filter">
-                <MapPin className="h-4 w-4 text-muted-foreground" />
-                <span>{selectedLocation === "all" ? "All Locations" : selectedLocation}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="min-w-52">
-              <DropdownMenuItem
-                onClick={() => setSelectedLocation("all")}
-                className={selectedLocation === "all" ? "bg-accent" : ""}
-              >
-                All Locations
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              {locationOptions.map((location) => (
-                <DropdownMenuItem
-                  key={location}
-                  onClick={() => setSelectedLocation(location)}
-                  className={selectedLocation === location ? "bg-accent" : ""}
-                >
-                  {location}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {renderButtonLocationFilter(selectedLocation, setSelectedLocation, locationOptions)}
 
           {preset === "custom" && (
             <>
@@ -211,7 +182,7 @@ export default function StockItemDetail() {
               />
               <Button variant="ghost" size="sm" onClick={() => applyPreset("all")} className="gap-1.5">
                 <X className="h-3.5 w-3.5" />
-                Clear dates
+                {t("stock.detail.clearDates")}
               </Button>
             </>
           )}
@@ -226,12 +197,12 @@ export default function StockItemDetail() {
               className="gap-1.5"
             >
               <X className="h-3.5 w-3.5" />
-              Clear filters
+              {t("stock.detail.clearFilters")}
             </Button>
           )}
           {selectedLocation !== "all" && (
             <span className="text-xs text-muted-foreground">
-              Filtering all location-based tables by {selectedLocation}
+              {tNode("stock.detail.locationScope", { selectedLocation })}
             </span>
           )}
         </div>
@@ -239,17 +210,17 @@ export default function StockItemDetail() {
 
       {stockItemsQuery.isError && !selectedItem && (
         <ErrorState
-          title="Could not load the stock item name"
+          title={t("stock.detail.loadFailed")}
           description={stockItemsQuery.error?.message}
           actionLabel="Retry"
           onAction={() => void stockItemsQuery.refetch()}
           actionPending={stockItemsQuery.isFetching}
         />
       )}
-      {detailsLoading && <LoadingState title="Loading stock item details…" />}
+      {detailsLoading && <LoadingState title={t("stock.detail.loading")} />}
       {detailsError && (
         <ErrorState
-          title="Failed to load stock item details"
+          title={t("stock.detail.loadError")}
           description={itemDetails ? "Showing the last loaded details for this period." : detailsError.message}
           actionLabel="Retry"
           onAction={() => void refetchDetails()}
@@ -274,6 +245,56 @@ export default function StockItemDetail() {
           ])}
         />
       )}
+    </div>
+  );
+}
+
+function renderButtonLocationFilter(
+  selectedLocation: string,
+  setSelectedLocation: React.Dispatch<React.SetStateAction<string>>,
+  locationOptions: string[]
+) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" className="gap-2" data-testid="button-location-filter">
+          <MapPin className="h-4 w-4 text-muted-foreground" />
+          <span>{selectedLocation === "all" ? "All Locations" : selectedLocation}</span>
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-52">
+        <DropdownMenuItem
+          onClick={() => setSelectedLocation("all")}
+          className={selectedLocation === "all" ? "bg-accent" : ""}
+        >
+          <StockSummaryMessage k="stock.detail.allLocations" />
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {locationOptions.map((location) => (
+          <DropdownMenuItem
+            key={location}
+            onClick={() => setSelectedLocation(location)}
+            className={selectedLocation === location ? "bg-accent" : ""}
+          >
+            {location}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function StockItemNotFound({ handleBack }: { handleBack: () => void }) {
+  const { t } = useModuleTranslation(stockSummaryCatalog);
+  return (
+    <div className="space-y-4 sm:p-6">
+      <PageHeader
+        title={t("stock.detail.stockItemDetail")}
+        onBack={handleBack}
+        backButtonTestId="button-back-to-stock-query"
+      />
+      <EmptyState icon={Package} title={t("stock.detail.stockItemNotFound")} />
     </div>
   );
 }

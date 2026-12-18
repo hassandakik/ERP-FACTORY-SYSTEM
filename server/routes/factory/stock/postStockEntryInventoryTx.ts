@@ -13,6 +13,32 @@ import type { DbTransaction } from "../../../db";
 import type { insertStockEntryBalesTx } from "./insertStockEntryBalesTx";
 import type { parseStockEntryRequest } from "./parseStockEntryRequest";
 
+type DescribedBale = {
+  productName: string | null;
+  articleCode: string | null;
+  referenceNumber: string | null;
+  baleCode: string | null;
+};
+
+/** "N bales - Product A | Product B": the daybook narration for one stock entry. */
+function describeStockEntryBales(bales: DescribedBale[]): string {
+  // Build a meaningful description with product names and reference codes
+  const productGroups = new Map<string, string[]>();
+  for (const bale of bales) {
+    const name = bale.productName || bale.articleCode || "Unknown";
+    const ref = bale.referenceNumber || bale.baleCode || "";
+    let refs = productGroups.get(name);
+    if (!refs) {
+      refs = [];
+      productGroups.set(name, refs);
+    }
+    if (ref) refs.push(ref);
+  }
+  const descParts = Array.from(productGroups.keys());
+  const stockEntryDesc = `${bales.length} bale${bales.length !== 1 ? "s" : ""} - ${descParts.join(" | ")}`;
+  return stockEntryDesc;
+}
+
 export async function postStockEntryInventoryTx(
   {
     insertedBales,
@@ -126,7 +152,7 @@ export async function postStockEntryInventoryTx(
               stockGroupId = byCode?.id;
             }
           }
-          stockGroupCache.set(cacheKey, stockGroupId!);
+          if (stockGroupId) stockGroupCache.set(cacheKey, stockGroupId);
         }
       }
     }
@@ -158,12 +184,12 @@ export async function postStockEntryInventoryTx(
           .returning({ id: stockItems.id });
         erpStockItemId = created.id;
       }
-      stockItemCache.set(itemCode, erpStockItemId!);
+      stockItemCache.set(itemCode, erpStockItemId);
     }
 
     // Accumulate instead of calling adjustInventory per bale
-    const prev = inventoryAdjMap.get(erpStockItemId!) ?? { qty: 0 };
-    inventoryAdjMap.set(erpStockItemId!, { qty: prev.qty + 1 });
+    const prev = inventoryAdjMap.get(erpStockItemId) ?? { qty: 0 };
+    inventoryAdjMap.set(erpStockItemId, { qty: prev.qty + 1 });
   }
 
   // A stock entry has no header row of its own — it writes a batch of
@@ -234,16 +260,7 @@ export async function postStockEntryInventoryTx(
   // auto-allocation. A failure must roll back the entire Stock Entry,
   // rather than return a retryable 400 after bales already committed.
   const today = effectiveDateStr;
-  // Build a meaningful description with product names and reference codes
-  const productGroups = new Map<string, string[]>();
-  for (const bale of bales) {
-    const name = bale.productName || bale.articleCode || "Unknown";
-    const ref = bale.referenceNumber || bale.baleCode || "";
-    if (!productGroups.has(name)) productGroups.set(name, []);
-    if (ref) productGroups.get(name)!.push(ref);
-  }
-  const descParts = Array.from(productGroups.keys());
-  const stockEntryDesc = `${bales.length} bale${bales.length !== 1 ? "s" : ""} - ${descParts.join(" | ")}`;
+  const stockEntryDesc = describeStockEntryBales(bales);
   // The daybook shows the entry's selling value: the catalogue production
   // price per bale (not the bales' cost, which is in factory_bales.total_cost).
   const totalBaleValue = sumMoney(bales.map((b) => b._product?.productionPrice)).toNumber();

@@ -19,7 +19,8 @@ import request from "supertest";
 import express from "express";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { db, pool, type DbTransaction } from "../server/db";
+import * as schema from "@shared/schema";
+import { db, pool } from "../server/db";
 import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnlyGuard";
 import {
   capturePhase9StockTransferFinalizeTx,
@@ -33,6 +34,7 @@ import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcxfer_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -105,8 +107,9 @@ describe("PC offline transfer changes: in the cloud", () => {
     );
     expect(created.status, JSON.stringify(created.body)).toBe(200);
     const cloudTransfer = Number(created.body.cloudRef);
-    const before = await db.transaction((tx) =>
-      phase9TransferSnapshotTx(tx as DbTransaction, ctx.companyId, cloudTransfer)
+    const before = defined(
+      await db.transaction((tx) => phase9TransferSnapshotTx(tx, ctx.companyId, cloudTransfer)),
+      "before"
     );
     expect(before).not.toBeNull();
 
@@ -116,7 +119,7 @@ describe("PC offline transfer changes: in the cloud", () => {
       ...actor(operationId),
       localEditId,
       transfer: { origin: "lan", localTransferId: madeHere },
-      before: before!,
+      before: before,
       after: {
         destinationLocationId: ctx.location2Id,
         notes: "Edited on the PC",
@@ -146,11 +149,11 @@ describe("PC offline transfer changes: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_xfer_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_xfer_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_xfer_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_xfer_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
   }, 120_000);
 
   afterAll(async () => {
@@ -163,13 +166,12 @@ describe("PC offline transfer changes: on the PC", () => {
   it("names its own transfers and revisions by local id, and records changes in the change's transaction", async () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
-      const pcDb = drizzle(local);
+      const pcDb = drizzle(local, { schema });
       await pcDb.transaction(async (tx) => {
-        const t = tx as unknown as DbTransaction;
-        expect(await phase9TransferRefTx(t, 1_000_000_123)).toEqual({ origin: "lan", localTransferId: 1_000_000_123 });
-        expect(await phase9TransferRefTx(t, 55)).toEqual({ origin: "cloud", transferId: 55 });
-        expect(await phase9RevisionRefTx(t, 1_000_000_124)).toEqual({ origin: "lan", localRevisionId: 1_000_000_124 });
-        expect(await phase9RevisionRefTx(t, 56)).toEqual({ origin: "cloud", revisionId: 56 });
+        expect(await phase9TransferRefTx(tx, 1_000_000_123)).toEqual({ origin: "lan", localTransferId: 1_000_000_123 });
+        expect(await phase9TransferRefTx(tx, 55)).toEqual({ origin: "cloud", transferId: 55 });
+        expect(await phase9RevisionRefTx(tx, 1_000_000_124)).toEqual({ origin: "lan", localRevisionId: 1_000_000_124 });
+        expect(await phase9RevisionRefTx(tx, 56)).toEqual({ origin: "cloud", revisionId: 56 });
       });
 
       const finalizeId = randomUUID();
@@ -181,13 +183,12 @@ describe("PC offline transfer changes: on the PC", () => {
         lines: [{ stockItemId: 7, sourceLocationId: 1, quantity: "3.000" }],
       };
       await pcDb.transaction(async (tx) => {
-        const t = tx as unknown as DbTransaction;
-        await capturePhase9StockTransferFinalizeTx(t, {
+        await capturePhase9StockTransferFinalizeTx(tx, {
           ...actor(finalizeId),
           transfer: { origin: "lan", localTransferId: 1_000_000_123 },
           before,
         });
-        await capturePhase9StockTransferRevisionTx(t, {
+        await capturePhase9StockTransferRevisionTx(tx, {
           ...actor(revisionId),
           localRevisionId: 1_000_000_124,
           transfer: { origin: "cloud", transferId: 55 },
@@ -237,7 +238,7 @@ describe("PC offline transfer changes: on the PC", () => {
       const app = express();
       app.use(express.json());
       app.use((req, _res, next) => {
-        (req as unknown as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
+        Object.assign(req, { session: { userId: "u1", currentCompanyId: 1 } });
         next();
       });
       app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect));

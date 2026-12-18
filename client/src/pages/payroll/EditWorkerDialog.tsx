@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import type { WorkerRecordsController } from "./useWorkerRecords";
 import type { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function EditWorkerDialog({
   recordChanges,
@@ -37,41 +38,16 @@ export function EditWorkerDialog({
         <Form {...editWorkerForm}>
           <form
             noValidate
-            onSubmit={editWorkerForm.handleSubmit((data) => {
-              if (selectedWorkerForEdit) {
-                updateWorkerMutation.mutate(data);
-              }
-            })}
+            onSubmit={voidAsync(
+              editWorkerForm.handleSubmit((data) => {
+                if (selectedWorkerForEdit) {
+                  updateWorkerMutation.mutate(data);
+                }
+              })
+            )}
             className="space-y-4"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField
-                control={editWorkerForm.control}
-                name="firstName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>First Name</FormLabel>
-                    <FormControl>
-                      <Input {...field} data-testid="input-edit-worker-firstname" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={editWorkerForm.control}
-                name="lastName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Last Name</FormLabel>
-                    <FormControl>
-                      <Input {...field} data-testid="input-edit-worker-lastname" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <EditWorkerNameFields editWorkerForm={editWorkerForm} />
 
             <FormField
               control={editWorkerForm.control}
@@ -162,5 +138,38 @@ export function EditWorkerDialog({
         </Form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function EditWorkerNameFields({ editWorkerForm }: { editWorkerForm: WorkerRecordsController["editWorkerForm"] }) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <FormField
+        control={editWorkerForm.control}
+        name="firstName"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>First Name</FormLabel>
+            <FormControl>
+              <Input {...field} data-testid="input-edit-worker-firstname" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={editWorkerForm.control}
+        name="lastName"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Last Name</FormLabel>
+            <FormControl>
+              <Input {...field} data-testid="input-edit-worker-lastname" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </div>
   );
 }

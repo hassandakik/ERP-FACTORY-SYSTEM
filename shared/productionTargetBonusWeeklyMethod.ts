@@ -17,10 +17,9 @@ export function parseTypedProductionBonusDate(value: unknown): string | null {
   const text = value.trim();
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
   const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
-  if (!iso && !us) return null;
-  const year = iso ? iso[1] : us![3];
-  const month = iso ? iso[2] : us![1];
-  const day = iso ? iso[3] : us![2];
+  const parts = iso ? [iso[1], iso[2], iso[3]] : us ? [us[3], us[1], us[2]] : null;
+  if (!parts) return null;
+  const [year, month, day] = parts;
   const normalized = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   return isBonusCategoryDate(normalized) ? normalized : null;
 }
@@ -40,8 +39,11 @@ export function isProductionWorkday(date: string): boolean {
 }
 
 export function parseWeeklyFlatBonusUsd(value: unknown): string | null {
-  if ((typeof value !== "string" && typeof value !== "number") ||
-      !/^(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,2})?$/.test(String(value))) return null;
+  if (
+    (typeof value !== "string" && typeof value !== "number") ||
+    !/^(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,2})?$/.test(String(value))
+  )
+    return null;
   const amount = new Decimal(String(value));
   if (!amount.isFinite() || amount.isNegative() || amount.greaterThan(100000)) return null;
   return amount.toFixed(2);
@@ -50,10 +52,13 @@ export function parseWeeklyFlatBonusUsd(value: unknown): string | null {
 /** Weekly versions take effect at the beginning of a Monday-Sunday production week. */
 export function resolveProductionBonusWeeklyMethod(
   asOf: string,
-  versions: ProductionBonusWeeklyMethodVersion[],
+  versions: ProductionBonusWeeklyMethodVersion[]
 ): ProductionBonusWeeklyMethodVersion | null {
   const week = mondayOfProductionBonusWeek(asOf);
   if (!week) return null;
-  return versions.filter(version => version.effectiveWeek <= week)
-    .sort((a, b) => b.effectiveWeek.localeCompare(a.effectiveWeek) || b.id - a.id)[0] ?? null;
+  return (
+    versions
+      .filter((version) => version.effectiveWeek <= week)
+      .sort((a, b) => b.effectiveWeek.localeCompare(a.effectiveWeek) || b.id - a.id)[0] ?? null
+  );
 }

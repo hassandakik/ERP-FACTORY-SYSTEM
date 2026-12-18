@@ -24,6 +24,7 @@ import {
   type RetailPaymentInput,
   type RetailResolvedPayment,
 } from "./validateRetailShiftTx";
+import { defined } from "@shared/defined";
 
 export async function settleRetailSaleTx(
   tx: DbTransaction,
@@ -122,7 +123,7 @@ export async function settleRetailSaleTx(
   const entries = [
     ...allocatePaymentLines(resolved, saleAccountingAmount).map(({ payment, amount }) => ({
       ...(payment.method === "credit"
-        ? { customerId: input.customerId! }
+        ? { customerId: defined(input.customerId, "credit sale customer") }
         : payment.bankAccountId
           ? { bankAccountId: payment.bankAccountId }
           : { ledgerAccountId: payment.ledgerAccountId }),

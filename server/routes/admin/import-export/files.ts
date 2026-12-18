@@ -41,6 +41,11 @@ const updateFileInput = {
   }),
 } satisfies RequestSchemas;
 
+/** The folder recorded with an offline attachment capture: only a positive integer id. */
+function capturedFolderId(folderIdNum: number | null): number | null {
+  return folderIdNum !== null && Number.isSafeInteger(folderIdNum) && folderIdNum > 0 ? folderIdNum : null;
+}
+
 export function registerFileRoutes(app: Express) {
   registerFileFolderRoutes(app);
 
@@ -87,7 +92,7 @@ export function registerFileRoutes(app: Express) {
             await capturePhase9AttachmentTx(tx, {
               companyId,
               localFileId: row.id,
-              folderId: Number.isSafeInteger(folderIdNum) && folderIdNum! > 0 ? folderIdNum : null,
+              folderId: capturedFolderId(folderIdNum),
               actorUserId: String(req.session.userId),
               actorUsername: req.session.username || "unknown",
               requestId: randomUUID(),

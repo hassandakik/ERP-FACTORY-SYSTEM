@@ -3,7 +3,10 @@ import {
   attachmentContentDisposition,
   authorizeContainerDocumentDownload,
 } from "../server/services/security/protectedAssetDownloadAdapter";
-import { ProtectedAssetAccessError } from "../server/services/security/protectedAssetAccessPolicy";
+import {
+  ProtectedAssetAccessError,
+  type ProtectedAssetRecord,
+} from "../server/services/security/protectedAssetAccessPolicy";
 import type { AuthorizationActor } from "../server/services/security/authorizationPolicy";
 
 const actor: AuthorizationActor = {
@@ -13,7 +16,7 @@ const actor: AuthorizationActor = {
   permissions: [],
 };
 
-function lookupFor(overrides: Partial<any> = {}) {
+function lookupFor(overrides: Partial<ProtectedAssetRecord> = {}) {
   return {
     async loadAsset() {
       return {
@@ -34,11 +37,7 @@ function lookupFor(overrides: Partial<any> = {}) {
 
 describe("protected container document download adapter", () => {
   it("allows an authenticated same-company role and returns a sanitized attachment name", async () => {
-    const decision = await authorizeContainerDocumentDownload(
-      lookupFor(),
-      actor,
-      "container-docs/file.pdf"
-    );
+    const decision = await authorizeContainerDocumentDownload(lookupFor(), actor, "container-docs/file.pdf");
     expect(decision.asset.companyId).toBe(10);
     expect(decision.safeFileName).toBe("invoice.pdf");
     expect(decision.disposition).toBe("attachment");
@@ -46,11 +45,7 @@ describe("protected container document download adapter", () => {
 
   it("denies cross-company access without revealing the asset", async () => {
     await expect(
-      authorizeContainerDocumentDownload(
-        lookupFor({ companyId: 11 }),
-        actor,
-        "container-docs/file.pdf"
-      )
+      authorizeContainerDocumentDownload(lookupFor({ companyId: 11 }), actor, "container-docs/file.pdf")
     ).rejects.toMatchObject({ name: "AuthorizationDeniedError" });
   });
 
@@ -66,11 +61,7 @@ describe("protected container document download adapter", () => {
 
   it("rejects invalid byte sizes", async () => {
     await expect(
-      authorizeContainerDocumentDownload(
-        lookupFor({ byteSize: -1 }),
-        actor,
-        "container-docs/file.pdf"
-      )
+      authorizeContainerDocumentDownload(lookupFor({ byteSize: -1 }), actor, "container-docs/file.pdf")
     ).rejects.toMatchObject({ code: "ASSET_SIZE_INVALID" });
   });
 

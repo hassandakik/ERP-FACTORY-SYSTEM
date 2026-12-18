@@ -13,6 +13,7 @@ import {
   useFactoryWorkerAttendanceReportState,
 } from "./FactoryWorkerAttendanceReportSection";
 import { FactoryWorkerAttendanceGrid } from "./FactoryWorkerAttendanceGrid";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function FactoryWorkerAttendanceReport() {
   const {
@@ -132,7 +133,7 @@ export default function FactoryWorkerAttendanceReport() {
         <Card>
           <CardContent className="p-6 flex flex-col items-center gap-3">
             <p className="text-muted-foreground text-sm">{(error as Error)?.message || "Failed to load"}</p>
-            <Button variant="outline" onClick={() => refetch()}>
+            <Button variant="outline" onClick={voidAsync(() => refetch())}>
               Try Again
             </Button>
           </CardContent>

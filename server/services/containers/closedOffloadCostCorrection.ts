@@ -26,6 +26,7 @@ import {
   type OffloadCostContext,
   type OffloadCostSource,
 } from "./closedOffloadCostSource";
+import { defined } from "@shared/defined";
 
 type Allocation = { stockItemId: number; locationId: number; quantity: string };
 type Payload = {
@@ -47,17 +48,16 @@ export async function readOffloadCostCorrections(
   companyId: number,
   offloadId: number
 ) {
-  const r =
-    await executor.execute(sql`SELECT source_id AS "sourceId",revision,correction_voucher_id AS "voucherId",posting_date::text AS date,payload,reason
- FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind='container-charge' AND payload->>'offloadId'=${String(offloadId)} ORDER BY source_id,revision`);
-  return r.rows as unknown as {
+  const r = await executor.execute<{
     sourceId: number;
     revision: number;
     voucherId: number;
     date: string;
     payload: Payload;
     reason: string;
-  }[];
+  }>(sql`SELECT source_id AS "sourceId",revision,correction_voucher_id AS "voucherId",posting_date::text AS date,payload,reason
+ FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind='container-charge' AND payload->>'offloadId'=${String(offloadId)} ORDER BY source_id,revision`);
+  return r.rows;
 }
 export async function readOffloadCostCorrectionOptions(companyId: number, offloadId: number) {
   if (offloadId < 0)
@@ -165,7 +165,7 @@ async function buildCostCorrectionLinesTx(
     return lines;
   }
   const inventoryId = (await getOrCreateInventoryControlAccount(tx, companyId)).id,
-    cogsId = (await systemAccountIdsTx(tx, companyId, ["COGS"])).get("COGS")!;
+    cogsId = defined((await systemAccountIdsTx(tx, companyId, ["COGS"])).get("COGS"), "COGS system account");
   if (!stockDelta.isZero()) lines.push(signed(inventoryId, stockDelta));
   if (!sold.isZero()) lines.push(signed(cogsId, sold));
   if (!plan.returnedDelta.isZero())

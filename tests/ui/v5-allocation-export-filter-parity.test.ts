@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import ExcelJS from "exceljs";
 import { renderHook } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
@@ -47,7 +48,7 @@ it("downloads the full filtered allocation with matching totals, search metadata
   expect(filename).toMatch(/^stock_allocation_\d{8}\.xlsx$/);
   const downloaded = new ExcelJS.Workbook();
   await downloaded.xlsx.load(await workbook.xlsx.writeBuffer());
-  const sheet = downloaded.getWorksheet("Stock Allocation")!;
+  const sheet = defined(downloaded.getWorksheet("Stock Allocation"), "...aded.getWorksheet('Stock Allocation')");
   expect(sheet.getCell("A6").value).toBe("B1");
   expect(sheet.getCell("A7").value).toBe("B2");
   expect(sheet.getCell("F6").fill).toMatchObject({ fgColor: { argb: "FFFEE2E2" } });

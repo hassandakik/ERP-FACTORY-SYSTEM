@@ -164,7 +164,7 @@ async function streamMedia(req: Request, res: Response, kind: "video" | "caption
     res.setHeader("Accept-Ranges", "bytes");
     if (plan.length >= 0) res.setHeader("Content-Length", String(plan.length));
     if (plan.contentRange) res.setHeader("Content-Range", plan.contentRange);
-    const body = Readable.fromWeb(upstream.body as unknown as import("node:stream/web").ReadableStream);
+    const body = Readable.fromWeb(upstream.body as import("node:stream/web").ReadableStream);
     const source = plan.skip > 0 || plan.trim ? body.pipe(byteWindow(plan.skip, plan.length)) : body;
     if (source !== body) body.on("error", (error) => source.destroy(error));
     source.on("error", () => {

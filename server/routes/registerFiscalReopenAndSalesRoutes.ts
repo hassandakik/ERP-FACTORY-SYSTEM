@@ -21,6 +21,7 @@ import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from ".
 import { signedSaleVoucherAmounts } from "../services/pos/edit/closedPosSaleTotals";
 import { handleFiscalPeriodClosures } from "./sales/fiscalPeriodRouteHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getSessionUserId } from "../lib/requestContext";
 
 const reopenFiscalPeriodInput = {
   params: z.strictObject({ id: stringParam }),
@@ -51,7 +52,7 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
       const closure = await storage.reopenFiscalPeriod(companyId, closureId, async (tx, reopened) => {
         await logAudit(
           {
-            userId: req.session.userId!,
+            userId: getSessionUserId(req),
             username: req.session.username || "unknown",
             companyId,
             action: "reverse",

@@ -5,6 +5,7 @@
  * and cost columns (purchase Rate, location Avg Rate/Total Value) have no
  * value picker.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
@@ -72,9 +73,9 @@ const DETAILS = {
 const excel = { exportOperationalWorkbook: vi.spyOn(operationalExcelExport, "exportOperationalWorkbook") };
 beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => []));
 
-function openDetail() {
+function openDetail(route = "/stock-query/11") {
   return renderPage(<StockItemDetail />, {
-    route: "/stock-query/11",
+    route,
     api: (api) => {
       api.get("/api/stock-items/light", [
         { id: 11, code: "A1", name: "Apple", uom: "BL", stockGroupId: 1, active: true },
@@ -121,9 +122,10 @@ describe("Stock item detail column filters", () => {
     await page.user.click(screen.getByTestId("button-export-menu"));
     await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
     await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalled());
-    const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [
-      { sheets: Array<{ name: string; rows: unknown[] }> },
-    ];
+    const [workbook] = defined(
+      excel.exportOperationalWorkbook.mock.lastCall,
+      "...portOperationalWorkbook.mock.lastCall"
+    );
     expect(workbook.sheets.find((sheet) => sheet.name === "Sales")?.rows).toHaveLength(3);
 
     await page.user.click(within(screen.getByTestId("stock-detail-sales-filtered")).getByRole("button"));
@@ -163,4 +165,23 @@ describe("Stock item detail column filters", () => {
     await waitFor(() => expect(rows("row-stock-detail-location")).toEqual([expect.stringContaining("Shop")]));
     expect(screen.queryByTestId("stock-detail-locations-filtered")).toBeNull();
   });
+});
+
+it.each(["/stock-query/11", "/properties/stock-query/11"])("shows each filter heading once on %s", async (route) => {
+  openDetail(route);
+  for (const [section, field, label] of [
+    ["purchases", "container", "Container"],
+    ["purchases", "quantity", "Qty"],
+    ["sales", "date", "Date"],
+    ["sales", "location", "Location"],
+    ["sales", "quantity", "Qty"],
+    ["sales", "rate", "Rate"],
+    ["locations", "location", "Location"],
+    ["locations", "quantity", "Quantity"],
+  ]) {
+    const button = await screen.findByTestId(`stock-detail-${section}-desktop-${field}`);
+    expect(button.closest("th")?.textContent?.trim()).toBe(label);
+    expect(button).toHaveAccessibleName(`Filter ${label}`);
+    expect(screen.getByTestId(`stock-detail-${section}-mobile-${field}`)).toHaveTextContent(label);
+  }
 });

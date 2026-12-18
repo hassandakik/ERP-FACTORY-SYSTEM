@@ -1,3 +1,4 @@
+import { runtimeConsole } from "./runtime/runtimeConsole.mjs";
 const isProduction = process.env.NODE_ENV === "production";
 
 function parseBoundedInteger(name, fallback, min, max) {
@@ -7,21 +8,13 @@ function parseBoundedInteger(name, fallback, min, max) {
   if (!Number.isInteger(value) || value < min || value > max) {
     const message = `${name} must be an integer between ${min} and ${max}`;
     if (isProduction) throw new Error(message);
-    console.warn(`[SecurityRuntimeConfig] ${message}; using ${fallback}`);
+    runtimeConsole.warn(`[SecurityRuntimeConfig] ${message}; using ${fallback}`);
     return fallback;
   }
   return value;
 }
 
-const allowedMethods = Object.freeze([
-  "GET",
-  "HEAD",
-  "POST",
-  "PUT",
-  "PATCH",
-  "DELETE",
-  "OPTIONS",
-]);
+const allowedMethods = Object.freeze(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
 
 export const securityRuntimeConfig = Object.freeze({
   isProduction,
@@ -44,7 +37,7 @@ export const securityRuntimeConfig = Object.freeze({
   }),
 });
 
-console.log("[SecurityRuntimeConfig] policy accepted", {
+runtimeConsole.log("[SecurityRuntimeConfig] policy accepted", {
   environment: isProduction ? "production" : process.env.NODE_ENV || "development",
   maxRequestTargetBytes: securityRuntimeConfig.maxRequestTargetBytes,
   maxHeaderCount: securityRuntimeConfig.maxHeaderCount,

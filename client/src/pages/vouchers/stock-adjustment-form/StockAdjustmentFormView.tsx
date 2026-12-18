@@ -18,6 +18,7 @@ import { AdjustmentMobileRows } from "./AdjustmentMobileRows";
 import { AdjustmentSpreadsheet } from "./AdjustmentSpreadsheet";
 import { AdjustmentItemSidebar } from "./AdjustmentItemSidebar";
 import { VoucherActionBar, VoucherOptionalSwitch } from "../VoucherActionBar";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormModel }) {
   const {
@@ -45,7 +46,11 @@ export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormM
             <span className="text-sm font-semibold">Production / Consumption Voucher</span>
           </div>
           <Form {...stockAdjustmentForm}>
-            <form noValidate onSubmit={stockAdjustmentForm.handleSubmit(onStockAdjustmentSubmit)} className="space-y-6">
+            <form
+              noValidate
+              onSubmit={voidAsync(stockAdjustmentForm.handleSubmit(onStockAdjustmentSubmit))}
+              className="space-y-6"
+            >
               {/* Header Row */}
               <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
                 <FormField
@@ -210,36 +215,12 @@ export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormM
                   />
                 }
                 secondary={
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={
-                          adjustmentEntries.filter((e) => e.stockItemId > 0 && parseFloat(e.quantity) > 0).length === 0
-                        }
-                        data-testid="button-export-production-consumption"
-                      >
-                        <FileDown className="h-4 w-4 me-2" />
-                        Export
-                        <ChevronDown className="h-4 w-4 ms-1" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        onClick={() => handleExportProductionConsumptionVoucher(false)}
-                        data-testid="export-prod-cons-summary"
-                      >
-                        Summary Export
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => handleExportProductionConsumptionVoucher(true)}
-                        data-testid="export-prod-cons-detailed"
-                      >
-                        Detailed Export
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <ProductionConsumptionExportMenu
+                    disabled={
+                      adjustmentEntries.filter((e) => e.stockItemId > 0 && parseFloat(e.quantity) > 0).length === 0
+                    }
+                    onExport={handleExportProductionConsumptionVoucher}
+                  />
                 }
               />
             </form>
@@ -247,5 +228,33 @@ export function StockAdjustmentFormView({ model }: { model: StockAdjustmentFormM
         </div>
       </Card>
     </div>
+  );
+}
+
+function ProductionConsumptionExportMenu({
+  disabled,
+  onExport,
+}: {
+  disabled: boolean;
+  onExport: (detailed: boolean) => Promise<void>;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="outline" disabled={disabled} data-testid="button-export-production-consumption">
+          <FileDown className="h-4 w-4 me-2" />
+          Export
+          <ChevronDown className="h-4 w-4 ms-1" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={voidAsync(() => onExport(false))} data-testid="export-prod-cons-summary">
+          Summary Export
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={voidAsync(() => onExport(true))} data-testid="export-prod-cons-detailed">
+          Detailed Export
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

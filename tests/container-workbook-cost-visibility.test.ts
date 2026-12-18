@@ -8,12 +8,13 @@ import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 type Agent = FactoryWorld["agent"];
 
 function binary(res: { on: (e: string, cb: (c?: Buffer) => void) => void }, cb: (e: Error | null, b: Buffer) => void) {
   const chunks: Buffer[] = [];
-  res.on("data", (c) => chunks.push(c!));
+  res.on("data", (c) => chunks.push(defined(c, "c")));
   res.on("end", () => cb(null, Buffer.concat(chunks)));
 }
 
@@ -61,8 +62,8 @@ async function exportedRows(w: FactoryWorld, agent: Agent) {
   expect(res.status).toBe(200);
   expect(res.headers["content-type"]).toMatch(/spreadsheetml/);
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(res.body as unknown as ExcelJS.Buffer);
-  const sheet = workbook.getWorksheet(`${w.tag}C`)!;
+  await workbook.xlsx.load(res.body as ExcelJS.Buffer);
+  const sheet = defined(workbook.getWorksheet(`${w.tag}C`), "workbook.getWorksheet(`${w.tag}C`)");
   const rows: ExcelJS.CellValue[][] = [];
   sheet.eachRow((row) => {
     const data: ExcelJS.CellValue[] = [];

@@ -4,7 +4,7 @@
  * reachable, and Print copies every row (react-to-print clones the table into
  * its own document, so off-screen chunks must be mounted before the copy).
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen,waitFor,within } from "@testing-library/react";
 import { vi } from "vitest";
 import { openLocations } from "./locationFixtures";
 import { emulateViewport } from "../../viewport";
@@ -31,7 +31,11 @@ vi.spyOn(Node.prototype, "cloneNode").mockImplementation(function (this: Node, d
  * A browser where only the first screenful intersects (the chunk already
  * rendered at mount); jsdom has no IntersectionObserver.
  */
-class OffscreenIntersectionObserver {
+class OffscreenIntersectionObserver implements IntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = "0px";
+  readonly scrollMargin = "0px";
+  readonly thresholds: readonly number[] = [];
   constructor(private callback: IntersectionObserverCallback) {}
   observe(target: Element) {
     this.callback(
@@ -40,14 +44,14 @@ class OffscreenIntersectionObserver {
           isIntersecting: target.hasAttribute("data-rendered"),
           target,
           boundingClientRect: { height: 0 },
-        } as unknown as IntersectionObserverEntry,
+        } as IntersectionObserverEntry,
       ],
-      this as unknown as IntersectionObserver
+      this
     );
   }
-  unobserve() {}
-  disconnect() {}
-  takeRecords() {
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+  takeRecords(): IntersectionObserverEntry[] {
     return [];
   }
 }
@@ -96,7 +100,7 @@ describe("Location inventory with 1,200 products", () => {
     expect(mounted("row-product-")).toBe(40);
     expect(mounted("card-product-")).toBe(0);
     // Totals still cover every product, not just the mounted rows.
-    expect(document.querySelector("tfoot")).toHaveTextContent(`Total (${ROWS} products)3,600$ 43,200$ 36,000180,000`);
+    expect(document.querySelector("tfoot")).toHaveTextContent(`Total (${ROWS} products)3,600$ 43,200180,000`);
 
     await page.user.click(screen.getByTestId("button-print"));
     await waitFor(() => expect(printJob.rowsCopied).toBe(ROWS));

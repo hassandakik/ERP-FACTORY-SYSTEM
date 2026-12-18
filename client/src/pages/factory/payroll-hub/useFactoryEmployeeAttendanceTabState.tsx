@@ -158,7 +158,7 @@ export function useFactoryEmployeeAttendanceTabState() {
     onSuccess: () => {
       setApprovalOpen(false);
       setPendingApprovalRecords(null);
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: companyQueryKey("/api/factory/employee-attendance", selectedCompany?.id, selectedDate),
       });
       toast({ title: "Attendance saved", description: `Saved for ${selectedDate}` });

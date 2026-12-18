@@ -86,7 +86,7 @@ function input(
     freightPaidByChanged: false,
     freightOwnAccountChanged: false,
     freightParentVoucherNeedsUpdate: false,
-    req: { session: { userId: "u1", username: "tester" } } as unknown as Request,
+    req: { session: { userId: "u1", username: "tester" } } as Request,
     newHasParentFreight: false,
     newFreightParentAccountId: null,
     _pfParentId: null,

@@ -214,15 +214,9 @@ export function writeEntrySheetTotalsAndCash(
       // Subsequent days: link to previous day Balance Cash
       const prevCL = colLetter(dayBase + (d - 1) * COLS_PER_DAY);
       const prevBL = colLetter(dayBase + (d - 1) * COLS_PER_DAY + 1);
-      cashC.value = { formula: `${prevCL}${balanceRow}`, result: null } as unknown as {
-        formula: string;
-        result: null;
-      } & ExcelJS.CellValue;
+      cashC.value = { formula: `${prevCL}${balanceRow}` };
       cashC.protection = { locked: true };
-      bankC.value = { formula: `${prevBL}${balanceRow}`, result: null } as unknown as {
-        formula: string;
-        result: null;
-      } & ExcelJS.CellValue;
+      bankC.value = { formula: `${prevBL}${balanceRow}` };
       bankC.protection = { locked: true };
     }
   }
@@ -242,10 +236,7 @@ export function writeEntrySheetTotalsAndCash(
     cashC.alignment = right;
     cashC.protection = { locked: false };
     const bankC = ws.getCell(depositRow, b + 1);
-    bankC.value = { formula: `${cL}${depositRow}`, result: null } as unknown as {
-      formula: string;
-      result: null;
-    } & ExcelJS.CellValue;
+    bankC.value = { formula: `${cL}${depositRow}` };
     bankC.numFmt = MONEY_FMT;
     bankC.fill = fill(BANK_GRN);
     bankC.border = thin;

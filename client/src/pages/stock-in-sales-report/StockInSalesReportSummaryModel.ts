@@ -1,3 +1,4 @@
+import { buildHeaders } from "./buildHeaders";
 // Extracted from ./StockInSalesReport.tsx: state, queries and handlers for StockInSalesReportSummary.
 import { exportFileName } from "@/lib/exportFile";
 import { useEffect, useMemo, useState } from "react";
@@ -124,7 +125,7 @@ export function useStockInSalesReportSummaryModel() {
     if (selectedLocations.length > 0) params.set("locationIds", selectedLocations.join(","));
     if (selectedStockGroups.length > 0) params.set("stockGroupIds", selectedStockGroups.join(","));
     if (debouncedSearch) params.set("search", debouncedSearch);
-    window.location.assign(`/stock-in-sales-report?${params.toString()}`);
+    navigate(`/stock-in-sales-report?${params.toString()}`);
   };
 
   const openComparison = () => {
@@ -138,7 +139,7 @@ export function useStockInSalesReportSummaryModel() {
       params.set("sideAStockGroupIds", selectedStockGroups.join(","));
       params.set("sideBStockGroupIds", selectedStockGroups.join(","));
     }
-    window.location.assign(`/stock-in-sales-report?${params.toString()}`);
+    navigate(`/stock-in-sales-report?${params.toString()}`);
   };
 
   const exportExcel = async () => {
@@ -197,16 +198,7 @@ export function useStockInSalesReportSummaryModel() {
 
   const exportCsv = () => {
     if (rows.length === 0) return;
-    const headers = [
-      periodColumnLabel,
-      "Opening Qty",
-      "Stock In",
-      "Stock Out",
-      "Closing Qty",
-      "Closing Value",
-      "Sales",
-      "Gross Profit",
-    ];
+    const headers = buildHeaders(periodColumnLabel);
     const values = rows.map((row) => [
       formatPeriodLabel(row),
       row.openingStockQty,
@@ -230,16 +222,19 @@ export function useStockInSalesReportSummaryModel() {
   const profitTone: "positive" | "negative" | "default" =
     summary.costProfit > 0 ? "positive" : summary.costProfit < 0 ? "negative" : "default";
 
-  return {
-    navigate,
-    selectedCompany,
-    formatAmount,
+  const reportFilters = {
     periodFilter,
     setPeriodFilter,
     selectedLocations,
     setSelectedLocations,
     selectedStockGroups,
     setSelectedStockGroups,
+  };
+  return {
+    navigate,
+    selectedCompany,
+    formatAmount,
+    ...reportFilters,
     searchTerm,
     setSearchTerm,
     isExporting,

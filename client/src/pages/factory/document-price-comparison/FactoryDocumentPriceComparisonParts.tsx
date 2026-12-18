@@ -139,7 +139,7 @@ export function ComparisonTable(props: {
         <span className="text-xs text-muted-foreground">{rows.length} items</span>
       </div>
       <Table
-        maxHeight="clamp(14rem, 60dvh, 52rem)"
+        maxHeight="var(--workspace-table-max-height)"
         mobileLayout="scroll"
         minimumWidth="1190px"
         density="comfortable"

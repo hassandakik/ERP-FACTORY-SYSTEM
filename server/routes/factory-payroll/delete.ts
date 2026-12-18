@@ -21,6 +21,7 @@ import { factoryPayrolls, factoryWorkerAdvances, factoryAdvanceRepayments } from
 
 import { writeDaybookEntry } from "./_helpers";
 import { toMoney } from "../../lib/money";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export function registerFactoryPayrollDeleteRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.delete(
@@ -106,8 +107,8 @@ export function registerFactoryPayrollDeleteRoutes(app: Express, requireAuth: Re
           });
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "delete",
               tableName: "factory_payrolls",

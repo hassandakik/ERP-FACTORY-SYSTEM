@@ -170,8 +170,10 @@ describe("attendance salary input tampering regressions", () => {
   });
 
   it("rejects non-string dates in the exported payroll selector", () => {
-    expect(() =>
-      selectAttendanceReportPayrolls([payroll({})], ["2026-10-01"] as unknown as string, "2026-10-31")
-    ).toThrow("ATTENDANCE_REPORT_INVALID_RANGE");
+    // A repeated query parameter reaches the selector as an array.
+    const repeatedFrom: unknown = ["2026-10-01"];
+    expect(() => selectAttendanceReportPayrolls([payroll({})], repeatedFrom as string, "2026-10-31")).toThrow(
+      "ATTENDANCE_REPORT_INVALID_RANGE"
+    );
   });
 });

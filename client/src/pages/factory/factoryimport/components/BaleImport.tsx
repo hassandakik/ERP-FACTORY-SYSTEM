@@ -3,17 +3,16 @@
  *
  * Extracted from FactoryImport.tsx during the Phase 4 god-file split.
  */
-import { X, Loader2 } from "lucide-react";
+import { X,Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { TableCell } from "@/components/ui/table";
 import { DataTable } from "@/components/ui/data-table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
 
-import type { BaleRow } from "../types";
 import { EMPTY_BALE } from "../utils";
 import { ImportModeChooser } from "./ImportModeChooser";
 import { ManualEntryCard } from "./ManualEntryCard";
@@ -114,18 +113,6 @@ export function BaleImport() {
               { id: "weight", header: "Weight (kg)", cell: ({ row }) => row.weightKg },
               { id: "cost", header: "Cost/Kg", cell: ({ row }) => row.costPerKg },
               {
-                id: "production",
-                header: "Prod. Price",
-                align: "end",
-                className: "font-mono",
-                cell: ({ matched }) =>
-                  matched?.productionPrice && parseFloat(matched.productionPrice) > 0 ? (
-                    parseFloat(matched.productionPrice).toLocaleString()
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  ),
-              },
-              {
                 id: "selling",
                 header: "Sell Price",
                 align: "end",
@@ -154,7 +141,7 @@ export function BaleImport() {
       onRemove={(i) => setRows(rows.filter((_, idx) => idx !== i))}
       onChange={(i, field, value) => {
         const updated = [...rows];
-        (updated[i] as unknown as BaleRow & { [key: string]: string })[field] = value;
+        updated[i][field] = value;
         setRows(updated);
       }}
       onSubmit={() => importMutation.mutate(rows.filter((r) => r.baleCode && r.weightKg))}

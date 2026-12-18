@@ -30,7 +30,7 @@ afterEach(() => {
 describe("Escape / Back parity", () => {
   it("closes an inline layer before navigating ERP history", () => {
     const layer = vi.fn();
-    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
     renderHook(() => useEscapeBack(layer, { priority: "layer" }));
 
     const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
@@ -44,7 +44,7 @@ describe("Escape / Back parity", () => {
     const first = vi.fn();
     const second = vi.fn();
     const replacement = vi.fn();
-    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
     // No tracked ERP history for this directly opened page.
     window.history.replaceState({}, "", "/factory/test");
     const initial = renderHook(({ callback }) => useEscapeBack(callback), { initialProps: { callback: first } });
@@ -60,7 +60,7 @@ describe("Escape / Back parity", () => {
 
   it("lets the app confirmation guard handle Escape before ERP history", () => {
     const app = vi.fn();
-    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
     window.__escBackGuard = () => true;
     renderHook(() => useEscapeBack(app, { priority: "app" }));
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
@@ -70,7 +70,7 @@ describe("Escape / Back parity", () => {
   });
 
   it("ignores key repeat so holding Escape does not navigate multiple times", () => {
-    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
     renderHook(() => useEscapeBack(vi.fn()));
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", repeat: true, bubbles: true }));
     expect(back).not.toHaveBeenCalled();
@@ -78,7 +78,7 @@ describe("Escape / Back parity", () => {
 
   it("uses exact ERP history before a page-specific Escape fallback", () => {
     const fallback = vi.fn();
-    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
     const input = document.createElement("input");
     document.body.appendChild(input);
     input.focus();
@@ -100,7 +100,7 @@ describe("Escape / Back parity", () => {
 
   it("keeps open overlays ahead of ERP Back", () => {
     const fallback = vi.fn();
-    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
     const dialog = document.createElement("div");
     dialog.dataset.state = "open";
     dialog.setAttribute("role", "dialog");
@@ -122,7 +122,7 @@ describe("Escape / Back parity", () => {
 
   it("keeps app-level Escape on exact ERP Back even with a focused input", () => {
     const handleGoBack = vi.fn();
-    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
     const input = document.createElement("input");
     document.body.appendChild(input);
     input.focus();

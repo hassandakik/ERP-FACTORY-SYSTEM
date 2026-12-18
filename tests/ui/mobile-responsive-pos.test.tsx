@@ -38,7 +38,7 @@ let PosShellComponent: Awaited<ReturnType<typeof loadPosShell>>;
 function posShell(role: string) {
   return (
     <PosShellComponent
-      user={{ id: "u1", username: "cashier", role } as never}
+      user={{ id: "u1", username: "cashier", role }}
       posImportEnabled={false}
       chatUnread={undefined}
       handleGoBack={vi.fn()}
@@ -48,18 +48,14 @@ function posShell(role: string) {
   );
 }
 
-const item = (id: number, name: string) =>
-  ({
-    id,
-    stockItemId: id,
-    name,
-    itemName: name,
-    stockName: name,
-    quantity: 5,
-    rate: 10,
-    price: 10,
-    barcode: `B${id}`,
-  }) as unknown as NonNullable<PosMobileLayoutFixture["inventory"]>[number];
+const item = (id: number, name: string): NonNullable<PosMobileLayoutFixture["inventory"]>[number] => ({
+  code: `B${id}`,
+  name,
+  stock: 5,
+  price: 10,
+  configuredPrice: 10,
+  stockItemId: id,
+});
 
 function mobileProps(overrides: PosMobileLayoutFixture = {}) {
   return posMobileLayoutProps({ inventory: [item(1, "Blue Shirt"), item(2, "Red Shirt")], ...overrides });
@@ -144,7 +140,7 @@ describe("Mobile responsiveness Phase 8 POS", () => {
     const rows = [
       { stockItemId: 1, itemName: "Blue Shirt", quantity: 2, rate: 10, amount: 20 },
       { stockItemId: 2, itemName: "Red Shirt", quantity: 1, rate: 15, amount: 15 },
-    ] as unknown as NonNullable<PosMobileLayoutFixture["rows"]>;
+    ] as NonNullable<PosMobileLayoutFixture["rows"]>;
     renderWithProviders(
       <PosMobileLayout {...mobileProps({ rows, updateRow, onSave: handleSaveSale, hasValidItems: true })} />
     );
@@ -178,7 +174,7 @@ describe("Mobile responsiveness Phase 8 POS", () => {
       },
     });
     const { default: PosTransferOrders } = await import("@/pages/pos/PosTransferOrders");
-    renderWithProviders(<PosTransferOrders />);
+    renderWithProviders(<PosTransferOrders posUser={{ id: 1 }} />);
 
     expect(await screen.findByTestId("input-date-filter")).toBeInTheDocument();
     const filters = screen.getByRole("search", { name: "Transfer order filters" });

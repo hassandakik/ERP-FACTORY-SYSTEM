@@ -87,12 +87,14 @@ function safePayload(input: LogAlertInput) {
 
 export async function dispatchOperationalAlert(input: LogAlertInput): Promise<boolean> {
   if (!shouldSend(input)) return false;
+  const webhookUrl = process.env.LOG_ALERT_WEBHOOK_URL?.trim();
+  if (!webhookUrl) return false;
   const controller = new AbortController();
   const timeoutMs = positiveNumber(process.env.LOG_ALERT_TIMEOUT_MS, DEFAULT_TIMEOUT_MS);
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   timer.unref?.();
   try {
-    const response = await fetch(process.env.LOG_ALERT_WEBHOOK_URL!.trim(), {
+    const response = await fetch(webhookUrl, {
       method: "POST",
       headers: {
         "content-type": "application/json",

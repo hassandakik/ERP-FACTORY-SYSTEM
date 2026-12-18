@@ -12,6 +12,7 @@ import { useAuditLogFilters } from "./useAuditLogFilters";
 import { useAuditLogData } from "./useAuditLogData";
 import { useAuditLogStatus } from "./useAuditLogStatus";
 import { renderAuditLogFilters } from "./renderAuditLogFilters";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function AuditLog({
   defaultActions = "update,delete",
@@ -153,7 +154,7 @@ export function AuditLog({
         ) : (
           <div className="flex flex-col items-center gap-3 p-6 text-destructive bg-destructive/10 rounded-md">
             <p className="text-sm font-medium">Error loading activity history.</p>
-            <Button variant="outline" size="sm" onClick={() => refetch()}>
+            <Button variant="outline" size="sm" onClick={voidAsync(() => refetch())}>
               Try again
             </Button>
           </div>

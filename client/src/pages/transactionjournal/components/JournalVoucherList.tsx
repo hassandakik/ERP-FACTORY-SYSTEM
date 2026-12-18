@@ -24,6 +24,7 @@ import {
   RowActions,
   MobileCards,
 } from "./JournalVoucherListParts";
+import { voidAsync } from "@/lib/voidAsync";
 import { JournalColumnFilters } from "./JournalColumnFilters";
 
 function DesktopTable({ model }: { model: TransactionJournalModel }) {
@@ -258,7 +259,7 @@ export function JournalVoucherList({ model }: { model: TransactionJournalModel }
             <p className="font-medium">Could not load All Daybook</p>
             <p className="mt-1 text-sm text-muted-foreground">{message}</p>
           </div>
-          <Button variant="outline" onClick={() => model.refetch()} data-testid="button-journal-retry">
+          <Button variant="outline" onClick={voidAsync(() => model.refetch())} data-testid="button-journal-retry">
             <RefreshCw className="me-2 h-4 w-4" />
             Retry
           </Button>

@@ -9,6 +9,7 @@ import { Edit, Plus, Trash2 } from "lucide-react";
 import { useStockItemDetailsDialogViewState } from "./useStockItemDetailsDialogViewState";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function StockItemDetailsDialogViewTabsContentSection({
   deleteLocationPriceMutation,
@@ -178,9 +179,9 @@ export function StockItemDetailsDialogViewTabsContentSection({
                         aria-label="Delete"
                         size="sm"
                         variant="ghost"
-                        onClick={async () => {
+                        onClick={voidAsync(async () => {
                           if (await confirmDestructive("Delete")) deleteLocationPriceMutation.mutate(price.id);
-                        }}
+                        })}
                         disabled={deleteLocationPriceMutation.isPending}
                         data-testid={`button-delete-location-price-${price.id}`}
                       >

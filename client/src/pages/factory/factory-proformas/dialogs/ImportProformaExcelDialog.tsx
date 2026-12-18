@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import type { Customer } from "../../factoryproformas/types";
 import { EXCEL_FILE_INPUT } from "@/pages/factory/shared/proformaA11y";
 import { activationProps } from "@/lib/keyboardActivation";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function ImportProformaExcelDialog({
   bulkImportMutation,
@@ -124,7 +125,7 @@ export function ImportProformaExcelDialog({
               <Label className="text-sm font-medium">Excel File (.xlsx)</Label>
               <button
                 type="button"
-                onClick={downloadProformaTemplate}
+                onClick={voidAsync(downloadProformaTemplate)}
                 className="text-xs text-primary underline-offset-2 hover:underline flex items-center gap-1"
                 data-testid="button-download-template"
               >
@@ -139,7 +140,7 @@ export function ImportProformaExcelDialog({
               onDrop={(e) => {
                 e.preventDefault();
                 const file = e.dataTransfer.files[0];
-                if (file) handleExcelFile(file);
+                if (file) void handleExcelFile(file);
               }}
               data-testid="dropzone-excel-import"
             >
@@ -156,7 +157,7 @@ export function ImportProformaExcelDialog({
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) handleExcelFile(f);
+                if (f) void handleExcelFile(f);
                 e.currentTarget.value = "";
               }}
               data-testid="input-file-excel"

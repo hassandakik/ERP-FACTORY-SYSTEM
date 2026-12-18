@@ -48,6 +48,8 @@ export interface ApiGetOptions {
   query?: ApiQuery;
   signal?: AbortSignal;
   cache?: RequestCache;
+  /** Extra request headers a route reads (the pipeline's own headers always win). */
+  headers?: Record<string, string>;
 }
 
 /** GET a JSON API path through the pipeline. */
@@ -56,6 +58,7 @@ export async function apiGet<T>(path: string, options: ApiGetOptions = {}): Prom
     signal: options.signal,
     on401: "throw",
     cache: options.cache,
+    headers: options.headers,
   })) as T;
 }
 

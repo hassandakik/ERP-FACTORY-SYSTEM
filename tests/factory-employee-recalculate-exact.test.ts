@@ -17,6 +17,7 @@ const TEST_PREFIX = "emprecalcexact";
 let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 let employeeId: number;
+let voucherId: number;
 
 async function postEmployeeCredit(number: string, amount: string, optional: boolean) {
   const [voucher] = await db
@@ -34,6 +35,7 @@ async function postEmployeeCredit(number: string, amount: string, optional: bool
     { voucherId: voucher.id, ledgerAccountId: ctx.cashAccountId, debitAmount: amount, creditAmount: "0" },
     { voucherId: voucher.id, employeeId, debitAmount: "0", creditAmount: amount },
   ]);
+  return voucher.id;
 }
 
 beforeAll(async () => {
@@ -60,7 +62,7 @@ beforeAll(async () => {
     .returning();
   employeeId = employee.id;
 
-  await postEmployeeCredit(`${TEST_PREFIX}-HALF`, "1.005", false);
+  voucherId = await postEmployeeCredit(`${TEST_PREFIX}-HALF`, "1.005", false);
 }, 90000);
 
 afterAll(async () => {
@@ -87,5 +89,19 @@ describe("employee balance recalculation is exact", () => {
     expect(response.status).toBe(200);
     const [employee] = await db.select().from(schema.employees).where(eq(schema.employees.id, employeeId));
     expect(employee.currentBalance).toBe("1.01");
+  });
+
+  it("serves zero after voucher deletion even when the cached payroll balance is stale", async () => {
+    await db.update(schema.vouchers).set({ deletedAt: new Date() }).where(eq(schema.vouchers.id, voucherId));
+    await db.update(schema.employees).set({ currentBalance: "10000.00" }).where(eq(schema.employees.id, employeeId));
+
+    const list = await agent.get("/api/factory/employees?pagination=1&limit=20");
+    expect(list.status).toBe(200);
+    const listedEmployee = list.body.items.find((row: { id: number }) => row.id === employeeId);
+    expect(listedEmployee.currentBalance).toBe("0.00");
+
+    const detail = await agent.get(`/api/factory/employees/${employeeId}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.currentBalance).toBe("0.00");
   });
 });

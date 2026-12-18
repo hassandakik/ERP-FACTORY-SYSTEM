@@ -156,9 +156,11 @@ export function isErpNavigationItemVisible({
 
   if (!isErpRouteRoleAllowed(path, role)) return false;
   if (companyType === "retail" && isErpRetailHiddenPath(path)) return false;
-  if (path === "/global-ledger" && (companyType === "factory" || companyType === "factory_v2")) return false;
+  if (matchesPath(path, companyType)) return false;
   if (path === "/tracking") return !isPOS;
-  if (path === "/factory/raw-stock" && companyType !== "factory" && companyType !== "factory_v2") return false;
+  const isRestrictedRawStock = () =>
+    path === "/factory/raw-stock" && companyType !== "factory" && companyType !== "factory_v2";
+  if (isRestrictedRawStock()) return false;
   if ((path === "/item-market-analysis" || path === "/bulk-stock-correction") && companyType !== "erp") return false;
 
   // POS menus intentionally expose only a small curated subset, including
@@ -174,4 +176,8 @@ export function isErpNavigationItemVisible({
   }
   if (access && access.pageKeys.length === 0) return false;
   return true;
+}
+
+function matchesPath(path: string, companyType: string | null | undefined) {
+  return path === "/global-ledger" && (companyType === "factory" || companyType === "factory_v2");
 }

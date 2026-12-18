@@ -1,6 +1,7 @@
 // Extracted from ./exportBuffer.mjs
 import { mkdir, readdir, stat, unlink } from "node:fs/promises";
 import path from "node:path";
+import { runtimeConsole } from "./runtimeConsole.mjs";
 
 const EXPORT_MARKER_KEY = Symbol.for("erp.export-buffer-bridge.marker");
 
@@ -167,7 +168,7 @@ export async function cleanupStaleFiles(tempRoot, staleFileMaxAgeMs) {
       }
     }
   } catch (error) {
-    console.warn("[ExportBufferBridge] stale-file cleanup failed", error?.message || error);
+    runtimeConsole.warn("[ExportBufferBridge] stale-file cleanup failed", error?.message || error);
   }
 }
 
@@ -189,7 +190,7 @@ export function waitForDrain(res) {
 }
 
 export function logBridgeEnabled({ tempRoot, chunkBridgeThreshold, bridgeDisabled }) {
-  console.log(
+  runtimeConsole.log(
     JSON.stringify({
       timestamp: new Date().toISOString(),
       level: "INFO",

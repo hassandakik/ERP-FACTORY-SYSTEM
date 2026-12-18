@@ -127,14 +127,7 @@ export async function prepareContainerOffloadLifecycle(
       )
       .map((po) => po.id)
   );
-  const lineItems = persistedLines.map((row) => ({
-    stockItemId: row.stockItemId,
-    quantity: row.quantity,
-    rate:
-      valuedZmwPoIds.has(row.poId) && toMoney(row.quantity).gt(0)
-        ? toMoney(row.lineTotal).div(toMoney(row.quantity)).toFixed(18)
-        : row.rate,
-  }));
+  const lineItems = buildLineItems(persistedLines, valuedZmwPoIds);
   if (lineItems.length === 0) {
     throw new ContainerOffloadLifecycleError(
       "Container purchase orders have no line items.",
@@ -207,15 +200,7 @@ export async function prepareContainerOffloadLifecycle(
   ].reduce<Decimal>((sum, value) => sum.plus(toMoney(value)), zero);
   const additionalCostPerBale = totalCharges.dividedBy(totalBales).toDecimalPlaces(2);
   const entries = [...itemMap.entries()].filter(([, item]) => input.companyId !== 7 || !item.totalQuantity.isZero());
-  const roundingDifference = input.companyId === 7
-    ? entries.reduce(
-        (difference, [, item]) =>
-          difference.plus(item.weightedRateSum).minus(
-            item.weightedRateSum.plus(item.totalQuantity.times(additionalCostPerBale)).toDecimalPlaces(2)
-          ),
-        totalCharges,
-      ).toDecimalPlaces(2)
-    : totalCharges.minus(additionalCostPerBale.times(totalBales)).toDecimalPlaces(2);
+  const roundingDifference = buildRoundingDifference(input, entries, additionalCostPerBale, totalCharges, totalBales);
   const storedItems: Array<{
     stockItemId: number;
     quantity: Decimal;
@@ -252,4 +237,38 @@ export async function prepareContainerOffloadLifecycle(
     totalCharges,
     validCorrectionIds,
   };
+}
+
+function buildRoundingDifference(
+  input: ContainerOffloadLifecycleInput & OffloadCostCorrectionApprover,
+  entries: [number, import("./types").OffloadItemTotals][],
+  additionalCostPerBale: Decimal,
+  totalCharges: Decimal,
+  totalBales: Decimal
+) {
+  return input.companyId === 7
+    ? entries
+        .reduce(
+          (difference, [, item]) =>
+            difference
+              .plus(item.weightedRateSum)
+              .minus(item.weightedRateSum.plus(item.totalQuantity.times(additionalCostPerBale)).toDecimalPlaces(2)),
+          totalCharges
+        )
+        .toDecimalPlaces(2)
+    : totalCharges.minus(additionalCostPerBale.times(totalBales)).toDecimalPlaces(2);
+}
+
+function buildLineItems(
+  persistedLines: { poId: number; stockItemId: number; quantity: string; rate: string; lineTotal: string }[],
+  valuedZmwPoIds: Set<number>
+) {
+  return persistedLines.map((row) => ({
+    stockItemId: row.stockItemId,
+    quantity: row.quantity,
+    rate:
+      valuedZmwPoIds.has(row.poId) && toMoney(row.quantity).gt(0)
+        ? toMoney(row.lineTotal).div(toMoney(row.quantity)).toFixed(18)
+        : row.rate,
+  }));
 }

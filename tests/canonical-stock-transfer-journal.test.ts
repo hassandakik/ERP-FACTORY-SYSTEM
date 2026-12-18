@@ -15,6 +15,7 @@ import { db, pool } from "../server/db";
 import { loadDatabaseStockTransferDocuments } from "../server/services/inventory/database-stock-convergence-snapshots/databaseStockTransferConvergenceAdapter";
 import { loadDatabaseCanonicalStockTransferEvidence } from "../server/services/inventory/database-stock-convergence-snapshots/databaseCanonicalStockTransferEvidence";
 import { mergeStockTransferConvergenceEvidence } from "../server/services/inventory/database-stock-convergence-snapshots/databaseStockTransferConvergenceAdapter";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "canonjrnl";
 
@@ -84,15 +85,15 @@ describe("canonical stock transfer journal", () => {
     const receipt = written.find((row) => Number(row.quantity_delta) > 0);
     expect(issue).toBeDefined();
     expect(receipt).toBeDefined();
-    expect(Number(issue!.quantity_delta)).toBe(-4);
-    expect(Number(receipt!.quantity_delta)).toBe(4);
-    expect(Number(issue!.location_id)).toBe(ctx.locationId);
-    expect(Number(receipt!.location_id)).toBe(ctx.location2Id);
-    expect(Number(issue!.unit_cost)).toBe(Number(receipt!.unit_cost));
-    expect(issue!.movement_kind).toBe("transfer");
-    expect(issue!.source_type).toBe("stock-transfer");
-    expect(issue!.source_id).toBe(receipt!.source_id);
-    expect(Number(issue!.company_id)).toBe(ctx.companyId);
+    expect(Number(defined(issue, "issue").quantity_delta)).toBe(-4);
+    expect(Number(defined(receipt, "receipt").quantity_delta)).toBe(4);
+    expect(Number(defined(issue, "issue").location_id)).toBe(ctx.locationId);
+    expect(Number(defined(receipt, "receipt").location_id)).toBe(ctx.location2Id);
+    expect(Number(defined(issue, "issue").unit_cost)).toBe(Number(defined(receipt, "receipt").unit_cost));
+    expect(defined(issue, "issue").movement_kind).toBe("transfer");
+    expect(defined(issue, "issue").source_type).toBe("stock-transfer");
+    expect(defined(issue, "issue").source_id).toBe(defined(receipt, "receipt").source_id);
+    expect(Number(defined(issue, "issue").company_id)).toBe(ctx.companyId);
   });
 
   it("reconciles the transfer document against its canonical evidence", async () => {

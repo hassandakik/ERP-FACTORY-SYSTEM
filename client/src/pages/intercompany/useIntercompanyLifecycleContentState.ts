@@ -1,4 +1,5 @@
 // Extracted from ./IntercompanyLifecycle.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { useEffect, useState } from "react";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -10,6 +11,18 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { API, newKey, dateNow, load } from "./useIntercompanyLifecycleContentStateHelpers";
 export { newKey } from "./useIntercompanyLifecycleContentStateHelpers";
+
+function refreshIntercompanyQueries(companyId: number, physicalContainerId: number | undefined) {
+  void queryClient.invalidateQueries({ queryKey: companyQueryKey(API, companyId) });
+  void queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
+  if (physicalContainerId) void queryClient.invalidateQueries({ queryKey: [`/api/containers/${physicalContainerId}`] });
+  void queryClient.invalidateQueries({
+    queryKey: companyQueryKey("/api/intercompany-container-trading/linked-trades", companyId),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: companyQueryKey("/api/intercompany-container-trading/payments/relationships", companyId),
+  });
+}
 
 export function useIntercompanyLifecycleContentState({
   physicalContainerId,
@@ -59,7 +72,9 @@ export function useIntercompanyLifecycleContentState({
       (selectedCompany?.companyType !== "properties" || ["Owner", "Developer"].includes(selectedCompany?.role ?? ""))
     ),
     queryFn: async () => {
-      const response = await fetch(API + "/" + trade!.tradeId + "/receiving-options", { credentials: "include" });
+      const response = await fetch(API + "/" + defined(trade, "intercompany trade").tradeId + "/receiving-options", {
+        credentials: "include",
+      });
       const value = await response.json().catch(() => ({ message: copy.receivingOptionsFailed }));
       if (!response.ok) throw new Error(value.message || copy.receivingOptionsFailed);
       return value;
@@ -86,17 +101,7 @@ export function useIntercompanyLifecycleContentState({
     const matching = query.data.trades.find((row) => row.physicalContainerId === physicalContainerId);
     setSelectedTradeId(matching?.tradeId ?? null);
   }, [physicalContainerId, query.data]);
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: companyQueryKey(API, companyId) });
-    queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
-    if (physicalContainerId) queryClient.invalidateQueries({ queryKey: [`/api/containers/${physicalContainerId}`] });
-    queryClient.invalidateQueries({
-      queryKey: companyQueryKey("/api/intercompany-container-trading/linked-trades", companyId),
-    });
-    queryClient.invalidateQueries({
-      queryKey: companyQueryKey("/api/intercompany-container-trading/payments/relationships", companyId),
-    });
-  };
+  const refresh = () => refreshIntercompanyQueries(companyId, physicalContainerId);
   const receive = useMutation({
     mutationFn: async () => {
       if (!trade) throw new Error("Select a linked container");
@@ -181,8 +186,8 @@ export function useIntercompanyLifecycleContentState({
       });
       setProfitNettingConfirmed(false);
       refresh();
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
     },
     onError: (error: Error) =>
       toast({ title: "Accounting normalization refused", description: error.message, variant: "destructive" }),
@@ -208,9 +213,9 @@ export function useIntercompanyLifecycleContentState({
       setSelectedTradeId(null);
       setDeleteBothConfirmed(false);
       refresh();
-      queryClient.invalidateQueries({ queryKey: ["/api/purchase-orders"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/purchase-orders"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
     },
     onError: (error: Error) =>
       toast({ title: "Linked deletion refused", description: error.message, variant: "destructive" }),

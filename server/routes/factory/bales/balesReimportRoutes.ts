@@ -10,6 +10,7 @@ import { eq, and, gt } from "drizzle-orm";
 import { registerBaleReimportRoute } from "./registerBaleReimportRoute";
 import { validateRequest } from "../../../lib/validateRequest";
 import { bulkUpdateNamesInput, spreadsheetUpload } from "./balesReimportRoutesUpload";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerBalesReimportRoutes(app: Express) {
   registerBaleReimportRoute(app);
@@ -96,8 +97,8 @@ function registerBaleNameBulkEditRoutes(app: Express) {
 
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "update",
               tableName: "factory_bales",

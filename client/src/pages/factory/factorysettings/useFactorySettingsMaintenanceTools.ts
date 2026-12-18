@@ -11,6 +11,7 @@ import { factoryRenameDefaults } from "@shared/factoryUiDefaults";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { OcContainer, BaleValidationResult } from "./factorySettingsMaintenanceTypes";
 import { API } from "@/lib/api/endpoints";
+import { uploadBaleProducts } from "../../../lib/factory/factorysettings/uploadBaleProducts";
 
 export function useFactorySettingsMaintenanceTools() {
   const { toast } = useToast();
@@ -91,10 +92,10 @@ export function useFactorySettingsMaintenanceTools() {
       setOcFixResult(data);
       setOcPreview(null);
       toast({ title: "Fixed", description: `${data.fixed} container(s) re-posted in USD.` });
-      queryClient.invalidateQueries({ queryKey: ["/api/reports/net-profit-statement"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/reports/net-profit-statement"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;
@@ -134,7 +135,7 @@ export function useFactorySettingsMaintenanceTools() {
     onSuccess: (data: { updated: number }) => {
       toast({ title: "Renamed successfully", description: `${data.updated} product name(s) updated.` });
       setRenamePreview(null);
-      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;
@@ -143,25 +144,12 @@ export function useFactorySettingsMaintenanceTools() {
   });
 
   const excelUploadMutation = useMutation({
-    mutationFn: async (file: File) => {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await fetch("/api/factory/bale-products/import-excel", {
-        method: "POST",
-        body: formData,
-        credentials: "include",
-      });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Upload failed");
-      }
-      return res.json();
-    },
+    mutationFn: uploadBaleProducts,
     onSuccess: (data: { created: number; updated: number; categoriesCreated: number }) => {
       setExcelResult(data);
       setExcelFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
-      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({
         title: "Excel import complete",
         description: `${data.updated} updated, ${data.created} created${data.categoriesCreated > 0 ? `, ${data.categoriesCreated} categories created` : ""}`,
@@ -231,7 +219,7 @@ export function useFactorySettingsMaintenanceTools() {
       setBaleValidationResult(null);
       setBaleImportFile(null);
       if (baleFileInputRef.current) baleFileInputRef.current.value = "";
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
       toast({
         title: "Bale import complete",
         description: `${data.totalBalesCreated} bale(s) created${data.skippedRows > 0 ? `, ${data.skippedRows} row(s) skipped` : ""}`,

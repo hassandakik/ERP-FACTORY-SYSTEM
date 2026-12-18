@@ -28,6 +28,7 @@ import {
   replacementErrorStatus,
 } from "../../../services/accounting/voucher/voucherEntryReplacement";
 import { toMoney } from "../../../lib/money";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
@@ -162,7 +163,7 @@ export function registerAdminRepairMiscRoutes(app: Express) {
             .returning();
           await writeAuditEvent(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "update",

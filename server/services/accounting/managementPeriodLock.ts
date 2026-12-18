@@ -24,15 +24,14 @@ function canonical(value: unknown): unknown {
 
 export function managementSnapshotHash(report: CanonicalErpPosition): string {
   // Hash financially relevant report content. Exclude render-time/cache metadata.
-  const full = report as unknown as Record<string, unknown>;
   const data = {
     forUs: report.forUs,
     onUs: report.onUs,
     netPosition: report.netPosition,
-    income: full.income,
-    expenses: full.expenses,
-    erpReconciliation: full.erpReconciliation,
-    stockAdjustmentNet: full.stockAdjustmentNet,
+    income: report.income,
+    expenses: report.expenses,
+    erpReconciliation: report.erpReconciliation,
+    stockAdjustmentNet: report.stockAdjustmentNet,
     notInLedger: report.notInLedger,
   };
   return createHash("sha256")
@@ -58,10 +57,10 @@ async function preview(companyId: number, date: string) {
   if (date >= (await companyBusinessDate(companyId)))
     throw new HttpError(400, "Lock a completed business day, not today or a future date");
   const snapshot = await readCanonicalErpNetPosition(companyId, date, true);
-  const full = snapshot as unknown as Record<string, unknown>;
   if (
-    full.reportTotalsProvisional === true ||
-    (full.currencyRevaluation as { reportTotalsProvisional?: boolean } | undefined)?.reportTotalsProvisional === true
+    snapshot.reportTotalsProvisional === true ||
+    (snapshot.currencyRevaluation as { reportTotalsProvisional?: boolean } | undefined)?.reportTotalsProvisional ===
+      true
   )
     throw new HttpError(409, "The dated report contains provisional currency totals");
   const hash = managementSnapshotHash(snapshot);

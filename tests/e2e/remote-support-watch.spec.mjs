@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { printLine } from "./cliOutput.mjs";
 
 const baseURL = String(process.env.REMOTE_SUPPORT_E2E_BASE_URL || "").replace(/\/$/, "");
 const controllerUsername = process.env.REMOTE_SUPPORT_E2E_CONTROLLER_USERNAME || "";
@@ -184,7 +185,7 @@ test.describe("remote support canary measurement", () => {
         .toBeGreaterThan(auditBefore);
       const auditAfter = await auditTotal(controllerPage);
 
-      console.log(
+      printLine(
         JSON.stringify(
           {
             localFrameIntervalP95Ms: localFrameP95,

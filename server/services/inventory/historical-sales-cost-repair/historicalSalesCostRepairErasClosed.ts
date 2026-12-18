@@ -16,6 +16,7 @@ import {
   isRecordedLiveRateObservation,
 } from "./historicalSalesCostRepairEngineReplay";
 import type { EraProofContext, EraProofCounts } from "./historicalSalesCostRepairErasTypes";
+import { defined } from "@shared/defined";
 
 /** Forward proofs of the closed zero-stock eras after the opening era. */
 export function proveClosedEras(
@@ -52,7 +53,7 @@ export function proveClosedEras(
       const movement = movements[cursor];
       if (
         isRecordedLiveRateObservation(movement) &&
-        !repairRate(movement.unitCost!).eq(repairRate(state.averageRate))
+        !repairRate(defined(movement.unitCost, "recorded unit cost")).eq(repairRate(state.averageRate))
       ) {
         rejected = true;
         break;

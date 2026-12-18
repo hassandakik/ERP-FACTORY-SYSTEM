@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 const harness = vi.hoisted(() => ({
   select: vi.fn(),
@@ -37,6 +38,7 @@ import {
   _wrMondayOfWeek,
   buildWeeklyReportExcelBuffer,
 } from "../server/routes/factory/bale-exports/_helpers";
+import { defined } from "@shared/defined";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -46,15 +48,15 @@ beforeEach(() => {
 
 async function readWorkbook(buffer: Buffer) {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer);
+  await workbook.xlsx.load(toArrayBuffer(buffer));
   return workbook;
 }
 
 function worksheetValues(workbook: ExcelJS.Workbook) {
-  const sheet = workbook.getWorksheet("Weekly Report");
+  const sheet = defined(workbook.getWorksheet("Weekly Report"), '"Weekly Report" worksheet');
   expect(sheet).toBeDefined();
   const values: string[] = [];
-  sheet!.eachRow((row) => {
+  sheet.eachRow((row) => {
     row.eachCell((cell) => {
       if (cell.value != null) values.push(String(cell.value));
     });

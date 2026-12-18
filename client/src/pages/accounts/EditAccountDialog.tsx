@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./AccountDialogs.tsx
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import type { AccountDialogsProps } from "./accountTypes";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function EditAccountDialog({
   accountToEdit,
@@ -63,13 +65,13 @@ export function EditAccountDialog({
           <DialogDescription>Update account details</DialogDescription>
         </DialogHeader>
         <Form {...editForm}>
-          <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={voidAsync(editForm.handleSubmit(onEditSubmit))} className="space-y-4" noValidate>
             <FormField
               control={editForm.control}
               name="code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Account Code</FormLabel>
+                  <FormLabel>{uiLabel("accountCode")}</FormLabel>
                   <FormControl>
                     <Input {...field} readOnly className="bg-muted font-mono text-sm" data-testid="input-edit-code" />
                   </FormControl>
@@ -82,7 +84,7 @@ export function EditAccountDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Account Name</FormLabel>
+                  <FormLabel>{uiLabel("accountName")}</FormLabel>
                   <FormControl>
                     <Input {...field} data-testid="input-edit-name" />
                   </FormControl>
@@ -123,7 +125,7 @@ export function EditAccountDialog({
                   name="openingBalance"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Opening Balance</FormLabel>
+                      <FormLabel>{uiLabel("openingBalance")}</FormLabel>
                       <FormControl>
                         <NumericInput
                           step="0.01"
@@ -141,7 +143,7 @@ export function EditAccountDialog({
                   name="openingBalanceSide"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Balance Side</FormLabel>
+                      <FormLabel>{uiLabel("balanceSide")}</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value || "Dr"}>
                         <FormControl>
                           <SelectTrigger data-testid="select-edit-balance-side">
@@ -196,7 +198,7 @@ export function EditAccountDialog({
                   }}
                   data-testid="button-cancel-edit"
                 >
-                  Cancel
+                  {uiLabel("cancel")}
                 </Button>
                 <Button type="submit" disabled={updateLedgerMutation.isPending} data-testid="button-save-edit">
                   {updateLedgerMutation.isPending ? "Saving..." : "Save"}

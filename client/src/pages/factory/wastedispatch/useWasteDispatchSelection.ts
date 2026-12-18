@@ -178,10 +178,10 @@ export function useWasteDispatchSelection({
   };
 
   const invalidateWasteReads = () => {
-    queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/summary"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/group-bales"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/history-summary"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/history-bales"] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/summary"] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/group-bales"] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/history-summary"] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/history-bales"] });
   };
 
   const submitMutation = useMutation({

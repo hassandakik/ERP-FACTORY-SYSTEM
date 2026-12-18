@@ -68,6 +68,7 @@ export function toRevisionAuditItems(
 ): RevisionAuditItem[] {
   return items.map((item) => {
     const key = `${item.stockItemId}:${item.sourceLocationId ?? ""}`;
+    const rate = rates?.get(key);
     return {
       stockItemId: Number(item.stockItemId),
       stockItemName: String(item.stockItemName || `Item #${item.stockItemId}`),
@@ -76,7 +77,7 @@ export function toRevisionAuditItems(
       originalQuantity: Number(item.originalQuantity || 0),
       newQuantity: Number(item.newQuantity || 0),
       delta: Number(item.delta || 0),
-      ...(rates?.has(key) ? { rate: rates.get(key)! } : {}),
+      ...(rate === undefined ? {} : { rate }),
     };
   });
 }

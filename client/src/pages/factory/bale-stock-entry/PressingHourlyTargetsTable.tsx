@@ -17,11 +17,11 @@ function HourlyTargetsTableHead({ t, data }: { t: Translate; data: PressingHourl
         <th scope="col" className="rounded-s-lg px-3 py-3 font-semibold">
           Hour (Beirut)
         </th>
-        <th scope="col" className="w-[178px] px-3 py-3 font-semibold">
+        <th scope="col" className="w-[200px] px-3 py-3 font-semibold">
           {t("hourTargetHeader")}
         </th>
         {data.workers.map((worker) => (
-          <th scope="col" key={worker.userId} className="min-w-[200px] px-3 py-3 font-semibold">
+          <th scope="col" key={worker.userId} className="min-w-[220px] px-3 py-3 font-semibold">
             {worker.name}
           </th>
         ))}
@@ -73,8 +73,13 @@ export function PressingHourlyTargetsTable({
   const editing = { valueForHour, savingHour, setDrafts, dirty, save, uniformBaseline };
   return (
     <>
-      <div className="overflow-x-auto p-3 sm:p-4">
-        <MobileCardsTable className="w-full min-w-[840px] border-separate border-spacing-0 text-start text-xs">
+      <div
+        className="min-w-0 overflow-x-auto p-3 sm:p-4"
+        role="region"
+        aria-label="Hourly KG targets by worker"
+        tabIndex={0}
+      >
+        <MobileCardsTable className="w-full min-w-[880px] border-separate border-spacing-0 text-start text-sm">
           <HourlyTargetsTableHead t={t} data={data} />
           <tbody>
             {hours.map((hour) => {
@@ -82,9 +87,10 @@ export function PressingHourlyTargetsTable({
               const complete = new Date(hour).getTime() + 3600000 <= now;
               const hourTarget = configured(hour);
               return (
-                <tr key={hour} className="group transition-colors hover:bg-sky-500/[0.035]">
+                <tr key={hour} className="group transition-colors hover:bg-muted/40">
                   <th
                     scope="row"
+                    data-mobile-cell="title"
                     className="whitespace-nowrap border-b border-border/50 px-3 py-3 font-bold tabular-nums"
                   >
                     {hourLabel(hour)}

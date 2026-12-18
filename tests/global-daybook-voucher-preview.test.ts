@@ -57,14 +57,15 @@ async function previewAs(w: FactoryWorld, voucherId: number, ownerId: number) {
   const session = { userId: w.userId, currentCompanyId: w.companyId };
   const req = { session, originalUrl: "/api/global/transactions", path: "/api/global/transactions" };
   const sent: unknown[] = [];
-  const res = { setHeader: () => undefined, json: (body: unknown) => sent.push(body) };
-  const error = await sendGlobalDaybookVoucherPreview(
-    req as unknown as Request,
-    res as unknown as Response,
-    voucherId,
-    ownerId,
-    w.userId
-  ).then(
+  const double: Pick<Response, "setHeader" | "json"> = {
+    setHeader: () => res,
+    json: (body: unknown) => {
+      sent.push(body);
+      return res;
+    },
+  };
+  const res = double as Response;
+  const error = await sendGlobalDaybookVoucherPreview(req as Request, res, voucherId, ownerId, w.userId).then(
     () => null,
     (e: { status?: number }) => e
   );

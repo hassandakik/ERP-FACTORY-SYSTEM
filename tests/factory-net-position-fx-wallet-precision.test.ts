@@ -5,6 +5,7 @@ import {
   reconcileFxWalletReport,
 } from "../server/services/factory/fxAgentNetPositionBasis";
 import { replayFxAgentWallet, walletCurrentUsd } from "../server/services/factory/fxAgentWalletState";
+import { defined } from "@shared/defined";
 
 const walletId = 1028;
 const usdAccountId = 4370;
@@ -32,7 +33,10 @@ const entries = [
 ];
 
 function reportBasis() {
-  return buildFxWalletReportLedgerBases(accounts, new Set([walletId]), entries, () => true).get(walletId)!;
+  return defined(
+    buildFxWalletReportLedgerBases(accounts, new Set([walletId]), entries, () => true).get(walletId),
+    "wallet ledger basis"
+  );
 }
 
 function snapshot(rate = "1.12") {
@@ -53,7 +57,7 @@ describe("Factory Net Position wallet reconciliation precision", () => {
     expect(result.matching).toBe(true);
     expect(result.change?.toFixed(2)).toBe("392.52");
     // The displayed FX gain is added once, to the original posted cents.
-    expect(basis.postedUsd.plus(result.change!).toFixed(2)).toBe("97528.48");
+    expect(basis.postedUsd.plus(defined(result.change, "result.change")).toFixed(2)).toBe("97528.48");
   });
 
   it("reconciles the original wallet separately from the posted revaluation", () => {
@@ -74,7 +78,7 @@ describe("Factory Net Position wallet reconciliation precision", () => {
     const result = reconcileFxWalletReport(basis, snapshot("1.10"));
     expect(result.matching).toBe(true);
     expect(result.change?.toFixed(2)).toBe("-1349.06");
-    expect(basis.postedUsd.plus(result.change!).toFixed(2)).toBe("95786.90");
+    expect(basis.postedUsd.plus(defined(result.change, "result.change")).toFixed(2)).toBe("95786.90");
     expect(basis.preciseUsd.toFixed(6)).toBe("97135.976206");
   });
 
@@ -89,19 +93,22 @@ describe("Factory Net Position wallet reconciliation precision", () => {
   });
 
   it("does not accept a material non-rounding difference even if the precise basis matches", () => {
-    const basis = buildFxWalletReportLedgerBases(
-      accounts,
-      new Set([walletId]),
-      [
-        {
-          ledgerAccountId: walletId,
-          debitAmount: "97000",
-          creditAmount: "0",
-          baseDebitAmount: walletState.totalBookUsd,
-        },
-      ],
-      () => true
-    ).get(walletId)!;
+    const basis = defined(
+      buildFxWalletReportLedgerBases(
+        accounts,
+        new Set([walletId]),
+        [
+          {
+            ledgerAccountId: walletId,
+            debitAmount: "97000",
+            creditAmount: "0",
+            baseDebitAmount: walletState.totalBookUsd,
+          },
+        ],
+        () => true
+      ).get(walletId),
+      "wallet ledger basis"
+    );
     expect(basis.roundingOnly).toBe(false);
     expect(reconcileFxWalletReport(basis, snapshot())).toEqual({ matching: false, change: null });
   });

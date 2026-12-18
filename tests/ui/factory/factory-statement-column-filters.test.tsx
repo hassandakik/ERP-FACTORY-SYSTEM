@@ -54,7 +54,8 @@ describe("Factory supplier and broker statement column rules", () => {
       totalPaid: "100",
       netPayable: "335",
       totalOwed: "445",
-    };
+      // The card reads only the container columns above.
+    } as React.ComponentProps<typeof FactorySupplierCurrencyGroupCard>["group"];
     const page = renderPage(
       <FactorySupplierCurrencyGroupCard
         group={group}

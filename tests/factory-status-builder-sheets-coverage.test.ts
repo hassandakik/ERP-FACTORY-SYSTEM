@@ -4,6 +4,7 @@
  * per-cell change history, Excel import (dates, text, blanks, empty sheets),
  * the template and the export with its DIFFERENCE row.
  */
+import type { Stream } from "node:stream";
 import { describe, expect, it } from "vitest";
 import xlsxStyle from "xlsx-js-style";
 
@@ -12,7 +13,7 @@ import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactory
 const { utils, read, write } = xlsxStyle;
 const BASE = "/api/factory/status-builder/sheets";
 
-const binary = (res: any, callback: (error: Error | null, body: Buffer) => void) => {
+const binary = (res: Stream, callback: (error: Error | null, body: Buffer) => void) => {
   const chunks: Buffer[] = [];
   res.on("data", (chunk: Buffer) => chunks.push(chunk));
   res.on("end", () => callback(null, Buffer.concat(chunks)));
@@ -71,7 +72,7 @@ describe("status builder sheets CRUD", () => {
       // Renaming alone writes no history.
       expect((await w.agent.put(`${BASE}/${id}`).send({ name: "Renamed" })).body.name).toBe("Renamed");
       const list = await w.agent.get(BASE);
-      expect(list.body.map((s: any) => s.name)).toEqual(["Renamed", "Monthly"]);
+      expect(list.body.map((s: { name: string }) => s.name)).toEqual(["Renamed", "Monthly"]);
 
       expect((await w.agent.delete(`${BASE}/${id}`)).body).toEqual({ ok: true });
       expect((await w.agent.delete(`${BASE}/${id}`)).status).toBe(404);
@@ -123,7 +124,7 @@ describe("status builder Excel", () => {
       expect((await w.agent.post(`${BASE}/import`)).status).toBe(400);
       const imported = await w.agent.post(`${BASE}/import`).attach("file", file, "status.xlsx");
       expect(imported.status).toBe(200);
-      expect(imported.body.map((s: any) => s.name)).toEqual(["Data", "Empty"]);
+      expect(imported.body.map((s: { name: string }) => s.name)).toEqual(["Data", "Empty"]);
       expect(imported.body[0].columns).toEqual(["Week 1", "", "Week 3"]);
       expect(imported.body[0].rows).toEqual([
         { label: "Target", cells: [150, "n/a", "2026-01-05"] },

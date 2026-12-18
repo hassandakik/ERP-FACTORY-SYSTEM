@@ -18,6 +18,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { errorMessage } from "./CostCentersHelpers";
 import { useCostCentersState } from "./useCostCentersState";
 import { CostCentersCard } from "./CostCentersCard";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function CostCenters() {
   const {
@@ -154,7 +155,7 @@ export default function CostCenters() {
                         variant="ghost"
                         size="icon"
                         title={"Archive " + center.name}
-                        onClick={() => handleArchive(center)}
+                        onClick={voidAsync(() => handleArchive(center))}
                         disabled={archive.isPending}
                       >
                         <Archive className="h-4 w-4" />

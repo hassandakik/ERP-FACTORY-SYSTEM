@@ -5,7 +5,7 @@ import { inventory, locations, stockCategories, stockGroups, stockItems } from "
 import { db } from "../../db";
 import type { InventoryListFilters } from "./inventoryRequestContext";
 
-function buildInventoryConditions(companyId: number, filters: InventoryListFilters) {
+export function buildInventoryConditions(companyId: number, filters: InventoryListFilters) {
   const conditions: (SQL | undefined)[] = [
     eq(inventory.companyId, companyId),
     isNull(locations.deletedAt),

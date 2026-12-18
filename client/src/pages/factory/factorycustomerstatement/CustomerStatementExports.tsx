@@ -1,6 +1,7 @@
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface CustomerStatementExportsProps {
   customerId: string | undefined;
@@ -31,7 +32,7 @@ export function CustomerStatementExports({
       <ExportButton
         kind="pdf"
         size="sm"
-        onClick={async () => {
+        onClick={voidAsync(async () => {
           const url = `/api/factory/customers/${customerId}/statement/export-pdf${exportQuery()}`;
           if (!navigator.onLine) {
             // The PDF is built on the server; offline there is nothing to save (owner decision 11).
@@ -52,12 +53,12 @@ export function CustomerStatementExports({
               variant: "destructive",
             });
           }
-        }}
+        })}
         data-testid="button-export-pdf"
       />
       <ExportButton
         size="sm"
-        onClick={async () => {
+        onClick={voidAsync(async () => {
           try {
             await downloadFromUrl(`/api/factory/customers/${customerId}/statement/export-excel${exportQuery()}`, {
               fileName: exportFileName(`customer statement ${customerId ?? ""}`, "xlsx", {
@@ -72,7 +73,7 @@ export function CustomerStatementExports({
               variant: "destructive",
             });
           }
-        }}
+        })}
         data-testid="button-export-excel"
       />
     </div>

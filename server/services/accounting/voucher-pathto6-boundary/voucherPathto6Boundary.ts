@@ -163,7 +163,7 @@ export function captureResponse(res: Response): { read: () => unknown } {
     // than the response itself. A caller retrying the request would then get a
     // string where the original returned an object.
     if (!capturedStructuredBody) body = value;
-    return originalSend(value as never);
+    return originalSend(value);
   }) as Response["send"];
 
   return { read: () => body };

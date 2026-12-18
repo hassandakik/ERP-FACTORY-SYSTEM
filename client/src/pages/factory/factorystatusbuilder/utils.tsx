@@ -11,7 +11,10 @@ export function makeId(): string {
   return Math.random().toString(36).slice(2, 9);
 }
 
-export function fromApiSheet(s: ApiSheet): StatusBuilderSheet {
+/** Reads only id, name, columns and rows; columns/rows may be missing from older payloads. */
+export function fromApiSheet(
+  s: Pick<ApiSheet, "id" | "name"> & Partial<Pick<ApiSheet, "columns" | "rows">>
+): StatusBuilderSheet {
   const rawCols: unknown[] = Array.isArray(s.columns) ? s.columns : [];
   const rawRows: unknown[] = Array.isArray(s.rows) ? s.rows : [];
 

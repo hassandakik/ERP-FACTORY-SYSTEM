@@ -4,6 +4,7 @@
  * override, untouched rows keep their previous override state, and a worker
  * is not moved to another category group while the edit is unsaved.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -14,7 +15,9 @@ type SavedRecord = Record<string, unknown> & { personId: number };
 type SentBody = { records: SavedRecord[] } & Record<string, unknown>;
 const sent = vi.hoisted(() => ({ calls: [] as Array<{ path: string; body: SentBody }> }));
 const linkControl = vi.hoisted(() => ({
-  Real: null as null | ((props: Record<string, unknown>) => React.ReactElement | null),
+  Real: null as
+    | null
+    | (typeof import("@/pages/factory/productiontargets/ProductionWorkerLinkControl"))["ProductionWorkerLinkControl"],
 }));
 vi.mock("@/lib/factoryApi", () => ({
   factoryApiRequest: vi.fn(async (method: string, path: string, body?: unknown) => {
@@ -165,7 +168,7 @@ describe("Daily Defaults dialog", () => {
 describe("worker link control", () => {
   it("links the chosen partner from the effective date and caps a team at ten workers", async () => {
     const user = userEvent.setup();
-    const Link = linkControl.Real!;
+    const Link = defined(linkControl.Real, "linkControl.Real");
     const rows = [row(1, "Ali", {}), row(2, "Bea", {})];
     const teamIds = Array.from({ length: 10 }, (_, index) => 20 + index);
     const team = teamIds.map((id) => row(id, `Member ${id}`, { linkGroupId: 9, linkedWorkerIds: teamIds }));

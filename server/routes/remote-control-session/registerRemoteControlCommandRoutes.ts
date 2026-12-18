@@ -10,7 +10,10 @@ import {
   subscribeRemoteMouseCommands,
 } from "../../services/remote-control-command/remoteControlCommandService";
 import { getRemoteControlSession } from "../../services/remote-control-session/remoteControlSessionService";
-import { remoteSupportCommandAuditDetails, writeRemoteSupportAudit } from "../../services/remote-support-audit/remoteSupportAuditService";
+import {
+  remoteSupportCommandAuditDetails,
+  writeRemoteSupportAudit,
+} from "../../services/remote-support-audit/remoteSupportAuditService";
 import {
   enqueueRemoteSupportCommandAudit,
   isRemoteSupportCommandAuditAccepting,
@@ -77,33 +80,7 @@ export function registerRemoteControlCommandRoutes(app: Express) {
     }
   );
 
-  app.post(
-    "/api/screen-feed/control/sessions/:sessionId/mouse-authorization/revoke",
-    requireAuth,
-    mousePermission,
-    validateRequest(input.sessionActionInput),
-    async (req, res) => {
-      if (!requireController(req, res)) return;
-      try {
-        const session = getRemoteControlSession(req.params.sessionId);
-        if (!session || session.companyId !== getSessionCompanyId(req)) {
-          return res.status(404).json({ message: "Support session not found." });
-        }
-        revokeRemoteMouseControl({ sessionId: session.id, controllerUserId: sessionUserId(req) });
-        await writeRemoteSupportAudit({
-          event: "mouse_revoked",
-          session: getRemoteControlSession(session.id) ?? session,
-          actorUserId: sessionUserId(req),
-          actorUsername: sessionUsername(req),
-          details: { capability: "mouse", status: "requested", route: session.targetRoute },
-        });
-        res.setHeader("Cache-Control", "no-store");
-        res.json({ authorization: null, session: serializeSession(getRemoteControlSession(session.id)) });
-      } catch (error) {
-        handleSessionError(error, res);
-      }
-    }
-  );
+  registerMouseAuthorizationRevocation(app);
 
   app.get("/api/screen-feed/control/commands", requireLogin, (req, res) => {
     const sessionId = typeof req.query.sessionId === "string" ? req.query.sessionId : "";
@@ -111,7 +88,9 @@ export function registerRemoteControlCommandRoutes(app: Express) {
     if (!sessionId || !tabId) {
       return res.status(400).json({ message: "A support session and browser tab are required." });
     }
-    let unsubscribe = () => {};
+    let unsubscribe = () => {
+      // Placeholder until the subscription below is created.
+    };
     try {
       unsubscribe = subscribeRemoteMouseCommands({
         sessionId,
@@ -213,6 +192,36 @@ export function registerRemoteControlCommandRoutes(app: Express) {
           admitted: true,
         });
         res.status(202).json({ command: serializeMouseCommand(command), supersededCommandIds });
+      } catch (error) {
+        handleSessionError(error, res);
+      }
+    }
+  );
+}
+
+function registerMouseAuthorizationRevocation(app: Express) {
+  app.post(
+    "/api/screen-feed/control/sessions/:sessionId/mouse-authorization/revoke",
+    requireAuth,
+    mousePermission,
+    validateRequest(input.sessionActionInput),
+    async (req, res) => {
+      if (!requireController(req, res)) return;
+      try {
+        const session = getRemoteControlSession(req.params.sessionId);
+        if (!session || session.companyId !== getSessionCompanyId(req)) {
+          return res.status(404).json({ message: "Support session not found." });
+        }
+        revokeRemoteMouseControl({ sessionId: session.id, controllerUserId: sessionUserId(req) });
+        await writeRemoteSupportAudit({
+          event: "mouse_revoked",
+          session: getRemoteControlSession(session.id) ?? session,
+          actorUserId: sessionUserId(req),
+          actorUsername: sessionUsername(req),
+          details: { capability: "mouse", status: "requested", route: session.targetRoute },
+        });
+        res.setHeader("Cache-Control", "no-store");
+        res.json({ authorization: null, session: serializeSession(getRemoteControlSession(session.id)) });
       } catch (error) {
         handleSessionError(error, res);
       }

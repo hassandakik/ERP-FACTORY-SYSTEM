@@ -24,6 +24,16 @@ function optionalPositiveId(
   return { provided: true, value: positiveId(body[key]) };
 }
 
+type OptionalPositiveId = ReturnType<typeof optionalPositiveId>;
+
+function isInvalidOptionalId(input: OptionalPositiveId): boolean {
+  return input.provided && input.value == null;
+}
+
+function providedIdOr(input: OptionalPositiveId, fallback: number): number {
+  return input.provided && input.value != null ? input.value : fallback;
+}
+
 async function loadActorScope(userId: string): Promise<IntercompanyActorScope> {
   const roles = await db
     .select({ companyId: userCompanyRoles.companyId, role: userCompanyRoles.role })
@@ -96,6 +106,71 @@ function deny(
   return false;
 }
 
+async function enforceLinkCreateScope(
+  req: Request,
+  res: Response,
+  scope: IntercompanyActorScope,
+  body: Record<string, unknown> | undefined
+): Promise<boolean> {
+  const sourceCompanyId = positiveId(body?.sourceCompanyId);
+  const destCompanyId = positiveId(body?.destCompanyId);
+  const sourceLedgerAccountId = positiveId(body?.sourceLedgerAccountId);
+  const destLedgerAccountId = positiveId(body?.destLedgerAccountId);
+  if (
+    sourceCompanyId == null ||
+    destCompanyId == null ||
+    sourceLedgerAccountId == null ||
+    destLedgerAccountId == null
+  ) {
+    return true;
+  }
+
+  if (!canManageIntercompanyPair(scope, sourceCompanyId, destCompanyId)) {
+    return deny(req, res, "INTERCOMPANY_PAIR_SCOPE_DENIED", 403, "Access denied");
+  }
+  if (
+    !(await ledgersBelongToPair({
+      sourceCompanyId,
+      destCompanyId,
+      sourceLedgerAccountId,
+      destLedgerAccountId,
+    }))
+  ) {
+    return deny(req, res, "INTERCOMPANY_LEDGER_SCOPE_DENIED", 400, "Invalid intercompany accounts");
+  }
+  return true;
+}
+
+async function enforceLinkLedgerUpdateScope(input: {
+  req: Request;
+  res: Response;
+  body: Record<string, unknown> | undefined;
+  link: NonNullable<Awaited<ReturnType<typeof loadLink>>>;
+  sourceCompanyId: number;
+  destCompanyId: number;
+}): Promise<boolean> {
+  const { req, res, body, link, sourceCompanyId, destCompanyId } = input;
+  const sourceLedgerInput = optionalPositiveId(body, "sourceLedgerAccountId");
+  const destLedgerInput = optionalPositiveId(body, "destLedgerAccountId");
+  if (isInvalidOptionalId(sourceLedgerInput) || isInvalidOptionalId(destLedgerInput)) {
+    return deny(req, res, "INTERCOMPANY_LEDGER_ID_INVALID", 400, "Invalid ledger account ID");
+  }
+
+  const sourceLedgerAccountId = providedIdOr(sourceLedgerInput, link.sourceLedgerAccountId);
+  const destLedgerAccountId = providedIdOr(destLedgerInput, link.destLedgerAccountId);
+  if (
+    !(await ledgersBelongToPair({
+      sourceCompanyId,
+      destCompanyId,
+      sourceLedgerAccountId,
+      destLedgerAccountId,
+    }))
+  ) {
+    return deny(req, res, "INTERCOMPANY_LEDGER_SCOPE_DENIED", 400, "Invalid intercompany accounts");
+  }
+  return true;
+}
+
 export async function enforceIntercompanyConfigurationScope(req: Request, res: Response): Promise<boolean> {
   const userId = req.session.userId;
   if (!userId) return true;
@@ -127,33 +202,7 @@ export async function enforceIntercompanyConfigurationScope(req: Request, res: R
   const body = req.body as Record<string, unknown> | undefined;
 
   if (method === "POST" && path === "/api/intercompany-links") {
-    const sourceCompanyId = positiveId(body?.sourceCompanyId);
-    const destCompanyId = positiveId(body?.destCompanyId);
-    const sourceLedgerAccountId = positiveId(body?.sourceLedgerAccountId);
-    const destLedgerAccountId = positiveId(body?.destLedgerAccountId);
-    if (
-      sourceCompanyId == null ||
-      destCompanyId == null ||
-      sourceLedgerAccountId == null ||
-      destLedgerAccountId == null
-    ) {
-      return true;
-    }
-
-    if (!canManageIntercompanyPair(scope, sourceCompanyId, destCompanyId)) {
-      return deny(req, res, "INTERCOMPANY_PAIR_SCOPE_DENIED", 403, "Access denied");
-    }
-    if (
-      !(await ledgersBelongToPair({
-        sourceCompanyId,
-        destCompanyId,
-        sourceLedgerAccountId,
-        destLedgerAccountId,
-      }))
-    ) {
-      return deny(req, res, "INTERCOMPANY_LEDGER_SCOPE_DENIED", 400, "Invalid intercompany accounts");
-    }
-    return true;
+    return enforceLinkCreateScope(req, res, scope, body);
   }
 
   const linkMatch = path.match(/^\/api\/intercompany-links\/(\d+)(?:\/recipients)?$/);
@@ -164,41 +213,18 @@ export async function enforceIntercompanyConfigurationScope(req: Request, res: R
 
   const sourceCompanyInput = optionalPositiveId(body, "sourceCompanyId");
   const destCompanyInput = optionalPositiveId(body, "destCompanyId");
-  if (
-    (sourceCompanyInput.provided && sourceCompanyInput.value == null) ||
-    (destCompanyInput.provided && destCompanyInput.value == null)
-  ) {
+  if (isInvalidOptionalId(sourceCompanyInput) || isInvalidOptionalId(destCompanyInput)) {
     return deny(req, res, "INTERCOMPANY_COMPANY_ID_INVALID", 400, "Invalid company ID");
   }
 
-  const sourceCompanyId = sourceCompanyInput.provided ? sourceCompanyInput.value! : link.sourceCompanyId;
-  const destCompanyId = destCompanyInput.provided ? destCompanyInput.value! : link.destCompanyId;
+  const sourceCompanyId = providedIdOr(sourceCompanyInput, link.sourceCompanyId);
+  const destCompanyId = providedIdOr(destCompanyInput, link.destCompanyId);
   if (!canManageIntercompanyPair(scope, sourceCompanyId, destCompanyId)) {
     return deny(req, res, "INTERCOMPANY_LINK_SCOPE_DENIED");
   }
 
   if (method === "PUT") {
-    const sourceLedgerInput = optionalPositiveId(body, "sourceLedgerAccountId");
-    const destLedgerInput = optionalPositiveId(body, "destLedgerAccountId");
-    if (
-      (sourceLedgerInput.provided && sourceLedgerInput.value == null) ||
-      (destLedgerInput.provided && destLedgerInput.value == null)
-    ) {
-      return deny(req, res, "INTERCOMPANY_LEDGER_ID_INVALID", 400, "Invalid ledger account ID");
-    }
-
-    const sourceLedgerAccountId = sourceLedgerInput.provided ? sourceLedgerInput.value! : link.sourceLedgerAccountId;
-    const destLedgerAccountId = destLedgerInput.provided ? destLedgerInput.value! : link.destLedgerAccountId;
-    if (
-      !(await ledgersBelongToPair({
-        sourceCompanyId,
-        destCompanyId,
-        sourceLedgerAccountId,
-        destLedgerAccountId,
-      }))
-    ) {
-      return deny(req, res, "INTERCOMPANY_LEDGER_SCOPE_DENIED", 400, "Invalid intercompany accounts");
-    }
+    return enforceLinkLedgerUpdateScope({ req, res, body, link, sourceCompanyId, destCompanyId });
   }
 
   return true;

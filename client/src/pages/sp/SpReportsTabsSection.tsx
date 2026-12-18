@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./SpReports.tsx to keep that module under the source-size cap.
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +9,7 @@ import { BarChart3, FileSpreadsheet } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useSpReportsState, type ReportTab } from "./useSpReportsState";
 import { SpReportsTabsSectionTabsContent } from "./SpReportsTabsSectionTabsContent";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function SpReportsTabsSection({
   accounts,
@@ -126,7 +128,7 @@ export function SpReportsTabsSection({
           <CardContent className="space-y-4">
             <div className="flex items-end gap-3 flex-wrap">
               <div>
-                <label className="text-xs text-muted-foreground">From</label>
+                <label className="text-xs text-muted-foreground">{uiLabel("from")}</label>
                 <Input
                   type="date"
                   value={exportFrom}
@@ -136,7 +138,7 @@ export function SpReportsTabsSection({
                 />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground">To</label>
+                <label className="text-xs text-muted-foreground">{uiLabel("to")}</label>
                 <Input
                   type="date"
                   value={exportTo}
@@ -185,7 +187,7 @@ export function SpReportsTabsSection({
                 kind="excel"
                 label="Export Excel (Template Form)"
                 busy={exporting}
-                onClick={handleExportSalesForm}
+                onClick={voidAsync(handleExportSalesForm)}
                 disabled={exporting || exportingV2 || !exportFrom || !exportTo}
                 variant="outline"
                 data-testid="button-sp-export-sales-form"
@@ -194,7 +196,7 @@ export function SpReportsTabsSection({
                 kind="excel"
                 label="Export Excel (System Sales Form)"
                 busy={exportingV2}
-                onClick={handleExportSalesFormV2}
+                onClick={voidAsync(handleExportSalesFormV2)}
                 disabled={exporting || exportingV2 || !exportFrom || !exportTo}
                 variant="default"
                 data-testid="button-sp-export-sales-form-v2"

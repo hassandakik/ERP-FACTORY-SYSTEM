@@ -18,6 +18,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import { getSessionUserId } from "../../../../lib/requestContext";
 
 // proformaId null/0/"0" unlinks; a string id is parseInt-ed by the handler.
 const linkProformaInput = {
@@ -50,7 +51,7 @@ export function registerOrderProformaNoteAndDeleteRoutes(app: Express) {
         // proformaId may be null/0 to unlink
         const isUnlink = proformaId == null || proformaId === 0 || proformaId === "0";
         const proformaIdInt = isUnlink ? null : parseInt(proformaId);
-        if (!isUnlink && (proformaIdInt === null || isNaN(proformaIdInt!)))
+        if (!isUnlink && (proformaIdInt === null || isNaN(proformaIdInt)))
           return res.status(400).json({ message: "Invalid proformaId" });
 
         // Lock, checks and write run in one transaction (see linkProformaAtomic.ts):
@@ -98,8 +99,8 @@ export function registerOrderProformaNoteAndDeleteRoutes(app: Express) {
 
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "update",
               tableName: "factory_customer_orders",
@@ -200,8 +201,8 @@ export function registerOrderProformaNoteAndDeleteRoutes(app: Express) {
             );
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "delete",
               tableName: "factory_customer_orders",

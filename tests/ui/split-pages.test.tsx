@@ -46,7 +46,7 @@ beforeAll(() => stubFetch());
  * the very triggers under test. Route by URL and hand back one plausible row.
  */
 function stubFetchRoutes(routes: Array<[RegExp, unknown]>): void {
-  (global as any).fetch = vi.fn().mockImplementation((input: any) => {
+  globalThis.fetch = vi.fn().mockImplementation((input: string | { url?: string } | undefined) => {
     const url = String(typeof input === "string" ? input : (input?.url ?? ""));
     const hit = routes.find(([pattern]) => pattern.test(url));
     const body = hit ? hit[1] : [];
@@ -70,22 +70,20 @@ vi.mock("wouter", () => ({
   useRoute: () => [false, {}],
   useSearch: () => "",
   useParams: () => ({ id: "1", workerId: "1" }),
-  Link: ({ children, ...p }: any) => <a {...p}>{children}</a>,
-  Route: ({ component: C }: any) => (C ? <C /> : null),
-  Switch: ({ children }: any) => <>{children}</>,
+  Link: ({ children, ...p }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...p}>{children}</a>,
+  Route: ({ component: C }: { component?: React.ComponentType }) => (C ? <C /> : null),
+  Switch: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
   Redirect: () => null,
 }));
 
 vi.mock("@/contexts/AppModeContext", () => ({
   useAppMode: () => "factory",
   useModePrefix: () => "/factory",
-  AppModeProvider: ({ children }: any) => <>{children}</>,
+  AppModeProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
   getModePrefix: () => "/factory",
 }));
 
 vi.mock("@/contexts/CompanyContext", () => ({
-  // No provider role: the shared change-access helper leaves controls as they are.
-  useOptionalCompany: () => null,
   useCompany: () => ({
     selectedCompany: { id: 1, name: "Test Co", code: "TC", active: true, companyType: "factory" as const },
     companies: [],
@@ -98,10 +96,10 @@ vi.mock("@/contexts/CompanyContext", () => ({
     isLoading: false,
     selectCompany: vi.fn(),
   }),
-  CompanyProvider: ({ children }: any) => <>{children}</>,
+  CompanyProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
-const money = (v: any) => `$${Number(v ?? 0).toFixed(2)}`;
+const money = (v: unknown) => `$${Number(v ?? 0).toFixed(2)}`;
 vi.mock("@/contexts/CurrencyContext", () => ({
   useCurrencyContext: () => ({
     selectedCurrency: "USD",
@@ -126,10 +124,10 @@ vi.mock("@/contexts/DateFormatContext", () => ({
   useDateFormat: () => ({
     dateFormat: "MM/DD/YYYY",
     setDateFormat: vi.fn(),
-    formatDisplayDate: (d: any) => String(d),
-    formatShortDate: (d: any) => String(d),
-    formatDisplayTime: (d: any) => String(d),
-    formatDisplayDateTime: (d: any) => String(d),
+    formatDisplayDate: (d: unknown) => String(d),
+    formatShortDate: (d: unknown) => String(d),
+    formatDisplayTime: (d: unknown) => String(d),
+    formatDisplayDateTime: (d: unknown) => String(d),
     isLoading: false,
     isPending: false,
   }),
@@ -151,12 +149,12 @@ vi.mock("@/contexts/ConnectivityContext", () => ({
 
 vi.mock("@/contexts/LocationContext", () => ({
   useLocation: () => ({ selectedLocation: null, setSelectedLocation: vi.fn() }),
-  LocationProvider: ({ children }: any) => <>{children}</>,
+  LocationProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
 vi.mock("@/contexts/CursorNavContext", () => ({
   useCursorNav: () => ({ register: vi.fn(), unregister: vi.fn() }),
-  CursorNavProvider: ({ children }: any) => <>{children}</>,
+  CursorNavProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
 describe("Phase 4 split pages mount", () => {
@@ -200,7 +198,7 @@ describe("Phase 4 split pages mount", () => {
 
   it("StockTransferForm", async () => {
     const { StockTransferForm } = await import("@/pages/vouchers/StockTransferForm");
-    renderWithProviders(<StockTransferForm />);
+    renderWithProviders(<StockTransferForm voucherIdToEdit={null} isPOS={false} />);
     expect(document.body.textContent?.length).toBeGreaterThan(0);
   });
 });
@@ -224,7 +222,7 @@ describe("Phase 4 extracted dialogs open from their real triggers", () => {
 
   it("StockTransferForm opens the extracted ImportTransferExcelDialog", async () => {
     const { StockTransferForm } = await import("@/pages/vouchers/StockTransferForm");
-    renderWithProviders(<StockTransferForm />);
+    renderWithProviders(<StockTransferForm voucherIdToEdit={null} isPOS={false} />);
 
     fireEvent.click(await screen.findByTestId("button-open-import-dialog"));
 

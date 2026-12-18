@@ -8,10 +8,16 @@
  */
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
-import { freezeCanonicalInvoiceDocument, getCanonicalInvoiceDocument, buildCanonicalInvoiceExcel } from "../server/services/invoice-document/factoryInvoiceDocumentService";
+import {
+  freezeCanonicalInvoiceDocument,
+  getCanonicalInvoiceDocument,
+  buildCanonicalInvoiceExcel,
+} from "../server/services/invoice-document/factoryInvoiceDocumentService";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { closeBooks, ledger, loadingWithBales } from "./helpers/dispatchFlowFixture";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { defined } from "@shared/defined";
 
 const charges = (orderId: number | string) => `/api/factory/customer-orders/${orderId}/charges`;
 
@@ -27,10 +33,10 @@ const liveVoucher = async (w: FactoryWorld, id: number) =>
 
 async function finalized(w: FactoryWorld) {
   const { orderId, customerId } = await loadingWithBales(w, ["10.00"]);
-  await w.q(`UPDATE customer_orders SET status = 'FINALIZED', invoice_number = $2, subtotal_bales = 10, grand_total = 10, total_qty_bales = 1 WHERE id = $1`, [
-    orderId,
-    `${w.tag}-INV`,
-  ]);
+  await w.q(
+    `UPDATE customer_orders SET status = 'FINALIZED', invoice_number = $2, subtotal_bales = 10, grand_total = 10, total_qty_bales = 1 WHERE id = $1`,
+    [orderId, `${w.tag}-INV`]
+  );
   await w.q(
     `INSERT INTO customer_order_lines (order_id, article_code, bale_name, qty, weight_per_bale, total_weight, price_per_bale, total_price, pricing_mode)
      VALUES ($1, 'ART-A', 'Mixed Rags', 1, 25, 25, 10, 10, 'per_bale')`,
@@ -113,7 +119,10 @@ describe("order charges", () => {
         .send({ name: "Handling", amount: "12.00", ledgerAccountId: String(account), chargeType: "HANDLING" });
       expect(posted.status, JSON.stringify(posted.body)).toBe(200);
       let rows = await chargeRows(w, orderId);
-      const handling = rows.find((r) => r.name === "Handling")!;
+      const handling = defined(
+        rows.find((r) => r.name === "Handling"),
+        "rows entry with name === Handling"
+      );
       expect(handling.voucher_id).not.toBeNull();
       expect(await liveVoucher(w, Number(handling.voucher_id))).toEqual({ total: "12.00", live: true });
 
@@ -133,7 +142,10 @@ describe("order charges", () => {
       expect((await liveVoucher(w, Number(handling.voucher_id))).total).toBe("15.00");
 
       rows = await chargeRows(w, orderId);
-      const mystery = rows.find((r) => r.name === "Mystery fee")!;
+      const mystery = defined(
+        rows.find((r) => r.name === "Mystery fee"),
+        "rows entry with name === Mystery fee"
+      );
       const linkLater = await w.agent
         .patch(`${charges(orderId)}/${mystery.id}`)
         .send({ ledgerAccountId: String(account) });
@@ -156,7 +168,10 @@ describe("order charges", () => {
       const add = async (name: string, amount: string, chargeType: string) => {
         const res = await w.agent.post(charges(orderId)).send({ name, amount, chargeType, ledgerAccountId: account });
         expect(res.status, JSON.stringify(res.body)).toBe(200);
-        return (await chargeRows(w, orderId)).find((c) => c.name === name)!;
+        return defined(
+          (await chargeRows(w, orderId)).find((c) => c.name === name),
+          `charge row named ${name}`
+        );
       };
       const freight = await add("Freight", "5", "FREIGHT");
       const obsolete = await add("Old documentation", "4", "OTHER");
@@ -169,7 +184,13 @@ describe("order charges", () => {
       const clearance = await add("New clearance", "3", "CLEARANCE");
       const removed = await w.agent.delete(`${charges(orderId)}/${obsolete.id}`);
       expect(removed.status, JSON.stringify(removed.body)).toBe(200);
-      expect(removed.body).toMatchObject({ status: "FINALIZED", subtotalBales: "10.00", freightAmount: "7.00", otherChargesTotal: "3.00", grandTotal: "20.00" });
+      expect(removed.body).toMatchObject({
+        status: "FINALIZED",
+        subtotalBales: "10.00",
+        freightAmount: "7.00",
+        otherChargesTotal: "3.00",
+        grandTotal: "20.00",
+      });
       expect((await liveVoucher(w, Number(obsolete.voucher_id))).live).toBe(false);
       expect((await liveVoucher(w, Number(freight.voucher_id))).total).toBe("7.00");
       expect((await liveVoucher(w, Number(clearance.voucher_id))).live).toBe(true);
@@ -177,22 +198,32 @@ describe("order charges", () => {
 
       const current = await getCanonicalInvoiceDocument(orderId, w.companyId);
       expect(current).toMatchObject({
-        subtotalBales: 10, freightAmount: 7, otherChargesTotal: 3, grandTotal: 20,
-        lines: frozen!.lines,
+        subtotalBales: 10,
+        freightAmount: 7,
+        otherChargesTotal: 3,
+        grandTotal: 20,
+        lines: defined(frozen, "frozen").lines,
         charges: [
           { id: freight.id, name: "Freight", amount: 7, chargeType: "FREIGHT" },
           { id: clearance.id, name: "New clearance", amount: 3, chargeType: "CLEARANCE" },
         ],
       });
-      const excel = await buildCanonicalInvoiceExcel(current!);
+      const excel = await buildCanonicalInvoiceExcel(defined(current, "current"));
       const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(excel.buffer as unknown as ArrayBuffer);
+      await workbook.xlsx.load(toArrayBuffer(excel.buffer));
       const cells: unknown[] = [];
       workbook.worksheets[0].eachRow((row) => row.eachCell((cell) => cells.push(cell.value)));
       expect(cells).toContain("New clearance");
       expect(cells).not.toContain("Old documentation");
       expect(cells).toContain(20);
-      expect((await w.q<{ snapshot: unknown }>("SELECT snapshot FROM factory_invoice_document_snapshots WHERE order_id = $1", [orderId]))[0].snapshot).toEqual(frozen);
+      expect(
+        (
+          await w.q<{ snapshot: unknown }>(
+            "SELECT snapshot FROM factory_invoice_document_snapshots WHERE order_id = $1",
+            [orderId]
+          )
+        )[0].snapshot
+      ).toEqual(frozen);
 
       // A repeated delete must not retire anything else.
       expect((await w.agent.delete(`${charges(orderId)}/${obsolete.id}`)).status).toBe(404);

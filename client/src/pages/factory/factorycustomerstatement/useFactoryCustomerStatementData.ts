@@ -183,7 +183,7 @@ export function useFactoryCustomerStatementData() {
       await apiRequest("PATCH", `/api/factory/customers/${customerId}/statement-note`, { statementNote: note });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
       toast({ title: "Note saved" });
     },
     onError: () => {
@@ -198,7 +198,7 @@ export function useFactoryCustomerStatementData() {
       return (await res.json()) as { saved?: number };
     },
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-price-lists"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-price-lists"] });
       if (priceDestination === variables.destination) {
         setPriceEdits({});
         setNewCode("");
@@ -220,7 +220,7 @@ export function useFactoryCustomerStatementData() {
       return factoryApiRequest("DELETE", priceListUrl(customerId, payload.destination, payload.articleCode), {});
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-price-lists"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-price-lists"] });
       if (priceDestination === variables.destination) {
         setPriceEdits((prev) => {
           const next = { ...prev };

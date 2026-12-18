@@ -41,7 +41,7 @@ describe("loading dispatch trips: create", () => {
       expect(list.status).toBe(200);
       expect(list.headers["x-factory-dispatch-api"]).toBe("v1");
       expect(list.body.containerNumber).toBe("CONT-1");
-      expect(list.body.dispatches.map((d: any) => d.dispatchNumber)).toEqual([7, 1]);
+      expect(list.body.dispatches.map((d: { dispatchNumber: number }) => d.dispatchNumber)).toEqual([7, 1]);
       expect(list.body.dispatches[0]).toMatchObject({ scannedBales: 0, scannedWeightKg: "0" });
     });
   });

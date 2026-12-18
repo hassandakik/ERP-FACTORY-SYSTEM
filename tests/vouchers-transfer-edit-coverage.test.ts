@@ -8,20 +8,21 @@
  * request validation and its guard for a Stock Transfer voucher that would
  * reach it anyway are exercised by invoking the registered handler directly.
  */
-import type { Request, Response } from "express";
+import type { Express } from "express";
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { item, nextSeq, voucher } from "./helpers/voucherReadFixture";
 import { registerVoucherTransferOnlyRoutes } from "../server/routes/vouchers/transfer/transfer";
+import { defined } from "@shared/defined";
 
-type Handler = (req: Request, res: Response) => Promise<unknown>;
+type Handler = (req: unknown, res: unknown) => Promise<unknown>;
 let legacyHandler: Handler | null = null;
 registerVoucherTransferOnlyRoutes({
   patch: (_path: string, ...chain: unknown[]) => {
     legacyHandler = chain[chain.length - 1] as Handler;
   },
-} as never);
+} as Express);
 
 async function direct(
   w: FactoryWorld,
@@ -30,7 +31,7 @@ async function direct(
   companyId: number | null = w.companyId
 ) {
   let status = 200;
-  let payload: any;
+  let payload: unknown;
   const res = {
     status(code: number) {
       status = code;
@@ -42,8 +43,8 @@ async function direct(
     },
   };
   const session = { currentCompanyId: companyId, currentRole: "Admin", userId: w.userId, username: w.username };
-  await legacyHandler!({ params: { id: String(id) }, body, session } as unknown as Request, res as unknown as Response);
-  return { status, body: payload };
+  await defined(legacyHandler, "legacyHandler")({ params: { id: String(id) }, body, session }, res);
+  return { status, body: payload as Record<string, unknown> };
 }
 
 async function transferVoucher(w: FactoryWorld) {

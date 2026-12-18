@@ -47,9 +47,11 @@ function computedValue(
 
 /** "Sheet → Row → Column" of a resolvable link, else null. */
 function linkDescription(localSheets: StatusBuilderSheet[], cell: Cell): string | null {
-  const srcSheet = localSheets.find((s) => s.stableId === cell.link!.sourceSheetId);
-  const srcRow = srcSheet?.rows.find((r) => r.id === cell.link!.sourceRowId);
-  const srcCol = srcSheet?.columns.find((c) => c.id === cell.link!.sourceColumnId);
+  const link = cell.link;
+  if (!link) return null;
+  const srcSheet = localSheets.find((s) => s.stableId === link.sourceSheetId);
+  const srcRow = srcSheet?.rows.find((r) => r.id === link.sourceRowId);
+  const srcCol = srcSheet?.columns.find((c) => c.id === link.sourceColumnId);
   if (srcSheet && srcRow && srcCol) {
     return `${srcSheet.name} → ${srcRow.label || "(row)"} → ${srcCol.label || "(col)"}`;
   }
@@ -70,13 +72,8 @@ function resolveDisplay(activeSheet: StatusBuilderSheet, row: SheetRow, ci: numb
 
   if (isDiff || isTotal) {
     displayValue = computedValue(activeSheet, row, ci, localSheets, isDiff);
-  } else if (isLinked) {
-    const res = resolveCellValue(
-      localSheets,
-      cell.link!.sourceSheetId,
-      cell.link!.sourceRowId,
-      cell.link!.sourceColumnId
-    );
+  } else if (cell.link) {
+    const res = resolveCellValue(localSheets, cell.link.sourceSheetId, cell.link.sourceRowId, cell.link.sourceColumnId);
     displayValue = res.value;
     isBroken = res.broken;
     isCyclic = res.circular;
@@ -195,7 +192,9 @@ function cellBackground(r: ResolvedCell): string {
 function linkTarget(r: ResolvedCell, localSheets: StatusBuilderSheet[]) {
   const { cell, isLinked, isBroken, isCyclic } = r;
   const linkInfo = isLinked && !isBroken && !isCyclic ? linkDescription(localSheets, cell) : null;
-  const srcSheetIdxForJump = isLinked ? localSheets.findIndex((s) => s.stableId === cell.link!.sourceSheetId) : -1;
+  const sourceSheetId = isLinked ? cell.link?.sourceSheetId : undefined;
+  const srcSheetIdxForJump =
+    sourceSheetId !== undefined ? localSheets.findIndex((s) => s.stableId === sourceSheetId) : -1;
   return { linkInfo, srcSheetIdxForJump };
 }
 

@@ -15,9 +15,10 @@ vi.mock("drizzle-orm", () => ({
 function transaction(lockedRows: unknown[], selectedRows: unknown[]) {
   const limit = vi.fn().mockResolvedValue(selectedRows);
   const where = vi.fn(() => ({ limit }));
-  const select = vi.fn(() => ({ from: () => ({ where }) }));
+  const select = vi.fn().mockImplementation(() => ({ from: () => ({ where }) }));
   const execute = vi.fn().mockResolvedValue({ rows: lockedRows });
-  return { tx: { select, execute } as unknown as DbTransaction, execute, select, where };
+  const double: Pick<DbTransaction, "select" | "execute"> = { select, execute };
+  return { tx: double as DbTransaction, execute, select, where };
 }
 
 describe("shared company voucher lock", () => {

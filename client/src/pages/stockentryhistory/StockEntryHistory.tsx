@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { AlignJustify, ChevronDown, ChevronRight, History, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/page-state";
@@ -6,6 +7,7 @@ import type { StockEntryHistoryProps } from "./types";
 import { DetailedHistoryTable } from "./DetailedHistoryTable";
 import { HistoryFilters } from "./HistoryFilters";
 import { formatDailyNum } from "./utils";
+import { StockEntryHistorySummary } from "./StockEntryHistorySummary";
 import { useStockEntryHistoryModel } from "./StockEntryHistoryModel";
 import { StockEntryHistoryWorkerEntries } from "./StockEntryHistoryWorkerEntries";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -74,27 +76,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
         <p className="text-xs text-destructive">Choose a valid From and To date (From must be on or before To).</p>
       )}
 
-      <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-muted border-slate-500/20">
-          <span className="text-xs font-semibold text-muted-foreground">Groups</span>
-          <span className="text-sm font-bold tabular-nums text-muted-foreground">
-            {(seh.firstPage?.total ?? seh.groups.length).toLocaleString()}
-          </span>
-        </div>
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-success-soft border-success-soft-border">
-          <span className="text-xs font-semibold text-success-soft-foreground">Bales</span>
-          <span className="text-sm font-bold tabular-nums text-success-soft-foreground">
-            {(seh.firstPage?.totalBales ?? seh.totalBales).toLocaleString()}
-          </span>
-        </div>
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-sky-500/10 border-sky-500/20">
-          <span className="text-xs font-semibold text-sky-500">Weight</span>
-          <span className="text-sm font-bold tabular-nums text-sky-600 dark:text-sky-400">
-            {formatDailyNum(seh.firstPage?.totalWeight ?? seh.totalWeight)}
-          </span>
-          <span className="text-xs text-sky-600/70 dark:text-sky-400/70">kg</span>
-        </div>
-      </div>
+      <StockEntryHistorySummary seh={seh} />
 
       {seh.hasNextPage && (
         <p className="text-xs text-muted-foreground">
@@ -104,27 +86,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
       {seh.viewMode === "condensed" && (
         <div className="rounded-xl border overflow-x-auto">
           <MobileCardsTable className="w-full text-sm">
-            <thead className="sticky top-0 z-30 bg-muted border-b-2 border-border/60">
-              <tr className="text-start">
-                <td className="px-3 py-2.5 w-6" />
-                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
-                  No. Workers
-                </th>
-                <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">Worker</th>
-                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
-                  Target
-                </th>
-                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
-                  Shortage
-                </th>
-                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
-                  Bales
-                </th>
-                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
-                  Total kg
-                </th>
-              </tr>
-            </thead>
+            <CondensedHistoryTableHead />
             <tbody>
               {seh.isLoading && (
                 <tr>
@@ -184,9 +146,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
                     <td className="px-3 py-2 text-end font-semibold">
                       {targetInfo ? (
                         <span
-                          className={
-                            diff >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
-                          }
+                          className={diff >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}
                         >
                           {diff >= 0 ? `+${diff}` : diff}
                         </span>
@@ -236,5 +196,23 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
         </div>
       )}
     </div>
+  );
+}
+
+function CondensedHistoryTableHead() {
+  return (
+    <thead className="sticky top-0 z-30 bg-muted border-b-2 border-border/60">
+      <tr className="text-start">
+        <td className="px-3 py-2.5 w-6" />
+        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">No. Workers</th>
+        <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">{uiLabel("worker")}</th>
+        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">Target</th>
+        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">Shortage</th>
+        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
+          {uiLabel("bales")}
+        </th>
+        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">Total kg</th>
+      </tr>
+    </thead>
   );
 }

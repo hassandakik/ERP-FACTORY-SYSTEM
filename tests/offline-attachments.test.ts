@@ -20,7 +20,7 @@ vi.mock("../server/edge/edgeRuntimePolicy.mjs", async (importOriginal) => ({
   readFactoryEdgeConfiguration: () => edge.config,
 }));
 
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import { capturePhase9AttachmentTx } from "../server/edge/attachmentOutbox";
 import {
   getPhase9AppliedReceipts,
@@ -51,7 +51,7 @@ const relayConfig = {
 };
 
 /** In-process cloud: the same store functions the signed receiver calls. */
-const fetcher = async (url: string, init: { body: Buffer; headers: Record<string, string> }) => {
+const cloudFetcher = async (url: string, init: { body: Buffer; headers: Record<string, string> }) => {
   const result = url.endsWith(EDGE_FILE_STAGE_PATH)
     ? await stagePhase9AttachmentFile(pool, SITE, init.headers["X-Factory-File-Sha256"], init.body)
     : url.endsWith(EDGE_EVENT_STAGE_PATH)
@@ -59,6 +59,8 @@ const fetcher = async (url: string, init: { body: Buffer; headers: Record<string
       : await getPhase9AppliedReceipts(pool, JSON.parse(init.body.toString("utf8")), SITE);
   return { ok: true, status: 200, json: async () => result };
 };
+// The relay only reads ok, status and json() from the response it gets back.
+const fetcher = cloudFetcher as typeof fetch;
 
 async function uploadOnLan(bytes: Buffer, folderId: number | null): Promise<number> {
   edge.config = { mode: "lan", primary: true, siteId: SITE };
@@ -71,7 +73,7 @@ async function uploadOnLan(bytes: Buffer, folderId: number | null): Promise<numb
       [ctx.companyId, folderId, bytes.length, bytes.toString("base64")]
     );
     const localFileId = Number(row.rows[0].id);
-    await capturePhase9AttachmentTx(drizzle(client) as unknown as DbTransaction, {
+    await capturePhase9AttachmentTx(drizzle(client), {
       companyId: ctx.companyId,
       localFileId,
       folderId,
@@ -171,7 +173,7 @@ describe("Phase 9 offline attachments (POST /api/files/upload)", () => {
     const localFileId = await uploadOnLan(bytes, null);
 
     expect(
-      await relayEventStreamOnce({ client: pool as never, config: relayConfig, stream: "attachments", fetcher })
+      await relayEventStreamOnce({ client: pool, config: relayConfig, stream: "attachments", fetcher })
     ).toMatchObject({
       staged: 1,
     });
@@ -194,12 +196,12 @@ describe("Phase 9 offline attachments (POST /api/files/upload)", () => {
       await code(stagePhase9AttachmentFile(pool, SITE, createHash("sha256").update(stranger).digest("hex"), stranger))
     ).toBe("Phase9StageConflict:PHASE9_FILE_NOT_REFERENCED");
 
-    expect(await relayAttachmentFilesOnce({ client: pool as never, config: relayConfig, fetcher })).toEqual({
+    expect(await relayAttachmentFilesOnce({ client: pool, config: relayConfig, fetcher })).toEqual({
       paused: false,
       uploaded: 1,
     });
     // Acknowledged files are not sent again.
-    expect(await relayAttachmentFilesOnce({ client: pool as never, config: relayConfig, fetcher })).toEqual({
+    expect(await relayAttachmentFilesOnce({ client: pool, config: relayConfig, fetcher })).toEqual({
       paused: false,
       uploaded: 0,
     });
@@ -224,7 +226,7 @@ describe("Phase 9 offline attachments (POST /api/files/upload)", () => {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      const tx = drizzle(client) as unknown as DbTransaction;
+      const tx = drizzle(client);
       await capturePhase9AttachmentUpdateTx(tx, {
         companyId: ctx.companyId,
         localFileId,
@@ -249,9 +251,9 @@ describe("Phase 9 offline attachments (POST /api/files/upload)", () => {
       { operation_kind: "attachment.file-update.v1", ref: { origin: "lan", localFileId } },
     ]);
     expect(
-      await relayEventStreamOnce({ client: pool as never, config: relayConfig, stream: "attachments", fetcher })
+      await relayEventStreamOnce({ client: pool, config: relayConfig, stream: "attachments", fetcher })
     ).toMatchObject({ staged: 2 });
-    expect(await relayAttachmentFilesOnce({ client: pool as never, config: relayConfig, fetcher })).toEqual({
+    expect(await relayAttachmentFilesOnce({ client: pool, config: relayConfig, fetcher })).toEqual({
       paused: false,
       uploaded: 1,
     });
@@ -264,8 +266,8 @@ describe("Phase 9 offline attachments (POST /api/files/upload)", () => {
     const folderId = Number(folder.rows[0].id);
     const bytes = Buffer.from("weighbridge ticket " + randomUUID());
     const localFileId = await uploadOnLan(bytes, folderId);
-    await relayEventStreamOnce({ client: pool as never, config: relayConfig, stream: "attachments", fetcher });
-    await relayAttachmentFilesOnce({ client: pool as never, config: relayConfig, fetcher });
+    await relayEventStreamOnce({ client: pool, config: relayConfig, stream: "attachments", fetcher });
+    await relayAttachmentFilesOnce({ client: pool, config: relayConfig, fetcher });
     const event = await stagedEvent(localFileId);
     await inRolledBackTx(async (client) => {
       await client.query("DELETE FROM file_folders WHERE id = $1", [folderId]);

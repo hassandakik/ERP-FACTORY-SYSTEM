@@ -11,7 +11,7 @@ type Tx = Parameters<typeof adjustInventory>[0];
 function scriptedTx(script: unknown[]) {
   const queue = [...script];
   const execute = vi.fn(async () => (queue.length ? queue.shift() : { rows: [] }));
-  return { tx: { execute } as unknown as Tx, execute };
+  return { tx: { execute } as Tx, execute };
 }
 
 const row = (quantity: string, averageRate: string, totalValue: string, extra: Record<string, unknown> = {}) => ({

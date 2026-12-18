@@ -110,10 +110,10 @@ export function useFactoryContainerLoadingScanStartActions({
   /** Create a separate loading from the pending-orders warning. */
   const startNewLoadingAnyway = () => {
     setShowPendingWarning(false);
-    if (!canCreateLoading) return;
+    if (!customerId || !canCreateLoading) return;
     const proforma = chosenProforma();
     createOrderMutation.mutate({
-      customerId: customerId!,
+      customerId,
       proformaIdUsed: proforma?.id || null,
       locationId: parseInt(selectedLocationId),
       orderDate,

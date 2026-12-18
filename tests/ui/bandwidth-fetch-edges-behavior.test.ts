@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 /**
  * Edges of the Phase 4 bandwidth interceptor beyond its unit tests: a failed
  * daily-scan page is handed back untouched and never cached, deletes and new
@@ -22,7 +23,7 @@ async function install(handler: (url: URL, init?: RequestInit) => Response | Pro
     handler(new URL(String(input), window.location.origin), init)
   );
   delete (window as Patched).__phase4BandwidthFetchInstalled;
-  window.fetch = inner as unknown as typeof fetch;
+  window.fetch = inner as typeof fetch;
   vi.resetModules();
   return import("@/lib/bandwidthFetch");
 }
@@ -45,7 +46,7 @@ describe("daily scans", () => {
     expect(failed.status).toBe(503);
     fail = false;
     expect(await ids(await window.fetch(DAY))).toEqual([1]);
-    expect(inner.mock.calls.at(-1)![0]).not.toContain("afterId");
+    expect(defined(inner.mock.calls.at(-1), "inner.mock.calls.at(-1)")[0]).not.toContain("afterId");
   });
 
   it("treats an unreadable page as empty", async () => {
@@ -62,7 +63,7 @@ describe("daily scans", () => {
     const failed = await window.fetch(DAY);
     expect(failed.status).toBe(500);
     expect(await failed.json()).toEqual({ message: "down" });
-    expect(inner.mock.calls.at(-1)![0]).toContain("afterId=5");
+    expect(defined(inner.mock.calls.at(-1), "inner.mock.calls.at(-1)")[0]).toContain("afterId=5");
   });
 
   it("removes a deleted scan and adds a new one to the cached day", async () => {
@@ -111,7 +112,7 @@ describe("daily scans", () => {
     vi.setSystemTime(Date.now() + 10 * 60_000);
     await window.fetch(DAY);
 
-    expect(inner.mock.calls.at(-1)![0]).not.toContain("afterId");
+    expect(defined(inner.mock.calls.at(-1), "inner.mock.calls.at(-1)")[0]).not.toContain("afterId");
   });
 });
 

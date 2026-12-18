@@ -9,6 +9,7 @@ import { submitPendingSack } from "../../server/services/retail/submitPendingSac
 import { readOffloadSource, offloadSubmittedSacks } from "../../server/services/retail/offloadSubmittedSack";
 import { createRetailSaleInTx } from "../../server/services/retail/retail-sale/createRetailSaleInTx";
 import { readSackLocationInventory } from "../../server/services/retail/readSackLocationInventory";
+import { defined } from "@shared/defined";
 
 export async function exerciseSackContention() {
   const companyId = (
@@ -31,8 +32,14 @@ export async function exerciseSackContention() {
     "INSERT INTO locations(company_id,code,name) VALUES($1,'REC','Receiving'),($1,'MAIN','Main') RETURNING id,code",
     [companyId]
   );
-  const receiving = locations.rows.find((row) => row.code === "REC")!.id;
-  const main = locations.rows.find((row) => row.code === "MAIN")!.id;
+  const receiving = defined(
+    locations.rows.find((row) => row.code === "REC"),
+    "locations.rows entry with code === REC"
+  ).id;
+  const main = defined(
+    locations.rows.find((row) => row.code === "MAIN"),
+    "locations.rows entry with code === MAIN"
+  ).id;
   const actor = { userId };
   const date = await db.transaction((tx) => companyBusinessDate(companyId, tx));
   const draft = await saveSackIntakeDraft(companyId, userId, {

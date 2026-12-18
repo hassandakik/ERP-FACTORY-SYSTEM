@@ -12,6 +12,7 @@ const dateSchema = z
   }, "Date is invalid");
 
 export const querySchema = z.object({
+  projection: z.literal("mhd").optional(),
   startDate: dateSchema.optional(),
   endDate: dateSchema.optional(),
   search: z.string().trim().max(100).optional(),

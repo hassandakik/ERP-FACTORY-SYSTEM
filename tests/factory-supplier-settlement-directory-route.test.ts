@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { pool } from "../server/db";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "fssd";
 
@@ -100,14 +101,20 @@ async function inside(includeOtw: boolean) {
 async function outside(includeOtw: boolean) {
   const response = await agent.get(`/api/factory/suppliers/with-balances?includeOtw=${includeOtw}`);
   expect(response.status).toBe(200);
-  return (response.body as { id: number; usdEquivalentBalance: string | null }[]).find((s) => s.id === supplierId)!;
+  return defined(
+    (response.body as { id: number; usdEquivalentBalance: string | null }[]).find((s) => s.id === supplierId),
+    "supplier directory row"
+  );
 }
 
 describe("supplier directory = inside settlement statement", () => {
   it("excludes OTW containers on both sides when the toggle is off", async () => {
     const pools = await inside(false);
     // Signed EUR pool from the statement, plus USD created by the self-FX.
-    const eur = pools.find((p) => p.currencyCode === "EUR")!;
+    const eur = defined(
+      pools.find((p) => p.currencyCode === "EUR"),
+      "pools entry with currencyCode === EUR"
+    );
     const usd = pools.find((p) => p.currencyCode === "USD");
     expect(eur.netPayable).toBe("31000.00");
     const expected = 31000 * 1.18 + Number(usd?.netPayable ?? 0);
@@ -116,7 +123,10 @@ describe("supplier directory = inside settlement statement", () => {
 
   it("includes OTW containers on both sides when the toggle is on", async () => {
     const pools = await inside(true);
-    const eur = pools.find((p) => p.currencyCode === "EUR")!;
+    const eur = defined(
+      pools.find((p) => p.currencyCode === "EUR"),
+      "pools entry with currencyCode === EUR"
+    );
     const usd = pools.find((p) => p.currencyCode === "USD");
     expect(eur.netPayable).toBe("36300.00");
     const expected = 36300 * 1.18 + Number(usd?.netPayable ?? 0);

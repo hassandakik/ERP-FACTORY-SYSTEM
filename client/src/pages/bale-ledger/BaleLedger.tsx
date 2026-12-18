@@ -17,6 +17,7 @@ import {
   type SectionKey,
   type SectionTotal,
 } from "./BaleLedgerSectionTable";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface LedgerData {
   currentStock: BucketRow[];
@@ -98,7 +99,7 @@ export default function BaleLedger() {
         >
           <Button
             variant="outline"
-            onClick={() => refetch()}
+            onClick={voidAsync(() => refetch())}
             disabled={isFetching}
             data-testid="button-refresh"
             className="gap-2"
@@ -123,12 +124,7 @@ export default function BaleLedger() {
         {isLoading ? (
           <div className="space-y-3">
             {[1, 2, 3, 4].map((i) => (
-              <Card key={i}>
-                <CardHeader className="py-3 px-4">
-                  <Skeleton className="h-5 w-64" />
-                  <Skeleton className="h-3 w-48 mt-1" />
-                </CardHeader>
-              </Card>
+              <Card key={i}>{renderCardHeader()}</Card>
             ))}
           </div>
         ) : isError && !data ? (
@@ -285,5 +281,14 @@ export default function BaleLedger() {
         )}
       </div>
     </div>
+  );
+}
+
+function renderCardHeader() {
+  return (
+    <CardHeader className="py-3 px-4">
+      <Skeleton className="h-5 w-64" />
+      <Skeleton className="h-3 w-48 mt-1" />
+    </CardHeader>
   );
 }

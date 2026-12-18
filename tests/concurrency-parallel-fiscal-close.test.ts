@@ -23,6 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "concfclose";
 
@@ -143,7 +144,10 @@ describe("parallel fiscal period close", () => {
       expect(refused.body.message).toContain("already been closed");
     }
 
-    const winner = responses.find((response) => response.status === 200)!;
+    const winner = defined(
+      responses.find((response) => response.status === 200),
+      "responses entry with status === 200"
+    );
     expect(winner.body.totalIncome).toBe("250.00");
     expect(winner.body.totalExpense).toBe("100.00");
     expect(winner.body.netIncome).toBe("150.00");
@@ -226,7 +230,7 @@ describe("parallel fiscal period close", () => {
       writer.release();
     }
 
-    const closed = await pending!;
+    const closed = await defined(pending, "pending");
     expect(closed.status).toBe(200);
     expect(closed.body.totalExpense).toBe("9.00");
     expect(await balanceThrough(rentId, "2026-04-30")).toBe("0.00");

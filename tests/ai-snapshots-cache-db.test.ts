@@ -17,7 +17,7 @@ vi.mock("../server/aiTools", () => ({
   getPricingHealth: (...a: unknown[]) => tools.pricing(...a),
 }));
 
-import { getOrBuildAISnapshot } from "../server/lib/aiSnapshots";
+import { getOrBuildAISnapshot, type AISnapshotType } from "../server/lib/aiSnapshots";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 const PREFIX = `AISNAP${Date.now().toString(36).toUpperCase()}`;
@@ -124,7 +124,8 @@ describe("getOrBuildAISnapshot cache", () => {
   it("rejects an unknown snapshot type", async () => {
     await withRolledBackPool(async (client) => {
       const id = await company(client, "U");
-      await expect(getOrBuildAISnapshot(id, "nope" as never)).rejects.toThrow(
+      const unknownType: string = "nope";
+      await expect(getOrBuildAISnapshot(id, unknownType as AISnapshotType)).rejects.toThrow(
         "[AISnapshot] Unknown snapshot type: nope"
       );
     });

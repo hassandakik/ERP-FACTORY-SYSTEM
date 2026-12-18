@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildFactoryLoadingDispatchWorkbook } from "../server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportWorkbook";
 import type { DispatchReport } from "../server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData";
 import type { LoadingDispatchComparison } from "../server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
+import { defined } from "@shared/defined";
 
 /**
  * Deferred Phase 7 regression cases. This file is committed but is
@@ -146,6 +147,7 @@ describe("Factory loading dispatch Phase 7 report workbook (not run)", () => {
   it("exports a multi-sheet trip manifest with separate missing/reference evidence", () => {
     const workbook = buildFactoryLoadingDispatchWorkbook(sampleReport());
     expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual([
+      "Items",
       "Summary",
       "Article Comparison",
       "Verified Bales",
@@ -154,13 +156,32 @@ describe("Factory loading dispatch Phase 7 report workbook (not run)", () => {
       "Wrong Truck",
       "Audit Trail",
     ]);
-    expect(workbook.getWorksheet("Verified Bales")!.getCell("B2").value).toBe("A-101");
-    expect(workbook.getWorksheet("Verified Bales")!.getCell("E2").value).toBe(40);
-    expect(workbook.getWorksheet("Missing Bales")!.getCell("A2").value).toBe("A-102");
-    expect(workbook.getWorksheet("Article Comparison")!.getCell("D2").value).toBe(2);
-    expect(workbook.getWorksheet("Article Comparison")!.getCell("D2").numFmt).toBe("#,##0;[Red](#,##0);0");
-    expect(workbook.getWorksheet("Verified Bales")!.getCell("E2").numFmt).toContain("0.0##");
-    expect(workbook.getWorksheet("Verified Bales")!.getCell("H2").numFmt ?? "General").toBe("General");
+    const items = defined(workbook.getWorksheet("Items"), "Items worksheet");
+    expect(items.getRow(1).values).toEqual([undefined, "Article Code", "Item Name", "Qty"]);
+    expect(items.getCell("A2").value).toBe("A");
+    expect(items.getCell("B2").value).toBe("Cotton");
+    expect(items.getCell("C2").value).toBe(1);
+    expect(items.getCell("C2").numFmt).toBe("#,##0;[Red](#,##0);0");
+    expect(items.columnCount).toBe(3);
+    expect(defined(workbook.getWorksheet("Verified Bales"), "Verified Bales worksheet").getCell("B2").value).toBe(
+      "A-101"
+    );
+    expect(defined(workbook.getWorksheet("Verified Bales"), "Verified Bales worksheet").getCell("E2").value).toBe(40);
+    expect(defined(workbook.getWorksheet("Missing Bales"), "Missing Bales worksheet").getCell("A2").value).toBe(
+      "A-102"
+    );
+    expect(
+      defined(workbook.getWorksheet("Article Comparison"), "Article Comparison worksheet").getCell("D2").value
+    ).toBe(2);
+    expect(
+      defined(workbook.getWorksheet("Article Comparison"), "Article Comparison worksheet").getCell("D2").numFmt
+    ).toBe("#,##0;[Red](#,##0);0");
+    expect(defined(workbook.getWorksheet("Verified Bales"), "Verified Bales worksheet").getCell("E2").numFmt).toContain(
+      "0.0##"
+    );
+    expect(
+      defined(workbook.getWorksheet("Verified Bales"), "Verified Bales worksheet").getCell("H2").numFmt ?? "General"
+    ).toBe("General");
   });
 
   it("exports all truck trips for a loading-wide reconciliation", () => {
@@ -169,7 +190,7 @@ describe("Factory loading dispatch Phase 7 report workbook (not run)", () => {
     report.closure = null;
     report.comparison.scope = "overall";
     const workbook = buildFactoryLoadingDispatchWorkbook(report);
-    const trips = workbook.getWorksheet("Truck Trips")!;
+    const trips = defined(workbook.getWorksheet("Truck Trips"), "Truck Trips worksheet");
     expect(trips.getCell("A2").value).toBe(3);
     expect(trips.getCell("A3").value).toBe(4);
   });
@@ -177,7 +198,7 @@ describe("Factory loading dispatch Phase 7 report workbook (not run)", () => {
   it("preserves closure revision and supervisor approval reason in Summary", () => {
     const report = sampleReport({ historical: true });
     const workbook = buildFactoryLoadingDispatchWorkbook(report);
-    const summary = workbook.getWorksheet("Summary")!;
+    const summary = defined(workbook.getWorksheet("Summary"), "Summary worksheet");
     const rows = summary.getSheetValues() as Array<unknown>;
     expect(JSON.stringify(rows)).toContain("Historical closure (frozen)");
     expect(JSON.stringify(rows)).toContain("One bale scheduled for the next truck");
@@ -187,7 +208,7 @@ describe("Factory loading dispatch Phase 7 report workbook (not run)", () => {
   it("treats untrusted Excel formula-like text as literal cell content", () => {
     const report = sampleReport({ formulaText: '=HYPERLINK("https://bad.example","Click")' });
     const workbook = buildFactoryLoadingDispatchWorkbook(report);
-    const summary = workbook.getWorksheet("Summary")!;
+    const summary = defined(workbook.getWorksheet("Summary"), "Summary worksheet");
     const row = summary.getSheetValues().find((r) => Array.isArray(r) && r[1] === "Trip Notes");
     expect(row).toBeDefined();
     expect((row as Array<unknown>)[2]).toBe('\'=HYPERLINK("https://bad.example","Click")');
@@ -199,8 +220,8 @@ describe("Factory loading dispatch Phase 7 report workbook (not run)", () => {
     report.notices = ["Earlier closure did not archive a bale-level manifest"];
     report.comparison.summary.verifiedBales = 1;
     const wb = buildFactoryLoadingDispatchWorkbook(report);
-    expect(wb.getWorksheet("Verified Bales")!.rowCount).toBe(1);
-    const sheet = wb.getWorksheet("Summary")!;
+    expect(defined(wb.getWorksheet("Verified Bales"), "Verified Bales worksheet").rowCount).toBe(1);
+    const sheet = defined(wb.getWorksheet("Summary"), "Summary worksheet");
     expect(JSON.stringify(sheet.getSheetValues())).toContain("Earlier closure did not archive");
   });
 });

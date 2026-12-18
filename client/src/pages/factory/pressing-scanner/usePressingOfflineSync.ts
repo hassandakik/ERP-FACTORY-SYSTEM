@@ -18,6 +18,7 @@ import {
 } from "./pressingOfflineQueue";
 import { requestPersistentPressingStorage, type PressingStoragePersistence } from "./pressingPersistentStorage";
 import { INITIAL, outcomeFromRow, type PressingQueueSnapshot } from "./usePressingOfflineSyncOutcomeFromRow";
+import { actorStillAuthenticated } from "../../../lib/factory/pressing-scanner/actorStillAuthenticated";
 export type { PressingQueueSnapshot } from "./usePressingOfflineSyncOutcomeFromRow";
 
 function summarize(items: PressingQueuedScan[], error: string | null): PressingQueueSnapshot {
@@ -30,21 +31,6 @@ function summarize(items: PressingQueuedScan[], error: string | null): PressingQ
     error,
     online: typeof navigator === "undefined" ? true : navigator.onLine,
   };
-}
-async function actorStillAuthenticated(actor: PressingActor): Promise<boolean> {
-  try {
-    const response = await fetch("/api/factory/pressing-machines/me", {
-      credentials: "include",
-      cache: "no-store",
-    });
-    if (!response.ok) return false;
-    const current: unknown = await response.json();
-    if (!current || typeof current !== "object") return false;
-    const session = current as { companyId?: number; userId?: string; canScan?: boolean };
-    return session.companyId === actor.companyId && session.userId === actor.userId && session.canScan === true;
-  } catch {
-    return false;
-  }
 }
 export function usePressingOfflineSync(actor: PressingActor | null, active: boolean) {
   const companyId = actor?.companyId ?? null;

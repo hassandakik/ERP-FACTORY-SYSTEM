@@ -1,6 +1,8 @@
 // Extracted from ./browserSyncApply.ts
 import { hashEvidence } from "../../edge/edgeSyncStageProtocol.mjs";
 import { validatePhase9Event } from "../../edge/eventProtocol.mjs";
+import { BROWSER_RENT_RECEIPT_KIND } from "@shared/browserTransactionInput";
+import { validateBrowserRentalReceiptEvent } from "./browserRentalReceiptProtocol";
 import { PC_ENVELOPE_KINDS } from "./pcEnvelopeKinds";
 import {
   BROWSER_LOCAL_REF_BASE,
@@ -64,30 +66,17 @@ export function prepareBrowserOperation(
   request: BrowserOperationRequest,
   { allowEnvelope = false, allowPcOnly = allowEnvelope }: { allowEnvelope?: boolean; allowPcOnly?: boolean } = {}
 ): PreparedOperation {
-  if (
-    typeof request.deviceId !== "string" ||
-    !UUID.test(request.deviceId) ||
-    typeof request.operationId !== "string" ||
-    !UUID.test(request.operationId) ||
-    !Number.isSafeInteger(request.localRef) ||
-    (request.envelope === undefined && request.localRef < BROWSER_LOCAL_REF_BASE) ||
-    request.localRef > BROWSER_LOCAL_REF_MAX ||
-    typeof request.capturedAt !== "string" ||
-    !INSTANT.test(request.capturedAt)
-  ) {
-    throw new BrowserOperationRefusal("OFFLINE_BROWSER_REQUEST_INVALID");
-  }
-  const captured = Date.parse(request.capturedAt);
-  if (!Number.isFinite(captured) || captured > Date.now() + MAX_CLOCK_SKEW_MS) {
-    throw new BrowserOperationRefusal("OFFLINE_BROWSER_CLOCK_AHEAD");
-  }
+  validateBrowserRequestIdentity(request);
+  const captured = validateCapturedAt(request.capturedAt);
   if (request.envelope !== undefined) {
     if (!allowEnvelope) throw new BrowserOperationRefusal("OFFLINE_BROWSER_REQUEST_INVALID");
     return prepareEnvelopeOperation(actor, request);
   }
   const kind = browserOperationKind(request.kind);
   // A PC-only kind (it needs the PC's full local copy) is refused on the browser route.
-  if (!kind || (kind.pcOnly && !allowPcOnly)) throw new BrowserOperationRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED");
+  if (!kind || (kind.pcOnly && !allowPcOnly) || (kind.browserOnly && allowEnvelope)) {
+    throw new BrowserOperationRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED");
+  }
   const capturedAt = new Date(captured).toISOString();
   let payload: Record<string, unknown>;
   try {
@@ -114,9 +103,36 @@ export function prepareBrowserOperation(
     payloadSha256: hashEvidence(payload),
   };
   try {
-    validatePhase9Event(kind.stream, event);
+    // New browser-only receipts deliberately do not expand the LAN registry.
+    if (event.kind === BROWSER_RENT_RECEIPT_KIND) validateBrowserRentalReceiptEvent(event);
+    else validatePhase9Event(kind.stream, event);
   } catch (error) {
     throw refusalFrom(error);
   }
   return { stream: kind.stream, event };
+}
+
+function validateBrowserRequestIdentity(request: BrowserOperationRequest) {
+  if (
+    typeof request.deviceId !== "string" ||
+    !UUID.test(request.deviceId) ||
+    typeof request.operationId !== "string" ||
+    !UUID.test(request.operationId) ||
+    !Number.isSafeInteger(request.localRef) ||
+    (request.envelope === undefined && request.localRef < BROWSER_LOCAL_REF_BASE) ||
+    request.localRef > BROWSER_LOCAL_REF_MAX
+  ) {
+    throw new BrowserOperationRefusal("OFFLINE_BROWSER_REQUEST_INVALID");
+  }
+}
+
+function validateCapturedAt(capturedAt: string) {
+  if (typeof capturedAt !== "string" || !INSTANT.test(capturedAt)) {
+    throw new BrowserOperationRefusal("OFFLINE_BROWSER_REQUEST_INVALID");
+  }
+  const captured = Date.parse(capturedAt);
+  if (!Number.isFinite(captured) || captured > Date.now() + MAX_CLOCK_SKEW_MS) {
+    throw new BrowserOperationRefusal("OFFLINE_BROWSER_CLOCK_AHEAD");
+  }
+  return captured;
 }

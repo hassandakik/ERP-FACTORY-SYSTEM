@@ -42,9 +42,9 @@ export function AnalyticsExportMenu({ analytics }: { analytics: AnalyticsLegacyS
     const report = selectExpensePeriodReport(periodExpenses, activeSection);
     title = EXPENSE_TITLES[activeSection];
     rows = netProfitAccountRows(report.accounts, expandedAccounts);
-    if (report.stockMixing)
-      rows.push({ name: "Stock Mixing Adjustment", depth: 0, balance: report.stockMixing.netExpense });
-    rows.push(...report.managementAdjustments.map((row) => ({ name: row.name, depth: 0, balance: row.amount })));
+    if (report.stockAdjustmentExpense !== undefined)
+      rows.push({ name: "Stock Adjustment", depth: 0, balance: report.stockAdjustmentExpense });
+    rows.push(...report.otherManagementAdjustments.map((row) => ({ name: row.name, depth: 0, balance: row.amount })));
     total = report.total;
     amountHeader = "Net Expense";
   }

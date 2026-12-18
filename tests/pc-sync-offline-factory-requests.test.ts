@@ -24,6 +24,7 @@ import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnl
 import type { Phase9FactoryRequestPayload } from "../server/edge/factoryRequestEnvelope.mjs";
 import { createPcLocalCompanyCopy, type PcLocalCopy } from "./helpers/pcLocalCompanyCopy";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = "pcfactreq";
 const DEVICE = randomUUID();
@@ -114,7 +115,7 @@ beforeAll(async () => {
       () => pc.lease()
     )
   );
-  pcServer = (await registerRoutes(pcApp)) as unknown as { close?: () => void };
+  pcServer = (await registerRoutes(pcApp)) as { close?: () => void };
   // Replays go to the cloud's app, never to the PC's.
   setReplayApp(ctx.app);
   pcAgent = request.agent(pcApp);
@@ -149,12 +150,22 @@ describe("PC offline factory requests", () => {
     expect(entries).toHaveLength(1);
     const envelope = entries[0].envelope;
     expect(envelope).toMatchObject({ kind: KIND, method: "POST", route: "/api/factory/pos/sale", localRefs: [] });
-    const saleInsert = envelope.writes.find((w) => w.table === "factory_pos_sales" && w.op === "I");
+    const saleInsert = defined(
+      envelope.writes.find((w) => w.table === "factory_pos_sales" && w.op === "I"),
+      "saleInsert"
+    );
     expect(saleInsert).toBeTruthy();
-    localSaleId = Number(saleInsert!.key.id);
+    localSaleId = Number(saleInsert.key.id);
     expect(localSaleId).toBeGreaterThanOrEqual(1_000_000_000);
     // The entry's reference is the first row the request inserted.
-    expect(entries[0].local_ref).toBe(Number(envelope.writes.find((w) => w.op === "I")!.key.id));
+    expect(entries[0].local_ref).toBe(
+      Number(
+        defined(
+          envelope.writes.find((w) => w.op === "I"),
+          'writes entry "I"'
+        ).key.id
+      )
+    );
     const localRow = await pc.local.query("SELECT total_amount::numeric AS t FROM factory_pos_sales WHERE id = $1", [
       localSaleId,
     ]);
@@ -162,12 +173,12 @@ describe("PC offline factory requests", () => {
 
     const first = await deliver(envelope);
     expect(first.status, JSON.stringify(first.body)).toBe(200);
-    const mapping = await filed(localSaleId);
+    const mapping = defined(await filed(localSaleId), "mapping");
     expect(mapping?.record_type).toBe("row:factory_pos_sales");
-    cloudSaleId = Number(mapping!.cloud_id);
+    cloudSaleId = Number(mapping.cloud_id);
     expect(cloudSaleId).toBeLessThan(1_000_000_000);
     expect(await cloudSale(cloudSaleId)).toMatchObject({ company_id: ctx.companyId });
-    expect(Number((await cloudSale(cloudSaleId))!.total)).toBe(30);
+    expect(Number(defined(await cloudSale(cloudSaleId), "(await cloudSale(cloudSaleId))").total)).toBe(30);
     expect((await deliver(envelope)).body).toMatchObject({ replayed: true });
     const { rows } = await pool.query("SELECT count(*)::int AS n FROM factory_pos_sales WHERE company_id = $1", [
       ctx.companyId,
@@ -183,7 +194,7 @@ describe("PC offline factory requests", () => {
     expect(editEntry.envelope).toMatchObject({ route: "/api/factory/pos/sales/:id", localRefs: [localSaleId] });
     const delivered = await deliver(editEntry.envelope);
     expect(delivered.status, JSON.stringify(delivered.body)).toBe(200);
-    expect(Number((await cloudSale(cloudSaleId))!.total)).toBe(45);
+    expect(Number(defined(await cloudSale(cloudSaleId), "(await cloudSale(cloudSaleId))").total)).toBe(45);
 
     // An edit of a sale changed in the cloud meanwhile is held until approved.
     await pc.local.query("DELETE FROM pc_local.outbox");
@@ -198,10 +209,10 @@ describe("PC offline factory requests", () => {
     const held = await deliver(clashEntry.envelope);
     expect(held.status).toBe(409);
     expect(held.body).toMatchObject({ code: CHANGED, overridable: true });
-    expect(Number((await cloudSale(cloudSaleId))!.total)).toBe(45);
+    expect(Number(defined(await cloudSale(cloudSaleId), "(await cloudSale(cloudSaleId))").total)).toBe(45);
     const approved = await deliver(clashEntry.envelope, CHANGED);
     expect(approved.status, JSON.stringify(approved.body)).toBe(200);
-    expect(Number((await cloudSale(cloudSaleId))!.total)).toBe(60);
+    expect(Number(defined(await cloudSale(cloudSaleId), "(await cloudSale(cloudSaleId))").total)).toBe(60);
 
     // Cancelling the PC's sale cancels the cloud's.
     await pc.local.query("DELETE FROM pc_local.outbox");
@@ -279,7 +290,7 @@ describe("PC offline factory requests", () => {
     const [entry] = await outbox();
     const limited = express();
     limited.use((_req, response) => response.status(429).json({ message: "Too many requests" }));
-    setReplayApp(limited as unknown as typeof ctx.app);
+    setReplayApp(limited as typeof ctx.app);
     try {
       const retried = await deliver(entry.envelope);
       expect(retried.status).toBeGreaterThanOrEqual(500);

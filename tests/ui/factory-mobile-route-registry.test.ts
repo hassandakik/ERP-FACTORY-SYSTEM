@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { readFileSync } from "node:fs";
 import { readModuleFamily } from "../../scripts/lib/readModuleFamily.mjs";
 import { resolve } from "node:path";
@@ -36,7 +37,7 @@ describe("Factory route registry", () => {
     for (const url of canonical) {
       const route = routeFor(url);
       expect(route, `${url} has no route`).toBeDefined();
-      expect(redirectPaths.has(route!), `${url} is canonical but redirects`).toBe(false);
+      expect(redirectPaths.has(defined(route, "route")), `${url} is canonical but redirects`).toBe(false);
     }
   });
 
@@ -54,7 +55,7 @@ describe("Factory route registry", () => {
     for (const url of urls) {
       const route = routeFor(url);
       expect(route, `${url} has no route`).toBeDefined();
-      expect(redirectPaths.has(route!), `${url} is a sidebar destination but redirects`).toBe(false);
+      expect(redirectPaths.has(defined(route, "route")), `${url} is a sidebar destination but redirects`).toBe(false);
     }
   });
 

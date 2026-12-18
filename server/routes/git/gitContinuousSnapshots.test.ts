@@ -5,6 +5,7 @@ import {
   readGitContinuousSnapshot,
   resetGitContinuousSnapshotsForTests,
 } from "./gitContinuousSnapshots";
+import { defined } from "@shared/defined";
 
 const previousNodeEnv = process.env.NODE_ENV;
 const previousSecret = process.env.CONTINUOUS_CURSOR_SECRET;
@@ -46,7 +47,7 @@ describe("gitContinuousSnapshots", () => {
 
     const second = readGitContinuousSnapshot<{ id: number }, { statuses: string[] }, { totalCost: number }>({
       scope: "git:test-scope",
-      cursor: first.nextCursor!,
+      cursor: defined(first.nextCursor, "first page cursor"),
       limit: 2,
     });
 
@@ -79,7 +80,7 @@ describe("gitContinuousSnapshots", () => {
       now = 1_060;
       const second = readGitContinuousSnapshot<{ id: number }, Record<string, never>, Record<string, never>>({
         scope: "git:slow-active-chain",
-        cursor: first.nextCursor!,
+        cursor: defined(first.nextCursor, "first page cursor"),
         limit: 1,
       });
       expect(second.containers).toEqual([{ id: 2 }]);
@@ -89,7 +90,7 @@ describe("gitContinuousSnapshots", () => {
       now = 1_120;
       const third = readGitContinuousSnapshot<{ id: number }, Record<string, never>, Record<string, never>>({
         scope: "git:slow-active-chain",
-        cursor: second.nextCursor!,
+        cursor: defined(second.nextCursor, "second page cursor"),
         limit: 1,
       });
       expect(third.containers).toEqual([{ id: 3 }]);
@@ -116,7 +117,7 @@ describe("gitContinuousSnapshots", () => {
       expect(() =>
         readGitContinuousSnapshot({
           scope: "git:short-lived",
-          cursor: first.nextCursor!,
+          cursor: defined(first.nextCursor, "first page cursor"),
           limit: 1,
         })
       ).toThrow(GitContinuousSnapshotError);

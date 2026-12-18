@@ -8,6 +8,14 @@ import { allocateWeeklyExtraBales } from "@shared/productionBonusCheckoutMath";
 import { latestUnpaidWorkerRate } from "@shared/productionBonusUnpaidRatePolicy";
 import { isProductionWorkday, mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
 import { rows, usd } from "./productionBonusCheckoutRoutesCreditedCategories";
+import { defined } from "@shared/defined";
+
+/** The Sunday (YYYY-MM-DD) that closes the Monday-Sunday week starting on `monday`. */
+function sundayOfWeek(monday: string): string {
+  const sunday = new Date(monday + "T12:00:00.000Z");
+  sunday.setUTCDate(sunday.getUTCDate() + 6);
+  return sunday.toISOString().slice(0, 10);
+}
 
 export async function loadProductionBonusOfferInputs(
   tx: DatabaseOrTransaction,
@@ -21,11 +29,9 @@ export async function loadProductionBonusOfferInputs(
   // Show the exact worker roster from Production Targets on the selected
   // date, rather than everyone seen during the historical checkout range.
   const rosterWorkerIds = await loadProductionTargetsRosterIds(tx, companyId, rosterDate);
-  const weekFrom = mondayOfProductionBonusWeek(from)!;
-  const endMonday = mondayOfProductionBonusWeek(to)!;
-  const sunday = new Date(endMonday + "T12:00:00.000Z");
-  sunday.setUTCDate(sunday.getUTCDate() + 6);
-  const weekTo = sunday.toISOString().slice(0, 10);
+  const weekFrom = defined(mondayOfProductionBonusWeek(from), "production bonus week start");
+  const endMonday = defined(mondayOfProductionBonusWeek(to), "production bonus week start");
+  const weekTo = sundayOfWeek(endMonday);
   const [dailyRows, claimsResult, methodsResult, weeklyReviewsResult, categoryReviewsResult, standardRatesResult] =
     await Promise.all([
       loadTargetBonusRows(tx, companyId, weekFrom, weekTo),
@@ -108,7 +114,7 @@ export async function loadProductionBonusOfferInputs(
   const weeklyDisplays = new Map<string, WeeklyDisplay>();
   const summaries = new Map<string, { extra: number; dailyClaim: boolean }>();
   for (const row of daily) {
-    const monday = mondayOfProductionBonusWeek(row.date)!;
+    const monday = defined(mondayOfProductionBonusWeek(row.date), "production bonus week start");
     const key = monday + ":" + row.workerId;
     const previous = summaries.get(key) ?? { extra: 0, dailyClaim: false };
     previous.extra += weeklyExtras.get(row.date + ":" + row.workerId) ?? 0;
@@ -141,7 +147,8 @@ export async function loadProductionBonusOfferInputs(
   };
   const categoryRates = new Map<string, Decimal | null>();
   const rateForCategory = async (key: string) => {
-    if (categoryRates.has(key)) return categoryRates.get(key)!;
+    const cached = categoryRates.get(key);
+    if (cached !== undefined) return cached;
     const version = rows(
       await tx.execute(sql`
       SELECT enabled,rate_per_extra_bale::text AS rate

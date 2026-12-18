@@ -9,7 +9,6 @@ import { useAdminOverride } from "@/hooks/use-admin-override";
 import { useLocation, useRoute } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -33,6 +32,7 @@ import {
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { invalidateFactoryEmployee } from "./factoryEmployeeDetailQueries";
 export function useFactoryEmployeeDetailData() {
   const exportProjection = useUsdReportProjection();
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
@@ -189,10 +189,7 @@ export function useFactoryEmployeeDetailData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, employeeId),
-      });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      invalidateFactoryEmployee(selectedCompany?.id, employeeId);
       toast({ title: "Employee updated" });
       setEditOpen(false);
     },

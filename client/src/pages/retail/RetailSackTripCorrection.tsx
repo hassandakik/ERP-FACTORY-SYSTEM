@@ -9,6 +9,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 type Review = {
   identity: { dispatchId: number; revision: number };
   totalBales: number;
@@ -52,7 +53,7 @@ export function RetailSackTripCorrection({
                 <Button
                   variant="destructive"
                   disabled={locked || review.blockers.length > 0}
-                  onClick={() => confirmReversal(review, reviewIsCurrent, apply.mutate)}
+                  onClick={voidAsync(() => confirmReversal(review, reviewIsCurrent, apply.mutate))}
                 >
                   {t("retail.retailSackTripCorrection.reverseWholeDispatch")}
                 </Button>

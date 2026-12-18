@@ -35,6 +35,7 @@ import { guardVoucherWithEntriesCorrection } from "./guardVoucherWithEntriesCorr
 import { updateVoucherWithEntriesInput, type VoucherUpdate } from "./with-entries-helpers";
 import { sendRequestRefusal } from "../../../lib/requestRefusal";
 import { sendIntercompanyTransferLegRefusal } from "../../../services/accounting/intercompanyTransferLegGuard";
+import { lockedCurrencyAmounts } from "./lockedCurrencyAmounts";
 
 export function registerVoucherWithEntriesRoutes(app: Express) {
   // Update a voucher with all entries (completely replace entries)
@@ -170,17 +171,7 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
                 transactionCreditAmount: String(entry.creditAmount ?? "0"),
                 historicalRate: editVoucherRate,
               });
-              dualCurrencyFields = {
-                transactionCurrency: norm.transactionCurrency,
-                transactionDebitAmount: norm.transactionDebitAmount,
-                transactionCreditAmount: norm.transactionCreditAmount,
-                baseDebitAmount: norm.baseDebitAmount,
-                baseCreditAmount: norm.baseCreditAmount,
-                historicalExchangeRate: norm.historicalExchangeRate,
-                rateConvention: norm.rateConvention,
-                debitAmount: norm.debitAmount,
-                creditAmount: norm.creditAmount,
-              };
+              dualCurrencyFields = lockedCurrencyAmounts(norm);
             } else if (entry.transactionCurrency) {
               try {
                 const norm = normalizeVoucherEntryAmounts({

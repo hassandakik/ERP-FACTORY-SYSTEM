@@ -29,6 +29,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import puppeteer from "puppeteer";
 import { capacitorCors } from "../../../server/middleware/capacitorCors.ts";
+import { printLine, printError } from "../cliOutput.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../..");
@@ -201,7 +202,7 @@ try {
   let bundleDir = process.env.MOBILE_SHELL_BUNDLE_DIR;
   if (!bundleDir) {
     bundleDir = path.join(workDir, "bundle");
-    console.log("Building the capacitor-mode bundle…");
+    printLine("Building the capacitor-mode bundle…");
     buildBundle(bundleDir);
   }
   bundleDir = path.resolve(bundleDir);
@@ -268,7 +269,7 @@ try {
     await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }))
   );
 
-  await page.waitForFunction(() => true, { timeout: 1000 }).catch(() => {});
+  await page.waitForFunction(() => true, { timeout: 1000 }).catch(() => undefined);
   const beforeLogin = api.requests.slice();
   check(
     "the session check goes to the production API, not the WebView origin",
@@ -318,7 +319,7 @@ try {
   );
   check("the bundle contacts no host other than the API", otherHosts.size === 0, [...otherHosts]);
 
-  console.log(`\nAPI requests: ${api.requests.length} (${preflights.length} preflight).`);
+  printLine(`\nAPI requests: ${api.requests.length} (${preflights.length} preflight).`);
   const headers = [
     ...new Set(
       preflights.flatMap((request) =>
@@ -329,7 +330,7 @@ try {
       )
     ),
   ].sort();
-  console.log(`Custom request headers the bundle asked permission for: ${headers.join(", ") || "none"}`);
+  printLine(`Custom request headers the bundle asked permission for: ${headers.join(", ") || "none"}`);
 } catch (error) {
   failure = error;
   if (page) {
@@ -337,21 +338,21 @@ try {
     diagnostics.text = await page.evaluate(() => document.body?.innerText.slice(0, 600) ?? null).catch(() => null);
   }
 } finally {
-  if (browser) await browser.close().catch(() => {});
+  if (browser) await browser.close().catch(() => undefined);
   for (const server of servers) server.close();
   rmSync(workDir, { recursive: true, force: true });
 }
 
-console.log("");
+printLine("");
 for (const entry of checks) {
-  console.log(`  ${entry.ok ? "ok  " : "FAIL"} ${entry.name}${entry.ok ? "" : ` -> ${JSON.stringify(entry.detail)}`}`);
+  printLine(`  ${entry.ok ? "ok  " : "FAIL"} ${entry.name}${entry.ok ? "" : ` -> ${JSON.stringify(entry.detail)}`}`);
 }
 if (failure) {
-  console.error(`\n  ERROR ${failure.stack || failure}`);
-  console.error(`\n  Page: ${diagnostics.url}\n  Text: ${JSON.stringify(diagnostics.text)}`);
-  console.error(`  Console errors:\n    ${diagnostics.consoleErrors.slice(0, 15).join("\n    ") || "none"}`);
-  console.error(`  Failed requests:\n    ${diagnostics.failedRequests.slice(0, 15).join("\n    ") || "none"}`);
-  console.error(
+  printError(`\n  ERROR ${failure.stack || failure}`);
+  printError(`\n  Page: ${diagnostics.url}\n  Text: ${JSON.stringify(diagnostics.text)}`);
+  printError(`  Console errors:\n    ${diagnostics.consoleErrors.slice(0, 15).join("\n    ") || "none"}`);
+  printError(`  Failed requests:\n    ${diagnostics.failedRequests.slice(0, 15).join("\n    ") || "none"}`);
+  printError(
     `  API requests:\n    ${
       diagnostics.apiRequests
         .slice(0, 30)
@@ -362,7 +363,7 @@ if (failure) {
 }
 
 if (failure || checks.some((entry) => !entry.ok)) {
-  console.error("\nMobile shell verification FAILED.");
+  printError("\nMobile shell verification FAILED.");
   process.exit(1);
 }
-console.log("\nMobile shell verification passed.");
+printLine("\nMobile shell verification passed.");

@@ -20,7 +20,10 @@ import {
   type VoucherWithEntriesCreateInput,
 } from "../../services/accounting/voucher/voucherWithEntriesCreate";
 import { RequestRefusal, sendRequestRefusal } from "../../lib/requestRefusal";
-import { erpRequestSourceId, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import {
+  erpRequestSourceId,
+  sessionPostingActor,
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   validateManualVoucherEntryAmounts,
   type ValidatedManualVoucherTotals,
@@ -28,6 +31,25 @@ import {
 import { validateRequest } from "../../lib/validateRequest";
 import { createVoucherInput, createVoucherWithEntriesInput } from "./voucherCreateRoutesSchemas";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getSessionCompanyId } from "../../lib/requestContext";
+import { defined } from "@shared/defined";
+
+// A standalone voucher's total_amount is always historical USD, including when
+// its user-facing header is entered in Kwacha.
+function historicalVoucherBaseTotal(totalAmount: string, headerCurrency: string, approvedHeaderRate: string | null) {
+  return headerCurrency === "ZMW"
+    ? new Decimal(totalAmount)
+        .div(new Decimal(defined(approvedHeaderRate, "approved ZMW voucher rate")))
+        .toDecimalPlaces(6)
+        .toFixed(6)
+    : totalAmount;
+}
+
+// The header rate stored on the voucher: the approved Kwacha rate, else the company's current rate.
+function storedHeaderRate(headerCurrency: string, approvedHeaderRate: string | null, exchangeRate: unknown) {
+  if (headerCurrency === "ZMW") return approvedHeaderRate ?? undefined;
+  return exchangeRate == null ? undefined : String(exchangeRate);
+}
 
 /**
  * After saving a journal voucher, if it has a customer entry + a ledger account entry,
@@ -108,12 +130,7 @@ export function registerVoucherCreateRoutes(app: Express) {
         headerCurrency,
         req.body.exchangeRate
       );
-      // A standalone voucher's total_amount is always historical USD,
-      // including when its user-facing header is entered in Kwacha.
-      const historicalBaseTotal =
-        headerCurrency === "ZMW"
-          ? new Decimal(totalAmount).div(new Decimal(approvedHeaderRate!)).toDecimalPlaces(6).toFixed(6)
-          : totalAmount;
+      const historicalBaseTotal = historicalVoucherBaseTotal(totalAmount, headerCurrency, approvedHeaderRate);
       const voucher = await storage.createVoucher({
         companyId,
         voucherNumber: String(req.body.voucherNumber),
@@ -128,12 +145,7 @@ export function registerVoucherCreateRoutes(app: Express) {
         locationId: Number.isInteger(req.body.locationId) ? req.body.locationId : undefined,
         locationName: textField(req.body.locationName),
         effectiveDate: textField(req.body.effectiveDate) ?? null,
-        exchangeRate:
-          headerCurrency === "ZMW"
-            ? (approvedHeaderRate ?? undefined)
-            : exchangeRate == null
-              ? undefined
-              : String(exchangeRate),
+        exchangeRate: storedHeaderRate(headerCurrency, approvedHeaderRate, exchangeRate),
         sourceModule: "ERP",
         postingSource: infrastructurePostingIdentity(
           "manual-voucher",
@@ -179,7 +191,7 @@ export function registerVoucherCreateRoutes(app: Express) {
 
         // Fire-and-forget intercompany notification check (Payment/Receipt only)
         triggerIntercompanyNotifications(
-          req.session.currentCompanyId!,
+          getSessionCompanyId(req),
           createdVoucher.id,
           createdVoucher.voucherNumber,
           createdVoucher.voucherDate,
@@ -187,13 +199,17 @@ export function registerVoucherCreateRoutes(app: Express) {
           createdVoucher.description,
           createdEntries.map((e) => e.ledgerAccountId),
           createdVoucher.voucherType
-        ).catch(() => {});
+        ).catch(() => {
+          // Notifications are best-effort; the voucher is already posted.
+        });
 
         // Fire-and-forget: auto-rerun FIFO allocation for any Loans accounts touched
         autoReallocateLoansAccounts(
-          req.session.currentCompanyId!,
+          getSessionCompanyId(req),
           createdEntries.map((e) => e.ledgerAccountId)
-        ).catch(() => {});
+        ).catch(() => {
+          // Fire-and-forget FIFO re-allocation; it re-runs on the next posting.
+        });
 
         logger.info("Voucher with-entries create succeeded", {
           module: "vouchers",

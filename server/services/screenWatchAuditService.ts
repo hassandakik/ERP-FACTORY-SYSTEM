@@ -52,8 +52,7 @@ function boundedText(value: unknown, maxLength: number): string | null {
 
 function buildWatchAuditRow(input: ScreenWatchAuditInput) {
   const watchId =
-    boundedText(input.watchId, 128) ??
-    `watch:${input.controllerUserId}:${input.targetUserId}:${Date.now()}`;
+    boundedText(input.watchId, 128) ?? `watch:${input.controllerUserId}:${input.targetUserId}:${Date.now()}`;
   return {
     userId: boundedText(input.controllerUserId, 128) ?? "unknown",
     username: boundedText(input.controllerUsername, 160) ?? input.controllerUserId,
@@ -72,9 +71,7 @@ function buildWatchAuditRow(input: ScreenWatchAuditInput) {
       capability: { new: "view" },
       scope: { new: "screen-watch" },
       ...(input.route ? { route: { new: boundedText(input.route, 300) ?? "/" } } : {}),
-      ...(input.stopReason
-        ? { stopReason: { new: boundedText(input.stopReason, 120) } }
-        : {}),
+      ...(input.stopReason ? { stopReason: { new: boundedText(input.stopReason, 120) } } : {}),
     },
   };
 }
@@ -101,7 +98,7 @@ function ensureSweeper(): void {
   sweeperTimer = setInterval(() => {
     void expireStaleScreenWatches();
   }, 5_000);
-  (sweeperTimer as unknown as { unref?: () => void }).unref?.();
+  sweeperTimer.unref?.();
 }
 
 /**

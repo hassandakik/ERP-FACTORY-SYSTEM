@@ -8,6 +8,7 @@
  */
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { defined } from "@shared/defined";
 
 const databaseUrl = process.env.DATABASE_URL;
 const describeDatabase = databaseUrl ? describe : describe.skip;
@@ -45,7 +46,7 @@ describeDatabase("rental auto-transfer under company-scope RLS", () => {
     await admin.connect();
     // Company-scope RLS is part of the migrated schema the test database is built from.
 
-    await admin.query(`DROP OWNED BY ${roleName}`).catch(() => {});
+    await admin.query(`DROP OWNED BY ${roleName}`).catch(() => undefined);
     await admin.query(`DROP ROLE IF EXISTS ${roleName}`);
     await admin.query(
       `CREATE ROLE ${roleName} LOGIN PASSWORD '${rolePassword}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS`
@@ -98,7 +99,7 @@ describeDatabase("rental auto-transfer under company-scope RLS", () => {
     );
 
     // Load the application against the RLS-bound role, as production runs.
-    const url = new URL(databaseUrl!);
+    const url = new URL(defined(databaseUrl, "databaseUrl"));
     url.username = roleName;
     url.password = rolePassword;
     process.env.DATABASE_URL = url.toString();
@@ -129,7 +130,7 @@ describeDatabase("rental auto-transfer under company-scope RLS", () => {
 
   afterAll(async () => {
     process.env.DATABASE_URL = databaseUrl;
-    await mods?.pool.end().catch(() => {});
+    await mods?.pool.end().catch(() => undefined);
     if (!admin) return;
     const ids = [companyA, companyB, outsiderCompany].filter(Boolean);
     await admin.query(`DELETE FROM inter_company_transfers WHERE from_company_id = ANY($1)`, [ids]);
@@ -143,8 +144,8 @@ describeDatabase("rental auto-transfer under company-scope RLS", () => {
     await admin.query(`DELETE FROM user_company_roles WHERE company_id = ANY($1)`, [ids]);
     await admin.query(`DELETE FROM users WHERE id = $1`, [userId]);
     await admin.query(`DELETE FROM companies WHERE id = ANY($1)`, [ids]);
-    await admin.query(`DROP OWNED BY ${roleName}`).catch(() => {});
-    await admin.query(`DROP ROLE IF EXISTS ${roleName}`).catch(() => {});
+    await admin.query(`DROP OWNED BY ${roleName}`).catch(() => undefined);
+    await admin.query(`DROP ROLE IF EXISTS ${roleName}`).catch(() => undefined);
     await admin.end();
   }, 60_000);
 
@@ -189,7 +190,9 @@ describeDatabase("rental auto-transfer under company-scope RLS", () => {
 
     await mods.inRequest(companyA, () =>
       mods.runWithAutoTransferCounterparties([companyB], () =>
-        mods.db.transaction((tx) => mods.reverseAutoTransfersTx(tx, [paymentId]))
+        mods.db.transaction((tx) =>
+          mods.reverseAutoTransfersTx(tx, [paymentId], { reason: "rental-auto-transfer-test" })
+        )
       )
     );
 
@@ -221,7 +224,9 @@ describeDatabase("rental auto-transfer under company-scope RLS", () => {
 
     await mods.inRequest(companyA, async () =>
       mods.runWithAutoTransferCounterparties(await mods.counterpartiesForPayments(companyA, [paymentId]), () =>
-        mods.db.transaction((tx) => mods.reverseAutoTransfersTx(tx, [paymentId]))
+        mods.db.transaction((tx) =>
+          mods.reverseAutoTransfersTx(tx, [paymentId], { reason: "rental-auto-transfer-test" })
+        )
       )
     );
     expect(await transferRows(paymentId)).toHaveLength(0);

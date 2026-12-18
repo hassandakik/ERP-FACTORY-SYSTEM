@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2, Plus, X } from "lucide-react";
 import { LabelBannersAddColorFileField } from "./LabelBannersAddColorFileField";
 import { useLabelBannersSettingsData, type ColorRow } from "./useLabelBannersSettingsData";
+import { voidAsync } from "@/lib/voidAsync";
 
 function slugify(label: string): string {
   return label
@@ -168,7 +169,7 @@ export function LabelBannersSettingsCardAddColorForm({
           size="sm"
           className="w-full"
           disabled={addingColor || !addLabel.trim()}
-          onClick={handleAddSubmit}
+          onClick={voidAsync(handleAddSubmit)}
           data-testid="button-add-color-submit"
         >
           {addingColor ? (

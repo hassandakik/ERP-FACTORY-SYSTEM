@@ -26,7 +26,7 @@ export function useSupplierProformasImportExport({
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: [API.suppliers.list.path, supplierId, "proformas", selectedProformaId],
       });
       toast({ title: "Import complete", description: `${data.imported} lines imported` });

@@ -21,6 +21,7 @@ import {
   loadReconciliationPoRows,
   resolvePoReconciliationRequest,
 } from "./poSupplierReconciliationApplySteps";
+import { defined } from "@shared/defined";
 
 export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
   /**
@@ -213,7 +214,7 @@ export function registerPoSupplierReconciliationApplyRoutes(app: Express) {
                           client,
                           {
                             companyId: expectedCompanyId,
-                            voucherId: canonicalVoucherId!,
+                            voucherId: defined(canonicalVoucherId, "canonical voucher id"),
                             reason: "po-supplier-reconciliation",
                             actor: { userId: req.session.userId, username: req.session.username },
                           },

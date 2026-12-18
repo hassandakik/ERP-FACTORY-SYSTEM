@@ -6,6 +6,8 @@ import { drCrClass } from "@/lib/formatNumber";
 import { AgentStatementVoucherRow } from "./AgentStatementVoucherRow";
 import type { Account } from "@/pages/agents/agentStatementMath";
 import type { GroupedVoucher } from "@/pages/agents/agentStatementMath";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { agentsCatalog } from "@/i18n/catalog/agents";
 
 export function AgentStatementTransactionsTable({
   selectedAccount,
@@ -35,31 +37,12 @@ export function AgentStatementTransactionsTable({
   shownIds: ReadonlySet<number>;
   noMatches: boolean;
 }) {
+  const { t } = useModuleTranslation(agentsCatalog);
+
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-blue-400/25 dark:bg-card print:rounded-none print:border-0 print:shadow-none">
       <Table mobileLayout="cards">
-        <TableHeader>
-          <TableRow className="border-b border-border bg-slate-100/90 hover:bg-slate-100/90 dark:border-blue-400/20 dark:bg-card dark:hover:bg-card">
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground w-[120px]">
-              Date
-            </TableHead>
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground w-[110px]">
-              Type
-            </TableHead>
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Particulars
-            </TableHead>
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end w-[130px]">
-              Debit
-            </TableHead>
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end w-[130px]">
-              Credit
-            </TableHead>
-            <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end w-[145px]">
-              Balance
-            </TableHead>
-          </TableRow>
-        </TableHeader>
+        <AgentStatementTableHead />
         <TableBody>
           {/* Opening Balance row */}
           <TableRow
@@ -67,7 +50,7 @@ export function AgentStatementTransactionsTable({
             data-testid="row-opening-balance"
           >
             <TableCell className="py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider" colSpan={3}>
-              Opening Balance
+              {t("agents.openingBalance")}
             </TableCell>
             <TableCell className="py-3 text-end font-mono text-sm text-foreground">
               {selectedAccount.type === "supplier"
@@ -96,14 +79,18 @@ export function AgentStatementTransactionsTable({
           {noMatches && (
             <TableRow className="print:hidden">
               <TableCell colSpan={6} className="py-6 text-center text-sm text-muted-foreground">
-                No rows match the column filters
+                {t("agents.noRowsMatchTheColumnFilters")}
               </TableCell>
             </TableRow>
           )}
           {vouchersWithBalance.length === 0 ? (
             <TableRow>
               <TableCell colSpan={6}>
-                <EmptyState icon={ArrowRightLeft} title="No transactions" description="No activity in this period" />
+                <EmptyState
+                  icon={ArrowRightLeft}
+                  title={t("agents.noTransactions")}
+                  description={t("agents.noActivityInThisPeriod")}
+                />
               </TableCell>
             </TableRow>
           ) : (
@@ -127,7 +114,7 @@ export function AgentStatementTransactionsTable({
               data-testid="row-closing-balance"
             >
               <TableCell colSpan={3} className="py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                Closing Balance
+                {t("agents.closingBalance")}
               </TableCell>
               <TableCell className="py-3 text-end font-mono text-sm font-semibold text-foreground">
                 {formatAmount(periodDebit)}
@@ -144,5 +131,33 @@ export function AgentStatementTransactionsTable({
         </TableBody>
       </Table>
     </div>
+  );
+}
+
+function AgentStatementTableHead() {
+  const { t } = useModuleTranslation(agentsCatalog);
+  return (
+    <TableHeader>
+      <TableRow className="border-b border-border bg-slate-100/90 hover:bg-slate-100/90 dark:border-blue-400/20 dark:bg-card dark:hover:bg-card">
+        <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground w-[120px]">
+          {t("agents.date")}
+        </TableHead>
+        <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground w-[110px]">
+          {t("agents.type")}
+        </TableHead>
+        <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          {t("agents.particulars")}
+        </TableHead>
+        <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end w-[130px]">
+          {t("agents.debit")}
+        </TableHead>
+        <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end w-[130px]">
+          {t("agents.credit")}
+        </TableHead>
+        <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground text-end w-[145px]">
+          {t("agents.balance")}
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

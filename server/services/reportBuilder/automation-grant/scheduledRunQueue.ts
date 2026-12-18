@@ -91,8 +91,9 @@ export async function claimScheduledRun(
     return null;
   await assertExecutionAllowed(grant, candidate.companyId, candidate.templateId, candidate.scheduleId);
   const context: TemplateContext = { companyId: candidate.companyId, actorId: grant.actorId, grant };
+  const scheduleId = candidate.scheduleId;
   return db.transaction(async (tx) => {
-    const { template, schedule } = await lockSchedule(tx, context, candidate.templateId, candidate.scheduleId!);
+    const { template, schedule } = await lockSchedule(tx, context, candidate.templateId, scheduleId);
     const [run] = await tx
       .select()
       .from(reportRuns)

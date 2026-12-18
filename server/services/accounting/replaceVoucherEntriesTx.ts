@@ -11,7 +11,7 @@
  *   - new lines with no equal existing line are inserted.
  * Returns every line of the voucher afterwards, kept rows first.
  */
-import { eq, getTableColumns, inArray } from "drizzle-orm";
+import { and, eq, getTableColumns, gt, inArray, isNull, or } from "drizzle-orm";
 import { voucherEntries, type VoucherEntry } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 
@@ -31,8 +31,8 @@ function normalize(value: unknown): string | null {
 }
 
 function sameLine(existing: VoucherEntry, next: NewEntry): boolean {
-  const before = existing as unknown as Record<string, unknown>;
-  const after = next as unknown as Record<string, unknown>;
+  const before: Record<string, unknown> = existing;
+  const after: Record<string, unknown> = next;
   return COLUMNS.every(([key, column]) => {
     // An omitted column with a database default takes that default on insert,
     // which is what the existing row already holds.
@@ -86,4 +86,30 @@ export async function replaceVoucherEntriesTx(
         .returning()
     : [];
   return [...kept, ...inserted];
+}
+
+/** Account-only correction of a previously validated, locked receipt credit.
+ * Keep the entry identity and all posted amounts/currency evidence intact.
+ * The caller must enforce voucher editability, target account policy and audit
+ * the correction in this same transaction.
+ */
+export async function reclassifyVoucherCreditLedgerAccountTx(
+  tx: DbTransaction,
+  input: { companyId: number; voucherId: number; entryId: number; previousAccountId: number; targetAccountId: number }
+): Promise<boolean> {
+  const changed = await tx
+    .update(voucherEntries)
+    .set({ ledgerAccountId: input.targetAccountId })
+    .where(
+      and(
+        eq(voucherEntries.companyId, input.companyId),
+        eq(voucherEntries.voucherId, input.voucherId),
+        eq(voucherEntries.id, input.entryId),
+        eq(voucherEntries.ledgerAccountId, input.previousAccountId),
+        or(eq(voucherEntries.debitAmount, "0"), isNull(voucherEntries.debitAmount)),
+        gt(voucherEntries.creditAmount, "0")
+      )
+    )
+    .returning({ id: voucherEntries.id });
+  return changed.length === 1;
 }

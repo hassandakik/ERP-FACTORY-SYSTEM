@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useQuery } from "@tanstack/react-query";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { FACTORY_ACCESS_REGISTRY, hasFactoryPageKey } from "@shared/factoryAccessRegistry";
@@ -8,7 +9,10 @@ import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import FactoryContainerLoadingScan from "@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan";
 import { API } from "@/lib/api/endpoints";
 
-const INVOICING_PAGE = FACTORY_ACCESS_REGISTRY.find((page) => page.key === "factory/invoicing")!;
+const INVOICING_PAGE = defined(
+  FACTORY_ACCESS_REGISTRY.find((page) => page.key === "factory/invoicing"),
+  "factory/invoicing access page"
+);
 
 /**
  * Hide keys that keep this view closed. The first is the Container Loadings tab's own gate on

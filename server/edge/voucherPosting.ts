@@ -5,18 +5,16 @@
  * freeze LAN writes and open an exclusive cloud DB epoch first. Posting and
  * the Phase 8 receipt always share the SAME PostgreSQL transaction/client.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, and, inArray } from "drizzle-orm";
 import type { PoolClient } from "pg";
-import * as schema from "@shared/schema";
 import { ledgerAccounts } from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { postBalancedVoucherTx } from "../services/accounting/centralPostingEngine";
 import { createDatabasePostingDependencies } from "../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { buildGenericVoucherPostingRequest } from "../services/accounting/genericVoucherPosting";
 import { Phase8ApplyRefusal } from "./applyStore.mjs";
 import { approvedPhase8JournalShape } from "./voucherPolicy.mjs";
 import { phase8CashBoxRefusal } from "./cashBoxPolicy.mjs";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Phase8VoucherEvent = {
   siteId?: string;
@@ -40,7 +38,7 @@ export async function postApprovedPhase8Journal(
   // A Drizzle session over the SAME leased pg client as the Phase 8 cursor.
   // The caller has already begun a transaction; do NOT call db.transaction()
   // or switch to another connection, because that breaks exactly-once atomicity.
-  const tx = drizzle(client, { schema }) as unknown as DbTransaction;
+  const tx = clientTransaction(client);
   const accounts = await tx
     .select({ id: ledgerAccounts.id, code: ledgerAccounts.code, accountType: ledgerAccounts.accountType })
     .from(ledgerAccounts)

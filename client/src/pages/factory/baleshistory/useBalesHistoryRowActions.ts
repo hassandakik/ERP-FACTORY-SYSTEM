@@ -2,7 +2,7 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
@@ -73,10 +73,10 @@ export function useBalesHistoryRowActions({
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-balances"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-balances"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       setReturnToStockBale(null);
       const invoiceMsg = data.invoiceNumber
         ? ` Invoice ${data.invoiceNumber} updated to $${formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
@@ -95,7 +95,7 @@ export function useBalesHistoryRowActions({
       return await modeApiRequest("POST", `/api/factory/bales/${id}/repack`, {});
     },
     onSuccess: async (response) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
       setRepackConfirm(null);
       const data = await response.json();
       toast({ title: "Bale repacked", description: `New reference: ${data.newRefNum}` });
@@ -187,7 +187,7 @@ export function useBalesHistoryRowActions({
         label.priorityOrderId = result.priorityAllocation.orderId;
         label.priorityNumber = result.priorityAllocation.priority;
       }
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
     } catch (error) {
       toast({
         title: "Reprint preparation failed",

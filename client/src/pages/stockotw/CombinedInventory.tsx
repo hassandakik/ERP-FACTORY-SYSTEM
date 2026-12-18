@@ -1,3 +1,5 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,6 +12,28 @@ import { useCombinedInventoryState } from "./useCombinedInventoryState";
 import { GroupsView, ItemsTable } from "./CombinedInventoryItemsTable";
 import { SearchField } from "@/components/ui/search-field";
 import { ErrorState } from "@/components/ui/page-state";
+import { voidAsync } from "@/lib/voidAsync";
+
+// A render helper rather than a component: the loading tree must share its root <div> and
+// PageHeader with the loaded tree, so the header actions (e.g. Back to Stock OTW) stay mounted.
+function renderCombinedInventoryLoading(headerActions: ReactNode) {
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Combined Inventory">{headerActions}</PageHeader>
+      <div className="flex flex-wrap gap-3">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <Skeleton key={i} className="h-10 w-32 rounded-lg" />
+        ))}
+      </div>
+      <Skeleton className="h-10 w-full rounded-md" />
+      <div className="space-y-2">
+        {[1, 2, 3, 4, 5, 6].map((i) => (
+          <Skeleton key={i} className="h-14 w-full rounded-xl" />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function CombinedInventory(props: CombinedInventoryProps) {
   const {
@@ -49,24 +73,7 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
     viewMode,
   } = useCombinedInventoryState(props);
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <PageHeader title="Combined Inventory">{headerActions}</PageHeader>
-        <div className="flex flex-wrap gap-3">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-10 w-32 rounded-lg" />
-          ))}
-        </div>
-        <Skeleton className="h-10 w-full rounded-md" />
-        <div className="space-y-2">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Skeleton key={i} className="h-14 w-full rounded-xl" />
-          ))}
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return renderCombinedInventoryLoading(headerActions);
   if (isInventoryError && !inventoryPage) {
     return (
       <div className="space-y-4">
@@ -118,44 +125,12 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
             <RefreshCw className={`h-3.5 w-3.5 mr-1.5${isFetchingInventory ? " animate-spin" : ""}`} />
             Refresh
           </Button>
-          <ExportButton size="sm" onClick={handleExport} data-testid="button-export-excel" />
+          <ExportButton size="sm" onClick={voidAsync(handleExport)} data-testid="button-export-excel" />
         </PageHeader>
       )}
 
       {/* Stats bar */}
-      <div className="flex flex-wrap gap-3">
-        <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
-          <span className="text-sm font-semibold" data-testid="stat-items">
-            {totals.items.toLocaleString()}
-          </span>
-          <span className="text-xs text-muted-foreground">Items</span>
-        </div>
-        <div className="flex items-center gap-2 bg-blue-500/10 rounded-lg px-3 py-2">
-          {isLoadingOtw ? <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" /> : null}
-          <span className="text-sm font-semibold font-mono text-blue-700 dark:text-blue-300" data-testid="stat-otw">
-            {formatNumber(totals.otwQty, 0)}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            OTW Qty{isLoadingOtw ? ` (${loadedOtwCount}/${otwContainers.length})` : ""}
-          </span>
-        </div>
-        <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
-          <span className="text-sm font-semibold font-mono" data-testid="stat-inhand">
-            {formatNumber(totals.inHandQty, 0)}
-          </span>
-          <span className="text-xs text-muted-foreground">In-Hand Qty</span>
-        </div>
-        <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
-          <span className="text-sm font-semibold font-mono" data-testid="stat-total">
-            {formatNumber(totals.totalQty, 0)}
-          </span>
-          <span className="text-xs text-muted-foreground">Total Qty</span>
-        </div>
-        {costFieldsAllowed && <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
-          <span className="text-sm font-semibold font-mono text-primary">{formatAmount(totals.combinedValue)}</span>
-          <span className="text-xs text-muted-foreground">Total Value</span>
-        </div>}
-      </div>
+      {renderStatItems({ totals, isLoadingOtw, loadedOtwCount, otwContainers, costFieldsAllowed, formatAmount })}
 
       {/* Filter row */}
       <div className="flex flex-wrap gap-2 items-center">
@@ -195,7 +170,7 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
           <Checkbox checked={includeZero} onCheckedChange={(v) => setIncludeZero(!!v)} id="include-zero" />
           <span className="text-sm text-muted-foreground">Include zero stock</span>
         </label>
-        {isDrillMode && <ExportButton size="sm" onClick={handleExport} data-testid="button-export-excel" />}
+        {isDrillMode && <ExportButton size="sm" onClick={voidAsync(handleExport)} data-testid="button-export-excel" />}
       </div>
 
       {/* Partial-load notice — only shown when total rows exceed the first page */}
@@ -208,9 +183,19 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
 
       {!filtersReady && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span>{filterLoadError ? "Some inventory data could not be loaded. Column filters are disabled for incomplete results." : "Column filters require the complete inventory and OTW report."}</span>
+          <span>
+            {filterLoadError
+              ? "Some inventory data could not be loaded. Column filters are disabled for incomplete results."
+              : "Column filters require the complete inventory and OTW report."}
+          </span>
           {!inventoryComplete && (
-            <Button type="button" variant="outline" size="sm" onClick={loadAllInventory} disabled={loadingFullInventory}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={loadAllInventory}
+              disabled={loadingFullInventory}
+            >
               {loadingFullInventory ? "Loading all inventory…" : "Load all inventory for filters"}
             </Button>
           )}
@@ -246,6 +231,60 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
           formatAmount={formatAmount}
           emptyMessage="No stock items found. Try adjusting your search."
         />
+      )}
+    </div>
+  );
+}
+
+function renderStatItems({
+  totals,
+  isLoadingOtw,
+  loadedOtwCount,
+  otwContainers,
+  costFieldsAllowed,
+  formatAmount,
+}: {
+  totals: ReturnType<typeof useCombinedInventoryState>["totals"];
+  isLoadingOtw: boolean;
+  loadedOtwCount: number;
+  otwContainers: ReturnType<typeof useCombinedInventoryState>["otwContainers"];
+  costFieldsAllowed: boolean;
+  formatAmount: ReturnType<typeof useCombinedInventoryState>["formatAmount"];
+}) {
+  return (
+    <div className="flex flex-wrap gap-3">
+      <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
+        <span className="text-sm font-semibold" data-testid="stat-items">
+          {totals.items.toLocaleString()}
+        </span>
+        <span className="text-xs text-muted-foreground">{uiLabel("items")}</span>
+      </div>
+      <div className="flex items-center gap-2 bg-blue-500/10 rounded-lg px-3 py-2">
+        {isLoadingOtw ? <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" /> : null}
+        <span className="text-sm font-semibold font-mono text-blue-700 dark:text-blue-300" data-testid="stat-otw">
+          {formatNumber(totals.otwQty, 0)}
+        </span>
+        <span className="text-xs text-muted-foreground">
+          OTW Qty{isLoadingOtw ? ` (${loadedOtwCount}/${otwContainers.length})` : ""}
+        </span>
+      </div>
+      <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
+        <span className="text-sm font-semibold font-mono" data-testid="stat-inhand">
+          {formatNumber(totals.inHandQty, 0)}
+        </span>
+        <span className="text-xs text-muted-foreground">In-Hand Qty</span>
+      </div>
+      <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
+        <span className="text-sm font-semibold font-mono" data-testid="stat-total">
+          {formatNumber(totals.totalQty, 0)}
+        </span>
+        <span className="text-xs text-muted-foreground">{uiLabel("totalQty")}</span>
+      </div>
+      {costFieldsAllowed && (
+        <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
+          <span className="text-sm font-semibold font-mono text-primary">{formatAmount(totals.combinedValue)}</span>
+          <span className="text-xs text-muted-foreground">{uiLabel("totalValue")}</span>
+        </div>
       )}
     </div>
   );

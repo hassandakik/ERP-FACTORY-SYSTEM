@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/components/ConfirmHost";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 type Mode = "receive" | "book" | "adopt";
 function promptFor(record: Intake, mode: Mode) {
   if (mode === "adopt")
@@ -73,7 +74,7 @@ export function SackDraftDiscard({ model, record }: { model: SackManagementModel
         <Button
           variant="outline"
           disabled={disabled}
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             if (
               (await confirmAction({
                 title: "Discard this intake draft?",
@@ -85,7 +86,7 @@ export function SackDraftDiscard({ model, record }: { model: SackManagementModel
               (await reviewIsCurrent())
             )
               discard.mutate(record);
-          }}
+          })}
         >
           {discard.isPending ? "Discarding…" : "Discard draft"}
         </Button>

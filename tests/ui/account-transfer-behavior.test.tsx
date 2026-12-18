@@ -38,7 +38,7 @@ function responseJson(body: unknown): Response {
     json: async () => body,
     text: async () => JSON.stringify(body),
     headers: new Headers(),
-  } as unknown as Response;
+  } as Response;
 }
 
 function entryPage(page: number, search = "") {
@@ -75,7 +75,7 @@ function installFetch() {
     }
     return responseJson([]);
   });
-  window.fetch = fetchMock as unknown as typeof window.fetch;
+  window.fetch = fetchMock as typeof window.fetch;
   return fetchMock;
 }
 

@@ -8,6 +8,80 @@ import { sqlArray } from "../../../lib/sqlArray";
 import { validateAttendanceReportDateRange } from "@shared/attendanceReportDateRange";
 import { resultRows } from "../../../lib/queryResult";
 
+type AttendanceRecord = { workerId: number; date: string; status: string };
+type AttendanceWorker = { id: number; active: boolean | null; contractEndDate: string | Date | null };
+type DailySummary = Record<string, { present: number; absent: number }>;
+
+/** Per-worker attendance map: { workerId → { isoDate → status } }. */
+function groupAttendanceByWorker(attRecords: AttendanceRecord[]) {
+  const workerAttMap = new Map<number, Map<string, string>>();
+  for (const r of attRecords) {
+    let byDate = workerAttMap.get(r.workerId);
+    if (!byDate) {
+      byDate = new Map();
+      workerAttMap.set(r.workerId, byDate);
+    }
+    byDate.set(r.date, r.status);
+  }
+  return workerAttMap;
+}
+
+// An inactive worker remains absent from their deactivation date through
+// today, including while the worker has not yet been reactivated.
+// Reactivation persists these days as real attendance records.
+function markInactiveWorkersAbsent(
+  workerAttMap: Map<number, Map<string, string>>,
+  workers: AttendanceWorker[],
+  dates: Array<{ date: string }>,
+  today: string
+) {
+  for (const worker of workers) {
+    if (worker.active || !worker.contractEndDate) continue;
+    const inactiveFrom = String(worker.contractEndDate).slice(0, 10);
+    const dayMap = workerAttMap.get(worker.id) ?? new Map<string, string>();
+    for (const { date } of dates) {
+      if (date >= inactiveFrom && date <= today) dayMap.set(date, "Absent");
+    }
+    workerAttMap.set(worker.id, dayMap);
+  }
+}
+
+/** Daily summary { isoDate → { present, absent } } from the same effective records shown in cells. */
+function summarizeDailyAttendance(
+  workerAttMap: Map<number, Map<string, string>>,
+  dates: Array<{ date: string }>
+): DailySummary {
+  const effectiveAttendance = [...workerAttMap.entries()].flatMap(([workerId, days]) =>
+    [...days.entries()].map(([date, status]) => ({ workerId, date, status }))
+  );
+
+  const dailySummary: DailySummary = {};
+  for (const { date } of dates) dailySummary[date] = { present: 0, absent: 0 };
+  for (const r of effectiveAttendance) {
+    if (!dailySummary[r.date]) dailySummary[r.date] = { present: 0, absent: 0 };
+    if (r.status === "Present") dailySummary[r.date].present++;
+    else if (r.status === "Absent") dailySummary[r.date].absent++;
+  }
+  return dailySummary;
+}
+
+function buildAttendanceMaps({
+  attRecords,
+  workers,
+  dates,
+  today,
+}: {
+  attRecords: AttendanceRecord[];
+  workers: AttendanceWorker[];
+  dates: Array<{ date: string }>;
+  today: string;
+}) {
+  const workerAttMap = groupAttendanceByWorker(attRecords);
+  markInactiveWorkersAbsent(workerAttMap, workers, dates, today);
+  const dailySummary = summarizeDailyAttendance(workerAttMap, dates);
+  return { workerAttMap, dailySummary };
+}
+
 export async function buildWorkersAttendanceReport(
   startDate: string,
   endDate: string,
@@ -116,39 +190,12 @@ export async function buildWorkersAttendanceReport(
     status: r.status,
   }));
 
-  // Build per-worker attendance map: { workerId → { isoDate → status } }
-  const workerAttMap = new Map<number, Map<string, string>>();
-  for (const r of attRecords) {
-    if (!workerAttMap.has(r.workerId)) workerAttMap.set(r.workerId, new Map());
-    workerAttMap.get(r.workerId)!.set(r.date, r.status);
-  }
-
-  // An inactive worker remains absent from their deactivation date through
-  // today, including while the worker has not yet been reactivated.
-  // Reactivation persists these days as real attendance records.
-  const today = getClientDate(req);
-  for (const worker of workers) {
-    if (worker.active || !worker.contractEndDate) continue;
-    const inactiveFrom = String(worker.contractEndDate).slice(0, 10);
-    const dayMap = workerAttMap.get(worker.id) ?? new Map<string, string>();
-    for (const { date } of dates) {
-      if (date >= inactiveFrom && date <= today) dayMap.set(date, "Absent");
-    }
-    workerAttMap.set(worker.id, dayMap);
-  }
-  // Build the daily totals from the same effective records shown in cells.
-  const effectiveAttendance = [...workerAttMap.entries()].flatMap(([workerId, days]) =>
-    [...days.entries()].map(([date, status]) => ({ workerId, date, status }))
-  );
-
-  // Build daily summary: { isoDate → { present, absent } }
-  const dailySummary: Record<string, { present: number; absent: number }> = {};
-  for (const { date } of dates) dailySummary[date] = { present: 0, absent: 0 };
-  for (const r of effectiveAttendance) {
-    if (!dailySummary[r.date]) dailySummary[r.date] = { present: 0, absent: 0 };
-    if (r.status === "Present") dailySummary[r.date].present++;
-    else if (r.status === "Absent") dailySummary[r.date].absent++;
-  }
+  const { workerAttMap, dailySummary } = buildAttendanceMaps({
+    attRecords,
+    workers,
+    dates,
+    today: getClientDate(req),
+  });
 
   // Reconcile against stored payroll entitlements and settlements instead of
   // comparing today's attendance estimate to only cash net_salary. Only

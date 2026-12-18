@@ -128,13 +128,7 @@ export function useFactoryContainerLoadingScanMutations({
         setShowScanSuccessPopup(false);
       }, 500);
       if (orderId) {
-        const scanned = variables.scanCode;
-        const newestForRef = [...(data?.bales || [])].sort((a, b) => b.id - a.id)[0];
-        const lastScanned = {
-          baleReference: newestForRef?.baleReference || scanned,
-          baleName: newestForRef?.baleName || "",
-          articleCode: newestForRef?.articleCode || "",
-        };
+        const lastScanned = buildLastScanned(variables, data);
         setLastScannedRef(lastScanned);
       }
       const newest = [...(data?.bales || [])].sort((a, b) => b.id - a.id)[0];
@@ -162,7 +156,7 @@ export function useFactoryContainerLoadingScanMutations({
     onError: (error: Error, variables: AddLoadingBaleInput) => {
       const handledGlobally = (error as { _handledGlobally?: boolean })?._handledGlobally === true;
       // Arm only the rejected code; a fresh second scan is required.
-      if ((error as unknown as Error & { overloaded: unknown }).overloaded) {
+      if ("overloaded" in error && error.overloaded) {
         setPendingBypassOverloadRef(variables.scanCode);
         setPendingBypassBaleRef(null);
         setCameraScanFeedback({
@@ -176,7 +170,7 @@ export function useFactoryContainerLoadingScanMutations({
         setScanCode("");
         return;
       }
-      if ((error as unknown as Error & { notInProforma: unknown }).notInProforma) {
+      if ("notInProforma" in error && error.notInProforma) {
         setPendingBypassBaleRef(variables.scanCode);
         setPendingBypassOverloadRef(null);
         setCameraScanFeedback({
@@ -286,4 +280,15 @@ export function useFactoryContainerLoadingScanMutations({
     removeBaleMutation,
     saveNoteMutation,
   };
+}
+
+function buildLastScanned(variables: AddLoadingBaleInput, data: OrderDetail) {
+  const scanned = variables.scanCode;
+  const newestForRef = [...(data?.bales || [])].sort((a, b) => b.id - a.id)[0];
+  const lastScanned = {
+    baleReference: newestForRef?.baleReference || scanned,
+    baleName: newestForRef?.baleName || "",
+    articleCode: newestForRef?.articleCode || "",
+  };
+  return lastScanned;
 }

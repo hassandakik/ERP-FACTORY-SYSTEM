@@ -199,17 +199,7 @@ export function appendDaybookOffloadRow(
       <TableCell className="font-medium sticky start-0 bg-inherit z-10">
         {formatDisplayDate(parseISO(o.offloadedAt.slice(0, 10)))}
       </TableCell>
-      <TableCell>
-        <Badge className="bg-warning-soft text-warning-soft-foreground border-warning-soft-border">
-          <Package className="w-3 h-3 me-1" />
-          Offload
-        </Badge>
-        {o.suspended && (
-            <Badge variant="outline" data-testid={`badge-offload-suspended-${o.id}`} className="text-xs ms-1">
-              Suspended
-            </Badge>
-          )}
-      </TableCell>
+      {renderTableCell(o)}
       <TableCell className="max-w-md truncate">
         {o.containerNumber}
         {o.locationName ? ` — ${o.locationName}` : ""}
@@ -240,5 +230,21 @@ export function appendDaybookOffloadRow(
         </div>
       </TableCell>
     </TableRow>
+  );
+}
+
+function renderTableCell(o: OffloadListItem) {
+  return (
+    <TableCell>
+      <Badge className="bg-warning-soft text-warning-soft-foreground border-warning-soft-border">
+        <Package className="w-3 h-3 me-1" />
+        Offload
+      </Badge>
+      {o.suspended && (
+        <Badge variant="outline" data-testid={`badge-offload-suspended-${o.id}`} className="text-xs ms-1">
+          Suspended
+        </Badge>
+      )}
+    </TableCell>
   );
 }

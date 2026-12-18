@@ -4,6 +4,7 @@
  * user-controlled, so everything read back is validated, and older documents
  * are migrated or ignored rather than trusted.
  */
+import { defined } from "@shared/defined";
 import { act, renderHook } from "@testing-library/react";
 import { readTablePrefs, useTablePrefs } from "@/hooks/use-table-prefs";
 
@@ -17,7 +18,11 @@ describe("useTablePrefs", () => {
     act(() => result.current.setPrefs({ sortKey: "date", sortDir: "desc", pageSize: 50, density: "compact" }));
 
     expect(result.current.prefs).toEqual({ sortKey: "date", sortDir: "desc", pageSize: 50, density: "compact" });
-    expect(JSON.parse(localStorage.getItem("table-prefs:company:7:vouchers")!)).toEqual({
+    expect(
+      JSON.parse(
+        defined(localStorage.getItem("table-prefs:company:7:vouchers"), "...tem('table-prefs:company:7:vouchers')")
+      )
+    ).toEqual({
       version: 2,
       prefs: { sortKey: "date", sortDir: "desc", pageSize: 50, density: "compact" },
     });
@@ -61,15 +66,15 @@ describe("useTablePrefs", () => {
   it("validates what it is given before storing it", () => {
     const { result } = renderHook(() => useTablePrefs("p"));
 
-    act(() =>
-      result.current.setPrefs({
-        sortDir: "sideways" as never,
-        pageSize: 9999,
-        density: "huge" as never,
-        columns: { amount: false, notes: "yes" as never },
-        filters: ["not", "an", "object"] as never,
-      })
-    );
+    // Stored or hand-edited values can be anything; the setter must reject the invalid ones.
+    const invalid: unknown = {
+      sortDir: "sideways",
+      pageSize: 9999,
+      density: "huge",
+      columns: { amount: false, notes: "yes" },
+      filters: ["not", "an", "object"],
+    };
+    act(() => result.current.setPrefs(invalid as Parameters<typeof result.current.setPrefs>[0]));
 
     expect(result.current.prefs).toEqual({ columns: { amount: false } });
   });

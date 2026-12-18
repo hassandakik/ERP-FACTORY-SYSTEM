@@ -5,10 +5,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { retailStockOperations } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
-import { getCompanyRequestRuntimeContext } from "../security/companyRequestRuntimeContext";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { assertOpenCashDate, postCashLeg, reverseCashLeg } from "./retail-sack-custody/factorySackPaymentJournals";
-import { SackCompanyAccessError } from "./sackCompanyPermissions";
 import { PAYMENT, REVERSAL } from "./retail-sack-custody/factorySackSettlementEvidence";
 import {
   paymentLeg,
@@ -22,33 +20,10 @@ import {
   type TripIdentity,
 } from "./factorySackPaymentContracts";
 import { allocateSackPayment } from "./retail-sack-custody/factorySackPaymentModel.mjs";
-import {
-  readFactorySackTripReconciliationTx,
-  resolveFactorySackTripForIntakeTx,
-} from "./readFactorySackTripReconciliation";
 import { withPairedCashLeg } from "./sackPairedCashPostingGuard";
+import { prepare } from "./sackPaymentAuthorization";
 export { sackPaymentEnabled, confirmFactorySackPaymentSchema, reverseFactorySackPaymentSchema };
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
-async function prepare(tx: DbTransaction, companyId: number, sackId: number) {
-  const request = getCompanyRequestRuntimeContext();
-  if (request?.companyId !== companyId || !["owner", "developer"].includes(request.role.toLowerCase()))
-    throw new SackCompanyAccessError("Paired cash posting requires an authorized Retail finance owner");
-  if (!sackPaymentEnabled()) throw Error("Paired sack payments are disabled");
-  const source = await resolveFactorySackTripForIntakeTx(tx, companyId, sackId);
-  const review = await readFactorySackTripReconciliationTx(tx, source);
-  if (!review.paymentAvailable)
-    throw new SackCompanyAccessError(
-      "Unrestricted Owner or Developer membership and voucher permissions in both companies are required to post cash"
-    );
-  const trip: TripIdentity = {
-    ...source,
-    financialId: review.financialId,
-    revision: review.revision,
-    sourceFingerprint: review.sourceFingerprint,
-  };
-  await assertTransactionCompanyScope(tx, companyId);
-  return { review, trip, userId: request.userId };
-}
 async function eventByKey(tx: DbTransaction, companyId: number, key: string) {
   const [event] = await tx
     .select()

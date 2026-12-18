@@ -14,7 +14,7 @@
       "P6D-835e9eff3030",
       "P6D-8373b84893c1",
       "P6D-d8d1774a57f8",
-      "P6D-346fcbce7f9d",
+      "P6D-c6d64b057871",
       "P6D-f507232f5dad",
       "P6D-2001624a33d8",
       "P6D-5e5047f839a5",
@@ -95,7 +95,7 @@
       "P6D-1cf5df810376",
       "P6D-a716af5d0601",
       "P6D-427ad3d6aa90",
-      "P6D-9bd71e47a908",
+      "P6D-e4022f00b506",
       "P6D-e16abc524a5e",
       "P6D-391dd7a95a35",
       "P6D-8de11d7fbf13",
@@ -263,7 +263,7 @@
       "rationale": "Sales report ZMW amounts already batch: voucher ids are processed in chunks of 200 and sales items are loaded with one inArray query per chunk.",
       "falsePositiveReason": "The loop is the batching loop itself (offset += 200); there is no per-row query, so further batching would not remove a repeated fetch."
     },
-    "P6D-9bd71e47a908": {
+    "P6D-e4022f00b506": {
       "rationale": "The HADI rental unlink takes one advisory transaction lock per reviewed contract before locking contracts, ledger rows and payments FOR UPDATE.",
       "orderingDependency": "Advisory locks are taken over a fixed list of five contract ids in a set order shared with payment allocation; merging or reordering them would change lock order and risk deadlocks."
     },

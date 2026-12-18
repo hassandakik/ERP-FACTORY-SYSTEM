@@ -54,7 +54,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
             <div>
               <h3 className="font-semibold text-base">{title}</h3>
               <p className="text-xs text-muted-foreground">
-                {report?.stockMixing || report?.managementAdjustments.length
+                {report?.stockAdjustmentExpense !== undefined || report?.otherManagementAdjustments.length
                   ? "Posted expenses + management adjustments"
                   : "Posted activity for the selected date range"}
               </p>
@@ -90,24 +90,21 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {(report.accounts.length > 0 || (!report.stockMixing && report.managementAdjustments.length === 0)) &&
+                {(report.accounts.length > 0 || (report.stockAdjustmentExpense === undefined && report.otherManagementAdjustments.length === 0)) &&
                   renderNetProfitAccountsList(report.accounts)}
-                {report.stockMixing && (
+                {report.stockAdjustmentExpense !== undefined && (
                   <TableRow data-testid="analytics-stock-mixing-adjustment">
                     <TableCell className="text-sm font-medium">
-                      Stock Mixing Adjustment
-                      <span className="ms-2 text-xs font-normal text-muted-foreground">
-                        ({report.stockMixing.voucherCount} vouchers)
-                      </span>
+                      Stock Adjustment
                     </TableCell>
                     <TableCell
-                      className={`text-end font-mono text-sm ${report.stockMixing.netExpense < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
+                      className={`text-end font-mono text-sm ${report.stockAdjustmentExpense < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
                     >
-                      {formatSignedSmartCurrency(report.stockMixing.netExpense)}
+                      {formatSignedSmartCurrency(report.stockAdjustmentExpense)}
                     </TableCell>
                   </TableRow>
                 )}
-                {report.managementAdjustments.map((row) => (
+                {report.otherManagementAdjustments.map((row) => (
                   <TableRow key={row.name}>
                     <TableCell className="text-sm font-medium">{row.name}</TableCell>
                     <TableCell
@@ -129,7 +126,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
                 </TableRow>
               </TableFooter>
             </Table>
-            {(report.stockMixing || report.managementAdjustments.length > 0) && (
+            {(report.stockAdjustmentExpense !== undefined || report.otherManagementAdjustments.length > 0) && (
               <p className="mt-3 text-xs text-muted-foreground">
                 Inventory adjustments already affect stock value; pending settlements are not posted expenses.
                 {(report.stockMixing?.missingDocumentCount ?? 0) > 0 &&

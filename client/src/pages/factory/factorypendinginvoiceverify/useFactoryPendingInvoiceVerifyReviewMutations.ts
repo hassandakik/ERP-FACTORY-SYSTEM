@@ -24,7 +24,7 @@ export function useFactoryPendingInvoiceVerifyReviewMutations({
     },
     onSuccess: () => {
       toast({ title: "Order verified", description: "Now add charges and finalize the invoice" });
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;
@@ -37,7 +37,7 @@ export function useFactoryPendingInvoiceVerifyReviewMutations({
       await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/return-to-loading`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       toast({ title: "Returned to loading", description: "The order has been returned for further loading" });
       navigate("/factory/invoicing?tab=invoices");
     },
@@ -63,7 +63,7 @@ export function useFactoryPendingInvoiceVerifyReviewMutations({
       queryClient.setQueryData<OrderDetail>([API.factory.customerOrders.path, orderId], (previous) =>
         previous ? { ...previous, bookingInfo: saved.bookingInfo } : previous
       );
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       toast({ title: "Container info saved" });
     },
     onError: (error: Error) => {

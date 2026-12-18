@@ -10,13 +10,25 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import PressingOfflineQueueStatus from "@/pages/factory/bale-stock-entry/PressingOfflineQueueStatus";
 import { isSafeToQueue } from "@/lib/offlineQueue";
+import type { PressingQueueSnapshot } from "@/pages/factory/pressing-scanner/usePressingOfflineSync";
+import type {
+  PressingPayload,
+  PressingQueuedScan,
+  PressingQueueState,
+  PressingServerReceipt,
+} from "@/pages/factory/pressing-scanner/pressingOfflineQueue";
 
-const row = (barcode: string, state: string, extra: Record<string, unknown> = {}) => ({
+const row = (
+  barcode: string,
+  state: PressingQueueState,
+  extra: Partial<PressingQueuedScan> = {}
+): PressingQueuedScan => ({
   companyId: 7,
   userId: "p1",
   requestId: "req-" + barcode,
   barcode,
-  payload: {},
+  // The status panel never reads the queued payload.
+  payload: {} as PressingPayload,
   createdAt: "2026-11-10T07:00:00.000Z",
   updatedAt: "2026-11-10T07:00:00.000Z",
   state,
@@ -25,7 +37,7 @@ const row = (barcode: string, state: string, extra: Record<string, unknown> = {}
   ...extra,
 });
 
-function snapshot(overrides: Record<string, unknown> = {}) {
+function snapshot(overrides: Partial<PressingQueueSnapshot> = {}): PressingQueueSnapshot {
   return {
     online: true,
     pending: 1,
@@ -33,9 +45,12 @@ function snapshot(overrides: Record<string, unknown> = {}) {
     confirmed: 1,
     rejected: 0,
     error: null,
-    items: [row("WAITING-1", "pending"), row("DONE-1", "confirmed", { receipt: { id: 42, weightKg: "45.500" } })],
+    items: [
+      row("WAITING-1", "pending"),
+      row("DONE-1", "confirmed", { receipt: { id: 42, weightKg: "45.500" } as PressingServerReceipt }),
+    ],
     ...overrides,
-  } as never;
+  };
 }
 
 afterEach(() => cleanup());

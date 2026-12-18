@@ -4,6 +4,7 @@
  * breakdown popover), the supplier subtotals and the grand totals still cover
  * every container, and the last container stays reachable.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { vi } from "vitest";
@@ -11,7 +12,11 @@ import Analytics from "@/pages/analytics/Analytics";
 import { renderPage } from "../pageHarness";
 import { emulateViewport } from "../viewport";
 
-class OffscreenIntersectionObserver {
+class OffscreenIntersectionObserver implements IntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = "0px";
+  readonly scrollMargin = "0px";
+  readonly thresholds: readonly number[] = [];
   constructor(private callback: IntersectionObserverCallback) {}
   observe(target: Element) {
     this.callback(
@@ -20,14 +25,14 @@ class OffscreenIntersectionObserver {
           isIntersecting: target.hasAttribute("data-rendered"),
           target,
           boundingClientRect: { height: 0 },
-        } as unknown as IntersectionObserverEntry,
+        } as IntersectionObserverEntry,
       ],
-      this as unknown as IntersectionObserver
+      this
     );
   }
-  unobserve() {}
-  disconnect() {}
-  takeRecords() {
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+  takeRecords(): IntersectionObserverEntry[] {
     return [];
   }
 }
@@ -60,7 +65,8 @@ const containers = Array.from({ length: N }, (_, i) => ({
 const total = (key: "grandTotal" | "offloadingCharges" | "totalContainerCost", rows = containers) =>
   rows.reduce((s, c) => s + parseFloat(c[key]), 0);
 const usd = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
-const mountedContainers = () => document.body.textContent!.match(/CNT-\d{3}/g)?.length ?? 0;
+const mountedContainers = () =>
+  defined(document.body.textContent, "document.body.textContent").match(/CNT-\d{3}/g)?.length ?? 0;
 
 beforeEach(() => vi.stubGlobal("IntersectionObserver", OffscreenIntersectionObserver));
 afterEach(() => vi.unstubAllGlobals());
@@ -92,7 +98,10 @@ describe("Analytics container report with 300 containers", () => {
     expect(mountedContainers()).toBeLessThanOrEqual(40);
     expect(screen.getAllByText("CNT-001")).toHaveLength(1);
 
-    const totals = screen.getByText(`TOTALS (${N} containers)`).closest("tr")!;
+    const totals = defined(
+      screen.getByText(`TOTALS (${N} containers)`).closest("tr"),
+      "...ALS (${N} containers)`).closest('tr')"
+    );
     expect(totals).toHaveTextContent(usd(total("grandTotal")));
     expect(totals).toHaveTextContent(usd(total("offloadingCharges")));
     expect(totals).toHaveTextContent(usd(total("totalContainerCost")));
@@ -100,10 +109,13 @@ describe("Analytics container report with 300 containers", () => {
 
     await page.user.click(screen.getByRole("button", { name: `Show all ${N + SUPPLIERS} rows` }));
     expect(mountedContainers()).toBe(N);
-    const lastRow = screen.getByText(`CNT-${N}`).closest("tr")!;
+    const lastRow = defined(screen.getByText(`CNT-${N}`).closest("tr"), "getByText(`CNT-${N}`).closest('tr')");
     expect(within(lastRow).getByText("Supplier 5")).toBeInTheDocument();
     const supplier5 = containers.filter((c) => c.supplierId === SUPPLIERS);
-    const subtotal = screen.getByText(`Supplier 5 — ${supplier5.length} containers`).closest("tr")!;
+    const subtotal = defined(
+      screen.getByText(`Supplier 5 — ${supplier5.length} containers`).closest("tr"),
+      "...r5.length} containers`).closest('tr')"
+    );
     expect(subtotal).toHaveTextContent(usd(total("totalContainerCost", supplier5)));
     await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
   }, 60_000);

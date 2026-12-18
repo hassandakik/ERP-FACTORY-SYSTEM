@@ -6,9 +6,10 @@
  * visibleTabInterval, which tests/ui/group-a-query-policies.test.ts exercises
  * and an ESLint rule (eslint.config.js) keeps in place of fixed intervals.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { renderHook, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, type QueryObserverOptions } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -41,16 +42,17 @@ function wrapperFor(client: QueryClient) {
 describe("request churn", () => {
   it("polls an active AI task every 2 s, only while visible and unfinished", async () => {
     const client = new QueryClient({
-      defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => {}) } },
+      defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => undefined) } },
     });
     const { result } = renderHook(() => useAICommandCenterState(), { wrapper: wrapperFor(client) });
     result.current.setActiveTaskId(7);
     const query = await waitFor(() => {
       const found = client.getQueryCache().find({ queryKey: ["/api/ai-agent/tasks", 7] });
       expect(found).toBeDefined();
-      return found!;
+      return defined(found, "found");
     });
-    const interval = () => (query.options.refetchInterval as (q: typeof query) => number | false)(query);
+    const interval = () =>
+      ((query.options as QueryObserverOptions).refetchInterval as (q: typeof query) => number | false)(query);
 
     for (const [status, expected] of [
       ["running", 2_000],
@@ -68,7 +70,7 @@ describe("request churn", () => {
 
   it("does not poll carrier tracking from the container workbook data hook", async () => {
     const client = new QueryClient();
-    renderHook(() => useGITContainersData({ refetch: vi.fn(), toast: vi.fn(), setImportResult: vi.fn() } as never), {
+    renderHook(() => useGITContainersData({ refetch: vi.fn(), toast: vi.fn(), setImportResult: vi.fn() }), {
       wrapper: wrapperFor(client),
     });
     await new Promise((resolve) => setTimeout(resolve, 50));

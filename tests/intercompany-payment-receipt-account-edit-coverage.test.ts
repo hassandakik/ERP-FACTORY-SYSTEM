@@ -84,7 +84,7 @@ async function world(client: PoolClient, opts: { type?: "Payment" | "Receipt"; l
       companyId,
       userId: null,
       username: "tester",
-      body: body(overrides) as never,
+      body: body(overrides),
     });
   return { client, company, other, cash, cash2, contra, contra2, inactive, foreign, voucher, transfer, update };
 }

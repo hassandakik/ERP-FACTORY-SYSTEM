@@ -20,13 +20,13 @@ function json(body: unknown, status = 200): Response {
 
 beforeEach(() => {
   vi.resetModules();
-  delete (window as any).__csrfFetchPatched;
+  Reflect.deleteProperty(window, "__csrfFetchPatched");
   window.history.replaceState({}, "", "/dashboard");
 });
 
 afterEach(() => {
   window.fetch = realFetch;
-  delete (window as any).__csrfFetchPatched;
+  Reflect.deleteProperty(window, "__csrfFetchPatched");
   window.history.replaceState({}, "", "/");
   vi.restoreAllMocks();
 });
@@ -38,7 +38,7 @@ describe("Read-only cold start: every write is refused locally", () => {
       if (path === "/api/csrf-token") return json({ csrfToken: "t" });
       return json({ ok: true });
     });
-    window.fetch = network as unknown as typeof fetch;
+    window.fetch = network as typeof fetch;
     await import("@/lib/queryClient");
     const state = await import("@/lib/offline/coldStartState");
     state.setColdStartReadOnlyUntil(Date.now() + 60_000);
@@ -65,4 +65,23 @@ describe("Read-only cold start: every write is refused locally", () => {
     state.setColdStartReadOnlyUntil(null);
     expect((await window.fetch("/api/stock-items/4", { method: "PATCH", body: "{}" })).status).toBe(200);
   });
+});
+
+it("does not queue direct voucher or cash actions while the saved workspace is open", async () => {
+  const network = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json({ ok: true }));
+  window.fetch = network;
+  const { apiRequest } = await import("@/lib/queryClient");
+  const state = await import("@/lib/offline/coldStartState");
+  const close = state.enterOfflineSavedWorkspace();
+  try {
+    for (const url of ["/api/vouchers/with-entries", "/api/pos/sales"]) {
+      await expect(apiRequest("POST", url, {})).rejects.toMatchObject({
+        status: 423,
+        code: "OFFLINE_COLD_START_READ_ONLY",
+      });
+    }
+    expect(network).not.toHaveBeenCalled();
+  } finally {
+    close();
+  }
 });

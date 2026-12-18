@@ -7,6 +7,7 @@ import { AlertCircle, CheckCircle2, Download, Upload } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useNewItemsTabState } from "./useNewItemsTabState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 // ═════════════════════════════════════════════════════════════════════════════
 // New Items tab
@@ -36,7 +37,7 @@ export function NewItemsTab() {
           <CardDescription>Download the template, fill in your stock items data, and upload it here</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Button variant="outline" onClick={downloadTemplate} data-testid="button-download-template">
+          <Button variant="outline" onClick={voidAsync(downloadTemplate)} data-testid="button-download-template">
             <Download className="h-4 w-4 me-2" />
             Download Template
           </Button>
@@ -46,7 +47,7 @@ export function NewItemsTab() {
               id="file-upload"
               type="file"
               accept=".xlsx,.xls"
-              onChange={handleFileChange}
+              onChange={voidAsync(handleFileChange)}
               disabled={isProcessing || importComplete}
               data-testid="input-file-upload"
             />
@@ -117,7 +118,7 @@ export function NewItemsTab() {
             </div>
             <div className="flex gap-4 mt-4">
               <Button
-                onClick={handleImport}
+                onClick={voidAsync(handleImport)}
                 disabled={isProcessing || errors.length > 0 || importComplete}
                 data-testid="button-import"
               >

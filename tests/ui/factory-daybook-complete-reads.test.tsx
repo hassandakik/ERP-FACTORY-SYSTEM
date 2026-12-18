@@ -126,26 +126,34 @@ it("hides the full-date subtotals when Daybook amounts are restricted", async ()
   await waitFor(() => expect(within(day).getAllByRole("cell")[2]).toBeEmptyDOMElement());
 });
 
-it("applies a Type rule to all 301 loaded entries, keeps the expanded group chunked and its currency totals separate", async () => {
-  vi.stubGlobal(
-    "IntersectionObserver",
-    class {
-      constructor(private callback: IntersectionObserverCallback) {}
-      observe(target: Element) {
-        const entry = {
+/** Chunks below the first screenful never intersect, as in a browser that has not scrolled. */
+class OffscreenIntersectionObserver implements IntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = "0px";
+  readonly scrollMargin = "0px";
+  readonly thresholds: readonly number[] = [];
+  constructor(private callback: IntersectionObserverCallback) {}
+  observe(target: Element) {
+    this.callback(
+      [
+        {
           isIntersecting: target.hasAttribute("data-rendered"),
           target,
           boundingClientRect: { height: 0 },
-        };
-        this.callback([entry as unknown as IntersectionObserverEntry], this as unknown as IntersectionObserver);
-      }
-      unobserve() {}
-      disconnect() {}
-      takeRecords() {
-        return [];
-      }
-    }
-  );
+        } as IntersectionObserverEntry,
+      ],
+      this
+    );
+  }
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+}
+
+it("applies a Type rule to all 301 loaded entries, keeps the expanded group chunked and its currency totals separate", async () => {
+  vi.stubGlobal("IntersectionObserver", OffscreenIntersectionObserver);
   const payments = Array.from({ length: 300 }, (_, i) => ({ ...entry, id: 1000 + i, amountCurrency: "2.5" }));
   const items = [...payments, { ...entry, id: 2000, txType: "RECEIPT", amountCurrency: "9", currencyCode: "EUR" }];
   const page = renderPage(<FactoryDaybook />, {

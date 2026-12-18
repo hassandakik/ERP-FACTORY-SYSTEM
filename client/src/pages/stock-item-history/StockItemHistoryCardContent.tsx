@@ -34,6 +34,12 @@ export function StockItemHistoryCardContent({
 }) {
   const allMonths = data?.monthlyData ?? [];
   const months = useLoadedTableColumnMenus(allMonths, stockItemMonthColumns, filterScope, "stock-history-months");
+  const heading = (field: (typeof stockItemMonthColumns.fields)[number], label: string) => (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+      {label}
+      {months.render(field, "desktop", true)}
+    </span>
+  );
   const shownMonths = months.filteredRows;
   return (
     <CardContent>
@@ -59,7 +65,7 @@ export function StockItemHistoryCardContent({
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
               <TableHead rowSpan={2} className="align-bottom border-e">
-                Particulars {months.render("month", "desktop")}
+                {heading("month", "Month")}
               </TableHead>
               <TableHead colSpan={2} className="border-e text-center">
                 Inwards
@@ -72,12 +78,12 @@ export function StockItemHistoryCardContent({
               </TableHead>
             </TableRow>
             <TableRow>
-              <TableHead className="text-end">Quantity {months.render("inwardQty", "desktop")}</TableHead>
-              <TableHead className="border-e text-end">Value {months.render("inwardValue", "desktop")}</TableHead>
-              <TableHead className="text-end">Quantity {months.render("outwardQty", "desktop")}</TableHead>
-              <TableHead className="border-e text-end">Value {months.render("outwardValue", "desktop")}</TableHead>
-              <TableHead className="text-end">Quantity {months.render("closingQty", "desktop")}</TableHead>
-              <TableHead className="text-end">Value {months.render("closingValue", "desktop")}</TableHead>
+              <TableHead className="text-end">{heading("inwardQty", "Qty")}</TableHead>
+              <TableHead className="border-e text-end">{heading("inwardValue", "Value")}</TableHead>
+              <TableHead className="text-end">{heading("outwardQty", "Qty")}</TableHead>
+              <TableHead className="border-e text-end">{heading("outwardValue", "Value")}</TableHead>
+              <TableHead className="text-end">{heading("closingQty", "Qty")}</TableHead>
+              <TableHead className="text-end">{heading("closingValue", "Value")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -146,52 +152,7 @@ export function StockItemHistoryCardContent({
           )}
           {shownMonths.map((month) => {
             const hasData = month.inwardQty > 0 || month.outwardQty > 0 || month.closingQty !== 0;
-            return (
-              <ResponsiveDataListItem
-                key={month.month}
-                className={hasData ? "cursor-pointer" : "opacity-50"}
-                onClick={() => hasData && handleMonthClick(month.month)}
-                data-testid={`row-month-${month.month}`}
-              >
-                <ResponsiveDataListHeader>
-                  <ResponsiveDataListTitle>
-                    {hasData ? (
-                      <button type="button" className="text-start hover:underline">
-                        {month.monthName}
-                      </button>
-                    ) : (
-                      month.monthName
-                    )}
-                  </ResponsiveDataListTitle>
-                </ResponsiveDataListHeader>
-                <ResponsiveDataListFields>
-                  <ResponsiveDataListField
-                    label="Inward quantity"
-                    value={month.inwardQty > 0 ? formatNumber(month.inwardQty, 0) : "—"}
-                  />
-                  <ResponsiveDataListField
-                    label="Inward value"
-                    value={month.inwardValue > 0 ? formatAmount(month.inwardValue) : "—"}
-                  />
-                  <ResponsiveDataListField
-                    label="Outward quantity"
-                    value={month.outwardQty > 0 ? formatNumber(month.outwardQty, 0) : "—"}
-                  />
-                  <ResponsiveDataListField
-                    label="Outward value"
-                    value={month.outwardValue > 0 ? formatAmount(month.outwardValue) : "—"}
-                  />
-                  <ResponsiveDataListField
-                    label="Closing quantity"
-                    value={month.closingQty !== 0 ? formatNumber(month.closingQty, 0) : "—"}
-                  />
-                  <ResponsiveDataListField
-                    label="Closing value"
-                    value={month.closingValue !== 0 ? formatAmount(month.closingValue) : "—"}
-                  />
-                </ResponsiveDataListFields>
-              </ResponsiveDataListItem>
-            );
+            return renderResponsiveDataListItem(month, hasData, handleMonthClick, formatNumber, formatAmount);
           })}
         </ResponsiveDataList>
 
@@ -222,5 +183,63 @@ export function StockItemHistoryCardContent({
         )}
       </div>
     </CardContent>
+  );
+}
+
+function renderResponsiveDataListItem(
+  month: NonNullable<NonNullable<ReturnType<typeof useStockItemHistoryState>["data"]>["monthlyData"]>[number],
+  hasData: boolean,
+  handleMonthClick: (month: number) => void,
+  formatNumber: (num: number, decimals?: number) => string,
+  formatAmount: (
+    amount: number | string | null | undefined,
+    currency?: import("../../contexts/CurrencyContextValueProvider").Currency
+  ) => string
+) {
+  return (
+    <ResponsiveDataListItem
+      key={month.month}
+      className={hasData ? "cursor-pointer" : "opacity-50"}
+      onClick={() => hasData && handleMonthClick(month.month)}
+      data-testid={`row-month-${month.month}`}
+    >
+      <ResponsiveDataListHeader>
+        <ResponsiveDataListTitle>
+          {hasData ? (
+            <button type="button" className="text-start hover:underline">
+              {month.monthName}
+            </button>
+          ) : (
+            month.monthName
+          )}
+        </ResponsiveDataListTitle>
+      </ResponsiveDataListHeader>
+      <ResponsiveDataListFields>
+        <ResponsiveDataListField
+          label="Inward quantity"
+          value={month.inwardQty > 0 ? formatNumber(month.inwardQty, 0) : "—"}
+        />
+        <ResponsiveDataListField
+          label="Inward value"
+          value={month.inwardValue > 0 ? formatAmount(month.inwardValue) : "—"}
+        />
+        <ResponsiveDataListField
+          label="Outward quantity"
+          value={month.outwardQty > 0 ? formatNumber(month.outwardQty, 0) : "—"}
+        />
+        <ResponsiveDataListField
+          label="Outward value"
+          value={month.outwardValue > 0 ? formatAmount(month.outwardValue) : "—"}
+        />
+        <ResponsiveDataListField
+          label="Closing quantity"
+          value={month.closingQty !== 0 ? formatNumber(month.closingQty, 0) : "—"}
+        />
+        <ResponsiveDataListField
+          label="Closing value"
+          value={month.closingValue !== 0 ? formatAmount(month.closingValue) : "—"}
+        />
+      </ResponsiveDataListFields>
+    </ResponsiveDataListItem>
   );
 }

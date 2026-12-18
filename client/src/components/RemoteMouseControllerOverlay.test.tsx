@@ -63,8 +63,8 @@ vi.mock("@/lib/remote-control-session-transport", () => ({
 }));
 
 class FakeEventSource {
-  close() {}
-  addEventListener() {}
+  close = vi.fn();
+  addEventListener = vi.fn();
 }
 
 interface WheelInit {
@@ -178,7 +178,9 @@ describe("RemoteMouseControllerOverlay input wiring", () => {
         expect.objectContaining({ method: "POST" })
       );
     });
-    expect(controllerState.requestJson.mock.calls.some((call) => String(call[0]).endsWith("/mouse-authorization"))).toBe(false);
+    expect(
+      controllerState.requestJson.mock.calls.some((call) => String(call[0]).endsWith("/mouse-authorization"))
+    ).toBe(false);
   });
 
   it("stops both keyboard and mouse with the same switch", async () => {

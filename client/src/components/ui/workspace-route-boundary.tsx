@@ -1,3 +1,4 @@
+import { RetainedWorkspace } from "./retained-workspace";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -5,9 +6,9 @@ import { LoadingState } from "@/components/ui/page-state";
 import { cn } from "@/lib/utils";
 
 const workspaceConsistencyClasses = [
-  // Reading width is capped on very wide screens (1800px and up, where the content column would
-  // pass 1600px); wider tables keep their own sideways scroll inside it.
-  "mx-auto w-full min-w-0 max-w-full min-[1800px]:max-w-[1600px]",
+  // The shared workspace uses the available content width. Individual reading
+  // forms can opt into narrower widths without constraining operational tables.
+  "w-full min-w-0 max-w-full",
   "[&_button]:touch-manipulation",
   "max-sm:[&_button]:min-h-11",
   "max-sm:[&_input]:min-h-11",
@@ -48,7 +49,7 @@ export function WorkspaceConsistencyBoundary({
     <div
       data-ux-consistency-boundary="true"
       data-workspace-route={routeKey}
-      className={cn(workspaceConsistencyClasses, fill && "h-full", className)}
+      className={cn(workspaceConsistencyClasses, fill && "h-full min-h-0", className)}
     >
       {children}
     </div>
@@ -100,19 +101,21 @@ export function WorkspaceRouteBoundary({
   fill,
 }: WorkspaceRouteBoundaryProps) {
   return (
-    <ErrorBoundary resetKey={resetKey}>
-      <Suspense
-        fallback={
-          // The workspace padding lives on the route content (not on the scroll container, so
-          // sticky headers stick at its true top); the loading card needs the same inset.
-          <RouteLoadingFallback title={loadingTitle} description={loadingDescription} fill={fill} />
-        }
-      >
-        <WorkspaceConsistencyBoundary className={className} fill={fill} routeKey={resetKey}>
-          {children}
-        </WorkspaceConsistencyBoundary>
-      </Suspense>
-    </ErrorBoundary>
+    <RetainedWorkspace>
+      <ErrorBoundary resetKey={resetKey}>
+        <Suspense
+          fallback={
+            // The workspace padding lives on the route content (not on the scroll container, so
+            // sticky headers stick at its true top); the loading card needs the same inset.
+            <RouteLoadingFallback title={loadingTitle} description={loadingDescription} fill={fill} />
+          }
+        >
+          <WorkspaceConsistencyBoundary className={className} fill={fill} routeKey={resetKey}>
+            {children}
+          </WorkspaceConsistencyBoundary>
+        </Suspense>
+      </ErrorBoundary>
+    </RetainedWorkspace>
   );
 }
 

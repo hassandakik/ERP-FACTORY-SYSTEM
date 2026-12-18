@@ -4,9 +4,10 @@ import { assertPreparedCompanyMutationStillCurrent } from "./companyCacheScope";
 import { getErrorDetails } from "@shared/errorUtils";
 import { assertCompanyMutationSnapshot, captureCompanyMutationSnapshot } from "./companyCacheScope";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
-import { OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";
-import { submitOfflinePosCash } from "./offline/submitOfflinePosCash";
-import { coldStartReadOnlyActive } from "./offline/coldStartState";
+import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { isOfflinePosCashInput, OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";
+import { COLD_START_READ_ONLY_CODE, coldStartReadOnlyResponse, offlineWritesBlocked } from "./offline/coldStartState";
 import { isKnownOffline } from "./offline/connectivityState";
 import {
   getAppDate,
@@ -17,6 +18,27 @@ import {
 } from "./queryClientGetAppDate";
 import { assertCreateOnlyRequestAllowed, queryClient, throwIfResNotOk } from "./queryClientGetQueryFn";
 import { API } from "@/lib/api/endpoints";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
+
+/** Session writes that stay allowed while an offline cold start is read-only. */
+const SIGN_IN_WRITES: readonly string[] = [OFFLINE_API.auth.login, OFFLINE_API.auth.logout, OFFLINE_API.auth.csrfToken];
+
+/**
+ * Refuses a data-changing request while an offline cold start is read-only,
+ * except sign-in writes, with the same 423 response a server refusal gives.
+ */
+async function refuseColdStartWrite(changing: boolean, url: string) {
+  if (
+    !(SHOW_ENCRYPTED_OFFLINE_READS || OFFLINE_POS_CASH_ENABLED) ||
+    !changing ||
+    !offlineWritesBlocked() ||
+    SIGN_IN_WRITES.includes(url)
+  )
+    return;
+  await throwIfResNotOk(coldStartReadOnlyResponse());
+  // throwIfResNotOk always rejects a 423; never let the write continue.
+  throw offlineError(COLD_START_READ_ONLY_CODE);
+}
 
 export async function apiRequest(
   method: string,
@@ -26,38 +48,17 @@ export async function apiRequest(
   timeoutMs = 300000
 ): Promise<Response> {
   assertCreateOnlyRequestAllowed(method, url);
-  if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === "/api/vouchers/with-entries") {
-    // The existing authenticated query cache holds the user identity. The
-    // selected company is only a proposed scope: the sync transport always
-    // revalidates it against the active server session before delivery.
-    const user = queryClient.getQueryData<{ id?: string | number }>([API.auth.me.path]);
-    const companyId = Number(localStorage.getItem("selectedCompanyId"));
-    if (!user?.id || !Number.isSafeInteger(companyId) || companyId <= 0) {
-      throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
-    }
-    const { submitDurableVoucherWithEntries } = await import("./offline/voucherCapture");
-    return submitDurableVoucherWithEntries({ companyId, userId: String(user.id) }, data, getAppDate());
-  }
-  if (
-    OFFLINE_MODE_ENABLED &&
-    !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase()) &&
-    (isKnownOffline() || coldStartReadOnlyActive())
-  ) {
-    // Standalone offline mode: known to be offline BEFORE sending. Supported
-    // writes are saved on this device for later delivery to the cloud; every
-    // other write is refused with its reason. Never after a send was cut off.
-    const { captureOfflineWriteForSignedInUser } = await import("./offline/browserCapture");
-    return captureOfflineWriteForSignedInUser(queryClient.getQueryData([API.auth.me.path]), method, url, data);
-  }
-  if (
-    OFFLINE_POS_CASH_ENABLED &&
-    method.toUpperCase() === "POST" &&
-    url === OFFLINE_POS_SALE_ROUTE &&
-    isKnownOffline()
-  ) {
-    return submitOfflinePosCash(queryClient.getQueryData<{ role?: string }>([API.auth.me.path]), method, url, data);
-  }
+  const changing = !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
+  await refuseColdStartWrite(changing, url);
   const actionScope = captureCompanyMutationSnapshot(method, new URL(url, "http://localhost").pathname);
+  const posCashCapture = OFFLINE_POS_CASH_ENABLED && method.toUpperCase() === "POST" && url === OFFLINE_POS_SALE_ROUTE;
+  if (((OFFLINE_MODE_ENABLED && changing) || posCashCapture) && isKnownOffline()) {
+    assertOfflineCaptureAllowed(posCashCapture, data);
+    return captureOfflineWrite(actionScope, method, url, data, _isRetry);
+  }
+  if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === OFFLINE_API.voucherWithEntries) {
+    return submitConnectedVoucher(actionScope, data);
+  }
   const prepared = await prepareApiRequest(method, url, data, timeoutMs);
 
   try {
@@ -94,5 +95,51 @@ export async function apiRequest(
       throw rejectedWrite;
     }
     throw error;
+  }
+}
+
+async function captureOfflineWrite(
+  actionScope: ReturnType<typeof captureCompanyMutationSnapshot>,
+  method: string,
+  url: string,
+  data: unknown,
+  isRetry: boolean
+) {
+  // Never convert a transport retry into a new offline transaction. Pin
+  // identity before loading the module, even on a very slow connection.
+  if (isRetry) throw offlineError("OFFLINE_CONNECTION_CHANGED");
+  const user = queryClient.getQueryData([API.auth.me.path]);
+  const { captureOfflineWriteForSignedInUser } = await import("./offline/browserCapture");
+  assertCompanyMutationSnapshot(actionScope);
+  if (!actionScope || queryClient.getQueryData([API.auth.me.path]) !== user) {
+    throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
+  }
+  return captureOfflineWriteForSignedInUser(user, method, url, data);
+}
+
+async function submitConnectedVoucher(actionScope: ReturnType<typeof captureCompanyMutationSnapshot>, data: unknown) {
+  // Existing connected journal path. Never let the saved viewer enter it.
+  const user = queryClient.getQueryData<{ id?: string | number }>([API.auth.me.path]);
+  if (!user?.id || !actionScope?.companyId) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
+  const { submitDurableVoucherWithEntries } = await import("./offline/voucherCapture");
+  assertCompanyMutationSnapshot(actionScope);
+  if (offlineWritesBlocked() || isKnownOffline() || queryClient.getQueryData([API.auth.me.path]) !== user)
+    throw offlineError("OFFLINE_CONNECTION_CHANGED");
+  return submitDurableVoucherWithEntries(
+    { companyId: actionScope.companyId, userId: String(user.id) },
+    data,
+    getAppDate()
+  );
+}
+
+function assertOfflineCaptureAllowed(posCashCapture: boolean, data: unknown) {
+  if (
+    OFFLINE_POS_CASH_ENABLED &&
+    !OFFLINE_MODE_ENABLED &&
+    (!posCashCapture ||
+      !hasRolePermission(queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role, "pos.terminal") ||
+      !isOfflinePosCashInput(data, getAppDate()))
+  ) {
+    throw offlineError("OFFLINE_WRITE_NOT_AVAILABLE");
   }
 }

@@ -59,11 +59,11 @@ export function useCompaniesTabData() {
         title: editingCompany ? "Updated" : "Created",
         description: editingCompany ? "Company updated." : "Company created.",
       });
-      queryClient.invalidateQueries({ queryKey: [API.companies.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/user/companies"] });
+      void queryClient.invalidateQueries({ queryKey: [API.companies.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/user/companies"] });
       if (editingCompany) {
-        queryClient.invalidateQueries({ queryKey: [`/api/companies/${editingCompany.id}`] });
-        queryClient.invalidateQueries({ queryKey: ["/api/exchange-rates"] });
+        void queryClient.invalidateQueries({ queryKey: [`/api/companies/${editingCompany.id}`] });
+        void queryClient.invalidateQueries({ queryKey: ["/api/exchange-rates"] });
       }
 
       // Supplier visibility for PO Import depends on companies.parentCompanyId.
@@ -105,8 +105,8 @@ export function useCompaniesTabData() {
     },
     onSuccess: () => {
       toast({ title: "Deleted", description: "Company deleted successfully." });
-      queryClient.invalidateQueries({ queryKey: [API.companies.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/user/companies"] });
+      void queryClient.invalidateQueries({ queryKey: [API.companies.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/user/companies"] });
       setCompanyToDelete(null);
       setDeleteConfirmationCode("");
       setForceDeleteWithHistory(false);

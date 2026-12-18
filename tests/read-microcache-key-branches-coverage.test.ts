@@ -9,6 +9,7 @@ import {
   etagMatches,
   makeEtag,
 } from "../server/routes/performance/buildReadMicrocacheKey";
+import type { ReadMicrocacheScope } from "../server/routes/performance/readMicrocacheReadLocationIds";
 
 function fakeReq(path: string, extra: Partial<Record<string, unknown>> = {}): Request {
   return {
@@ -21,7 +22,7 @@ function fakeReq(path: string, extra: Partial<Record<string, unknown>> = {}): Re
     body: undefined,
     session: { currentCompanyId: 7 },
     ...extra,
-  } as unknown as Request;
+  } as Request;
 }
 
 const topicsFor = (path: string) => buildReadScope(fakeReq(path)).topics;
@@ -157,7 +158,7 @@ describe("read microcache write invalidation", () => {
 });
 
 describe("read microcache entry matching", () => {
-  const entry = (scope: Record<string, unknown>) => ({ scope }) as never;
+  const entry = (scope: ReadMicrocacheScope) => ({ scope });
 
   it("evaluates company, topic and location filters", () => {
     expect(entryMatchesInvalidation(entry({ companyIds: [] }), { companyIds: [1] })).toBe(true);

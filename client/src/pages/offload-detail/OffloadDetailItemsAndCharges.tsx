@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./OffloadDetail.tsx
 import { offloadItemDisplayName } from "@shared/offloadItemSort";
 import { ExternalLink, Zap } from "lucide-react";
@@ -70,7 +71,9 @@ export function OffloadDetailItemsAndCharges({
     <>
       {offload.items.length > 0 && (
         <div>
-          <p className="text-sm font-medium mb-2 text-muted-foreground uppercase tracking-wide">Stock Items</p>
+          <p className="text-sm font-medium mb-2 text-muted-foreground uppercase tracking-wide">
+            {uiLabel("stockItems")}
+          </p>
           {itemHeaders.active && (
             <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span>
@@ -78,7 +81,7 @@ export function OffloadDetailItemsAndCharges({
                 financial totals remain the full posted receipt.
               </span>
               <button type="button" className="underline" onClick={itemHeaders.clear}>
-                Clear column filters
+                {uiLabel("clearColumnFilters")}
               </button>
             </div>
           )}
@@ -90,14 +93,14 @@ export function OffloadDetailItemsAndCharges({
               <thead className="sticky top-0 z-30 bg-muted">
                 <tr className="border-b bg-muted/40">
                   <th className="text-start p-3 font-medium">
-                    <span className="sm:hidden">Item</span>
+                    <span className="sm:hidden">{uiLabel("item")}</span>
                     <span className="hidden sm:inline">{itemHeaders.render("item", "desktop")}</span>
                   </th>
                   <th className="text-end p-3 font-medium">
                     <span className="sm:hidden">{copy.offloaded}</span>
                     <span className="hidden sm:inline">{itemHeaders.render("quantity", "desktop")}</span>
                   </th>
-                  <th className="text-end p-3 font-medium">Rate</th>
+                  <th className="text-end p-3 font-medium">{uiLabel("rate")}</th>
                   <th className="text-end p-3 font-medium">{copy.originalLanded}</th>
                 </tr>
               </thead>
@@ -113,12 +116,12 @@ export function OffloadDetailItemsAndCharges({
                 {itemHeaders.filteredRows.length === 0 && (
                   <tr>
                     <td colSpan={4} className="p-6 text-center text-sm text-muted-foreground">
-                      No posted items match these column rules.
+                      {uiLabel("noPostedItems")}
                     </td>
                   </tr>
                 )}
                 <tr className="border-t-2 bg-muted/20 font-medium">
-                  <td className="p-3">Total</td>
+                  <td className="p-3">{uiLabel("total")}</td>
                   <td className="p-3 text-end font-mono">
                     {formatNumber(offload.items.reduce((s, i) => s + Number(i.quantity), 0))}
                   </td>
@@ -135,7 +138,7 @@ export function OffloadDetailItemsAndCharges({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm mt-3">
             <div>
-              <p className="text-muted-foreground">Total Bales</p>
+              <p className="text-muted-foreground">{uiLabel("totalBales")}</p>
               <p className="font-medium font-mono">
                 {formatNumber(Number(offload.netTotalBales ?? offload.totalBales))} net /{" "}
                 {formatNumber(Number(offload.totalBales))} {copy.offloadedUnit}
@@ -148,7 +151,9 @@ export function OffloadDetailItemsAndCharges({
       {/* Unified Import Charges — all PO freight + landing charges in one table */}
       <div>
         <div className="flex items-center gap-2 mb-2">
-          <p className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Import Charges</p>
+          <p className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+            {uiLabel("importCharges")}
+          </p>
           {live?.hasVouchers && (
             <Badge variant="outline" className="text-xs gap-1">
               <Zap className="w-3 h-3" />
@@ -160,8 +165,8 @@ export function OffloadDetailItemsAndCharges({
           <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/40">
-                <th className="text-start p-3 font-medium">Charge</th>
-                <th className="text-end p-3 font-medium w-36">Amount</th>
+                <th className="text-start p-3 font-medium">{uiLabel("charge")}</th>
+                <th className="text-end p-3 font-medium w-36">{uiLabel("amount")}</th>
               </tr>
             </thead>
             <tbody>
@@ -171,7 +176,7 @@ export function OffloadDetailItemsAndCharges({
                   colSpan={2}
                   className="px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide"
                 >
-                  Landing Charges
+                  {uiLabel("landingCharges")}
                 </td>
               </tr>
               {(displayDuties > 0 || storedDuties > 0) && (
@@ -231,25 +236,7 @@ export function OffloadDetailItemsAndCharges({
                   <td className="p-3 text-end font-mono">{formatAmount(displayAddlCharges)}</td>
                 </tr>
               )}
-              {/* ── Grand Total + Cost/Bale ── */}
-              <tr className="bg-muted/30 font-semibold border-t-2">
-                <td className="p-3">Total Charges</td>
-                <td className="p-3 text-end font-mono">{formatAmount(displayOffloadTotal)}</td>
-              </tr>
-              <tr className="text-muted-foreground">
-                <td className="p-3 text-sm">
-                  Cost / Bale&nbsp;
-                  <span className="font-mono text-xs text-muted-foreground">
-                    ({formatAmount(displayOffloadTotal)} ÷ {formatNumber(Number(offload.totalBales))} bales)
-                  </span>
-                </td>
-                <td className="p-3 text-end font-mono font-semibold text-warning-soft-foreground">
-                  {Number(offload.totalBales) > 0
-                    ? formatAmount(Math.round((displayOffloadTotal / Number(offload.totalBales)) * 100) / 100)
-                    : formatAmount(0)}{" "}
-                  / bale
-                </td>
-              </tr>
+              <OffloadChargeSummaryRows {...{ offload, displayOffloadTotal, formatAmount }} />
             </tbody>
           </MobileCardsTable>
         </div>
@@ -287,5 +274,36 @@ function OffloadGrandSummary({
         Open Container
       </Button>
     </div>
+  );
+}
+
+function OffloadChargeSummaryRows({
+  offload,
+  displayOffloadTotal,
+  formatAmount,
+}: Pick<Parameters<typeof OffloadDetailItemsAndCharges>[0], "offload" | "displayOffloadTotal"> & {
+  formatAmount: ReturnType<typeof useCompactDisplayUsdFormatter>;
+}) {
+  return (
+    <>
+      <tr className="bg-muted/30 font-semibold border-t-2">
+        <td className="p-3">{uiLabel("totalCharges")}</td>
+        <td className="p-3 text-end font-mono">{formatAmount(displayOffloadTotal)}</td>
+      </tr>
+      <tr className="text-muted-foreground">
+        <td className="p-3 text-sm">
+          Cost / Bale&nbsp;
+          <span className="font-mono text-xs text-muted-foreground">
+            ({formatAmount(displayOffloadTotal)} ÷ {formatNumber(Number(offload.totalBales))} bales)
+          </span>
+        </td>
+        <td className="p-3 text-end font-mono font-semibold text-warning-soft-foreground">
+          {Number(offload.totalBales) > 0
+            ? formatAmount(Math.round((displayOffloadTotal / Number(offload.totalBales)) * 100) / 100)
+            : formatAmount(0)}{" "}
+          / bale
+        </td>
+      </tr>
+    </>
   );
 }

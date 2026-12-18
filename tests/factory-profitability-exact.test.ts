@@ -3,9 +3,13 @@
  * labour rate of 0.35/kg is 0.455, which rounds to 0.46 (the float product
  * was 0.45499999999999996 and rounded to 0.45).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { RequestHandler, Response } from "express";
 import { getTableName } from "drizzle-orm";
 import { registerFactoryProfitabilityRoutes } from "../server/routes/factory-intelligence/profitability";
+import type { Database } from "../server/db";
+import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 const rowsFor = (table: never) => {
   switch (getTableName(table)) {
@@ -30,26 +34,27 @@ const chain = (value: unknown) => {
     Promise.resolve(value).then(resolve, reject);
   return q;
 };
-const db = { select: () => ({ from: (table: never) => chain(rowsFor(table)) }) };
+const dbDouble: Pick<Database, "select"> = {
+  select: vi.fn().mockImplementation(() => ({ from: (table: never) => chain(rowsFor(table)) })),
+};
+const db = dbDouble as Database;
 
 async function call(path: string) {
-  const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
-  registerFactoryProfitabilityRoutes(
-    {
-      get: (p: string, _auth: unknown, h: (req: unknown, res: unknown) => Promise<void>) => handlers.set(p, h),
-    } as never,
-    (() => undefined) as never,
-    db as never
-  );
+  const passAuth: RequestHandler = () => undefined;
+  const handlers = captureRouteHandlers((app) => registerFactoryProfitabilityRoutes(app, passAuth, db));
   let body: unknown;
-  const res = {
+  const double: Pick<Response, "status" | "json"> = {
     status: () => res,
     json: (value: unknown) => {
       body = value;
       return res;
     },
   };
-  await handlers.get(path)!({ query: { from: "2026-09-01", to: "2026-09-30" }, session: { currentCompanyId: 7 } }, res);
+  const res = double as Response;
+  await defined(handlers.get(`GET ${path}`), "GET ${path} handler")(
+    { query: { from: "2026-09-01", to: "2026-09-30" }, session: { currentCompanyId: 7 } },
+    res
+  );
   return body;
 }
 

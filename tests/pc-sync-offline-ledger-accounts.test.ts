@@ -18,18 +18,20 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import {
   phase9LedgerAccountCreateEnvelope,
   type Phase9LedgerAccountFields,
 } from "../server/edge/ledgerAccountEnvelope.mjs";
 import { createLedgerAccountTx } from "../server/routes/ledger/ledgerAccountCreate";
+import type { InsertLedgerAccount } from "@shared/schema";
 import { capturePcLedgerAccountCreateTx } from "../server/routes/ledger/ledgerAccountPcCapture";
 import { resolveConflict } from "../scripts/pc-sync/local/outbox.mjs";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcacct_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -216,7 +218,7 @@ describe("PC offline ledger accounts: in the cloud", () => {
     expect(() => accountEnvelope(`${PREFIX} Child`, { parentId: 1_000_000_001 })).toThrow(
       "PHASE9_LEDGER_ACCOUNT_EVIDENCE_INVALID"
     );
-    expect(() => accountEnvelope(`${PREFIX} Side`, { openingBalanceSide: "X" as unknown as "Dr" })).toThrow(
+    expect(() => accountEnvelope(`${PREFIX} Side`, { openingBalanceSide: "X" as "Dr" })).toThrow(
       "PHASE9_LEDGER_ACCOUNT_EVIDENCE_INVALID"
     );
   });
@@ -231,11 +233,11 @@ describe("PC offline ledger accounts: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_account_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_account_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_account_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_account_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, loadPcSyncPolicy().redact ?? {});
     await local.query("INSERT INTO companies (id, code, name) VALUES (7, 'PC7', 'PC Company')");
   }, 120_000);
 
@@ -249,14 +251,9 @@ describe("PC offline ledger accounts: on the PC", () => {
   it("records the account in its own transaction and refuses a foreign-currency opening", async () => {
     const pcDb = drizzle(local, { schema });
     const pcActor = { userId: "pc-user", username: "pc.clerk" };
-    const create = (input: Record<string, unknown>) =>
-      pcDb.transaction(async (t) => {
-        const tx = t as unknown as DbTransaction;
-        const row = await createLedgerAccountTx(
-          tx,
-          { companyId: 7, accountType: "Expense", ...input } as never,
-          pcActor
-        );
+    const create = (input: Pick<InsertLedgerAccount, "name"> & Partial<InsertLedgerAccount>) =>
+      pcDb.transaction(async (tx) => {
+        const row = await createLedgerAccountTx(tx, { companyId: 7, accountType: "Expense", ...input }, pcActor);
         await capturePcLedgerAccountCreateTx(tx, row, pcActor);
         return row;
       });
@@ -304,7 +301,7 @@ describe("PC offline ledger accounts: on the PC", () => {
       entries: [{ ledgerAccountId: envelope.localLedgerAccountId }],
     });
     const unrelated = await add("pending", "voucher.journal.v1", { entries: [{ ledgerAccountId: 42 }] });
-    expect(await resolveConflict(local, null as never, held, "discard")).toEqual({
+    expect(await resolveConflict(local, null, held, "discard")).toEqual({
       discarded: true,
       dependentsRefused: 1,
     });

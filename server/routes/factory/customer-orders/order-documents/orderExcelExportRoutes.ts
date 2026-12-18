@@ -10,6 +10,7 @@ import {
   getCanonicalInvoiceDocument,
 } from "../../../../services/invoice-document/factoryInvoiceDocumentService";
 import { logAudit } from "../../../helpers/auditHelpers";
+import { getSessionUserId } from "../../../../lib/requestContext";
 
 async function exportInvoiceExcel(req: Request, res: Response) {
   try {
@@ -31,8 +32,8 @@ async function exportInvoiceExcel(req: Request, res: Response) {
 
     try {
       await logAudit({
-        userId: req.session.userId!,
-        username: req.session.username || req.session.userId!,
+        userId: getSessionUserId(req),
+        username: req.session.username || getSessionUserId(req),
         companyId,
         action: "export",
         tableName: "factory_customer_orders",

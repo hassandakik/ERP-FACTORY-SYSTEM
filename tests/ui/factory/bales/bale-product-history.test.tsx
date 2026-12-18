@@ -4,19 +4,20 @@
  * all-months list (status filter, hidden costs, read-only users), and the
  * column rules on both bale lists.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import type { JSX } from "react";
+import { screen,waitFor,within } from "@testing-library/react";
 import ExcelJS from "exceljs";
 import { vi } from "vitest";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
 import {
-  FactoryBaleProductAllMonths,
-  FactoryBaleProductHistory,
-  FactoryBaleProductMonthDetail,
+FactoryBaleProductAllMonths,
+FactoryBaleProductHistory,
+FactoryBaleProductMonthDetail,
 } from "@/pages/factory/FactoryBaleProductHistory";
-import type { BaleItem, BaleProductHistoryResponse, MonthlyBaleData } from "@/pages/factory/bale-product-history/types";
+import type { BaleItem,BaleProductHistoryResponse,MonthlyBaleData } from "@/pages/factory/bale-product-history/types";
 import { factoryFullAccess } from "../../pageMocks";
-import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
-import { FACTORY_AXE, choose } from "../invoices/factoryTestKit";
+import { renderPage,respond,type RenderPageOptions } from "../../pageHarness";
+import { FACTORY_AXE,choose } from "../invoices/factoryTestKit";
 
 const downloads = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/lib/downloadBlob", () => downloads);
@@ -136,15 +137,16 @@ describe("Bale product history — one month", () => {
   const withBales = (api: Parameters<NonNullable<RenderPageOptions["api"]>>[0]) =>
     api.get(`${API}/2026/2`, { bales, sellingPrice: "90" });
 
-  it("lists the month's bales with costs, loading and deleted statuses", async () => {
+  it("lists the month's bales with selling price, loading and deleted statuses", async () => {
     openMonth({ api: withBales });
     expect(await screen.findByText("Bales for February 2026")).toBeInTheDocument();
     expect(screen.getByTestId("text-bale-count")).toHaveTextContent("3 bale(s)");
     expect(screen.getByTestId("text-status-2")).toHaveTextContent("Loading");
     expect(screen.getByTestId("text-status-3")).toHaveTextContent("Deleted");
     expect(screen.getByTestId("text-weight-3")).toHaveTextContent("44.5");
-    const money = ["text-cost-per-kg-1", "text-total-cost-1", "text-sell-price-1"];
-    expect(money.map((id) => screen.getByTestId(id).textContent)).toEqual(["$ 1.50", "$ 67.50", "$ 90"]);
+    expect(screen.queryByTestId("text-cost-per-kg-1")).toBeNull();
+    expect(screen.queryByTestId("text-total-cost-1")).toBeNull();
+    expect(screen.getByTestId("text-sell-price-1")).toHaveTextContent("$ 90");
   });
 
   it("searches and filters by status, then clears", async () => {

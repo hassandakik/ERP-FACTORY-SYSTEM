@@ -20,6 +20,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface AgentDutyWaSettings {
   groups: Record<string, string>;
@@ -54,7 +55,7 @@ export function AgentDutyWhatsAppSection() {
   const saveMutation = useMutation({
     mutationFn: () => apiRequest("PATCH", "/api/git/agent-duty-wa-settings", { groups }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/git/agent-duty-wa-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/git/agent-duty-wa-settings"] });
       toast({ title: "Agent Duty WhatsApp settings saved." });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
@@ -194,7 +195,7 @@ export function AgentDutyWhatsAppSection() {
                           size="sm"
                           variant="outline"
                           onClick={() => {
-                            if (chats.length === 0) loadChats();
+                            if (chats.length === 0) void loadChats();
                             setPickerFor((prev) => (prev === name ? null : name));
                           }}
                           disabled={chatsLoading}
@@ -277,7 +278,7 @@ export function AgentDutyWhatsAppSection() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={loadChats}
+                  onClick={voidAsync(loadChats)}
                   disabled={chatsLoading || !settings?.hasCredentials}
                   data-testid="button-refresh-agent-duty-wa-chats"
                 >

@@ -7,6 +7,7 @@
  * and End Production finalizes the day through the staff-tracking save only:
  * it never sends the WhatsApp report image.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -157,7 +158,10 @@ describe("Production Targets page", () => {
     if (confirm && confirm !== screen.getByTestId("button-end-production")) await user.click(confirm);
 
     await waitFor(() => expect(h.calls.some((call) => call.path === "/api/factory/staff-tracking/bulk")).toBe(true));
-    const save = h.calls.find((call) => call.path === "/api/factory/staff-tracking/bulk")!;
+    const save = defined(
+      h.calls.find((call) => call.path === "/api/factory/staff-tracking/bulk"),
+      "...= '/api/factory/staff-tracking/bulk')"
+    );
     expect(save.body).toMatchObject({ page: "production", periodStart: DAY, periodEnd: DAY, finalize: true });
     expect((save.body as { records: unknown[] }).records).toHaveLength(2);
     expect(h.calls.some((call) => call.path.includes("whatsapp"))).toBe(false);

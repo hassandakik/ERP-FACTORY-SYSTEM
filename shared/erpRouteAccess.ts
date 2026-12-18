@@ -19,6 +19,7 @@ export const ERP_COMPOSITE_ROUTE_FEATURES: Record<string, readonly FeatureKey[]>
   "/bulk-stock-correction": ["vouchers"],
   "/supplier-profit-check": ["suppliers"],
   "/supplier-profit-reconciliation": ["sales_report"],
+  "/net-profit-report": ["analytics"],
 };
 
 export function canonicalErpAccessPath(url: string): string {
@@ -40,7 +41,6 @@ export function getErpRouteFeatureKeys(url: string): readonly FeatureKey[] {
 /** ERP pages the sidebar shows to Developers only (see AppSidebar isItemVisible). */
 const ERP_DEVELOPER_ONLY_ROUTES = new Set([
   "/cost-centers",
-  "/net-profit-report",
   "/company-transfer",
   "/spreadsheet",
   "/live-sheets",

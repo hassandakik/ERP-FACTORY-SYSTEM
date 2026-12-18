@@ -1,17 +1,16 @@
-import { History, UserRound } from "lucide-react";
+import { History } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MobileFilters } from "@/components/ui/mobile-filters";
 import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { PeriodFilter } from "@/components/ui/period-filter";
-import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RetailHistoryActions } from "./RetailHistoryActions";
 import { RetailNav } from "./RetailNav";
-import { ViewUsdNumber } from "@/components/ViewUsd";
 import { SaleBreakdown } from "./SaleBreakdown";
 import { useRetailSalesHistoryState } from "./useRetailSalesHistoryState";
 import { PaginationBar } from "@/components/PaginationBar";
@@ -19,6 +18,7 @@ import { RetailSalesHistoryColumnFilter } from "./RetailSalesHistoryColumnFilter
 import { retailSalesHistoryHeaderFields } from "@shared/retailSalesHistoryHeaderFilters";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { CustomerPurchaseHistory } from "./CustomerPurchaseHistory";
 
 /**
  * Retail history workspace: find any past sale by receipt number, customer, item/barcode or date,
@@ -34,14 +34,9 @@ export default function RetailSalesHistory() {
     setFilters,
     setSubmittedFilters,
     submittedFilters,
-    customerTerm,
-    setCustomerTerm,
     customer,
-    setCustomer,
     locationsQuery,
-    customersQuery,
     historyQuery,
-    customerHistoryQuery,
     page,
     setPage,
   } = state;
@@ -71,7 +66,7 @@ export default function RetailSalesHistory() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 p-3 pb-24 md:p-5 xl:pb-5">
+    <div className="flex w-full min-w-0 max-w-full flex-col gap-4 p-3 pb-24 md:p-5 xl:pb-5">
       <RetailNav />
       <PageHeader
         title={t("retail.retailSalesHistory.salesCustomerHistory")}
@@ -79,113 +74,7 @@ export default function RetailSalesHistory() {
         subtitle="Search old receipts by number, customer, barcode/item or date. Returns and exchanges are refunded from the amount the customer actually paid."
       />
 
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <UserRound className="h-5 w-5" /> {t("retail.retailSalesHistory.customer")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {customer ? (
-            <div className="flex items-center gap-2 rounded-lg border bg-muted/30 p-2 text-sm" data-no-translate>
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-medium">{customer.legalName}</div>
-                <div className="text-xs text-muted-foreground">
-                  {customer.code}
-                  {customer.phone ? ` · ${customer.phone}` : ""}
-                </div>
-              </div>
-              <Button size="sm" variant="ghost" onClick={() => setCustomer(null)}>
-                Clear
-              </Button>
-            </div>
-          ) : (
-            <>
-              <SearchField
-                value={customerTerm}
-                onValueChange={setCustomerTerm}
-                placeholder={t("retail.retailSalesHistory.searchCustomerByNamePhoneOr")}
-                data-testid="retail-history-customer-search"
-              />
-              <div className="space-y-1">
-                {(customersQuery.data ?? []).map((entry) => (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    className="flex w-full items-center justify-between rounded-sm border px-2 py-1.5 text-start text-sm hover:bg-muted/50"
-                    onClick={() => setCustomer(entry)}
-                    data-no-translate
-                  >
-                    <span className="truncate">{entry.legalName}</span>
-                    <span className="ms-2 text-xs text-muted-foreground">{entry.code}</span>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {customerHistoryQuery.data && (
-            <div className="mt-2 space-y-2">
-              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                <div className="rounded-sm border p-2">
-                  <div className="text-muted-foreground">{t("retail.retailSalesHistory.purchases")}</div>
-                  <strong>{customerHistoryQuery.data.summary.saleCount}</strong>
-                </div>
-                <div className="rounded-sm border p-2">
-                  <div className="text-muted-foreground">{t("retail.retailSalesHistory.totalSpent")}</div>
-                  <strong>
-                    <ViewUsdNumber value={customerHistoryQuery.data.summary.totalSpent} />
-                  </strong>
-                </div>
-                <div className="rounded-sm border p-2">
-                  <div className="text-muted-foreground">{t("retail.retailSalesHistory.refunded")}</div>
-                  <strong>
-                    <ViewUsdNumber value={customerHistoryQuery.data.summary.totalRefunded} />
-                  </strong>
-                </div>
-                <div className="rounded-sm border p-2">
-                  <div className="text-muted-foreground">{t("retail.retailSalesHistory.lastPurchase")}</div>
-                  <strong>
-                    {customerHistoryQuery.data.summary.lastPurchaseAt
-                      ? new Date(customerHistoryQuery.data.summary.lastPurchaseAt).toLocaleDateString()
-                      : "—"}
-                  </strong>
-                </div>
-              </div>
-              {customerHistoryQuery.data.returns.length > 0 && (
-                <div className="space-y-1 rounded-sm border p-2 text-xs">
-                  <div className="font-medium">{t("retail.retailSalesHistory.returns")}</div>
-                  {customerHistoryQuery.data.returns.map((entry) => (
-                    <div key={entry.id} className="flex justify-between gap-2" data-no-translate>
-                      <span>
-                        Sale #{entry.saleId} · {entry.items.length} item(s)
-                      </span>
-                      <span>
-                        -<ViewUsdNumber value={entry.refundAmount} />
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {customerHistoryQuery.data.exchanges.length > 0 && (
-                <div className="space-y-1 rounded-sm border p-2 text-xs">
-                  <div className="font-medium">{t("retail.retailSalesHistory.exchanges")}</div>
-                  {customerHistoryQuery.data.exchanges.map((entry) => (
-                    <div key={entry.id} className="flex justify-between gap-2" data-no-translate>
-                      <span>
-                        Sale #{entry.originalSaleId} → #{entry.newSaleId}
-                      </span>
-                      <span>
-                        <ViewUsdNumber value={entry.refundValue} />
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <CustomerPurchaseHistory state={state} />
 
       <Card>
         <CardHeader className="pb-3">
@@ -213,7 +102,7 @@ export default function RetailSalesHistory() {
             data-testid="retail-history-filters"
           >
             {(layout) => (
-              <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-6">
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {layout === "inline" && receiptField}
                 <div>
                   <Label htmlFor="retail-history-item">{t("retail.retailSalesHistory.itemNameSku")}</Label>
@@ -232,7 +121,7 @@ export default function RetailSalesHistory() {
                     onChange={(event) => setFilters((current) => ({ ...current, barcode: event.target.value }))}
                   />
                 </div>
-                <div className="lg:col-span-2">
+                <div className="sm:col-span-2">
                   <Label>{t("retail.retailSalesHistory.period")}</Label>
                   <PeriodFilter
                     value={{
@@ -289,7 +178,10 @@ export default function RetailSalesHistory() {
         </div>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-4 2xl:grid-cols-2">
+        {(submittedFilters || customer) && historyQuery.isLoading && (
+          <LoadingState title={t("retail.salesHistory.loading")} className="2xl:col-span-2" />
+        )}
         {sales.map((sale) => (
           <RetailHistorySaleCard key={sale.id} sale={sale} />
         ))}
@@ -297,13 +189,16 @@ export default function RetailSalesHistory() {
           <ErrorState
             onAction={() => void historyQuery.refetch()}
             actionLabel="Try again"
-            className="p-6 lg:col-span-2"
+            className="p-6 2xl:col-span-2"
           />
         ) : (
-          submittedFilters &&
+          (submittedFilters || customer) &&
           !historyQuery.isLoading &&
           !sales.length && (
-            <EmptyState title={t("retail.retailSalesHistory.noSalesMatchThoseFilters")} className="p-6 lg:col-span-2" />
+            <EmptyState
+              title={t("retail.retailSalesHistory.noSalesMatchThoseFilters")}
+              className="p-6 2xl:col-span-2"
+            />
           )
         )}
       </div>
@@ -323,17 +218,19 @@ export default function RetailSalesHistory() {
 
 function RetailHistorySaleCard({ sale }: { sale: Parameters<typeof SaleBreakdown>[0]["sale"] }) {
   return (
-    <Card data-testid="retail-history-sale">
-      <CardHeader className="pb-2">
+    <Card className="min-w-0 overflow-hidden" data-testid="retail-history-sale">
+      <CardHeader className="border-b bg-muted/20 pb-3">
         <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
           <span data-no-translate>Sale #{sale.id}</span>
           <span className="text-sm font-normal text-muted-foreground">{new Date(sale.createdAt).toLocaleString()}</span>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-2">
+      <CardContent className="min-w-0 space-y-3 pt-3">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-no-translate>
           <span>{sale.customerName || "Walk-in"}</span>
-          <span className="rounded-full bg-muted px-2 py-0.5">{sale.status}</span>
+          <Badge variant={sale.status === "completed" ? "success" : sale.status === "returned" ? "warning" : "muted"}>
+            {sale.status}
+          </Badge>
           {sale.approvedByName && <span>Approved by {sale.approvedByName}</span>}
         </div>
         <SaleBreakdown sale={sale} />

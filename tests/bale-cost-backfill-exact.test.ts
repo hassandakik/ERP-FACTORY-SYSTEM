@@ -26,7 +26,10 @@ vi.mock("../server/db", () => {
 });
 
 import { registerBalesFinalizeRoutes } from "../server/routes/factory/bales/balesFinalizeRoutes";
+import type { Response } from "express";
+import { captureRouteHandlers } from "./helpers/fakeRouteApp";
 import { baleCostFromMix } from "../server/services/factory/bale-cost-basis/baleCostBasis";
+import { defined } from "@shared/defined";
 
 /** What a numeric(20, 7) column keeps of a written value. */
 const stored = (value: unknown) => new Decimal(String(value)).toDecimalPlaces(7, Decimal.ROUND_HALF_UP).toFixed(7);
@@ -39,15 +42,10 @@ describe("bale cost", () => {
   });
 
   it("no longer backfills bale costs automatically", async () => {
-    const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
-    registerBalesFinalizeRoutes({
-      post: (path: string, ...rest: unknown[]) => handlers.set(path, rest[rest.length - 1] as never),
-      get: () => undefined,
-      patch: () => undefined,
-    } as never);
+    const handlers = captureRouteHandlers(registerBalesFinalizeRoutes);
     let statusCode = 200;
     let body: Record<string, unknown> = {};
-    const res = {
+    const double: Pick<Response, "status" | "json"> = {
       status: (code: number) => {
         statusCode = code;
         return res;
@@ -57,7 +55,11 @@ describe("bale cost", () => {
         return res;
       },
     };
-    await handlers.get("/api/factory/bales/backfill-costs")!({ session: { currentCompanyId: 7 } }, res);
+    const res = double as Response;
+    await defined(
+      handlers.get("POST /api/factory/bales/backfill-costs"),
+      "POST /api/factory/bales/backfill-costs handler"
+    )({ session: { currentCompanyId: 7 } }, res);
 
     expect(statusCode).toBe(410);
     expect(body).toMatchObject({ code: "FACTORY_BALE_RECOST_MOVED" });

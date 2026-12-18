@@ -30,18 +30,7 @@ export async function loadCompleteCombinedInventory(
     const payload = (await loadPage(page, pageSize, signal)) as Partial<CompleteInventoryPage>;
     signal.throwIfAborted();
     assertCompanyReadSnapshot(snapshot);
-    if (
-      !payload ||
-      !Array.isArray(payload.data) ||
-      typeof payload.total !== "number" ||
-      !Number.isSafeInteger(payload.total) ||
-      payload.total < 0 ||
-      payload.page !== page ||
-      payload.pageSize !== pageSize ||
-      payload.totalPages !== Math.ceil(payload.total / pageSize) ||
-      payload.totalPages > 10_000 ||
-      payload.data.length !== Math.min(pageSize, Math.max(0, payload.total - (page - 1) * pageSize))
-    ) {
+    if (!isValidInventoryPage(payload, page, pageSize)) {
       throw new Error("Inventory page is incomplete or inconsistent; refresh and retry.");
     }
     if (total === undefined) {
@@ -65,6 +54,25 @@ export async function loadCompleteCombinedInventory(
 }
 
 const PREVIEW_SIZE = 100;
+
+function isValidInventoryPage(
+  payload: Partial<CompleteInventoryPage>,
+  page: number,
+  pageSize: number
+): payload is CompleteInventoryPage {
+  return !(
+    !payload ||
+    !Array.isArray(payload.data) ||
+    typeof payload.total !== "number" ||
+    !Number.isSafeInteger(payload.total) ||
+    payload.total < 0 ||
+    payload.page !== page ||
+    payload.pageSize !== pageSize ||
+    payload.totalPages !== Math.ceil(payload.total / pageSize) ||
+    payload.totalPages > 10000 ||
+    payload.data.length !== Math.min(pageSize, Math.max(0, payload.total - (page - 1) * pageSize))
+  );
+}
 
 /** True when `payload` is exactly the first preview page: consistent counts and unique positive inventory ids. */
 function isCompletePreviewPage(payload: Partial<CompleteInventoryPage> | null | undefined): boolean {

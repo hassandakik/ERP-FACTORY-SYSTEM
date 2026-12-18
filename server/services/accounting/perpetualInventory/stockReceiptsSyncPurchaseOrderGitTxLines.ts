@@ -5,12 +5,29 @@ import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { getOrCreateInventoryControlAccount } from "../inventoryControlAccount";
 import { type LinkedJournalLine, systemAccountIdsTx } from "./linkedJournal";
 import type { OffloadRow } from "./stockReceiptsSyncPurchaseOrderGitTxTypes";
+import { defined } from "@shared/defined";
 
 export const zero = () => new MoneyDecimal(0);
 
 /** A share of `total` (2dp): the whole of it once `through` reaches 1. */
 function cumulativeShare(total: Decimal, through: Decimal): Decimal {
   return through.gte(1) ? total : total.times(through).toDecimalPlaces(2);
+}
+
+/** The charges dated inside an offload's window, summed per ledger account. */
+function chargesByAccount(
+  charges: Array<{ ledger_account_id: number; voucher_date: string; amount: string }>,
+  window: (chargeDate: string) => boolean
+): Map<number, Decimal> {
+  const ownCharges = new Map<number, Decimal>();
+  for (const charge of charges) {
+    if (!window(charge.voucher_date)) continue;
+    ownCharges.set(
+      charge.ledger_account_id,
+      (ownCharges.get(charge.ledger_account_id) ?? zero()).plus(toMoney(charge.amount))
+    );
+  }
+  return ownCharges;
 }
 
 /** Each offload's stock-in lines from what it received, its share of transit and its own charges. */
@@ -53,14 +70,7 @@ export async function stockInOffloadLinesTx(
 
     const window = (chargeDate: string) =>
       (previousDate === null || chargeDate > previousDate) && (last || date === null || chargeDate <= date);
-    const ownCharges = new Map<number, Decimal>();
-    for (const charge of charges) {
-      if (!window(charge.voucher_date)) continue;
-      ownCharges.set(
-        charge.ledger_account_id,
-        (ownCharges.get(charge.ledger_account_id) ?? zero()).plus(toMoney(charge.amount))
-      );
-    }
+    const ownCharges = chargesByAccount(charges, window);
     previousDate = date ?? previousDate;
     const chargeTotal = [...ownCharges.values()].reduce((sum, amount) => sum.plus(amount), zero());
     const residual = value.minus(transit).minus(chargeTotal);
@@ -74,16 +84,20 @@ export async function stockInOffloadLinesTx(
       lines: [
         signed(inventoryAccountId, inventoryValue, "Stock received at landed cost"),
         signed(
-          accounts.get("COGS")!,
+          defined(accounts.get("COGS"), "COGS system account"),
           cogsValue,
           "Landed cost of stock already sold (shortage settled, charge re-priced)"
         ),
-        signed(accounts.get("GOODS_IN_TRANSIT")!, transit.negated(), "Goods in transit received"),
+        signed(
+          defined(accounts.get("GOODS_IN_TRANSIT"), "GOODS_IN_TRANSIT system account"),
+          transit.negated(),
+          "Goods in transit received"
+        ),
         ...[...ownCharges.entries()].map(([ledgerAccountId, amount]) =>
           signed(ledgerAccountId, amount.negated(), "Offload charge capitalised into stock")
         ),
         signed(
-          accounts.get("PURCHASES")!,
+          defined(accounts.get("PURCHASES"), "PURCHASES system account"),
           residual.negated(),
           "Difference between purchase cost and landed stock value"
         ),

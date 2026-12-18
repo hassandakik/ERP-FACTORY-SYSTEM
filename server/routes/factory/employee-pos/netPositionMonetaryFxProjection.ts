@@ -37,16 +37,24 @@ export async function projectFactoryNetPositionMonetaryFx<T extends FactoryNetPo
   try {
     const valuation = await getMonetaryFxValuation(scope.companyId);
     const walletKeys = new Set(
-      ((finished as { fxAgentWallets?: Array<{ accountId: number; synchronized: boolean; currentUsd: string | null }> }).fxAgentWallets ?? [])
+      (
+        (
+          finished as {
+            fxAgentWallets?: Array<{ accountId: number; synchronized: boolean; currentUsd: string | null }>;
+          }
+        ).fxAgentWallets ?? []
+      )
         .filter((wallet) => wallet.synchronized && wallet.currentUsd !== null)
         .map((wallet) => `ledger:${wallet.accountId}`)
     );
-    const projected = applyVerifiedMonetaryFxOverlay(
-      finished as unknown as MonetaryNetPositionPayload,
-      valuation,
-      { showFxAsRows: true, skipAccountKeys: walletKeys }
-    );
-    const report = projected.payload as MonetaryNetPositionPayload & { ledgerAssets: number; ledgerLiabilities: number };
+    const projected = applyVerifiedMonetaryFxOverlay(finished as MonetaryNetPositionPayload, valuation, {
+      showFxAsRows: true,
+      skipAccountKeys: walletKeys,
+    });
+    const report = projected.payload as MonetaryNetPositionPayload & {
+      ledgerAssets: number;
+      ledgerLiabilities: number;
+    };
     if (projected.appliedKeys.length) {
       report.ledgerAssets = round2(Number(finished.ledgerAssets) + projected.ledgerForUsDelta);
       report.ledgerLiabilities = round2(Number(finished.ledgerLiabilities) + projected.ledgerOnUsDelta);
@@ -66,7 +74,8 @@ export async function projectFactoryNetPositionMonetaryFx<T extends FactoryNetPo
     // Original currency evidence, company scope or the rate resolver is not
     // safe to revalue: keep the original USD book.
     logger.error("Factory current monetary FX projection unavailable; keeping original USD book", {
-      companyId: scope.companyId, error,
+      companyId: scope.companyId,
+      error,
     });
     return finished;
   }

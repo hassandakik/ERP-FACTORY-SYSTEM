@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   apiRequest: vi.fn(),
-  downloadFromUrl: vi.fn(async () => "sales.xlsx"),
+  downloadFromUrl: vi.fn(async (_url: string, ..._rest: unknown[]) => "sales.xlsx"),
   requested: [] as string[],
 }));
 vi.mock("@/contexts/CompanyContext", () => ({

@@ -4,6 +4,7 @@
  * company identity, and be identical for equivalent filters, so callers share
  * one cache entry and never reuse another company's data.
  */
+import { defined } from "@shared/defined";
 import { QueryClient } from "@tanstack/react-query";
 import {
   analyticsKeys,
@@ -52,7 +53,10 @@ describe("filtered keys", () => {
   it("drops empty filters and sorts the rest", () => {
     expect(normalizeFilters(undefined)).toBeUndefined();
     expect(normalizeFilters({ a: "", b: null, c: undefined })).toBeUndefined();
-    expect(Object.keys(normalizeFilters({ z: 0, a: false })!)).toEqual(["a", "z"]);
+    expect(Object.keys(defined(normalizeFilters({ z: 0, a: false }), "normalizeFilters({ z: 0, a: false })"))).toEqual([
+      "a",
+      "z",
+    ]);
   });
 
   it.each([

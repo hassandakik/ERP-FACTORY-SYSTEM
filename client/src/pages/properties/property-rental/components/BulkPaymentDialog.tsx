@@ -15,7 +15,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { useToast } from "@/hooks/use-toast";
 import { CreditCard } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import type { CashAccount, Unit } from "../types";
+import type { CashAccount } from "../types";
+import type { ContractedUnit } from "../../propertyRentalUnitFilterModel";
 import { fmtMoneyCurrency } from "../utils";
 import { useApiBase } from "../shared";
 import { AccountSearchSelect } from "./AccountSearchSelect";
@@ -43,7 +44,7 @@ function BulkPaymentDialog({
   onClose,
   onSuccess,
 }: {
-  units: Unit[];
+  units: ContractedUnit[];
   cashAccounts: CashAccount[];
   testIdPrefix: string;
   onClose: () => void;
@@ -68,7 +69,7 @@ function BulkPaymentDialog({
     const init: Record<number, string> = {};
     units.forEach((u) => {
       const outstanding = u.outstanding ?? 0;
-      init[u.contract!.id] = outstanding > 0 ? String(outstanding) : "";
+      init[u.contract.id] = outstanding > 0 ? String(outstanding) : "";
     });
     return init;
   });
@@ -83,10 +84,10 @@ function BulkPaymentDialog({
       const items = units
         .filter((u) => u.contract && parseFloat(amounts[u.contract.id] || "0") > 0)
         .map((u) => ({
-          contractId: u.contract!.id,
+          contractId: u.contract.id,
           cashAccountId: cashAccountId ? parseInt(cashAccountId) : null,
-          amount: amounts[u.contract!.id],
-          currency: u.contract!.currency || "USD",
+          amount: amounts[u.contract.id],
+          currency: u.contract.currency || "USD",
           paymentDate,
           notes: notes || undefined,
           scheduleFuturePayment,
@@ -111,8 +112,8 @@ function BulkPaymentDialog({
       const incomplete =
         confirmed.length + failed.length !== data.results.length || data.processed !== data.results.length;
 
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
       await queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
 
       if (failed.length > 0 || incomplete) {
@@ -147,7 +148,7 @@ function BulkPaymentDialog({
   });
 
   const currencies = new Set(
-    units.filter((u) => Number(amounts[u.contract!.id]) > 0).map((u) => u.contract!.currency || "USD")
+    units.filter((u) => Number(amounts[u.contract.id]) > 0).map((u) => u.contract.currency || "USD")
   );
   const canSubmit =
     Object.values(amounts).some((v) => parseFloat(v) > 0) &&
@@ -158,12 +159,7 @@ function BulkPaymentDialog({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col" data-testid={`dialog-${testIdPrefix}-bulk-pay`}>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
-            Bulk Payment — {units.length} Unit{units.length !== 1 ? "s" : ""}
-          </DialogTitle>
-        </DialogHeader>
+        {renderDialogHeader(units)}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <div>
@@ -223,14 +219,14 @@ function BulkPaymentDialog({
             </thead>
             <tbody>
               {units.map((u, idx) => {
-                const cId = u.contract!.id;
+                const cId = u.contract.id;
                 const outstanding = u.outstanding ?? 0;
                 return (
                   <tr key={u.id} className={`border-t ${idx % 2 === 0 ? "" : "bg-muted/30"}`}>
                     <td className="px-3 py-2 font-mono text-xs font-bold">{u.unitNumber}</td>
-                    <td className="px-3 py-2">{u.contract!.tenantName}</td>
+                    <td className="px-3 py-2">{u.contract.tenantName}</td>
                     <td className="px-3 py-2 text-end tabular-nums text-muted-foreground">
-                      {fmtMoneyCurrency(u.contract!.rentalAmount, u.contract!.currency)}
+                      {fmtMoneyCurrency(u.contract.rentalAmount, u.contract.currency)}
                     </td>
                     <td
                       className={`px-3 py-2 text-end tabular-nums font-semibold ${
@@ -289,6 +285,16 @@ function BulkPaymentDialog({
   );
 }
 
+function renderDialogHeader(units: ContractedUnit[]) {
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2">
+        <CreditCard className="h-5 w-5" />
+        Bulk Payment — {units.length} Unit{units.length !== 1 ? "s" : ""}
+      </DialogTitle>
+    </DialogHeader>
+  );
+}
 // ──────────────────────────────────────────────────────────
 // TAB 1: PAYMENT
 // ──────────────────────────────────────────────────────────

@@ -1,6 +1,7 @@
 import { Server } from "node:http";
 import { securityRuntimeConfig } from "./securityRuntimeConfig.mjs";
 import { recordSecurityEvent } from "./runtimeSecurityEvents.mjs";
+import { runtimeConsole } from "./runtime/runtimeConsole.mjs";
 
 const FLAG = Symbol.for("erp.runtime-security-guard");
 
@@ -36,14 +37,7 @@ if (!globalThis[FLAG]) {
 
     const requestTargetBytes = Buffer.byteLength(String(req.url || "/"), "utf8");
     if (requestTargetBytes > securityRuntimeConfig.maxRequestTargetBytes) {
-      reject(
-        req,
-        res,
-        414,
-        "REQUEST_TARGET_TOO_LONG",
-        "Request target is too long.",
-        `bytes=${requestTargetBytes}`
-      );
+      reject(req, res, 414, "REQUEST_TARGET_TOO_LONG", "Request target is too long.", `bytes=${requestTargetBytes}`);
       return true;
     }
 
@@ -56,12 +50,14 @@ if (!globalThis[FLAG]) {
     return originalEmit.call(this, event, ...args);
   };
 
-  console.log(JSON.stringify({
-    timestamp: new Date().toISOString(),
-    level: "INFO",
-    module: "runtime-security",
-    action: "startup",
-    maxRequestTargetBytes: securityRuntimeConfig.maxRequestTargetBytes,
-    maxHeaderCount: securityRuntimeConfig.maxHeaderCount,
-  }));
+  runtimeConsole.log(
+    JSON.stringify({
+      timestamp: new Date().toISOString(),
+      level: "INFO",
+      module: "runtime-security",
+      action: "startup",
+      maxRequestTargetBytes: securityRuntimeConfig.maxRequestTargetBytes,
+      maxHeaderCount: securityRuntimeConfig.maxHeaderCount,
+    })
+  );
 }

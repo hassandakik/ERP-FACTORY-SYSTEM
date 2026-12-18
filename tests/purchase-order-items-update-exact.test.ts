@@ -60,13 +60,32 @@ vi.mock("../server/db", async () => {
 });
 
 import { applyPurchaseOrderItemsUpdate } from "../server/routes/containers/purchaseOrderItemsUpdate";
+import type { Request } from "express";
+import type { PurchaseOrder } from "@shared/schema";
+import type { RequestDouble } from "./helpers/routeCapture";
 
-const existingPO = {
+const existingPO: PurchaseOrder = {
   id: 11,
   companyId: 7,
   poNumber: "PO-11",
   containerId: 3,
+  supplierId: 2,
   voucherId: null,
+  currency: "USD",
+  historicalExchangeRate: null,
+  historicalRateDate: null,
+  nativeLineCount: null,
+  nativeItemsTotal: null,
+  nativeFreight: null,
+  nativeSurcharge: null,
+  nativeFumigation: null,
+  nativeDocumentCharges: null,
+  nativeDiscount: null,
+  nativeOtherCharges: null,
+  freightOwnAccountId: null,
+  freightParentAccountId: null,
+  status: "Open",
+  createdAt: new Date(0),
   itemsTotal: "0",
   freight: "0",
   surcharge: "0",
@@ -78,11 +97,13 @@ const existingPO = {
   chargesEdited: false,
 };
 
-const update = (body: Record<string, unknown>) =>
-  applyPurchaseOrderItemsUpdate({ body: { items: [], ...body }, session: { userId: 1 } } as never, {
+const update = (body: Record<string, unknown>) => {
+  const req: RequestDouble = { body: { items: [], ...body }, session: { userId: "1" } };
+  return applyPurchaseOrderItemsUpdate(req as Request, {
     id: 11,
-    existingPO: existingPO as never,
+    existingPO: existingPO,
   });
+};
 
 describe("purchase order items update", () => {
   beforeEach(() => {

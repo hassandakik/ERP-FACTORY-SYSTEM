@@ -7,7 +7,8 @@ type StockLocation = BaleProductDetail["currentStock"]["locations"][number];
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value : null);
 const num = (value: number) => (Number.isFinite(value) ? String(value) : null);
-const day = (value: string | null | undefined) => (/^\d{4}-\d{2}-\d{2}/.test(value ?? "") ? value!.slice(0, 10) : null);
+const day = (value: string | null | undefined) =>
+  value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null;
 
 /*
  * /factory/stock-query/:id reads /api/factory/bale-product-detail/:productId,

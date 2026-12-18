@@ -14,8 +14,8 @@ const binding = (key: string, source: string, extra: Loose = {}) => ({ key, sour
 
 function issues(sections: Loose[], bindings: Loose[] = [], extra: { origin?: string; formatting?: Loose } = {}) {
   const found: string[] = [];
-  const definition = { origin: extra.origin ?? "imported", bindings } as unknown as TemplateDefinition;
-  const sheet = { sections, formatting: extra.formatting } as unknown as TemplateWorksheet;
+  const definition = { origin: extra.origin ?? "imported", bindings } as TemplateDefinition;
+  const sheet = { sections, formatting: extra.formatting } as TemplateWorksheet;
   validateWorksheet(definition, sheet, (message) => found.push(message));
   return found;
 }

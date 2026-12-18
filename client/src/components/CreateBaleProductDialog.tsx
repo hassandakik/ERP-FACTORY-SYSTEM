@@ -7,8 +7,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Palette } from "lucide-react";
 import { useCreateBaleProductDialogState, type CreateBaleProductDialogProps } from "./useCreateBaleProductDialogState";
+import { voidAsync } from "@/lib/voidAsync";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockItemsCatalog } from "@/i18n/catalog/stock-items";
 
 export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: CreateBaleProductDialogProps) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+
   const { colors, canCreateProduct, categories, sources, form, createMutation } = useCreateBaleProductDialogState({
     onOpenChange,
     adminAuth,
@@ -18,18 +23,17 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Create Bale Product</DialogTitle>
-          <DialogDescription>
-            Store English and Arabic on one product. Article code, weight, prices, stock, and costing remain
-            language-neutral.
-          </DialogDescription>
+          <DialogTitle>{t("stock.bale.createBaleProduct")}</DialogTitle>
+          <DialogDescription>{t("stock.bale.languageNote")}</DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit((data) => {
-              if (canCreateProduct) createMutation.mutate(data);
-            })}
+            onSubmit={voidAsync(
+              form.handleSubmit((data) => {
+                if (canCreateProduct) createMutation.mutate(data);
+              })
+            )}
             className="space-y-4"
             noValidate
           >
@@ -38,11 +42,11 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
               name="grade"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Grade *</FormLabel>
+                  <FormLabel>{t("stock.bale.grade")}</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger data-testid="select-create-grade">
-                        <SelectValue placeholder="Select grade..." />
+                        <SelectValue placeholder={t("stock.bale.selectGrade")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -65,7 +69,7 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Product Name — English *</FormLabel>
+                    <FormLabel>{t("stock.bale.productNameEnglish")}</FormLabel>
                     <FormControl>
                       <Input {...field} placeholder="Men Bag Cream 20kg" data-testid="input-name" />
                     </FormControl>
@@ -94,15 +98,15 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
                 name="categoryId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Category</FormLabel>
+                    <FormLabel>{t("stock.bale.category")}</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-category">
-                          <SelectValue placeholder="Select category" />
+                          <SelectValue placeholder={t("stock.bale.selectCategory")} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="none">Uncategorized</SelectItem>
+                        <SelectItem value="none">{t("stock.bale.uncategorized")}</SelectItem>
                         {categories
                           ?.filter((category) => category.isActive)
                           .map((category) => (
@@ -123,7 +127,7 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
                 name="weightPerBaleKg"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Weight/Bale (kg)</FormLabel>
+                    <FormLabel>{t("stock.bale.weightBaleKg")}</FormLabel>
                     <FormControl>
                       <NumericInput {...field} placeholder="45" step="0.01" data-testid="input-weight" />
                     </FormControl>
@@ -138,12 +142,19 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
               name="source"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Source</FormLabel>
+                  <FormLabel>{t("stock.bale.source")}</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Choose or type a source" list="create-product-sources" data-testid="input-source" />
+                    <Input
+                      {...field}
+                      placeholder={t("stock.bale.sourceHint")}
+                      list="create-product-sources"
+                      data-testid="input-source"
+                    />
                   </FormControl>
                   <datalist id="create-product-sources">
-                    {sources.map((source) => <option key={source} value={source} />)}
+                    {sources.map((source) => (
+                      <option key={source} value={source} />
+                    ))}
                   </datalist>
                   <FormMessage />
                 </FormItem>
@@ -153,23 +164,10 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="productionPrice"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Production Price</FormLabel>
-                    <FormControl>
-                      <NumericInput {...field} step="0.01" min="0" data-testid="input-production-price" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
                 name="sellingPrice"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Selling Price</FormLabel>
+                    <FormLabel>{t("stock.bale.sellingPrice")}</FormLabel>
                     <FormControl>
                       <NumericInput {...field} step="0.01" min="0" data-testid="input-selling-price" />
                     </FormControl>
@@ -179,78 +177,13 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
               />
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Description — English</FormLabel>
-                    <FormControl>
-                      <Textarea {...field} placeholder="Product details..." data-testid="input-description" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="descriptionAr"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>الوصف — العربية</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        placeholder="تفاصيل المنتج..."
-                        dir="rtl"
-                        data-testid="input-description-ar"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <ProductDescriptionFields control={form.control} />
 
-            <FormField
-              control={form.control}
-              name="labelDesignColor"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-1.5">
-                    <Palette className="h-3.5 w-3.5 text-muted-foreground" />
-                    Label Design Color
-                  </FormLabel>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      data-testid="button-label-color-none"
-                      onClick={() => field.onChange("")}
-                      className={`px-3 py-1.5 rounded-md border text-sm font-medium transition-colors ${!field.value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover-elevate"}`}
-                    >
-                      No Design
-                    </button>
-                    {colors.map((option) => (
-                      <button
-                        type="button"
-                        key={option.value}
-                        data-testid={`button-label-color-${option.value}`}
-                        onClick={() => field.onChange(option.value)}
-                        className={`px-3 py-1.5 rounded-md border text-sm font-medium transition-colors ${field.value === option.value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover-elevate"}`}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <LabelDesignColorField control={form.control} colors={colors} />
 
             <div className="flex justify-end gap-2 pt-1">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel">
-                Cancel
+                {t("stock.bale.cancel")}
               </Button>
               {canCreateProduct && (
                 <Button type="submit" disabled={createMutation.isPending} data-testid="button-submit">
@@ -262,5 +195,88 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
         </Form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type CreateBaleProductDialogState = ReturnType<typeof useCreateBaleProductDialogState>;
+
+function LabelDesignColorField({
+  control,
+  colors,
+}: {
+  control: CreateBaleProductDialogState["form"]["control"];
+  colors: CreateBaleProductDialogState["colors"];
+}) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+
+  return (
+    <FormField
+      control={control}
+      name="labelDesignColor"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel className="flex items-center gap-1.5">
+            <Palette className="h-3.5 w-3.5 text-muted-foreground" />
+            {t("stock.bale.labelDesignColor")}
+          </FormLabel>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-testid="button-label-color-none"
+              onClick={() => field.onChange("")}
+              className={`px-3 py-1.5 rounded-md border text-sm font-medium transition-colors ${!field.value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover-elevate"}`}
+            >
+              {t("stock.bale.noDesign")}
+            </button>
+            {colors.map((option) => (
+              <button
+                type="button"
+                key={option.value}
+                data-testid={`button-label-color-${option.value}`}
+                onClick={() => field.onChange(option.value)}
+                className={`px-3 py-1.5 rounded-md border text-sm font-medium transition-colors ${field.value === option.value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover-elevate"}`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+function ProductDescriptionFields({ control }: { control: CreateBaleProductDialogState["form"]["control"] }) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <FormField
+        control={control}
+        name="description"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t("stock.bale.descriptionEnglish")}</FormLabel>
+            <FormControl>
+              <Textarea {...field} placeholder={t("stock.bale.productDetails")} data-testid="input-description" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={control}
+        name="descriptionAr"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>الوصف — العربية</FormLabel>
+            <FormControl>
+              <Textarea {...field} placeholder="تفاصيل المنتج..." dir="rtl" data-testid="input-description-ar" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </div>
   );
 }

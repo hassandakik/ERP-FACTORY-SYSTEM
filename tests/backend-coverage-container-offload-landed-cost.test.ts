@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pool } from "../server/db";
 import { offloadContainer } from "../server/storage/containers-store/offload";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "offload";
 let ctx: TestContext;
@@ -126,8 +127,14 @@ describe("landing container charges onto inventory", () => {
 
     const items = await offloadItems(offload.id);
     expect(items).toHaveLength(2);
-    const first = items.find((row) => row.stock_item_id === ctx.stockItemIds[0])!;
-    const second = items.find((row) => row.stock_item_id === ctx.stockItemIds[1])!;
+    const first = defined(
+      items.find((row) => row.stock_item_id === ctx.stockItemIds[0]),
+      "items entry with stock_item_id === ctx.stockItemIds[0]"
+    );
+    const second = defined(
+      items.find((row) => row.stock_item_id === ctx.stockItemIds[1]),
+      "items entry with stock_item_id === ctx.stockItemIds[1]"
+    );
     expect(Number(first.rate)).toBeCloseTo(7, 6);
     expect(Number(first.total_value)).toBeCloseTo(70, 2);
     expect(Number(second.rate)).toBeCloseTo(6, 6);

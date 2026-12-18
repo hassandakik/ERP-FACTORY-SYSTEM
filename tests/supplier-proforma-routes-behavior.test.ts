@@ -1,4 +1,34 @@
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+type Settle = (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+interface SelectBuilder {
+  from: () => SelectBuilder;
+  where: () => SelectBuilder;
+  then: Settle;
+}
+interface InsertBuilder {
+  values: (values: unknown) => InsertBuilder;
+  returning: () => Promise<unknown[]>;
+}
+interface UpdateBuilder {
+  set: (values: unknown) => UpdateBuilder;
+  where: () => UpdateBuilder;
+  returning: () => Promise<unknown[]>;
+  then: Settle;
+}
+interface DeleteBuilder {
+  where: () => DeleteBuilder;
+  then: Settle;
+}
+interface ResDouble {
+  statusCode: number;
+  body?: unknown;
+  status: (code: number) => ResDouble;
+  json: (body: unknown) => ResDouble;
+  send: (body?: unknown) => ResDouble;
+}
 
 const harness = vi.hoisted(() => {
   const selectResults: unknown[][] = [];
@@ -15,7 +45,7 @@ const harness = vi.hoisted(() => {
 
   const select = vi.fn(() => {
     const result = selectResults.shift() ?? [];
-    const builder: any = {
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
@@ -26,7 +56,7 @@ const harness = vi.hoisted(() => {
 
   const insert = vi.fn((table: unknown) => {
     const result = insertResults.shift() ?? [];
-    const builder: any = {
+    const builder: InsertBuilder = {
       values: vi.fn((values: unknown) => {
         insertedValues.push({ table, values });
         return builder;
@@ -38,7 +68,7 @@ const harness = vi.hoisted(() => {
 
   const update = vi.fn((table: unknown) => {
     const result = updateResults.shift() ?? [];
-    const builder: any = {
+    const builder: UpdateBuilder = {
       set: vi.fn((values: unknown) => {
         updatedValues.push({ table, values });
         return builder;
@@ -53,7 +83,7 @@ const harness = vi.hoisted(() => {
 
   const del = vi.fn((table: unknown) => {
     deletedTables.push(table);
-    const builder: any = {
+    const builder: DeleteBuilder = {
       where: vi.fn(() => builder),
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
         Promise.resolve([]).then(resolve, reject),
@@ -61,9 +91,9 @@ const harness = vi.hoisted(() => {
     return builder;
   });
 
-  const execute = vi.fn(async () => ({ rows: executeResults.shift() ?? [] }));
+  const execute = vi.fn(async (_query: unknown) => ({ rows: executeResults.shift() ?? [] }));
 
-  const db: any = {
+  const db = {
     select,
     insert,
     update,
@@ -71,9 +101,9 @@ const harness = vi.hoisted(() => {
     delete: del,
     // Phase 21 (B): the proforma header, its lines, the delete and the audit
     // share one transaction; header inserts and deletes keep their recorders.
-    transaction: vi.fn(async (callback: (tx: any) => unknown) =>
+    transaction: vi.fn(async (callback: (tx: unknown) => unknown) =>
       callback({
-        insert: vi.fn((table: any) =>
+        insert: vi.fn((table: { supplierId?: unknown } | null | undefined) =>
           table?.supplierId
             ? insert(table)
             : {
@@ -111,7 +141,9 @@ vi.mock("../server/lib/parseId", () => ({
     return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
   },
 }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
+}));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("../server/routes/helpers/_helpers", () => ({ logAudit: harness.logAudit }));
 vi.mock("../server/routes/helpers/proformaBarcodeHelpers", () => ({
@@ -143,37 +175,26 @@ vi.mock("@shared/schema", () => ({
 
 import { registerSupplierProformaRoutes } from "../server/routes/supplier-proforma/supplierProformaRoutes";
 
-type Handler = (req: any, res: any) => unknown;
+const app = appWithRoutes((target) =>
+  registerSupplierProformaRoutes(target, (_req: unknown, _res: unknown, next: () => void) => next())
+);
 
-function routesHarness() {
-  const routes = new Map<string, Handler>();
-  const register =
-    (method: string) =>
-    (path: string, ...handlers: any[]) =>
-      routes.set(`${method} ${path}`, handlers.at(-1));
-  const app: any = {
-    get: register("GET"),
-    post: register("POST"),
-    patch: register("PATCH"),
-    delete: register("DELETE"),
-    put: register("PUT"),
-  };
-  registerSupplierProformaRoutes(app, (_req: any, _res: any, next: any) => next());
-  return routes;
+async function invoke(key: string, request: RequestDouble, res: ResDouble) {
+  await routeHandler(app, key)(request as Request, res as Response, vi.fn());
 }
 
-function req(overrides: Record<string, unknown> = {}) {
+function req(overrides: RequestDouble = {}): RequestDouble {
   return {
     session: { currentCompanyId: 4, userId: "admin-1", username: "admin" },
     params: {},
     body: {},
     query: {},
     ...overrides,
-  } as any;
+  };
 }
 
 function resHarness() {
-  const res: any = {
+  const res: ResDouble = {
     statusCode: 200,
     body: undefined,
     status: vi.fn((code: number) => {
@@ -193,8 +214,6 @@ function resHarness() {
 }
 
 describe("supplier proforma route behavior", () => {
-  const routes = routesHarness();
-
   beforeEach(() => {
     vi.clearAllMocks();
     harness.selectResults.splice(0);
@@ -214,20 +233,21 @@ describe("supplier proforma route behavior", () => {
   it("lists supplier proformas in the selected company scope", async () => {
     harness.selectResults.push([{ id: 10, companyId: 4, supplierId: 2, reference: "PF-10" }]);
     const res = resHarness();
-    await routes.get("GET /api/suppliers/:supplierId/proformas")!(req({ params: { supplierId: "2" } }), res);
+    await invoke("GET /api/suppliers/:supplierId/proformas", req({ params: { supplierId: "2" } }), res);
     expect(res.body).toEqual([{ id: 10, companyId: 4, supplierId: 2, reference: "PF-10" }]);
   });
 
   it("rejects invalid ids and missing company scope before querying", async () => {
     const missingCompany = resHarness();
-    await routes.get("GET /api/suppliers/:supplierId/proformas")!(
+    await invoke(
+      "GET /api/suppliers/:supplierId/proformas",
       req({ session: {}, params: { supplierId: "2" } }),
       missingCompany
     );
     expect(missingCompany.statusCode).toBe(400);
 
     const invalid = resHarness();
-    await routes.get("GET /api/suppliers/:supplierId/proformas")!(req({ params: { supplierId: "bad" } }), invalid);
+    await invoke("GET /api/suppliers/:supplierId/proformas", req({ params: { supplierId: "bad" } }), invalid);
     expect(invalid.statusCode).toBe(400);
     expect(invalid.body).toEqual({ message: "Invalid id" });
   });
@@ -238,7 +258,8 @@ describe("supplier proforma route behavior", () => {
       [{ id: 101, proformaId: 10, barcode: "MAIN-1", qty: 3 }]
     );
     const res = resHarness();
-    await routes.get("GET /api/suppliers/:supplierId/proformas/:proformaId")!(
+    await invoke(
+      "GET /api/suppliers/:supplierId/proformas/:proformaId",
       req({ params: { supplierId: "2", proformaId: "10" } }),
       res
     );
@@ -258,7 +279,8 @@ describe("supplier proforma route behavior", () => {
     ]);
     const res = resHarness();
 
-    await routes.get("POST /api/suppliers/:supplierId/proformas")!(
+    await invoke(
+      "POST /api/suppliers/:supplierId/proformas",
       req({
         params: { supplierId: "2" },
         body: {
@@ -312,7 +334,8 @@ describe("supplier proforma route behavior", () => {
     harness.selectResults.push([]);
     const res = resHarness();
 
-    await routes.get("POST /api/suppliers/:supplierId/proformas")!(
+    await invoke(
+      "POST /api/suppliers/:supplierId/proformas",
       req({
         session: { currentCompanyId: 19, userId: "admin-1", username: "admin" },
         params: { supplierId: "23" },
@@ -343,7 +366,8 @@ describe("supplier proforma route behavior", () => {
     // parent owns the supplier. The insert must not run.
     harness.executeResults.push([{ allowed: 1 }]);
     const res = resHarness();
-    await routes.get("POST /api/suppliers/:supplierId/proformas")!(
+    await invoke(
+      "POST /api/suppliers/:supplierId/proformas",
       req({ params: { supplierId: "2" }, body: { reference: "PF-NEW" } }),
       res
     );
@@ -355,7 +379,8 @@ describe("supplier proforma route behavior", () => {
   it("prevents adding lines to a proforma owned by another company", async () => {
     harness.selectResults.push([]);
     const res = resHarness();
-    await routes.get("POST /api/suppliers/:supplierId/proformas/:proformaId/lines")!(
+    await invoke(
+      "POST /api/suppliers/:supplierId/proformas/:proformaId/lines",
       req({ params: { supplierId: "2", proformaId: "10" }, body: { barcode: "MAIN-1", qty: 2 } }),
       res
     );
@@ -368,7 +393,8 @@ describe("supplier proforma route behavior", () => {
     harness.selectResults.push([{ id: 10, companyId: 4 }]);
     harness.insertResults.push([{ id: 105, proformaId: 10, barcode: "MAIN-1", itemName: "Shirts", qty: 4 }]);
     const res = resHarness();
-    await routes.get("POST /api/suppliers/:supplierId/proformas/:proformaId/lines")!(
+    await invoke(
+      "POST /api/suppliers/:supplierId/proformas/:proformaId/lines",
       req({
         params: { supplierId: "2", proformaId: "10" },
         body: { barcode: "MAIN-1", itemName: "Shirts", qty: "4", weightPerBale: "45", pricePerBale: "12" },
@@ -385,7 +411,8 @@ describe("supplier proforma route behavior", () => {
     harness.selectResults.push([{ id: 105, proformaId: 10 }], [{ id: 10, companyId: 4 }]);
     harness.updateResults.push([{ id: 105, proformaId: 10, itemName: "Premium Shirts", qty: 6 }], []);
     const res = resHarness();
-    await routes.get("PATCH /api/supplier-proforma-lines/:lineId")!(
+    await invoke(
+      "PATCH /api/supplier-proforma-lines/:lineId",
       req({ params: { lineId: "105" }, body: { itemName: "Premium Shirts", qty: "6" } }),
       res
     );
@@ -396,7 +423,8 @@ describe("supplier proforma route behavior", () => {
   it("deletes a scoped proforma and writes permanent audit evidence", async () => {
     harness.selectResults.push([{ id: 10 }]);
     const res = resHarness();
-    await routes.get("DELETE /api/suppliers/:supplierId/proformas/:proformaId")!(
+    await invoke(
+      "DELETE /api/suppliers/:supplierId/proformas/:proformaId",
       req({ params: { supplierId: "2", proformaId: "10" } }),
       res
     );
@@ -410,7 +438,8 @@ describe("supplier proforma route behavior", () => {
 
   it("deletes nothing when the proforma is not the company's", async () => {
     const res = resHarness();
-    await routes.get("DELETE /api/suppliers/:supplierId/proformas/:proformaId")!(
+    await invoke(
+      "DELETE /api/suppliers/:supplierId/proformas/:proformaId",
       req({ params: { supplierId: "2", proformaId: "10" } }),
       res
     );

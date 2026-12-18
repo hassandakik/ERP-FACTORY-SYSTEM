@@ -1,3 +1,4 @@
+import type { LedgerLine } from "./LedgerLine";
 // Extracted from ./Customers.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { drCrClass } from "@/lib/formatNumber";
@@ -13,14 +14,6 @@ import { voucherTypePillClass } from "@/lib/statusColors";
 import { useMemo } from "react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { customerStatementColumns } from "./customerColumns";
-
-type LedgerLine = {
-  key: string;
-  txn?: ReturnType<typeof useCompanyCustomersState>["ledgerTxns"][number];
-  dr: number;
-  cr: number;
-  balance: number;
-};
 
 export function CompanyCustomersDialogSection({
   formatHistoricalBaseAmount,
@@ -209,19 +202,7 @@ export function CompanyCustomersDialogSection({
                     phone: "actions",
                     className: "py-2 w-8",
                     cell: (line) =>
-                      line.txn?.voucherType === "Sales" && line.txn.voucherId ? (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-6 w-6"
-                          title="Print Invoice"
-                          aria-label="Print"
-                          data-testid={`btn-print-invoice-${line.txn.voucherId}`}
-                          onClick={() => window.open(`/api/pos/invoice/${line.txn?.voucherId}/pdf`, "_blank")}
-                        >
-                          <Printer className="h-3 w-3" />
-                        </Button>
-                      ) : null,
+                      line.txn?.voucherType === "Sales" && line.txn.voucherId ? renderPrintInvoice(line) : null,
                   },
                 ]}
               />
@@ -229,13 +210,7 @@ export function CompanyCustomersDialogSection({
           )}
           {selectedCompany?.companyType === "retail" && statementCustomer && (
             <section className="mt-4 space-y-2 border-t pt-3" data-testid="retail-customer-purchases">
-              <div>
-                <h3 className="text-sm font-semibold">Retail POS purchases and returns</h3>
-                <p className="text-xs text-muted-foreground">
-                  Paid purchases appear here as sales history, not extra receivables. On-account sales and payments
-                  affect the accounting ledger above.
-                </p>
-              </div>
+              {renderCompanyCustomersDialogSectionDiv()}
               {retailHistoryLoading ? (
                 <Skeleton className="h-12 w-full" />
               ) : retailHistoryError ? (
@@ -288,5 +263,33 @@ export function CompanyCustomersDialogSection({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function renderPrintInvoice(line: LedgerLine) {
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      className="h-6 w-6"
+      title="Print Invoice"
+      aria-label="Print"
+      data-testid={`btn-print-invoice-${line.txn.voucherId}`}
+      onClick={() => window.open(`/api/pos/invoice/${line.txn?.voucherId}/pdf`, "_blank")}
+    >
+      <Printer className="h-3 w-3" />
+    </Button>
+  );
+}
+
+function renderCompanyCustomersDialogSectionDiv() {
+  return (
+    <div>
+      <h3 className="text-sm font-semibold">Retail POS purchases and returns</h3>
+      <p className="text-xs text-muted-foreground">
+        Paid purchases appear here as sales history, not extra receivables. On-account sales and payments affect the
+        accounting ledger above.
+      </p>
+    </div>
   );
 }

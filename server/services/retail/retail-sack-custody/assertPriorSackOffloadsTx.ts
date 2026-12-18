@@ -15,6 +15,7 @@ import {
   matchesSackPosting,
   matchesSackTransferSides,
 } from "./sackJournalEvidence";
+import { defined } from "@shared/defined";
 
 const id = z.number().int().positive();
 const money = z.string().regex(/^\d{1,14}\.\d{6}$/);
@@ -181,7 +182,7 @@ function verifyMovedCoverage(sack: OffloadSource, intervals: Map<number, Interva
 }
 
 async function readJournalGroup(tx: DbTransaction, companyId: number, group: OffloadEvent[]) {
-  const voucherIds = group.map((e) => e.voucherId!);
+  const voucherIds = group.map((e) => defined(e.voucherId, "posted offload voucher"));
   const headers = await tx
     .select()
     .from(vouchers)
@@ -232,9 +233,10 @@ async function verifyOffloadJournal(
   e: OffloadEvent,
   { byId, byKey, sides }: Awaited<ReturnType<typeof readJournalGroup>>
 ) {
-  const v = byId.get(e.voucherId!),
+  const voucherId = defined(e.voucherId, "posted offload voucher");
+  const v = byId.get(voucherId),
     m = byKey.get(`retail-sack-offload:${e.operationId}`);
-  const lines = sides.get(e.voucherId!) ?? [],
+  const lines = sides.get(voucherId) ?? [],
     amount = new MoneyDecimal(e.bookedValue);
 
   if (
@@ -250,7 +252,7 @@ async function verifyOffloadJournal(
 
 async function verifyOffloadJournals(tx: DbTransaction, companyId: number, events: OffloadEvent[]) {
   const posted = events.filter((e) => e.voucherId !== null);
-  const ids = posted.map((e) => e.voucherId!);
+  const ids = posted.flatMap((e) => (e.voucherId === null ? [] : [e.voucherId]));
   if (new Set(ids).size !== ids.length) throw Error("Duplicate prior offload journal");
   // Fetch in bounded groups to stay within PostgreSQL parameter limits.
   for (let i = 0; i < posted.length; i += 500) {

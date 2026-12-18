@@ -4,6 +4,7 @@ import type { DbTransaction } from "../../db";
 import { toMoney, sumMoney } from "../../lib/money";
 import type { ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { sourceRefuse } from "../accounting/managementSourceRevisions";
+import { defined } from "@shared/defined";
 
 /** Original-evidence checks for a closed payroll correction: each helper locks
  * or reads one piece of the paid run and refuses when it cannot be trusted. */
@@ -155,7 +156,12 @@ export async function verifyOriginalPayrollJournalTx(
     groupIds.set(code, candidates[0].id);
   }
   const byAccount = new Map<number, Money>();
-  for (const i of original) addToAccount(byAccount, groupIds.get(payrollGroupCode(i.groupName))!, toMoney(i.netPay));
+  for (const i of original)
+    addToAccount(
+      byAccount,
+      defined(groupIds.get(payrollGroupCode(i.groupName)), "payroll group account"),
+      toMoney(i.netPay)
+    );
   for (const [id, amount] of byAccount) {
     if (
       !sumMoney(
@@ -184,7 +190,7 @@ export function buildPayrollCorrectionLines(p: {
   for (let i = 0; i < old.length; i++)
     addToAccount(
       byAccount,
-      groupIds.get(payrollGroupCode(old[i].groupName))!,
+      defined(groupIds.get(payrollGroupCode(old[i].groupName)), "payroll group account"),
       toMoney(next[i].netPay).minus(old[i].netPay)
     );
   const oldTotal = sumMoney(old.map((i) => i.netPay)),

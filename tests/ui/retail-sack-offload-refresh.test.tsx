@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import React from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -93,7 +94,7 @@ it("preserves destination and partial quantities entered during a preview refres
   const submit = screen.getByRole("button", { name: "Offload 80 pieces" });
   expect(submit).toBeDisabled();
   await act(async () => {
-    finishRead!();
+    defined(finishRead, "finishRead")();
     await refetch;
   });
   await waitFor(() => expect(submit).toBeEnabled());
@@ -119,5 +120,5 @@ it("preserves destination and partial quantities entered during a preview refres
   fireEvent.click(done);
   expect(onClose).toHaveBeenCalledOnce();
   expect(mocks.post).toHaveBeenCalledOnce();
-  await act(async () => finishRead!());
+  await act(async () => defined(finishRead, "finishRead")());
 });

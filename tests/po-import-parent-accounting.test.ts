@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "poimportacct";
 
@@ -331,10 +332,10 @@ describe("PO import parent accounting", () => {
       voucher_company_id: ctx.companyId,
     });
 
-    const parentPosting = await postingFor("PO-SP-SUPPLIER");
+    const parentPosting = defined(await postingFor("PO-SP-SUPPLIER"), "parentPosting");
     expect(parentPosting).not.toBeNull();
-    expect(parentPosting!.entries).toHaveLength(2);
-    expect(parentPosting!.entries).toEqual(
+    expect(parentPosting.entries).toHaveLength(2);
+    expect(parentPosting.entries).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ supplier_id: supplierId, debit_amount: "0.00", credit_amount: "35.00" }),
       ])
@@ -372,10 +373,10 @@ describe("PO import parent accounting", () => {
     const first = await agent.post("/api/po-import/import").send(payload);
     expect(first.status).toBe(200);
 
-    const parentPosting = await postingFor("PO-SP-PARENT");
+    const parentPosting = defined(await postingFor("PO-SP-PARENT"), "parentPosting");
     expect(parentPosting).not.toBeNull();
-    expect(parentPosting!.entries).toHaveLength(3);
-    expect(parentPosting!.entries).toEqual(
+    expect(parentPosting.entries).toHaveLength(3);
+    expect(parentPosting.entries).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ supplier_id: supplierId, debit_amount: "0.00", credit_amount: "100.00" }),
         expect.objectContaining({
@@ -393,9 +394,9 @@ describe("PO import parent accounting", () => {
     });
     expect(duplicate.status).toBe(400);
 
-    const replayedParentPosting = await postingFor("PO-SP-PARENT");
-    expect(replayedParentPosting!.voucherId).toBe(parentPosting!.voucherId);
-    expect(replayedParentPosting!.entries).toHaveLength(3);
+    const replayedParentPosting = defined(await postingFor("PO-SP-PARENT"), "replayedParentPosting");
+    expect(replayedParentPosting.voucherId).toBe(parentPosting.voucherId);
+    expect(replayedParentPosting.entries).toHaveLength(3);
   });
 
   it("does not create a parent journal for an unlinked Supplier Partner", async () => {
@@ -432,9 +433,9 @@ describe("PO import parent accounting", () => {
     );
 
     expect(result.status).toBe(200);
-    const parentPosting = await postingFor("PO-ERP-LINKED");
+    const parentPosting = defined(await postingFor("PO-ERP-LINKED"), "parentPosting");
     expect(parentPosting).not.toBeNull();
-    expect(parentPosting!.entries).toEqual(
+    expect(parentPosting.entries).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ supplier_id: supplierId, debit_amount: "0.00", credit_amount: "50.00" }),
       ])

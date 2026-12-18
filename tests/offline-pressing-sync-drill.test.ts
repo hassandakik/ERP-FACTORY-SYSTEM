@@ -8,7 +8,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Client, Pool } from "pg";
 import { readFile } from "node:fs/promises";
 import { drizzle } from "drizzle-orm/node-postgres";
-import type { DbTransaction } from "../server/db";
 
 const SITE = "027d7472-4a29-4bb3-a4aa-5b30e4ad631f";
 const KEY = "drill-only-hmac-key-".repeat(4);
@@ -39,6 +38,7 @@ import {
   relayEventStreamOnce,
   verifyAppliedEventReceipts,
 } from "../scripts/edge/relay-event-outbox.mjs";
+import { defined } from "@shared/defined";
 
 const adminUrl = process.env.PHASE8_TEST_DATABASE_URL;
 const handlers = { "pressing.confirmation.v1": phase9PressingApplyHandler };
@@ -58,7 +58,7 @@ const relayConfig = {
 };
 
 function dbUrl(name: string, user?: string): string {
-  const url = new URL(adminUrl!);
+  const url = new URL(defined(adminUrl, "adminUrl"));
   url.pathname = "/" + name;
   if (user) {
     url.username = user;
@@ -99,8 +99,8 @@ interface Faults {
 }
 
 /** In-process stand-in for HTTPS that still enforces the event HMAC. */
-function cloudTransport(cloud: Pool, faults: Faults) {
-  return async (url: string, init: { body: Buffer; headers: Record<string, string> }) => {
+function cloudTransport(cloud: Pool, faults: Faults): typeof fetch {
+  const transport = async (url: string, init: { body: Buffer; headers: Record<string, string> }) => {
     faults.calls++;
     if (faults.wanDown) throw new TypeError("fetch failed: WAN down");
     verifyStageSignature(
@@ -121,6 +121,8 @@ function cloudTransport(cloud: Pool, faults: Faults) {
     }
     return { ok: true, status: 200, json: async () => result };
   };
+  // The relay only reads ok, status and json() from the response it gets back.
+  return transport as typeof fetch;
 }
 
 function evidence(localConfirmationId: number, bale: number, worker: number, requestId: string) {
@@ -166,10 +168,7 @@ async function captureScan(lanUrl: string, local: number, bale: number, worker: 
   try {
     await client.query("BEGIN");
     await insertLanScan(client, local, 5);
-    await capturePhase9PressingTx(
-      drizzle(client) as unknown as DbTransaction,
-      evidence(local, bale, worker, uuidFor(local))
-    );
+    await capturePhase9PressingTx(drizzle(client), evidence(local, bale, worker, uuidFor(local)));
     await client.query(commit ? "COMMIT" : "ROLLBACK");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);
@@ -274,7 +273,7 @@ describe.skipIf(!adminUrl)("Phase 9 pressing sync drill (disposable PostgreSQL)"
     try {
       await client.query("BEGIN");
       await expect(
-        capturePhase9PressingTx(drizzle(client) as unknown as DbTransaction, { ...evidence(500, 100, 1, uuidFor(500)) })
+        capturePhase9PressingTx(drizzle(client), { ...evidence(500, 100, 1, uuidFor(500)) })
       ).rejects.toMatchObject({ cause: { code: "23503" } });
       await client.query("ROLLBACK");
     } finally {

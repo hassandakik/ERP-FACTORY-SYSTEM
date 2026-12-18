@@ -223,14 +223,14 @@ describe("grouping", () => {
       { categoryName: "Summer" },
       { categoryName: "Winter" },
       { categoryName: "Summer" },
-    ] as never);
+    ]);
 
     expect(grouped.map((entry) => entry.category)).toEqual(["Summer", "Winter"]);
     expect(grouped[0].items).toHaveLength(2);
   });
 
   it("gives rows with no category a visible placeholder", () => {
-    const grouped = groupByCategory([{ categoryName: null }] as never);
+    const grouped = groupByCategory([{ categoryName: null }]);
 
     expect(grouped[0].category).toBe("—");
   });

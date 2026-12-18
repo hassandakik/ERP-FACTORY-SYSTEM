@@ -1,4 +1,5 @@
 /** Mount the Vouchers page on its Journal or Credit Note tab and drive a journal line by line. */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import Vouchers from "@/pages/Vouchers";
@@ -53,5 +54,12 @@ export async function setAmount(page: RenderedPage, line: number, amount: string
 
 /** "Total Debit" / "Total Credit" read from their summary tiles. */
 export function total(label: "Total Debit" | "Total Credit"): string {
-  return within(screen.getByText(label).parentElement!).getAllByText(/./).at(-1)!.textContent ?? "";
+  return (
+    defined(
+      within(defined(screen.getByText(label).parentElement, "getByText(label).parentElement"))
+        .getAllByText(/./)
+        .at(-1),
+      "...entElement!).getAllByText(/./).at(-1)"
+    ).textContent ?? ""
+  );
 }

@@ -66,17 +66,15 @@ export async function exportGroundScanWorkbook({
     { key: "e", width: 16 },
     { key: "f", width: 22 },
   ];
-  ws2.addRow(["Missing Bales"]);
-  const m_titleRow = ws2.lastRow!;
+  const m_titleRow = ws2.addRow(["Missing Bales"]);
   m_titleRow.height = 28;
   m_titleRow.getCell(1).font = { bold: true, size: 15, name: "Calibri", color: { argb: RED } };
   m_titleRow.getCell(1).alignment = { vertical: "middle" };
   ws2.mergeCells("A1:F1");
 
-  ws2.addRow([
+  const m_sub = ws2.addRow([
     `Available stock references not found during ground scan (loaded / dispatched / sold excluded)  —  ${dateStr}`,
   ]);
-  const m_sub = ws2.lastRow!;
   m_sub.height = 16;
   m_sub.getCell(1).font = { size: 9, name: "Calibri", color: { argb: GRAY } };
   ws2.mergeCells("A2:F2");
@@ -142,16 +140,14 @@ export async function exportGroundScanWorkbook({
       { key: "f", width: 16 },
       { key: "g", width: 22 },
     ];
-    ws3.addRow(["Extra Bales"]);
-    const e_titleRow = ws3.lastRow!;
+    const e_titleRow = ws3.addRow(["Extra Bales"]);
     e_titleRow.height = 28;
     e_titleRow.getCell(1).font = { bold: true, size: 15, name: "Calibri", color: { argb: AMBER } };
     ws3.mergeCells("A1:G1");
 
-    ws3.addRow([
+    const e_sub = ws3.addRow([
       `Historical scans not currently in available stock (may have been loaded, shipped or sold)  —  ${dateStr}`,
     ]);
-    const e_sub = ws3.lastRow!;
     e_sub.height = 16;
     e_sub.getCell(1).font = { size: 9, name: "Calibri", color: { argb: GRAY } };
     ws3.mergeCells("A2:G2");

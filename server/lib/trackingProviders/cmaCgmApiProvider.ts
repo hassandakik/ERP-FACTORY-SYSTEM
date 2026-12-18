@@ -83,9 +83,7 @@ export async function track(containerNumber: string): Promise<CarrierTrackResult
 
   if (Date.now() < authFailureCooldownUntil) {
     const status = lastAuthFailureStatus ?? 403;
-    logger.warn(
-      `[CmaCgmApi] ${containerNumber}: skipped during auth cooldown after HTTP ${status}`
-    );
+    logger.warn(`[CmaCgmApi] ${containerNumber}: skipped during auth cooldown after HTTP ${status}`);
     return { ...base, blocked: true, error: `auth_${status}_cooldown` };
   }
 
@@ -133,7 +131,8 @@ export async function track(containerNumber: string): Promise<CarrierTrackResult
 
     return parseEvents(containerNumber, rawEvents, base);
   } catch (err: unknown) {
-    const isTimeout = (err as { name?: string }).name === "TimeoutError" || (err as { name?: string }).name === "AbortError";
+    const isTimeout =
+      (err as { name?: string }).name === "TimeoutError" || (err as { name?: string }).name === "AbortError";
     logger.info(`[CmaCgmApi] ${containerNumber}: ${isTimeout ? "timeout" : (getErrorMessage(err) ?? "error")}`);
     return { ...base, error: isTimeout ? "timeout" : (getErrorMessage(err) ?? "unknown_error") };
   }
@@ -163,20 +162,18 @@ function parseEvents(containerNumber: string, rawEvents: DcsaEvent[], base: Carr
 
   // Build normalised event list
   const events: TrackingEvent[] = rawEvents
-    .map(
-      (ev): TrackingEvent => ({
-        date: parseDate(ev.eventDateTime),
-        status:
-          ev.carrierSpecificData?.internalEventLabel ??
-          ev.transportEventTypeCode ??
-          ev.equipmentEventTypeCode ??
-          ev.eventType,
-        location: ev.transportCall?.location?.locationName ?? ev.transportCall?.location?.UNLocationCode ?? null,
-        description: ev.carrierSpecificData?.internalEventLabel ?? null,
-      })
-    )
+    .map((ev): TrackingEvent => ({
+      date: parseDate(ev.eventDateTime),
+      status:
+        ev.carrierSpecificData?.internalEventLabel ??
+        ev.transportEventTypeCode ??
+        ev.equipmentEventTypeCode ??
+        ev.eventType,
+      location: ev.transportCall?.location?.locationName ?? ev.transportCall?.location?.UNLocationCode ?? null,
+      description: ev.carrierSpecificData?.internalEventLabel ?? null,
+    }))
     .filter((e) => e.date !== null)
-    .sort((a, b) => b.date!.getTime() - a.date!.getTime());
+    .sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
 
   // Latest ACTUAL (ACT) event = most recent confirmed movement
   const latestAct = rawEvents

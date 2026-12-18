@@ -93,7 +93,9 @@ async function inTransaction(client: PoolClient, work: () => Promise<void>): Pro
     await work();
     await client.query("COMMIT");
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => {
+      // ROLLBACK fails only if the connection is gone; the original error is rethrown.
+    });
     throw error;
   }
 }

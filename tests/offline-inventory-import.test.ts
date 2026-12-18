@@ -22,7 +22,7 @@ vi.mock("../server/edge/edgeRuntimePolicy.mjs", async (importOriginal) => ({
 import { pool } from "../server/db";
 import { hashEvidence } from "../server/edge/edgeSyncStageProtocol.mjs";
 import { validatePhase9Event } from "../server/edge/eventProtocol.mjs";
-import { phase9StockApplyHandler } from "../server/edge/stockApply";
+import { type Phase9StockEvent, phase9StockApplyHandler } from "../server/edge/stockApply";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
@@ -73,7 +73,7 @@ describe("Excel inventory import on the factory LAN server", () => {
       (await pool.query("SELECT count(*)::int AS n FROM stock_items WHERE company_id = $1", [ctx.companyId])).rows[0].n
     );
     edge.config = LAN;
-    let recorded: Array<Record<string, unknown>>;
+    let recorded: Array<Phase9StockEvent["payload"] & { kind: string }>;
     try {
       const imported = await agent.post(`/api/locations/${ctx.locationId}/import-inventory`).send({
         items: [
@@ -86,7 +86,7 @@ describe("Excel inventory import on the factory LAN server", () => {
       expect(imported.body.results.updated).toHaveLength(1);
       expect(imported.body.results.updated[0]).toMatchObject({ addedQuantity: 7, newQuantity: start + 7 });
       expect(imported.body.results.errors).toHaveLength(2);
-      const outbox = await pool.query(
+      const outbox = await pool.query<{ payload: Phase9StockEvent["payload"] & { kind: string } }>(
         "SELECT payload FROM factory_edge_stock_outbox WHERE site_id = $1 AND operation_kind = 'stock.quick-adjust.v1'",
         [SITE]
       );
@@ -110,7 +110,7 @@ describe("Excel inventory import on the factory LAN server", () => {
       const client: PoolClient = await pool.connect();
       try {
         await client.query("BEGIN");
-        const payload = recorded[0] as { kind: string; requestId: string; localMovementId: number };
+        const payload = recorded[0];
         const event = {
           sequence: "1",
           operationId: payload.requestId,
@@ -122,8 +122,8 @@ describe("Excel inventory import on the factory LAN server", () => {
           payloadSha256: hashEvidence(payload),
         };
         validatePhase9Event("stock", event);
-        await phase9StockApplyHandler.authorize(client, event as never);
-        const result = await phase9StockApplyHandler.apply(client, event as never, { overrideConflicts: [] } as never);
+        await phase9StockApplyHandler.authorize(client, event);
+        const result = await phase9StockApplyHandler.apply(client, event, { overrideConflicts: [] });
         expect(result.outcome).toBe("already-present");
         expect(await quantity(itemId)).toBe(start + 7);
       } finally {

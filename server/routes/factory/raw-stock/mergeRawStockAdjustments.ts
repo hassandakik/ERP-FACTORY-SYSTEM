@@ -57,8 +57,8 @@ export async function mergeRawStockAdjustments({
       key = `MANUAL__${supplierName}`;
     }
 
-    if (supplierMap.has(key)) {
-      const existing = supplierMap.get(key)!;
+    const existing = supplierMap.get(key);
+    if (existing) {
       if (isAdd) {
         // ADD is a quantity-only movement — for a REAL supplier its cost is already
         // forced server-side to equal the locked rate (see rawStockAdjRoutes.ts), so
@@ -106,8 +106,8 @@ export async function mergeRawStockAdjustments({
     }
 
     // Track adjustment IDs on existing MANUAL entries too
-    if (supplierMap.has(key)) {
-      const entry = supplierMap.get(key)!;
+    const entry = supplierMap.get(key);
+    if (entry) {
       if (entry.sourceType === "MANUAL") {
         entry._adjustmentIds = entry._adjustmentIds || [];
         if (!entry._adjustmentIds.includes(adj.id)) entry._adjustmentIds.push(adj.id);
@@ -200,9 +200,8 @@ export async function mergeRawStockAdjustments({
     if (supplierIdsWithContainerStock.has(r.supplierId)) continue; // container stock handles it
     const consumed = amountOrZero(r.consumedKg);
     const key = `supplier-${r.supplierId}`;
-    if (supplierMap.has(key)) {
-      drawDown(supplierMap.get(key)!, consumed);
-    }
+    const entry = supplierMap.get(key);
+    if (entry) drawDown(entry, consumed);
   }
   return { usedValueBySupplierId, reservedBySupplierId };
 }

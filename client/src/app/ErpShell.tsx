@@ -14,7 +14,7 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { AppTopBar } from "@/components/AppTopBar";
 import { ErpMobileBottomNav } from "@/components/ErpMobileBottomNav";
 import { useVisualViewportMetrics } from "@/hooks/use-visual-viewport-metrics";
-import { OfflineBanner } from "@/components/OfflineBanner";
+import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { CommandPalette } from "@/components/CommandPalette";
 import { SkipLink } from "@/components/ui/responsive-accessibility";
@@ -77,10 +77,10 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
         <ErpAccessBoundary user={user}>
           <SkipLink>{t("accessibility.skipToMainContent")}</SkipLink>
           <SidebarProvider style={style as React.CSSProperties}>
-            <div ref={erpContainerRef} data-erp-shell="" className="flex h-full w-full min-w-0 overflow-hidden">
+            <div ref={erpContainerRef} data-erp-shell="" className="flex h-full min-h-0 w-full min-w-0 overflow-hidden">
               {!isExistingRecordReadOnlyRole(user.role) && <CompanyDailyRateModal />}
               <AppSidebar user={user} onLogout={handleLogout} />
-              <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 <OfflineBanner />
                 <RealtimeStatusIndicator />
                 {hasRolePermission(user.role, "restricted.view_only") && (
@@ -115,7 +115,7 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
                   id="main-content"
                   tabIndex={-1}
                   aria-label={t("workspace.controls")}
-                  className="flex-1 overflow-y-auto overscroll-y-contain outline-none"
+                  className="flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-y-contain outline-none"
                 >
                   <WorkspaceRouteBoundary
                     resetKey={currentLocation}

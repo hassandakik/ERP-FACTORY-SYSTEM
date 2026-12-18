@@ -26,35 +26,10 @@ export function registerNetPositionReportRoute(app: Express) {
     // structured 503, never a partial or current-day figure.
     let historicalRequest = false;
     try {
-      // Resolve factory company ID the same way my-access does:
-      // 1. pinned factoryCompanyId (if it's a factory-type company)
-      // 2. currentCompanyId (if it's factory-type)
-      // 3. first active factory-type company in DB
-      // 4. fall back to currentCompanyId
-      let companyId: number | null = req.session.factoryCompanyId || null;
-
-      if (!companyId) {
-        const currentId = req.session.currentCompanyId;
-        if (currentId) {
-          const [cur] = await db
-            .select({ id: companies.id, companyType: companies.companyType })
-            .from(companies)
-            .where(eq(companies.id, currentId));
-          if (cur?.companyType === "factory") companyId = cur.id;
-        }
-      }
-
-      if (!companyId) {
-        const [fc] = await db
-          .select({ id: companies.id })
-          .from(companies)
-          .where(and(eq(companies.companyType, "factory"), eq(companies.active, true)))
-          .limit(1);
-        if (fc) companyId = fc.id;
-      }
-
-      if (!companyId) companyId = (req.session as { currentCompanyId: number | null }).currentCompanyId;
+      const companyId = await resolveNetPositionCompany(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
+
+      res.setHeader("Cache-Control", "private, no-store");
 
       // Pin it for subsequent requests this session
       req.session.factoryCompanyId = companyId;
@@ -285,4 +260,36 @@ export function registerNetPositionReportRoute(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+async function resolveNetPositionCompany(req: Request) {
+  // Resolve factory company ID the same way my-access does:
+  // 1. pinned factoryCompanyId (if it's a factory-type company)
+  // 2. currentCompanyId (if it's factory-type)
+  // 3. first active factory-type company in DB
+  // 4. fall back to currentCompanyId
+  let companyId: number | null = req.session.factoryCompanyId || null;
+
+  if (!companyId) {
+    const currentId = req.session.currentCompanyId;
+    if (currentId) {
+      const [cur] = await db
+        .select({ id: companies.id, companyType: companies.companyType })
+        .from(companies)
+        .where(eq(companies.id, currentId));
+      if (cur?.companyType === "factory") companyId = cur.id;
+    }
+  }
+
+  if (!companyId) {
+    const [fc] = await db
+      .select({ id: companies.id })
+      .from(companies)
+      .where(and(eq(companies.companyType, "factory"), eq(companies.active, true)))
+      .limit(1);
+    if (fc) companyId = fc.id;
+  }
+
+  if (!companyId) companyId = (req.session as { currentCompanyId: number | null }).currentCompanyId;
+  return companyId;
 }

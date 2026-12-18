@@ -7,6 +7,7 @@ import {
 } from "../server/services/retail/retail-sack-custody/retailSackLocationProjection.mjs";
 import { buildRetailSackLocationWorkbook } from "../server/services/retail/retailSackLocationWorkbook";
 import { readExcel, writeWorkbook } from "../server/excelHelper";
+import { defined } from "@shared/defined";
 
 const source: SackLocationSource = {
   sackId: 83,
@@ -89,7 +90,7 @@ describe("Location inventory by sack XLSX", () => {
       await writeWorkbook(buildRetailSackLocationWorkbook({ ...result, asOf }, scope))
     );
     expect(workbook.worksheets.map((s) => s.name)).toEqual(["Summary", "Location inventory"]);
-    const summary = workbook.getWorksheet("Summary")!;
+    const summary = defined(workbook.getWorksheet("Summary"), '"Summary" worksheet');
     expect(summary.getCell("A2").text).toContain("Online Retail");
     expect(summary.getCell("A3").text).toContain("Sack reference: TRUCK-83");
     const data = new Map<string, [ExcelJS.CellValue, ExcelJS.CellValue]>();
@@ -99,11 +100,14 @@ describe("Location inventory by sack XLSX", () => {
     expect(data.get("Sold")).toEqual([1, 0.333333]);
     expect(data.get("In transit")).toEqual([1, 0.333333]);
     expect(data.get("Remaining on hand")).toEqual([1, 0.333334]);
-    const sheet = workbook.getWorksheet("Location inventory")!;
+    const sheet = defined(workbook.getWorksheet("Location inventory"), '"Location inventory" worksheet');
     expect(sheet.views[0]).toMatchObject({ state: "frozen", ySplit: 5 });
     expect(sheet.rowCount).toBe(9);
     const rows = [6, 7, 8];
-    const r = rows.find((n) => getCell(sheet, n, "Stock status").value === "Available")!;
+    const r = defined(
+      rows.find((n) => getCell(sheet, n, "Stock status").value === "Available"),
+      "r"
+    );
     expect(getCell(sheet, r, "Original receiving location").value).toBe("Intake");
     expect(getCell(sheet, r, "Current or last location").value).toBe("Store A");
     expect(getCell(sheet, r, "Supplier").value).toBe("Factory A");
@@ -126,7 +130,7 @@ describe("Location inventory by sack XLSX", () => {
     });
     const book = buildRetailSackLocationWorkbook({ ...filtered, asOf }, scope);
     const { workbook } = await readExcel(await writeWorkbook(book));
-    const ws = workbook.getWorksheet("Location inventory")!;
+    const ws = defined(workbook.getWorksheet("Location inventory"), '"Location inventory" worksheet');
     expect(ws.rowCount).toBe(7);
     expect(getCell(ws, 6, "Stock status").value).toBe("In transit");
     expect(getCell(ws, 6, "Remaining inventory cost").value).toBe(0);

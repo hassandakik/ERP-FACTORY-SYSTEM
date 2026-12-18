@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/downloadBlob";
+import { voidAsync } from "@/lib/voidAsync";
 
 function orderIdFromPath(path: string): string | null {
   return (
@@ -62,37 +63,37 @@ export function FactoryBilingualDocumentActions() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuLabel>English</DropdownMenuLabel>
-          <DropdownMenuItem onClick={() => download("export-pdf?lang=en", "invoice-en.pdf")}>
+          <DropdownMenuItem onClick={voidAsync(() => download("export-pdf?lang=en", "invoice-en.pdf"))}>
             <FileDown className="h-4 w-4" /> English PDF
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => download("export-excel?lang=en", "invoice-en.xlsx")}>
+          <DropdownMenuItem onClick={voidAsync(() => download("export-excel?lang=en", "invoice-en.xlsx"))}>
             <FileSpreadsheet className="h-4 w-4" /> English Excel
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => download("pending-export?lang=en", "loading-en.xlsx")}>
+          <DropdownMenuItem onClick={voidAsync(() => download("pending-export?lang=en", "loading-en.xlsx"))}>
             <PackageCheck className="h-4 w-4" /> English loading list
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
           <DropdownMenuLabel dir="rtl">العربية</DropdownMenuLabel>
-          <DropdownMenuItem dir="rtl" onClick={() => download("export-pdf?lang=ar", "invoice-ar.pdf")}>
+          <DropdownMenuItem dir="rtl" onClick={voidAsync(() => download("export-pdf?lang=ar", "invoice-ar.pdf"))}>
             <FileDown className="h-4 w-4" /> فاتورة PDF عربية
           </DropdownMenuItem>
-          <DropdownMenuItem dir="rtl" onClick={() => download("export-excel?lang=ar", "invoice-ar.xlsx")}>
+          <DropdownMenuItem dir="rtl" onClick={voidAsync(() => download("export-excel?lang=ar", "invoice-ar.xlsx"))}>
             <FileSpreadsheet className="h-4 w-4" /> فاتورة Excel عربية
           </DropdownMenuItem>
-          <DropdownMenuItem dir="rtl" onClick={() => download("pending-export?lang=ar", "loading-ar.xlsx")}>
+          <DropdownMenuItem dir="rtl" onClick={voidAsync(() => download("pending-export?lang=ar", "loading-ar.xlsx"))}>
             <PackageCheck className="h-4 w-4" /> قائمة تحميل عربية
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
           <DropdownMenuLabel>Français</DropdownMenuLabel>
-          <DropdownMenuItem onClick={() => download("export-pdf?lang=fr", "facture-fr.pdf")}>
+          <DropdownMenuItem onClick={voidAsync(() => download("export-pdf?lang=fr", "facture-fr.pdf"))}>
             <FileDown className="h-4 w-4" /> Facture PDF française
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => download("export-excel?lang=fr", "facture-fr.xlsx")}>
+          <DropdownMenuItem onClick={voidAsync(() => download("export-excel?lang=fr", "facture-fr.xlsx"))}>
             <FileSpreadsheet className="h-4 w-4" /> Facture Excel française
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => download("pending-export?lang=fr", "chargement-fr.xlsx")}>
+          <DropdownMenuItem onClick={voidAsync(() => download("pending-export?lang=fr", "chargement-fr.xlsx"))}>
             <PackageCheck className="h-4 w-4" /> Liste de chargement française
           </DropdownMenuItem>
         </DropdownMenuContent>

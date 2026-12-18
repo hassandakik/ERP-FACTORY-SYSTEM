@@ -23,6 +23,7 @@ import type {
   SmartTransferHistoryResult,
 } from "../server/services/smart-target-mix/smartTransferHistoryAnalysis";
 import type { OtwContainerDetail } from "../server/services/stock-transfer-analysis/stockTransferAnalysis";
+import { defined } from "@shared/defined";
 
 const RUN_ID = `stab-${Date.now()}`;
 const AS_OF = "2026-08-31";
@@ -420,7 +421,10 @@ describe("buildSmartTransferPreview allocation", () => {
         "No whole units remain across the selected sources (sources may be reserved for local sales or out of stock).",
       inactive: "The stock item is inactive, deleted or unavailable in the current company.",
     });
-    const inactive = result.excludedItems.find((row) => row.stockItemId === item.inactive)!;
+    const inactive = defined(
+      result.excludedItems.find((row) => row.stockItemId === item.inactive),
+      "inactive"
+    );
     // Unknown items keep the history's name and code.
     expect(inactive).toMatchObject({
       stockItemName: "History inactive",
@@ -429,7 +433,10 @@ describe("buildSmartTransferPreview allocation", () => {
       totalAvailableAcrossSources: 50,
       otwQty: 0,
     });
-    const over = result.excludedItems.find((row) => row.stockItemId === item.over)!;
+    const over = defined(
+      result.excludedItems.find((row) => row.stockItemId === item.over),
+      "over"
+    );
     expect(over).toMatchObject({ stockItemName: "Item over", destinationStock: 50, totalAvailableAcrossSources: 5 });
   });
 
@@ -535,7 +542,10 @@ describe("buildSmartTransferPreview allocation", () => {
     const result = await autoPreview({ includeOtw: false });
     expect(otwMock).not.toHaveBeenCalled();
     expect(result.includeOtw).toBe(false);
-    const strong = result.lines.find((line) => line.stockItemId === item.strong)!;
+    const strong = defined(
+      result.lines.find((line) => line.stockItemId === item.strong),
+      "strong"
+    );
     expect(strong.otwQty).toBe(0);
     expect(strong.effectiveDestinationStock).toBe(10);
     // ceil(5 * 21 - 10) = 95.

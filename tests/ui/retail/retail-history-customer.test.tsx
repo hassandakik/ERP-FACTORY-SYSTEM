@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format/dates";
 /**
  * Retail customer history: find a customer by name, see what they spent and
  * were refunded, their returns and exchanges, and their sales — and clear them.
@@ -5,7 +6,9 @@
 import { screen, waitFor } from "@testing-library/react";
 import { CUSTOMERS_URL, CUSTOMER_HISTORY, openHistory, searches } from "./retail-history-page";
 
-const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn(async () => undefined) }));
+const mocks = vi.hoisted(() => ({
+  downloadFromUrl: vi.fn<(url: string, options?: { fileName: string }) => Promise<undefined>>(async () => undefined),
+}));
 vi.mock("@/lib/exportFile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/exportFile")>()),
   downloadFromUrl: mocks.downloadFromUrl,
@@ -24,20 +27,27 @@ describe("Retail sales history — customer", () => {
     expect(screen.getByText("Total spent").parentElement).toHaveTextContent("Total spent1,234.50");
     expect(screen.getByText("Refunded").parentElement).toHaveTextContent("Refunded23.00");
     expect(screen.getByText("Last purchase").parentElement).toHaveTextContent(
-      `Last purchase${new Date("2026-11-30T15:00:00Z").toLocaleDateString()}`
+      `Last purchase${formatDate("2026-11-30T15:00:00Z")}`
     );
     expect(screen.getByText("Sale #1001 · 1 item(s)").parentElement).toHaveTextContent("-23.00");
     expect(screen.getByText("Sale #990 → #1001").parentElement).toHaveTextContent("15.75");
     expect(page.api.callsTo("GET", `${CUSTOMERS_URL}/:id/history`)[0].path).toBe(`${CUSTOMERS_URL}/9/history`);
 
     await waitFor(() =>
-      expect(searches(page)).toEqual([{ customerId: "9", timeZone: "UTC", page: "1", pageSize: "25" }])
+      expect(searches(page)).toEqual([
+        {
+          customerId: "9",
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+          page: "1",
+          pageSize: "25",
+        },
+      ])
     );
     expect(await screen.findAllByTestId("retail-history-sale")).toHaveLength(2);
 
     await page.user.click(screen.getByTestId("retail-history-export"));
     await waitFor(() => expect(mocks.downloadFromUrl).toHaveBeenCalledTimes(1));
-    expect((mocks.downloadFromUrl.mock.calls[0] as unknown as [string])[0]).toBe(
+    expect(mocks.downloadFromUrl.mock.calls[0][0]).toBe(
       `/api/pos/retail/sales/export.csv?${new URLSearchParams({
         customerId: "9",
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",

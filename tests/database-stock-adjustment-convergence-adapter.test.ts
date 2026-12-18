@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 import {
   loadDatabaseCanonicalStockAdjustmentEvidence,
   mergeStockAdjustmentConvergenceEvidence,
   type StockAdjustmentDocumentSnapshot,
 } from "../server/services/inventory/database-stock-convergence-snapshots/databaseStockAdjustmentConvergenceAdapter";
+
+type AdjustmentTx = Parameters<typeof loadDatabaseCanonicalStockAdjustmentEvidence>[0]["tx"];
 
 const document: StockAdjustmentDocumentSnapshot = {
   sourceType: "stock-adjustment",
@@ -19,8 +21,8 @@ const document: StockAdjustmentDocumentSnapshot = {
 describe("ERP stock-adjustment edit lifecycle reconciliation", () => {
   it("queries the last edit-apply batch using voucher ID but returns adjustment ID", async () => {
     const queries: { sql: string; params: unknown[] }[] = [];
-    const tx = {
-      execute: async (statement: Parameters<PgDialect["sqlToQuery"]>[0]) => {
+    const txDouble: Pick<AdjustmentTx, "execute"> = {
+      execute: vi.fn().mockImplementation(async (statement: Parameters<PgDialect["sqlToQuery"]>[0]) => {
         queries.push(new PgDialect().sqlToQuery(statement));
         return {
           rows: [
@@ -32,10 +34,11 @@ describe("ERP stock-adjustment edit lifecycle reconciliation", () => {
             },
           ],
         };
-      },
+      }),
     };
+    const tx = txDouble as AdjustmentTx;
     const evidence = await loadDatabaseCanonicalStockAdjustmentEvidence({
-      tx: tx as never,
+      tx: tx,
       companyId: 1,
       documents: [document],
     });

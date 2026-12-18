@@ -4,8 +4,13 @@ import type { Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../../db";
 import { resultRows } from "../../../../lib/queryResult";
-import { loadActivePriorityRows, PRIORITY_SCAN_LOCK_NAMESPACE, rewriteActivePriorityQueue } from "../priority-scan-queue/priorityScanQueue";
+import {
+  loadActivePriorityRows,
+  PRIORITY_SCAN_LOCK_NAMESPACE,
+  rewriteActivePriorityQueue,
+} from "../priority-scan-queue/priorityScanQueue";
 import { isApprovedPriorityScanColor, PRIORITY_SCAN_COLORS } from "@shared/priorityScanColors";
+import { defined } from "@shared/defined";
 
 const MAX_PRIORITY = 10_000;
 
@@ -18,7 +23,10 @@ export const PRIORITY_SCAN_ROUTE_PATH = "/api/factory/customer-orders/loading-li
 export function normalizeColor(raw: unknown): { color: string; colorKey: string } | null {
   if (!isApprovedPriorityScanColor(raw)) return null;
   // Persist the approved canonical uppercase HEX value regardless of input casing.
-  const color = PRIORITY_SCAN_COLORS.find((preset) => preset.toLowerCase() === raw.toLowerCase())!;
+  const color = defined(
+    PRIORITY_SCAN_COLORS.find((preset) => preset.toLowerCase() === raw.toLowerCase()),
+    "approved priority scan color"
+  );
   return { color, colorKey: color.toLowerCase() };
 }
 

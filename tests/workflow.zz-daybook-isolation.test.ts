@@ -39,9 +39,9 @@
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import request from "supertest";
-import { seedTestData, cleanupTestData, closeTestServer, getInventoryQty, type TestContext } from "./setup";
+import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { db } from "../server/db";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
 
 const TEST_PREFIX = "wftest2";
@@ -61,21 +61,6 @@ async function loginAsTestUser() {
   await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId });
 }
 
-async function resetInventory() {
-  for (const stockItemId of ctx.stockItemIds) {
-    const [existing] = await db
-      .select()
-      .from(schema.inventory)
-      .where(and(eq(schema.inventory.locationId, ctx.locationId), eq(schema.inventory.stockItemId, stockItemId)));
-    if (existing) {
-      await db
-        .update(schema.inventory)
-        .set({ quantity: "100.000", averageRate: "10.00", totalValue: "1000.00" })
-        .where(eq(schema.inventory.id, existing.id));
-    }
-  }
-}
-
 async function cleanupVouchers() {
   const rows = await db
     .select({ id: schema.vouchers.id })
@@ -90,18 +75,12 @@ async function cleanupVouchers() {
 }
 
 /** Extract the new voucher ID from any create-endpoint response shape. */
-function extractId(body: any): number | undefined {
-  return body?.voucher?.id ?? body?.id ?? body?.voucherId;
-}
+type CreateResponseBody = { voucher?: { id?: number }; id?: number; voucherId?: number } | null | undefined;
+type VoucherListRow = { id: number; deletedAt?: unknown; companyId?: number; company_id?: number };
+type InventoryListRow = { stockItemId?: number; stock_item_id?: number };
 
-function posSaleBody(qty = 5, rate = 20) {
-  return {
-    locationId: ctx.locationId,
-    items: [{ stockItemId: ctx.stockItemIds[0], quantity: qty, rate }],
-    paymentAccountType: "ledger",
-    paymentAccountId: ctx.cashAccountId,
-    voucherDate: TODAY,
-  };
+function extractId(body: CreateResponseBody): number | undefined {
+  return body?.voucher?.id ?? body?.id ?? body?.voucherId;
 }
 
 function journalBody(amount: number, notes = "Workflow test") {
@@ -144,65 +123,6 @@ function paymentBody(voucherType: "Payment" | "Receipt", amount: number) {
     ],
     notes: `${voucherType} workflow test`,
     currency: "USD",
-  };
-}
-
-async function getLedgerBalance(accountId: number): Promise<number> {
-  const res = await agent.get(`/api/accounts/ledger/${accountId}/balance`);
-  return parseFloat(res.body?.balance ?? "0");
-}
-
-/**
- * FK-safe cleanup that handles stock transfer child records before deleting
- * vouchers. Use in describe blocks that create stock transfers.
- */
-async function cleanupStockTransfersAndVouchers() {
-  const vRows = await db
-    .select({ id: schema.vouchers.id })
-    .from(schema.vouchers)
-    .where(eq(schema.vouchers.companyId, ctx.companyId));
-
-  for (const v of vRows) {
-    const stvRows = await db
-      .select({ id: schema.stockTransferVouchers.id })
-      .from(schema.stockTransferVouchers)
-      .where(eq(schema.stockTransferVouchers.voucherId, v.id));
-
-    for (const stv of stvRows) {
-      // Delete revision items then revisions (transferId = stockTransferVouchers.id)
-      const revRows = await db
-        .select({ id: schema.stockTransferRevisions.id })
-        .from(schema.stockTransferRevisions)
-        .where(eq(schema.stockTransferRevisions.transferId, stv.id));
-      for (const rev of revRows) {
-        await db
-          .delete(schema.stockTransferRevisionItems)
-          .where(eq(schema.stockTransferRevisionItems.revisionId, rev.id));
-      }
-      await db.delete(schema.stockTransferRevisions).where(eq(schema.stockTransferRevisions.transferId, stv.id));
-      // Delete transfer items
-      await db.delete(schema.stockTransferItems).where(eq(schema.stockTransferItems.transferId, stv.id));
-    }
-    await db.delete(schema.stockTransferVouchers).where(eq(schema.stockTransferVouchers.voucherId, v.id));
-    await db.delete(schema.salesItems).where(eq(schema.salesItems.voucherId, v.id));
-    await db.delete(schema.voucherEntries).where(eq(schema.voucherEntries.voucherId, v.id));
-  }
-  await db.delete(schema.vouchers).where(eq(schema.vouchers.companyId, ctx.companyId));
-}
-
-/** Remove all inventory for location2 (returns it to the 0-stock starting state). */
-async function resetLocation2Inventory() {
-  await db
-    .delete(schema.inventory)
-    .where(and(eq(schema.inventory.locationId, ctx.location2Id), eq(schema.inventory.companyId, ctx.companyId)));
-}
-
-function stockTransferBody(qty = 10) {
-  return {
-    sourceLocationId: ctx.locationId,
-    destinationLocationId: ctx.location2Id,
-    items: [{ stockItemId: ctx.stockItemIds[0], quantity: qty }],
-    voucherDate: TODAY,
   };
 }
 
@@ -249,8 +169,8 @@ describe("Workflow — Daybook shows vouchers posted today", () => {
 
     const dbRes = await agent.get(`/api/vouchers?startDate=${TODAY}&endDate=${TODAY}`);
     expect(dbRes.status).toBe(200);
-    const list: any[] = Array.isArray(dbRes.body) ? dbRes.body : (dbRes.body?.vouchers ?? []);
-    const ids = list.map((v: any) => v.id);
+    const list: VoucherListRow[] = Array.isArray(dbRes.body) ? dbRes.body : (dbRes.body?.vouchers ?? []);
+    const ids = list.map((v) => v.id);
 
     expect(ids, `Payment ${payId} not in daybook. IDs: ${ids}`).toContain(payId);
     expect(ids, `Receipt ${recId} not in daybook. IDs: ${ids}`).toContain(recId);
@@ -265,16 +185,18 @@ describe("Workflow — Daybook shows vouchers posted today", () => {
 
     // Confirm it appears before deletion
     const beforeDel = await agent.get(`/api/vouchers?startDate=${TODAY}&endDate=${TODAY}`);
-    const listBefore: any[] = Array.isArray(beforeDel.body) ? beforeDel.body : (beforeDel.body?.vouchers ?? []);
-    expect(listBefore.some((v: any) => v.id === voucherId)).toBe(true);
+    const listBefore: VoucherListRow[] = Array.isArray(beforeDel.body)
+      ? beforeDel.body
+      : (beforeDel.body?.vouchers ?? []);
+    expect(listBefore.some((v) => v.id === voucherId)).toBe(true);
 
     const delRes = await agent.delete(`/api/vouchers/${voucherId}`);
     expect(delRes.status).toBeGreaterThanOrEqual(200);
 
     // After delete: must NOT appear as an active (non-deleted) entry
     const afterDel = await agent.get(`/api/vouchers?startDate=${TODAY}&endDate=${TODAY}`);
-    const listAfter: any[] = Array.isArray(afterDel.body) ? afterDel.body : (afterDel.body?.vouchers ?? []);
-    const foundActive = listAfter.some((v: any) => v.id === voucherId && !v.deletedAt);
+    const listAfter: VoucherListRow[] = Array.isArray(afterDel.body) ? afterDel.body : (afterDel.body?.vouchers ?? []);
+    const foundActive = listAfter.some((v) => v.id === voucherId && !v.deletedAt);
     expect(foundActive, `Deleted voucher ${voucherId} must not appear as active in daybook`).toBe(false);
   });
 });
@@ -379,14 +301,14 @@ describe("Workflow — Company isolation (vouchers, ledger, inventory)", () => {
 
     const listRes = await agent.get("/api/vouchers");
     expect(listRes.status).toBe(200);
-    const list: any[] = Array.isArray(listRes.body) ? listRes.body : (listRes.body?.vouchers ?? []);
+    const list: VoucherListRow[] = Array.isArray(listRes.body) ? listRes.body : (listRes.body?.vouchers ?? []);
 
     // Company A's voucher must be present
-    expect(list.some((v: any) => v.id === voucherAId)).toBe(true);
+    expect(list.some((v) => v.id === voucherAId)).toBe(true);
 
     // Company B's voucher must NOT be present — checked by exact DB-assigned ID
     expect(
-      list.some((v: any) => v.id === companyBVoucherId),
+      list.some((v) => v.id === companyBVoucherId),
       `Company B voucher ${companyBVoucherId} must not appear in Company A voucher list`
     ).toBe(false);
 
@@ -457,10 +379,10 @@ describe("Workflow — Company isolation (vouchers, ledger, inventory)", () => {
 
     const invRes = await agent.get(`/api/inventory?locationId=${ctx.locationId}`);
     expect(invRes.status).toBe(200);
-    const inv: any[] = Array.isArray(invRes.body) ? invRes.body : (invRes.body?.inventory ?? []);
+    const inv: InventoryListRow[] = Array.isArray(invRes.body) ? invRes.body : (invRes.body?.inventory ?? []);
 
     // Checked by exact DB-assigned stock item ID — not a sentinel amount
-    const hasB = inv.some((i: any) => i.stockItemId === item.id || i.stock_item_id === item.id);
+    const hasB = inv.some((i) => i.stockItemId === item.id || i.stock_item_id === item.id);
     expect(hasB).toBe(false);
 
     // Inline cleanup — afterAll covers this too, but belt-and-suspenders

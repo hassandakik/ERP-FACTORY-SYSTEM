@@ -69,20 +69,30 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
   const [groupFilter, setGroupFilter] = useState("all");
   const [groupsOpen, setGroupsOpen] = useState(false);
   const mutableCompanies = access.companies.filter((company) => company.canManage);
-  const [companyId, setCompanyId] = useState(
-    mutableCompanies.some((c) => c.id === activeCompanyId) ? activeCompanyId : (mutableCompanies[0]?.id ?? 0)
-  );
-  const pickerCompanyId = mutableCompanies.some((c) => c.id === companyId) ? companyId : (mutableCompanies[0]?.id ?? 0);
+  const [companyId, setCompanyId] = useState(() => pickCompany(mutableCompanies, activeCompanyId));
+  const pickerCompanyId = pickCompany(mutableCompanies, companyId);
   useDateJump((date) => setPeriod({ fromDate: date, toDate: date, preset: "custom" }));
   useEscapeBack(selectedId ? () => setSelectedId(null) : null, { priority: "layer" });
   const ledger = useGlobalLedger(activeCompanyId, access, pickerCompanyId, addOpen, selectedId, period);
   const effectiveGroupFilter = effectiveGroupFilterFor(groupFilter, ledger.groups);
   const selected = ledger.selected;
   const query = ledger.statement;
-  const statement =
+  const renderSelectedAccount = () =>
     selected && query.data && !query.isError ? buildGlobalLedgerStatement(selected, query.data) : undefined;
+  const statement = renderSelectedAccount();
   const actions = useGlobalLedgerActions({ ledger, selectedId, clearSelection: () => setSelectedId(null), statement });
   const busy = actions.busy;
+  const accountSelection = {
+    search,
+    onSearchChange: setSearch,
+    selectedAccountId: selected?.id ?? null,
+    onSelect: (account: GlobalAccount) => setSelectedId(account.id),
+    groups: ledger.groups,
+    groupFilter: effectiveGroupFilter,
+    onGroupFilterChange: setGroupFilter,
+    onManageGroups: () => setGroupsOpen(true),
+    onOpenAddDialog: () => setAddOpen(true),
+  };
   const list = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
       <GlobalLedgerListPanel
@@ -94,23 +104,15 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
             <ErrorState title="Unable to load some accounts" actionLabel="Retry" onAction={ledger.retry} />
           ) : undefined
         }
-        search={search}
-        onSearchChange={setSearch}
-        selectedAccountId={selected?.id ?? null}
-        onSelect={(account: GlobalAccount) => setSelectedId(account.id)}
+        {...accountSelection}
         onRemove={(id) => actions.changePin(id, false)}
         onMove={actions.moveAccount}
-        groups={ledger.groups}
-        groupFilter={effectiveGroupFilter}
-        onGroupFilterChange={setGroupFilter}
         canManage={ledger.canManage}
         canAdd={ledger.canManage && mutableCompanies.length > 0}
         busy={busy}
-        onManageGroups={() => setGroupsOpen(true)}
         legacyCount={ledger.legacyCount}
         onImport={actions.importPreviousSelections}
         formatAmount={formatAmount}
-        onOpenAddDialog={() => setAddOpen(true)}
         phone={phone}
       />
       {!ledger.loading && ledger.unavailableCount > 0 && (
@@ -170,12 +172,22 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
     );
   return (
     <>
-      <GlobalLedgerSplitPane userId={access.userId} list={list}>
-        {detail ?? <GlobalLedgerEmptyDetail />}
-      </GlobalLedgerSplitPane>
+      {renderGlobalLedgerSplitPane(access, list, detail)}
       {dialog}
       {groupsDialog}
     </>
+  );
+}
+
+function renderGlobalLedgerSplitPane(
+  access: GlobalLedgerAccess,
+  list: React.JSX.Element,
+  detail: React.JSX.Element | null
+) {
+  return (
+    <GlobalLedgerSplitPane userId={access.userId} list={list}>
+      {detail ?? <GlobalLedgerEmptyDetail />}
+    </GlobalLedgerSplitPane>
   );
 }
 
@@ -226,16 +238,7 @@ function GlobalLedgerEmptyDetail() {
 }
 
 /** The picker owns its search, so it starts empty each time it opens and on every company change. */
-function GlobalLedgerAddDialog({
-  ledger,
-  companies,
-  companyId,
-  onCompanyChange,
-  onOpenChange,
-  busy,
-  formatAmount,
-  onAdd,
-}: {
+function GlobalLedgerAddDialog(props: {
   ledger: ReturnType<typeof useGlobalLedger>;
   companies: GlobalLedgerAccess["companies"];
   companyId: number;
@@ -249,19 +252,30 @@ function GlobalLedgerAddDialog({
   return (
     <Suspense fallback={null}>
       <AddGlobalLedgerDialog
-        {...{ companies, companyId, busy, formatAmount, onAdd, onOpenChange, search }}
+        {...{
+          companies: props.companies,
+          companyId: props.companyId,
+          busy: props.busy,
+          formatAmount: props.formatAmount,
+          onAdd: props.onAdd,
+          onOpenChange: props.onOpenChange,
+          search,
+        }}
         onCompanyChange={(id) => {
-          onCompanyChange(id);
+          props.onCompanyChange(id);
           setSearch("");
         }}
-        loadError={ledger.pickerError}
+        loadError={props.ledger.pickerError}
         open
         onSearchChange={setSearch}
-        availableAccounts={ledger.available.filter((account) =>
-          globalLedgerAccountMatches(search, account, formatAmount(Math.abs(Number(account.balance))))
+        availableAccounts={props.ledger.available.filter((account) =>
+          globalLedgerAccountMatches(search, account, props.formatAmount(Math.abs(Number(account.balance))))
         )}
-        loading={ledger.pickerLoading}
+        loading={props.ledger.pickerLoading}
       />
     </Suspense>
   );
+}
+function pickCompany(companies: readonly { id: number }[], id: number) {
+  return companies.some((company) => company.id === id) ? id : (companies[0]?.id ?? 0);
 }

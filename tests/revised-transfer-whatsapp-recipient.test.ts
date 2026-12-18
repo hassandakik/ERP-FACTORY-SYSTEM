@@ -8,8 +8,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const whatsapp = vi.hoisted(() => ({
-  sendWhatsAppFileToChatIdPos: vi.fn(async () => ({ success: true })),
-  sendWhatsAppTextToChatIdPos: vi.fn(async () => ({ success: true })),
+  sendWhatsAppFileToChatIdPos: vi.fn(async (_chatId: string, ..._rest: unknown[]) => ({ success: true })),
+  sendWhatsAppTextToChatIdPos: vi.fn(async (_chatId: string, ..._rest: unknown[]) => ({ success: true })),
 }));
 vi.mock("../server/services/whatsappService", () => whatsapp);
 vi.mock("../server/helpers/generateTransferImage", () => ({

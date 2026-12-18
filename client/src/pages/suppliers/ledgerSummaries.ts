@@ -122,8 +122,8 @@ export function voucherTabForType(voucherType: string): string | undefined {
   return VOUCHER_TYPE_TO_TAB[voucherType];
 }
 
-/** Row shape for the supplier ledger Excel export (column order matters). */
-export interface SupplierLedgerExportRow {
+/** Row shape for the supplier ledger Excel export (column order matters). A type alias so it is a record row. */
+export type SupplierLedgerExportRow = {
   Date: string;
   Company: string;
   Destination: string;
@@ -138,7 +138,7 @@ export interface SupplierLedgerExportRow {
   "Historical Exchange Rate": string | number | null | undefined;
   "Balance (Historical Base)": string | number | null | undefined;
   "Currency Status": string;
-}
+};
 
 export function supplierLedgerToExportRows(ledger: SupplierLedgerRow[]): SupplierLedgerExportRow[] {
   return ledger.map((txn) => ({

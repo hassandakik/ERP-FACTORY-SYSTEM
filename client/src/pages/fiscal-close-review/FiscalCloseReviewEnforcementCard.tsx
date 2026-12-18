@@ -57,7 +57,9 @@ export function FiscalCloseReviewEnforcementCard({
               variant="outline"
               className="h-auto min-h-9 max-w-full whitespace-normal text-start"
               disabled={policyReason.trim().length < 10 || policyConfirm !== "POLICY CHANGE" || changePolicy.isPending}
-              onClick={() => changePolicy.mutate(!policy.data!.enforceReviewedClose)}
+              onClick={() => {
+                if (policy.data) changePolicy.mutate(!policy.data.enforceReviewedClose);
+              }}
             >
               {policy.data.enforceReviewedClose
                 ? "Disable mandatory reviewed-close (Owner)"

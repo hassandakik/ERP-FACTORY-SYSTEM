@@ -14,6 +14,7 @@ import {
   resolvedPayment,
   type RetailResolvedPayment,
 } from "./validateRetailShiftTx";
+import { defined } from "@shared/defined";
 
 export async function refundRetailPaymentsTx(
   tx: DbTransaction,
@@ -144,7 +145,7 @@ export async function refundRetailPaymentsTx(
       input.destination === "customer_credit" && original.method !== "credit"
         ? "store_credit"
         : input.destination === "account" && original.method !== "credit"
-          ? refundTarget!.method
+          ? defined(refundTarget, "refund target account").method
           : original.method;
     const [inserted] = await tx
       .insert(retailPosPayments)

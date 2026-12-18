@@ -11,6 +11,7 @@ import { reserveFactoryTripPoReceipt } from "../server/routes/import/factoryDisp
 import { parseFactoryTripPoIdentity } from "../server/routes/import/factoryDispatchPoImportGuard";
 import { loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 const ROLE = "fd_po_receipt_tenant_probe_role";
 
@@ -28,7 +29,7 @@ async function reserveReceipt(w: FactoryWorld) {
       companyId: w.companyId,
       supplierId,
       supplierCode: `${w.tag}S`,
-      identity: identity!,
+      identity: defined(identity, "identity"),
       fileHash: "a".repeat(64),
       amount: "10.00",
       fileName: "trip.xlsx",

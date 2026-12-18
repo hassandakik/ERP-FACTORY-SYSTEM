@@ -1,9 +1,5 @@
 import type { TrackingColumnField } from "@shared/trackingColumnHeaders";
-import {
-  TrackingColumnFilter,
-  TrackingRowsExport,
-  visibleTrackingHeaderFields,
-} from "./TrackingColumnFilters";
+import { TrackingColumnFilter, TrackingRowsExport, visibleTrackingHeaderFields } from "./TrackingColumnFilters";
 import { ChangeEvent } from "react";
 import { Redirect } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -21,6 +17,7 @@ import { GITContainersActiveFilterChips, buildGITContainersFilterChips } from ".
 import { GITContainersFilterPanels } from "./GITContainersFilterPanels";
 import { GITContainersToolbar } from "./GITContainersToolbar";
 import { sendGitContainersToWhatsApp } from "./gitContainersWhatsApp";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function GITContainers(props: { embedded?: boolean }) {
   const state = useGITContainersState(props);
@@ -32,10 +29,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
     atPort,
     atSea,
     colVis,
-    headerFilterQuery,
-    setHeaderFilterQuery,
-    headerScope,
-    headerQueryUrl,
+    headerFilter: { headerFilterQuery, setHeaderFilterQuery, headerScope, headerQueryUrl },
     canExportCompleteRows,
     companyFilter,
     containerFilters,
@@ -67,30 +61,18 @@ export default function GITContainers(props: { embedded?: boolean }) {
     printRef,
     refetch,
     restrictedToCurrentCompany,
-    setAgentFilters,
     setAllCompanies,
     setCompanyFilter,
-    setContainerFilters,
-    setDelayedFilter,
-    setDocsFilter,
     setDrawerOpen,
-    setEtaFilter,
-    setFreightFilter,
     setImportResult,
-    setLocationFilters,
-    setNotesFilter,
-    setSearch,
     setShowFilters,
-    setSortOrder,
-    setSupplierFilters,
-    setTransporterFilters,
-    setTruckFilters,
     setWaSending,
     sortOrder,
     supplierFilters,
     toast,
     totalCost,
-    totalTransportDuty,
+    totalTransport,
+    totalDuty,
     transporterFilters,
     truckFilters,
     undoImportMutation,
@@ -123,23 +105,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
 
   const activeFilterChips = buildGITContainersFilterChips(state);
 
-  function clearFilters() {
-    setCompanyFilter("ALL");
-    setContainerFilters([]);
-    setSupplierFilters([]);
-    setTransporterFilters([]);
-    setAgentFilters([]);
-    setTruckFilters([]);
-    setLocationFilters([]);
-    setDocsFilter("ALL");
-    setDelayedFilter("ALL");
-    setFreightFilter("ALL");
-    setEtaFilter("ALL");
-    setNotesFilter("ALL");
-    setSortOrder("DEFAULT");
-    setSearch("");
-    setHeaderFilterQuery(null);
-  }
+  const clearFilters = () => clearGITFilters(state);
 
   async function sendToWhatsApp() {
     await sendGitContainersToWhatsApp({ setWaSending, toast });
@@ -155,7 +121,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
         </div>
       </div>
     );
-  if (!isAllowed) return <Redirect to="/" />;
+  if (!isAllowed) return <Redirect replace to="/" />;
 
   if (!user || isLoading) {
     return (
@@ -235,7 +201,8 @@ export default function GITContainers(props: { embedded?: boolean }) {
           leftDar={leftDar}
           offloadOverdue={offloadOverdue}
           totalCost={totalCost}
-          totalTransportDuty={totalTransportDuty}
+          totalTransport={totalTransport}
+          totalDuty={totalDuty}
         />
 
         {/* ── Search + Filters Toggle ── (narrow phones: search row, then paired controls) */}
@@ -283,7 +250,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
             sessionCompanyId={sessionCompanyId}
             readOnly={isViewOnly || (isProperties && allCompanies)}
             propertiesMode={isProperties}
-            onOpenDrawer={openDrawer}
+            onOpenDrawer={voidAsync(openDrawer)}
             renderColumnHeader={(field) => headerMenu(field, "desktop")}
             printRef={printRef}
           />
@@ -299,4 +266,22 @@ export default function GITContainers(props: { embedded?: boolean }) {
       />
     </div>
   );
+}
+
+function clearGITFilters(state: ReturnType<typeof useGITContainersState>) {
+  state.setCompanyFilter("ALL");
+  state.setContainerFilters([]);
+  state.setSupplierFilters([]);
+  state.setTransporterFilters([]);
+  state.setAgentFilters([]);
+  state.setTruckFilters([]);
+  state.setLocationFilters([]);
+  state.setDocsFilter("ALL");
+  state.setDelayedFilter("ALL");
+  state.setFreightFilter("ALL");
+  state.setEtaFilter("ALL");
+  state.setNotesFilter("ALL");
+  state.setSortOrder("DEFAULT");
+  state.setSearch("");
+  state.headerFilter.setHeaderFilterQuery(null);
 }

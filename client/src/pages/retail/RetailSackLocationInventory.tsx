@@ -1,3 +1,4 @@
+import { retailFilterActions, retailFilterPanel } from "./RetailReportPresentation";
 import { Button } from "@/components/ui/button";
 import {
   useLocationInventory,
@@ -29,12 +30,15 @@ export function RetailSackLocationInventory(props: InventoryProps) {
   } = view;
   if (!active) return null;
   return (
-    <section className="space-y-4" aria-label={t("retail.retailSackLocationInventory.exactSackLocationInventory")}>
+    <section
+      className="min-w-0 space-y-4"
+      aria-label={t("retail.retailSackLocationInventory.exactSackLocationInventory")}
+    >
       <InventoryHeader view={view} />
-      <div className="rounded-lg border bg-card p-4 space-y-3">
+      <div className={retailFilterPanel}>
         <StockFilters view={view} />
         <SackSelectionFilter view={view} />
-        <div className="flex gap-2">
+        <div className={retailFilterActions}>
           <Button onClick={apply}>{t("retail.retailSackLocationInventory.applyFilters")}</Button>
           <Button variant="outline" onClick={clear}>
             {t("retail.retailSackLocationInventory.clearFilters")}
@@ -70,14 +74,14 @@ function InventoryHeader({ view }: { view: LocationInventoryView }) {
   const { companyId, applied, excelAccess, inventory, onBack, data } = view;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
       <div>
         <h2 className="text-lg font-semibold">{t("retail.retailSackLocationInventory.locationInventoryBySack")}</h2>
         <p className="text-sm text-muted-foreground">
           {t("retail.retailSackLocationInventory.exactTrackedBatchQuantitiesAndOriginal")}
         </p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex w-full flex-wrap gap-2 sm:w-auto">
         <SackReportExcelButton
           companyId={companyId}
           path={url + "/export?" + applied}

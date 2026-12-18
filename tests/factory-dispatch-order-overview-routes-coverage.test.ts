@@ -10,12 +10,13 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { closedTrip, dispatchBase, loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
+import { defined } from "@shared/defined";
 
 const overview = (orderId: number | string) => `${dispatchBase(orderId as number)}/order-overview`;
 
 function binary(res: { on: (e: string, cb: (c?: Buffer) => void) => void }, cb: (e: Error | null, b: Buffer) => void) {
   const chunks: Buffer[] = [];
-  res.on("data", (c) => chunks.push(c!));
+  res.on("data", (c) => chunks.push(defined(c, "c")));
   res.on("end", () => cb(null, Buffer.concat(chunks)));
 }
 
@@ -23,7 +24,7 @@ async function sheet(w: FactoryWorld, url: string) {
   const res = await w.agent.get(url).buffer(true).parse(binary);
   expect(res.status).toBe(200);
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(res.body as unknown as ExcelJS.Buffer);
+  await wb.xlsx.load(res.body as ExcelJS.Buffer);
   return { wb, disposition: String(res.headers["content-disposition"]) };
 }
 
@@ -97,12 +98,20 @@ describe("dispatch order overview routes: posted trip", () => {
 
       const { wb, disposition } = await sheet(w, `${overview(orderId)}/trips/${dispatchId}/invoice.xlsx`);
       expect(disposition).toMatch(/Factory_Trip_Invoice/);
-      const ws = wb.getWorksheet("Trip Invoice")!;
-      expect(ws.getCell("A1").value).toBe(w.tag);
-      expect(ws.getCell("B6").value).toBe(orderId);
+      const ws = defined(wb.getWorksheet("Commercial Invoice"), "Commercial Invoice worksheet");
+      // Commercial invoice layout: company title, then label/value details in the last two columns.
+      expect(ws.getCell("A2").value).toBe(w.tag);
+      const detail = (label: string) => {
+        let value: unknown;
+        ws.eachRow((row) => {
+          if (row.getCell(8).value === label) value = row.getCell(9).value;
+        });
+        return value;
+      };
+      expect(detail("Loading Order")).toBe(String(orderId));
+      expect(detail("Goods Subtotal")).toBe(22.5);
       const flat = ws.getSheetValues().flat().map(String);
-      expect(flat).toContain("GOODS SUBTOTAL");
-      expect(flat).toContain("TOTAL CUSTOMER RECEIVABLE (USD)");
+      expect(flat).toContain("Grand Total / Customer Receivable (USD)");
 
       const history = await w.agent.get(
         `${overview(orderId)}/history?source=physical&limit=5&dispatchId=${dispatchId}`

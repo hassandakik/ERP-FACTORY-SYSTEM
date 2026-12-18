@@ -1,5 +1,5 @@
 import React from "react";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -78,4 +78,31 @@ it("removes cached ledger figures and opening actions when the role, location or
   view.rerender(panel());
   expect(screen.queryAllByText("200.00")).toHaveLength(0);
   queryClient.clear();
+});
+
+it("discards a preview when the ledger no longer matches the active company", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const panel = (companyKey: number) => (
+    <QueryClientProvider client={client}>
+      <RetailLedgerPanel companyKey={companyKey} banks={[]} ledgers={[]} />
+    </QueryClientProvider>
+  );
+  const view = render(panel(7));
+  const preview = await screen.findByRole("button", { name: "Preview opening" });
+  state.read.mockResolvedValueOnce({
+    openingDate: "2026-06-15",
+    stockRows: 2,
+    subLedgerValue: "200.00",
+    ledgerBalance: "0.00",
+    amount: "200.00",
+    blockers: [],
+    planHash: "company-seven",
+  });
+  fireEvent.click(preview);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Apply opening" })).toBeEnabled());
+  view.rerender(panel(8));
+  expect(screen.queryByRole("button", { name: "Apply opening" })).toBeNull();
+  expect(screen.queryByText("200.00")).toBeNull();
+  view.rerender(panel(7));
+  expect(await screen.findByRole("button", { name: "Apply opening" })).toBeDisabled();
 });

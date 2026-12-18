@@ -10,6 +10,7 @@
  *
  * No network, no DB — the component is driven entirely through props.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { useForm, useFieldArray, type DefaultValues } from "react-hook-form";
@@ -38,12 +39,13 @@ vi.mock("@/contexts/DateFormatContext", () => ({
 
 type HarnessProps = {
   paymentAccountId?: number;
-  entries?: { accountType: string; accountId: number; accountName: string; amount: string }[];
+  entries?: React.ComponentProps<typeof PaymentReceiptTab>["entries"];
   /** Any further PaymentReceiptTab props (receipt tab, edit mode, FX payment). */
   extra?: Record<string, unknown>;
   /** Feed the source-account props back from the form, as the voucher page does. */
   live?: boolean;
 };
+type EntryRow = NonNullable<HarnessProps["entries"]>[number];
 
 const ACCOUNTS: Account[] = [
   { id: 11, type: "supplier", name: "AJ DUBAI", code: "S-11", balance: -1683833.84 },
@@ -51,11 +53,12 @@ const ACCOUNTS: Account[] = [
   { id: 13, type: "ledger", name: "Access Cash", code: "L-13", balance: 173.86 },
 ];
 /** The same fixture rows, handed to the autocomplete props that take the combined-account shape. */
-const COMBINED_ACCOUNTS = ACCOUNTS as unknown as CombinedAccount[];
+const COMBINED_ACCOUNTS = ACCOUNTS as CombinedAccount[];
 
 /** Mounts the tab with a real react-hook-form instance behind it. */
 function Harness({ paymentAccountId = 0, entries = [], extra = {}, live = false }: HarnessProps) {
-  const rows = entries.length > 0 ? entries : [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }];
+  const rows: EntryRow[] =
+    entries.length > 0 ? entries : [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }];
   const form = useForm<VoucherFormData>({
     // A blank source type is how the page starts; the schema only rejects it on submit.
     defaultValues: {
@@ -129,7 +132,7 @@ describe("PaymentReceiptTab — deferred validation", () => {
     renderWithProviders(<Harness />);
     const save = await screen.findByTestId("button-save-voucher");
     // The button is disabled by design, so submit the form directly.
-    fireEvent.submit(save.closest("form")!);
+    fireEvent.submit(defined(save.closest("form"), "save.closest('form')"));
     expect(await screen.findByTestId("voucher-validation")).toHaveTextContent("Pay From account is required");
   });
 });
@@ -157,7 +160,7 @@ describe("PaymentReceiptTab — source account", () => {
 });
 
 describe("PaymentReceiptTab — totals", () => {
-  const filled = [
+  const filled: EntryRow[] = [
     { accountType: "supplier", accountId: 11, accountName: "AJ DUBAI", amount: "1000" },
     { accountType: "ledger", accountId: 12, accountName: "Accrued Rent Payable", amount: "500" },
   ];
@@ -181,7 +184,7 @@ describe("PaymentReceiptTab — totals", () => {
 });
 
 describe("PaymentReceiptTab — keyboard entry", () => {
-  const oneRow = [{ accountType: "supplier", accountId: 11, accountName: "AJ DUBAI", amount: "1000" }];
+  const oneRow: EntryRow[] = [{ accountType: "supplier", accountId: 11, accountName: "AJ DUBAI", amount: "1000" }];
 
   it("moves from the account field to that row's amount on Tab", async () => {
     renderWithProviders(<Harness paymentAccountId={13} entries={oneRow} />);
@@ -248,8 +251,13 @@ describe("PaymentReceiptTab — save affordance", () => {
   });
 });
 
-const LINE = { accountType: "ledger", accountId: 12, accountName: "Accrued Rent Payable", amount: "100" };
-const SUPPLIER_LINE = { accountType: "factorySupplier", accountId: 21, accountName: "EUR Supplier", amount: "100" };
+const LINE: EntryRow = { accountType: "ledger", accountId: 12, accountName: "Accrued Rent Payable", amount: "100" };
+const SUPPLIER_LINE: EntryRow = {
+  accountType: "factorySupplier",
+  accountId: 21,
+  accountName: "EUR Supplier",
+  amount: "100",
+};
 const FX_WALLET = {
   wallet: { id: 4, ledgerAccountId: 13, accountName: "Access Cash" },
   state: { eur: "500", usd: "550", totalBookUsd: "550" },
@@ -298,13 +306,18 @@ describe("PaymentReceiptTab — receipt, edit and pending states", () => {
   it("saves with Ctrl+Enter only when the voucher can be saved", async () => {
     const onSubmit = vi.fn();
     renderWithProviders(<Harness paymentAccountId={13} entries={[LINE]} extra={{ onSubmit }} />);
-    const form = (await screen.findByTestId("button-save-voucher")).closest("form")!;
+    const form = defined(
+      (await screen.findByTestId("button-save-voucher")).closest("form"),
+      "...utton-save-voucher')).closest('form')"
+    );
     fireEvent.keyDown(form, { key: "Enter", ctrlKey: true });
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
 
     const blocked = vi.fn();
     renderWithProviders(<Harness paymentAccountId={0} entries={[LINE]} extra={{ onSubmit: blocked }} />);
-    const forms = screen.getAllByTestId("button-save-voucher").map((button) => button.closest("form")!);
+    const forms = screen
+      .getAllByTestId("button-save-voucher")
+      .map((button) => defined(button.closest("form"), "button.closest('form')"));
     fireEvent.keyDown(forms[forms.length - 1], { key: "Enter", metaKey: true });
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(blocked).not.toHaveBeenCalled();

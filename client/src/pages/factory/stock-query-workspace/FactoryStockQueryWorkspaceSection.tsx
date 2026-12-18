@@ -71,16 +71,7 @@ export function FactoryStockQueryWorkspaceSection({
         <Package className="h-5 w-5" />
         <h2 className="font-semibold">Inventory in Hand (by item)</h2>
         <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">{products.length} items</span>
-        <RowsExportMenu
-          title="Factory Stock Query Inventory in Hand"
-          sheetName="Inventory in Hand"
-          rows={displayedProducts}
-          columns={inventoryExportColumns}
-          period={{ from: from || null, to: to || null }}
-          resource="factory.bales"
-          variant="secondary"
-          className="ms-auto h-8"
-        />
+        {renderFactoryStockQueryInventoryInHand(displayedProducts, inventoryExportColumns, from, to)}
       </div>
       <div className="flex flex-wrap items-center gap-2 border-b p-3">
         <SearchField
@@ -94,12 +85,7 @@ export function FactoryStockQueryWorkspaceSection({
           <SelectTrigger className="h-10 w-auto rounded-lg shadow-sm" aria-label="Sort products">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="name">Name A–Z</SelectItem>
-            <SelectItem value="stock">Most stock</SelectItem>
-            <SelectItem value="sold">Most sold</SelectItem>
-            <SelectItem value="sales">Highest sales value</SelectItem>
-          </SelectContent>
+          {renderSelectContent()}
         </Select>
         <details className="relative">
           <summary className="cursor-pointer rounded-lg border px-3 py-2 text-xs font-semibold">Columns</summary>
@@ -125,7 +111,7 @@ export function FactoryStockQueryWorkspaceSection({
       </div>
       <div className="px-3 pt-2">{productRules.controls}</div>
       <DataTable
-        maxHeight="440px"
+        maxHeight="var(--workspace-table-max-height)"
         minimumWidth="560px"
         wrapperClassName="rounded-none border-x-0 border-b-0"
         columns={[
@@ -171,6 +157,37 @@ export function FactoryStockQueryWorkspaceSection({
         emptyMessage={productRules.noMatches ? "No rows match the column filters" : "No items match these filters."}
       />
     </section>
+  );
+}
+
+function renderFactoryStockQueryInventoryInHand(
+  displayedProducts: Product[],
+  inventoryExportColumns: RowsExportColumn<Product>[],
+  from: string,
+  to: string
+) {
+  return (
+    <RowsExportMenu
+      title="Factory Stock Query Inventory in Hand"
+      sheetName="Inventory in Hand"
+      rows={displayedProducts}
+      columns={inventoryExportColumns}
+      period={{ from: from || null, to: to || null }}
+      resource="factory.bales"
+      variant="secondary"
+      className="ms-auto h-8"
+    />
+  );
+}
+
+function renderSelectContent() {
+  return (
+    <SelectContent>
+      <SelectItem value="name">Name A–Z</SelectItem>
+      <SelectItem value="stock">Most stock</SelectItem>
+      <SelectItem value="sold">Most sold</SelectItem>
+      <SelectItem value="sales">Highest sales value</SelectItem>
+    </SelectContent>
   );
 }
 

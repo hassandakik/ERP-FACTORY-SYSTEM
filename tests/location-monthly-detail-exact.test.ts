@@ -4,6 +4,7 @@
  * 0.45499999999999996), and a sale of 3 units costed at 0.1 is 0.3.
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
 vi.mock("../server/db", async () => {
@@ -39,34 +40,37 @@ vi.mock("../server/db", async () => {
 });
 
 import { registerLocationMonthlyDetailRoutes } from "../server/routes/stock-summary-location/monthly-detail";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+/** The part of Express's response the route under test writes to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
 
 describe("location monthly detail", () => {
   it("values credit-note and sale lines exactly", async () => {
-    let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
-    registerLocationMonthlyDetailRoutes({
-      get: (_path: string, _auth: unknown, h: typeof handler) => {
-        handler = h;
-      },
-    } as never);
+    const handler = routeHandler(
+      appWithRoutes(registerLocationMonthlyDetailRoutes),
+      "GET /api/locations/:locationId/stock-items/:stockItemId/monthly-detail"
+    );
     let body: { inTransactions: Array<Record<string, unknown>>; outTransactions: Array<Record<string, unknown>> } = {
       inTransactions: [],
       outTransactions: [],
     };
-    const res = {
+    const res: JsonResponse = {
       status: () => res,
-      json: (value: typeof body) => {
-        body = value;
+      json: (value) => {
+        body = value as typeof body;
         return res;
       },
     };
-    await handler(
-      {
-        params: { locationId: "1", stockItemId: "2" },
-        query: { year: "2026", month: "9" },
-        session: { currentCompanyId: 7 },
-      },
-      res
-    );
+    const req: RequestDouble = {
+      params: { locationId: "1", stockItemId: "2" },
+      query: { year: "2026", month: "9" },
+      session: { currentCompanyId: 7 },
+    };
+    await handler(req as Request, res as Response, () => undefined);
 
     expect(body.inTransactions).toEqual([expect.objectContaining({ type: "Credit Note", qty: 1.3, value: 0.455 })]);
     expect(body.outTransactions).toEqual([expect.objectContaining({ type: "Sale", qty: 3, value: 0.3, rate: 0.1 })]);

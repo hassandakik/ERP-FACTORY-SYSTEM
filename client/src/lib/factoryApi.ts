@@ -1,6 +1,9 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { queryClient, apiRequest } from "./queryClient";
-import { attachAccountingRequestIdentity, releaseAccountingRequestIdentity } from "./accountingRequestIdentity";
+import { OFFLINE_MODE_ENABLED } from "./featureFlags";
+import { isKnownOffline } from "./offline/connectivityState";
+import { offlineWritesBlocked } from "./offline/coldStartState";
+import { attachAccountingRequestIdentity, hasPendingAccountingIdentity, releaseAccountingRequestIdentity } from "./accountingRequestIdentity";
 import { isUnsafeFactoryLoadingScanRequest, purgeUnsafeFactoryLoadingScans } from "./factoryOfflineQueueSafety";
 import { isCustomerOrderBaleScanPatch, mergeCustomerOrderBaleScanPatch } from "./customerOrderBaleScanPatch";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -20,6 +23,7 @@ import {
   type RequestDelegate,
 } from "./factoryApiHelpers";
 import { API } from "@/lib/api/endpoints";
+import { clientLog } from "@/lib/clientLog";
 export type { AppMode } from "./factoryApiHelpers";
 
 const FACTORY_PREFIX = "/api/factory/";
@@ -205,6 +209,15 @@ async function requestWithPreparedReplayState(
   url: string,
   data?: unknown
 ): Promise<Response> {
+  if (OFFLINE_MODE_ENABLED && !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase()) &&
+      (isKnownOffline() || offlineWritesBlocked())) {
+    // Local capture supplies its own sealed identity. Never persist the form
+    // as part of a plaintext accounting request key while offline.
+    if (hasPendingAccountingIdentity(method, url, data)) {
+      throw new Error("An earlier save is unconfirmed. Reconnect and verify it before trying again.");
+    }
+    return delegate(method, url, data);
+  }
   const prepareRequest = isHistoricalReplayPrepareRequest(method, url, data);
   const token = historicalReplayTokenFromRequest(method, url, data);
   let preparedData = freezeHistoricalReplayApplyRequest(method, url, data);
@@ -245,7 +258,7 @@ async function requestWithPreparedReplayState(
 async function factoryApiRequestBase(method: string, url: string, data?: unknown): Promise<Response> {
   if (!isAllowedFactoryPath(url)) {
     const msg = `[factoryApi] BLOCKED: Factory mode attempted non-factory endpoint: ${method} ${url}`;
-    console.error(msg);
+    clientLog.error(msg);
     if (import.meta.env.DEV) {
       throw new Error(msg);
     }

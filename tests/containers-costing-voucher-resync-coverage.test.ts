@@ -55,7 +55,7 @@ function run(w: FactoryWorld, po: Args["po"], over: Partial<Args>) {
     hasOwnFreight: false,
     freightAccountId: null,
     expectedLocalTotal: toMoney("100"),
-    req: { session: { userId: w.userId, username: w.username } } as unknown as Request,
+    req: { session: { userId: w.userId, username: w.username } } as Request,
     intercoTotal: toMoney("100"),
     cNum: "CN-9",
     poCounts,

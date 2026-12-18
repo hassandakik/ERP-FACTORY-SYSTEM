@@ -42,7 +42,7 @@ async function prepare(world: FactoryWorld, supplierIds: number[]) {
     selectedSupplierIds: new Set(supplierIds),
     includeCompletedBatches: false,
     includeFinalizedBales: false,
-    executor: world.client as unknown as ReplayQueryExecutor,
+    executor: world.client as ReplayQueryExecutor,
     lockRows: false,
   });
   const scope = normalizeReplayWriteScope(internal);
@@ -233,7 +233,7 @@ describe("historical replay authoritative locks", () => {
           selectedSupplierIds: new Set([seeded.supplierId]),
           includeCompletedBatches: false,
           includeFinalizedBales: false,
-          executor: world.client as unknown as ReplayQueryExecutor,
+          executor: world.client as ReplayQueryExecutor,
           lockRows: true,
         })
       );

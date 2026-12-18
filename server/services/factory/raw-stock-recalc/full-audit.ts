@@ -82,8 +82,7 @@ export async function getFullAuditScan(companyId: number): Promise<FullAuditResu
   const sourceMismatchByContainer = new Map<number, MixBatchSourceCostMismatchRow[]>();
   for (const sm of sourceMismatches) {
     if (sm.containerId == null) continue;
-    if (!sourceMismatchByContainer.has(sm.containerId)) sourceMismatchByContainer.set(sm.containerId, []);
-    sourceMismatchByContainer.get(sm.containerId)!.push(sm);
+    if (!sourceMismatchByContainer.get(sm.containerId)?.push(sm)) sourceMismatchByContainer.set(sm.containerId, [sm]);
   }
 
   const auditRows: FullAuditRow[] = [];

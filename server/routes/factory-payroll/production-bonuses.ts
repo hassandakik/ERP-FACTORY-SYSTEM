@@ -17,6 +17,7 @@ import {
   prepareProductionBonusesForPayroll,
   updateProductionBonusRunStatuses,
 } from "../../services/payroll/productionBonusPayrollService";
+import { getSessionUserId } from "../../lib/requestContext";
 
 /**
  * Raw projections behind the production-bonus decision flow. `bonuses` and
@@ -207,8 +208,8 @@ export function registerFactoryProductionBonusRoutes(app: Express, requireAuth: 
           };
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId: Number(companyId),
               action: "update",
               tableName: "factory_production_bonus_allocations",

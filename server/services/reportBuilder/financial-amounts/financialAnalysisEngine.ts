@@ -1,8 +1,6 @@
 import {
-  REPORT_ACCOUNT_KINDS,
   accountIdentityKey,
   type ReportAccountIdentity,
-  type ReportAccountKind,
   type ReportSourceResult,
   type ReportSourceRow,
   type ReportCellValue,
@@ -19,6 +17,7 @@ import {
 import { WorksheetLayoutError } from "@shared/reportBuilder/worksheetLayout";
 import { accountAmounts, combineAmounts, formatAmounts } from "./financialAmounts";
 import { eliminateMatchedAccounts, type ConsolidationAccount } from "./intercompanyElimination";
+import { fail, accountMember } from "./accountMember";
 
 type DisplayRow = Record<FinancialField, ReportCellValue>;
 export interface PreparedFinancial {
@@ -28,9 +27,6 @@ export interface PreparedFinancial {
   result: FinancialSectionResult;
   width: number;
   height: number;
-}
-function fail(message: string): never {
-  throw new WorksheetLayoutError("FINANCIAL_DATA", message);
 }
 
 export function expectedFinancialMembers(binding: TemplateBinding): ReportAccountIdentity[] {
@@ -96,22 +92,6 @@ function commonPeriod(period: FinancialPeriod | undefined, data: ReportSourceRes
     throw new WorksheetLayoutError("FINANCIAL_PERIOD", "Financial groups must use the same period");
   }
   return { from: data.from, asOf };
-}
-
-function accountMember(row: ReportSourceRow): ReportAccountIdentity {
-  if (
-    !REPORT_ACCOUNT_KINDS.includes(row.kind as ReportAccountKind) ||
-    !Number.isSafeInteger(row.companyId) ||
-    !Number.isSafeInteger(row.recordId) ||
-    row.companyId <= 0 ||
-    row.recordId <= 0 ||
-    row.currency !== "USD" ||
-    typeof row.name !== "string" ||
-    typeof row.openingSideAssumed !== "boolean"
-  ) {
-    return fail("Invalid financial account identity, currency or metadata");
-  }
-  return { companyId: row.companyId, accountKind: row.kind as ReportAccountKind, accountId: row.recordId };
 }
 
 function prepareAccount(
@@ -233,7 +213,14 @@ export function prepareFinancialAnalysis(
   sheetKey: string,
   inputs: FinancialAnalysisInputs
 ): PreparedFinancial {
-  const { bindings, datasets, consume = () => {}, reportingDate } = inputs;
+  const {
+    bindings,
+    datasets,
+    consume = () => {
+      // Callers that do not meter account usage pass no consumer.
+    },
+    reportingDate,
+  } = inputs;
   const config = section.financial;
   const scan: GroupScan = { seen: new Set<string>(), assumedOpeningSideCount: 0 };
   const rows: DisplayRow[] = [];

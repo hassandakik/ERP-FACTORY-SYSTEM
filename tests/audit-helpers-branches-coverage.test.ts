@@ -7,7 +7,7 @@
  * argument, so a recording handle stands in for the database here; the
  * insert payload and lookup behaviour are what the callers depend on.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   buildItemLevelChanges,
@@ -30,7 +30,7 @@ function recordingConn(fail?: Error) {
       },
     }),
   };
-  return { inserted, conn: conn as unknown as Parameters<typeof logAudit>[1] & object };
+  return { inserted, conn: conn as Parameters<typeof logAudit>[1] & object };
 }
 
 const base = { userId: "u1", username: "alice", companyId: 5, tableName: "factory_customer_orders", recordId: 9 };
@@ -79,10 +79,10 @@ describe("logAudit", () => {
 /** A reader whose every lookup resolves to the rows queued for it, in call order. */
 function fakeReader(results: Array<Array<Record<string, unknown>>>) {
   let calls = 0;
-  const reader = {
-    select: () => ({ from: () => ({ where: async () => results[calls++] ?? [] }) }),
+  const reader: Pick<DatabaseOrTransaction, "select"> = {
+    select: vi.fn().mockImplementation(() => ({ from: () => ({ where: async () => results[calls++] ?? [] }) })),
   };
-  return { reader: reader as unknown as DatabaseOrTransaction, calls: () => calls };
+  return { reader: reader as DatabaseOrTransaction, calls: () => calls };
 }
 
 describe("snapshotVoucherEntries", () => {

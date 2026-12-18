@@ -8,6 +8,9 @@ export type StockItemsExportFilters = {
   categoryId: number | "none" | null;
 };
 
+/** The part of `fetch` the export uses: one GET of a relative URL. */
+export type StockItemsExportFetcher = (url: string, init: RequestInit) => Promise<Response>;
+
 // The first /api/stock-items paginated route accepts at most 250 items.
 const EXPORT_PAGE_SIZE = 250;
 
@@ -18,7 +21,7 @@ const EXPORT_PAGE_SIZE = 250;
  */
 export async function loadStockItemsForExport(
   filters: StockItemsExportFilters,
-  fetcher: typeof fetch = fetch
+  fetcher: StockItemsExportFetcher = fetch
 ): Promise<StockItem[]> {
   const params = new URLSearchParams({ pageSize: String(EXPORT_PAGE_SIZE) });
   if (filters.search.trim()) params.set("search", filters.search.trim());

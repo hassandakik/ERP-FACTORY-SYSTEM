@@ -4,13 +4,24 @@ import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import type { LogEntry } from "../types";
-import { localDayOf } from "../utils";
+import { dayTotal, groupByDay, movementTotals } from "./movementLogTotals";
+import { useMovementLogRules } from "./useMovementLogRules";
 
+/**
+ * The movement log of the period, direction and item toolbar. The summary
+ * cards and the export keep every loaded movement of that scope; column rules
+ * only narrow the day-by-day list (see useMovementLogRules).
+ */
 export function useMovementLogState() {
   const [period, setPeriod] = useState(() => getDefaultPeriodValue("last_7_days"));
   const { fromDate: from, toDate: to } = period;
   const [direction, setDirection] = useState<"all" | "IN" | "OUT">("all");
   const [filterItemId, setFilterItemId] = useState<string>("all");
+  const params = new URLSearchParams();
+  if (from) params.set("from", from);
+  if (to) params.set("to", to);
+  if (direction !== "all") params.set("action", direction);
+  if (filterItemId !== "all") params.set("itemId", filterItemId);
 
   const {
     data: logEntriesData,
@@ -21,61 +32,20 @@ export function useMovementLogState() {
     refetch,
   } = useQuery<LogEntry[]>({
     queryKey: ["/api/factory/sheets-sacks/log", from, to, direction, filterItemId],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (from) params.set("from", from);
-      if (to) params.set("to", to);
-      if (direction !== "all") params.set("action", direction);
-      if (filterItemId !== "all") params.set("itemId", filterItemId);
-      const res = await apiRequest("GET", `/api/factory/sheets-sacks/log?${params}`);
-      return res.json();
-    },
+    queryFn: async () => (await apiRequest("GET", `/api/factory/sheets-sacks/log?${params}`)).json(),
     staleTime: 30000,
     refetchOnWindowFocus: false,
   });
   const logEntries = useMemo(() => logEntriesData ?? [], [logEntriesData]);
+  const columnRules = useMovementLogRules(params);
+  const { filtered, state } = columnRules;
+  const shownEntries = useMemo(
+    () => filtered?.rows ?? (state.query ? [] : logEntries),
+    [filtered, state.query, logEntries]
+  );
+  const byDay = useMemo(() => groupByDay(shownEntries), [shownEntries]);
+  const totals = useMemo(() => movementTotals(logEntries), [logEntries]);
 
-  // Group by local calendar day
-  const byDay = useMemo(() => {
-    const groups: Record<string, LogEntry[]> = {};
-    for (const e of logEntries) {
-      const day = localDayOf(e.createdAt);
-      if (!groups[day]) groups[day] = [];
-      groups[day].push(e);
-    }
-    return Object.entries(groups).sort(([a], [b]) => b.localeCompare(a));
-  }, [logEntries]);
-
-  // Period totals — only count IN and OUT; ADJUST is shown but excluded from IN/OUT sums
-  const totals = useMemo(() => {
-    let inPcs = 0,
-      outPcs = 0,
-      inVal = 0,
-      outVal = 0;
-    for (const e of logEntries) {
-      const pieces = Number(e.pieces) || 0;
-      if (e.action === "IN") {
-        inPcs += pieces;
-        inVal += parseFloat(e.totalValue || "0");
-      }
-      if (e.action === "OUT") {
-        outPcs += pieces;
-        outVal += parseFloat(e.totalValue || "0");
-      }
-    }
-    return { inPcs, outPcs, inVal, outVal, net: inPcs - outPcs };
-  }, [logEntries]);
-
-  const dayTotal = (entries: LogEntry[]) => {
-    let inPcs = 0,
-      outPcs = 0;
-    for (const e of entries) {
-      const pieces = Number(e.pieces) || 0;
-      if (e.action === "IN") inPcs += pieces;
-      if (e.action === "OUT") outPcs += pieces;
-    }
-    return { inPcs, outPcs, net: inPcs - outPcs };
-  };
   return {
     period,
     setPeriod,
@@ -85,15 +55,17 @@ export function useMovementLogState() {
     setFilterItemId,
     from,
     to,
-    isLoading,
+    isLoading: isLoading || columnRules.filteredLoading,
     isError,
     isFetching,
     error,
     logEntriesData,
     refetch,
     logEntries,
+    shownEntries,
     byDay,
     totals,
     dayTotal,
+    columnRules,
   };
 }

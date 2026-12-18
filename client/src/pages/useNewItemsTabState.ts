@@ -150,8 +150,8 @@ export function useNewItemsTabState() {
         return item;
       });
       await apiRequest("POST", "/api/stock-items/import", { items: itemsToImport });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       setImportComplete(true);
       toast({ title: "Import Successful", description: `Successfully imported ${itemsToImport.length} stock items` });
     } catch (error) {

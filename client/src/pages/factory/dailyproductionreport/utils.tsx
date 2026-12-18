@@ -3,7 +3,6 @@
  *
  * Extracted from DailyProductionReport.tsx during the Phase 4 god-file split.
  */
-import type { BucketRow } from "./types";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { formatNumber } from "@/lib/format/numbers";
 
@@ -232,12 +231,18 @@ export function fmtML(n: number): string {
   return r % 1 === 0 ? formatUsd(r, 0) : formatUsd(r, 2);
 }
 
-export function groupByCategory(rows: BucketRow[]): { category: string; items: BucketRow[] }[] {
-  const map = new Map<string, BucketRow[]>();
+export function groupByCategory<Row extends { categoryName: string | null }>(
+  rows: Row[]
+): { category: string; items: Row[] }[] {
+  const map = new Map<string, Row[]>();
   for (const row of rows) {
     const cat = row.categoryName || "—";
-    if (!map.has(cat)) map.set(cat, []);
-    map.get(cat)!.push(row);
+    let bucket = map.get(cat);
+    if (!bucket) {
+      bucket = [];
+      map.set(cat, bucket);
+    }
+    bucket.push(row);
   }
   return Array.from(map.entries()).map(([category, items]) => ({ category, items }));
 }

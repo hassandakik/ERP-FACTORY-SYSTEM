@@ -175,7 +175,7 @@ describe("initial company selection", () => {
 
   it("retries after two seconds when the switch is refused and the session company is not the user's", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     sessionCompanyId = 42;
     harness.apiRequest.mockResolvedValueOnce({ ok: false }).mockResolvedValue({ ok: true });
     const { result } = renderHook(() => useCompany(), { wrapper });
@@ -208,7 +208,7 @@ describe("initial company selection", () => {
     ["offline", false],
   ])("retries the %s startup selection when saving it fails", async (_label, online) => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(online);
     localStorage.setItem("selectedCompanyId", "2");
     sessionCompanyId = 1;
@@ -466,7 +466,7 @@ describe("selectCompany", () => {
 
 describe("useCompany", () => {
   it("refuses to run outside a CompanyProvider", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(() => renderHook(() => useCompany())).toThrow("useCompany must be used within a CompanyProvider");
   });
 });

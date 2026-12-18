@@ -8,6 +8,7 @@ import {
   CREATE_ONLY_ROLE,
   evaluateAccessControl,
 } from "../shared/accessControlV2";
+import { defined } from "@shared/defined";
 
 const signatures = new Set(routeManifest.routes.map((row) => row.split(" [")[0]));
 const candidates = Object.entries(routeReview.routes);
@@ -69,8 +70,8 @@ describe("Phase 1 permissions V2 route coverage (shadow-mode only)", () => {
         companyId: 1,
         isAssignedToCompany: true,
         routeVerified: false,
-        resource: candidate!.resource,
-        action: candidate!.action,
+        resource: defined(candidate, "candidate").resource,
+        action: defined(candidate, "candidate").action,
         roleDecision: "allow",
         userDecision: "allow",
       }).allowed

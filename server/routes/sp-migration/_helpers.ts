@@ -233,7 +233,8 @@ export async function ensureTargetLocation(
   locMap: Map<number, number>
 ): Promise<number> {
   const srcId = pn(sourceLoc.id);
-  if (locMap.has(srcId)) return locMap.get(srcId)!;
+  const mapped = locMap.get(srcId);
+  if (mapped !== undefined) return mapped;
 
   let targetLocId: number | undefined;
   const byCode = (

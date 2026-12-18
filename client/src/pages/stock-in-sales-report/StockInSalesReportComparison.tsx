@@ -1,10 +1,8 @@
-import { ArrowLeftRight, BarChart3, Check, ChevronDown, GitCompare, RefreshCw } from "lucide-react";
+import { ArrowLeftRight, BarChart3, Check, GitCompare, RefreshCw } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { PeriodFilter } from "@/components/ui/period-filter";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   useStockInSalesReportComparisonState,
@@ -15,59 +13,8 @@ import {
 import { StockInSalesReportComparisonSection } from "./StockInSalesReportComparisonSection";
 import { StockInSalesReportComparisonExport } from "./StockInSalesReportComparisonExport";
 import { SearchField } from "@/components/ui/search-field";
-
-function GroupMultiSelect({
-  groups,
-  selectedIds,
-  onChange,
-  side,
-}: {
-  groups: StockGroupOption[];
-  selectedIds: string[];
-  onChange: (ids: string[]) => void;
-  side: "a" | "b";
-}) {
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="outline" className="w-full justify-between" data-testid={`button-comparison-groups-${side}`}>
-          {selectedIds.length === 0
-            ? "All stock groups"
-            : `${selectedIds.length} group${selectedIds.length === 1 ? "" : "s"}`}
-          <ChevronDown className="h-4 w-4 opacity-60" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-72 p-2" align="start">
-        <div className="max-h-72 space-y-1 overflow-y-auto">
-          <button
-            type="button"
-            className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-start text-sm hover:bg-muted"
-            onClick={() => onChange([])}
-          >
-            <Checkbox checked={selectedIds.length === 0} className="pointer-events-none" />
-            <span className="font-medium">All stock groups</span>
-          </button>
-          <div className="border-t" />
-          {groups.map((group) => {
-            const id = String(group.id);
-            const checked = selectedIds.includes(id);
-            return (
-              <button
-                type="button"
-                key={group.id}
-                className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-start text-sm hover:bg-muted"
-                onClick={() => onChange(checked ? selectedIds.filter((value) => value !== id) : [...selectedIds, id])}
-              >
-                <Checkbox checked={checked} className="pointer-events-none" />
-                <span>{group.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
+import { voidAsync } from "@/lib/voidAsync";
+import { GroupMultiSelect } from "./GroupMultiSelect";
 
 function SidePanel({
   title,
@@ -169,12 +116,12 @@ export default function StockInSalesReportComparison() {
     swapSides,
   } = useStockInSalesReportComparisonState();
 
+  const itemPagination = { itemPage, itemTotalPages, pagedItemRows, setItemPage };
   return (
-    <div className="container mx-auto space-y-6 p-0 sm:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-6 p-0 sm:p-6">
       <PageHeader
         title="Stock & Sales Comparison"
         subtitle="Compare one location and stock-group selection against another"
-        onBack={() => window.history.back()}
         meta={<span>Difference is Side A minus Side B{selectedCompany?.name ? ` · ${selectedCompany.name}` : ""}</span>}
       >
         <Button variant="outline" size="sm" onClick={clearComparison}>
@@ -251,17 +198,7 @@ export default function StockInSalesReportComparison() {
       </div>
 
       {!sideALocationId || !sideBLocationId ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-14 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-            <GitCompare className="h-6 w-6 text-muted-foreground" />
-          </div>
-          <div>
-            <p className="font-medium">Choose both comparison locations</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              You may use the same location on both sides to compare different stock groups.
-            </p>
-          </div>
-        </div>
+        renderStockInSalesReportComparisonDiv()
       ) : isError ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border py-12 text-center">
           <BarChart3 className="h-8 w-8 text-destructive" />
@@ -269,7 +206,7 @@ export default function StockInSalesReportComparison() {
             <p className="font-medium">Unable to load the comparison</p>
             <p className="mt-1 text-sm text-muted-foreground">{error?.message || "The comparison request failed."}</p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
+          <Button variant="outline" size="sm" onClick={voidAsync(() => refetch())}>
             <RefreshCw className="me-2 h-4 w-4" /> Retry
           </Button>
         </div>
@@ -281,14 +218,11 @@ export default function StockInSalesReportComparison() {
           isFetching={isFetching}
           isLoading={isLoading}
           itemMetric={itemMetric}
-          itemPage={itemPage}
+          {...itemPagination}
           itemRules={itemRules}
-          itemTotalPages={itemTotalPages}
-          pagedItemRows={pagedItemRows}
           renderValue={renderValue}
           selectedItemMetric={selectedItemMetric}
           setItemMetric={setItemMetric}
-          setItemPage={setItemPage}
           sideALabel={sideALabel}
           sideBLabel={sideBLabel}
           summary={summary}
@@ -298,6 +232,22 @@ export default function StockInSalesReportComparison() {
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Check className="h-3.5 w-3.5" />
         <span>Direct container offloads only; sales use stored historical cost and credit/debit notes are netted.</span>
+      </div>
+    </div>
+  );
+}
+
+function renderStockInSalesReportComparisonDiv() {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-14 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+        <GitCompare className="h-6 w-6 text-muted-foreground" />
+      </div>
+      <div>
+        <p className="font-medium">Choose both comparison locations</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          You may use the same location on both sides to compare different stock groups.
+        </p>
       </div>
     </div>
   );

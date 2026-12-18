@@ -12,11 +12,12 @@ import { db } from "../../db";
 import { requireAuth, requireRole } from "../../auth";
 import { inventory } from "@shared/schema";
 import { lineAmount, moneyString, sumMoney, toMoney } from "../../lib/money";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 export function registerInventoryReconcileRoutes(app: Express) {
   app.get("/api/inventory/reconcile", requireAuth, requireRole("Admin"), async (req, res) => {
     try {
-      const companyId = req.session.currentCompanyId!;
+      const companyId = getSessionCompanyId(req);
       const issues = [];
 
       const allInventory = await db.select().from(inventory).where(eq(inventory.companyId, companyId));

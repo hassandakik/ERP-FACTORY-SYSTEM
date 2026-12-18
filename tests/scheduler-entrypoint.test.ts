@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   schedules: [] as Array<{ expression: string; tick: () => Promise<void>; options?: unknown }>,
   core: vi.fn(),
+  expire: vi.fn(),
+  onlineWhatsApp: vi.fn(),
   locationStock: vi.fn(),
   customMessages: vi.fn(),
   propertiesStatements: vi.fn(),
@@ -44,13 +46,37 @@ vi.mock("../server/services/scheduler/maintenance", () => ({
 
 import { logger } from "../server/lib/logger";
 
+/**
+ * The retail ticks load their job modules lazily. Spy on the instances the
+ * scheduler will import; after vi.resetModules() those are fresh copies, so
+ * the spies are installed again.
+ */
+async function spyOnRetailJobs() {
+  const [orders, phoneVerification, whatsAppWorker] = await Promise.all([
+    import("../server/services/retail/onlineOrders"),
+    import("../server/services/retail/onlineOrderPhoneVerification"),
+    import("../server/services/retail/onlineOrderWhatsAppWorker"),
+  ]);
+  vi.spyOn(orders, "expireOnlineOrders").mockImplementation(async () => {
+    h.expire();
+    return 0;
+  });
+  vi.spyOn(phoneVerification, "purgeOldPhoneChallenges").mockResolvedValue(undefined);
+  vi.spyOn(whatsAppWorker, "runOrderNotificationTick").mockImplementation(async () => {
+    h.onlineWhatsApp();
+    return 0;
+  });
+}
+
 const original = process.env.ENABLE_SCHEDULERS;
 const originalMixMonitor = process.env.FACTORY_MIX_INTEGRITY_MONITOR_ENABLED;
 
-beforeEach(() => {
+beforeEach(async () => {
   h.schedules = [];
   for (const fn of [
     h.core,
+    h.expire,
+    h.onlineWhatsApp,
     h.locationStock,
     h.customMessages,
     h.propertiesStatements,
@@ -63,6 +89,7 @@ beforeEach(() => {
   h.mixIntegrity.mockResolvedValue({ failed: 0 });
   delete process.env.FACTORY_MIX_INTEGRITY_MONITOR_ENABLED;
   vi.spyOn(logger, "info").mockImplementation(() => logger);
+  await spyOnRetailJobs();
 });
 
 afterEach(() => {
@@ -70,6 +97,7 @@ afterEach(() => {
   else process.env.ENABLE_SCHEDULERS = original;
   if (originalMixMonitor === undefined) delete process.env.FACTORY_MIX_INTEGRITY_MONITOR_ENABLED;
   else process.env.FACTORY_MIX_INTEGRITY_MONITOR_ENABLED = originalMixMonitor;
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -97,13 +125,14 @@ describe("scheduler entrypoint", () => {
     });
   });
 
-  it("registers the core jobs and six lazy ticks once", async () => {
+  it("registers the core jobs and seven lazy ticks once", async () => {
     delete process.env.ENABLE_SCHEDULERS;
     const { startScheduler } = await load();
     startScheduler();
     startScheduler();
     expect(h.core).toHaveBeenCalledTimes(2);
     expect(h.schedules.map((s) => [s.expression, s.options])).toEqual([
+      ["* * * * *", undefined],
       ["* * * * *", undefined],
       ["* * * * *", undefined],
       ["* * * * *", undefined],
@@ -122,8 +151,24 @@ describe("scheduler entrypoint", () => {
     expect(h.locationStock).toHaveBeenCalledTimes(1);
     expect(h.customMessages).toHaveBeenCalledTimes(1);
     expect(h.propertiesStatements).toHaveBeenCalledTimes(1);
+    expect(h.expire).toHaveBeenCalledTimes(1);
     expect(h.factoryStock).toHaveBeenCalledTimes(1);
     expect(h.mixIntegrity).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs the lazy retail WhatsApp tick only when enabled and respects scheduler disable", async () => {
+    vi.stubEnv("RETAIL_ONLINE_WHATSAPP_ENABLED", "true");
+    vi.stubEnv("ENABLE_SCHEDULERS", "true");
+    vi.resetModules();
+    await spyOnRetailJobs();
+    const { startScheduler } = await load();
+    startScheduler();
+    expect(h.schedules).toHaveLength(8);
+    await h.schedules[1].tick();
+    expect(h.onlineWhatsApp).toHaveBeenCalledTimes(1);
+    vi.stubEnv("ENABLE_SCHEDULERS", "false");
+    await h.schedules[1].tick();
+    expect(h.onlineWhatsApp).toHaveBeenCalledTimes(1);
   });
 
   it("supports disabling the nightly mix monitor independently", async () => {
@@ -131,9 +176,11 @@ describe("scheduler entrypoint", () => {
     delete process.env.ENABLE_SCHEDULERS;
     // The entrypoint registers once per process: start a fresh copy of it.
     vi.resetModules();
+    await spyOnRetailJobs();
     const { startScheduler } = await load();
     startScheduler();
     expect(h.schedules.map((s) => s.expression)).toEqual([
+      "* * * * *",
       "* * * * *",
       "* * * * *",
       "* * * * *",
@@ -141,6 +188,7 @@ describe("scheduler entrypoint", () => {
       REAPER,
     ]);
     for (const schedule of h.schedules.filter((s) => s.expression !== REAPER)) await schedule.tick();
+    expect(h.expire).toHaveBeenCalledTimes(1);
     expect(h.factoryStock).toHaveBeenCalledTimes(1);
     expect(h.mixIntegrity).not.toHaveBeenCalled();
   });

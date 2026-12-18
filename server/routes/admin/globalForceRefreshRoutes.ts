@@ -5,8 +5,7 @@ import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../
 import { issueGlobalForceRefresh, type ForceRefreshTarget } from "../../services/globalForceRefresh";
 
 const ROUTES: ReadonlyArray<{ path: string; target: ForceRefreshTarget }> = [
-  // Retain the existing route for compatibility, but it now only targets
-  // regular users; administrators, owners, and developers are excluded.
+  // The regular audience includes Developer; Admin and Owner have a separate signal.
   { path: "/api/admin/force-refresh-all", target: "regular" },
   { path: "/api/admin/force-refresh-privileged", target: "privileged" },
 ];

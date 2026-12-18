@@ -10,7 +10,7 @@
 import { GripVertical } from "lucide-react";
 import { MoveButtons } from "@/components/ui/move-buttons";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { getLoadedBalesColorClass } from "./invoiceCalculations";
+import { invoiceExtrasTotal, getLoadedBalesColorClass } from "./invoiceCalculations";
 import { EditableShippingCell } from "./EditableShippingCell";
 import { LoadingAgentCell } from "./LoadingAgentCell";
 import { fmtKg, type InvoiceOrderRowProps } from "./InvoiceOrderRowParts";
@@ -54,6 +54,7 @@ export function InvoiceOrderRow({
     formatDisplayDate,
   });
 
+  const extras = invoiceExtrasTotal([order]);
   return (
     <TableRow
       key={order.id}
@@ -174,24 +175,20 @@ export function InvoiceOrderRow({
       )}
       {isColumnVisible("extras") && (
         <TableCell className="text-end font-mono text-sm" data-testid={`text-extras-${order.id}`}>
-          {parseFloat(order.freightAmount || "0") <= 0 && parseFloat(order.otherChargesTotal || "0") <= 0 ? (
+          {extras === 0 ? (
             <span className="text-muted-foreground/40">—</span>
           ) : (
             <div className="flex flex-col items-end gap-0.5">
-              {parseFloat(order.freightAmount || "0") > 0 && (
-                <span className="text-blue-600 dark:text-blue-400">
-                  $
-                  {formatNumber(parseFloat(order.freightAmount), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-                  <span className="text-muted-foreground/60 text-xs ms-1">freight</span>
+              <strong>${formatNumber(extras, { maximumFractionDigits: 2 })}</strong>
+              {[
+                ["trips", order.tripChargesTotal],
+                ["freight", order.freightAmount],
+                ["other", order.otherChargesTotal],
+              ].map(([label, amount]) => Number(amount) ? (
+                <span key={label} className="text-muted-foreground text-xs whitespace-nowrap">
+                  ${formatNumber(Number(amount), { maximumFractionDigits: 2 })} {label}
                 </span>
-              )}
-              {parseFloat(order.otherChargesTotal || "0") > 0 && (
-                <span className="text-purple-600 dark:text-purple-400">
-                  $
-                  {formatNumber(parseFloat(order.otherChargesTotal), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-                  <span className="text-muted-foreground/60 text-xs ms-1">other</span>
-                </span>
-              )}
+              ) : null)}
             </div>
           )}
         </TableCell>

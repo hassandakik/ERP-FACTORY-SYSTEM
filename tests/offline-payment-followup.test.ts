@@ -28,7 +28,7 @@ vi.mock("../server/edge/edgeRuntimePolicy.mjs", async (importOriginal) => ({
   readFactoryEdgeConfiguration: () => edge.config,
 }));
 
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import { hashEvidence } from "../server/edge/edgeSyncStageProtocol.mjs";
 import { phase9OverridableConflicts, validatePhase9Event } from "../server/edge/eventProtocol.mjs";
 import { Phase9EventConflict } from "../server/edge/cloudEventStore.mjs";
@@ -72,9 +72,9 @@ async function inRolledBackTx<T>(run: (client: PoolClient) => Promise<T>): Promi
   });
 }
 
-const txOf = (client: PoolClient) => drizzle(client, { schema }) as unknown as DbTransaction;
+const txOf = (client: PoolClient) => drizzle(client, { schema });
 
-function wrap(payload: { kind: string; requestId: string; localVoucherId: number }) {
+function wrap<TPayload extends { kind: string; requestId: string; localVoucherId: number }>(payload: TPayload) {
   seq += 1;
   const event = {
     sequence: String(seq),
@@ -89,6 +89,9 @@ function wrap(payload: { kind: string; requestId: string; localVoucherId: number
   validatePhase9Event("payments", event);
   return event;
 }
+
+/** A payment-create payload as the LAN outbox stores it. */
+type CreatedPayload = Phase9PaymentEvent["payload"] & { kind: string };
 
 function inputs(amount: string): Phase9PaymentVoucherInputs {
   return {
@@ -120,10 +123,17 @@ function editEvent(ref: Phase9PaymentVoucherRef, localVoucherId: number, beforeS
   );
 }
 
-async function replay(
+/** The authorize/apply/verify contract the edge replay runner calls on every apply handler. */
+interface ApplyHandler<Event, Result> {
+  authorize(client: PoolClient, event: Event): Promise<unknown>;
+  apply(client: PoolClient, event: Event, options: { overrideConflicts: string[]; siteId: string }): Promise<Result>;
+  verify(client: PoolClient, event: Event, result: Result): Promise<boolean>;
+}
+
+async function replay<Event, Result>(
   client: PoolClient,
-  handler: { authorize: Function; apply: Function; verify: Function },
-  event: unknown,
+  handler: ApplyHandler<Event, Result>,
+  event: Event,
   overrideConflicts: string[] = []
 ) {
   await handler.authorize(client, event);
@@ -273,7 +283,7 @@ describe("Cloud replay of payment edits and deletes", () => {
       (row: { localVoucherId: number }) => row.localVoucherId === lanVoucherId
     );
     await inRolledBackTx(async (client) => {
-      const event = wrap(created) as unknown as Phase9PaymentEvent;
+      const event = wrap<CreatedPayload>(created);
       const result = await phase9PaymentApplyHandler.apply(client, event);
       expect(result.cloudRef).not.toBe(lanVoucherId);
       expect(await phase9PaymentSnapshotTx(txOf(client), ctx.companyId, result.cloudRef)).toBe(
@@ -360,9 +370,9 @@ describe("Cloud replay of payment edits and deletes", () => {
         (row: { localVoucherId: number }) => row.localVoucherId === lanVoucherId
       );
       await client.query("SAVEPOINT closed_create");
-      expect(
-        await conflictCode(phase9PaymentApplyHandler.apply(client, wrap(created) as unknown as Phase9PaymentEvent))
-      ).toBe(PHASE9_PERIOD_CLOSED);
+      expect(await conflictCode(phase9PaymentApplyHandler.apply(client, wrap<CreatedPayload>(created)))).toBe(
+        PHASE9_PERIOD_CLOSED
+      );
       await client.query("ROLLBACK TO SAVEPOINT closed_create");
       const edit = editEvent({ origin: "cloud", voucherId }, voucherId, before, "75");
       await client.query("SAVEPOINT closed_edit");

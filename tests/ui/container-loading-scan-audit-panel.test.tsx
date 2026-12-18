@@ -12,17 +12,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ScannedBalesPanel } from "@/pages/factory/factorycontainerloadingscan/ScannedBalesPanel";
 import type { FactoryContainerLoadingScanModel } from "@/pages/factory/factorycontainerloadingscan/useFactoryContainerLoadingScanModel";
+import type { OrderBale } from "@/pages/factory/factorycontainerloadingscan/types";
 import { translateFactoryContainerLoadingText } from "@/i18n/factoryContainerLoadingTranslations";
 
-type TestBale = {
-  id: number;
-  baleReference: string;
-  baleName: string;
-  articleCode: string;
-  weight: string;
-  scannedBy: string | null;
-  scannedAt: string | null;
-};
+type TestBale = Pick<
+  OrderBale,
+  "id" | "baleReference" | "baleName" | "articleCode" | "weight" | "scannedBy" | "scannedAt"
+>;
 
 const BALES: TestBale[] = [
   {
@@ -45,9 +41,21 @@ const BALES: TestBale[] = [
   },
 ];
 
+type Model = FactoryContainerLoadingScanModel;
+type MutationKey = "addBaleMutation" | "removeBaleMutation" | "emptyContainerMutation";
+/** What the panel reads: the model's own members, with idle mutations reduced to the state it shows. */
+type PanelModel = Partial<Omit<Model, MutationKey | "bales" | "orderedGroups">> & {
+  bales: TestBale[];
+  orderedGroups: Array<Omit<Model["orderedGroups"][number], "bales"> & { bales: TestBale[] }>;
+  addBaleMutation: Pick<Model["addBaleMutation"], "isPending">;
+  removeBaleMutation: Pick<Model["removeBaleMutation"], "isPending">;
+  emptyContainerMutation: Pick<Model["emptyContainerMutation"], "isPending" | "mutate">;
+};
+
 function buildModel(bales: TestBale[] = BALES): FactoryContainerLoadingScanModel {
-  return {
-    tr: (key: any, params?: Record<string, string | number>) => translateFactoryContainerLoadingText(key, "en", params),
+  const model: PanelModel = {
+    tr: (key: Parameters<typeof translateFactoryContainerLoadingText>[0], params?: Record<string, string | number>) =>
+      translateFactoryContainerLoadingText(key, "en", params),
     orderId: 77,
     bales,
     totalWeight: bales.reduce((sum, bale) => sum + Number(bale.weight || 0), 0),
@@ -56,7 +64,7 @@ function buildModel(bales: TestBale[] = BALES): FactoryContainerLoadingScanModel
     scanFlash: null,
     scanCode: "",
     scanInputClass: "",
-    selectedLocationId: 11,
+    selectedLocationId: "11",
     ignoreProforma: false,
     baleRemovals: [],
     showRemovalLog: false,
@@ -77,7 +85,8 @@ function buildModel(bales: TestBale[] = BALES): FactoryContainerLoadingScanModel
     setViewMode: vi.fn(),
     setBaleToDelete: vi.fn(),
     setShowRemovalLog: vi.fn(),
-  } as unknown as FactoryContainerLoadingScanModel;
+  };
+  return model as FactoryContainerLoadingScanModel;
 }
 
 function renderPanel(model = buildModel()) {

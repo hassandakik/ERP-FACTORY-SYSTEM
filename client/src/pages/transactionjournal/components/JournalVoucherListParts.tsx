@@ -8,6 +8,7 @@ import { companyColor, fmtDate, formatAmount } from "../utils";
 import { VoucherTypeBadge } from "./VoucherTypeBadge";
 import type { JournalVoucher } from "../types";
 import type { TransactionJournalModel } from "../useTransactionJournalModel";
+import { voidAsync } from "@/lib/voidAsync";
 
 // The API sorts before pagination. These headers make each contiguous company
 // and voucher-type run easy to scan without changing row actions or totals.
@@ -55,7 +56,7 @@ export function RowActions({
           variant="ghost"
           size="icon"
           className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
-          onClick={() => model.openInCompany(voucher.companyId, `/offloads/${voucher.offloadId}`)}
+          onClick={voidAsync(() => model.openInCompany(voucher.companyId, `/offloads/${voucher.offloadId}`))}
           data-testid={`button-view-offload${suffix}-${voucher.offloadId}`}
           title="View offload"
         >
@@ -65,7 +66,7 @@ export function RowActions({
           variant="ghost"
           size="icon"
           className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
-          onClick={() => model.openInCompany(voucher.companyId, `/containers/${voucher.containerId}`)}
+          onClick={voidAsync(() => model.openInCompany(voucher.companyId, `/containers/${voucher.containerId}`))}
           data-testid={`button-open-offload-container${suffix}-${voucher.offloadId}`}
           title="Open container"
         >

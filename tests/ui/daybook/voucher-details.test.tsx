@@ -3,6 +3,7 @@
  * which side of a payment/receipt is listed, the account balances beside it,
  * the debit/credit totals of a journal, and the multi-currency sub-amounts.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
@@ -20,7 +21,7 @@ async function openDetails(
     company,
     api: daybookApi(page([v]), (api) => {
       api.get("/api/vouchers/:id/view-entries", { entries });
-      ledgerBalances(balances)!(api);
+      defined(ledgerBalances(balances), "ledgerBalances(balances)")(api);
     }),
   });
   await view.user.click(await screen.findByTitle("View detail"));
@@ -28,7 +29,8 @@ async function openDetails(
   return { view, dialog };
 }
 
-const rowOf = (dialog: HTMLElement, text: string) => within(dialog).getByText(text).closest("tr")!;
+const rowOf = (dialog: HTMLElement, text: string) =>
+  defined(within(dialog).getByText(text).closest("tr"), "...dialog).getByText(text).closest('tr')");
 
 describe("Daybook voucher details", () => {
   beforeEach(() => {

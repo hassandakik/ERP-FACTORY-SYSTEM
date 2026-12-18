@@ -102,7 +102,7 @@ export function useContainerFormDialogState({
       // the entire goods form can make legacy containers with no import journal
       // look like a new payable event even during notes/freight-only edits.
       if (editingContainer?.id === id) {
-        const original = editingContainer as unknown as Record<string, unknown>;
+        const original = editingContainer;
         const patch = payload as Record<string, unknown>;
         const normalized = (field: string, value: unknown): string => {
           if (field === "supplierId") return value == null || value === "" ? "" : String(value);
@@ -171,9 +171,9 @@ export function useContainerFormDialogState({
       return container;
     },
     onSuccess: (_, vars) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       toast({
         title: "Container saved",
         description: parseFloat(vars.data.commissionAmount || "0") > 0 ? "Commission linked." : "Container updated.",

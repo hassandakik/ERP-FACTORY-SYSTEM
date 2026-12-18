@@ -1,6 +1,8 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { excelNumberFormat, type ExcelNumberFormatKind } from "../shared/universal-excel/numberFormats";
+import { defined } from "@shared/defined";
 
 describe("shared Excel number formats: Phase 1", () => {
   it("uses field-specific precision and never produces a naked decimal separator", () => {
@@ -82,8 +84,8 @@ describe("shared Excel number formats: Phase 1", () => {
     });
     const saved = Buffer.from(await workbook.xlsx.writeBuffer());
     const reloaded = new ExcelJS.Workbook();
-    await reloaded.xlsx.load(saved);
-    const cells = reloaded.getWorksheet("Formats")!.getRow(1);
+    await reloaded.xlsx.load(toArrayBuffer(saved));
+    const cells = defined(reloaded.getWorksheet("Formats"), '"Formats" worksheet').getRow(1);
     expect(cells.getCell(1).value).toBe("001278");
     expect(cells.getCell(1).type).toBe(ExcelJS.ValueType.String);
     expect([650, 600, 125.1234, 1.12345678, 0.125, -125.25]).toEqual(

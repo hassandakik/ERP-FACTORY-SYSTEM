@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, pool } from "../server/db";
 import { syncProformaReservations } from "../server/routes/factory/stock-allocation-v2/_stockReservationHelper";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = "phase4cap";
 let ctx: TestContext;
@@ -57,9 +58,18 @@ beforeAll(async () => {
      RETURNING id,status`,
     [ctx.companyId, customerId, proformaId, ctx.locationId]
   );
-  const verifiedId = orders.rows.find((row) => row.status === "VERIFIED")!.id;
-  currentOrderId = orders.rows.find((row) => row.status === "LOADING")!.id;
-  const cancelledId = orders.rows.find((row) => row.status === "CANCELLED")!.id;
+  const verifiedId = defined(
+    orders.rows.find((row) => row.status === "VERIFIED"),
+    'rows entry "VERIFIED"'
+  ).id;
+  currentOrderId = defined(
+    orders.rows.find((row) => row.status === "LOADING"),
+    'rows entry "LOADING"'
+  ).id;
+  const cancelledId = defined(
+    orders.rows.find((row) => row.status === "CANCELLED"),
+    'rows entry "CANCELLED"'
+  ).id;
   await addBale(verifiedId, "ph4-a", "verified-1");
   await addBale(verifiedId, "PH4-A", "verified-2");
   await addBale(verifiedId, " PH4-A ", "verified-3");

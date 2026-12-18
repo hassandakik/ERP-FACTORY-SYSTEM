@@ -23,6 +23,7 @@ import {
   type AggregateRow,
   type MutableMetrics,
 } from "./stockInSalesReportServiceGetAdjustmentRowsHelpers";
+import { defined } from "@shared/defined";
 export type {
   StockInSalesGrouping,
   StockInSalesProfitFilter,
@@ -123,13 +124,16 @@ export function addCommonItemFilters(
   if (filters.stockGroupIds.length > 0) conditions.push(inArray(stockItems.stockGroupId, filters.stockGroupIds));
   if (!filters.search) return;
   conditions.push(
-    or(
-      punctuationInsensitiveSearch(stockItems.code, filters.search),
-      punctuationInsensitiveSearch(stockItems.name, filters.search),
-      punctuationInsensitiveSearch(stockGroups.name, filters.search),
-      punctuationInsensitiveSearch(locations.name, filters.search),
-      ...extras
-    )!
+    defined(
+      or(
+        punctuationInsensitiveSearch(stockItems.code, filters.search),
+        punctuationInsensitiveSearch(stockItems.name, filters.search),
+        punctuationInsensitiveSearch(stockGroups.name, filters.search),
+        punctuationInsensitiveSearch(locations.name, filters.search),
+        ...extras
+      ),
+      "search condition"
+    )
   );
 }
 
@@ -137,12 +141,15 @@ export function addTransferItemFilters(conditions: SQL[], filters: StockInSalesR
   if (filters.stockGroupIds.length > 0) conditions.push(inArray(stockItems.stockGroupId, filters.stockGroupIds));
   if (!filters.search) return;
   conditions.push(
-    or(
-      punctuationInsensitiveSearch(stockItems.code, filters.search),
-      punctuationInsensitiveSearch(stockItems.name, filters.search),
-      punctuationInsensitiveSearch(stockGroups.name, filters.search),
-      ...extras
-    )!
+    defined(
+      or(
+        punctuationInsensitiveSearch(stockItems.code, filters.search),
+        punctuationInsensitiveSearch(stockItems.name, filters.search),
+        punctuationInsensitiveSearch(stockGroups.name, filters.search),
+        ...extras
+      ),
+      "search condition"
+    )
   );
 }
 

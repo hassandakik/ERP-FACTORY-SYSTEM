@@ -58,7 +58,7 @@ export function useStockReportSectionState() {
     mutationFn: (patch?: Partial<StockSettings>) =>
       apiRequest("PUT", "/api/whatsapp/stock-settings", buildPayload(patch)),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/stock-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/stock-settings"] });
       toast({ title: "Stock report settings saved" });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),

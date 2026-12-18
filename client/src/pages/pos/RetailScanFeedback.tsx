@@ -45,6 +45,16 @@ const TONE = {
   error: "border-destructive/70 bg-destructive-soft",
 } as const;
 
+type ItemScanOutcome = Extract<ScanOutcome, { status: "added" | "out" | "inactive" }>;
+
+function scanHeadline(outcome: ItemScanOutcome): string {
+  const { item } = outcome;
+  if (outcome.status === "added") return outcome.warning ? "Added — check stock" : "Added to cart";
+  if (outcome.status === "inactive") return "Archived item — not sold";
+  if (outcome.cartQuantity && item.quantity > 0) return "All available stock is already in the cart";
+  return item.otherLocations?.length ? "Not in stock at this location" : "Out of stock";
+}
+
 /** Large "last scan" panel: what was scanned, whether it went into the cart, and why not. */
 export function RetailScanFeedback({ outcome }: { outcome: ScanOutcome | null }) {
   const { t } = useModuleTranslation(posCatalog);
@@ -84,19 +94,7 @@ export function RetailScanFeedback({ outcome }: { outcome: ScanOutcome | null })
       <div className="min-w-0 flex-1" data-no-translate>
         <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide">
           <Icon className="h-4 w-4" />
-          <span data-i18n-ui>
-            {outcome.status === "added"
-              ? outcome.warning
-                ? "Added — check stock"
-                : "Added to cart"
-              : outcome.status === "inactive"
-                ? "Archived item — not sold"
-                : outcome.cartQuantity && item.quantity > 0
-                  ? "All available stock is already in the cart"
-                  : item.otherLocations?.length
-                    ? "Not in stock at this location"
-                    : "Out of stock"}
-          </span>
+          <span data-i18n-ui>{scanHeadline(outcome)}</span>
         </div>
         <div className="truncate font-semibold">{retailItemBrandCategory(item)}</div>
         <div className="text-sm">
@@ -113,10 +111,10 @@ export function RetailScanFeedback({ outcome }: { outcome: ScanOutcome | null })
           )}
         </div>
         {outcome.status === "added" && outcome.warning && <div className="text-xs">{outcome.warning}</div>}
-        {outcome.status === "out" && Boolean(item.otherLocations?.length) && (
+        {outcome.status === "out" && item.otherLocations && item.otherLocations.length > 0 && (
           <div className="text-xs">
             <span data-i18n-ui>Available at</span>:{" "}
-            {item.otherLocations!.map((entry) => `${entry.locationName} (${entry.quantity})`).join(", ")}
+            {item.otherLocations.map((entry) => `${entry.locationName} (${entry.quantity})`).join(", ")}
           </div>
         )}
       </div>

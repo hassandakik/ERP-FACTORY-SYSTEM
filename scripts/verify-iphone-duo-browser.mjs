@@ -5,8 +5,16 @@ import puppeteer from "puppeteer";
 
 import { awaitAuthenticatedShell, watchSignInResponses } from "./lib/browser-smoke-signin.mjs";
 import { discoverDuoRouteInventory } from "./lib/iphone-duo-route-inventory.mjs";
+import { resolveDesktopSeeds, desktopSeededRoutes } from "./lib/duo-desktop-fixtures.mjs";
 import { resolveFactoryMobileSeeds } from "./lib/factory-mobile-fixture.mjs";
-import { SEEDED_ROUTES, SEED_KEYS } from "./lib/factory-mobile-routes.mjs";
+import { SEEDED_ROUTES, DESKTOP_SEEDED_ROUTES, SEED_KEYS } from "./lib/factory-mobile-routes.mjs";
+import {
+  desktopAuditSettings,
+  recordDesktopBrowser,
+  readDesktopSurface,
+  assertDesktopSurface,
+  isCanonicalWorkspaceRoute,
+} from "./lib/desktop-responsive-audit.mjs";
 
 const BASE_URL = (process.env.ERP_SMOKE_BASE_URL || "http://127.0.0.1:5000").replace(/\/$/, "");
 const USERNAME = process.env.ERP_SMOKE_USERNAME || "";
@@ -29,33 +37,45 @@ const LANGUAGES = ALL_LANGUAGES.filter((x) =>
   (process.env.ERP_DUO_LANGUAGES || "en,fr,ar").split(",").includes(x.code)
 );
 
-const VIEWPORTS = [
-  { name: "duo-cover", width: 466, height: 678, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
-  { name: "duo-cover-landscape", width: 678, height: 466, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
-  { name: "duo-inner", width: 626, height: 890, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
-  { name: "duo-inner-landscape", width: 890, height: 626, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
-  { name: "duo-split", width: 393, height: 890, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
-].filter((x) =>
-  (process.env.ERP_DUO_VIEWPORTS || "duo-cover,duo-cover-landscape,duo-inner,duo-inner-landscape,duo-split")
-    .split(",")
-    .includes(x.name)
-);
+const desktop = desktopAuditSettings();
+if (desktop && process.env.ERP_DUO_CREATE_FIXTURES === "1" && process.env.NODE_ENV !== "test") {
+  throw new Error("Desktop fixture creation requires NODE_ENV=test");
+}
+const VIEWPORTS =
+  desktop?.viewports ||
+  [
+    { name: "duo-cover", width: 466, height: 678, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+    { name: "duo-cover-landscape", width: 678, height: 466, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+    { name: "duo-inner", width: 626, height: 890, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+    { name: "duo-inner-landscape", width: 890, height: 626, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+    { name: "duo-split", width: 393, height: 890, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+  ].filter((x) =>
+    (process.env.ERP_DUO_VIEWPORTS || "duo-cover,duo-cover-landscape,duo-inner,duo-inner-landscape,duo-split")
+      .split(",")
+      .includes(x.name)
+  );
 
 if (!LANGUAGES.length || !VIEWPORTS.length) throw new Error("No iPhone Duo language or viewport profiles selected");
 const inventory = await discoverDuoRouteInventory();
 const role = process.env.ERP_DUO_ROLE === "POS" ? "POS" : "Developer";
-const chosen = (process.env.ERP_DUO_WORKSPACES || inventory.groups.filter((group) => group.requiredRole === role)
-  .map((group) => group.workspace).join(",")).split(",");
+const chosen = (
+  process.env.ERP_DUO_WORKSPACES ||
+  inventory.groups
+    .filter((group) => group.requiredRole === role)
+    .map((group) => group.workspace)
+    .join(",")
+).split(",");
 const routeFilter = (process.env.ERP_DUO_ROUTES || "").split(",").filter(Boolean);
-const WORKSPACE_ROUTE_GROUPS = inventory.groups.filter((group) =>
-  group.requiredRole === role && chosen.includes(group.workspace)).map((group) => ({
-  workspace: group.workspace,
-  companyCode: group.companyCode,
-  routes: routeFilter.length
-    ? group.static.filter((route) => routeFilter.some((part) => route.startsWith(part)))
-    : group.static,
-  parameterized: group.parameterized,
-}));
+const WORKSPACE_ROUTE_GROUPS = inventory.groups
+  .filter((group) => group.requiredRole === role && chosen.includes(group.workspace))
+  .map((group) => ({
+    workspace: group.workspace,
+    companyCode: group.companyCode,
+    routes: routeFilter.length
+      ? group.static.filter((route) => routeFilter.some((part) => route.startsWith(part)))
+      : [...group.static, ...(desktop && group.workspace === "erp" ? ["/vouchers?tab=transferorder"] : [])],
+    parameterized: group.parameterized,
+  }));
 if (!WORKSPACE_ROUTE_GROUPS.length) throw new Error("No workspaces match ERP_DUO_WORKSPACES and ERP_DUO_ROLE");
 const report = {
   baseUrl: BASE_URL,
@@ -64,9 +84,12 @@ const report = {
   startedAt: new Date().toISOString(),
   declaredRoutes: inventory.summary,
   unresolvedParameterizedRoutes: inventory.unresolved.filter((item) => chosen.includes(item.workspace)),
-  emulationNote: "Chrome CSS-pixel profiles; physical iOS Safari verification still required",
+  emulationNote: desktop?.note || "Chrome CSS-pixel profiles; physical iOS Safari verification still required",
+  browserEnvironments: [],
   transitions: [],
   seededRouteEvidence: [],
+  factorySeedDiagnostics: [],
+  desktopSeedDiagnostics: [],
   cases: [],
   failures: [],
 };
@@ -74,12 +97,20 @@ const report = {
 function matchesPattern(pattern, concreteRoute) {
   const expected = pattern.split("/");
   const actual = concreteRoute.split("?")[0].split("/");
-  return expected.length === actual.length &&
-    expected.every((segment, index) => segment.startsWith(":") || segment === actual[index]);
+  return (
+    expected.length === actual.length &&
+    expected.every((segment, index) => segment.startsWith(":") || segment === actual[index])
+  );
 }
 
+
 function fileSafe(value) {
-  return value.replace(/^\//, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "root";
+  return (
+    value
+      .replace(/^\//, "")
+      .replace(/[^a-z0-9]+/gi, "-")
+      .replace(/^-|-$/g, "") || "root"
+  );
 }
 
 async function waitForSettledUi(page) {
@@ -118,27 +149,31 @@ async function applyLanguage(page, language) {
       cookieName: COOKIE_NAME,
       eventName: LANGUAGE_EVENT,
       nextLanguage: language,
-    },
+    }
   );
   await waitForSettledUi(page);
 }
 
 async function waitForRouteUi(page) {
   await page.waitForFunction(
-    () => {
+    (requireRenderedWorkspace) => {
       if (window.location.pathname === "/login") {
         return Boolean(
           document.querySelector('[data-testid="input-username"]') &&
-            document.querySelector('[data-testid="input-password"]') &&
-            document.querySelector('[data-testid="button-login"]'),
+          document.querySelector('[data-testid="input-password"]') &&
+          document.querySelector('[data-testid="button-login"]')
         );
       }
 
-      return Boolean(
-        document.getElementById("main-content") && document.querySelector('[data-slot="sidebar-wrapper"]'),
-      );
+      const main = document.getElementById("main-content");
+      if (requireRenderedWorkspace) {
+        const workspace = main?.querySelector('[data-ux-consistency-boundary="true"]');
+        if (!workspace || !workspace.getBoundingClientRect().height || !main.innerText.trim()) return false;
+      }
+      return Boolean(main && document.querySelector('[data-slot="sidebar-wrapper"]'));
     },
     { timeout: TIMEOUT_MS },
+    Boolean(desktop)
   );
 }
 
@@ -167,8 +202,8 @@ async function login(page) {
       signIn,
       page.waitForFunction(
         () => window.location.pathname !== "/login" && Boolean(document.getElementById("main-content")),
-        { timeout: TIMEOUT_MS },
-      ),
+        { timeout: TIMEOUT_MS }
+      )
     );
   } finally {
     signIn.stop();
@@ -201,15 +236,12 @@ async function selectWorkspaceCompany(page, companyCode) {
 
 async function completeLanguageOnboarding(page, language) {
   const dialogSelector = '[data-testid="language-onboarding-dialog"]';
-  const dialogOpen = await page.evaluate(
-    (selector) => {
-      const dialog = document.querySelector(selector);
-      if (!(dialog instanceof HTMLElement)) return false;
-      const style = window.getComputedStyle(dialog);
-      return style.display !== "none" && style.visibility !== "hidden";
-    },
-    dialogSelector,
-  );
+  const dialogOpen = await page.evaluate((selector) => {
+    const dialog = document.querySelector(selector);
+    if (!(dialog instanceof HTMLElement)) return false;
+    const style = window.getComputedStyle(dialog);
+    return style.display !== "none" && style.visibility !== "hidden";
+  }, dialogSelector);
 
   if (!dialogOpen) return false;
 
@@ -218,11 +250,11 @@ async function completeLanguageOnboarding(page, language) {
   await page.waitForFunction(
     (selector) => document.querySelector(selector)?.getAttribute("aria-checked") === "true",
     { timeout: Math.min(TIMEOUT_MS, 5_000) },
-    optionSelector,
+    optionSelector
   );
   await page.waitForFunction(
     () => !document.querySelector('[data-testid="language-onboarding-continue"]')?.hasAttribute("disabled"),
-    { timeout: TIMEOUT_MS },
+    { timeout: TIMEOUT_MS }
   );
   const continueSelector = '[data-testid="language-onboarding-continue"]';
   const closeAttempts = 3;
@@ -243,7 +275,7 @@ async function completeLanguageOnboarding(page, language) {
           return dialog.dataset.state === "closed" || style.display === "none" || style.visibility === "hidden";
         },
         { timeout: Math.min(TIMEOUT_MS, 5_000) },
-        dialogSelector,
+        dialogSelector
       );
       closed = true;
       break;
@@ -263,7 +295,7 @@ async function activateSkipNavigation(page) {
   const selector = '[data-slot="skip-link"]';
   const available = await page.evaluate(
     (skipLinkSelector) => document.querySelector(skipLinkSelector) instanceof HTMLAnchorElement,
-    selector,
+    selector
   );
 
   if (!available) {
@@ -275,7 +307,7 @@ async function activateSkipNavigation(page) {
   try {
     await page.waitForFunction(
       () => document.activeElement?.id === "main-content" && window.location.hash === "#main-content",
-      { timeout: Math.min(TIMEOUT_MS, 5_000) },
+      { timeout: Math.min(TIMEOUT_MS, 5_000) }
     );
   } catch {
     // Return the observed state below so the release report exposes the exact failure.
@@ -409,12 +441,12 @@ function assertPage(state, expectedLanguage, expectedDirection, mode, label) {
   }
   if (state.direction !== expectedDirection || state.bodyDirection !== expectedDirection) {
     failures.push(
-      `${label}: document direction is html=${state.direction || "missing"}, body=${state.bodyDirection || "missing"}, expected ${expectedDirection}`,
+      `${label}: document direction is html=${state.direction || "missing"}, body=${state.bodyDirection || "missing"}, expected ${expectedDirection}`
     );
   }
   if (state.dataLanguage !== expectedLanguage || state.dataDirection !== expectedDirection) {
     failures.push(
-      `${label}: application direction metadata is ${state.dataLanguage || "missing"}/${state.dataDirection || "missing"}`,
+      `${label}: application direction metadata is ${state.dataLanguage || "missing"}/${state.dataDirection || "missing"}`
     );
   }
   if (state.workspaceOverflow) {
@@ -430,7 +462,8 @@ function assertPage(state, expectedLanguage, expectedDirection, mode, label) {
   }
 
   if (mode === "login") {
-    if (!state.username || !state.password || !state.loginButton) failures.push(`${label}: login controls are not all visible`);
+    if (!state.username || !state.password || !state.loginButton)
+      failures.push(`${label}: login controls are not all visible`);
     if (state.loginButton && state.loginButton.height < 40) {
       failures.push(`${label}: login touch target is only ${Math.round(state.loginButton.height)}px high`);
     }
@@ -452,9 +485,18 @@ async function capture(page, language, viewport, route) {
 }
 
 const TRANSITION_ROUTES = new Set([
-  "/", "/tracking", "/daybook", "/factory/stock-entry", "/factory/stock-allocation-v5",
-  "/factory/monthly-production-matrix", "/factory/production-bonuses",
-  "/properties/rentals", "/retail/pos", "/retail/inventory", "/pos-containers", "/sp/reports",
+  "/",
+  "/tracking",
+  "/daybook",
+  "/factory/stock-entry",
+  "/factory/stock-allocation-v5",
+  "/factory/monthly-production-matrix",
+  "/factory/production-bonuses",
+  "/properties/rentals",
+  "/retail/pos",
+  "/retail/inventory",
+  "/pos-containers",
+  "/sp/reports",
 ]);
 const TRANSITION_PROFILES = [
   { name: "duo-cover", width: 466, height: 678, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
@@ -489,8 +531,14 @@ async function verifyDuoTransitions(page, language, sourceViewport, group, route
       if (before && after.field && before.name === after.field.name && before.value !== after.field.value)
         errors.push("filter value lost on resize");
       const screenshot = await capture(page, language.code, "transition-" + target.name, group.workspace + "-" + route);
-      report.transitions.push({ workspace: group.workspace, route, from: sourceViewport.name,
-        to: target.name, failures: errors, screenshot });
+      report.transitions.push({
+        workspace: group.workspace,
+        route,
+        from: sourceViewport.name,
+        to: target.name,
+        failures: errors,
+        screenshot,
+      });
       report.failures.push(
         ...errors.map((reason) => group.workspace + " " + route + " -> " + target.name + ": " + reason)
       );
@@ -505,24 +553,27 @@ await fs.mkdir(OUTPUT_DIR, { recursive: true });
 
 for (const language of LANGUAGES) {
   for (const viewport of VIEWPORTS) {
-    const browser = await puppeteer.launch({
-      headless: true,
-      args: ["--no-sandbox", "--disable-setuid-sandbox"],
-    });
+    const browser = await puppeteer.launch(
+      desktop?.launch || {
+        headless: true,
+        args: ["--no-sandbox", "--disable-setuid-sandbox"],
+      }
+    );
 
     try {
       const page = await browser.newPage();
       const browserErrors = [];
-      await page.setViewport(viewport);
+      if (desktop?.metadata.mode !== "windows10-native") await page.setViewport(viewport);
+      if (desktop) report.browserEnvironments.push(await recordDesktopBrowser(desktop, browser));
       page.setDefaultTimeout(TIMEOUT_MS);
       page.setDefaultNavigationTimeout(TIMEOUT_MS);
 
       await page.evaluateOnNewDocument(
         ({ storageKey, nextLanguage }) => window.localStorage.setItem(storageKey, nextLanguage),
-        { storageKey: STORAGE_KEY, nextLanguage: language.code },
+        { storageKey: STORAGE_KEY, nextLanguage: language.code }
       );
 
-      page.on("pageerror", (error) => browserErrors.push(`pageerror: ${error.message}`));
+      page.on("pageerror", (error) => browserErrors.push(`pageerror at ${page.url()}: ${error.message}`));
       page.on("requestfailed", (request) => {
         if (!["document", "script", "stylesheet"].includes(request.resourceType())) return;
         if (!request.url().startsWith(BASE_URL)) return;
@@ -560,9 +611,19 @@ for (const language of LANGUAGES) {
           const languageOnboardingCompleted = await completeLanguageOnboarding(page, language.code);
           for (const group of WORKSPACE_ROUTE_GROUPS) {
             let selectedWorkspaceCompany;
-            try { selectedWorkspaceCompany = await selectWorkspaceCompany(page, group.companyCode); }
-            catch (error) {
-              const message = group.workspace + ": fixture selection failed: " +
+            try {
+              selectedWorkspaceCompany = await selectWorkspaceCompany(page, group.companyCode);
+              // Company switching is persisted server-side and in localStorage. Reload
+              // once so the React company context and role-specific route tree are
+              // guaranteed to be built for the selected fixture company before routes
+              // are measured (otherwise POS can be tested against the previous company).
+              await page.reload({ waitUntil: "domcontentloaded", timeout: TIMEOUT_MS });
+              await waitForRouteUi(page);
+              await waitForSettledUi(page);
+            } catch (error) {
+              const message =
+                group.workspace +
+                ": fixture selection failed: " +
                 (error instanceof Error ? error.message : String(error));
               report.failures.push(message);
               report.cases.push({ workspace: group.workspace, classification: "fixture-unavailable", error: message });
@@ -573,9 +634,22 @@ for (const language of LANGUAGES) {
               try {
                 const ids = await resolveFactoryMobileSeeds(page, {
                   companyId: selectedWorkspaceCompany.companyId,
-                  createMissing: false,
+                  createMissing: Boolean(desktop && process.env.ERP_DUO_CREATE_FIXTURES === "1"),
                 });
-                for (const definition of SEEDED_ROUTES) {
+                const definitions = desktop ? DESKTOP_SEEDED_ROUTES : SEEDED_ROUTES;
+                const requiredSeedKeys = [...new Set(definitions.flatMap((definition) =>
+                  SEED_KEYS[definition.key] || [definition.key]
+                ))];
+                const missingSeedKeys = requiredSeedKeys.filter((key) =>
+                  !Number.isSafeInteger(ids[key]) || ids[key] <= 0
+                );
+                report.factorySeedDiagnostics.push({
+                  companyCode: group.companyCode,
+                  availableSeedKeys: Object.keys(ids).filter((key) => Number.isSafeInteger(ids[key]) && ids[key] > 0),
+                  missingSeedKeys,
+                  requestFailures: ids.diagnostics || [],
+                });
+                for (const definition of definitions) {
                   const keys = SEED_KEYS[definition.key] || [definition.key];
                   if (!keys.every((key) => Number.isInteger(ids[key]) && ids[key] > 0)) continue;
                   seededDetailRoutes.push(definition.path(ids));
@@ -584,57 +658,98 @@ for (const language of LANGUAGES) {
                 report.failures.push("Factory dynamic fixture lookup failed: " + String(error));
               }
             }
+            if (desktop && !routeFilter.length && ["erp", "properties", "retail-admin", "pos"].includes(group.workspace)) {
+              try {
+                const { ids, diagnostics } = await resolveDesktopSeeds(page, {
+                  workspace: group.workspace,
+                  companyId: selectedWorkspaceCompany.companyId,
+                  companyCode: group.companyCode,
+                  createMissing: process.env.ERP_DUO_CREATE_FIXTURES === "1",
+                });
+                report.desktopSeedDiagnostics.push({ workspace: group.workspace, ids, requestFailures: diagnostics });
+                seededDetailRoutes.push(...desktopSeededRoutes(group.workspace, group.parameterized, ids));
+              } catch (error) {
+                report.failures.push(group.workspace + " dynamic fixture lookup failed: " + String(error));
+              }
+            }
             for (const route of [...new Set([...group.routes, ...seededDetailRoutes])]) {
               try {
-              const status = await openRoute(page, route);
-              await applyLanguage(page, language.code);
-              const state = await readPageState(page);
-              const label = `${language.name} ${viewport.name} ${group.workspace} ${route}`;
-              const failures = assertPage(state, language.code, language.direction, "app", label);
-              if (state.path.startsWith("/login")) failures.push(`${label}: authenticated session returned to login`);
-              const redirected = state.path.split("?")[0] !== route.split("?")[0];
-              if (REQUIRE_EXACT_ROUTES && redirected) {
-                failures.push(`${label}: redirected to ${state.path}`);
-              }
+                const status = await openRoute(page, route);
+                await applyLanguage(page, language.code);
+                const state = await readPageState(page);
+                const label = `${language.name} ${viewport.name} ${group.workspace} ${route}`;
+                const failures = assertPage(state, language.code, language.direction, "app", label);
+                const desktopSurface = desktop ? await readDesktopSurface(page) : null;
+                if (desktopSurface) failures.push(...assertDesktopSurface(desktopSurface, label));
+                if (status !== null && status >= 400) failures.push(label + ": HTTP " + status);
+                if (desktop && route.includes("?") && state.path !== route)
+                  failures.push(label + ": requested tab was not rendered");
+                if (state.path.startsWith("/login")) failures.push(`${label}: authenticated session returned to login`);
+                const redirected = state.path.split("?")[0] !== route.split("?")[0];
+                const redirectVerified = redirected && isCanonicalWorkspaceRoute(group, state.path) &&
+                  Boolean(state.main && state.shell && !state.notFoundPage && !state.path.startsWith("/login"));
+                if (REQUIRE_EXACT_ROUTES && redirected && !redirectVerified) {
+                  failures.push(`${label}: redirected outside the canonical ${group.workspace} route set to ${state.path}`);
+                }
 
-              const skipNavigation = await activateSkipNavigation(page);
-              if (!skipNavigation.available) failures.push(`${label}: skip navigation link is missing`);
-              if (skipNavigation.available && skipNavigation.activeElementId !== "main-content") {
-                failures.push(
-                  `${label}: skip navigation focused ${skipNavigation.activeElementId || "nothing"} instead of main-content`,
-                );
-              }
-              if (skipNavigation.available && skipNavigation.hash !== "#main-content") {
-                failures.push(`${label}: skip navigation did not preserve the #main-content hash`);
-              }
+                const skipNavigation = await activateSkipNavigation(page);
+                if (!skipNavigation.available) failures.push(`${label}: skip navigation link is missing`);
+                if (skipNavigation.available && skipNavigation.activeElementId !== "main-content") {
+                  failures.push(
+                    `${label}: skip navigation focused ${skipNavigation.activeElementId || "nothing"} instead of main-content`
+                  );
+                }
+                if (skipNavigation.available && skipNavigation.hash !== "#main-content") {
+                  failures.push(`${label}: skip navigation did not preserve the #main-content hash`);
+                }
 
-              const screenshot = await capture(page, language.code, viewport.name, `${group.workspace}-${route}`);
-              report.cases.push({
-                language: language.code,
-                viewport: viewport.name,
-                workspace: group.workspace,
-                requestedRoute: route,
-                selectedWorkspaceCompany,
-                status,
-                state,
-                languageOnboardingCompleted,
-                skipNavigation,
-                screenshot,
-                classification: redirected ? "redirect" : "rendered",
-                redirectTarget: redirected ? state.path : null,
-                failures,
-              });
-              report.failures.push(...failures);
-              if (seededDetailRoutes.includes(route) && !redirected)
-                report.seededRouteEvidence.push({ workspace: group.workspace, route, language: language.code,
-                  viewport: viewport.name, failures });
-              await verifyDuoTransitions(page, language, viewport, group, route, state.path);
+                const screenshot = await capture(page, language.code, viewport.name, `${group.workspace}-${route}`);
+                report.cases.push({
+                  language: language.code,
+                  viewport: viewport.name,
+                  workspace: group.workspace,
+                  requestedRoute: route,
+                  selectedWorkspaceCompany,
+                  status,
+                  state,
+                  desktopSurface,
+                  languageOnboardingCompleted,
+                  skipNavigation,
+                  screenshot,
+                  classification: redirected ? (redirectVerified ? "redirect-verified" : "redirect-unverified") : "rendered",
+                  redirectTarget: redirected ? state.path : null,
+                  failures,
+                });
+                report.failures.push(...failures);
+                if (seededDetailRoutes.includes(route) && !redirected)
+                  report.seededRouteEvidence.push({
+                    workspace: group.workspace,
+                    route,
+                    language: language.code,
+                    viewport: viewport.name,
+                    failures,
+                  });
+                if (!desktop) await verifyDuoTransitions(page, language, viewport, group, route, state.path);
               } catch (error) {
-                const message = language.name + " " + viewport.name + " " + group.workspace + " " +
-                  route + ": " + (error instanceof Error ? error.message : String(error));
+                const message =
+                  language.name +
+                  " " +
+                  viewport.name +
+                  " " +
+                  group.workspace +
+                  " " +
+                  route +
+                  ": " +
+                  (error instanceof Error ? error.message : String(error));
                 report.failures.push(message);
-                report.cases.push({ language: language.code, viewport: viewport.name, workspace: group.workspace,
-                  requestedRoute: route, classification: "route-exception", error: message });
+                report.cases.push({
+                  language: language.code,
+                  viewport: viewport.name,
+                  workspace: group.workspace,
+                  requestedRoute: route,
+                  classification: "route-exception",
+                  error: message,
+                });
               }
             }
           }
@@ -653,21 +768,22 @@ for (const language of LANGUAGES) {
 
 if (REQUIRE_AUTHENTICATED && !AUTHENTICATED) {
   report.failures.push(
-    "Authenticated browser coverage is required, but ERP_SMOKE_USERNAME and ERP_SMOKE_PASSWORD were not provided.",
+    "Authenticated browser coverage is required, but ERP_SMOKE_USERNAME and ERP_SMOKE_PASSWORD were not provided."
   );
 }
 
 report.finishedAt = new Date().toISOString();
-const successfulSeeded = report.seededRouteEvidence
-  .filter((entry) => !entry.failures.length).map((entry) => entry.route);
-report.unresolvedParameterizedRoutes = report.unresolvedParameterizedRoutes.filter((item) =>
-  !successfulSeeded.some((route) => matchesPattern(item.route, route)));
+const successfulSeeded = report.seededRouteEvidence.filter((entry) => !entry.failures.length);
+report.unresolvedParameterizedRoutes = report.unresolvedParameterizedRoutes.filter(
+  (item) => !successfulSeeded.some((entry) => entry.workspace === item.workspace && matchesPattern(item.route, entry.route))
+);
 report.coverage = {
   staticDeclared: WORKSPACE_ROUTE_GROUPS.reduce((n, group) => n + group.routes.length, 0),
   dynamicWithoutSeeds: report.unresolvedParameterizedRoutes.length,
   seededDetailCases: report.seededRouteEvidence.length,
-  auditedCases: report.cases.filter((item) => Boolean(item.workspace) && item.classification === "rendered").length,
-  redirectedCases: report.cases.filter((item) => item.classification === "redirect").length,
+  auditedCases: report.cases.filter((item) => Boolean(item.workspace) && ["rendered", "redirect-verified"].includes(item.classification)).length,
+  redirectedCases: report.cases.filter((item) => item.classification === "redirect-verified").length,
+  unverifiedRedirectCases: report.cases.filter((item) => item.classification === "redirect-unverified").length,
   transitions: report.transitions.length,
 };
 if (process.env.ERP_DUO_REQUIRE_COMPLETE === "1" && report.coverage.dynamicWithoutSeeds)
@@ -680,7 +796,8 @@ report.failures = [...new Set(report.failures)];
 await fs.writeFile(path.join(OUTPUT_DIR, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
 
 if (!AUTHENTICATED) {
-  const message = "Authenticated route checks were skipped because ERP_SMOKE_USERNAME and ERP_SMOKE_PASSWORD were not provided.";
+  const message =
+    "Authenticated route checks were skipped because ERP_SMOKE_USERNAME and ERP_SMOKE_PASSWORD were not provided.";
   if (REQUIRE_AUTHENTICATED) console.error(message);
   else console.log(message);
 }
@@ -691,5 +808,7 @@ if (report.failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`Duo full-system browser audit passed for ${LANGUAGES.length} languages and ${VIEWPORTS.length} viewport profiles.`);
+console.log(
+  `Duo full-system browser audit passed for ${LANGUAGES.length} languages and ${VIEWPORTS.length} viewport profiles.`
+);
 console.log(`Report: ${path.join(OUTPUT_DIR, "report.json")}`);

@@ -7,6 +7,7 @@ import {
   combinedInventoryValues,
 } from "../../client/src/pages/location-inventory/combinedInventoryColumnFilters";
 import type { CombinedStockRow } from "../../client/src/pages/location-inventory/locationInventoryTypes";
+import { defined } from "@shared/defined";
 
 const kinds = { name: "text", quantity: "number", eta: "date" } as const;
 const contract = createColumnHeaderContract(["name", "quantity", "eta"] as const, kinds);
@@ -26,10 +27,13 @@ const decode = (conditions: Record<string, unknown>) => contract.parse(JSON.stri
 
 describe("shared column conditions", () => {
   it("combines literal case-insensitive text with inclusive numbers and leaves the source unchanged", () => {
-    const state = decode({
-      name: { operator: "contains", value: "10% Cotton" },
-      quantity: { operator: "between", value: "-4.5", end: "-1.2" },
-    })!;
+    const state = defined(
+      decode({
+        name: { operator: "contains", value: "10% Cotton" },
+        quantity: { operator: "between", value: "-4.5", end: "-1.2" },
+      }),
+      "state"
+    );
     expect(
       applyLoadedColumnHeaders(rows, { ...state, sort: { field: "quantity", direction: "asc" } }, values, kinds)
     ).toEqual([rows[4], rows[2]]);
@@ -42,7 +46,10 @@ describe("shared column conditions", () => {
     expect(
       applyLoadedColumnHeaders(
         rows,
-        decode({ eta: { operator: "between", value: "2028-02-29", end: "2028-03-01" } })!,
+        defined(
+          decode({ eta: { operator: "between", value: "2028-02-29", end: "2028-03-01" } }),
+          'decode({ eta: { operator: "be...'
+        ),
         values,
         kinds
       )
@@ -82,11 +89,17 @@ describe("shared column conditions", () => {
           categoryName: "Winter",
         }) as CombinedStockRow
     );
-    const all = combined.parse('{"filters":{},"conditions":{"name":{"operator":"contains","value":"40KG"}}}')!;
+    const all = defined(
+      combined.parse('{"filters":{},"conditions":{"name":{"operator":"contains","value":"40KG"}}}'),
+      "all"
+    );
     expect(applyLoadedColumnHeaders(series, all, combinedInventoryValues, combinedInventoryKinds)).toHaveLength(515);
-    const state = combined.parse(
-      '{"filters":{"category":{"mode":"include","values":["Winter"]}},"conditions":{"name":{"operator":"contains","value":"40KG"},"totalQty":{"operator":"between","value":"-10","end":"-1"}},"sort":{"field":"totalQty","direction":"desc"}}'
-    )!;
+    const state = defined(
+      combined.parse(
+        '{"filters":{"category":{"mode":"include","values":["Winter"]}},"conditions":{"name":{"operator":"contains","value":"40KG"},"totalQty":{"operator":"between","value":"-10","end":"-1"}},"sort":{"field":"totalQty","direction":"desc"}}'
+      ),
+      "state"
+    );
     const result = applyLoadedColumnHeaders(series, state, combinedInventoryValues, combinedInventoryKinds);
     expect(result.map((row) => row.totalQty)).toEqual([-1.75, -2.75, -3.75, -4.75, -5.75, -6.75, -7.75, -8.75, -9.75]);
     expect(series[0].stockItemId).toBe(1);

@@ -1,4 +1,5 @@
 // Extracted from ./useRetailPOSState.ts
+import { defined } from "@shared/defined";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -11,6 +12,7 @@ import type { useRetailPOSLocalState } from "./useRetailPOSLocalState";
 import type { useRetailPOSSetup } from "./useRetailPOSSetup";
 import { API } from "@/lib/api/endpoints";
 import { posText } from "@/i18n/catalog/pos";
+import { voidAsync } from "@/lib/voidAsync";
 
 /**
  * Keep this company and location's previous results on screen while the next
@@ -67,7 +69,7 @@ export function useRetailPOSCatalog({
     queryKey: ["retail-pos-items", selectedCompany?.id, selectedLocation?.id, search, "in-stock"],
     queryFn: () =>
       readJson<RetailPosItem[]>(
-        `/api/pos/retail/items?locationId=${selectedLocation!.id}&search=${encodeURIComponent(search)}&limit=60&inStockOnly=true`
+        `/api/pos/retail/items?locationId=${defined(selectedLocation, "selected location").id}&search=${encodeURIComponent(search)}&limit=60&inStockOnly=true`
       ),
     enabled: selectedCompany?.companyType === "retail" && Boolean(selectedLocation?.id),
     placeholderData: keepSameScopeResults<RetailPosItem[]>(selectedCompany?.id, selectedLocation?.id),
@@ -163,7 +165,7 @@ export function useRetailPOSCatalog({
     [selectedLocation?.id, addCartItem, focusScan, toast, setScanText, setLastScan]
   );
 
-  useRetailBarcodeScanner(scanBarcode);
+  useRetailBarcodeScanner(voidAsync(scanBarcode));
   return {
     itemsQuery,
     checkoutItems,

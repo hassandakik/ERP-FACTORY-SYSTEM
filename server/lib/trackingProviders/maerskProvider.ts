@@ -14,6 +14,7 @@
 
 import type { CarrierTrackResult, TrackingEvent } from "./types";
 import { getErrorMessage } from "../../lib/httpHandlers";
+import { defined } from "@shared/defined";
 
 const API_BASE = "https://api.maersk.com";
 const TOKEN_URL = `${API_BASE}/oauth2/access_token`;
@@ -31,8 +32,8 @@ async function fetchToken(): Promise<string> {
     return _token.value;
   }
 
-  const key = process.env.MAERSK_CONSUMER_KEY!;
-  const secret = process.env.MAERSK_CONSUMER_SECRET!;
+  const key = defined(process.env.MAERSK_CONSUMER_KEY, "MAERSK_CONSUMER_KEY");
+  const secret = defined(process.env.MAERSK_CONSUMER_SECRET, "MAERSK_CONSUMER_SECRET");
 
   const res = await fetch(TOKEN_URL, {
     method: "POST",
@@ -138,7 +139,7 @@ export async function track(containerNumber: string): Promise<CarrierTrackResult
 
   try {
     const token = await fetchToken();
-    const key = process.env.MAERSK_CONSUMER_KEY!;
+    const key = defined(process.env.MAERSK_CONSUMER_KEY, "MAERSK_CONSUMER_KEY");
 
     const res = await fetch(`${API_BASE}/track/${encodeURIComponent(containerNumber)}`, {
       headers: {

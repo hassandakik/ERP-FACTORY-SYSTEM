@@ -14,6 +14,7 @@ import { storage } from "../../storage";
 import { clientAddress } from "../../security/clientAddress";
 import { credentialEnvelope, getRpID, getRpOrigins } from "./passkeyRoutesHelpers";
 import { registerPasskeyRegistrationRoutes } from "./passkeyRegistrationRoutes";
+import { getSessionUserId } from "../../lib/requestContext";
 
 // Public: the login page asks for options before anyone is signed in.
 const authenticateOptionsInput = {
@@ -35,6 +36,15 @@ const authenticateVerifyInput = {
 } satisfies RequestSchemas;
 
 const deletePasskeyInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
+
+/**
+ * user_company_roles rows carry no company name; kept as the defensive read
+ * it always was.
+ */
+function sessionCompanyName(fc: object): string | null {
+  const companyName = "companyName" in fc ? fc.companyName : undefined;
+  return typeof companyName === "string" && companyName ? companyName : null;
+}
 
 export function registerPasskeyRoutes(app: Express) {
   registerPasskeyRegistrationRoutes(app);
@@ -154,17 +164,7 @@ export function registerPasskeyRoutes(app: Express) {
         req.session.loginAt = new Date().toISOString();
 
         if (userCompanies.length > 0) {
-          const fc = userCompanies[0] as unknown as { companyId: typeof req.session.currentCompanyId } & {
-            role: typeof req.session.currentRole;
-          } & { assignedLocationId: typeof req.session.currentLocationId } & {
-            posStation: typeof req.session.currentPOSStation;
-          } & { cashAccountId: typeof req.session.cashAccountId } & {
-            canSellNegativeStock: typeof req.session.canSellNegativeStock;
-          } & { daybookEditDays: typeof req.session.daybookEditDays } & {
-            canAccessCustomers: typeof req.session.canAccessCustomers;
-          } & { canDeleteRecords: typeof req.session.canDeleteRecords } & {
-            companyName: typeof req.session.currentCompanyName;
-          };
+          const fc = userCompanies[0];
           req.session.currentCompanyId = fc.companyId;
           req.session.currentRole = fc.role;
           req.session.currentLocationId = fc.assignedLocationId;
@@ -174,7 +174,7 @@ export function registerPasskeyRoutes(app: Express) {
           req.session.daybookEditDays = fc.daybookEditDays;
           req.session.canAccessCustomers = fc.canAccessCustomers;
           req.session.canDeleteRecords = fc.canDeleteRecords;
-          req.session.currentCompanyName = fc.companyName || null;
+          req.session.currentCompanyName = sessionCompanyName(fc);
         }
 
         const { password: _pw, ...userWithoutPassword } = userRecord;
@@ -194,7 +194,7 @@ export function registerPasskeyRoutes(app: Express) {
   // ── List passkeys for current user ───────────────────────────────────────
   app.get("/api/auth/passkey/list", requireAuth, async (req: Request, res: Response) => {
     try {
-      const userId = req.session.userId!;
+      const userId = getSessionUserId(req);
       const rows = await db.execute(sql`
         SELECT id, device_name, created_at FROM passkey_credentials
         WHERE user_id = ${userId} ORDER BY created_at DESC
@@ -212,7 +212,7 @@ export function registerPasskeyRoutes(app: Express) {
     validateRequest(deletePasskeyInput),
     async (req: Request, res: Response) => {
       try {
-        const userId = req.session.userId!;
+        const userId = getSessionUserId(req);
         await db.execute(sql`
         DELETE FROM passkey_credentials
         WHERE id = ${parseInt(req.params.id)} AND user_id = ${userId}

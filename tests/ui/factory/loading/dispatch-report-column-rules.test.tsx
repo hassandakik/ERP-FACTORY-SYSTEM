@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { expect, it } from "vitest";
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
 import {
@@ -74,9 +75,12 @@ it("distinguishes loading, route/company, trip, and signed closure revision", ()
     first
   );
   expect(dispatchReportScope({ ...identity, trip: null }, "company:1")).not.toBe(first);
-  expect(dispatchReportScope({ ...identity, closure: { ...identity.closure!, revision: 2 } }, "company:1")).not.toBe(
-    first
-  );
+  expect(
+    dispatchReportScope(
+      { ...identity, closure: { ...defined(identity.closure, "identity.closure"), revision: 2 } },
+      "company:1"
+    )
+  ).not.toBe(first);
 });
 
 it("combines discrepancy reason with an unassigned trip without treating zero KG as blank", () => {

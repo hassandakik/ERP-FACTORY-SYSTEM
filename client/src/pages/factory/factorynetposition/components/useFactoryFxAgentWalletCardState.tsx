@@ -1,4 +1,5 @@
 // Extracted from ./FactoryFxAgentWalletCard.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -11,6 +12,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 type Choice = { id: number; name: string; code?: string; accountType?: string };
 
 type Wallet = {
@@ -32,6 +34,31 @@ type WalletResponse = {
   candidates: Choice[];
   factorySuppliers?: Choice[];
 };
+
+type ReversalHistory = {
+  migrationRequired: boolean;
+  conversions: Array<{
+    id: number;
+    date: string;
+    usdAmount: string;
+    eurAmount: string;
+    rate: string;
+    actor: string | null;
+    reversed: boolean;
+    hasLaterSettlement: boolean;
+  }>;
+};
+
+async function fetchWalletConversions(active: Wallet | undefined): Promise<ReversalHistory> {
+  const res = await fetch(
+    "/api/factory/fx-agent-wallets/" + defined(active, "active FX wallet").wallet.id + "/conversions",
+    {
+      credentials: "include",
+    }
+  );
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
 
 type WalletWrite = { path: string; body: Record<string, unknown> };
 
@@ -91,28 +118,10 @@ export function useFactoryFxAgentWalletCardState({
         .slice(0, 100),
     [data?.candidates, accountSearch, scopeAccountId]
   );
-  const { data: reversalHistory } = useQuery<{
-    migrationRequired: boolean;
-    conversions: Array<{
-      id: number;
-      date: string;
-      usdAmount: string;
-      eurAmount: string;
-      rate: string;
-      actor: string | null;
-      reversed: boolean;
-      hasLaterSettlement: boolean;
-    }>;
-  }>({
+  const { data: reversalHistory } = useQuery<ReversalHistory>({
     queryKey: ["/api/factory/fx-agent-wallets", active?.wallet.id, "conversions"],
     enabled: Boolean(active) && open,
-    queryFn: async () => {
-      const res = await fetch("/api/factory/fx-agent-wallets/" + active!.wallet.id + "/conversions", {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
-    },
+    queryFn: () => fetchWalletConversions(active),
   });
   const [reversalReason, setReversalReason] = useState("");
   const write = useMutation({
@@ -216,7 +225,7 @@ export function FactoryFxAgentWalletCardSection({
         disabled={write.isPending || !(scopeAccountId || Number(accountId))}
         variant="secondary"
         size="sm"
-        onClick={async () => {
+        onClick={voidAsync(async () => {
           if (
             await confirmAction({
               title: "Activate FX wallet?",
@@ -231,7 +240,7 @@ export function FactoryFxAgentWalletCardSection({
               body: { ledgerAccountId: scopeAccountId ?? Number(accountId), confirmUsdSource: true },
             });
           }
-        }}
+        })}
       >
         Activate FX wallet
       </Button>

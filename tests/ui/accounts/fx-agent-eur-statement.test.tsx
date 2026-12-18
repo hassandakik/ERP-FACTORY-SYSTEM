@@ -3,6 +3,7 @@
  * EUR totals and running balance, deleting EUR payments one voucher at a time,
  * reversing a USD→EUR conversion with a reason, and the exports.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
@@ -41,7 +42,8 @@ const STATEMENT = {
   totalEurOut: "650",
   closingEur: "550",
   rows: [
-    op(1, "USD_TO_EUR", "1000", "0", "1200", 61),
+    // A plain conversion: since fb8191ed a conversion funded from a Payment voucher cannot be reversed here.
+    op(1, "USD_TO_EUR", "1000", "0", "1200", null),
     op(2, "EUR_SETTLEMENT", "0", "400", "800", 62),
     op(3, "EUR_SETTLEMENT", "0", "250", "550", 63),
   ],
@@ -176,7 +178,11 @@ describe("FX agent EUR statement", () => {
     const page = open();
     await screen.findByTestId("fx-agent-eur-operation-2");
     await page.user.click(screen.getByTestId("fx-agent-eur-show-deleted"));
-    await waitFor(() => expect(page.api.callsTo("GET", URL).at(-1)!.query.get("showDeleted")).toBe("true"));
+    await waitFor(() =>
+      expect(
+        defined(page.api.callsTo("GET", URL).at(-1), "page.api.callsTo('GET', URL).at(-1)").query.get("showDeleted")
+      ).toBe("true")
+    );
   });
 
   it("exports the EUR statement as PDF and Excel", async () => {

@@ -12,8 +12,7 @@ export function useOpeningStockDetailState() {
   const params = useParams<{ groupId: string }>();
   useEscapeToParent();
   const searchString = useSearch();
-  const { selectedCompany, isLoading: companyLoading, isSyncingCompany, isCheckingCompanySession, error: companyError } = useCompany();
-  const scopeReady = !!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError;
+  const { selectedCompany, scopeReady, companyLoading, isSyncingCompany, isCheckingCompanySession } = useCompanyScope();
   const { formatAmount } = useCurrencyContext();
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
 
@@ -21,11 +20,16 @@ export function useOpeningStockDetailState() {
   const groupName = searchParams.get("name") || "Stock Group";
 
   const groupQuery = useQuery<StockGroupItemsData>({
-    queryKey: [`/api/reports/opening-stock-summary/${params.groupId}/items`, selectedCompany?.id, selectedCompany?.role],
+    queryKey: [
+      `/api/reports/opening-stock-summary/${params.groupId}/items`,
+      selectedCompany?.id,
+      selectedCompany?.role,
+    ],
     enabled: scopeReady && !!params.groupId,
   });
   const data = scopeReady && !groupQuery.isFetching && !groupQuery.isError ? groupQuery.data : undefined;
-  const isLoading = groupQuery.isLoading || groupQuery.isFetching || companyLoading || !!isSyncingCompany || isCheckingCompanySession;
+  const isLoading =
+    groupQuery.isLoading || groupQuery.isFetching || companyLoading || !!isSyncingCompany || isCheckingCompanySession;
   const isError = groupQuery.isError;
   const refetch = groupQuery.refetch;
   const selectedItem = data?.items.find((i) => i.id === selectedItemId);
@@ -35,11 +39,7 @@ export function useOpeningStockDetailState() {
     enabled: scopeReady && !!selectedItem,
   });
   const debugLoading = !!selectedItem && (debugQuery.isLoading || debugQuery.isFetching);
-  const debugData =
-    scopeReady && !!selectedItem && !debugQuery.isFetching && !debugQuery.isError &&
-    debugQuery.data?.stockItem?.id === selectedItem.id
-      ? debugQuery.data
-      : undefined;
+  const debugData = buildDebugData(scopeReady, selectedItem, debugQuery);
 
   // Calculate grand total rates
   const openingRate =
@@ -74,4 +74,31 @@ export function useOpeningStockDetailState() {
     handleItemClick,
     selectedItem,
   };
+}
+
+function buildDebugData(
+  scopeReady: boolean,
+  selectedItem: StockGroupItemsData["items"][number] | undefined,
+  debugQuery: import("@tanstack/react-query").UseQueryResult<DebugData, Error>
+) {
+  return scopeReady &&
+    !!selectedItem &&
+    !debugQuery.isFetching &&
+    !debugQuery.isError &&
+    debugQuery.data?.stockItem?.id === selectedItem.id
+    ? debugQuery.data
+    : undefined;
+}
+function useCompanyScope() {
+  const {
+    selectedCompany,
+    isLoading: companyLoading,
+    isSyncingCompany,
+    isCheckingCompanySession,
+    error: companyError,
+  } = useCompany();
+  const isCompanyReady = () =>
+    !!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError;
+  const scopeReady = isCompanyReady();
+  return { selectedCompany, scopeReady, companyLoading, isSyncingCompany, isCheckingCompanySession };
 }

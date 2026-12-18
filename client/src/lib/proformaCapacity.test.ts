@@ -145,11 +145,14 @@ describe("proformaCapacityArticles", () => {
   });
 
   it("absorbs payloads that omit the bucket list instead of throwing", () => {
-    const malformed = { ...snapshot(), articles: undefined } as unknown as ProformaCapacitySnapshot;
+    // A real snapshot whose `articles` is then broken at runtime, as an untyped `res.json()` body can be.
+    const malformed: ProformaCapacitySnapshot = snapshot();
+    Reflect.set(malformed, "articles", undefined);
     expect(proformaCapacityArticles(malformed)).toEqual([]);
     expect(buildProformaProgress(malformed)).toEqual([]);
 
-    const notAnArray = { ...snapshot(), articles: "nope" } as unknown as ProformaCapacitySnapshot;
+    const notAnArray: ProformaCapacitySnapshot = snapshot();
+    Reflect.set(notAnArray, "articles", "nope");
     expect(proformaCapacityArticles(notAnArray)).toEqual([]);
     expect(buildProformaProgress(notAnArray)).toEqual([]);
   });
@@ -159,7 +162,6 @@ describe("proformaCapacityArticles", () => {
     expect(proformaCapacityArticles(undefined)).toEqual([]);
   });
 });
-
 
 describe("applyCurrentOrderBalesToCapacity", () => {
   it("updates loading-local progress without a capacity refetch", () => {

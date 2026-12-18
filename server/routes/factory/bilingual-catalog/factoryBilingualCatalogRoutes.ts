@@ -19,6 +19,7 @@ import {
 } from "@shared/factoryBilingualCatalogPresentation";
 import { registerFactoryArabicTranslationRoutes } from "./factoryArabicTranslationRoutes";
 import { getRequestLanguage, sendProductDetail } from "./factoryBilingualCatalogRoutesHelpers";
+import { defined } from "@shared/defined";
 
 function getFactoryCompanyId(req: Request): number | null {
   const companyId = Number(req.session?.factoryCompanyId);
@@ -48,10 +49,13 @@ async function sendCategories(req: import("express").Request, res: import("expre
   const filters = [eq(factoryCategories.companyId, companyId), isNull(factoryCategories.deletedAt)];
   if (query)
     filters.push(
-      or(
-        punctuationInsensitiveSearch(factoryCategories.name, query),
-        punctuationInsensitiveSearch(factoryCategories.nameAr, query)
-      )!
+      defined(
+        or(
+          punctuationInsensitiveSearch(factoryCategories.name, query),
+          punctuationInsensitiveSearch(factoryCategories.nameAr, query)
+        ),
+        "search condition"
+      )
     );
 
   const results = await db
@@ -63,22 +67,27 @@ async function sendCategories(req: import("express").Request, res: import("expre
 }
 
 async function sendProducts(req: import("express").Request, res: import("express").Response, companyId: number) {
-  const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { comparisonKind: req.query.comparisonKind });
+  const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, {
+    comparisonKind: req.query.comparisonKind,
+  });
   if (!reportAccess) return;
   const language = getRequestLanguage(req);
   const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
   const filters = [eq(factoryBaleProducts.companyId, companyId), isNull(factoryBaleProducts.deletedAt)];
   if (query) {
     filters.push(
-      or(
-        punctuationInsensitiveSearch(factoryBaleProducts.articleCode, query),
-        punctuationInsensitiveSearch(factoryBaleProducts.name, query),
-        punctuationInsensitiveSearch(factoryBaleProducts.nameAr, query),
-        punctuationInsensitiveSearch(factoryBaleProducts.description, query),
-        punctuationInsensitiveSearch(factoryBaleProducts.descriptionAr, query),
-        punctuationInsensitiveSearch(factoryCategories.name, query),
-        punctuationInsensitiveSearch(factoryCategories.nameAr, query)
-      )!
+      defined(
+        or(
+          punctuationInsensitiveSearch(factoryBaleProducts.articleCode, query),
+          punctuationInsensitiveSearch(factoryBaleProducts.name, query),
+          punctuationInsensitiveSearch(factoryBaleProducts.nameAr, query),
+          punctuationInsensitiveSearch(factoryBaleProducts.description, query),
+          punctuationInsensitiveSearch(factoryBaleProducts.descriptionAr, query),
+          punctuationInsensitiveSearch(factoryCategories.name, query),
+          punctuationInsensitiveSearch(factoryCategories.nameAr, query)
+        ),
+        "search condition"
+      )
     );
   }
 
@@ -101,7 +110,16 @@ async function sendProducts(req: import("express").Request, res: import("express
     .orderBy(asc(factoryBaleProducts.id));
 
   if (req.query.profile === "price-comparison") {
-    return res.json(rows.map(({product: p}) => ({ companyId: p.companyId, articleCode: p.articleCode, sellingPrice: p.sellingPrice, weightPerBaleKg: p.weightPerBaleKg, categoryId: p.categoryId, active: p.active })));
+    return res.json(
+      rows.map(({ product: p }) => ({
+        companyId: p.companyId,
+        articleCode: p.articleCode,
+        sellingPrice: p.sellingPrice,
+        weightPerBaleKg: p.weightPerBaleKg,
+        categoryId: p.categoryId,
+        active: p.active,
+      }))
+    );
   }
   return res.json(
     rows.map(({ product, categoryName, categoryNameAr }) => {

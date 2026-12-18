@@ -47,7 +47,7 @@ async function order(
 async function snapshot(orderId: number) {
   const o = rows(
     await db.execute(sql`SELECT status, container_notes, verified_at FROM customer_orders WHERE id = ${orderId}`)
-  )[0];
+  )[0] as { status: unknown; container_notes: unknown; verified_at: unknown };
   const entries = rows(
     await db.execute(sql`SELECT description, amount_usd::text AS amount FROM factory_daybook_entries
     WHERE company_id = ${fx.companyId} AND tx_type = 'ORDER_VERIFIED' AND reference_id = ${orderId}`)

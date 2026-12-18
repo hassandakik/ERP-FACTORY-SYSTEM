@@ -31,7 +31,7 @@ function row(overrides: Partial<EnrichedContainer>): EnrichedContainer {
     transportFee: null,
     dutyFee: null,
     ...overrides,
-  } as unknown as EnrichedContainer;
+  } as EnrichedContainer;
 }
 
 const a = row({
@@ -146,12 +146,14 @@ describe("facets, summary and compact rows", () => {
       delayed: 1,
       overdue: 1,
       totalCost: 1000,
+      totalTransport: 50,
+      totalDuty: 25,
       totalTransportDuty: 75,
     });
   });
 
   it("strips tracking internals from compact rows", () => {
-    const compact = toGitCompactRow({ ...a, trackingError: "x", createdAt: "now" } as unknown as EnrichedContainer);
+    const compact = toGitCompactRow({ ...a, trackingError: "x", createdAt: new Date() } as EnrichedContainer);
     expect(compact).not.toHaveProperty("trackingError");
     expect(compact).not.toHaveProperty("createdAt");
     expect(compact.containerNumber).toBe("A1");

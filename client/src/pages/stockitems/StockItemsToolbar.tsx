@@ -23,6 +23,51 @@ import {
 } from "lucide-react";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { StockItemsExports, StockItemsToolbarActions } from "./stockItemsFeatureTypes";
+import { voidAsync } from "@/lib/voidAsync";
+
+function SelectionActions({
+  selectedCount,
+  recordChanges,
+  actions,
+}: {
+  selectedCount: number;
+  recordChanges: ExistingRecordChangeAccess;
+  actions: StockItemsToolbarActions;
+}) {
+  const recordChangeReason = recordChanges.reason ?? undefined;
+  return (
+    <>
+      <Button
+        variant="outline"
+        className="gap-2"
+        onClick={actions.openAssignCategory}
+        disabled={!recordChanges.allowed}
+        title={recordChangeReason}
+        aria-label={recordChanges.reason ?? "Assign category"}
+        data-testid="button-assign-category"
+      >
+        <Package className="h-4 w-4" />
+        <span className="hidden sm:inline">Assign Category</span>
+        <span className="sm:hidden">Category</span>
+        <Badge variant="secondary" className="ms-1">
+          {selectedCount}
+        </Badge>
+      </Button>
+      <Button
+        variant="destructive"
+        className="gap-2"
+        onClick={actions.openDelete}
+        disabled={!recordChanges.allowed}
+        title={recordChangeReason}
+        aria-label={recordChanges.reason ?? `Delete ${selectedCount}`}
+        data-testid="button-delete-selected"
+      >
+        <Trash2 className="h-4 w-4" />
+        Delete {selectedCount}
+      </Button>
+    </>
+  );
+}
 
 export function StockItemsToolbar({
   selectedCount,
@@ -43,36 +88,7 @@ export function StockItemsToolbar({
       icon={<Package className="h-5 w-5" aria-hidden="true" />}
     >
       {selectedCount > 0 && (
-        <>
-          <Button
-            variant="outline"
-            className="gap-2"
-            onClick={actions.openAssignCategory}
-            disabled={!recordChanges.allowed}
-            title={recordChangeReason}
-            aria-label={recordChanges.reason ?? "Assign category"}
-            data-testid="button-assign-category"
-          >
-            <Package className="h-4 w-4" />
-            <span className="hidden sm:inline">Assign Category</span>
-            <span className="sm:hidden">Category</span>
-            <Badge variant="secondary" className="ms-1">
-              {selectedCount}
-            </Badge>
-          </Button>
-          <Button
-            variant="destructive"
-            className="gap-2"
-            onClick={actions.openDelete}
-            disabled={!recordChanges.allowed}
-            title={recordChangeReason}
-            aria-label={recordChanges.reason ?? `Delete ${selectedCount}`}
-            data-testid="button-delete-selected"
-          >
-            <Trash2 className="h-4 w-4" />
-            Delete {selectedCount}
-          </Button>
-        </>
+        <SelectionActions selectedCount={selectedCount} recordChanges={recordChanges} actions={actions} />
       )}
       <Button className="stock-items-add-button gap-2" onClick={actions.openCreate} data-testid="button-add-item">
         <Plus className="h-4 w-4" />
@@ -108,11 +124,15 @@ export function StockItemsToolbar({
             <Edit className="h-4 w-4 me-2" />
             Adjust Stock
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={exports.exportStockItems} disabled={exports.exporting} data-testid="menu-export">
+          <DropdownMenuItem
+            onClick={voidAsync(exports.exportStockItems)}
+            disabled={exports.exporting}
+            data-testid="menu-export"
+          >
             <Download className="h-4 w-4 me-2" />
             {exports.exporting ? "Exporting all matching items..." : "Export Stock Items"}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={exports.exportSalesHistory} data-testid="menu-export-sales-history">
+          <DropdownMenuItem onClick={voidAsync(exports.exportSalesHistory)} data-testid="menu-export-sales-history">
             <Download className="h-4 w-4 me-2" />
             Export Sales History
           </DropdownMenuItem>

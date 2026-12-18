@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 /**
  * clientObservability reports browser crashes to the server: it tags API
  * requests with an X-Request-Id, remembers the last one the server echoed so a
@@ -20,7 +21,7 @@ function reports(network: Network): Array<Record<string, unknown>> {
 }
 
 async function load(network: Network = vi.fn(async () => new Response("{}"))): Promise<Observability> {
-  window.fetch = network as unknown as typeof fetch;
+  window.fetch = network as typeof fetch;
   return import("@/lib/clientObservability");
 }
 
@@ -31,10 +32,12 @@ beforeEach(() => {
   // Each fresh import installs window listeners; track them so a test's
   // listeners cannot report the next test's events.
   const add = window.addEventListener.bind(window);
-  vi.spyOn(window, "addEventListener").mockImplementation((type: string, listener: any, options?: any) => {
-    addedListeners.push([type, listener]);
-    add(type, listener, options);
-  });
+  vi.spyOn(window, "addEventListener").mockImplementation(
+    (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+      addedListeners.push([type, listener]);
+      add(type, listener, options);
+    }
+  );
   window.history.replaceState({}, "", "/vouchers?tab=journal");
 });
 
@@ -68,7 +71,10 @@ describe("client error reports", () => {
     });
     expect(report.message).toHaveLength(2_000);
     expect(report).not.toHaveProperty("componentStack");
-    const [, init] = network.mock.calls.find(([input]) => String(input) === ENDPOINT)!;
+    const [, init] = defined(
+      network.mock.calls.find(([input]) => String(input) === ENDPOINT),
+      "...nput]) => String(input) === ENDPOINT)"
+    );
     expect(init).toMatchObject({ method: "POST", credentials: "include", keepalive: true });
   });
 

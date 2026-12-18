@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { auditTypeEscapes, countFileEscapes } from "../scripts/audit-type-escapes.mjs";
+import { TYPE_ESCAPE_SCAN, auditTypeEscapes, countFileEscapes } from "../scripts/audit-type-escapes.mjs";
 
 describe("no type escapes", () => {
   // The audit parses every source file in the repository, so it is run once and
@@ -12,7 +12,15 @@ describe("no type escapes", () => {
     report = auditTypeEscapes();
   }, 180_000);
 
-  it("finds no type escape in server/, client/src or shared/", () => {
+  it("scans the tests and scripts as well as the application", () => {
+    // Tests are held to the same rule as the code they exercise: an `any` in a
+    // mock hides exactly the type drift the test exists to catch.
+    expect(TYPE_ESCAPE_SCAN.roots).toEqual(
+      expect.arrayContaining(["server", "client/src", "shared", "tests", "scripts"])
+    );
+  });
+
+  it("finds no type escape in server/, client/src, shared/, tests/ or scripts/", () => {
     // Forbidden outright: no baseline, no ceiling. ESLint enforces the same rule
     // (no-explicit-any, ban-ts-comment); this AST count also covers files ESLint
     // ignores and directives it would not see.
@@ -23,6 +31,8 @@ describe("no type escapes", () => {
     ).toEqual([]);
     expect(report.summary.typeEscapeTotal).toBe(0);
     expect(report.summary.suppressions).toBe(0);
+    expect(report.summary.doubleCasts).toBe(0);
+    expect(report.summary.asNever).toBe(0);
   });
 
   it("counts from the AST, not from source text", () => {
@@ -65,5 +75,22 @@ describe("no type escapes", () => {
     expect(counts.asAny).toBe(2);
     // Only the `.rows` access is a discarded query result type.
     expect(counts.drizzleRowCasts).toBe(1);
+  });
+
+  it("counts double casts through unknown and casts to never", () => {
+    const source = [
+      "const a = input as unknown as Target;",
+      "const b = (input as unknown) as Target;",
+      "const c = <Target>(<unknown>input);",
+      "handler(value as never);",
+      "const fine = input as Target;",
+      "const alsoFine = input as unknown;",
+      'const text = "x as unknown as y";',
+      "",
+    ].join("\n");
+
+    const counts = countFileEscapes("sample.ts", source);
+    expect(counts.doubleCasts).toBe(3);
+    expect(counts.asNever).toBe(1);
   });
 });

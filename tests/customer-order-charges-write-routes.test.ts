@@ -31,7 +31,6 @@ const TEST_PREFIX = "ordchg";
 let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 let customerId: number;
-let orderSeq = 0;
 
 interface OrderTotals {
   subtotal_bales: string;
@@ -58,7 +57,6 @@ async function expectTotalsConsistent(orderId: number) {
 }
 
 async function createOrder(): Promise<number> {
-  orderSeq += 1;
   const result = await pool.query<{ id: number }>(
     `INSERT INTO customer_orders (company_id, customer_id, order_date, status)
      VALUES ($1, $2, '2026-05-01', 'DRAFT') RETURNING id`,

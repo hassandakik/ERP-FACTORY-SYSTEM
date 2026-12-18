@@ -6,6 +6,7 @@ import process from "node:process";
 import { randomUUID } from "node:crypto";
 import { finished } from "node:stream/promises";
 import { INSTALL_KEY, EXPORT_MARKER_KEY, REQUEST_CONTEXT_KEY, PATCH_KEY } from "./scheduledAttachmentHelpers.mjs";
+import { runtimeConsole } from "./runtimeConsole.mjs";
 
 if (!globalThis[INSTALL_KEY]) {
   globalThis[INSTALL_KEY] = true;
@@ -35,7 +36,7 @@ if (!globalThis[INSTALL_KEY]) {
       payload.cleanupTimer = undefined;
       void rm(payload.path, { force: true }).catch((error) => {
         if (error?.code !== "ENOENT") {
-          console.warn(`[ScheduledAttachmentBridge] Failed to remove ${payload.path}:`, error?.message || error);
+          runtimeConsole.warn(`[ScheduledAttachmentBridge] Failed to remove ${payload.path}:`, error?.message || error);
         }
       });
     }, delayMs);
@@ -282,7 +283,7 @@ if (!globalThis[INSTALL_KEY]) {
     globalThis.fetch = patchedFetch;
   }
 
-  console.log(
+  runtimeConsole.log(
     JSON.stringify({
       timestamp: new Date().toISOString(),
       level: "INFO",

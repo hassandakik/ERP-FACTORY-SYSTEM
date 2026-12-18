@@ -12,6 +12,7 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { stockItems, stockGroups, stockGrades, stockCategories } from "@shared/schema";
 import { eq, and, asc, sql, isNull } from "drizzle-orm";
 import { createWorkbook, jsonToSheet, writeWorkbook } from "../../../excelHelper";
+import { requirePageAccess, requirePermission } from "../../../lib/permissionMiddleware";
 
 export function registerStockItemLookupRoutes(app: Express) {
   // Get cost dubai from OTW containers for stock items
@@ -38,6 +39,55 @@ export function registerStockItemLookupRoutes(app: Express) {
   });
 
   // Offload item search — find all offloaded containers that contain a given item
+  app.get(
+    "/api/offline-reports/offload-search",
+    requireAuth,
+    requireNonPOS,
+    requirePermission("mod_inventory"),
+    requirePageAccess("page_stock_items"),
+    async (req: Request, res: Response) => {
+      try {
+        if (Object.keys(req.query).some((key) => key !== "q"))
+          return res.status(400).json({ message: "Unsupported offline Offload Search scope" });
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+        if (q.length < 2 || q.length > 100 || q.includes("\0"))
+          return res.status(400).json({ message: "Offload Search requires 2 to 100 characters" });
+        const result = await db.execute(sql`
+          SELECT
+            pli.item_name AS "itemName",
+            pli.quantity AS "quantity",
+            pli.rate AS "rate",
+            pli.line_total AS "lineTotal",
+            c.container_number AS "containerNumber",
+            c.offload_date AS "offloadDate"
+          FROM po_line_items pli
+          JOIN purchase_orders po ON pli.po_id = po.id
+          JOIN containers c ON po.container_id = c.id
+          WHERE po.company_id = ${companyId}
+            AND c.offload_date IS NOT NULL
+            AND pli.item_name ILIKE ${"%" + q + "%"}
+          ORDER BY c.offload_date DESC, pli.item_name ASC, pli.id ASC
+          LIMIT 5001
+        `);
+        if (result.rows.length > 5_000)
+          return res.status(413).json({ message: "Offload Search scope exceeds the offline preparation limit" });
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json({
+          basisVersion: "offline-offload-search-v1",
+          companyId,
+          capturedAt: new Date().toISOString(),
+          complete: true,
+          query: q,
+          rows: result.rows,
+        });
+      } catch (error: unknown) {
+        return res.status(500).json({ message: getErrorMessage(error) });
+      }
+    }
+  );
+
   app.get("/api/offload-item-search", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
@@ -73,6 +123,24 @@ export function registerStockItemLookupRoutes(app: Express) {
     }
   });
 
+  registerStockItemExportRoutes(app);
+
+  // Get single stock item by ID
+  // Bulk alias lookup — MUST be registered before /:id to prevent "all-code-aliases"
+  // being captured as a param value (parseInt → NaN → 400).
+  app.get("/api/stock-items/all-code-aliases", requireAuth, async (req, res) => {
+    try {
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const aliases = await storage.getAllCompanyCodeAliases(companyId);
+      res.json(aliases);
+    } catch (error: unknown) {
+      res.status(500).json({ message: getErrorMessage(error) });
+    }
+  });
+}
+
+function registerStockItemExportRoutes(app: Express) {
   // Export last 4 sales per stock item (for Excel export)
   app.get("/api/stock-items/last-sales-export", requireAuth, async (req: Request, res: Response) => {
     try {
@@ -115,6 +183,10 @@ export function registerStockItemLookupRoutes(app: Express) {
     }
   });
 
+  registerStockItemGradeCategoryTemplateRoute(app);
+}
+
+function registerStockItemGradeCategoryTemplateRoute(app: Express) {
   // ── Grade/Category Template Export ───────────────────────────────────────────
   // MUST be defined before /api/stock-items/:id to avoid route conflict
 
@@ -171,20 +243,6 @@ export function registerStockItemLookupRoutes(app: Express) {
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.setHeader("Content-Disposition", 'attachment; filename="grade-category-template.xlsx"');
       res.send(buffer);
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
-
-  // Get single stock item by ID
-  // Bulk alias lookup — MUST be registered before /:id to prevent "all-code-aliases"
-  // being captured as a param value (parseInt → NaN → 400).
-  app.get("/api/stock-items/all-code-aliases", requireAuth, async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const aliases = await storage.getAllCompanyCodeAliases(companyId);
-      res.json(aliases);
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }

@@ -179,7 +179,7 @@ describe("Voucher Delete", () => {
 
     const listRes = await agent.get("/api/vouchers");
     const vouchers = Array.isArray(listRes.body) ? listRes.body : (listRes.body?.vouchers ?? []);
-    const stillPresent = vouchers.some((v: any) => v.id === voucherId && !v.deletedAt);
+    const stillPresent = vouchers.some((v: { id: unknown; deletedAt?: unknown }) => v.id === voucherId && !v.deletedAt);
     expect(stillPresent).toBe(false);
   });
 

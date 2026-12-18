@@ -19,6 +19,25 @@ import {
 } from "./layout";
 import { resolveFromMap } from "./generateResolveFromMap";
 
+/** Opening stock by resolved item code, plus every alias variant (raw code, item name, normalized) to it. */
+function indexOpeningRows(openingRows: Record<string, unknown>[]) {
+  const openingData = new Map<string, { qty: number; avgCost: number }>();
+  const openingAlias = new Map<string, string>();
+
+  for (const r of openingRows) {
+    const resolved = String(r.item_code ?? "").trim();
+    if (!resolved) continue;
+    openingData.set(resolved, { qty: pn(r.qty), avgCost: pn(r.avg_cost) });
+
+    for (const k of [resolved, String(r.raw_article_code ?? "").trim(), String(r.item_name ?? "").trim()]) {
+      if (!k) continue;
+      openingAlias.set(k, resolved);
+      openingAlias.set(nk(k), resolved);
+    }
+  }
+  return { openingData, openingAlias };
+}
+
 export async function loadSpSalesFormTemplateData(params: SpSalesFormParams) {
   logger.info("RUNNING NEW SP EXPORT FIX 2026-07-06 DIRECT ENTRY WRITE");
   const { companyId, fromDate, toDate, locationId } = params;
@@ -170,8 +189,11 @@ export async function loadSpSalesFormTemplateData(params: SpSalesFormParams) {
     if (!resolved) continue;
     const dateKey = String(r.sale_date).slice(0, 10);
 
-    if (!salesData.has(resolved)) salesData.set(resolved, new Map());
-    const dm = salesData.get(resolved)!;
+    let dm = salesData.get(resolved);
+    if (!dm) {
+      dm = new Map();
+      salesData.set(resolved, dm);
+    }
     const prev = dm.get(dateKey) ?? { qty: 0, totalSales: 0, totalCost: 0, totalDeduction: 0 };
     dm.set(dateKey, {
       qty: prev.qty + pn(r.qty),
@@ -189,20 +211,7 @@ export async function loadSpSalesFormTemplateData(params: SpSalesFormParams) {
   }
 
   // ── Opening data ─────────────────────────────────────────────────────────
-  const openingData = new Map<string, { qty: number; avgCost: number }>();
-  const openingAlias = new Map<string, string>();
-
-  for (const r of openingRows) {
-    const resolved = String(r.item_code ?? "").trim();
-    if (!resolved) continue;
-    openingData.set(resolved, { qty: pn(r.qty), avgCost: pn(r.avg_cost) });
-
-    for (const k of [resolved, String(r.raw_article_code ?? "").trim(), String(r.item_name ?? "").trim()]) {
-      if (!k) continue;
-      openingAlias.set(k, resolved);
-      openingAlias.set(nk(k), resolved);
-    }
-  }
+  const { openingData, openingAlias } = indexOpeningRows(openingRows);
 
   /** Opening stock for an item — try all key variants. */
   const getOpening = (displayName: string, systemCode: string) =>

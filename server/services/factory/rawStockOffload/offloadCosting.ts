@@ -195,7 +195,7 @@ export async function computeOffloadCosting(ctx: OffloadCostingContext): Promise
     : null;
 
   const helperResult = computeContainerLandedCost(
-    containerSnapshot as unknown as Parameters<typeof computeContainerLandedCost>[0],
+    containerSnapshot,
     addlForHelper,
     commissionForHelper,
     ocRowsForHelper

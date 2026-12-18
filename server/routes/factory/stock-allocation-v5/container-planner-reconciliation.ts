@@ -57,16 +57,11 @@ export function registerV5ContainerPlannerReconciliationRoutes(app: Express): vo
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
-        const header = await loadPlanHeader(pool as unknown as PlannerQueryable, companyId, planId, false);
+        const header = await loadPlanHeader(pool, companyId, planId, false);
         if (!header) return res.status(404).json({ message: "Container plan not found" });
 
-        const containers = await loadSavedContainers(pool as unknown as PlannerQueryable, companyId, planId, false);
-        const reconciliation = await buildLiveReconciliation(
-          pool as unknown as PlannerQueryable,
-          companyId,
-          header,
-          containers
-        );
+        const containers = await loadSavedContainers(pool, companyId, planId, false);
+        const reconciliation = await buildLiveReconciliation(pool, companyId, header, containers);
 
         return res.json({
           planId,

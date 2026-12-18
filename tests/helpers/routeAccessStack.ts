@@ -42,21 +42,32 @@ export interface LiveMount {
 
 export type LiveStackEntry = LiveRoute | LiveMount;
 
+/** A middleware or route handler as Express keeps it on a layer; guards carry metadata properties. */
+type LayerHandle = (...args: never[]) => unknown;
+
 interface StackLayer {
   name?: string;
-  handle?: { name?: string } & Record<string, unknown>;
+  handle?: LayerHandle;
   route?: {
     path?: unknown;
     methods?: Record<string, boolean>;
-    stack?: Array<{ name?: string; method?: string; handle?: { name?: string } & Record<string, unknown> }>;
+    stack?: Array<{ name?: string; method?: string; handle?: LayerHandle }>;
   };
+}
+
+function requiredRolesOf(handle: LayerHandle | undefined): unknown {
+  return handle && REQUIRED_ROLES_METADATA in handle ? handle[REQUIRED_ROLES_METADATA] : undefined;
+}
+
+function requiredPermissionOf(handle: LayerHandle | undefined): unknown {
+  return handle && REQUIRED_PERMISSION_METADATA in handle ? handle[REQUIRED_PERMISSION_METADATA] : undefined;
 }
 
 const ANONYMOUS = "<anonymous>";
 const EXPRESS_INTERNAL = new Set(["query", "expressInit"]);
 
-function handlerName(candidate: { name?: string; handle?: { name?: string } } | undefined): string {
-  const name = candidate?.name || candidate?.handle?.name;
+function handlerName(candidate: { name?: string; handle?: LayerHandle } | LayerHandle | undefined): string {
+  const name = typeof candidate === "function" ? candidate.name : candidate?.name || candidate?.handle?.name;
   if (!name || name === ANONYMOUS) return ANONYMOUS;
   return name.startsWith("bound ") ? name.slice("bound ".length) : name;
 }
@@ -72,32 +83,27 @@ export async function buildLiveRouteStack(): Promise<LiveStackEntry[]> {
   return extractLiveRouteStack(app, mountPaths);
 }
 
-type CapturedApp = {
-  use: (...args: unknown[]) => unknown;
-  router?: { stack?: StackLayer[] };
-  _router?: { stack?: StackLayer[] };
-};
-
 function stackOf(app: Express): StackLayer[] {
-  const captured = app as unknown as CapturedApp;
-  const stack = captured.router?.stack ?? captured._router?.stack;
-  if (!stack) throw new Error("Express router stack unavailable");
-  return stack;
+  // Express 5 keeps the registered layers on the app's router.
+  return app.router.stack;
 }
 
 /** Express does not keep the source path of `app.use()` mounts, so record it as they are added. */
 export function captureMountPaths(app: Express): WeakMap<object, string | RegExp> {
   const mountPaths = new WeakMap<object, string | RegExp>();
-  const captured = app as unknown as CapturedApp;
-  const originalUse = captured.use.bind(app);
-  captured.use = (...args: unknown[]) => {
-    const first = args[0];
-    const mountPath = typeof first === "string" || first instanceof RegExp ? first : "/";
-    const before = (captured.router?.stack ?? captured._router?.stack ?? []).length;
-    const result = originalUse(...args);
-    for (const layer of stackOf(app).slice(before)) mountPaths.set(layer, mountPath);
-    return result;
-  };
+  const originalUse = app.use.bind(app) as (...args: unknown[]) => unknown;
+  Object.defineProperty(app, "use", {
+    configurable: true,
+    writable: true,
+    value: (...args: unknown[]) => {
+      const first = args[0];
+      const mountPath = typeof first === "string" || first instanceof RegExp ? first : "/";
+      const before = stackOf(app).length;
+      const result = originalUse(...args);
+      for (const layer of stackOf(app).slice(before)) mountPaths.set(layer, mountPath);
+      return result;
+    },
+  });
   return mountPaths;
 }
 
@@ -132,11 +138,11 @@ export function extractLiveRouteStack(app: Express, mountPaths: WeakMap<object, 
             path,
             guards: handlers.map(handlerName),
             requiredRoles: handlers
-              .map((handler) => handler.handle?.[REQUIRED_ROLES_METADATA])
+              .map((handler) => requiredRolesOf(handler.handle))
               .filter((roles): roles is string[] => Array.isArray(roles))
               .map((roles) => [...roles]),
             requiredPermissions: handlers
-              .map((handler) => handler.handle?.[REQUIRED_PERMISSION_METADATA])
+              .map((handler) => requiredPermissionOf(handler.handle))
               .filter((key): key is string => typeof key === "string"),
           });
         }
@@ -146,7 +152,7 @@ export function extractLiveRouteStack(app: Express, mountPaths: WeakMap<object, 
 
     const name = handlerName(layer.handle ?? { name: layer.name });
     if (EXPRESS_INTERNAL.has(name) || EXPRESS_INTERNAL.has(layer.name ?? "")) continue;
-    const requiredPermission = layer.handle?.[REQUIRED_PERMISSION_METADATA];
+    const requiredPermission = requiredPermissionOf(layer.handle);
     const mountedAt = mountPaths.get(layer) ?? "/";
     entries.push({
       kind: "mount",

@@ -2,6 +2,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import puppeteer from "puppeteer";
+import { assertLayout, readLayout } from "./lib/responsive-workspace-metrics.mjs";
 
 const BASE_URL = (process.env.ERP_SMOKE_BASE_URL || "http://127.0.0.1:5000").replace(/\/$/, "");
 const USERNAME = process.env.ERP_SMOKE_USERNAME || "";
@@ -18,6 +19,10 @@ const VIEWPORTS = [
   { name: "tablet-landscape", width: 1024, height: 768, isMobile: true, hasTouch: true },
   { name: "desktop", width: 1440, height: 900, isMobile: false, hasTouch: false },
   { name: "wide-desktop", width: 1920, height: 1080, isMobile: false, hasTouch: false },
+  { name: "ultrawide-desktop", width: 2560, height: 1310, isMobile: false, hasTouch: false },
+  // Effective CSS viewport and DPR approximations, not native Windows display scaling.
+  { name: "desktop-scaled-125", width: 1093, height: 510, isMobile: false, hasTouch: false, deviceScaleFactor: 1.25 },
+  { name: "desktop-scaled-150", width: 911, height: 425, isMobile: false, hasTouch: false, deviceScaleFactor: 1.5 },
 ];
 
 const DEFAULT_ROUTES = [
@@ -46,7 +51,12 @@ const report = {
 };
 
 function fileSafe(value) {
-  return value.replace(/^\//, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "root";
+  return (
+    value
+      .replace(/^\//, "")
+      .replace(/[^a-z0-9]+/gi, "-")
+      .replace(/^-|-$/g, "") || "root"
+  );
 }
 
 async function screenshot(page, viewportName, routeName) {
@@ -55,71 +65,6 @@ async function screenshot(page, viewportName, routeName) {
   const file = path.join(directory, `${fileSafe(routeName)}.png`);
   await page.screenshot({ path: file, fullPage: true });
   return path.relative(process.cwd(), file);
-}
-
-async function readLayout(page) {
-  return page.evaluate(() => {
-    const visibleRect = (element) => {
-      if (!(element instanceof HTMLElement)) return null;
-      const style = window.getComputedStyle(element);
-      const rect = element.getBoundingClientRect();
-      if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return null;
-      if (rect.width <= 0 || rect.height <= 0) return null;
-      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
-    };
-
-    const root = document.documentElement;
-    const body = document.body;
-    const main = document.getElementById("main-content");
-    const shell = document.querySelector('[data-slot="sidebar-wrapper"]');
-    const loginButton = document.querySelector('[data-testid="button-login"]');
-    const username = document.querySelector('[data-testid="input-username"]');
-    const password = document.querySelector('[data-testid="input-password"]');
-
-    return {
-      path: `${window.location.pathname}${window.location.search}`,
-      viewport: { width: window.innerWidth, height: window.innerHeight },
-      rootScrollWidth: root.scrollWidth,
-      bodyScrollWidth: body?.scrollWidth || 0,
-      horizontalOverflow: Math.max(root.scrollWidth, body?.scrollWidth || 0) > window.innerWidth + 2,
-      main: visibleRect(main),
-      shell: visibleRect(shell),
-      loginButton: visibleRect(loginButton),
-      username: visibleRect(username),
-      password: visibleRect(password),
-      recoveryOverlay: Boolean(document.getElementById("stale-asset-recovery")),
-    };
-  });
-}
-
-function assertLayout(layout, mode, label) {
-  const failures = [];
-
-  if (layout.horizontalOverflow) {
-    failures.push(`${label}: root horizontal overflow (${layout.rootScrollWidth}px > ${layout.viewport.width}px)`);
-  }
-  if (layout.recoveryOverlay) {
-    failures.push(`${label}: stale-asset recovery overlay is visible`);
-  }
-
-  if (mode === "login") {
-    if (!layout.username || !layout.password || !layout.loginButton) {
-      failures.push(`${label}: login controls are not all visible`);
-    }
-    if (layout.loginButton && layout.loginButton.height < 40) {
-      failures.push(`${label}: login touch target is only ${Math.round(layout.loginButton.height)}px high`);
-    }
-  } else {
-    if (!layout.main) failures.push(`${label}: #main-content is missing or invisible`);
-    if (!layout.shell) failures.push(`${label}: responsive app shell is missing or invisible`);
-    if (layout.shell && layout.shell.height < layout.viewport.height - 8) {
-      failures.push(
-        `${label}: app shell height ${Math.round(layout.shell.height)}px does not fill ${layout.viewport.height}px viewport`,
-      );
-    }
-  }
-
-  return failures;
 }
 
 /**
@@ -131,10 +76,13 @@ function assertLayout(layout, mode, label) {
 async function waitForSettledUi(page) {
   await page
     .waitForFunction(
-      () => Boolean(document.getElementById("main-content") || document.querySelector('[data-testid="input-username"]')),
-      { timeout: TIMEOUT_MS },
+      () =>
+        Boolean(document.getElementById("main-content") || document.querySelector('[data-testid="input-username"]')),
+      { timeout: TIMEOUT_MS }
     )
-    .catch(() => {});
+    .catch(() => {
+      // Pages without either marker are still captured after the settle delay.
+    });
   await new Promise((resolve) => setTimeout(resolve, 1_500));
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
@@ -156,7 +104,7 @@ async function login(page) {
 
   await page.waitForFunction(
     () => window.location.pathname !== "/login" && Boolean(document.getElementById("main-content")),
-    { timeout: TIMEOUT_MS },
+    { timeout: TIMEOUT_MS }
   );
   await waitForSettledUi(page);
   await dismissFirstRunPrompts(page);
@@ -171,7 +119,9 @@ async function dismissFirstRunPrompts(page) {
   const clickIfPresent = async (selector) => {
     const handle = await page.$(selector);
     if (!handle) return false;
-    await handle.click().catch(() => {});
+    await handle.click().catch(() => {
+      // The prompt may close on its own; a missed click is harmless.
+    });
     return true;
   };
   try {
@@ -203,7 +153,7 @@ try {
       height: viewport.height,
       isMobile: viewport.isMobile,
       hasTouch: viewport.hasTouch,
-      deviceScaleFactor: 1,
+      deviceScaleFactor: viewport.deviceScaleFactor ?? 1,
     });
     page.setDefaultTimeout(TIMEOUT_MS);
     page.setDefaultNavigationTimeout(TIMEOUT_MS);
@@ -292,7 +242,9 @@ report.failures = [...new Set(report.failures)];
 await fs.writeFile(path.join(OUTPUT_DIR, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
 
 if (!AUTHENTICATED) {
-  console.log("Responsive login smoke completed. Set ERP_SMOKE_USERNAME and ERP_SMOKE_PASSWORD for authenticated routes.");
+  console.log(
+    "Responsive login smoke completed. Set ERP_SMOKE_USERNAME and ERP_SMOKE_PASSWORD for authenticated routes."
+  );
 }
 
 if (report.failures.length) {

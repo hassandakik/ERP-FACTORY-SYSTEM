@@ -83,7 +83,7 @@ export class ReadMicrocacheStore {
     );
     let removed = 0;
 
-    if (!hasScope) {
+    if (!hasScope || !invalidation) {
       removed = this.cache.size;
       this.cache.clear();
       this.cachedBytes = 0;
@@ -91,7 +91,7 @@ export class ReadMicrocacheStore {
     } else {
       this.counters.targetedInvalidations += 1;
       for (const [key, entry] of this.cache) {
-        if (!entryMatchesInvalidation(entry, invalidation!)) continue;
+        if (!entryMatchesInvalidation(entry, invalidation)) continue;
         this.deleteEntry(key);
         removed += 1;
       }

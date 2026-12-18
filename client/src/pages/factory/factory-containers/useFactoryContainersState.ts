@@ -26,6 +26,38 @@ import { API } from "@/lib/api/endpoints";
 
 const useView = scopedHistoryViewState("factory-containers");
 
+/** On-the-way containers grouped per supplier, with per-supplier kg and currency totals. */
+function groupOtwBySupplier(otwContainers: ContainerWithSupplier[]) {
+  const map = new Map<
+    string,
+    {
+      supplierId: number | null;
+      supplierName: string;
+      containers: ContainerWithSupplier[];
+      totalKg: number;
+      totalsByCurrency: Record<string, number>;
+    }
+  >();
+  for (const c of otwContainers) {
+    const key = String(c.supplierId ?? "none");
+    let group = map.get(key);
+    if (!group) {
+      group = {
+        supplierId: c.supplierId ?? null,
+        supplierName: c.supplierName || "No Supplier",
+        containers: [],
+        totalKg: 0,
+        totalsByCurrency: {},
+      };
+      map.set(key, group);
+    }
+    group.containers.push(c);
+    group.totalKg += otwNum(c.totalKg);
+    otwMergeCurrencyMaps(group.totalsByCurrency, otwContainerByCurrency(c));
+  }
+  return Array.from(map.values()).sort((a, b) => a.supplierName.localeCompare(b.supplierName));
+}
+
 export function useFactoryContainersState() {
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
@@ -79,35 +111,7 @@ export function useFactoryContainersState() {
   // ── OTW Summary computed values ──────────────────────────────────────────
   const otwContainers = useMemo(() => (containers || []).filter((c) => STATUS_ACTIVE.has(c.status)), [containers]);
 
-  const otwSupplierGroups = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        supplierId: number | null;
-        supplierName: string;
-        containers: ContainerWithSupplier[];
-        totalKg: number;
-        totalsByCurrency: Record<string, number>;
-      }
-    >();
-    for (const c of otwContainers) {
-      const key = String(c.supplierId ?? "none");
-      if (!map.has(key)) {
-        map.set(key, {
-          supplierId: c.supplierId ?? null,
-          supplierName: c.supplierName || "No Supplier",
-          containers: [],
-          totalKg: 0,
-          totalsByCurrency: {},
-        });
-      }
-      const group = map.get(key)!;
-      group.containers.push(c);
-      group.totalKg += otwNum(c.totalKg);
-      otwMergeCurrencyMaps(group.totalsByCurrency, otwContainerByCurrency(c));
-    }
-    return Array.from(map.values()).sort((a, b) => a.supplierName.localeCompare(b.supplierName));
-  }, [otwContainers]);
+  const otwSupplierGroups = useMemo(() => groupOtwBySupplier(otwContainers), [otwContainers]);
 
   const otwGrandTotals = useMemo(() => {
     const totalsByCurrency: Record<string, number> = {};
@@ -142,8 +146,12 @@ export function useFactoryContainersState() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.containers.path, selectedCompany?.id) });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.suppliers.path, selectedCompany?.id) });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.containers.path, selectedCompany?.id),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.suppliers.path, selectedCompany?.id),
+      });
       setImportResult(data);
       toast({
         title: "Import Complete",

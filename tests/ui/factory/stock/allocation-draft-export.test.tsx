@@ -3,6 +3,7 @@
  * draft containers, export the filtered allocation to Excel, follow a focused
  * proforma link, and the phone card layout of the same rows.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import type ExcelJS from "exceljs";
@@ -29,7 +30,7 @@ describe("Stock allocation draft quantities", () => {
     await page.user.click(table.getByTestId("button-v5-edit-draft-100"));
     const dialog = within(await screen.findByRole("dialog"));
     // The complete catalogue is loaded, page by page.
-    const full = page.api.callsTo("GET", ALLOCATION_URL).at(-1)!;
+    const full = defined(page.api.callsTo("GET", ALLOCATION_URL).at(-1), "...callsTo('GET', ALLOCATION_URL).at(-1)");
     expect(full.query.get("pagination")).toBe("1");
     expect(full.query.get("page")).toBe("1");
 
@@ -94,7 +95,7 @@ describe("Stock allocation export", () => {
     await waitFor(() => expect(writeFile).toHaveBeenCalledTimes(1));
     const [workbook, name] = writeFile.mock.calls[0];
     expect(name).toMatch(/^stock_allocation_\d{8}\.xlsx$/);
-    const sheet = workbook.getWorksheet("Stock Allocation")!;
+    const sheet = defined(workbook.getWorksheet("Stock Allocation"), "...book.getWorksheet('Stock Allocation')");
     const values = (row: number) => (sheet.getRow(row).values as unknown[]).slice(1, 7);
     expect(values(6)).toEqual(["A1", "Alpha Bales", 20, 12, 5, 8]);
     expect(values(7)).toEqual(["Z4", "Zero Item", 0, 0, 0, 0]);
@@ -140,7 +141,9 @@ describe("Stock allocation focus and phone layout", () => {
   it("expands the rows of a focused proforma from the link", async () => {
     openAllocation({ route: "/factory/stock-allocation-v5?proformaId=100" });
     const row = await tableRow("A1");
-    expect(await within(row.closest("table")!).findByTestId("detail-v5-container-502")).toBeInTheDocument();
+    expect(
+      await within(defined(row.closest("table"), "row.closest('table')")).findByTestId("detail-v5-container-502")
+    ).toBeInTheDocument();
   });
 
   it("turns an old edit link into the full-page proforma editor", async () => {
@@ -189,7 +192,7 @@ describe("Stock allocation focus and phone layout", () => {
 
   it("leaves the phone totals out when the response has none", async () => {
     emulateViewport(390);
-    openAllocation({ api: (api) => api.get(ALLOCATION_URL, snapshot(ROWS, null as never)) });
+    openAllocation({ api: (api) => api.get(ALLOCATION_URL, { ...snapshot(ROWS), totals: null }) });
     await screen.findByTestId("card-v5-mobile-A1");
     expect(screen.queryByTestId("v5-mobile-totals")).not.toBeInTheDocument();
   });

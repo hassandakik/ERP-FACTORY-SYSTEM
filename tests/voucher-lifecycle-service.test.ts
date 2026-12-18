@@ -3,17 +3,20 @@
  * posted-only rule, mirrored reversal lines and the order of adapter calls for
  * a reversal and a replacement.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import {
   replaceVoucherTx,
   reverseVoucherTx,
   VoucherLifecycleError,
+  type LifecycleResult,
   type LifecycleVoucherSnapshot,
+  type ReplaceVoucherRequest,
   type VoucherLifecycleAdapter,
 } from "../server/services/accounting/voucher-lifecycle/voucherLifecycleService";
+import type { PostingSourceIdentity } from "../server/services/accounting/centralPostingEngineHelpers";
 
 const tx = { id: "tx" };
-const source = { sourceType: "voucher-edit", sourceId: "77" } as never;
+const source = { sourceType: "voucher-edit", sourceId: "77" } as PostingSourceIdentity;
 
 const snapshot = (id: number, over: Partial<LifecycleVoucherSnapshot["voucher"]> = {}): LifecycleVoucherSnapshot => ({
   voucher: {
@@ -32,7 +35,14 @@ const snapshot = (id: number, over: Partial<LifecycleVoucherSnapshot["voucher"]>
 });
 
 let calls: string[];
-let adapter: VoucherLifecycleAdapter & Record<string, ReturnType<typeof vi.fn>>;
+/** Every adapter member (the optional replacement one included) as a vi.fn mock of its own signature. */
+type MockedAdapter = {
+  [K in keyof VoucherLifecycleAdapter]-?: NonNullable<VoucherLifecycleAdapter[K]> extends (...args: infer A) => infer R
+    ? Mock<(...args: A) => R>
+    : never;
+};
+
+let adapter: MockedAdapter;
 
 beforeEach(() => {
   calls = [];
@@ -44,14 +54,18 @@ beforeEach(() => {
       return value;
     };
   adapter = {
-    findOperation: vi.fn(track("findOperation", null)),
-    lockVoucher: vi.fn(track("lockVoucher", snapshot(10))),
-    createReversal: vi.fn(track("createReversal", snapshot(11))),
-    reverseLinkedEffects: vi.fn(track("reverseLinkedEffects", undefined)),
-    markReversed: vi.fn(track("markReversed", undefined)),
-    recordOperation: vi.fn(track("recordOperation", undefined)),
-    createReplacement: vi.fn(track("createReplacement", snapshot(12))),
-  } as never;
+    findOperation: vi.fn<VoucherLifecycleAdapter["findOperation"]>(track("findOperation", null)),
+    lockVoucher: vi.fn<VoucherLifecycleAdapter["lockVoucher"]>(track("lockVoucher", snapshot(10))),
+    createReversal: vi.fn<VoucherLifecycleAdapter["createReversal"]>(track("createReversal", snapshot(11))),
+    reverseLinkedEffects: vi.fn<VoucherLifecycleAdapter["reverseLinkedEffects"]>(
+      track("reverseLinkedEffects", undefined)
+    ),
+    markReversed: vi.fn<VoucherLifecycleAdapter["markReversed"]>(track("markReversed", undefined)),
+    recordOperation: vi.fn<VoucherLifecycleAdapter["recordOperation"]>(track("recordOperation", undefined)),
+    createReplacement: vi.fn<NonNullable<VoucherLifecycleAdapter["createReplacement"]>>(
+      track("createReplacement", snapshot(12))
+    ),
+  };
 });
 
 const request = (over: Record<string, unknown> = {}) => ({
@@ -64,6 +78,11 @@ const request = (over: Record<string, unknown> = {}) => ({
   actor: { userId: "u1" },
   source,
   ...over,
+});
+
+const replaceRequest = (replacementPayload: unknown, over: Record<string, unknown> = {}): ReplaceVoucherRequest => ({
+  ...request(over),
+  replacementPayload,
 });
 
 async function lifecycleError(work: Promise<unknown>) {
@@ -145,14 +164,20 @@ describe("reverseVoucherTx", () => {
   });
 
   it("rejects recorded replay evidence for a different voucher or operation", async () => {
-    const existing = { originalVoucherId: 10, reversalVoucherId: 11, state: "REVERSED", idempotent: false };
-    for (const over of [
+    const existing: LifecycleResult = {
+      originalVoucherId: 10,
+      reversalVoucherId: 11,
+      state: "REVERSED",
+      idempotent: false,
+    };
+    const overrides: Partial<LifecycleResult>[] = [
       { originalVoucherId: 99 },
       { reversalVoucherId: 10 },
       { reversalVoucherId: 0 },
       { state: "REPLACED", replacementVoucherId: 12 },
       { replacementVoucherId: 12 },
-    ]) {
+    ];
+    for (const over of overrides) {
       adapter.findOperation.mockResolvedValueOnce({ ...existing, ...over });
       expect((await lifecycleError(reverseVoucherTx(adapter, request()))).code).toBe(
         "VOUCHER_LIFECYCLE_REPLAY_MISMATCH"
@@ -254,8 +279,8 @@ describe("reverseVoucherTx", () => {
 describe("replaceVoucherTx", () => {
   it("reverses the original, posts the replacement and links all three", async () => {
     const payload = { lines: [] };
-    const req = request({ replacementPayload: payload, idempotencyKey: "rep-1" });
-    const result = await replaceVoucherTx(adapter, req as never);
+    const req = replaceRequest(payload, { idempotencyKey: "rep-1" });
+    const result = await replaceVoucherTx(adapter, req);
     expect(result).toEqual({
       originalVoucherId: 10,
       reversalVoucherId: 11,
@@ -291,7 +316,7 @@ describe("replaceVoucherTx", () => {
   });
 
   it("rejects a reversal replay on the replacement path and refuses reused replacement IDs", async () => {
-    const req = request({ replacementPayload: {} }) as never;
+    const req = replaceRequest({});
     adapter.findOperation.mockResolvedValueOnce({
       originalVoucherId: 10,
       reversalVoucherId: 11,
@@ -314,20 +339,18 @@ describe("replaceVoucherTx", () => {
       state: "REPLACED",
       idempotent: false,
     });
-    await expect(
-      replaceVoucherTx(adapter, request({ replacementPayload: {}, actor: undefined }) as never)
-    ).resolves.toMatchObject({
+    await expect(replaceVoucherTx(adapter, replaceRequest({}, { actor: undefined }))).resolves.toMatchObject({
       idempotent: true,
       replacementVoucherId: 12,
     });
     expect(adapter.createReplacement).not.toHaveBeenCalled();
 
     adapter.findOperation.mockResolvedValue(null);
-    await replaceVoucherTx(adapter, request({ replacementPayload: {}, actor: undefined }) as never);
+    await replaceVoucherTx(adapter, replaceRequest({}, { actor: undefined }));
     expect(adapter.recordOperation.mock.calls[0][0].actor).toEqual({});
 
     delete (adapter as Partial<VoucherLifecycleAdapter>).createReplacement;
-    const error = await lifecycleError(replaceVoucherTx(adapter, request({ replacementPayload: {} }) as never));
+    const error = await lifecycleError(replaceVoucherTx(adapter, replaceRequest({})));
     expect(error).toMatchObject({
       code: "VOUCHER_REPLACEMENT_UNSUPPORTED",
       message: "Replacement adapter is not configured",

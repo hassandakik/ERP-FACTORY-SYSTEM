@@ -51,10 +51,10 @@ export function useCreateProformaV5DataModel({
     setAppliedPrice,
     errors,
     setErrors,
-    showZeroItems,
-    setShowZeroItems,
     hideNonPositive,
     setHideNonPositive,
+    showZeroItems,
+    setShowZeroItems,
     showNegativeOnly,
     setShowNegativeOnly,
     showGarbageWipers,
@@ -98,8 +98,8 @@ export function useCreateProformaV5DataModel({
     setContainerNames(["Container 1"]);
     setAppliedPrice(null);
     setErrors({});
-    setShowZeroItems(true);
     setHideNonPositive(false);
+    setShowZeroItems(false);
     setShowNegativeOnly(false);
     setShowGarbageWipers(false);
   }
@@ -110,7 +110,7 @@ export function useCreateProformaV5DataModel({
       // Creating a proforma never rewrites saved agreed-price lists.
       clearDraft();
       resetForm();
-      qc.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"], refetchType: "active" });
+      void qc.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"], refetchType: "active" });
       toast({
         title: "Proforma created",
         description: sendToLoading
@@ -176,10 +176,10 @@ export function useCreateProformaV5DataModel({
     setAppliedPrice,
     errors,
     setErrors,
-    showZeroItems,
-    setShowZeroItems,
     hideNonPositive,
     setHideNonPositive,
+    showZeroItems,
+    setShowZeroItems,
     showNegativeOnly,
     setShowNegativeOnly,
     showGarbageWipers,
@@ -198,4 +198,3 @@ export function useCreateProformaV5DataModel({
     triggerAutosave,
   };
 }
-

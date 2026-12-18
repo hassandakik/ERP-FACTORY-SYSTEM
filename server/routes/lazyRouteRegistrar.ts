@@ -34,7 +34,7 @@ export async function registerLazyRouteModule(app: Express, options: LazyRouteMo
       loadPromise = options
         .load()
         .then(async (registrar) => {
-          await registrar(router as unknown as Express);
+          await registrar(router as Express);
         })
         .catch((error) => {
           loadPromise = null;

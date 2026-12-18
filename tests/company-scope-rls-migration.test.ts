@@ -10,6 +10,7 @@ import { Client } from "pg";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { defined } from "@shared/defined";
 
 const MIGRATION_SQL = readFileSync(
   path.join(process.cwd(), "migrations", "archive", "legacy", "0016_company_scope_rls_readiness.sql"),
@@ -88,7 +89,7 @@ const SCOPED_TABLES = [
 ];
 
 async function scopeTo(value: string | null, authorizedCompanyIds = ""): Promise<void> {
-  await probe!.query(
+  await defined(probe, "probe").query(
     `SELECT
        set_config('app.company_scope_maintenance', 'off', false),
        set_config('app.current_company_id', $1, false),
@@ -98,7 +99,7 @@ async function scopeTo(value: string | null, authorizedCompanyIds = ""): Promise
 }
 
 async function enableMaintenanceScope(): Promise<void> {
-  await probe!.query(
+  await defined(probe, "probe").query(
     `SELECT
        set_config('app.company_scope_maintenance', 'on', false),
        set_config('app.current_company_id', '', false),
@@ -149,17 +150,17 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
-  await probe?.end().catch(() => {});
-  await admin?.end().catch(() => {});
+  await probe?.end().catch(() => undefined);
+  await admin?.end().catch(() => undefined);
   if (!process.env.DATABASE_URL) return;
 
   const server = await connect(process.env.DATABASE_URL).catch(() => null);
   if (!server) return;
   try {
-    await server.query(`DROP DATABASE IF EXISTS ${SCRATCH_DATABASE}`).catch(() => {});
-    await server.query(`DROP ROLE IF EXISTS ${PROBE_ROLE}`).catch(() => {});
+    await server.query(`DROP DATABASE IF EXISTS ${SCRATCH_DATABASE}`).catch(() => undefined);
+    await server.query(`DROP ROLE IF EXISTS ${PROBE_ROLE}`).catch(() => undefined);
   } finally {
-    await server.end().catch(() => {});
+    await server.end().catch(() => undefined);
   }
 }, 60_000);
 
@@ -169,7 +170,7 @@ describe("company scope RLS migration 0016", () => {
     await scopeTo(null);
 
     for (const table of SCOPED_TABLES) {
-      await expect(probe!.query(`SELECT count(*)::int AS total FROM ${table}`)).rejects.toMatchObject({
+      await expect(defined(probe, "probe").query(`SELECT count(*)::int AS total FROM ${table}`)).rejects.toMatchObject({
         code: "22023",
       });
     }
@@ -180,7 +181,7 @@ describe("company scope RLS migration 0016", () => {
     await enableMaintenanceScope();
 
     for (const table of SCOPED_TABLES) {
-      const { rows } = await probe!.query(`SELECT count(*)::int AS total FROM ${table}`);
+      const { rows } = await defined(probe, "probe").query(`SELECT count(*)::int AS total FROM ${table}`);
       expect(rows[0].total, `${table} must be visible to explicit maintenance scope`).toBe(2);
     }
   });
@@ -190,7 +191,7 @@ describe("company scope RLS migration 0016", () => {
     await scopeTo(String(HOME_COMPANY));
 
     for (const table of SCOPED_TABLES) {
-      const { rows } = await probe!.query(`SELECT company_id FROM ${table}`);
+      const { rows } = await defined(probe, "probe").query(`SELECT company_id FROM ${table}`);
       expect(
         rows.map((row) => row.company_id),
         `${table} leaked another company's rows`
@@ -203,11 +204,13 @@ describe("company scope RLS migration 0016", () => {
     await scopeTo(String(HOME_COMPANY));
 
     await expect(
-      probe!.query(`INSERT INTO customers (company_id, name) VALUES (${OTHER_COMPANY}, 'smuggled')`)
+      defined(probe, "probe").query(`INSERT INTO customers (company_id, name) VALUES (${OTHER_COMPANY}, 'smuggled')`)
     ).rejects.toThrow(/row-level security/i);
 
     await expect(
-      probe!.query(`UPDATE customers SET company_id = ${OTHER_COMPANY} WHERE company_id = ${HOME_COMPANY}`)
+      defined(probe, "probe").query(
+        `UPDATE customers SET company_id = ${OTHER_COMPANY} WHERE company_id = ${HOME_COMPANY}`
+      )
     ).rejects.toThrow(/row-level security/i);
   });
 
@@ -215,54 +218,62 @@ describe("company scope RLS migration 0016", () => {
     expect(available).toBe(true);
     await scopeTo(String(HOME_COMPANY));
 
-    await probe!.query(`INSERT INTO customers (company_id, name) VALUES (${HOME_COMPANY}, 'legitimate')`);
-    const { rows } = await probe!.query(`SELECT count(*)::int AS total FROM customers`);
+    await defined(probe, "probe").query(
+      `INSERT INTO customers (company_id, name) VALUES (${HOME_COMPANY}, 'legitimate')`
+    );
+    const { rows } = await defined(probe, "probe").query(`SELECT count(*)::int AS total FROM customers`);
     expect(rows[0].total).toBe(2);
 
-    await probe!.query(`DELETE FROM customers WHERE name = 'legitimate'`);
+    await defined(probe, "probe").query(`DELETE FROM customers WHERE name = 'legitimate'`);
   });
 
   it("supports an explicit secondary company list for intentional intercompany work", async () => {
     expect(available).toBe(true);
     await scopeTo(String(HOME_COMPANY), String(OTHER_COMPANY));
-    const { rows } = await probe!.query("SELECT company_id FROM vouchers ORDER BY company_id");
+    const { rows } = await defined(probe, "probe").query("SELECT company_id FROM vouchers ORDER BY company_id");
     expect(rows.map((row) => row.company_id)).toEqual([HOME_COMPANY, OTHER_COMPANY]);
   });
 
   it("fails closed on malformed tenant assertions", async () => {
     expect(available).toBe(true);
     await scopeTo("not-a-number");
-    await expect(probe!.query("SELECT count(*) FROM vouchers")).rejects.toThrow(/invalid input syntax/i);
+    await expect(defined(probe, "probe").query("SELECT count(*) FROM vouchers")).rejects.toThrow(
+      /invalid input syntax/i
+    );
 
     for (const value of ["0", "-1"]) {
       await scopeTo(value);
-      await expect(probe!.query("SELECT count(*) FROM vouchers")).rejects.toMatchObject({ code: "22023" });
+      await expect(defined(probe, "probe").query("SELECT count(*) FROM vouchers")).rejects.toMatchObject({
+        code: "22023",
+      });
     }
 
     await scopeTo(String(HOME_COMPANY), "8,bad");
-    await expect(probe!.query("SELECT erp_authorized_company_ids()")).rejects.toMatchObject({ code: "22023" });
+    await expect(defined(probe, "probe").query("SELECT erp_authorized_company_ids()")).rejects.toMatchObject({
+      code: "22023",
+    });
   });
 
   it("scopes voucher entries through their parent voucher", async () => {
     expect(available).toBe(true);
     await scopeTo(String(HOME_COMPANY));
 
-    const { rows } = await probe!.query("SELECT voucher_id FROM voucher_entries");
+    const { rows } = await defined(probe, "probe").query("SELECT voucher_id FROM voucher_entries");
     expect(rows.map((row) => row.voucher_id)).toEqual([1]);
 
     // The company-sync trigger reads the parent voucher under RLS, so another
     // company's voucher is invisible and the insert fails before the policy
     // check runs (#1727). Either way the cross-tenant write is refused.
     await expect(
-      probe!.query("INSERT INTO voucher_entries (voucher_id, amount) VALUES (2, '999')")
+      defined(probe, "probe").query("INSERT INTO voucher_entries (voucher_id, amount) VALUES (2, '999')")
     ).rejects.toMatchObject({ code: "23503", message: expect.stringMatching(/requires a visible parent voucher/) });
   });
 
   it("can be applied twice without stacking duplicate policies", async () => {
     expect(available).toBe(true);
-    await admin!.query(MIGRATION_SQL);
+    await defined(admin, "admin").query(MIGRATION_SQL);
 
-    const { rows } = await admin!.query(
+    const { rows } = await defined(admin, "admin").query(
       `SELECT tablename, count(*)::int AS policies FROM pg_policies
        WHERE schemaname = 'public' AND policyname LIKE '%_company_scope_policy'
        GROUP BY tablename ORDER BY tablename`
@@ -274,7 +285,7 @@ describe("company scope RLS migration 0016", () => {
     }
 
     await scopeTo(String(HOME_COMPANY));
-    const { rows: after } = await probe!.query("SELECT company_id FROM vouchers");
+    const { rows: after } = await defined(probe, "probe").query("SELECT company_id FROM vouchers");
     expect(after.map((row) => row.company_id)).toEqual([HOME_COMPANY]);
   });
 });

@@ -20,7 +20,8 @@ import request from "supertest";
 import express from "express";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { pool, type DbTransaction } from "../server/db";
+import * as schema from "@shared/schema";
+import { pool } from "../server/db";
 import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnlyGuard";
 import { capturePhase9StockItemDeleteTx, capturePhase9StockItemEditTx } from "../server/edge/stockOutbox";
 import { stockItemEditRecorder } from "../server/services/inventory/stockItemEditCapture";
@@ -31,6 +32,7 @@ import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { deliverOutbox, deliveryDeviceId } from "../scripts/pc-sync/local/outbox.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcitem_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -175,11 +177,11 @@ describe("PC offline stock item edits and deletes: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_items_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_items_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_items_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_items_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
   }, 120_000);
 
   afterAll(async () => {
@@ -193,16 +195,16 @@ describe("PC offline stock item edits and deletes: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       expect(stockItemEditRecorder("PATCH /api/stock-items/:id").active).toBe(true);
-      const pcDb = drizzle(local);
+      const pcDb = drizzle(local, { schema });
       const editId = randomUUID();
       const deleteId = randomUUID();
       await pcDb.transaction(async (tx) => {
-        await capturePhase9StockItemEditTx(tx as unknown as DbTransaction, {
+        await capturePhase9StockItemEditTx(tx, {
           ...actor(editId),
           route: "PATCH /api/stock-items/:id",
           changes: [{ target: "item", stockItemId: 77, code: "C-77", field: "name", before: "A", after: "B" }],
         });
-        await capturePhase9StockItemDeleteTx(tx as unknown as DbTransaction, {
+        await capturePhase9StockItemDeleteTx(tx, {
           ...actor(deleteId),
           stockItemId: 78,
           code: "C-78",
@@ -223,7 +225,7 @@ describe("PC offline stock item edits and deletes: on the PC", () => {
       const rolledBack = randomUUID();
       await expect(
         pcDb.transaction(async (tx) => {
-          await capturePhase9StockItemDeleteTx(tx as unknown as DbTransaction, {
+          await capturePhase9StockItemDeleteTx(tx, {
             ...actor(rolledBack),
             stockItemId: 79,
             code: "C-79",
@@ -249,7 +251,7 @@ describe("PC offline stock item edits and deletes: on the PC", () => {
       const app = express();
       app.use(express.json());
       app.use((req, _res, next) => {
-        (req as unknown as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
+        Object.assign(req, { session: { userId: "u1", currentCompanyId: 1 } });
         next();
       });
       app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect));

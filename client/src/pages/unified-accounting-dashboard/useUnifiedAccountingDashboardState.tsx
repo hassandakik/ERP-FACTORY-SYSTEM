@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 // Extracted from ./UnifiedAccountingDashboard.tsx to keep that module under the source-size cap.
 import { useState } from "react";
@@ -15,18 +16,21 @@ import { exportFileName } from "@/lib/exportFile";
 import { PeriodFilter, type PeriodPreset } from "@/components/ui/period-filter";
 import { EmptyState } from "@/components/ui/page-state";
 import { money, read, type Dashboard, type Line } from "./UnifiedAccountingDashboardTypes";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function Details({ title, rows }: { title: string; rows: Line[] }) {
   return (
     <div className="space-y-2">
       <h3 className="font-semibold">{title}</h3>
-      <p className="text-xs text-muted-foreground">Up to 8 largest booked balances in this section; not the full account list.</p>
+      <p className="text-xs text-muted-foreground">
+        Up to 8 largest booked balances in this section; not the full account list.
+      </p>
       <div className="overflow-x-auto">
         <Table mobileLayout="cards" className="w-full text-sm">
           <TableHeader>
             <TableRow className="border-b text-start">
-              <TableHead className="p-2">Account</TableHead>
-              <TableHead className="p-2">Source</TableHead>
+              <TableHead className="p-2">{uiLabel("account")}</TableHead>
+              <TableHead className="p-2">{uiLabel("source")}</TableHead>
               <TableHead className="p-2 text-end">Booked USD</TableHead>
             </TableRow>
           </TableHeader>
@@ -193,8 +197,8 @@ export function UnifiedAccountingDashboardCardSection({
               setAsOfDate(value.toDate);
             }}
           />
-          <Button variant="outline" disabled={data.isFetching} onClick={() => data.refetch()}>
-            Refresh
+          <Button variant="outline" disabled={data.isFetching} onClick={voidAsync(() => data.refetch())}>
+            {uiLabel("refresh")}
           </Button>
           <ExportButton kind="csv" disabled={!x || data.isError} onClick={csv} />
         </div>

@@ -2,9 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => {
   const selectResults: unknown[][] = [];
-  const executeResults: any[] = [];
+  const executeResults: unknown[] = [];
   const makeBuilder = (result: unknown[]) => {
-    const builder: any = {
+    interface SelectBuilder {
+      from: () => SelectBuilder;
+      where: () => SelectBuilder;
+      limit: () => SelectBuilder;
+      innerJoin: () => SelectBuilder;
+      leftJoin: () => SelectBuilder;
+      groupBy: () => SelectBuilder;
+      orderBy: () => SelectBuilder;
+      then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+    }
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
       limit: vi.fn(() => builder),
@@ -75,9 +85,11 @@ vi.mock("../server/db", () => ({
   db: harness.db,
   pool: { query: harness.poolQuery },
 }));
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
+vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 vi.mock("../server/lib/dateUtils", () => ({ getClientDate: harness.getClientDate }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null | undefined)?.message || String(error),
+}));
 vi.mock("../server/lib/logger", () => ({ logger: { error: harness.loggerError } }));
 vi.mock("../server/netPositionHelper", () => ({
   classifyNetPositionAccounts: harness.classifyNetPositionAccounts,
@@ -105,40 +117,69 @@ vi.mock("../server/services/factory/fxAgentWalletDb", () => ({
     throw new Error("No FX agent wallet in this fixture");
   },
 }));
-vi.mock("../server/lib/queryResult", () => ({ resultRows: (value: any) => value?.rows ?? [] }));
+vi.mock("../server/lib/queryResult", () => ({
+  resultRows: (value: { rows?: unknown[] } | null | undefined) => value?.rows ?? [],
+}));
 
 import { MoneyDecimal } from "../server/lib/money";
 import { registerEmployeeNetPositionRoutes } from "../server/routes/factory/employee-pos/employeeNetPositionRoutes";
+import type { Request, Response } from "express";
+import type { SessionData } from "express-session";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import { defined } from "@shared/defined";
 
-type Handler = (req: any, res: any) => unknown;
-
-function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const app: any = {
-    get: (path: string, ...handlers: Handler[]) => routes.set(`GET ${path}`, handlers.at(-1)!),
+/** A request whose session may carry explicitly cleared (null) company ids. */
+type RequestFixture = Omit<RequestDouble, "session" | "query"> & {
+  session: Omit<Partial<SessionData>, "factoryCompanyId" | "currentCompanyId"> & {
+    factoryCompanyId?: number | null;
+    currentCompanyId?: number | null;
   };
-  registerEmployeeNetPositionRoutes(app);
-  return routes;
+  query: Request["query"];
+};
+type NetPositionAccount = { code?: string; name?: string; value: number } & Record<string, unknown>;
+type NetPositionBody = {
+  code?: string;
+  message?: string;
+  forUs: { accounts: NetPositionAccount[] };
+  onUs: { accounts: NetPositionAccount[] };
+  forUsTotal: number;
+  onUsTotal: number;
+  netPosition: number;
+  supplierLiabilitiesCurrentRate?: unknown;
+};
+type ResponseHarness = {
+  statusCode: number;
+  body?: NetPositionBody;
+  status: (code: number) => ResponseHarness;
+  json: (body: unknown) => ResponseHarness;
+  setHeader: (name: string, value: string) => ResponseHarness;
+};
+
+const app = appWithRoutes(registerEmployeeNetPositionRoutes);
+
+async function invoke(key: string, request: RequestFixture, res: ResponseHarness) {
+  await routeHandler(app, key)(request as Request, res as Response, vi.fn());
 }
 
-function req(overrides: Record<string, unknown> = {}) {
+function req(overrides: Partial<RequestFixture> = {}): RequestFixture {
   return {
     session: { factoryCompanyId: 7, currentCompanyId: 8 },
     query: {},
     ...overrides,
-  } as any;
+  };
 }
 
 function resHarness() {
-  const res: any = {
+  const res: ResponseHarness = {
     statusCode: 200,
     body: undefined,
+    setHeader: vi.fn((_name: string, _value: string) => res),
     status: vi.fn((code: number) => {
       res.statusCode = code;
       return res;
     }),
     json: vi.fn((body: unknown) => {
-      res.body = body;
+      res.body = body as NetPositionBody;
       return res;
     }),
   };
@@ -161,8 +202,6 @@ function fxQuoteRow(currency: string, usdPerUnit: string) {
 }
 
 describe("Phase 33D employee/factory net position", () => {
-  const routes = buildRoutes();
-
   beforeEach(() => {
     vi.clearAllMocks();
     harness.selectResults.splice(0);
@@ -185,7 +224,9 @@ describe("Phase 33D employee/factory net position", () => {
     harness.getCustomerLedgerAndMemo.mockResolvedValue(new Map());
     harness.loadHeldChargeSnapshot.mockResolvedValue({ byCustomer: new Map(), voucherIds: new Set() });
     harness.loadNetPositionEmployees.mockResolvedValue([]);
-    harness.applyHistoricProjection.mockImplementation(async (_company: number, _scope: any, body: any) => body);
+    harness.applyHistoricProjection.mockImplementation(
+      async (_company: number, _scope: unknown, body: unknown) => body
+    );
     harness.loadHistoricalCoverage.mockResolvedValue({
       asOf: "",
       basis: "known-at-cutoff",
@@ -209,13 +250,13 @@ describe("Phase 33D employee/factory net position", () => {
       rentPayable: 0,
       warnings: [],
     });
-    harness.resolveFactoryAsOf.mockImplementation(async (_company: number, requested: any) => {
+    harness.resolveFactoryAsOf.mockImplementation(async (_company: number, requested?: unknown) => {
       const today = harness.getClientDate();
       if (requested !== undefined && (typeof requested !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(requested))) {
         const { FactoryNetPositionDateError } = await import("../shared/factoryNetPositionAsOf");
         throw new FactoryNetPositionDateError("INVALID_AS_OF_DATE");
       }
-      const asOf = requested || today;
+      const asOf = (requested as string | undefined) || today;
       return {
         asOf,
         businessToday: today,
@@ -230,7 +271,8 @@ describe("Phase 33D employee/factory net position", () => {
     harness.selectResults.push([]);
     const res = resHarness();
 
-    await routes.get("GET /api/factory/net-position")!(
+    await invoke(
+      "GET /api/factory/net-position",
       req({ session: { factoryCompanyId: null, currentCompanyId: null } }),
       res
     );
@@ -246,7 +288,7 @@ describe("Phase 33D employee/factory net position", () => {
     const request = req({ session: { factoryCompanyId: null, currentCompanyId: 8 } });
     const res = resHarness();
 
-    await routes.get("GET /api/factory/net-position")!(request, res);
+    await invoke("GET /api/factory/net-position", request, res);
 
     expect(request.session.factoryCompanyId).toBe(17);
     expect(res.statusCode).toBe(500);
@@ -258,9 +300,10 @@ describe("Phase 33D employee/factory net position", () => {
     harness.selectResults.push([], [], [], [], [], []);
     const res = resHarness();
 
-    await routes.get("GET /api/factory/net-position")!(req(), res);
+    await invoke("GET /api/factory/net-position", req(), res);
 
     expect(res.statusCode).toBe(200);
+    expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", "private, no-store");
     expect(res.body).toMatchObject({
       asOf: "2026-09-17",
       forUsTotal: 0,
@@ -273,11 +316,13 @@ describe("Phase 33D employee/factory net position", () => {
       verifiedOrders: [],
       loadingOrders: [],
     });
-    expect(res.body.forUs.accounts).toEqual([
+    expect(defined(res.body, "res.body").forUs.accounts).toEqual([
       expect.objectContaining({ code: "INVENTORY", value: 0 }),
       expect.objectContaining({ code: "RAW_MATERIAL", value: 0 }),
     ]);
-    expect(res.body.onUs.accounts).toEqual([expect.objectContaining({ code: "EMPLOYEE_PAYROLL_PAYABLE", value: 0 })]);
+    expect(defined(res.body, "res.body").onUs.accounts).toEqual([
+      expect.objectContaining({ code: "EMPLOYEE_PAYROLL_PAYABLE", value: 0 }),
+    ]);
   });
 
   it("includes the supplier FX gain as a visible Have account without double-counting the current payable", async () => {
@@ -291,26 +336,26 @@ describe("Phase 33D employee/factory net position", () => {
     harness.executeResults.push({ rows: [fxQuoteRow("EUR", "1.12")] }, { rows: [] });
     harness.selectResults.push([], [], [], [], [], []);
     const res = resHarness();
-    await routes.get("GET /api/factory/net-position")!(req(), res);
+    await invoke("GET /api/factory/net-position", req(), res);
 
     expect(res.statusCode).toBe(200);
-    expect(res.body.forUs.accounts).toContainEqual(
+    expect(defined(res.body, "res.body").forUs.accounts).toContainEqual(
       expect.objectContaining({
         code: "FX_UNREALIZED_GAIN",
         value: 459.44,
       })
     );
-    expect(res.body.onUs.accounts).toContainEqual(
+    expect(defined(res.body, "res.body").onUs.accounts).toContainEqual(
       expect.objectContaining({
         code: "SUPPLIER",
         name: "EUR Supplier",
         value: 9035.5,
       })
     );
-    expect(res.body.forUsTotal).toBe(459.44);
-    expect(res.body.onUsTotal).toBe(9035.5);
-    expect(res.body.netPosition).toBe(-8576.06);
-    expect(res.body.supplierLiabilitiesCurrentRate).toBe(8576.06);
+    expect(defined(res.body, "res.body").forUsTotal).toBe(459.44);
+    expect(defined(res.body, "res.body").onUsTotal).toBe(9035.5);
+    expect(defined(res.body, "res.body").netPosition).toBe(-8576.06);
+    expect(defined(res.body, "res.body").supplierLiabilitiesCurrentRate).toBe(8576.06);
   });
 
   it("puts an FX loss on the Owe side and preserves the current-rate net exposure", async () => {
@@ -324,25 +369,27 @@ describe("Phase 33D employee/factory net position", () => {
     harness.executeResults.push({ rows: [fxQuoteRow("EUR", "1.24")] }, { rows: [] });
     harness.selectResults.push([], [], [], [], [], []);
     const res = resHarness();
-    await routes.get("GET /api/factory/net-position")!(req(), res);
+    await invoke("GET /api/factory/net-position", req(), res);
 
     expect(res.statusCode).toBe(200);
-    expect(res.body.forUs.accounts.some((row: any) => row.code === "FX_UNREALIZED_GAIN")).toBe(false);
-    expect(res.body.onUs.accounts).toContainEqual(
+    expect(
+      defined(res.body, "res.body").forUs.accounts.some((row: NetPositionAccount) => row.code === "FX_UNREALIZED_GAIN")
+    ).toBe(false);
+    expect(defined(res.body, "res.body").onUs.accounts).toContainEqual(
       expect.objectContaining({
         code: "FX_UNREALIZED_LOSS",
         value: 459.43,
       })
     );
-    expect(res.body.onUs.accounts).toContainEqual(
+    expect(defined(res.body, "res.body").onUs.accounts).toContainEqual(
       expect.objectContaining({
         code: "SUPPLIER",
         name: "EUR Supplier",
         value: 9035.5,
       })
     );
-    expect(res.body.onUsTotal).toBe(9494.93);
-    expect(res.body.netPosition).toBe(-9494.93);
+    expect(defined(res.body, "res.body").onUsTotal).toBe(9494.93);
+    expect(defined(res.body, "res.body").netPosition).toBe(-9494.93);
   });
 
   it("keeps Parties customer balances and adds verified and loading orders without pending orders", async () => {
@@ -428,7 +475,7 @@ describe("Phase 33D employee/factory net position", () => {
       { id: 12, name: "Pat Due", code: "PAT", balance: 20 },
     ]);
     const res = resHarness();
-    await routes.get("GET /api/factory/net-position")!(req({ query: { asOf: "2026-09-15" } }), res);
+    await invoke("GET /api/factory/net-position", req({ query: { asOf: "2026-09-15" } }), res);
 
     expect(res.statusCode).toBe(200);
     // What We Have: ledger cash 100 + inventory 200 + raw 100 + table 25 + OTW 50
@@ -453,7 +500,9 @@ describe("Phase 33D employee/factory net position", () => {
       payrollPayable: 20,
     });
 
-    const forUs = Object.fromEntries(res.body.forUs.accounts.map((account: any) => [account.code, account.value]));
+    const forUs = Object.fromEntries(
+      defined(res.body, "res.body").forUs.accounts.map((account: NetPositionAccount) => [account.code, account.value])
+    );
     expect(forUs).toMatchObject({
       INVENTORY: 200,
       RAW_MATERIAL: 100,
@@ -474,24 +523,32 @@ describe("Phase 33D employee/factory net position", () => {
       expect(forUsCodes).not.toContain(code);
     }
 
-    const orderLines = res.body.forUs.accounts.filter(
-      (a: any) => a.code === "VERIFIED_ORDERS" || a.code === "LOADING_ORDERS"
+    const orderLines = defined(res.body, "res.body").forUs.accounts.filter(
+      (a: NetPositionAccount) => a.code === "VERIFIED_ORDERS" || a.code === "LOADING_ORDERS"
     );
     expect(orderLines).toEqual([
       expect.objectContaining({ name: "Verified Orders (Not Invoiced)", value: 70, category: "Uninvoiced Orders" }),
       expect.objectContaining({ name: "Loading Orders (In Progress)", value: 80, category: "Uninvoiced Orders" }),
     ]);
-    const onUs = Object.fromEntries(res.body.onUs.accounts.map((account: any) => [account.code, account.value]));
+    const onUs = Object.fromEntries(
+      defined(res.body, "res.body").onUs.accounts.map((account: NetPositionAccount) => [account.code, account.value])
+    );
     expect(onUs).toMatchObject({ SUPPLIER: 40, OTHER: 30, EMPLOYEE_PAYROLL_PAYABLE: 20, CUSTOMER_CR: 30 });
     for (const code of ["PAYROLL_PAYABLE", "ACCR-RENT-PAY", "ADV", "INS"]) {
       expect(Object.keys(onUs)).not.toContain(code);
     }
-    expect(res.body.forUsTotal).toBeCloseTo(
-      res.body.forUs.accounts.reduce((sum: number, account: any) => sum + account.value, 0),
+    expect(defined(res.body, "res.body").forUsTotal).toBeCloseTo(
+      defined(res.body, "res.body").forUs.accounts.reduce(
+        (sum: number, account: NetPositionAccount) => sum + account.value,
+        0
+      ),
       2
     );
-    expect(res.body.onUsTotal).toBeCloseTo(
-      res.body.onUs.accounts.reduce((sum: number, account: any) => sum + account.value, 0),
+    expect(defined(res.body, "res.body").onUsTotal).toBeCloseTo(
+      defined(res.body, "res.body").onUs.accounts.reduce(
+        (sum: number, account: NetPositionAccount) => sum + account.value,
+        0
+      ),
       2
     );
 
@@ -531,12 +588,14 @@ describe("Phase 33D employee/factory net position", () => {
       []
     );
     const res = resHarness();
-    await routes.get("GET /api/factory/net-position")!(req(), res);
+    await invoke("GET /api/factory/net-position", req(), res);
     expect(res.statusCode).toBe(200);
     const balances = harness.classifyNetPositionAccounts.mock.calls[0][1];
     expect(balances.get(1)).toBeUndefined();
     expect(balances.get(2)).toEqual({ debit: 0, credit: 100 });
-    expect(res.body.forUs.accounts.some((row: any) => row.name === "ANGOLA")).toBe(false);
+    expect(defined(res.body, "res.body").forUs.accounts.some((row: NetPositionAccount) => row.name === "ANGOLA")).toBe(
+      false
+    );
   });
 
   it("passes the exact database aggregate to the ledger classifier", async () => {
@@ -549,7 +608,7 @@ describe("Phase 33D employee/factory net position", () => {
     );
     const res = resHarness();
 
-    await routes.get("GET /api/factory/net-position")!(req(), res);
+    await invoke("GET /api/factory/net-position", req(), res);
 
     expect(res.statusCode).toBe(200);
     // 0.1 + 0.2 reaches the classifier as 0.3, not 0.30000000000000004.
@@ -561,9 +620,9 @@ describe("Phase 33D employee/factory net position", () => {
     harness.selectResults.push([], [], [], [], [], []);
     const res = resHarness();
 
-    await routes.get("GET /api/factory/net-position")!(req({ query: { asOf: "17/09/2026" } }), res);
+    await invoke("GET /api/factory/net-position", req({ query: { asOf: "17/09/2026" } }), res);
 
     expect(res.statusCode).toBe(400);
-    expect(res.body.code).toBe("INVALID_AS_OF_DATE");
+    expect(defined(res.body, "res.body").code).toBe("INVALID_AS_OF_DATE");
   });
 });

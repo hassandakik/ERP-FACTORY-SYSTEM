@@ -3,7 +3,10 @@ import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
 import type { z } from "zod";
 import { and, eq, exists, gte, inArray, lte, or, type SQL } from "drizzle-orm";
-import { retailSalesHistoryHeaderContract, type RetailSalesHistoryHeaders } from "@shared/retailSalesHistoryHeaderFilters";
+import {
+  retailSalesHistoryHeaderContract,
+  type RetailSalesHistoryHeaders,
+} from "@shared/retailSalesHistoryHeaderFilters";
 import { historyHeaderPredicate, historyHeaderOrder, validHistoryTimeZone } from "./retailSalesHistoryHeaderQuery";
 import {
   retailBrands,
@@ -23,6 +26,7 @@ import {
   parseRetailSaleSearchDate,
   retailSaleFilterSchema,
 } from "./retailSaleSearchParsing";
+import { defined } from "@shared/defined";
 
 const MAX_EXPORT_ROWS = 10_000;
 const TOO_MANY_ROWS =
@@ -63,7 +67,9 @@ function itemMatchCondition(companyId: number, filters: RetailSaleFilters): SQL 
       retailProductVariants.size,
       retailBrands.name,
     ];
-    matchConditions.push(or(...columns.map((column) => punctuationInsensitiveSearch(column, search)))!);
+    matchConditions.push(
+      defined(or(...columns.map((column) => punctuationInsensitiveSearch(column, search))), "search filter")
+    );
   }
   return exists(
     db
@@ -105,7 +111,11 @@ function exportConditions(companyId: number, filters: RetailSaleFilters): Condit
 }
 
 /** One bounded, consistently ordered query. Refuse a partial workbook at the existing export cap. */
-async function loadExportRows(conditions: SQL[], headers: RetailSalesHistoryHeaders, timeZone: string): Promise<Array<Record<string, unknown>> | null> {
+async function loadExportRows(
+  conditions: SQL[],
+  headers: RetailSalesHistoryHeaders,
+  timeZone: string
+): Promise<Array<Record<string, unknown>> | null> {
   const rows = await db
     .select({
       id: retailPosSales.id,

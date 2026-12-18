@@ -22,6 +22,7 @@ import {
 import { cancelFxAgentSettlementVoucherTx } from "../../services/factory/fxAgentSettlementCancellation";
 import { createFxAgentSettlementHandlers } from "./fx-agent-wallet/createFxAgentSettlementHandlers";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const { settleWalletPayment } = createFxAgentSettlementHandlers();
 
@@ -187,7 +188,7 @@ export async function revertFxEurPaymentToDraft(req: Request, voucherId: number)
       tx,
       companyId: cid,
       voucherId,
-      actor: { userId: req.session.userId!, username: req.session.username || "unknown" },
+      actor: { userId: getSessionUserId(req), username: req.session.username || "unknown" },
       asOfDate: getClientDate(req),
     });
     if (!cancelled) throw new Error("FX payment link changed. Reload and try again");

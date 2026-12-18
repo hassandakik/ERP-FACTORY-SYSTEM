@@ -10,6 +10,7 @@ import {
   type GoldenCoastSetupStatus,
 } from "./SpSetupPanelParts";
 import { useSpSetupPanelState } from "./useSpSetupPanelState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function SpSetupPanel() {
   const {
@@ -114,12 +115,12 @@ export default function SpSetupPanel() {
           )}
 
           <Button
-            onClick={async () => {
+            onClick={voidAsync(async () => {
               const payload = await requestSetupConfirmation(
                 status?.isConfigured ? "Repair and re-run Supplier Partner setup" : "Initialize Supplier Partner setup"
               );
               if (payload) setupMutation.mutate(payload);
-            }}
+            })}
             disabled={setupMutation.isPending}
             data-testid="button-sp-setup"
           >
@@ -232,7 +233,7 @@ export default function SpSetupPanel() {
           </div>
 
           <Button
-            onClick={async () => {
+            onClick={voidAsync(async () => {
               const payload = await requestSetupConfirmation(
                 goldenCoastReady
                   ? "Re-verify Golden Coast and HADI accounting"
@@ -240,7 +241,7 @@ export default function SpSetupPanel() {
                 phase13?.parentCompanyId
               );
               if (payload) goldenCoastMutation.mutate(payload);
-            }}
+            })}
             disabled={goldenCoastMutation.isPending || !phase13?.parentCompanyId}
             data-testid="button-gc-setup"
           >

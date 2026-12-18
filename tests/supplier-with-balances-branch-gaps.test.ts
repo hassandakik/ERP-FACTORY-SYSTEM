@@ -1,4 +1,6 @@
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 
 const harness = vi.hoisted(() => ({
   dbSelect: vi.fn(),
@@ -51,18 +53,49 @@ vi.mock("../server/lib/logger", () => ({
 }));
 
 import { registerSupplierWithBalancesRoutes } from "../server/routes/factory/suppliers/balance/with-balances";
+import { defined } from "@shared/defined";
 
-type Handler = (req: any, res: any) => Promise<unknown> | unknown;
+interface QueryChain extends PromiseLike<unknown> {
+  from: () => QueryChain;
+  where: () => QueryChain;
+  orderBy: () => QueryChain;
+  innerJoin: () => QueryChain;
+  limit: () => QueryChain;
+}
+
+interface SupplierBalanceRow {
+  id: number;
+  name: string;
+  totalContainers: number;
+  pendingContainers: number;
+  receivedContainers: number;
+  autoSettledFreightUsd: string;
+  totalPaid: string;
+  dueContainersCount: number;
+  dueContainers: Array<{ value: string }>;
+  otwByCurrency: Record<string, number>;
+  linkedSupplierExposure: unknown[];
+  operationalMemo: {
+    brokerPoolUsd: string;
+    totalValue: string;
+    fxUnresolved: boolean;
+    exposureCurrencyBalances: unknown[];
+    currencyBalances: Array<{ currencyCode: string }>;
+  };
+}
 
 function queryFor(value: unknown) {
-  const query: any = {};
-  query.from = vi.fn(() => query);
-  query.where = vi.fn(() => query);
-  query.orderBy = vi.fn(() => query);
-  query.innerJoin = vi.fn(() => query);
-  query.limit = vi.fn(() => query);
-  query.then = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
-    Promise.resolve(value).then(resolve, reject);
+  const query: QueryChain = {
+    from: vi.fn(() => query),
+    where: vi.fn(() => query),
+    orderBy: vi.fn(() => query),
+    innerJoin: vi.fn(() => query),
+    limit: vi.fn(() => query),
+    then: <TResult1 = unknown, TResult2 = never>(
+      resolve?: ((value: unknown) => TResult1 | PromiseLike<TResult1>) | null,
+      reject?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
+    ) => Promise.resolve(value).then(resolve, reject),
+  };
   return query;
 }
 
@@ -71,27 +104,36 @@ function queueQueries(...results: unknown[]) {
 }
 
 function captureHandler() {
-  let handler: Handler | undefined;
-  const app = {
-    get: vi.fn((path: string, ...handlers: Handler[]) => {
-      if (path === "/api/factory/suppliers/with-balances") handler = handlers.at(-1);
-    }),
-  };
-  registerSupplierWithBalancesRoutes(app as any);
-  return handler!;
+  const registered = routeHandler(
+    appWithRoutes(registerSupplierWithBalancesRoutes),
+    "GET /api/factory/suppliers/with-balances"
+  );
+  return (req: RequestDouble, res: ResponseHarness) => registered(req as Request, res as Response, vi.fn());
+}
+
+interface ResponseHarness {
+  statusCode?: number;
+  body?: unknown;
+  status: (code: number) => ResponseHarness;
+  json: (body: unknown) => ResponseHarness;
 }
 
 function responseHarness() {
-  const res: any = {};
-  res.status = vi.fn((code: number) => {
-    res.statusCode = code;
-    return res;
-  });
-  res.json = vi.fn((body: unknown) => {
-    res.body = body;
-    return res;
-  });
+  const res: ResponseHarness = {
+    status: vi.fn((code: number) => {
+      res.statusCode = code;
+      return res;
+    }),
+    json: vi.fn((body: unknown) => {
+      res.body = body;
+      return res;
+    }),
+  };
   return res;
+}
+
+function rowsOf(res: { body?: unknown }) {
+  return res.body as SupplierBalanceRow[];
 }
 
 const baseSupplier = {
@@ -129,7 +171,7 @@ function container(overrides: Record<string, unknown>) {
     arrivalDate: "2026-01-01",
     createdAt: new Date("2026-01-01T00:00:00Z"),
     ...overrides,
-  } as any;
+  };
 }
 
 beforeEach(() => {
@@ -137,10 +179,10 @@ beforeEach(() => {
   harness.queryResults.length = 0;
   harness.dbSelect.mockImplementation(() => queryFor(harness.queryResults.shift() ?? []));
   harness.dbExecute.mockResolvedValue({ rows: [] });
-  harness.isPayableContainer.mockImplementation((c: any) =>
+  harness.isPayableContainer.mockImplementation((c: Record<string, unknown>) =>
     ["OFFLOADED", "RECEIVED", "PARTIALLY_RECEIVED"].includes(String(c.status || "").toUpperCase())
   );
-  harness.isSupplierPaidFreight.mockImplementation((c: any) => c.freightPaidBy !== "own");
+  harness.isSupplierPaidFreight.mockImplementation((c: Record<string, unknown>) => c.freightPaidBy !== "own");
   harness.resolveDisplayFx.mockImplementation(
     (cc: string, configured?: number, stored?: string, confirmed?: boolean) => {
       if ((cc || "USD").toUpperCase() === "USD") return 1;
@@ -341,9 +383,9 @@ describe("Phase 30 supplier with-balances branch gaps", () => {
     await handler({ session: { factoryCompanyId: 7, currentCompanyId: 99 }, query: { includeOtw: "false" } }, res);
 
     expect(res.statusCode).toBeUndefined();
-    expect(res.body.map((row: any) => row.name)).toEqual(["Alpha Broker", "Beta Child", "Zulu Leaf"]);
+    expect(rowsOf(res).map((row) => row.name)).toEqual(["Alpha Broker", "Beta Child", "Zulu Leaf"]);
 
-    const brokerResult = res.body[0];
+    const brokerResult = rowsOf(res)[0];
     expect(brokerResult.totalContainers).toBe(3);
     expect(brokerResult.operationalMemo.brokerPoolUsd).toBe("300.00");
     expect(brokerResult.operationalMemo.totalValue).toBe("560.00");
@@ -354,16 +396,16 @@ describe("Phase 30 supplier with-balances branch gaps", () => {
     expect(brokerResult.linkedSupplierExposure).toHaveLength(1);
     expect(brokerResult.pendingContainers).toBe(1);
 
-    const childResult = res.body[1];
+    const childResult = rowsOf(res)[1];
     expect(childResult.pendingContainers).toBe(1);
     expect(childResult.autoSettledFreightUsd).toBe("50.00");
     expect(childResult.operationalMemo.fxUnresolved).toBe(true);
 
-    const leafResult = res.body[2];
+    const leafResult = rowsOf(res)[2];
     expect(leafResult.receivedContainers).toBe(1);
     expect(leafResult.pendingContainers).toBe(1);
     expect(leafResult.totalPaid).toBe("25.00");
-    expect(leafResult.operationalMemo.currencyBalances.some((row: any) => row.currencyCode === "EUR")).toBe(true);
+    expect(leafResult.operationalMemo.currencyBalances.some((row) => row.currencyCode === "EUR")).toBe(true);
     expect(leafResult.dueContainersCount).toBeGreaterThan(0);
     expect(harness.buildBrokerStatement).toHaveBeenCalledWith(1, 7, false);
   });
@@ -390,9 +432,9 @@ describe("Phase 30 supplier with-balances branch gaps", () => {
     const withOtw = responseHarness();
     await handler({ session: { currentCompanyId: 7 }, query: { includeOtw: "true" } }, withOtw);
 
-    expect(withoutOtw.body[0].operationalMemo.totalValue).toBe("0.00");
-    expect(withOtw.body[0].operationalMemo.totalValue).toBe("55.00");
-    expect(withOtw.body[0].otwByCurrency).toEqual({ USD: 1 });
+    expect(rowsOf(withoutOtw)[0].operationalMemo.totalValue).toBe("0.00");
+    expect(rowsOf(withOtw)[0].operationalMemo.totalValue).toBe("55.00");
+    expect(rowsOf(withOtw)[0].otwByCurrency).toEqual({ USD: 1 });
   });
 
   it("sums money exactly and rounds half-cents up instead of drifting under them", async () => {
@@ -412,9 +454,9 @@ describe("Phase 30 supplier with-balances branch gaps", () => {
     const res = responseHarness();
     await handler({ session: { currentCompanyId: 7 }, query: {} }, res);
 
-    expect(res.body[0].dueContainers[0].value).toBe("350.01");
-    expect(res.body[0].totalPaid).toBe("0.61");
-    expect(res.body[0].operationalMemo.totalValue).toBe("349.40");
+    expect(rowsOf(res)[0].dueContainers[0].value).toBe("350.01");
+    expect(rowsOf(res)[0].totalPaid).toBe("0.61");
+    expect(rowsOf(res)[0].operationalMemo.totalValue).toBe("349.40");
   });
 
   it("falls back to computed broker exposure when the broker statement is unavailable", async () => {
@@ -438,7 +480,10 @@ describe("Phase 30 supplier with-balances branch gaps", () => {
 
     await handler({ session: { currentCompanyId: 7 }, query: {} }, res);
 
-    const parentResult = res.body.find((row: any) => row.id === 20);
+    const parentResult = defined(
+      rowsOf(res).find((row) => row.id === 20),
+      "parentResult"
+    );
     expect(parentResult.operationalMemo.brokerPoolUsd).toBe("0.00");
     expect(parentResult.operationalMemo.exposureCurrencyBalances).toEqual([
       { currencyCode: "EUR", balance: 100, fxRateToUsd: 1.2 },

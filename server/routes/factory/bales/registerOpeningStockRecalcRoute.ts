@@ -12,6 +12,18 @@ import { registerBaleImportBatchRoutes } from "./registerBaleImportBatchRoutes";
 import { validateRequest } from "../../../lib/validateRequest";
 import { recalcOpeningInput } from "./balesImportRoutesSchemas";
 
+/** Opening-balance rows grouped by supplier, in their original order; rows without a supplier are skipped. */
+function groupBySupplier<T extends { supplierId: number | null }>(rows: T[]): Map<number, T[]> {
+  const bySupplier = new Map<number, T[]>();
+  for (const r of rows) {
+    if (r.supplierId == null) continue;
+    const supplierRows = bySupplier.get(r.supplierId);
+    if (supplierRows) supplierRows.push(r);
+    else bySupplier.set(r.supplierId, [r]);
+  }
+  return bySupplier;
+}
+
 export function registerOpeningStockRecalcRoute(app: Express) {
   registerSupplierAndRawStockImportRoutes(app);
   registerBaleImportBatchRoutes(app);
@@ -61,12 +73,7 @@ export function registerOpeningStockRecalcRoute(app: Express) {
       }
     }
 
-    const obBySupplier = new Map<number, typeof obRawStocks>();
-    for (const r of obRawStocks) {
-      if (r.supplierId == null) continue;
-      if (!obBySupplier.has(r.supplierId)) obBySupplier.set(r.supplierId, []);
-      obBySupplier.get(r.supplierId)!.push(r);
-    }
+    const obBySupplier = groupBySupplier(obRawStocks);
 
     let totalAllocatedKg = 0;
     let unmatchedKg = 0;

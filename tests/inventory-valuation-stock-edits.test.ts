@@ -19,8 +19,6 @@ type InventorySnapshot = {
 
 type CountRow = { count: string | number };
 
-const inventoryConnection = db as unknown as Parameters<typeof adjustInventory>[0];
-
 async function resetInventory(locationId: number, stockItemId: number): Promise<void> {
   await db.execute(
     sql`DELETE FROM inventory_negative_layers WHERE location_id = ${locationId} AND stock_item_id = ${stockItemId}`
@@ -232,7 +230,7 @@ describe("Wave 3 exact-value transfer and adjustment edits", () => {
       { stockItemId, quantity: "10.000", rate: "20.00" },
     ]);
 
-    await adjustInventory(inventoryConnection, ctx.locationId, stockItemId, 10, ctx.companyId, 30);
+    await adjustInventory(db, ctx.locationId, stockItemId, 10, ctx.companyId, 30);
     const before = await readInventory(ctx.locationId, stockItemId);
     const entriesBefore = await countStockAdjustmentVoucherEntries(voucherId);
 
@@ -259,7 +257,7 @@ describe("Wave 3 exact-value transfer and adjustment edits", () => {
 
     // Later stock arrives at a different cost. Editing the old consumption must
     // not re-cost its historical 10 units at the new blended average.
-    await adjustInventory(inventoryConnection, ctx.locationId, stockItemId, 10, ctx.companyId, 20);
+    await adjustInventory(db, ctx.locationId, stockItemId, 10, ctx.companyId, 20);
     const before = await readInventory(ctx.locationId, stockItemId);
     const entriesBefore = await countStockAdjustmentVoucherEntries(voucherId);
 
@@ -292,8 +290,8 @@ describe("Wave 3 exact-value transfer and adjustment edits", () => {
 
     // Independent later receipts make both locations' live average costs differ
     // from the historical transfer rate. A no-op edit must still be exact.
-    await adjustInventory(inventoryConnection, ctx.locationId, stockItemId, 10, ctx.companyId, 30);
-    await adjustInventory(inventoryConnection, ctx.location2Id, stockItemId, 10, ctx.companyId, 5);
+    await adjustInventory(db, ctx.locationId, stockItemId, 10, ctx.companyId, 30);
+    await adjustInventory(db, ctx.location2Id, stockItemId, 10, ctx.companyId, 5);
 
     const sourceBefore = await readInventory(ctx.locationId, stockItemId);
     const destinationBefore = await readInventory(ctx.location2Id, stockItemId);

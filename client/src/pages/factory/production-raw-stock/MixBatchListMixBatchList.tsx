@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { MixIntegrityAuditResults } from "./MixIntegrityAuditResults";
 import { formatNumber, formatQuantity } from "@/lib/formatNumber";
 import { recordedMixBatchCost, summarizeRecordedMixBatches } from "@/lib/recordedMixBatchCost";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/page-state";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,11 +13,11 @@ import type { MixBatchListProps } from "./MixBatchListTypes";
 import { MixBatchListHeader } from "./MixBatchListHeader";
 import { MixBatchMobileActions } from "./MixBatchMobileActions";
 import { MixBatchRowActions } from "./MixBatchRowActions";
-import { ActionsTableHead } from "../shared/ActionsTableHead";
 import { useMixBatchListExport } from "./useMixBatchListExport";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { mixBatchColumns } from "./mixBatchColumns";
+import { renderButtonToggleShowAllBatchesMobile, renderTableHeader } from "./mobileBatchToggle";
 
 export function MixBatchList({
   mixBatches,
@@ -180,33 +180,18 @@ export function MixBatchList({
                 );
               })}
 
-              {matchingBatches.length > BATCH_PREVIEW_COUNT && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowAllMixBatches(!showAllMixBatches)}
-                  data-testid="button-toggle-show-all-batches-mobile"
-                  className="w-full text-xs"
-                >
-                  {showAllMixBatches
-                    ? "Show less"
-                    : `Show all ${matchingBatches.length} batches (${matchingBatches.length - BATCH_PREVIEW_COUNT} hidden)`}
-                </Button>
-              )}
+              {matchingBatches.length > BATCH_PREVIEW_COUNT &&
+                renderButtonToggleShowAllBatchesMobile(
+                  setShowAllMixBatches,
+                  showAllMixBatches,
+                  matchingBatches,
+                  BATCH_PREVIEW_COUNT
+                )}
             </div>
 
             <div className="hidden overflow-x-auto rounded-xl border border-border/70 md:block phone-land:hidden">
               <Table mobileLayout="cards">
-                <TableHeader className="bg-slate-100/80 dark:bg-slate-800/70">
-                  <TableRow>
-                    <TableHead className="min-w-40">Batch Code</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead className="min-w-32 whitespace-nowrap">Date</TableHead>
-                    <TableHead className="min-w-32 text-end whitespace-nowrap">Total (kg)</TableHead>
-                    <TableHead className="min-w-36 text-end whitespace-nowrap">Recorded Cost/kg</TableHead>
-                    <ActionsTableHead className="min-w-20" />
-                  </TableRow>
-                </TableHeader>
+                {renderTableHeader()}
                 <TableBody>
                   {visibleMixBatches.map((batch) => {
                     const total = parseFloat(batch.totalWeightKg) || 0;

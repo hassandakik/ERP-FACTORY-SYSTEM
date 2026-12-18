@@ -85,7 +85,9 @@ export function registerInvoiceRemainingProformaRoutes(app: Express) {
         });
 
         // Sync reservations outside transaction
-        await syncProformaReservations(db, companyId, result.id).catch(() => {});
+        await syncProformaReservations(db, companyId, result.id).catch(() => {
+          // The proforma is committed; reservations are re-synced on the next proforma change.
+        });
 
         res.json({ proformaId: result.id, proformaName });
       } catch (error: unknown) {

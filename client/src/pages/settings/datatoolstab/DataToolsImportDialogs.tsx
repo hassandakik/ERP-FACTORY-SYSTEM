@@ -7,6 +7,7 @@ import { AlertTriangle, Download, Package } from "lucide-react";
 import { BulkRenameTab } from "../BulkRenameTab";
 import { useOpenOnRequest } from "./useOpenOnRequest";
 import { useStockImport } from "./useStockImport";
+import { voidAsync } from "@/lib/voidAsync";
 
 export interface StockImportDialogProps {
   /** The location chosen on the Import stock card. */
@@ -43,7 +44,7 @@ export function StockImportDialog({ locationId, openRequest }: StockImportDialog
         <div className="space-y-4">
           <Button
             variant="outline"
-            onClick={downloadStockTemplate}
+            onClick={voidAsync(downloadStockTemplate)}
             size="sm"
             data-testid="button-download-stock-template"
           >
@@ -56,7 +57,7 @@ export function StockImportDialog({ locationId, openRequest }: StockImportDialog
               id="stock-file"
               type="file"
               accept=".xlsx,.xls"
-              onChange={handleStockFileChange}
+              onChange={voidAsync(handleStockFileChange)}
               disabled={isImportingStock || stockImportComplete}
               data-testid="input-stock-file"
             />
@@ -94,7 +95,7 @@ export function StockImportDialog({ locationId, openRequest }: StockImportDialog
               Close
             </Button>
             <Button
-              onClick={handleStockImport}
+              onClick={voidAsync(handleStockImport)}
               disabled={stockPreview.length === 0 || stockErrors.length > 0 || isImportingStock || stockImportComplete}
               data-testid="button-submit-stock-import"
             >

@@ -9,6 +9,7 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { z } from "zod";
 import { useCompanyCustomersData, formSchema } from "./useCompanyCustomersData";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function useCompanyCustomersState() {
   const companyCustomersData = useCompanyCustomersData();
@@ -86,7 +87,7 @@ export function useCompanyCustomersState() {
 
   const CustomerForm = ({ isEdit }: { isEdit: boolean }) => (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+      <form onSubmit={voidAsync(form.handleSubmit(onSubmit))} className="space-y-4" noValidate>
         <FormField
           control={form.control}
           name="legalName"

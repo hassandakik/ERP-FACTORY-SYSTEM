@@ -27,6 +27,7 @@
  * Importing this module registers a file-level `afterEach` that puts the real
  * `fetch` back, so `installFakeApi()` is safe in a test body or a `beforeEach`.
  */
+import { defined } from "@shared/defined";
 import { afterEach, vi } from "vitest";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -57,7 +58,7 @@ const installed: Array<() => void> = [];
 
 afterEach(() => {
   // Newest first, so the original fetch is what remains.
-  while (installed.length > 0) installed.pop()!();
+  while (installed.length > 0) defined(installed.pop(), "installed.pop()")();
 });
 
 interface Route {

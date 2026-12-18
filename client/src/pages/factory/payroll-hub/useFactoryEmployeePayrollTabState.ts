@@ -162,8 +162,8 @@ export function useFactoryEmployeePayrollTabState() {
       setDeductions({});
       setPayNotes("");
       setPayEffectiveDate("");
-      queryClient.invalidateQueries({ queryKey: [API.factory.employees.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/employee-advances"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.employees.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/employee-advances"] });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Run failed", description: e.message, variant: "destructive" }),
   });
@@ -174,11 +174,9 @@ export function useFactoryEmployeePayrollTabState() {
     () => employees.reduce((s, e) => s + parseFloat(e.monthlySalary || "0"), 0),
     [employees]
   );
+  const payrollSource = { refetch, isError, employeesData, listComplete };
   return {
-    refetch,
-    isError,
-    employeesData,
-    listComplete,
+    ...payrollSource,
     amounts,
     deductions,
     employees,

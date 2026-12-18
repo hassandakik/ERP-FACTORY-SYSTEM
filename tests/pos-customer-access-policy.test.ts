@@ -1,3 +1,4 @@
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { canCreatePosCustomers, canViewPosCustomers, hasZeroOpeningBalance } from "../shared/posCustomerAccess";
 
@@ -5,7 +6,11 @@ const harness = vi.hoisted(() => ({ getContext: vi.fn() }));
 
 vi.mock("../server/services/security/activeCompanyPermissionContext", () => {
   class ActiveCompanyPermissionContextError extends Error {
-    constructor(message: string, readonly status: number, readonly code: string) {
+    constructor(
+      message: string,
+      readonly status: number,
+      readonly code: string
+    ) {
       super(message);
     }
   }
@@ -26,21 +31,29 @@ const cashier = {
   developerBypass: false,
 };
 
+/** The response members the permission middleware touches, plus what it answered with. */
+interface RecordingResponse {
+  code?: number;
+  body?: unknown;
+  status(code: number): RecordingResponse;
+  json(body: unknown): RecordingResponse;
+}
+
 async function check(method: string) {
-  const response = {
+  const response: RecordingResponse = {
     code: 200,
-    body: null as unknown,
+    body: null,
     status(code: number) {
-      this.code = code;
-      return this;
+      response.code = code;
+      return response;
     },
     json(body: unknown) {
-      this.body = body;
-      return this;
+      response.body = body;
+      return response;
     },
   };
   const next = vi.fn();
-  await requirePosCustomerPermission({ method } as any, response as any, next);
+  await requirePosCustomerPermission({ method } as Request, response as Response, next);
   return { response, next };
 }
 
@@ -68,8 +81,8 @@ describe("Zambia POS customer permission policy", () => {
   it("uses the live role rather than a stale request/session permission", async () => {
     const req = { method: "POST", user: { canAccessCustomers: false }, session: { canAccessCustomers: false } };
     const next = vi.fn();
-    const res = { status: vi.fn(), json: vi.fn() };
-    await requirePosCustomerPermission(req as any, res as any, next);
+    const res: Pick<Response, "status" | "json"> = { status: vi.fn(), json: vi.fn() };
+    await requirePosCustomerPermission(req as Request, res as Response, next);
     expect(next).toHaveBeenCalledOnce();
     expect(res.status).not.toHaveBeenCalled();
   });
@@ -99,7 +112,7 @@ describe("Zambia POS customer permission policy", () => {
     expect((await check("POST")).next).toHaveBeenCalledOnce();
     harness.getContext.mockRejectedValueOnce(new Error("database offline"));
     const next = vi.fn();
-    await requirePosCustomerPermission({ method: "GET" } as any, {} as any, next);
+    await requirePosCustomerPermission({ method: "GET" } as Request, {} as Response, next);
     expect(next).toHaveBeenCalledWith(expect.any(Error));
   });
 

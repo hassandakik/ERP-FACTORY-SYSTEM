@@ -276,4 +276,4 @@ export function resetRemoteKeyboardCommandStateForTests(): void {
 
 installRemoteKeyboardSessionStopCleanup();
 const cleanupTimer = setInterval(() => cleanupRemoteKeyboardCommandState(), 3000);
-(cleanupTimer as unknown as { unref?: () => void }).unref?.();
+cleanupTimer.unref?.();

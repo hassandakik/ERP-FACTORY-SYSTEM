@@ -13,6 +13,7 @@
  */
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
+import type { LedgerAccount } from "@shared/schema";
 import {
   computeBalancesFromEntries,
   computeStats,
@@ -23,11 +24,19 @@ import {
   type NetProfitSheetContext,
 } from "../server/routes/net-profit-excel-sheets/netProfitExcelSheets";
 
-function account(overrides: Record<string, unknown>) {
-  return { id: 1, code: "MISC", name: "Misc", accountType: "Expense", subType: null, ...overrides };
+function account(overrides: Partial<LedgerAccount>): LedgerAccount {
+  const fields: Partial<LedgerAccount> = {
+    id: 1,
+    code: "MISC",
+    name: "Misc",
+    accountType: "Expense",
+    subType: null,
+    ...overrides,
+  };
+  return fields as LedgerAccount;
 }
 
-function context(accounts: ReturnType<typeof account>[], importChargesIds: number[] = []): NetProfitSheetContext {
+function context(accounts: LedgerAccount[], importChargesIds: number[] = []): NetProfitSheetContext {
   return {
     companyAccounts: accounts,
     importChargesIds: new Set(importChargesIds),
@@ -61,9 +70,11 @@ describe("net profit balances", () => {
   });
 
   it("ignores entries with no ledger account and treats missing amounts as zero", () => {
+    // A subledger-only entry: it carries a customer and no ledger account.
+    const customerEntry = { customerId: 3, debitAmount: "500" };
     const result = computeBalancesFromEntries([
       { ledgerAccountId: null, debitAmount: "999", creditAmount: "999" },
-      { customerId: 3, debitAmount: "500" },
+      customerEntry,
       { ledgerAccountId: 9 },
     ]);
 

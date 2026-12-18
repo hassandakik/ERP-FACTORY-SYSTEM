@@ -19,6 +19,7 @@ import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { optionalVoucherColumns } from "./optionalVoucherColumns";
+import { buildGetTypeBadgeVariant } from "./voucherBadgeVariant";
 export function useOptionalVouchersState() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -116,30 +117,7 @@ export function useOptionalVouchersState() {
 
   const hasFilters = typeFilter !== "all" || startDate || endDate || search;
 
-  const voucherTypes = [
-    "Sales",
-    "Payment",
-    "Receipt",
-    "Journal",
-    "Stock Transfer",
-    "Purchase",
-    "Contra",
-    "Credit Note",
-    "Debit Note",
-  ];
-
-  const getTypeBadgeVariant = (type: string): "default" | "secondary" | "outline" => {
-    switch (type) {
-      case "Sales":
-        return "default";
-      case "Payment":
-        return "secondary";
-      case "Receipt":
-        return "outline";
-      default:
-        return "secondary";
-    }
-  };
+  const { getTypeBadgeVariant, voucherTypes } = buildGetTypeBadgeVariant();
 
   const orderedVouchers = useMemo(
     () =>
@@ -184,14 +162,14 @@ export function useOptionalVouchersState() {
       void resolveVoucherEditDestination(v).then((path) => navigate(path));
     }
   };
+  const voucherFilters = { clearFilters, endDate, hasFilters, search, setEndDate, setSearch, setStartDate, startDate };
   return {
-    clearFilters,
+    ...voucherFilters,
     columnRules,
     shownTotal,
     shownVouchers,
     deleteMutation,
     deleteVoucherId,
-    endDate,
     error,
     finalizeMutation,
     finalizeVoucherId,
@@ -199,20 +177,14 @@ export function useOptionalVouchersState() {
     getTypeBadgeVariant,
     grandTotal,
     handleEdit,
-    hasFilters,
     isError,
     isLoading,
     orderedVouchers,
-    search,
     selectedCompany,
     setDeleteVoucherId,
-    setEndDate,
     setFinalizeVoucherId,
-    setSearch,
-    setStartDate,
     setTypeFilter,
     setViewVoucher,
-    startDate,
     typeFilter,
     viewVoucher,
     voucherTypes,

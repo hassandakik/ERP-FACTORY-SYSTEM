@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import { buildPostedSupplierReturnWorkbook, type PostedSupplierReturnRow } from "./erpSupplierReturnPostedWorkbook";
@@ -59,16 +60,16 @@ describe("posted ERP supplier returns Excel", () => {
         ],
       }),
     ]);
-    const posted = wb.getWorksheet("Posted Source Lines")!;
+    const posted = defined(wb.getWorksheet("Posted Source Lines"), "Posted Source Lines worksheet");
     expect(posted.getRow(2).getCell(8).value).toBe(17);
     expect(posted.getRow(3).getCell(8).value).toBe(1);
     expect(posted.getRow(4).getCell(8).value).toBe(18);
     expect(posted.getRow(4).getCell(11).value).toBe(1050.07);
     expect(posted.getRow(4).getCell(12).value).toBe(1170);
-    const requested = wb.getWorksheet("Original Input Allocations")!;
+    const requested = defined(wb.getWorksheet("Original Input Allocations"), "Original Input Allocations worksheet");
     expect(requested.getRow(2).getCell(6).value).toBe(17);
     expect(requested.getRow(3).getCell(6).value).toBe(1);
-    expect(wb.getWorksheet("Posted Summary")!.getRow(7).getCell(2).value).toBe(18);
+    expect(defined(wb.getWorksheet("Posted Summary"), "Posted Summary worksheet").getRow(7).getCell(2).value).toBe(18);
   });
 
   it("does not duplicate financial amounts for two input rows sharing a source", () => {
@@ -90,8 +91,12 @@ describe("posted ERP supplier returns Excel", () => {
         }),
       ]
     );
-    expect(wb.getWorksheet("Posted Source Lines")!.getRow(3).getCell(11).value).toBe(30);
-    expect(wb.getWorksheet("Original Input Allocations")!.rowCount).toBe(3);
+    expect(
+      defined(wb.getWorksheet("Posted Source Lines"), "Posted Source Lines worksheet").getRow(3).getCell(11).value
+    ).toBe(30);
+    expect(
+      defined(wb.getWorksheet("Original Input Allocations"), "Original Input Allocations worksheet").rowCount
+    ).toBe(3);
   });
 
   it("supports legacy batches whose request row mapping was never recorded", () => {
@@ -111,8 +116,14 @@ describe("posted ERP supplier returns Excel", () => {
         }),
       ]
     );
-    expect(wb.getWorksheet("Original Input Allocations")!.getRow(2).getCell(2).value).toMatch(/Legacy return/);
-    expect(wb.getWorksheet("Posted Source Lines")!.getRow(2).getCell(9).value).toBe("");
+    expect(
+      defined(wb.getWorksheet("Original Input Allocations"), "Original Input Allocations worksheet")
+        .getRow(2)
+        .getCell(2).value
+    ).toMatch(/Legacy return/);
+    expect(
+      defined(wb.getWorksheet("Posted Source Lines"), "Posted Source Lines worksheet").getRow(2).getCell(9).value
+    ).toBe("");
   });
 
   it("refuses an export when source-level financials disagree with posted batch totals", () => {
@@ -167,10 +178,12 @@ describe("posted ERP supplier returns Excel", () => {
         }),
       ]
     );
-    const posted = wb.getWorksheet("Posted Source Lines")!;
+    const posted = defined(wb.getWorksheet("Posted Source Lines"), "Posted Source Lines worksheet");
     expect(posted.getRow(2).getCell(2).value).toBe("'+CODE");
     expect(posted.getRow(2).getCell(6).value).toBe("'-DANGEROUS");
     expect(posted.getRow(2).getCell(7).value).toBe("'=BAD()");
-    expect(wb.getWorksheet("Posted Summary")!.getRow(5).getCell(2).value).toBe("'=BAD()");
+    expect(defined(wb.getWorksheet("Posted Summary"), "Posted Summary worksheet").getRow(5).getCell(2).value).toBe(
+      "'=BAD()"
+    );
   });
 });

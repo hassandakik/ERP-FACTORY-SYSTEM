@@ -43,10 +43,14 @@ export async function auditIntegrityCatalog(dbUrl) {
     await client.query("ROLLBACK");
     return report;
   }catch(error){
-    await client.query("ROLLBACK").catch(()=>{});
+    await client.query("ROLLBACK").catch(()=>{
+      // ROLLBACK fails only if the connection is gone; the original error is rethrown.
+    });
     throw error;
   }finally{
-    await client.end().catch(()=>{});
+    await client.end().catch(()=>{
+      // Disconnect errors do not change the audit result.
+    });
   }
 }
 if(process.argv[1]?.endsWith("/audit-database-integrity-catalog.mjs") || process.argv[1]==="scripts/audit-database-integrity-catalog.mjs"){

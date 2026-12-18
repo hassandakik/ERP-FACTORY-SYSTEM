@@ -1,3 +1,4 @@
+import { useDashboardQuery } from "./useDashboardQuery";
 // Extracted from ./useDashboard.ts
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
@@ -9,10 +10,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
-import { selectAccountsArray, type AccountsAllPayload } from "@/lib/accountsAllPayload";
 import { useToast } from "@/hooks/use-toast";
 import type {
-  Account,
   DashboardCashAccount,
   FactoryDashboardKPIs,
   ImportCycleBalanceData,
@@ -52,15 +51,7 @@ export function useDashboardData() {
   const { data: viewer } = useQuery(authenticatedUserQueryOptions());
   const isViewer = isExistingRecordReadOnlyRole(viewer?.currentRole ?? viewer?.role);
 
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [isAddPayableDialogOpen, setIsAddPayableDialogOpen] = useState(false);
-  const [selectedAccountId, setSelectedAccountId] = useState<number>(0);
-  const [selectedPayableAccountId, setSelectedPayableAccountId] = useState<number>(0);
-  const [payableComboboxOpen, setPayableComboboxOpen] = useState(false);
-  const [cashComboboxOpen, setCashComboboxOpen] = useState(false);
-  const [balesExpanded, setBalesExpanded] = useState(false);
-  const [categoriesExpanded, setCategoriesExpanded] = useState(false);
-  const [importCycleExpanded, setImportCycleExpanded] = useState(false);
+  const model = useDashboardControls();
 
   const useErpAdjustments = appMode === "erp" && selectedCompany?.companyType === "erp";
   const {
@@ -131,16 +122,7 @@ export function useDashboardData() {
   // Keep the shared /api/accounts/all cache in its server envelope shape and
   // normalize only for this observer. Other screens use the exact same query
   // key and may already have cached either the envelope or a legacy bare array.
-  const { data: allAccounts = [] } = useQuery<AccountsAllPayload<Account>, Error, Account[]>({
-    queryKey: [API.accounts.all.path, selectedCompany?.id],
-    queryFn: async () => {
-      const response = await modeApiRequest("GET", API.accounts.all.path);
-      if (!response.ok) throw new Error("Failed to fetch accounts");
-      return (await response.json()) as AccountsAllPayload<Account>;
-    },
-    select: selectAccountsArray,
-    enabled: !!selectedCompany,
-  });
+  const { data: allAccounts = [] } = useDashboardQuery(selectedCompany, modeApiRequest);
 
   // Use the dedicated ledger-only endpoint — returns a plain array, no extraction needed.
   const { data: allPayableAccounts = [] } = useQuery<PayableAccount[]>({
@@ -160,11 +142,11 @@ export function useDashboardData() {
       return await modeApiRequest("POST", "/api/dashboard-cash-accounts", data);
     },
     onSuccess: () => {
-      queryClient.refetchQueries({
+      void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-cash-accounts", selectedCompany?.id],
       });
-      setIsAddDialogOpen(false);
-      setSelectedAccountId(0);
+      model.setIsAddDialogOpen(false);
+      model.setSelectedAccountId(0);
       toast({ title: "Added", description: "Account added to dashboard" });
     },
     onError: (error: unknown) => {
@@ -182,7 +164,7 @@ export function useDashboardData() {
       return await modeApiRequest("DELETE", `/api/dashboard-cash-accounts/${id}`);
     },
     onSuccess: () => {
-      queryClient.refetchQueries({
+      void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-cash-accounts", selectedCompany?.id],
       });
       toast({
@@ -205,11 +187,11 @@ export function useDashboardData() {
       return await modeApiRequest("POST", "/api/dashboard-payable-accounts", data);
     },
     onSuccess: () => {
-      queryClient.refetchQueries({
+      void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-payable-accounts", selectedCompany?.id],
       });
-      setIsAddPayableDialogOpen(false);
-      setSelectedPayableAccountId(0);
+      model.setIsAddPayableDialogOpen(false);
+      model.setSelectedPayableAccountId(0);
       toast({
         title: "Added",
         description: "Payable account added to dashboard",
@@ -224,35 +206,31 @@ export function useDashboardData() {
       });
     },
   });
+  const modeContext = { selectedCompany, appMode, modePrefix, modeApiRequest, isFactoryMode, isViewer };
   return {
-    selectedCompany,
+    ...modeContext,
     toast,
     formatAmount,
     formatCashAmount,
-    appMode,
-    modePrefix,
-    modeApiRequest,
     setLocation,
-    isFactoryMode,
-    isViewer,
-    isAddDialogOpen,
-    setIsAddDialogOpen,
-    isAddPayableDialogOpen,
-    setIsAddPayableDialogOpen,
-    selectedAccountId,
-    setSelectedAccountId,
-    selectedPayableAccountId,
-    setSelectedPayableAccountId,
-    payableComboboxOpen,
-    setPayableComboboxOpen,
-    cashComboboxOpen,
-    setCashComboboxOpen,
-    balesExpanded,
-    setBalesExpanded,
-    categoriesExpanded,
-    setCategoriesExpanded,
-    importCycleExpanded,
-    setImportCycleExpanded,
+    isAddDialogOpen: model.isAddDialogOpen,
+    setIsAddDialogOpen: model.setIsAddDialogOpen,
+    isAddPayableDialogOpen: model.isAddPayableDialogOpen,
+    setIsAddPayableDialogOpen: model.setIsAddPayableDialogOpen,
+    selectedAccountId: model.selectedAccountId,
+    setSelectedAccountId: model.setSelectedAccountId,
+    selectedPayableAccountId: model.selectedPayableAccountId,
+    setSelectedPayableAccountId: model.setSelectedPayableAccountId,
+    payableComboboxOpen: model.payableComboboxOpen,
+    setPayableComboboxOpen: model.setPayableComboboxOpen,
+    cashComboboxOpen: model.cashComboboxOpen,
+    setCashComboboxOpen: model.setCashComboboxOpen,
+    balesExpanded: model.balesExpanded,
+    setBalesExpanded: model.setBalesExpanded,
+    categoriesExpanded: model.categoriesExpanded,
+    setCategoriesExpanded: model.setCategoriesExpanded,
+    importCycleExpanded: model.importCycleExpanded,
+    setImportCycleExpanded: model.setImportCycleExpanded,
     profitData,
     incomeStatus,
     isLoading,
@@ -271,5 +249,37 @@ export function useDashboardData() {
     addAccountMutation,
     removeAccountMutation,
     addPayableAccountMutation,
+  };
+}
+
+function useDashboardControls() {
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isAddPayableDialogOpen, setIsAddPayableDialogOpen] = useState(false);
+  const [selectedAccountId, setSelectedAccountId] = useState<number>(0);
+  const [selectedPayableAccountId, setSelectedPayableAccountId] = useState<number>(0);
+  const [payableComboboxOpen, setPayableComboboxOpen] = useState(false);
+  const [cashComboboxOpen, setCashComboboxOpen] = useState(false);
+  const [balesExpanded, setBalesExpanded] = useState(false);
+  const [categoriesExpanded, setCategoriesExpanded] = useState(false);
+  const [importCycleExpanded, setImportCycleExpanded] = useState(false);
+  return {
+    isAddDialogOpen,
+    setIsAddDialogOpen,
+    isAddPayableDialogOpen,
+    setIsAddPayableDialogOpen,
+    selectedAccountId,
+    setSelectedAccountId,
+    selectedPayableAccountId,
+    setSelectedPayableAccountId,
+    payableComboboxOpen,
+    setPayableComboboxOpen,
+    cashComboboxOpen,
+    setCashComboboxOpen,
+    balesExpanded,
+    setBalesExpanded,
+    categoriesExpanded,
+    setCategoriesExpanded,
+    importCycleExpanded,
+    setImportCycleExpanded,
   };
 }

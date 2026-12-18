@@ -58,6 +58,19 @@ function useWhatsappGroupChats(enabled: boolean, search: string): WhatsappGroupC
   return { all, rows, loading: isLoading, refreshing: isFetching, connectionError, retry: () => void refetch() };
 }
 
+function whatsappSavedToast(
+  updated: Pick<InventoryLocation, "whatsappGroupChatId" | "whatsappStockReportsEnabled" | "whatsappGroupName">
+) {
+  const linked = Boolean(updated.whatsappGroupChatId);
+  const reportEnabled = linked && updated.whatsappStockReportsEnabled === true;
+  return {
+    title: linked ? "WhatsApp settings saved" : "WhatsApp group removed",
+    description: linked
+      ? `${updated.whatsappGroupName || "WhatsApp group"} is ${reportEnabled ? "enabled" : "linked but disabled"} for location stock reports.`
+      : "This location no longer has a WhatsApp stock-report group.",
+  };
+}
+
 export function useWhatsappGroupDialog(
   canManageWhatsapp: boolean,
   onLocationUpdated: (loc: InventoryLocation) => void
@@ -86,14 +99,7 @@ export function useWhatsappGroupDialog(
       return res.json();
     },
     onSuccess: (updated) => {
-      const linked = Boolean(updated.whatsappGroupChatId);
-      const reportEnabled = linked && updated.whatsappStockReportsEnabled === true;
-      toast({
-        title: linked ? "WhatsApp settings saved" : "WhatsApp group removed",
-        description: linked
-          ? `${updated.whatsappGroupName || "WhatsApp group"} is ${reportEnabled ? "enabled" : "linked but disabled"} for location stock reports.`
-          : "This location no longer has a WhatsApp stock-report group.",
-      });
+      toast(whatsappSavedToast(updated));
       void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       onLocationUpdated(updated);
       setOpen(false);
@@ -141,8 +147,12 @@ export function useWhatsappGroupDialog(
       selectedName,
       enabled,
       setEnabled,
-      onTest: () => testMutation.mutate({ id: location!.id, whatsappGroupChatId: chatId }),
-      onSave: () => saveMutation.mutate({ id: location!.id, whatsappGroupChatId: chatId, enabled: linkedEnabled }),
+      onTest: () => {
+        if (location) testMutation.mutate({ id: location.id, whatsappGroupChatId: chatId });
+      },
+      onSave: () => {
+        if (location) saveMutation.mutate({ id: location.id, whatsappGroupChatId: chatId, enabled: linkedEnabled });
+      },
       testPending: testMutation.isPending,
       savePending: saveMutation.isPending,
     },

@@ -1,7 +1,8 @@
+import type { Request, Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { captureRoutes, routeHandler, type RegisteredHandler, type RequestDouble } from "./helpers/fakeRouteApp";
 
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, (...args: unknown[]) => unknown>(),
   poolQuery: vi.fn(),
 }));
 
@@ -59,17 +60,14 @@ import { registerAccountTransactionPaginationRoutes } from "../server/routes/acc
 const previousNodeEnv = process.env.NODE_ENV;
 const previousSecret = process.env.CONTINUOUS_CURSOR_SECRET;
 
+let routes: Map<string, RegisteredHandler[]> = new Map();
+
 describe("account transaction continuous chunks", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    harness.handlers.clear();
     process.env.NODE_ENV = "test";
     process.env.CONTINUOUS_CURSOR_SECRET = "account-wave-two-secret-1234";
-    registerAccountTransactionPaginationRoutes({
-      get: (path: string, ...callbacks: Array<(...args: unknown[]) => unknown>) => {
-        harness.handlers.set(path, callbacks.at(-1)!);
-      },
-    } as never);
+    routes = captureRoutes(registerAccountTransactionPaginationRoutes);
   });
 
   afterEach(() => {
@@ -117,20 +115,23 @@ describe("account transaction continuous chunks", () => {
       .mockResolvedValueOnce({ rows: [{ total: 3, debitTotal: "10", creditTotal: "4" }] })
       .mockResolvedValueOnce({ rows: [{ net: "25" }] });
 
-    const firstReq = {
-      params: { id: "55" },
-      query: {
-        continuous: "1",
-        limit: "2",
-        startDate: "2026-09-01",
-        endDate: "2026-09-10",
-      },
-      session: { currentCompanyId: 4 },
+    const params: Request["params"] = { id: "55" };
+    const query: Request["query"] = {
+      continuous: "1",
+      limit: "2",
+      startDate: "2026-09-01",
+      endDate: "2026-09-10",
     };
+    const firstReq = { params, query, session: { currentCompanyId: 4 } };
     const firstRes = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     firstRes.status.mockReturnValue(firstRes);
 
-    await harness.handlers.get("/api/accounts/bank/:id/transactions")!(firstReq, firstRes, vi.fn());
+    const firstView: Pick<Response, "status" | "json" | "setHeader"> = firstRes;
+    await routeHandler(routes, "GET /api/accounts/bank/:id/transactions")(
+      firstReq as Request,
+      firstView as Response,
+      vi.fn()
+    );
 
     const firstPayload = firstRes.json.mock.calls[0][0];
     expect(firstPayload).toMatchObject({
@@ -165,14 +166,19 @@ describe("account transaction continuous chunks", () => {
       ],
     });
 
-    const secondReq = {
+    const secondReq: RequestDouble = {
       ...firstReq,
       query: { ...firstReq.query, cursor: firstPayload.nextCursor },
     };
     const secondRes = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     secondRes.status.mockReturnValue(secondRes);
 
-    await harness.handlers.get("/api/accounts/bank/:id/transactions")!(secondReq, secondRes, vi.fn());
+    const secondView: Pick<Response, "status" | "json" | "setHeader"> = secondRes;
+    await routeHandler(routes, "GET /api/accounts/bank/:id/transactions")(
+      secondReq as Request,
+      secondView as Response,
+      vi.fn()
+    );
 
     expect(harness.poolQuery).toHaveBeenCalledTimes(4);
     const secondSql = String(harness.poolQuery.mock.calls[3][0]);

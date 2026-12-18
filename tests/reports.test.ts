@@ -12,15 +12,11 @@
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import request from "supertest";
-import {
-  seedTestData,
-  cleanupTestData,
-  closeTestServer,
-  type TestContext,
-} from "./setup";
+import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { db, pool } from "../server/db";
 import { eq } from "drizzle-orm";
 import * as schema from "../shared/schema";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "rpttest";
 
@@ -52,7 +48,7 @@ function journalBody(amount: number) {
     voucherDate: new Date().toISOString().split("T")[0],
     notes: "Report accuracy test entry",
     entries: [
-      { type: "DR", accountType: "ledger", accountId: ctx.cashAccountId,  amount: String(amount), narration: "" },
+      { type: "DR", accountType: "ledger", accountId: ctx.cashAccountId, amount: String(amount), narration: "" },
       { type: "CR", accountType: "ledger", accountId: ctx.salesAccountId, amount: String(amount), narration: "" },
     ],
   };
@@ -125,9 +121,9 @@ describe("Report Accuracy — Ledger balance matches DB entries", () => {
          COALESCE(SUM(CAST(credit_amount AS NUMERIC)), 0) AS total_credit
        FROM voucher_entries
        WHERE ledger_account_id = $1`,
-      [ctx.cashAccountId],
+      [ctx.cashAccountId]
     );
-    const dbDebit  = parseFloat(dbResult.rows[0].total_debit);
+    const dbDebit = parseFloat(dbResult.rows[0].total_debit);
     const dbCredit = parseFloat(dbResult.rows[0].total_credit);
     const dbNet = dbDebit - dbCredit;
 
@@ -180,7 +176,7 @@ describe("Report Accuracy — Balance-sheet", () => {
       })
       .returning();
 
-    let res: any;
+    let res: request.Response;
     try {
       res = await agent.get("/api/reports/balance-sheet");
     } finally {
@@ -208,9 +204,7 @@ describe("Report Accuracy — Profit and loss", () => {
   const fromDate = "2024-01-01";
 
   it("returns 200 with structured body", async () => {
-    const res = await agent.get(
-      `/api/reports/profit-loss?fromDate=${fromDate}&toDate=${today}`,
-    );
+    const res = await agent.get(`/api/reports/profit-loss?fromDate=${fromDate}&toDate=${today}`);
     expect(res.status).toBe(200);
     expect(typeof res.body === "object" && res.body !== null).toBe(true);
   });
@@ -234,11 +228,9 @@ describe("Report Accuracy — Profit and loss", () => {
       })
       .returning();
 
-    let res: any;
+    let res: request.Response;
     try {
-      res = await agent.get(
-        `/api/reports/profit-loss?fromDate=${fromDate}&toDate=${today}`,
-      );
+      res = await agent.get(`/api/reports/profit-loss?fromDate=${fromDate}&toDate=${today}`);
     } finally {
       await db.delete(schema.ledgerAccounts).where(eq(schema.ledgerAccounts.id, otherAccount.id));
       await db.delete(schema.companies).where(eq(schema.companies.id, otherCompany.id));
@@ -252,9 +244,7 @@ describe("Report Accuracy — Profit and loss", () => {
     await agent.post("/api/vouchers/journal").send(journalBody(200));
     await agent.post("/api/vouchers/journal").send(journalBody(300));
 
-    const res = await agent.get(
-      `/api/reports/profit-loss?fromDate=${fromDate}&toDate=${today}`,
-    );
+    const res = await agent.get(`/api/reports/profit-loss?fromDate=${fromDate}&toDate=${today}`);
     expect(res.status).toBe(200);
     expect(res.body).toBeTruthy();
   });
@@ -275,10 +265,10 @@ describe("Report Accuracy — Voucher entry totals", () => {
        FROM voucher_entries ve
        JOIN vouchers v ON ve.voucher_id = v.id
        WHERE v.company_id = $1`,
-      [ctx.companyId],
+      [ctx.companyId]
     );
 
-    const totalDebit  = parseFloat(result.rows[0].total_debit);
+    const totalDebit = parseFloat(result.rows[0].total_debit);
     const totalCredit = parseFloat(result.rows[0].total_credit);
 
     expect(Math.abs(totalDebit - totalCredit)).toBeLessThan(0.01);
@@ -301,7 +291,7 @@ async function pool_count(companyId: number): Promise<number> {
     `SELECT COUNT(*) AS cnt FROM voucher_entries ve
      JOIN vouchers v ON ve.voucher_id = v.id
      WHERE v.company_id = $1`,
-    [companyId],
+    [companyId]
   );
   return parseInt(r.rows[0].cnt, 10);
 }
@@ -329,9 +319,6 @@ describe("Report Accuracy — Closing stock summary", () => {
 // ── Sales totals visible in P&L ───────────────────────────────────────────────
 
 describe("Report Accuracy — Sales totals appear in P&L after posting", () => {
-  const today = new Date().toISOString().split("T")[0];
-  const fromDate = "2024-01-01";
-
   it("P&L totalIncome reflects the posted journal credit amount exactly", async () => {
     // P&L uses startDate/endDate query params (not fromDate/toDate)
     // Omitting dates → all-time report; clean state from beforeEach ensures only our entry
@@ -355,11 +342,12 @@ describe("Report Accuracy — Sales totals appear in P&L after posting", () => {
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body.incomeItems)).toBe(true);
 
-    const salesItem = (res.body.incomeItems as any[]).find(
-      (i: any) => i.id === ctx.salesAccountId,
+    const salesItem = defined(
+      (res.body.incomeItems as Array<{ id: number; balance: number }>).find((i) => i.id === ctx.salesAccountId),
+      "salesItem"
     );
     expect(salesItem).toBeDefined();
-    expect(salesItem!.balance).toBeCloseTo(KNOWN_AMOUNT, 0);
+    expect(salesItem.balance).toBeCloseTo(KNOWN_AMOUNT, 0);
   });
 });
 

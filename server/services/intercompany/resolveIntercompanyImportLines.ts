@@ -17,20 +17,21 @@ import { planDestinationStockMapping } from "./destinationStockMapping";
 import { kinshasaEurogulfStockGroupId } from "./payment-core/kinshasaEurogulfCatalog";
 import { loadKinshasaHistoricalStockProofs } from "./payment-core/kinshasaHistoricalStockProof";
 import { logAudit } from "../../routes/helpers/_helpers";
+import { assert, TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
+import { defined } from "@shared/defined";
 import {
-  assert,
-  type IntercompanyImportInput,
-  normalizedName,
-  TradingImportError,
-  validateWorkbookSelections,
-  type WorkbookPreview,
-} from "./container-trading-workbook/containerTradingWorkbook";
+  type Policy,
+  type IntercompanyImportTxContext,
+  verifiesDestinationPartner,
+  assertPoliciesUnchanged,
+  assertSheetSupplierCodes,
+} from "./hasPreviouslyPostedPartnerLink";
+export { type Policy, type IntercompanyImportTxContext } from "./hasPreviouslyPostedPartnerLink";
 
 export const IMPORT_LOCK = 741235;
 
-export type Policy = typeof intercompanyRelationshipPolicies.$inferSelect;
-
-type Account = typeof ledgerAccounts.$inferSelect;
+/** The columns of a ledger account that the policy check reads. */
+type Account = Pick<typeof ledgerAccounts.$inferSelect, "id" | "companyId" | "accountType" | "deletedAt">;
 
 function verifyAccount(all: Account[], companyId: number, id: number | null, kind: RegExp, purpose: string): number {
   const match = all.find((a) => a.id === id && a.companyId === companyId && !a.deletedAt);
@@ -57,77 +58,6 @@ export function assertUsdPair(a: { baseCurrency: string | null }, b: { baseCurre
   );
 }
 
-export type IntercompanyImportTxContext = {
-  sourceCompanyId: number;
-  userId: string;
-  username: string;
-  preview: WorkbookPreview;
-  input: IntercompanyImportInput;
-  ids: number[];
-  destinations: number[];
-  plans: ReturnType<typeof validateWorkbookSelections>;
-  policies: (typeof intercompanyRelationshipPolicies.$inferSelect)[];
-};
-
-/** The coordinated Properties cutover registers the exact resale creditor and
- * receivable in an immutable reporting pair. This is identity evidence even
- * before the first Excel import, and does not depend on company display names.
- * Require the same enrolled relationship, both companies, both account IDs
- * and the cutover provenance; never accept a merely company-local supplier. */
-async function hasRegisteredResalePartnerLink(tx: DbTransaction, policy: Policy, supplierId: number) {
-  const result = await tx.execute<{ verified: boolean }>(sql`
-    SELECT EXISTS (
-      SELECT 1
-      FROM public.properties_purchasing_enrollments e
-      JOIN public.properties_cutover_reporting_pairs p ON p.erp_company_id=e.erp_company_id
-        AND p.cutover_digest=e.cutover_digest AND p.effective_date=e.effective_date
-      WHERE e.relationship_id=${policy.id}
-        AND e.properties_company_id=${policy.sourceCompanyId}
-        AND e.erp_company_id=${policy.destinationCompanyId}
-        AND p.pair_kind='resale'
-        AND p.left_company_id=${policy.sourceCompanyId}
-        AND p.right_company_id=${policy.destinationCompanyId}
-        AND p.left_ledger_account_id=${policy.sourceReceivableAccountId}
-        AND p.right_supplier_id=${supplierId}
-    ) AS verified
-  `);
-  return result.rows[0]?.verified === true;
-}
-
-/** Outside the registered cutover, a renamed partner may also be established
- * by a previously confirmed, engine-posted import proving the same relationship,
- * two companies, and exact credited supplier. Unverified mappings still need
- * the normal setup/name validation. */
-async function hasPreviouslyPostedPartnerLink(tx: DbTransaction, policy: Policy, supplierId: number) {
-  const result = await tx.execute<{ verified: boolean }>(sql`
-    SELECT EXISTS (
-      SELECT 1
-      FROM public.intercompany_trades t
-      JOIN public.intercompany_import_batch_containers item ON item.trade_id=t.id
-        AND item.physical_container_id=t.physical_container_id AND item.destination_company_id=t.destination_company_id
-      JOIN public.intercompany_import_batches b ON b.id=item.batch_id AND b.source_company_id=t.source_company_id
-        AND b.origin_kind='excel' AND b.state='confirmed'
-      JOIN public.purchase_orders d ON d.id=t.destination_po_id AND d.company_id=t.destination_company_id
-        AND d.container_id=t.physical_container_id AND d.supplier_id=${supplierId}
-      JOIN public.vouchers v ON v.id=d.voucher_id AND v.company_id=d.company_id
-        AND v.voucher_type='Purchase' AND v.posted_by_engine AND NOT v.optional AND v.deleted_at IS NULL
-      JOIN public.accounting_posting_requests p ON p.voucher_id=v.id AND p.company_id=v.company_id
-        AND p.source_type='ic-container-destination' AND p.source_id=b.id::text||':'||t.physical_container_id::text
-      WHERE t.relationship_id=${policy.id} AND t.source_company_id=${policy.sourceCompanyId}
-        AND t.destination_company_id=${policy.destinationCompanyId} AND t.state='active'
-        AND EXISTS (SELECT 1 FROM public.voucher_entries ve WHERE ve.voucher_id=v.id AND ve.company_id=v.company_id
-          AND ve.supplier_id=${supplierId} AND ve.credit_amount>0)
-    ) AS verified
-  `);
-  return result.rows[0]?.verified === true;
-}
-
-/** Registered cutover identity first, then a previously posted import. */
-async function hasVerifiedPartnerLink(tx: DbTransaction, policy: Policy, supplierId: number) {
-  return await hasRegisteredResalePartnerLink(tx, policy, supplierId) ||
-    await hasPreviouslyPostedPartnerLink(tx, policy, supplierId);
-}
-
 export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: IntercompanyImportTxContext) {
   const { sourceCompanyId, userId, username, preview, input, ids, destinations, plans, policies } = ctx;
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${sourceCompanyId})`);
@@ -138,28 +68,7 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
     .from(intercompanyRelationshipPolicies)
     .where(inArray(intercompanyRelationshipPolicies.id, ids))
     .for("update");
-  const postingKeys = [
-    "sourceReceivableAccountId",
-    "destinationPayableAccountId",
-    "sourceSalesAccountId",
-    "sourcePurchaseAccountId",
-    "sourceCostAccountId",
-    "sourceChargeAccrualAccountId",
-    "destinationGitAccountId",
-    "destinationSupplierId",
-  ] as const;
-  for (const selected of policies) {
-    const current = freshPolicies.find((p) => p.id === selected.id);
-    assert(
-      current &&
-        current.tradeEnabled &&
-        current.version === selected.version &&
-        current.sourceCompanyId === sourceCompanyId &&
-        current.destinationCompanyId === selected.destinationCompanyId &&
-        postingKeys.every((key) => current[key] === selected[key]),
-      "Partner account mapping changed during import. Preview again before confirming."
-    );
-  }
+  assertPoliciesUnchanged(policies, freshPolicies, sourceCompanyId);
   const [existing] = await tx
     .select({ id: intercompanyImportBatches.id })
     .from(intercompanyImportBatches)
@@ -208,18 +117,7 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
       )
     );
   assert(external, "External supplier must belong to the Properties company");
-  for (const container of preview.containers) {
-    const sheetCode = container.supplierCode?.trim();
-    if (sheetCode) {
-      assert(
-        normalizedName(sheetCode) === normalizedName(external.code) ||
-          normalizedName(sheetCode) === normalizedName(external.legalName),
-        "External supplier code in container " +
-          container.containerNumber +
-          " does not match the selected Properties supplier"
-      );
-    }
-  }
+  assertSheetSupplierCodes(preview, external);
   const accounts = await tx
     .select()
     .from(ledgerAccounts)
@@ -233,14 +131,18 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
   const partners = await tx
     .select()
     .from(companyScopedSuppliers)
-    .where(inArray(companyScopedSuppliers.id, policies.map((p) => p.destinationSupplierId!).filter(Boolean)));
+    .where(
+      inArray(
+        companyScopedSuppliers.id,
+        policies.flatMap((p) => (p.destinationSupplierId ? [p.destinationSupplierId] : []))
+      )
+    );
   for (const p of policies) {
     const partner = partners.find(
       (s) => s.id === p.destinationSupplierId && s.companyId === p.destinationCompanyId && s.active && !s.deletedAt
     );
     assert(
-      partner && (normalizedName(partner.legalName) === normalizedName(source.name) ||
-        await hasVerifiedPartnerLink(tx, p, partner.id)),
+      partner && (await verifiesDestinationPartner(tx, p, partner, source.name)),
       "Destination supplier must be the source Properties company"
     );
   }
@@ -269,7 +171,10 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
     allowedDestinationIds: destinations,
     kinshasaEurogulfStockGroupId: verifiedGroupId,
     lines: plans.flatMap((plan) => {
-      const policy = policies.find((p) => p.id === plan.relationshipId)!;
+      const policy = defined(
+        policies.find((p) => p.id === plan.relationshipId),
+        `trading relationship ${plan.relationshipId}`
+      );
       return plan.lines.map((line) => ({
         containerNumber: plan.containerNumber,
         destinationCompanyId: policy.destinationCompanyId,

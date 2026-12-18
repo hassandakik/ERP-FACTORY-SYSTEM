@@ -10,6 +10,7 @@ import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { storage } from "../../storage";
 import { deleteStockAdjustmentVoucher, StockAdjustmentDeletionError } from "../../services/stockAdjustmentDeletion";
 import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const ADJUSTMENT_TYPES = ["Production", "Consumption", "Mixed"] as const;
 type AdjustmentType = (typeof ADJUSTMENT_TYPES)[number];
@@ -111,7 +112,7 @@ export function registerExactStockAdjustmentLifecycleRoutes(app: Express): void 
           async (tx, written) => {
             await logAudit(
               {
-                userId: req.session.userId!,
+                userId: getSessionUserId(req),
                 username: req.session.username || "unknown",
                 companyId,
                 action: "update",
@@ -170,7 +171,7 @@ export function registerExactStockAdjustmentLifecycleRoutes(app: Express): void 
           const snapshot = await snapshotVoucherEntries(deleted.entries, tx);
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "delete",

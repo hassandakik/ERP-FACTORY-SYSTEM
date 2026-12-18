@@ -28,7 +28,7 @@ vi.mock("../server/services/export-excel/sheet-helpers", () => ({
   },
 }));
 vi.mock("../server/services/export-excel/summary-sheet", () => ({
-  addSummarySheet: (workbook: any, data: unknown) => {
+  addSummarySheet: (workbook: { addWorksheet(name: string): unknown }, data: unknown) => {
     harness.summaryCalls.push(data);
     // Mirror the real full-company archive contract: first sheet is SUMMARY.
     workbook.addWorksheet("SUMMARY");
@@ -36,6 +36,7 @@ vi.mock("../server/services/export-excel/summary-sheet", () => ({
 }));
 
 import { buildCompanyWorkbook, streamCompanyWorkbookDirect } from "../server/services/export-excel/workbook";
+import type { CompanyExportData } from "../server/services/export-data/types";
 
 describe("full company workbook export behavior", () => {
   beforeEach(() => {
@@ -61,22 +62,22 @@ describe("full company workbook export behavior", () => {
   });
 
   it("writes every in-memory ERP dataset into the company workbook", async () => {
-    const data = new Proxy(
-      {
-        company: { id: 4, name: "GC Lshi" },
-        companySettings: [{ companyId: 4 }],
-        locations: [{ id: 2, name: "Main" }],
-      } as Record<string, unknown>,
-      {
-        get(target, property) {
-          if (property in target) return target[property as string];
-          return [];
-        },
-      }
-    );
+    const loaded: Partial<CompanyExportData> = {
+      company: { id: 4, name: "GC Lshi" },
+      companySettings: [{ companyId: 4 }],
+      locations: [{ id: 2, name: "Main" }],
+    };
+    // Every dataset the fixture does not name reads as an empty list.
+    const data = new Proxy(loaded as CompanyExportData, {
+      get(target, property) {
+        if (property in target) return Reflect.get(target, property);
+        return [];
+      },
+    });
     const write = vi.fn();
+    const output: Pick<NodeJS.WritableStream, "write"> = { write };
 
-    await buildCompanyWorkbook(data as never, { write } as never);
+    await buildCompanyWorkbook(data, output as NodeJS.WritableStream);
 
     expect(harness.summaryCalls).toHaveLength(1);
     expect(harness.sheetNames.length).toBeGreaterThan(100);
@@ -115,7 +116,7 @@ describe("full company workbook export behavior", () => {
       ])
     );
 
-    const calls = harness.poolQuery.mock.calls as unknown as Array<[string, unknown[] | undefined]>;
+    const calls = harness.poolQuery.mock.calls as Array<[string, unknown[] | undefined]>;
     const sql = calls.map(([query]) => String(query));
     expect(sql.some((query) => query.includes("company_id = 4"))).toBe(true);
     // The date range is bound, never spliced into the SQL text.

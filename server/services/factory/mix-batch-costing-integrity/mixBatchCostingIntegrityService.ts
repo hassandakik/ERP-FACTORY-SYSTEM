@@ -1,4 +1,8 @@
-import { calculateCostLine, calculateWeightedAverageCost, factoryCostDecimal } from "../costing-engine/factoryCostingEngine";
+import {
+  calculateCostLine,
+  calculateWeightedAverageCost,
+  factoryCostDecimal,
+} from "../costing-engine/factoryCostingEngine";
 import type {
   MixBatchCostingRequest,
   MixBatchComponentResult,
@@ -51,7 +55,7 @@ function normalizeCurrency(value: unknown): string {
 
 function decimal(value: unknown, field: string, options: { allowZero?: boolean } = {}) {
   try {
-    return factoryCostDecimal(value as unknown as Parameters<typeof factoryCostDecimal>[0], field, {
+    return factoryCostDecimal(value as Parameters<typeof factoryCostDecimal>[0], field, {
       allowZero: options.allowZero === true,
     });
   } catch {

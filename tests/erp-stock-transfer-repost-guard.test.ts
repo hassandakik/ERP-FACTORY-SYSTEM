@@ -16,7 +16,7 @@ function transaction(hasOpenMovement: unknown) {
 describe("ERP Phase 4 fail-closed transfer repost guard", () => {
   it("refuses an unapplied transfer if its own canonical movements still carry stock", async () => {
     const tx = transaction(true);
-    await expect(assertTransferNotAlreadyPostedTx(tx as never, input)).rejects.toThrow(
+    await expect(assertTransferNotAlreadyPostedTx(tx, input)).rejects.toThrow(
       "STOCK_TRANSFER_ALREADY_APPLIED_CANONICAL"
     );
     expect(tx.execute).toHaveBeenCalledOnce();
@@ -35,15 +35,15 @@ describe("ERP Phase 4 fail-closed transfer repost guard", () => {
 
   it("fails closed when the database does not prove a false outstanding-movement result", async () => {
     for (const value of [undefined, null, "false", 1]) {
-      await expect(assertTransferNotAlreadyPostedTx(transaction(value) as never, input)).rejects.toThrow(
+      await expect(assertTransferNotAlreadyPostedTx(transaction(value), input)).rejects.toThrow(
         "STOCK_TRANSFER_CANONICAL_EVIDENCE_UNVERIFIED"
       );
     }
   });
 
   it("refuses malformed company, transfer and voucher identities", async () => {
-    await expect(
-      assertTransferNotAlreadyPostedTx(transaction(false) as never, { ...input, companyId: 0 })
-    ).rejects.toThrow("STOCK_TRANSFER_POST_IDENTITY_INVALID");
+    await expect(assertTransferNotAlreadyPostedTx(transaction(false), { ...input, companyId: 0 })).rejects.toThrow(
+      "STOCK_TRANSFER_POST_IDENTITY_INVALID"
+    );
   });
 });

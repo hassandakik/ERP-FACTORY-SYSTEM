@@ -66,7 +66,7 @@ export function useLedgerViewState({
         title: "Allocation fixed",
         description: data?.message ?? `${data?.fixed ?? 0} payment(s) reallocated to the correct months.`,
       });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       onNoteUpdated?.();
     },
     onError: (err: ClientErrorLike) =>
@@ -84,7 +84,7 @@ export function useLedgerViewState({
     },
     onSuccess: () => {
       toast({ title: "Accrual reversed", description: "Reversal journal posted. Month is now eligible to re-accrue." });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       onNoteUpdated?.();
     },
     onError: (e: ClientErrorLike) =>

@@ -60,8 +60,8 @@ export function useChatActions(state: ChatActionsState) {
         uom: resolved.uom,
         stockGroupId: resolved.stockGroupId,
       });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       setPendingStockItem(null);
       sendMutation.mutate(
         `Stock item "${resolved.name}" (${resolved.code}) created successfully in group "${resolved.stockGroupName}".`
@@ -78,8 +78,8 @@ export function useChatActions(state: ChatActionsState) {
         locationId: resolved.locationId,
         sellingPrice: String(resolved.newPrice),
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list-by-masters"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list-by-masters"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list"] });
       setPendingPriceUpdate(null);
       const cascadeNote =
         resolved.followerCount > 0

@@ -24,8 +24,8 @@ export default function useFactoryPayroll() {
     },
     onSuccess: (data) => {
       hs.setRepairResult(data);
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       hs.toast({
         title: "Ledger repaired",
         description: `${data.total} orphaned voucher${data.total !== 1 ? "s" : ""} removed`,
@@ -45,7 +45,7 @@ export default function useFactoryPayroll() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls"] });
       hs.toast({
         title: "Accounting entry generated",
         description: "The payment voucher has been created for this payroll.",

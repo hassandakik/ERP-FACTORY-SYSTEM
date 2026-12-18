@@ -113,7 +113,7 @@ export function useFactoryEmployeeAdvancesTabState() {
       toast({ title: "Advance recorded" });
       setAddOpen(false);
       setAddForm({ employeeId: "", advanceDate: today(), amount: "", cashAccountId: "", notes: "" });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: companyQueryKey("/api/factory/employee-advances", selectedCompany?.id),
       });
     },
@@ -145,10 +145,10 @@ export function useFactoryEmployeeAdvancesTabState() {
       toast({ title: "Repayment recorded" });
       setRepayOpen(null);
       setRepayForm({ repaymentDate: today(), amount: "", cashAccountId: "", notes: "" });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: companyQueryKey("/api/factory/employee-advances", selectedCompany?.id),
       });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: companyQueryKey("/api/factory/employee-advance-repayments", selectedCompany?.id),
       });
     },
@@ -167,7 +167,7 @@ export function useFactoryEmployeeAdvancesTabState() {
     onSuccess: () => {
       toast({ title: "Advance deleted" });
       setDeleteConfirm(null);
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: companyQueryKey("/api/factory/employee-advances", selectedCompany?.id),
       });
     },

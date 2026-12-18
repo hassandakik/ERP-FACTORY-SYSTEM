@@ -2,8 +2,8 @@ import { resolveLinkedProductPair } from "./trade-sync/resolveLinkedProductPair"
 import { auditDigest } from "./cutoverAuditJson";
 import type Decimal from "decimal.js";
 /** Phase 3: atomically mirror source/destination PO pricing, and append adjustment journals. */
-import { and, eq, sql } from "drizzle-orm";
-import { intercompanyAuditEvents, intercompanyTradeRevisions, intercompanyTrades, poLineItems } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
+import { intercompanyTradeRevisions, poLineItems } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { MoneyDecimal, sumMoney } from "../../lib/money";
 import { cents, fullPoCost, lineTotal } from "./payment-core/tradeRevisionMath";
@@ -21,6 +21,8 @@ import {
 } from "./tradeSyncLoadTradeTx";
 import { applyCostDeltasTx } from "./tradeSyncApplyCostDeltasTx";
 import { assertTradeAccess, requireUnreceived } from "./tradeSyncHelpers";
+import { beginRevisionTx, completeRevisionTx } from "./completeRevisionTx";
+export { beginRevisionTx, completeRevisionTx } from "./completeRevisionTx";
 export { assertTradeAccess, requireUnreceived, getTradeDetail } from "./tradeSyncHelpers";
 export {
   IntercompanyEditError,
@@ -33,97 +35,30 @@ export {
 } from "./tradeSyncLoadTradeTx";
 export type { EditIdentity, LinkedLineEdit, LinkedTradeEditInput, TradeData } from "./tradeSyncLoadTradeTx";
 export { applyCostDeltasTx } from "./tradeSyncApplyCostDeltasTx";
-export async function beginRevisionTx(
-  tx: DbTransaction,
-  data: TradeData,
-  input: {
-    expectedVersion: number;
-    requestKey: string;
-    kind: "line_edit" | "shared_invoice_confirm" | "shared_invoice_reallocate";
-    actorUserId: string;
-    initiatingCompanyId: number;
-    postingDate: string;
-    amountAfter: string;
-    reason: string;
-    evidence: Record<string, unknown>;
-  }
-) {
-  if (data.trade.version !== input.expectedVersion)
-    rejectEdit("A concurrent edit changed this trade; refresh before editing", "IC_EDIT_STALE_VERSION");
-  const [revision] = await tx
-    .insert(intercompanyTradeRevisions)
-    .values({
-      tradeId: data.trade.id,
-      revisionNumber: data.trade.version + 1,
-      kind: input.kind,
-      requestKey: validateRequestKey(input.requestKey),
-      actorUserId: input.actorUserId,
-      initiatingCompanyId: input.initiatingCompanyId,
-      postingDate: postingDay(input.postingDate),
-      amountBefore: fullPoCost(data.destination.po).toFixed(2),
-      amountAfter: input.amountAfter,
-      reason: input.reason,
-      evidence: input.evidence,
-    })
-    .returning();
-  await tx.execute(sql`SELECT set_config('erp.ic_edit_revision', ${String(revision.id)}, true)`);
-  return revision;
-}
-export async function completeRevisionTx(
-  tx: DbTransaction,
-  data: TradeData,
-  id: number,
-  cost: string,
-  vouchers: number[],
-  identity: EditIdentity,
-  kind: string,
-  details: Record<string, unknown>
-) {
-  const [updated] = await tx
-    .update(intercompanyTrades)
-    .set({ version: data.trade.version + 1 })
-    .where(and(eq(intercompanyTrades.id, data.trade.id), eq(intercompanyTrades.version, data.trade.version)))
-    .returning();
-  if (!updated) rejectEdit("Trade version changed while posting");
-  await tx
-    .update(intercompanyTradeRevisions)
-    .set({ state: "completed", completedAt: new Date(), postedVoucherIds: vouchers, amountAfter: cost })
-    .where(eq(intercompanyTradeRevisions.id, id));
-  await tx.insert(intercompanyAuditEvents).values({
-    eventKey: "ic-trade-revision:" + id,
-    relationshipId: data.trade.relationshipId,
-    sourceCompanyId: data.trade.sourceCompanyId,
-    actorUserId: identity.actorUserId,
-    eventType: "linked-intercompany-cost-revision",
-    sourceReference: "trade:" + data.trade.id + ":version:" + updated.version,
-    payload: {
-      kind,
-      revisionId: id,
-      voucherIds: vouchers,
-      amountAfter: cost,
-      initiatingCompanyId: identity.initiatingCompanyId,
-      ...details,
-    },
-  });
-  await tx.execute(sql.raw("SELECT set_config('erp.ic_edit_revision','',true)"));
-  return updated.version;
-}
+type LinkedProductReplacement = {
+  lineLinkId: number;
+  sourceId: number;
+  destId: number;
+  sourceBeforeId: number | null;
+  destBeforeId: number | null;
+  sourceAfterId: number;
+  destAfterId: number;
+  sourceBeforeName: string;
+  destBeforeName: string;
+  newName: string;
+};
+type LinkedLineUpdate = {
+  sourceId: number;
+  destId: number;
+  quantity: string;
+  rate: string;
+  lineTotal: string;
+  itemName: string;
+};
 /** Line prices can be edited from either involved company, with a mandatory version check. */
 export async function editLinkedTrade(input: LinkedTradeEditInput, identity: EditIdentity) {
   const trade = await assertTradeAccess(input.tradeId, identity);
-  postingDay(input.postingDate);
-  validateRequestKey(input.requestKey);
-  if (
-    !Number.isSafeInteger(input.expectedVersion) ||
-    input.expectedVersion < 1 ||
-    !input.reason?.trim() ||
-    input.reason.length > 1000 ||
-    !Array.isArray(input.lines) ||
-    input.lines.length === 0 ||
-    input.lines.length > 3000
-  ) {
-    rejectEdit("Complete linked lines, an expected version and a reason are required", "IC_EDIT_INPUT", 422);
-  }
+  validateTradeEdit(input);
   const replacementRequested = input.lines.some((line) => line.replacementStockItemId !== undefined);
   const replacementFingerprint = replacementRequested ? auditDigest(input) : null;
   return withTradeScope(identity, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
@@ -167,26 +102,8 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
       const dst = new Map(data.destination.lines.map((l) => [l.id, l] as const));
       const link = new Map(data.links.map((l) => [l.id, l] as const));
       const goodsByPo = new Map<number, Decimal>();
-      const productReplacements: {
-        lineLinkId: number;
-        sourceId: number;
-        destId: number;
-        sourceBeforeId: number | null;
-        destBeforeId: number | null;
-        sourceAfterId: number;
-        destAfterId: number;
-        sourceBeforeName: string;
-        destBeforeName: string;
-        newName: string;
-      }[] = [];
-      const updates: {
-        sourceId: number;
-        destId: number;
-        quantity: string;
-        rate: string;
-        lineTotal: string;
-        itemName: string;
-      }[] = [];
+      const productReplacements: LinkedProductReplacement[] = [];
+      const updates: LinkedLineUpdate[] = [];
       let changed = false;
       for (const edited of input.lines) {
         const paired = link.get(edited.lineLinkId);
@@ -229,22 +146,17 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
           });
           changed = true;
         }
-        let total: Decimal;
-        try {
-          total = lineTotal(edited.quantity, edited.rate);
-        } catch (e) {
-          rejectEdit(String(e), "IC_EDIT_INPUT", 422);
-        }
+        const total = buildTotal(edited);
         const row = {
           sourceId: a.id,
           destId: c.id,
           quantity: String(edited.quantity),
           rate: cents(edited.rate).toFixed(2),
-          lineTotal: total!.toFixed(2),
+          lineTotal: total.toFixed(2),
           itemName: replacementName,
         };
         updates.push(row);
-        goodsByPo.set(a.poId, (goodsByPo.get(a.poId) ?? new MoneyDecimal(0)).plus(total!));
+        goodsByPo.set(a.poId, (goodsByPo.get(a.poId) ?? new MoneyDecimal(0)).plus(total));
         if (
           !new MoneyDecimal(String(a.quantity)).eq(new MoneyDecimal(row.quantity)) ||
           cents(a.rate).toFixed(2) !== row.rate ||
@@ -261,16 +173,16 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
       }));
       const next = fullPoCost(data.destination.po).plus(sumMoney(poDeltas.map((d) => d.goods)));
       if (!next.gt(0)) rejectEdit("A linked PO cannot have non-positive landed cost");
-      const revision = await beginRevisionTx(tx, data, {
-        expectedVersion: input.expectedVersion,
-        requestKey: input.requestKey,
-        kind: "line_edit",
-        actorUserId: identity.actorUserId,
-        initiatingCompanyId: identity.initiatingCompanyId,
-        postingDate: input.postingDate,
-        amountAfter: next.toFixed(2),
-        reason: input.reason.trim(),
-        evidence: { lines: updates, ...(replacementRequested ? { productReplacements, replacementFingerprint } : {}) },
+      const revision = await loadRevision({
+        tx,
+        data,
+        input,
+        identity,
+        next,
+        updates,
+        replacementRequested,
+        productReplacements,
+        replacementFingerprint,
       });
       const replacementsBySource = new Map(productReplacements.map((p) => [p.sourceId, p]));
       for (const line of updates) {
@@ -317,4 +229,64 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
       };
     })
   );
+}
+
+async function loadRevision({
+  tx,
+  data,
+  input,
+  identity,
+  next,
+  updates,
+  replacementRequested,
+  productReplacements,
+  replacementFingerprint,
+}: {
+  tx: DbTransaction;
+  data: TradeData;
+  input: LinkedTradeEditInput;
+  identity: EditIdentity;
+  next: Decimal;
+  updates: LinkedLineUpdate[];
+  replacementRequested: boolean;
+  productReplacements: LinkedProductReplacement[];
+  replacementFingerprint: string | null;
+}) {
+  return await beginRevisionTx(tx, data, {
+    expectedVersion: input.expectedVersion,
+    requestKey: input.requestKey,
+    kind: "line_edit",
+    actorUserId: identity.actorUserId,
+    initiatingCompanyId: identity.initiatingCompanyId,
+    postingDate: input.postingDate,
+    amountAfter: next.toFixed(2),
+    reason: input.reason.trim(),
+    evidence: { lines: updates, ...(replacementRequested ? { productReplacements, replacementFingerprint } : {}) },
+  });
+}
+
+function buildTotal(edited: import("./tradeSyncLoadTradeTx").LinkedLineEdit) {
+  return ((): Decimal => {
+    try {
+      return lineTotal(edited.quantity, edited.rate);
+    } catch (e) {
+      return rejectEdit(String(e), "IC_EDIT_INPUT", 422);
+    }
+  })();
+}
+
+function validateTradeEdit(input: LinkedTradeEditInput) {
+  postingDay(input.postingDate);
+  validateRequestKey(input.requestKey);
+  if (
+    !Number.isSafeInteger(input.expectedVersion) ||
+    input.expectedVersion < 1 ||
+    !input.reason?.trim() ||
+    input.reason.length > 1000 ||
+    !Array.isArray(input.lines) ||
+    input.lines.length === 0 ||
+    input.lines.length > 3000
+  ) {
+    rejectEdit("Complete linked lines, an expected version and a reason are required", "IC_EDIT_INPUT", 422);
+  }
 }

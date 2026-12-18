@@ -19,6 +19,7 @@ import { registerRetailSackIntakeRoutes } from "./retailSackIntakeRoutes";
 import { assertUniqueBarcodes, loadProducts, resolveBrand, validateLocations } from "./retailRoutesLoadProducts";
 import { registerRetailProductCatalogRoutes } from "./registerRetailProductCatalogRoutes";
 import { appendRetailVariantPhoto } from "../services/retail/appendRetailVariantPhoto";
+import { defined } from "@shared/defined";
 
 export function registerRetailProductEditRoutes(app: Express) {
   registerRetailSupplierImportRoutes(app);
@@ -72,7 +73,7 @@ export function registerRetailProductEditRoutes(app: Express) {
         const input = retailProductWriteSchema.parse(req.body);
         validateRetailVariantPayload(input);
 
-        const productEditKey = `product-edit:${productId}:${Date.now()}:${req.user!.id}`;
+        const productEditKey = `product-edit:${productId}:${Date.now()}:${defined(req.user, "authenticated user").id}`;
 
         await db.transaction(async (tx) => {
           const [existingProduct] = await tx
@@ -160,7 +161,7 @@ export function registerRetailProductEditRoutes(app: Express) {
                   productId,
                   color: variantInput.color,
                   size: variantInput.size,
-                  barcode: variantInput.barcode || generatedBarcodes.shift()!,
+                  barcode: variantInput.barcode || defined(generatedBarcodes.shift(), "allocated retail barcode"),
                   barcodeSource: variantInput.barcode ? "manual" : "generated",
                   imageUrls: variantInput.imageUrls,
                   sku: variantInput.sku || null,
@@ -182,7 +183,7 @@ export function registerRetailProductEditRoutes(app: Express) {
               mayEditPurchase: ["Admin", "Owner", "Developer"].includes(req.session.currentRole ?? ""),
               username: req.user?.username ?? null,
               stocks: variantInput.stocks,
-              createdBy: req.user!.id,
+              createdBy: defined(req.user, "authenticated user").id,
               referenceType: "retail_product_edit",
               referenceId: String(productId),
               eventPrefix: productEditKey,

@@ -11,10 +11,7 @@
  * The change goes through the live route's service (updateCustomerTx), with its
  * history rules and audit row, on the same transaction as the receipt.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
-import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { updateCustomerTx, type CustomerPatch } from "../routes/customers/customerService";
 import { CustomerRouteError } from "../routes/customers/customerErrors";
@@ -25,6 +22,8 @@ import {
   type Phase9CustomerEditValue,
   type Phase9CustomerUpdatePayload,
 } from "./customerUpdateEnvelope.mjs";
+import { clientTransaction } from "../lib/clientTransaction";
+import { defined } from "@shared/defined";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -123,7 +122,7 @@ async function apply(
   const clashes = [];
   const patch: Record<string, Phase9CustomerEditValue> = {};
   for (const field of fieldsOf(event)) {
-    const { before, after } = p.changes[field]!;
+    const { before, after } = defined(p.changes[field], `change for ${field}`);
     const cloud = cloudValue(field, row[COLUMNS[field]]);
     if (cloud === after) continue;
     if (cloud !== before) clashes.push({ field, before, pc: after, cloud });
@@ -136,7 +135,7 @@ async function apply(
     return { outcome: "already-present", cloudRef: p.customerId, businessDate: p.businessDate };
   }
 
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx = clientTransaction(client as PoolClient);
   try {
     await updateCustomerTx(tx, p.customerId, event.companyId, patch as CustomerPatch, {
       userId: event.actorUserId,
@@ -163,7 +162,10 @@ async function verify(
   const row = await currentRow(client, event, false);
   return (
     !!row &&
-    fieldsOf(event).every((field) => cloudValue(field, row[COLUMNS[field]]) === event.payload.changes[field]!.after)
+    fieldsOf(event).every(
+      (field) =>
+        cloudValue(field, row[COLUMNS[field]]) === defined(event.payload.changes[field], `change for ${field}`).after
+    )
   );
 }
 

@@ -198,7 +198,14 @@ export function ReportSchedulePanel(props: Props) {
           Refresh schedules
         </Button>
         {list.next && (
-          <Button type="button" variant="outline" onClick={() => void panel.work(() => list.refresh(list.next!))}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              const next = list.next;
+              if (next) void panel.work(() => list.refresh(next));
+            }}
+          >
             Next schedules
           </Button>
         )}

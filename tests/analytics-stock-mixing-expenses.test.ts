@@ -57,11 +57,14 @@ describe("ERP Analytics stock mixing expense presentation", () => {
     expect(all.total).toBe(27435.51);
     expect(all.operatingTotal).toBe(25796.51);
     expect(all.managementAdjustments.map(row => row.amount)).toEqual([1132.50, 17.85]);
+    expect(all.stockAdjustmentExpense).toBe(506.50);
+    expect(all.otherManagementAdjustments.map(row => row.amount)).toEqual([1132.50]);
     const posted: ExpensePeriodResponse = {
       ...pending, indirect: { ...pending.indirect, total: 26409.01, pendingSupplierSettlementExpense: undefined },
     };
     expect(selectExpensePeriodReport(posted, "expenses").total).toBe(27435.51);
     expect(selectExpensePeriodReport(posted, "expenses").managementAdjustments.map(row => row.amount)).toEqual([17.85]);
+    expect(selectExpensePeriodReport(posted, "expenses").otherManagementAdjustments).toEqual([]);
     expect(selectExpensePeriodReport(pending, "direct-expenses").total).toBe(520);
     expect(selectExpensePeriodReport(pending, "direct-expenses").managementAdjustments).toEqual([]);
   });
@@ -72,6 +75,7 @@ describe("ERP Analytics stock mixing expense presentation", () => {
     expect(selectExpensePeriodReport(updated(null), "expenses").inventoryCostBasisUnavailable).toBe(true);
     expect(selectExpensePeriodReport(updated(0), "expenses").inventoryCostBasisUnavailable).toBe(false);
     expect(selectExpensePeriodReport(updated(-17.85), "expenses").total).toBe(26267.31);
+    expect(selectExpensePeriodReport(updated(-17.85), "expenses").stockAdjustmentExpense).toBe(470.80);
   });
   it("does not change companies or dates without supplemental mixing evidence", () => {
     expect(selectExpensePeriodReport({

@@ -33,7 +33,10 @@ import {
   postInventoryMovementJournalTx,
   removeInventoryMovementJournalTx,
 } from "../server/services/accounting/perpetualInventory/inventoryMovementJournal";
-import { ensureSystemAccounts, systemAccountDefinition } from "../server/services/accounting/system-accounts/systemAccounts";
+import {
+  ensureSystemAccounts,
+  systemAccountDefinition,
+} from "../server/services/accounting/system-accounts/systemAccounts";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
 import { columnDefinition } from "./helpers/schemaManifest";
 import {
@@ -42,6 +45,7 @@ import {
   locationStockValuation,
 } from "../server/services/inventory/stock-valuation/stockValuation";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import { defined } from "@shared/defined";
 
 const PREFIX = `w11${Date.now().toString(36)}`;
 const WAVE11_CODES = [
@@ -170,8 +174,8 @@ describe("wave 11 registry accounts", () => {
     for (const code of WAVE11_CODES) {
       const definition = systemAccountDefinition(code);
       expect(definition, code).toBeDefined();
-      expect(definition!.required).toBe(false);
-      expect(classifyAccountType(definition!.accountType)).toBe("expense");
+      expect(defined(definition, "definition").required).toBe(false);
+      expect(classifyAccountType(defined(definition, "definition").accountType)).toBe("expense");
     }
     const first = await asMaintenance(() => db.transaction((tx) => ensureSystemAccounts(tx, companyId, WAVE11_CODES)));
     expect(first.map((status) => status.state)).toEqual(WAVE11_CODES.map(() => "created"));

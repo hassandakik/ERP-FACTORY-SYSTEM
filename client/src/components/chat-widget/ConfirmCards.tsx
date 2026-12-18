@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Package, Loader2, Check, Search, X } from "lucide-react";
+import { Loader2, Check, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StockItemDraft, PriceUpdateDraft } from "./chatWidgetTypes";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
+import { StockConfirmationHeading } from "./StockConfirmationHeading";
 export { StockAdjustmentConfirmCard, VoucherSearchResultsCard } from "./StockAdjustmentConfirmCard";
 
 // ── Stock Item Confirmation Card ────────────────────────────────────
@@ -39,22 +40,7 @@ export function StockItemConfirmCard({
       className="mt-2 rounded-md border border-success-soft-border bg-success-soft overflow-hidden"
       data-testid="stock-item-confirm-card"
     >
-      <div className="px-3 py-2 bg-success-soft flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Package className="h-4 w-4 text-success-soft-foreground shrink-0" />
-          <span className="text-sm font-semibold text-success-soft-foreground">Create Stock Item?</span>
-        </div>
-        <Button
-          aria-label="Dismiss"
-          variant="ghost"
-          size="icon"
-          className="h-5 w-5"
-          onClick={onDismiss}
-          disabled={isSubmitting}
-        >
-          <X className="h-3 w-3" />
-        </Button>
-      </div>
+      <StockConfirmationHeading {...{ onDismiss, isSubmitting }} />
       <div className="px-3 py-3 space-y-2 text-sm">
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">

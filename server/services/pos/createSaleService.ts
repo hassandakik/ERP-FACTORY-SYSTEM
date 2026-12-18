@@ -17,6 +17,7 @@ import { capturePhase9PosSaleTx } from "../../edge/posOutbox";
 import { resolvePosSaleContext } from "./resolvePosSaleContext";
 import { createPosSaleVoucher } from "./createPosSaleVoucher";
 import { createPosSaleItemsAndRelieveStock } from "./createPosSaleItemsAndRelieveStock";
+import { defined } from "@shared/defined";
 
 export async function createPosSale(
   params: CreatePosSaleParams,
@@ -107,7 +108,7 @@ export async function createPosSale(
           amountUsd: grandTotal,
           paymentAccountType: accountType === "bank" ? "bank" : "cash",
           paymentAccountId: accountId,
-          supplierPayableAccountId: spCtx.spPosPayableAccountId!,
+          supplierPayableAccountId: defined(spCtx.spPosPayableAccountId, "SP POS payable account"),
           payableAmountUsd: payableAmount,
           actor: { userId, username, reason: "Golden Coast itemized POS sale settlement" },
         });

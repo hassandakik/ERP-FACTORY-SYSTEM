@@ -101,8 +101,18 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
         </div>
         {activeHeaders.active && (
           <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2" role="status">
-            {activeProducts.length === 0 && <span className="text-sm text-muted-foreground">No products match the column filters.</span>}
-            <Button type="button" size="sm" variant="outline" onClick={() => activeHeaders.clear()} data-testid="clear-active-bale-product-column-filters">Clear all column filters</Button>
+            {activeProducts.length === 0 && (
+              <span className="text-sm text-muted-foreground">No products match the column filters.</span>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => activeHeaders.clear()}
+              data-testid="clear-active-bale-product-column-filters"
+            >
+              Clear all column filters
+            </Button>
           </div>
         )}
         {isLoading ? (
@@ -170,34 +180,10 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
             </div>
             <Table
               mobileLayout="cards"
-              wrapperClassName="max-h-[400px] overflow-auto rounded-none border-x-0 border-b-0 dark:border-blue-400/10"
+              wrapperClassName="max-h-(--workspace-table-max-height) overflow-auto rounded-none border-x-0 border-b-0 dark:border-blue-400/10"
               className="[&_td]:border-slate-200/70 dark:[&_td]:border-blue-200/10"
             >
-              <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-card">
-                <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-card dark:text-blue-100 dark:hover:bg-card">
-                  <TableHead className="w-8">
-                    <Checkbox
-                      checked={hiddenProducts.length > 0 && hiddenProducts.every((p) => selectedIds.has(p.id))}
-                      onCheckedChange={() => toggleSelectAll(hiddenProducts)}
-                      aria-label="Select all"
-                      data-testid="checkbox-select-all-hidden"
-                    />
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    <span className="flex items-center gap-1">{hiddenHeaders.render("articleCode", "desktop")}</span>
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    <span className="flex items-center gap-1">{hiddenHeaders.render("name", "desktop")}</span>
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    <span className="flex items-center gap-1">{hiddenHeaders.render("category", "desktop")}</span>
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    <span className="flex items-center gap-1">{hiddenHeaders.render("source", "desktop")}</span>
-                  </TableHead>
-                  <TableHead className="w-[100px]"></TableHead>
-                </TableRow>
-              </TableHeader>
+              {renderSelectAll(hiddenProducts, selectedIds, toggleSelectAll, hiddenHeaders)}
               <TableBody>
                 {hiddenProducts.map((product) => (
                   <TableRow
@@ -240,5 +226,40 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
         )}
       </div>
     </section>
+  );
+}
+
+function renderSelectAll(
+  hiddenProducts: ReturnType<typeof useBaleProductsView1State>["hiddenProducts"],
+  selectedIds: Set<number>,
+  toggleSelectAll: (list: import("../../../../../shared/schema").FactoryBaleProduct[]) => void,
+  hiddenHeaders: ReturnType<typeof useBaleProductsView1State>["hiddenHeaders"]
+) {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-card">
+      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-card dark:text-blue-100 dark:hover:bg-card">
+        <TableHead className="w-8">
+          <Checkbox
+            checked={hiddenProducts.length > 0 && hiddenProducts.every((p) => selectedIds.has(p.id))}
+            onCheckedChange={() => toggleSelectAll(hiddenProducts)}
+            aria-label="Select all"
+            data-testid="checkbox-select-all-hidden"
+          />
+        </TableHead>
+        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <span className="flex items-center gap-1">{hiddenHeaders.render("articleCode", "desktop")}</span>
+        </TableHead>
+        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <span className="flex items-center gap-1">{hiddenHeaders.render("name", "desktop")}</span>
+        </TableHead>
+        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <span className="flex items-center gap-1">{hiddenHeaders.render("category", "desktop")}</span>
+        </TableHead>
+        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <span className="flex items-center gap-1">{hiddenHeaders.render("source", "desktop")}</span>
+        </TableHead>
+        <TableHead className="w-[100px]"></TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

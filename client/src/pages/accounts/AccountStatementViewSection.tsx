@@ -17,6 +17,27 @@ import { PropertiesWhatsAppStatement } from "./PropertiesWhatsAppStatement";
 import { FxAgentNativeBalance } from "./FxAgentNativeBalance";
 import { drCrClass } from "@/lib/formatNumber";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";
+import { voidAsync } from "@/lib/voidAsync";
+
+function CompactStatementBalance({
+  balSide,
+  displayClosingBalance,
+  formatAmount,
+  nativeWallet,
+  showNativeBalance,
+}: Pick<
+  ReturnType<typeof useAccountStatementViewState>,
+  "balSide" | "displayClosingBalance" | "formatAmount" | "nativeWallet" | "showNativeBalance"
+>) {
+  return showNativeBalance && nativeWallet ? (
+    <FxAgentNativeBalance wallet={nativeWallet} compact />
+  ) : (
+    <span className={`text-sm font-mono tabular-nums shrink-0 ${drCrClass(balSide(displayClosingBalance))}`}>
+      {formatAmount(Math.abs(displayClosingBalance))}
+      <span className="ms-1 text-[11px] opacity-70">{balSide(displayClosingBalance)}</span>
+    </span>
+  );
+}
 
 export function AccountStatementViewSection({
   appMode,
@@ -98,16 +119,13 @@ export function AccountStatementViewSection({
           {!hideBalances && (
             <>
               <span className="text-muted-foreground text-xs shrink-0">|</span>
-              {showNativeBalance ? (
-                <FxAgentNativeBalance wallet={nativeWallet!} compact />
-              ) : (
-                <span
-                  className={`text-sm font-mono tabular-nums shrink-0 ${drCrClass(balSide(displayClosingBalance))}`}
-                >
-                  {formatAmount(Math.abs(displayClosingBalance))}
-                  <span className="ms-1 text-[11px] opacity-70">{balSide(displayClosingBalance)}</span>
-                </span>
-              )}
+              <CompactStatementBalance
+                balSide={balSide}
+                displayClosingBalance={displayClosingBalance}
+                formatAmount={formatAmount}
+                nativeWallet={nativeWallet}
+                showNativeBalance={showNativeBalance}
+              />
             </>
           )}
         </div>
@@ -185,7 +203,7 @@ export function AccountStatementViewSection({
             title={isEurTab ? "Download EUR PDF Statement" : "Download PDF Statement"}
             aria-label={isEurTab ? "Export PDF (EUR)" : "Export PDF"}
             data-testid="button-pdf-download"
-            onClick={() => openPdf(pdfLang)}
+            onClick={voidAsync(() => openPdf(pdfLang))}
           >
             <FileDown className="h-4 w-4" />
           </Button>

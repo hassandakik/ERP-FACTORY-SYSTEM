@@ -37,9 +37,15 @@ const analysisRows = [analysisRow];
 let activeAnalysisRows: Record<string, unknown>[] = analysisRows;
 const noRows: never[] = [];
 
+interface MutationConfig {
+  mutationFn: (value: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown, value: unknown) => void;
+  onError?: (error: unknown) => void;
+}
+
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: harness.invalidateQueries }),
-  useQuery: ({ queryKey }: any) => {
+  useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => {
     const root = queryKey?.[0];
     // React Query keys are hierarchical, and several supplier queries share the
     // "/api/suppliers" root. Match the whole key so the company-scoped supplier
@@ -47,7 +53,7 @@ vi.mock("@tanstack/react-query", () => ({
     if (root === "/api/suppliers-all-spc") return { data: suppliers };
     if (root === "/api/stock-groups") return { data: stockGroups };
     if (root === "/api/suppliers") {
-      return queryKey[queryKey.length - 1] === "proformas" ? { data: proformas } : { data: suppliers };
+      return queryKey?.[queryKey.length - 1] === "proformas" ? { data: proformas } : { data: suppliers };
     }
     if (root === "/api/supplier-profit-check/location-groups") return { data: locationGroups };
     if (root === "/api/supplier-profit-check/otw-containers") return { data: noRows, isLoading: false };
@@ -55,9 +61,9 @@ vi.mock("@tanstack/react-query", () => ({
     if (root === "/api/supplier-profit-check/po-overrides") return { data: noRows };
     return { data: noRows };
   },
-  useMutation: (config: any) => ({
+  useMutation: (config: MutationConfig) => ({
     isPending: false,
-    mutate: vi.fn(async (value?: any) => {
+    mutate: vi.fn(async (value?: unknown) => {
       try {
         const result = await config.mutationFn(value);
         config.onSuccess?.(result, value);
@@ -78,7 +84,7 @@ vi.mock("@/contexts/CompanyContext", () => ({
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
 vi.mock("@/lib/queryClient", () => ({ apiRequest: harness.apiRequest }));
 vi.mock("@/components/ui/period-filter", () => ({
-  PeriodFilter: ({ onChange }: any) => (
+  PeriodFilter: ({ onChange }: { onChange: (value: { fromDate: string; toDate: string; preset: string }) => void }) => (
     <button type="button" onClick={() => onChange({ fromDate: "2026-08-01", toDate: "2026-08-12", preset: "custom" })}>
       Set sales period
     </button>
@@ -153,15 +159,15 @@ vi.mock("@/pages/supplierprofitcheck/utils", () => ({
   }),
 }));
 vi.mock("@/pages/supplierprofitcheck/components/ProfitCell", () => ({
-  ProfitCell: ({ value, pct }: any) => (
+  ProfitCell: ({ value, pct }: { value?: number | null; pct?: number | null }) => (
     <span data-testid="profit-cell">{value == null ? "none" : `${value}:${pct}`}</span>
   ),
 }));
 vi.mock("@/pages/supplierprofitcheck/components/StatusBadge", () => ({
-  StatusBadge: ({ status }: any) => <span data-testid="status-badge">{status}</span>,
+  StatusBadge: ({ status }: { status: string }) => <span data-testid="status-badge">{status}</span>,
 }));
 vi.mock("@/pages/supplierprofitcheck/components/StatCard", () => ({
-  StatCard: ({ label, value, sub }: any) => (
+  StatCard: ({ label, value, sub }: { label: React.ReactNode; value: React.ReactNode; sub?: React.ReactNode }) => (
     <div data-testid={`stat-${String(label).toLowerCase().replace(/\s+/g, "-")}`}>
       {label}:{value}:{sub ?? ""}
     </div>
@@ -170,13 +176,13 @@ vi.mock("@/pages/supplierprofitcheck/components/StatCard", () => ({
 
 const SelectContext = createContext<((value: string) => void) | null>(null);
 vi.mock("@/components/ui/select", () => ({
-  Select: ({ children, onValueChange }: any) => (
-    <SelectContext.Provider value={onValueChange}>{children}</SelectContext.Provider>
+  Select: ({ children, onValueChange }: { children?: React.ReactNode; onValueChange?: (value: string) => void }) => (
+    <SelectContext.Provider value={onValueChange ?? null}>{children}</SelectContext.Provider>
   ),
-  SelectTrigger: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  SelectValue: ({ placeholder }: any) => <span>{placeholder ?? "selected"}</span>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children, value }: any) => {
+  SelectTrigger: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
+  SelectValue: ({ placeholder }: { placeholder?: string }) => <span>{placeholder ?? "selected"}</span>,
+  SelectContent: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  SelectItem: ({ children, value }: { children?: React.ReactNode; value: string }) => {
     const onChange = useContext(SelectContext);
     return (
       <button type="button" onClick={() => onChange?.(value)}>
@@ -186,9 +192,9 @@ vi.mock("@/components/ui/select", () => ({
   },
 }));
 vi.mock("@/components/ui/popover", () => ({
-  Popover: ({ children }: any) => <div>{children}</div>,
-  PopoverTrigger: ({ children }: any) => <>{children}</>,
-  PopoverContent: ({ children }: any) => <div>{children}</div>,
+  Popover: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  PopoverTrigger: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+  PopoverContent: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }));
 
 import SupplierProfitCheck from "@/pages/supplierprofitcheck/SupplierProfitCheck";

@@ -192,8 +192,8 @@ export async function computeFactoryNetPositionTotals({
   const rentPayable = historicalAssets?.rentPayable ?? liveRent?.rentPayable ?? 0;
 
   // One signed, dated Employee projection shared with payroll-breakdown.
-  // Today preserves employees.current_balance; historical dates replay
-  // opening + recorded vouchers and do not subtract from today's cache.
+  // Current dates use the authoritative accounting ledger; historical dates
+  // replay opening + recorded vouchers at the requested cutoff.
   let salariesPayableExact = new MoneyDecimal(0);
   let receivablesExact = new MoneyDecimal(0);
   const employeeReceivableItems: { name: string; balanceUsd: number }[] = [];

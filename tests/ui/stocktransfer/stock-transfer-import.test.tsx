@@ -48,7 +48,7 @@ function spreadsheet(): File {
   });
 }
 
-function openImport(api: (api: FakeApi) => void = () => {}) {
+function openImport(api: (api: FakeApi) => void = () => undefined) {
   return openTransferForm({}, { api });
 }
 

@@ -144,7 +144,9 @@ export function registerAccountDisplayLayoutRoutes(app: Express) {
         await client.query("COMMIT");
         return res.json({ nodes });
       } catch (error) {
-        await client.query("ROLLBACK").catch(() => {});
+        await client.query("ROLLBACK").catch(() => {
+          // ROLLBACK fails only if the connection is gone, which already aborted the transaction.
+        });
         return res.status(500).json({ message: getErrorMessage(error) });
       } finally {
         client.release();

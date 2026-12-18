@@ -1,9 +1,13 @@
+import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
+import { readLubumbashiBasis } from "../../services/stats/readLubumbashiBasis";
 import { readJnahPendingSupplierOpening } from "./jnahPendingSupplierOpening";
 import { stockMixingCtes } from "./stockMixingPeriod";
 import { readErpInventoryCostBasis } from "./erpInventoryCostBasis";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { roundCents } from "../../lib/money";
+import { signedMasterOpening, type OpeningSideKind } from "../../services/accounting/balances/openingSide";
+import { customerLinksCte } from "../../services/accounting/balances/ledgerBalanceEngineLiveVouchersOf";
+import { roundCents, toMoney } from "../../lib/money";
 import { sumVoucherEntryNets } from "../../services/accounting/balances/voucherEntryNets";
 import type { ErpNetPositionReconciliation } from "@shared/erpNetPositionReconciliation";
 
@@ -99,20 +103,7 @@ async function readAdvanceDeductionEffect(companyId: number, asOf: string) {
   return roundCents(String(advanceDeductions.rows[0]?.effect ?? 0));
 }
 
-/**
- * Read the current, posted sale and mixing evidence for the same company and
- * effective-date cutoff as Net Position. The inventory mirror journal is
- * intentionally excluded: it is the other side of the same stock movement.
- * Exact persisted movement values take priority; old document values are
- * explicitly marked as legacy. No stock or accounting mutation occurs here.
- */
-export async function readErpNetPositionReconciliation(
-  companyId: number,
-  asOf: string,
-  periodicInventory: boolean,
-  isLive: boolean,
-  expenseAccountIds: readonly number[] = []
-): Promise<ErpNetPositionReconciliation> {
+async function readSalesAndMixing(companyId: number, asOf: string) {
   const result = await db.execute(sql`
     WITH posted AS (
       SELECT id, voucher_type FROM vouchers
@@ -142,6 +133,24 @@ export async function readErpNetPositionReconciliation(
     | undefined;
   if (!row) throw new Error("ERP net position reconciliation source unavailable");
 
+  return row;
+}
+
+/**
+ * Read the current, posted sale and mixing evidence for the same company and
+ * effective-date cutoff as Net Position. The inventory mirror journal is
+ * intentionally excluded: it is the other side of the same stock movement.
+ * Exact persisted movement values take priority; old document values are
+ * explicitly marked as legacy. No stock or accounting mutation occurs here.
+ */
+export async function readErpNetPositionReconciliation(
+  companyId: number,
+  asOf: string,
+  periodicInventory: boolean,
+  isLive: boolean,
+  expenseAccountIds: readonly number[] = []
+): Promise<ErpNetPositionReconciliation> {
+  const row = await readSalesAndMixing(companyId, asOf);
   const linked = periodicInventory ? await readLinkedReceiptEvidence(companyId, asOf) : undefined;
   const linkedCharges = await readLinkedReceiptCharges(companyId, asOf, linked?.tradeIds ?? [], expenseAccountIds);
   const containerCostCorrectionEffect = periodicInventory
@@ -169,6 +178,7 @@ export async function readErpNetPositionReconciliation(
     isLive && periodicInventory ? await readJnahPendingSupplierOpening(companyId) : null;
   return {
     ...costBasis,
+    ...(await readCompanyBasis(companyId, asOf, periodicInventory)),
     unpostedSupplierOpeningDifference,
     periodicInventory,
     salesRevenue: roundCents(row.revenue),
@@ -185,4 +195,66 @@ export async function readErpNetPositionReconciliation(
     missingMixingDocumentCount: Number(row.missing_count),
     offloadedUnpostedPurchaseCount: coverage ? Number(coverage.rows[0]?.missing ?? 0) : null,
   };
+}
+
+// Kinshasa keeps inventory outside the ledger. Use master openings once per
+// party, excluding their ledger mirrors. Transit clearing offsets Stock OTW.
+// Keep out-of-balance postings separate from stock and from opening balances.
+async function readKinshasaBasis(companyId: number, asOf: string) {
+  const result = await db.execute<{
+    stock: string;
+    openings: { kind: OpeningSideKind; account_type: string | null; amount: string; side: string | null }[];
+    landed: string;
+    controls: string;
+    imbalance: string;
+  }>(sql`
+  WITH ${customerLinksCte(companyId)}, posted AS (
+    SELECT id, voucher_type FROM vouchers WHERE company_id = ${companyId}
+      AND NOT optional AND deleted_at IS NULL AND COALESCE(effective_date, voucher_date) <= ${asOf}::date
+  ), entries AS (
+    SELECT l.code, l.account_type, COALESCE(e.base_debit_amount,e.debit_amount,0)
+      - COALESCE(e.base_credit_amount,e.credit_amount,0) AS net
+    FROM posted v JOIN voucher_entries e ON e.voucher_id=v.id AND e.company_id=${companyId}
+    LEFT JOIN ledger_accounts l ON l.id=e.ledger_account_id AND l.company_id=e.company_id
+  ), openings AS (
+    SELECT 'ledger' AS kind, l.account_type, l.opening_balance, l.opening_balance_side
+    FROM ledger_accounts l
+    WHERE l.company_id=${companyId} AND l.deleted_at IS NULL AND l.account_type IN ('Cash','Bank','Asset','Liability','Loans')
+      AND NOT EXISTS (SELECT 1 FROM customer_links cl WHERE cl.ledger_account_id=l.id)
+    UNION ALL SELECT 'customer', NULL, opening_balance, opening_balance_side FROM customers WHERE company_id=${companyId} AND deleted_at IS NULL
+    UNION ALL SELECT 'supplier', NULL, opening_balance, opening_balance_side FROM suppliers WHERE company_id=${companyId} AND deleted_at IS NULL
+    UNION ALL SELECT 'employee', NULL, opening_balance, opening_balance_side FROM employees WHERE company_id=${companyId} AND deleted_at IS NULL
+    UNION ALL SELECT 'bank', NULL, opening_balance, opening_balance_side FROM bank_accounts WHERE company_id=${companyId} AND deleted_at IS NULL
+  ), grouped AS (
+    SELECT kind, account_type, opening_balance_side AS side, SUM(opening_balance)::text AS amount
+    FROM openings WHERE opening_balance <> 0 GROUP BY kind, account_type, opening_balance_side
+  )
+  SELECT COALESCE((SELECT SUM(opening_value) FROM stock_items WHERE company_id=${companyId} AND deleted_at IS NULL),0) AS stock,
+    COALESCE((SELECT jsonb_agg(g) FROM grouped g),'[]'::jsonb) AS openings,
+    COALESCE(SUM(net) FILTER (WHERE account_type='Direct Expense' OR code IN ('SUP-CUTOVER-13','PCT-GIT-13')),0) AS landed,
+    COALESCE(SUM(net) FILTER (WHERE code IN ('INVENTORY','PRODUCTION_ADJUSTMENT','CONSUMPTION_EXPENSE','STOCK_ADJUSTMENT')),0) AS controls,
+    COALESCE(SUM(net),0) AS imbalance
+  FROM entries
+  `);
+  const row = result.rows[0];
+  if (!row) throw new Error("Missing Kinshasa balance sources");
+  return {
+    stock: roundCents(row.stock),
+    accounts: roundCents(
+      row.openings.reduce(
+        (total, group) => total.plus(signedMasterOpening(group.kind, group.account_type, group.amount, group.side)),
+        toMoney(0)
+      )
+    ),
+    landed: roundCents(row.landed),
+    controls: roundCents(row.controls),
+    imbalance: roundCents(row.imbalance),
+  };
+}
+
+async function readCompanyBasis(companyId: number, asOf: string, periodicInventory: boolean) {
+  if (companyId === GC_LSHI_MOVEMENT_COMPANY_ID && periodicInventory)
+    return { lubumbashiBasis: await readLubumbashiBasis(companyId, asOf) };
+  if (companyId === 8) return { kinshasaBasis: await readKinshasaBasis(companyId, asOf) };
+  return {};
 }

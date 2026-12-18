@@ -80,7 +80,7 @@ export const todayUtc = () => new Date().toISOString().slice(0, 10);
 export const fixed = (value: Decimal) => value.toDecimalPlaces(FACTORY_COST_SCALE).toFixed(FACTORY_COST_SCALE);
 
 export async function rows<T>(tx: DbTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await tx.execute(query)).rows as unknown as T[];
+  return (await tx.execute(query)).rows as T[];
 }
 
 export interface SourceRow {

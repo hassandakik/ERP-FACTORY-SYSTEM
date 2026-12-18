@@ -163,7 +163,7 @@ export function useFactoryWorkerAttendanceReportData() {
         description: error.message || "The attendance change was rejected. Please try again.",
         variant: "destructive",
       });
-      qc.invalidateQueries({ queryKey: ["/api/factory/workers/attendance-report"] });
+      void qc.invalidateQueries({ queryKey: ["/api/factory/workers/attendance-report"] });
     },
   });
   return {

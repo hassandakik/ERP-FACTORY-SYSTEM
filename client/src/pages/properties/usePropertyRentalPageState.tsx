@@ -15,6 +15,25 @@ import { PropertyRentalHeaderActions } from "./PropertyRentalHeaderActions";
 import { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
 import { usePropertyRentalOverview } from "./usePropertyRentalOverview";
 import { usePropertyRentalUnitSelection } from "./usePropertyRentalUnitSelection";
+import { usePostDueRent } from "./usePostDueRent";
+
+/** Where the completed historical reconciliation disagrees with the account balances or the unit guarantees. */
+function reconciliationMismatches(
+  reconciled: ReturnType<typeof usePropertyRentalPageUiState>["historyReconciliation"],
+  contractTotalsAreUsd: boolean,
+  totalGuarantee: number
+) {
+  const historicalAccountMismatch =
+    !!reconciled &&
+    reconciled.reconciled !== null &&
+    reconciled.difference !== null &&
+    Math.abs(reconciled.difference) > 1;
+  const guaranteeLedgerMismatch =
+    contractTotalsAreUsd &&
+    reconciled?.depositBalance != null &&
+    Math.abs(reconciled.depositBalance - Math.round(totalGuarantee * 100)) > 1;
+  return { historicalAccountMismatch, guaranteeLedgerMismatch };
+}
 
 export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefix }: Props) {
   const uiState = usePropertyRentalPageUiState(rentalModule, unitType);
@@ -86,21 +105,17 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
       ? formatMoneyDisplay(summaryGuarantee, { currency: "USD" })
       : "Unavailable"
     : summaryMoney(totals.totalGuarantee);
-  const historicalAccountMismatch =
-    reconciledAccountTotalsReady &&
-    historyReconciliation!.reconciled !== null &&
-    historyReconciliation!.difference !== null &&
-    Math.abs(historyReconciliation!.difference) > 1;
-  const guaranteeLedgerMismatch =
-    contractTotalsAreUsd &&
-    reconciledAccountTotalsReady &&
-    Math.abs(historyReconciliation!.depositBalance! - Math.round(nativeTotals.totalGuarantee * 100)) > 1;
+  const { historicalAccountMismatch, guaranteeLedgerMismatch } = reconciliationMismatches(
+    reconciledAccountTotalsReady ? historyReconciliation : null,
+    contractTotalsAreUsd,
+    nativeTotals.totalGuarantee
+  );
 
   const runMonthly = useMutation({
     mutationFn: () => apiRequest("POST", apiBase + "/run-monthly"),
     onSuccess: () => {
       toast({ title: "Monthly ledger updated" });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
     },
   });
 
@@ -116,37 +131,13 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   const showPaymentsLog = Boolean(
     !isPropertiesRental && (rentalModule !== "FACTORY" || hasRolePermission(currentRole, "system.admin"))
   );
-  const postDue = useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest("POST", apiBase + "/accruals/post-due");
-      return (await res.json()) as {
-        accrued: number;
-        scheduledPaymentsPosted: number;
-        scheduledPaymentsFailed: number;
-        skipped: unknown[];
-      };
-    },
-    onSuccess: (result) => {
-      const hasFailures = result.scheduledPaymentsFailed > 0;
-      toast({
-        title: hasFailures ? "Some scheduled rent payments failed" : "Due rent posting completed",
-        description: `Rows accrued: ${result.accrued}; scheduled payments posted: ${result.scheduledPaymentsPosted}; failed: ${result.scheduledPaymentsFailed}; skipped (closed period): ${result.skipped.length}`,
-        variant: hasFailures ? "destructive" : "default",
-      });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
-    },
-    onError: (e: ClientErrorLike) => {
-      toast({ title: "Could not post due accruals", description: e.message, variant: "destructive" });
-    },
-  });
+  const postDue = usePostDueRent(apiBase, toast);
 
   const deleteUnit = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `${apiBase}/units/${id}`),
     onSuccess: () => {
       toast({ title: "Unit deleted" });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       setConfirmDeleteUnitId(null);
     },
     onError: (e: ClientErrorLike) => {
@@ -160,7 +151,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
       apiRequest("PATCH", `${apiBase}/units/${unitId}`, { renameGroup: true, locationGroup }),
     onSuccess: () => {
       toast({ title: "Location group renamed" });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       setRenameGroup(null);
     },
     onError: (e: ClientErrorLike) =>

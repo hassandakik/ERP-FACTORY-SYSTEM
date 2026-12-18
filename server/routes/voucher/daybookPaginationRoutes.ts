@@ -14,6 +14,7 @@ import {
   runDaybookChunkQuery,
   runDaybookPageQuery,
   runDaybookFacetQuery,
+  runOfflineDaybookPagesQuery,
   type DaybookBind,
   type DaybookScope,
 } from "./daybookPaginationQueries";
@@ -41,6 +42,18 @@ function daybookRetailCtes(scope: DaybookScope, voucherConditions: string[], bin
     retailCte: retailTransferDaybookCteForUser(retailConditions, current, bind),
     receiptCte: retailSupplierReceiptDaybookCteForUser(retailConditions, current, bind),
   };
+}
+
+function invalidDaybookFacetRequest(query: Request["query"]) {
+  const { headerField } = query;
+  return (
+    headerField !== undefined &&
+    (!daybookColumnContract.isField(headerField) ||
+      typeof query.headerSearch !== "string" ||
+      query.headerSearch.length > 500 ||
+      typeof query.headerOffset !== "string" ||
+      !/^\d{1,7}$/.test(query.headerOffset))
+  );
 }
 
 async function handleDaybook(req: Request, res: Response) {
@@ -79,18 +92,12 @@ async function handleDaybook(req: Request, res: Response) {
   const headers = parseDaybookHeaders(req.query.headerFilters);
   if (!headers) return res.status(400).json({ message: "Invalid Daybook column filters" });
   const headerField = req.query.headerField;
-  if (
-    headerField !== undefined &&
-    (!daybookColumnContract.isField(headerField) ||
-      typeof req.query.headerSearch !== "string" ||
-      req.query.headerSearch.length > 500 ||
-      typeof req.query.headerOffset !== "string" ||
-      !/^\d{1,7}$/.test(req.query.headerOffset))
-  ) {
+  if (invalidDaybookFacetRequest(req.query)) {
     return res.status(400).json({ message: "Invalid Daybook column value request" });
   }
   const where = daybookHeaderWhere(headers, bind, daybookColumnContract.isField(headerField) ? headerField : undefined);
-  const filteredCtes = `${baseCtes}, filtered AS (SELECT * FROM combined WHERE ${where})`;
+  const displaySource = includeLinkedOffloads ? "display_rows" : "combined";
+  const filteredCtes = `${baseCtes}, filtered AS (SELECT * FROM ${displaySource} WHERE ${where})`;
   const headerOrder = daybookHeaderOrder(headers);
   const input = {
     req,
@@ -101,6 +108,13 @@ async function handleDaybook(req: Request, res: Response) {
     direction,
     headerOrder,
   } as const;
+
+  if (req.query.profile === "offline-pages") {
+    const allowed = new Set(["profile", "pageSize", "startDate", "endDate", "sort", "sortOrder", "hideHistoricalOtw"]);
+    if ([...Object.keys(req.query)].some((key) => !allowed.has(key)) || req.query.sort !== req.query.sortOrder)
+      return res.status(400).json({ message: "Unsupported offline Daybook scope" });
+    return runOfflineDaybookPagesQuery(input);
+  }
 
   if (daybookColumnContract.isField(headerField)) {
     return runDaybookFacetQuery(input, {

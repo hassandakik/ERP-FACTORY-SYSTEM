@@ -1,0 +1,106 @@
+import type { Request, Response } from "express";
+import { storage } from "../../storage";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { isGlobalLedgerCompanyType } from "@shared/globalLedgerPolicy";
+import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
+import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
+import { resolveCanonicalContext } from "../../security/access/companyScopeStageHelpers";
+import { ActiveCompanyPermissionContextError } from "../../services/security/activeCompanyPermissionContext";
+import { loadErpReportHiddenFields } from "../../services/security/filterReportReadAccess";
+import {
+  createTenantDatabaseScope,
+  runWithDatabaseScopeRuntimeContext,
+} from "../../services/security/databaseScopeRuntimeContext";
+import { runWithCompanyRequestRuntimeContext } from "../../services/security/companyRequestRuntimeContext";
+import { defined } from "@shared/defined";
+
+// Access checks shared by the Global Ledger routes: canonical membership of the
+// active company, and request-local source-company scoping for each target.
+
+export function positiveId(value: unknown): number | null {
+  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) return null;
+  const number = Number(value);
+  return Number.isSafeInteger(number) ? number : null;
+}
+
+export function canManagePins(req: Request): boolean {
+  const role = req._activeCompanyPermissionContext?.role;
+  return (
+    !!role &&
+    !hasRolePermission(role, "pos.terminal") &&
+    !hasRolePermission(role, "restricted.view_only") &&
+    !hasRolePermission(role, "restricted.create_only")
+  );
+}
+
+export async function allowed(req: Request): Promise<boolean> {
+  const context = await resolveCanonicalContext(req, false);
+  req._activeCompanyPermissionContext = context;
+  if (context.assignedLocationId !== null || context.posViewOnly || hasRolePermission(context.role, "pos.terminal"))
+    return false;
+  const hidden = hasRolePermission(context.role, "system.admin") ? [] : await loadErpReportHiddenFields(context.userId);
+  return (
+    !hidden.includes("accounts_balances") &&
+    !hidden.includes("voucher_amounts") &&
+    (await hasCompanyFeaturePermissions(req, ["mod_accounting", "fld_account_balances"]))
+  );
+}
+
+/** Only after canonical membership is proven, derive a request-local source
+ * company. Never mutate the real session or loosen the target database scope. */
+export async function withSource<T>(
+  req: Request,
+  targetId: number,
+  accessible: ReadonlySet<number>,
+  query: Request["query"],
+  run: (scoped: Request) => Promise<T>
+): Promise<T | null> {
+  if (!accessible.has(targetId)) return null;
+  const scoped = Object.create(req) as Request;
+  Object.defineProperties(scoped, {
+    session: { value: { ...req.session, currentCompanyId: targetId, factoryCompanyId: undefined } },
+    query: { value: query },
+    _activeCompanyPermissionContext: { value: undefined, writable: true },
+  });
+  return runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(targetId), async () => {
+    const company = await storage.getCompanyById(targetId);
+    if (!company?.active || !isGlobalLedgerCompanyType(company.companyType)) return null;
+    try {
+      if (!(await allowed(scoped))) return null;
+    } catch (error) {
+      if (error instanceof ActiveCompanyPermissionContextError) return null;
+      throw error;
+    }
+    const context = defined(scoped._activeCompanyPermissionContext, "active company permission context");
+    scoped.session.currentRole = context.role;
+    return runWithCompanyRequestRuntimeContext(
+      {
+        userId: context.userId,
+        companyId: targetId,
+        authorizedCompanyIds: [],
+        role: context.role,
+        developerBypass: context.developerBypass,
+        method: req.method,
+        path: req.path,
+      },
+      () => run(scoped)
+    );
+  });
+}
+
+export async function accessibleFromActive(req: Request): Promise<Set<number> | null> {
+  const context = await resolveCanonicalContext(req, false);
+  const company = await storage.getCompanyById(context.companyId);
+  if (!company?.active || !isGlobalLedgerCompanyType(company.companyType) || !(await allowed(req))) return null;
+  const accessible = await getAccessibleCompanyIds(context.userId);
+  return accessible.has(context.companyId) ? accessible : null;
+}
+
+export function deny(res: Response) {
+  return res.status(403).json({ message: "Global Ledger is not available for this company or your permissions." });
+}
+
+export function fail(res: Response, error: unknown) {
+  if (error instanceof ActiveCompanyPermissionContextError) return deny(res);
+  return res.status(500).json({ message: "Unable to load Global Ledger. Please try again." });
+}

@@ -117,7 +117,7 @@ function PaymentsLogHeader({
   return (
     <PageHeader
       title={section.title}
-      subtitle="All payment receipts recorded across all units, sorted by date."
+      subtitle="Rental payments across all units, sorted by date."
       icon={<SectionIcon className="h-6 w-6 text-primary" aria-hidden="true" />}
     >
       {isPropertiesPayments ? (
@@ -190,8 +190,8 @@ export function useRentalPaymentsLogState({
       return apiRequest("DELETE", `${apiBase}/payments/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       toast({ title: "Payment deleted", description: "The payment and its accounting entry have been removed." });
       setDeleteTarget(null);
     },
@@ -249,6 +249,7 @@ export function useRentalPaymentsLogState({
       onCopy={() => void (isFullHistory ? copyFullHistory() : copyHistory())}
     />
   );
+  const paymentFilters = { search, setSearch, period, setPeriod };
   return {
     selectedCompany,
     recordChanges,
@@ -265,10 +266,7 @@ export function useRentalPaymentsLogState({
     filtered,
     columnRuleControls: columnRules.controls,
     columnRulesActive: columnRules.active,
-    search,
-    setSearch,
-    period,
-    setPeriod,
+    ...paymentFilters,
     selectedUnit,
     setSelectedUnit,
     selectedTenant,

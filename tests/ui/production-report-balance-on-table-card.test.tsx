@@ -5,18 +5,20 @@
  * drawdown marked as a decrease); with costs hidden only the weights remain.
  */
 import React from "react";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup,screen,within } from "@testing-library/react";
 import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach,describe,expect,it } from "vitest";
 
 import { ProductionTabPanelSection } from "@/pages/factory/dailyproductionreport/components/ProductionTabPanelSection";
 
-const data = {
+type ReportData = NonNullable<React.ComponentProps<typeof ProductionTabPanelSection>["data"]>;
+
+const data: ReportData = {
   from: "2026-01-05",
   to: "2026-01-06",
   costsHidden: false,
-  valuationMode: "cost",
-  production: { totalBales: 10, totalWeightKg: 500, totalValue: 0, byProduct: [], byCategory: [], linkedBatches: [] },
+  valuationMode: "selling",
+  production: { totalBales: 10, totalWeightKg: 500, totalValue: 0, byProduct: [], byCategory: [] },
   wipersGarbage: {
     totalWipersQty: 0,
     totalWipersKg: 0,
@@ -30,7 +32,6 @@ const data = {
   rawMaterial: {
     totalBatches: 1,
     totalWeightKg: 200,
-    onTableKg: 0,
     totalCost: 120,
     blendedCostPerKg: 0.6,
     batches: [],
@@ -53,17 +54,16 @@ const data = {
     missingSellingPriceBales: 0,
   },
   kgComparison: { producedKg: 500, mixedKg: 200, diffKg: 300, diffLabel: "more produced than mixed" },
-  supplierMixBreakdown: [],
 };
 
-function mount(costsHidden: boolean, extra: Record<string, unknown> = {}) {
+function mount(costsHidden: boolean, extra: Partial<ReportData> = {}) {
   render(
     <ProductionTabPanelSection
       costsHidden={costsHidden}
-      data={{ ...data, ...extra } as never}
+      data={{ ...data, ...extra }}
       isLoading={false}
       isOwner
-      valuationMode="cost"
+      valuationMode="selling"
     />
   );
 }
@@ -96,21 +96,20 @@ describe("Balance on Table KPI", () => {
     expect(within(card).getByTestId("card-filtered-balance-on-table")).toHaveTextContent(/Weight\s*300/);
   });
 
-  it("adds the display-only Running Rate only when the server sends it", () => {
+  it("omits the display-only Running Rate for all server responses", () => {
     mount(false);
     expect(screen.queryByTestId("running-balance-on-table")).not.toBeInTheDocument();
     cleanup();
 
     mount(false, { runningTableBalance: { weightKg: 400, costPerKg: 0.5222222222, value: 208.89 } });
-    const running = screen.getByTestId("running-balance-on-table");
-    expect(running).toHaveTextContent("Running Rate (display only)");
-    expect(running).toHaveTextContent(/0\.52/);
+    expect(screen.queryByTestId("running-balance-on-table")).toBeNull();
+    expect(screen.queryByText(/Running Rate/)).not.toBeInTheDocument();
     // The published Cumulative Rate and Value are unchanged.
     const overall = screen.getByTestId("section-overall-balance-on-table");
     expect(within(overall).getByText("$206.67")).toBeInTheDocument();
     cleanup();
 
     mount(false, { runningTableBalance: null });
-    expect(screen.getByTestId("running-balance-on-table")).toHaveTextContent(/Running Rate \(display only\)\s*—/);
+    expect(screen.queryByTestId("running-balance-on-table")).toBeNull();
   });
 });

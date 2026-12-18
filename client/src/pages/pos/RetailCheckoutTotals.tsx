@@ -24,15 +24,15 @@ export function RetailCheckoutTotals({
           {money(ladder?.listSubtotal ?? cart.reduce((sum, line) => sum + line.price * line.cartQuantity, 0))}
         </span>
       </div>
-      {Boolean(ladder && ladder.discountTotal > 0) && (
+      {ladder && ladder.discountTotal > 0 && (
         <>
           <div className="flex justify-between text-destructive" data-testid="cart-discount-total">
             <span>{t("pos.retailCheckoutTotals.discount")}</span>
-            <span>-{money(ladder!.discountTotal)}</span>
+            <span>-{money(ladder.discountTotal)}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">{t("pos.retailCheckoutTotals.net")}</span>
-            <span>{money(ladder!.subtotal)}</span>
+            <span>{money(ladder.subtotal)}</span>
           </div>
         </>
       )}

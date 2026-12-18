@@ -2,8 +2,15 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RetailInventoryFilters } from "@/pages/retail/RetailInventoryFilters";
 import { visibleVariants } from "@/pages/retail/RetailCatalogList";
-import { DEFAULT_RETAIL_STOCK_STATUS, type RetailProduct, type RetailVariant } from "@/pages/retail/retailInventoryTypes";
+import {
+  DEFAULT_RETAIL_STOCK_STATUS,
+  type RetailCatalogPage,
+  type RetailProduct,
+  type RetailVariant,
+} from "@/pages/retail/retailInventoryTypes";
 import type { useRetailInventoryState } from "@/pages/retail/useRetailInventoryState";
+
+type InventoryState = ReturnType<typeof useRetailInventoryState>;
 
 vi.mock("@/contexts/DateFormatContext", () => ({
   useDateFormat: () => ({ dateFormat: "DD/MM/YYYY", formatDisplayDate: (date: string) => date }),
@@ -14,7 +21,9 @@ describe("Retail inventory redesign", () => {
     const setPage = vi.fn();
     const setColor = vi.fn();
     const setLocationId = vi.fn();
-    const state = {
+    const double: Partial<Omit<InventoryState, "catalogPage">> & {
+      catalogPage: Pick<RetailCatalogPage, "total"> | undefined;
+    } = {
       search: "",
       color: "",
       size: "",
@@ -28,8 +37,17 @@ describe("Retail inventory redesign", () => {
       showArchived: false,
       sort: "newest",
       categories: ["Shirts"],
-      brands: [{ id: 1, name: "Test Brand", isNoBrand: false }, { id: 2, name: "Other Brand", isNoBrand: false }],
-      filterFacets: { colors: ["Red", "Blue"], sizes: ["M", "L"], categories: ["Shirts"], brandKeys: ["1"], hasUncategorized: false },
+      brands: [
+        { id: 1, name: "Test Brand", isNoBrand: false },
+        { id: 2, name: "Other Brand", isNoBrand: false },
+      ],
+      filterFacets: {
+        colors: ["Red", "Blue"],
+        sizes: ["M", "L"],
+        categories: ["Shirts"],
+        brandKeys: ["1"],
+        hasUncategorized: false,
+      },
       colors: ["Red", "Blue"],
       sizes: ["M", "L"],
       locations: [{ id: 12, name: "Main", code: "MAIN" }],
@@ -45,7 +63,8 @@ describe("Retail inventory redesign", () => {
       setPhotoStatus: vi.fn(),
       setShowArchived: vi.fn(),
       setSort: vi.fn(),
-    } as unknown as ReturnType<typeof useRetailInventoryState>;
+    };
+    const state = double as InventoryState;
     const onView = vi.fn();
     const { rerender } = render(<RetailInventoryFilters state={state} view="grid" onView={onView} />);
     fireEvent.click(screen.getByRole("button", { name: "Show zero-stock items" }));
@@ -67,9 +86,26 @@ describe("Retail inventory redesign", () => {
     expect(screen.getByRole("option", { name: "Test Brand" })).toBeTruthy();
     expect(screen.queryByRole("option", { name: "Other Brand" })).toBeNull();
     expect(screen.queryByRole("option", { name: "Uncategorized" })).toBeNull();
-    rerender(<RetailInventoryFilters state={{ ...state, locationId: "12", filterFacets: {
-      colors: ["Red"], sizes: ["M"], categories: ["Shirts"], brandKeys: ["1"], hasUncategorized: false,
-    }, colors: ["Red"], sizes: ["M"], categories: ["Shirts"] }} view="grid" onView={onView} />);
+    rerender(
+      <RetailInventoryFilters
+        state={{
+          ...state,
+          locationId: "12",
+          filterFacets: {
+            colors: ["Red"],
+            sizes: ["M"],
+            categories: ["Shirts"],
+            brandKeys: ["1"],
+            hasUncategorized: false,
+          },
+          colors: ["Red"],
+          sizes: ["M"],
+          categories: ["Shirts"],
+        }}
+        view="grid"
+        onView={onView}
+      />
+    );
     expect(screen.queryByRole("option", { name: "Blue" })).toBeNull();
     expect(screen.queryByRole("option", { name: "L" })).toBeNull();
     fireEvent.change(screen.getByLabelText("Selling price"), { target: { value: "unpriced" } });
@@ -113,7 +149,11 @@ describe("Retail inventory redesign", () => {
       imageUrls: [],
       active: true,
       brand: { id: 1, name: "Brand" },
-      variants: [variant(1, "Red", "RED-123", [1, 20]), variant(2, "Blue", "BLUE-456", [0, 9]), variant(3, "Green", "GREEN-789", [0, 0])],
+      variants: [
+        variant(1, "Red", "RED-123", [1, 20]),
+        variant(2, "Blue", "BLUE-456", [0, 9]),
+        variant(3, "Green", "GREEN-789", [0, 0]),
+      ],
       availableColors: ["Red", "Blue", "Green"],
       availableSizes: ["M"],
       totalQuantity: 30,
@@ -124,12 +164,22 @@ describe("Retail inventory redesign", () => {
     product.variants[1].sellingPrice = 0;
     expect(visibleVariants(product, { ...filters, priceStatus: "priced" }).map((v) => v.id)).toEqual([3, 1]);
     expect(visibleVariants(product, { ...filters, priceStatus: "unpriced" }).map((v) => v.id)).toEqual([2]);
-    expect(visibleVariants(product, { ...filters, priceStatus: "unpriced", locationId: "1", stockStatus: "in" })).toEqual([]);
-    expect(visibleVariants(product, { ...filters, stockStatus: DEFAULT_RETAIL_STOCK_STATUS }).map((v) => v.id)).toEqual([2, 1]);
+    expect(
+      visibleVariants(product, { ...filters, priceStatus: "unpriced", locationId: "1", stockStatus: "in" })
+    ).toEqual([]);
+    expect(visibleVariants(product, { ...filters, stockStatus: DEFAULT_RETAIL_STOCK_STATUS }).map((v) => v.id)).toEqual(
+      [2, 1]
+    );
     expect(visibleVariants(product, { ...filters, stockStatus: "all" }).map((v) => v.id)).toEqual([2, 3, 1]);
     expect(visibleVariants(product, { ...filters, stockStatus: "out" }).map((v) => v.id)).toEqual([3]);
-    expect(visibleVariants(product, { ...filters, stockStatus: DEFAULT_RETAIL_STOCK_STATUS, locationId: "1" }).map((v) => v.id)).toEqual([1]);
-    expect(visibleVariants(product, { ...filters, stockStatus: "out", locationId: "1" }).map((v) => v.id)).toEqual([2, 3]);
+    expect(
+      visibleVariants(product, { ...filters, stockStatus: DEFAULT_RETAIL_STOCK_STATUS, locationId: "1" }).map(
+        (v) => v.id
+      )
+    ).toEqual([1]);
+    expect(visibleVariants(product, { ...filters, stockStatus: "out", locationId: "1" }).map((v) => v.id)).toEqual([
+      2, 3,
+    ]);
     expect(visibleVariants(product, { ...filters, search: "RED123" }).map((v) => v.id)).toEqual([1]);
     expect(visibleVariants(product, { ...filters, search: "RED123", color: "Blue" })).toEqual([]);
     expect(visibleVariants(product, { ...filters, stockStatus: "low" }).map((v) => v.id)).toEqual([1]);

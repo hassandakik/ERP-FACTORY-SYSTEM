@@ -13,6 +13,7 @@ export interface ReadBatchInput extends OfflineReadActor {
   snapshots: Array<{ url: string; body: string }>;
   total: number;
   packSummary?: Record<string, { label: string; count: number; completedAt: number }>;
+  preparationScopes?: import("./offlinePreparationLedger").OfflinePreparationScopeInput[];
 }
 
 export const MAX_OFFLINE_READ_AGE = 8 * 60 * 60 * 1000;

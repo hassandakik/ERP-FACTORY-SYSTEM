@@ -15,6 +15,7 @@ import {
 } from "../../../services/factory/categoryBonusReviewSnapshot";
 import { decideInput, parseRequest } from "./productionBonusCategoryReviewRoutesHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
+import { defined } from "@shared/defined";
 
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 const canReview = (req: Request): boolean =>
@@ -159,7 +160,7 @@ export function registerProductionBonusCategoryReviewRoutes(app: Express): void 
           if (weekly.length) fail(409, "This worker/week already has a weekly flat bonus review");
 
           // Respect the selected weekly mode before creating a new category decision.
-          const weekStart = mondayOfProductionBonusWeek(command.date)!;
+          const weekStart = defined(mondayOfProductionBonusWeek(command.date), "production bonus week start");
           const weeklyMode = resultRows(
             await tx.execute(sql`
             SELECT method FROM factory_production_target_bonus_weekly_methods

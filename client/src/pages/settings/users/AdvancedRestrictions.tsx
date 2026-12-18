@@ -12,13 +12,12 @@ import {
   type AdvancedRestrictionsProps,
 } from "./AdvancedRestrictionsSection";
 import { AdvancedRestrictionsContent } from "./AdvancedRestrictionsContent";
+import { PressingOperatorPresetCard } from "./PressingOperatorPresetCard";
 
 export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
   const {
     advancedOpen,
     emptyContainerGranted,
-    hasErpAccess,
-    hasFactoryAccess,
     hiddenCostFields,
     hiddenErpCostFields,
     hiddenFieldCount,
@@ -38,8 +37,9 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
     toggleGroup,
     togglePage,
     toggleTabGroup,
-    user,
   } = useAdvancedRestrictionsState(props);
+
+  const { user, hasErpAccess, hasFactoryAccess, setHasErpAccess, setHasFactoryAccess } = props;
 
   return (
     <Card>
@@ -64,24 +64,16 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                 )}
               </div>
             </div>
-            {!advancedOpen &&
-              (() => {
-                const pageCount = relevantPageCount;
-                const tabCount = hiddenTabCount;
-                const fieldCount = hiddenFieldCount;
-                const erpCount = isPrivileged ? 0 : hiddenErpCostFields.length;
-                const parts: string[] = [];
-                if (pageCount > 0) parts.push(`${pageCount} page${pageCount !== 1 ? "s" : ""} explicitly allowed`);
-                if (tabCount > 0) parts.push(`${tabCount} tab${tabCount !== 1 ? "s" : ""} hidden`);
-                if (fieldCount > 0) parts.push(`${fieldCount} Factory field${fieldCount !== 1 ? "s" : ""} hidden`);
-                if (erpCount > 0) parts.push(`${erpCount} ERP field${erpCount !== 1 ? "s" : ""} hidden`);
-                if (emptyContainerGranted) parts.push("Empty Container allowed");
-                return (
-                  <p className="text-xs text-muted-foreground font-normal mt-1">
-                    {parts.length > 0 ? parts.join(" · ") : "No additional restrictions active"}
-                  </p>
-                );
-              })()}
+            {!advancedOpen && (
+              <RestrictionSummary
+                relevantPageCount={relevantPageCount}
+                hiddenTabCount={hiddenTabCount}
+                hiddenFieldCount={hiddenFieldCount}
+                isPrivileged={isPrivileged}
+                hiddenErpCostFields={hiddenErpCostFields}
+                emptyContainerGranted={emptyContainerGranted}
+              />
+            )}
           </CardHeader>
         </CollapsibleTrigger>
         <CollapsibleContent>
@@ -126,6 +118,12 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                     </label>
                   </div>
                 )}
+                <PressingOperatorPresetCard
+                  setHasErpAccess={setHasErpAccess}
+                  setHasFactoryAccess={setHasFactoryAccess}
+                  setPageAccess={setPageAccess}
+                  setHiddenCostFields={setHiddenCostFields}
+                />
                 {hasFactoryAccess && (
                   <AdvancedRestrictionsSection2
                     pageAccess={pageAccess}
@@ -255,5 +253,38 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
         </CollapsibleContent>
       </Collapsible>
     </Card>
+  );
+}
+
+function RestrictionSummary({
+  relevantPageCount,
+  hiddenTabCount,
+  hiddenFieldCount,
+  isPrivileged,
+  hiddenErpCostFields,
+  emptyContainerGranted,
+}: Pick<
+  ReturnType<typeof useAdvancedRestrictionsState>,
+  | "relevantPageCount"
+  | "hiddenTabCount"
+  | "hiddenFieldCount"
+  | "isPrivileged"
+  | "hiddenErpCostFields"
+  | "emptyContainerGranted"
+>) {
+  const pageCount = relevantPageCount;
+  const tabCount = hiddenTabCount;
+  const fieldCount = hiddenFieldCount;
+  const erpCount = isPrivileged ? 0 : hiddenErpCostFields.length;
+  const parts: string[] = [];
+  if (pageCount > 0) parts.push(`${pageCount} page${pageCount !== 1 ? "s" : ""} explicitly allowed`);
+  if (tabCount > 0) parts.push(`${tabCount} tab${tabCount !== 1 ? "s" : ""} hidden`);
+  if (fieldCount > 0) parts.push(`${fieldCount} Factory field${fieldCount !== 1 ? "s" : ""} hidden`);
+  if (erpCount > 0) parts.push(`${erpCount} ERP field${erpCount !== 1 ? "s" : ""} hidden`);
+  if (emptyContainerGranted) parts.push("Empty Container allowed");
+  return (
+    <p className="text-xs text-muted-foreground font-normal mt-1">
+      {parts.length > 0 ? parts.join(" · ") : "No additional restrictions active"}
+    </p>
   );
 }

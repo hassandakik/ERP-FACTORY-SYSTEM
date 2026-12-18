@@ -22,7 +22,7 @@ const NOT_SP = {
   editSpProfitAccountId: null,
   editSpCostClrAccountId: null,
   editSpDeductionClrAccountId: null,
-} as never;
+};
 
 const items = [{ stockItemId: 1, quantity: "1", sellingPrice: "10" }];
 

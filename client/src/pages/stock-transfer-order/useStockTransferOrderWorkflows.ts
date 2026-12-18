@@ -199,13 +199,13 @@ export function useStockTransferOrderWorkflows({
         items: revisionItems,
       });
 
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, editVoucherId] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, editVoucherId] });
+      void queryClient.invalidateQueries({
         queryKey: [API.stockTransfers.root.path, existingTransfer.id, "revisions"],
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
       setRevisionNote("");
       setRevisionDialogOpen(false);
       toast({

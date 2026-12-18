@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useEffect, useMemo, useState } from "react";
 import Decimal from "decimal.js";
 import { Eye, EyeOff, Plus, Minus, Equal, Scale } from "lucide-react";
@@ -66,7 +67,7 @@ function CustomSide({
         <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         {title}
       </div>
-      {rows.length === 0 && <p className="px-3 py-2 text-xs text-muted-foreground">No accounts</p>}
+      {rows.length === 0 && <p className="px-3 py-2 text-xs text-muted-foreground">{uiLabel("noAccounts")}</p>}
       {rows.map((row) => {
         const excluded = hidden.has(row.key);
         const VisibilityIcon = excluded ? EyeOff : Eye;
@@ -97,7 +98,7 @@ function CustomSide({
         );
       })}
       <div className="flex justify-between items-center px-3 py-2 rounded-md bg-muted/50 mt-1">
-        <span className={`text-xs font-semibold ${color}`}>Visible subtotal</span>
+        <span className={`text-xs font-semibold ${color}`}>{uiLabel("visibleSubtotal")}</span>
         <span data-testid={`custom-net-position-${side}-total`} className={`font-mono font-bold tabular-nums ${color}`}>
           {formatAmount(total)}
         </span>
@@ -161,7 +162,7 @@ export function ErpCustomNetPositionView({
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <CardTitle className="text-base">Custom Net Position View</CardTitle>
+            <CardTitle className="text-base">{uiLabel("customNetPositionView")}</CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">
               Toggle accounts to calculate an adjusted position for this period. Official Net Position is unchanged.
             </p>

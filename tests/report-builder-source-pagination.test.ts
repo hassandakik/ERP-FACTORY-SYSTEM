@@ -4,14 +4,16 @@ import type { DatabaseOrTransaction } from "../server/db";
 import { reportSourceRequestSchema } from "../shared/reportBuilder/dataSources";
 import { readRecordSource } from "../server/services/reportBuilder/source-engine/readRecordSource";
 import { RECORD_SOURCE_BY_ID } from "../server/services/reportBuilder/source-engine/sourceCatalog";
+import { defined } from "@shared/defined";
 
-const source = RECORD_SOURCE_BY_ID.get("erp-containers")!;
+const source = defined(RECORD_SOURCE_BY_ID.get("erp-containers"), "source");
 const request = reportSourceRequestSchema.parse({ source: "erp-containers", companyIds: [1] });
 const row = (recordId: number, companyId = 1) => ({ companyId, recordId });
 function fixture(pages: ReturnType<typeof row>[][]) {
   const execute = vi.fn();
   for (const rows of pages) execute.mockResolvedValueOnce({ rows });
-  return { execute, executor: { execute } as unknown as DatabaseOrTransaction };
+  const executor: Pick<DatabaseOrTransaction, "execute"> = { execute };
+  return { execute, executor };
 }
 
 describe("report source keyset pagination", () => {

@@ -7,15 +7,31 @@ import {
   Controller,
   FormProvider,
   useFormContext,
+  useFormState,
+  type FormProviderProps,
   type ControllerProps,
   type FieldPath,
   type FieldValues,
 } from "react-hook-form";
 
+import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-const Form = FormProvider;
+function FormGuard() {
+  const { isDirty, isSubmitting } = useFormState();
+  useUnsavedEdits(isDirty || isSubmitting);
+  return null;
+}
+
+function Form<T extends FieldValues, C = unknown, O = T>(props: FormProviderProps<T, C, O>) {
+  return (
+    <FormProvider {...props}>
+      <FormGuard />
+      {props.children}
+    </FormProvider>
+  );
+}
 
 type FormFieldContextValue<
   TFieldValues extends FieldValues = FieldValues,

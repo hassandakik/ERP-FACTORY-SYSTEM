@@ -27,7 +27,7 @@ const WRITE_METHODS = new Set([...BODY_METHODS, "DELETE"]);
 interface Handler {
   name?: string;
   method?: string;
-  handle?: { name?: string } & Record<PropertyKey, unknown>;
+  handle?: ((...args: never[]) => unknown) & { [VALIDATED_LOCATIONS]?: unknown; [VALIDATED_SCHEMAS]?: unknown };
 }
 interface Layer {
   route?: { path?: unknown; methods?: Record<string, boolean>; stack?: Handler[] };
@@ -52,7 +52,7 @@ async function liveValidatedRoutes(): Promise<ValidatedRoute[]> {
   app.set("case sensitive routing", true);
   const server = await registerRoutes(app);
   server.close();
-  const stack = ((app as unknown as { router?: { stack?: Layer[] } }).router?.stack ?? []) as Layer[];
+  const stack: Layer[] = app.router.stack;
 
   const out: ValidatedRoute[] = [];
   for (const layer of stack) {
@@ -207,7 +207,7 @@ describe("audit-write-validation counting rules", () => {
 
   it("finds no unvalidated write route in the committed manifest", () => {
     const result = auditWriteValidation();
-    expect(result.tiers.flatMap((tier) => tier.unvalidated)).toEqual([]);
+    expect(result.tiers.flatMap((tier: { unvalidated: unknown[] }) => tier.unvalidated)).toEqual([]);
     expect(result.validated).toBe(result.totalWriteRoutes);
   });
 });

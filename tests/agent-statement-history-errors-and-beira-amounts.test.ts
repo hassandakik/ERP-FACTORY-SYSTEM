@@ -30,7 +30,7 @@ function recordingResponse() {
       return res;
     },
   };
-  return { res: res as unknown as Response, sent };
+  return { res: res as Response, sent };
 }
 
 describe("sendAgentStatementHistoryError", () => {

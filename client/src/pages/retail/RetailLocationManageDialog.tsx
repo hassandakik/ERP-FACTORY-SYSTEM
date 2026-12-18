@@ -8,6 +8,7 @@ import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { Button } from "@/components/ui/button";
 import type { Location } from "./retailInventoryTypes";
+import { retailText, RetailMessage } from "@/i18n/catalog/retail";
 
 // The submit button is gated per mode through submitDisabled, so neither field needs a schema rule.
 const manageSchema = z.object({ name: z.string(), confirmation: z.string() });
@@ -65,7 +66,7 @@ function buildManageMode(options: ManageModeOptions): ManageMode {
             form.setValue("confirmation", "");
           }}
         >
-          Back
+          <RetailMessage k="retail.locationDialog.back" />
         </Button>
       ),
       field: (
@@ -73,7 +74,7 @@ function buildManageMode(options: ManageModeOptions): ManageMode {
           key="confirmation"
           control={form.control}
           name="confirmation"
-          label="Type DELETE to confirm"
+          label={retailText("retail.locationDialog.typeDeleteToConfirm")}
           testId="input-retail-location-delete-confirm"
         />
       ),
@@ -88,7 +89,7 @@ function buildManageMode(options: ManageModeOptions): ManageMode {
     submit: () => onRename(name.trim()),
     action: (
       <Button type="button" variant="destructive" disabled={pending} onClick={() => setDeleteMode(true)}>
-        Delete location
+        <RetailMessage k="retail.locationDialog.deleteLocation" />
       </Button>
     ),
     field: (
@@ -96,7 +97,7 @@ function buildManageMode(options: ManageModeOptions): ManageMode {
         key="name"
         control={form.control}
         name="name"
-        label="Location name"
+        label={retailText("retail.locationDialog.locationName")}
         testId="input-retail-location-name"
         inputProps={{ maxLength: 120 }}
       />

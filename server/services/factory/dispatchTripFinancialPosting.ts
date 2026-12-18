@@ -23,6 +23,7 @@ import { postFactoryVoucherTx, type FactoryVoucherLine } from "./factory-voucher
 import { loadDispatchTripFinancialSource } from "./dispatchTripFinancialSource";
 import { buildTripChargePreview, tripChargeFingerprint } from "../../routes/factory/customer-orders/loadingDispatchFinancialChargeModel";
 import { assertChargeAccounts, assertHardenedFinancialSchemaTx, keyOf, lockTripOrder, money, numberId, readCharges, readFinancial, refuse, requireDate, rows, writeAudit, type DispatchPostingRequest, type DispatchPostingResult, type DispatchPostingScope } from "./assertHardenedFinancialSchemaTx";
+import { defined } from "@shared/defined";
 export { TripFinancialPostingError } from "./assertHardenedFinancialSchemaTx";
 export type { DispatchPostingRequest, DispatchPostingResult, DispatchPostingScope } from "./assertHardenedFinancialSchemaTx";
 export { reverseDispatchTripFinancialTx } from "./dispatchTripFinancialPostingReversal";
@@ -35,30 +36,7 @@ export async function postDispatchTripFinancialTx(
   await lockTripOrder(tx, scope);
   const financial = await readFinancial(tx, scope);
   if (financial?.status === "POSTED") {
-    const [record] = await rows(tx, sql`
-      SELECT voucher_ids AS "voucherIds", source_fingerprint AS "sourceFingerprint"
-        FROM factory_dispatch_trip_postings
-       WHERE financial_id = ${financial.id} AND kind = 'POST'
-         AND posting_revision = ${financial.postingRevision} LIMIT 1
-    `);
-    if (!record || !Array.isArray(record.voucherIds)) {
-      return refuse("TRIP_POSTING_INCOMPLETE", "The original financial posting evidence is missing; accounting review required");
-    }
-    if (req.sourceFingerprint !== financial.sourceFingerprint ||
-        req.sourceFingerprint !== String(record.sourceFingerprint)) {
-      refuse("TRIP_ALREADY_POSTED_DIFFERENT_SOURCE",
-        "The trip has already been posted from another signed source revision");
-    }
-    const postedCharges = await readCharges(tx, financial.id, financial.postingRevision, scope);
-    const totals = buildTripChargePreview(financial.goodsSubtotal, postedCharges);
-    return {
-      financialId: financial.id, status: "POSTED", revision: financial.postingRevision,
-      goodsSubtotal: financial.goodsSubtotal, billableChargesTotal: financial.billableChargesTotal,
-      discountTotal: financial.discountTotal, customerTotal: financial.customerTotal,
-      internalExpenseTotal: totals.internalExpenseTotal,
-      voucherIds: record.voucherIds.map(numberId),
-      replayed: true,
-    };
+    return replayPostedTrip(tx, scope, req, financial);
   }
   if (financial && !["DRAFT", "REVERSED"].includes(financial.status)) {
     refuse("TRIP_ALREADY_CONSOLIDATED", "This trip is part of a finalized invoice and cannot be posted again");
@@ -75,7 +53,7 @@ export async function postDispatchTripFinancialTx(
   if (unpricedBales.length > 0) {
     const references = unpricedBales.slice(0, 8).map((bale) => bale.baleReference).join(", ");
     refuse("TRIP_PRICE_UNRESOLVED",
-      `${unpricedBales.length} bale(s) have no price: ${references}${unpricedBales.length > 8 ? ", …" : ""}. Set an agreed or selling price and apply it to the loading before posting this trip.`);
+      `${unpricedBales.length} bale(s) have no price: ${references}${unpricedBales.length > 8 ? ", …" : ""}. Set a positive selling price and refresh the preview, or apply an agreed price.`);
   }
   const revision = (financial?.postingRevision ?? 0) + 1;
   const charges = financial ? await readCharges(tx, financial.id, revision, scope) : [];
@@ -92,6 +70,8 @@ export async function postDispatchTripFinancialTx(
       AND company_id = ${scope.companyId} AND invoice_number IS NOT NULL LIMIT 1
   `);
   if (alreadyInvoiced) refuse("TRIP_ORDER_ALREADY_INVOICED", "This loading already owns an invoice number");
+
+  await applyReviewedSellingPrices(tx, scope, source);
 
   let financialId = financial?.id ?? 0;
   if (!financial) {
@@ -183,7 +163,7 @@ export async function postDispatchTripFinancialTx(
       source: { sourceType: "factory-dispatch-trip-internal", sourceId: `${financialId}:${revision}:${charge.id}`, phase: "expense" },
       lines: [
         { ledgerAccountId: charge.ledgerAccountId, debit: amount, narration: charge.name },
-        { ledgerAccountId: charge.offsetLedgerAccountId!, credit: amount, narration: charge.name },
+        { ledgerAccountId: defined(charge.offsetLedgerAccountId, "internal charge offset account"), credit: amount, narration: charge.name },
       ], actor: { userId: scope.userId, username: scope.username },
     });
     voucherIds.push(r.voucher.id);
@@ -225,3 +205,53 @@ export async function postDispatchTripFinancialTx(
   return { financialId, status: "POSTED", revision, ...totals, voucherIds, replayed: false };
 }
 
+
+async function applyReviewedSellingPrices(tx:DbTransaction,scope:DispatchPostingScope,source:Awaited<ReturnType<typeof loadDispatchTripFinancialSource>>) {
+  if (source.sellingPriceBaleIds?.length) {
+    const { repriceOrderTx } = await import("../../routes/factory/customer-orders/order-pricing/repriceOrderTx");
+    const missing = new Set(source.sellingPriceBaleIds);
+    const reviewed = new Map(source.bales.filter((b) => missing.has(b.baleId))
+      .map((b) => [b.baleId, money(b.lineTotal)] as const));
+    const result = await repriceOrderTx(tx, scope.companyId, scope.orderId, () => null, (_order, editable) =>
+      Promise.resolve(editable.flatMap((row) => {
+        const price = reviewed.get(row.baleId);
+        return price && Number(row.priceUsed) === 0 ? [{ baleRowId: row.id, price }] : [];
+      }))
+    );
+    if (result.repriced !== reviewed.size) {
+      refuse("TRIP_SOURCE_CHANGED", "Loading prices changed or are locked. Refresh the financial preview.");
+    }
+  }
+}
+
+async function replayPostedTrip(
+  tx: DbTransaction,
+  scope: DispatchPostingScope,
+  req: DispatchPostingRequest,
+  financial: NonNullable<Awaited<ReturnType<typeof readFinancial>>>
+): Promise<DispatchPostingResult> {
+    const [record] = await rows(tx, sql`
+      SELECT voucher_ids AS "voucherIds", source_fingerprint AS "sourceFingerprint"
+        FROM factory_dispatch_trip_postings
+       WHERE financial_id = ${financial.id} AND kind = 'POST'
+         AND posting_revision = ${financial.postingRevision} LIMIT 1
+    `);
+    if (!record || !Array.isArray(record.voucherIds)) {
+      return refuse("TRIP_POSTING_INCOMPLETE", "The original financial posting evidence is missing; accounting review required");
+    }
+    if (req.sourceFingerprint !== financial.sourceFingerprint ||
+        req.sourceFingerprint !== String(record.sourceFingerprint)) {
+      refuse("TRIP_ALREADY_POSTED_DIFFERENT_SOURCE",
+        "The trip has already been posted from another signed source revision");
+    }
+    const postedCharges = await readCharges(tx, financial.id, financial.postingRevision, scope);
+    const totals = buildTripChargePreview(financial.goodsSubtotal, postedCharges);
+    return {
+      financialId: financial.id, status: "POSTED", revision: financial.postingRevision,
+      goodsSubtotal: financial.goodsSubtotal, billableChargesTotal: financial.billableChargesTotal,
+      discountTotal: financial.discountTotal, customerTotal: financial.customerTotal,
+      internalExpenseTotal: totals.internalExpenseTotal,
+      voucherIds: record.voucherIds.map(numberId),
+      replayed: true,
+    };
+}

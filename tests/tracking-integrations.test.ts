@@ -10,7 +10,7 @@ function prefetchResponse(cookie = "session=abc; Path=/") {
   return {
     body: { cancel: vi.fn(async () => undefined) },
     headers: { get: (name: string) => (name.toLowerCase() === "set-cookie" ? cookie : null) },
-  } as any;
+  };
 }
 
 function apiResponse({
@@ -32,7 +32,7 @@ function apiResponse({
     headers: { get: (name: string) => (name.toLowerCase() === "content-type" ? contentType : null) },
     json: vi.fn(async () => json),
     text: vi.fn(async () => text),
-  } as any;
+  };
 }
 
 afterEach(() => {

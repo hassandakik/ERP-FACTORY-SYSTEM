@@ -1,3 +1,5 @@
+import { storage } from "../../../storage";
+import { assertLegacyPurchasingRepairAllowed } from "../../../services/intercompany/propertiesPurchasingPolicy";
 // Extracted from ./costing.ts
 import type Decimal from "decimal.js";
 import { eq } from "drizzle-orm";
@@ -161,4 +163,10 @@ export function syncAllVouchersResponse(
     errors,
     message: `Scanned ${scannedPOs} POs. Updated ${updatedLocalVouchers} local vouchers, ${updatedParentVouchers} parent JVs, ${updatedContainers} container totals.`,
   };
+}
+
+export async function checkedParentCompany() {
+  const parentCompanyId = await storage.getParentCompanyId();
+  if (parentCompanyId) await assertLegacyPurchasingRepairAllowed([parentCompanyId]);
+  return parentCompanyId;
 }

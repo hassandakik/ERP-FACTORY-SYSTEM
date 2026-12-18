@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { confirmAction, promptText } from "@/components/ConfirmHost";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 export function SackReceiptReversal({ model, record }: { model: SackManagementModel; record: Intake }) {
   const { t } = useModuleTranslation(retailCatalog);
 
@@ -18,7 +19,7 @@ export function SackReceiptReversal({ model, record }: { model: SackManagementMo
       <Button
         variant="outline"
         disabled={disabled || !record.reversalAvailable || detail.isFetching}
-        onClick={async () => {
+        onClick={voidAsync(async () => {
           const reason = await promptText({
             title: "Reason for reversing this external sack",
             label: "Reversal reason",
@@ -36,7 +37,7 @@ export function SackReceiptReversal({ model, record }: { model: SackManagementMo
             (await reversalReviewIsCurrent())
           )
             reverse.mutate({ record, reason: reason.trim() });
-        }}
+        })}
       >
         {reverse.isPending ? "Reversing…" : copy.action}
       </Button>

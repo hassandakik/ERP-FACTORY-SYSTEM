@@ -181,6 +181,23 @@ describe("the costing engine under the negative-stock policy", () => {
     expect(await row()).toMatchObject({ q: "-8.000", v: "-56.00" });
     expect(await layers()).toEqual([[ctx.companyId, "8.000", "7.0000"]]);
   });
+
+  it("uses the original receipt unit cost for the incremental shortage after later stock use", async () => {
+    await move(10, 7); // original receipt: 10 @ 7.00
+    await move(10, 20); // later receipt changes moving-average memory to 13.50
+    await move(-25); // later use leaves -5 at the later provisional rate
+    expect(await layers()).toEqual([[ctx.companyId, "5.000", "13.5000"]]);
+
+    const reversed = await db.transaction((tx) =>
+      reverseInventoryByExactValue(tx, ctx.locationId, item, 10, "70.00", ctx.companyId, "linked-offload-reversal", undefined, "7.00")
+    );
+    expect(reversed?.valueDelta).toBe("-70.00");
+    expect(await row()).toMatchObject({ q: "-15.000", v: "-137.50" });
+    expect(await layers()).toEqual([
+      [ctx.companyId, "5.000", "13.5000"],
+      [ctx.companyId, "10.000", "7.0000"],
+    ]);
+  });
 });
 
 describe("short sales and covering receipts under perpetual inventory", () => {

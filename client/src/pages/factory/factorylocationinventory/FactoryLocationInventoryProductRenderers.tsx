@@ -6,9 +6,15 @@ import { Package, Trash2, Tag } from "lucide-react";
 import type { FactoryBaleProduct } from "./types";
 import {
   createFactoryLocationProductRowRenderer,
+  openRemoveBalesDialog,
   type FactoryLocationInventoryModel,
 } from "./createFactoryLocationProductRowRenderer";
 import { DELETE_BUTTON, labelledCheck, PRICE_INPUT, QTY_INPUT, REPRINT_BUTTON } from "../shared/proformaA11y";
+import { voidAsync } from "@/lib/voidAsync";
+
+type ProductRowRenderer = ReturnType<typeof createFactoryLocationProductRowRenderer>;
+type MobileCardPartProps = { prod: FactoryBaleProduct; testIdSuffix: string; renderer: ProductRowRenderer };
+type ProformaSelection = NonNullable<ReturnType<ProductRowRenderer["selections"]["get"]>>;
 
 export function createFactoryLocationProductRenderers(
   inventory: FactoryLocationInventoryModel,
@@ -16,22 +22,14 @@ export function createFactoryLocationProductRenderers(
 ) {
   const productRowRenderer = createFactoryLocationProductRowRenderer(inventory, nameFor);
   const {
-    canChangeExistingRecords,
-    canReprint,
     fmt,
     formatAmount,
-    handleReprintProduct,
     hideSellingPrice,
     navigate,
     proformaMode,
     selectedLocation,
     selections,
-    setDeleteDialogOpen,
-    setDeleteProduct,
-    setDeleteQty,
     toggleSelection,
-    updateSelectionPrice,
-    updateSelectionQty,
     renderProductRow,
   } = productRowRenderer;
 
@@ -70,40 +68,12 @@ export function createFactoryLocationProductRenderers(
             </Badge>
           )}
           {!proformaMode && (
-            <div className="flex items-center gap-0.5 ms-auto">
-              {availableBales > 0 && canReprint && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  {...REPRINT_BUTTON}
-                  onClick={() => handleReprintProduct(prod)}
-                  data-testid={`button-reprint-mobile${testIdSuffix}-${prod.productId}`}
-                >
-                  <Tag className="h-3.5 w-3.5" />
-                </Button>
-              )}
-              {availableBales > 0 && canChangeExistingRecords && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  {...DELETE_BUTTON}
-                  onClick={() => {
-                    setDeleteProduct({
-                      ...prod,
-                      baleCount: availableBales,
-                      quantity: availableBales,
-                      loadingCount: 0,
-                      totalWeight: prod.totalWeight - (prod.lostWeight ?? 0),
-                    });
-                    setDeleteQty(1);
-                    setDeleteDialogOpen(true);
-                  }}
-                  data-testid={`button-delete-mobile${testIdSuffix}-${prod.productId}`}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              )}
-            </div>
+            <MobileCardActions
+              prod={prod}
+              availableBales={availableBales}
+              testIdSuffix={testIdSuffix}
+              renderer={productRowRenderer}
+            />
           )}
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
@@ -114,7 +84,11 @@ export function createFactoryLocationProductRenderers(
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-muted-foreground">Bales: </span>
             <span className="font-mono">{prod.baleCount - (prod.loadingCount ?? 0)}</span>
-            {!proformaMode && !!prod.lostCount && <Badge variant="outline" className="text-warning-soft-foreground">{prod.lostCount} lost · {availableBales} available</Badge>}
+            {!proformaMode && !!prod.lostCount && (
+              <Badge variant="outline" className="text-warning-soft-foreground">
+                {prod.lostCount} lost · {availableBales} available
+              </Badge>
+            )}
           </div>
           <div className="text-end">
             <span className="text-muted-foreground">Wt/Bale: </span>
@@ -134,28 +108,80 @@ export function createFactoryLocationProductRenderers(
           )}
         </div>
         {proformaMode && isSelected && selection && (
-          <div className="mt-2 pt-2 border-t flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-muted-foreground">Qty:</span>
-            <NumericInput
-              value={selection.selectedQty}
-              onChange={(e) => updateSelectionQty(prod.productId, e.target.value)}
-              className="w-20 text-end"
-              {...QTY_INPUT}
-              data-testid={`input-qty-mobile${testIdSuffix}-${prod.productId}`}
-            />
-            <span className="text-xs text-muted-foreground">/ {prod.baleCount}</span>
-            <span className="text-xs text-muted-foreground ms-2">Price:</span>
-            <NumericInput
-              value={selection.pricePerBale}
-              onChange={(e) => updateSelectionPrice(prod.productId, e.target.value)}
-              className="w-24 text-end"
-              {...PRICE_INPUT}
-              data-testid={`input-price-mobile${testIdSuffix}-${prod.productId}`}
-            />
-          </div>
+          <MobileCardSelectionInputs
+            prod={prod}
+            selection={selection}
+            testIdSuffix={testIdSuffix}
+            renderer={productRowRenderer}
+          />
         )}
       </div>
     );
   };
   return { renderProductRow, renderMobileCard };
+}
+
+function MobileCardSelectionInputs({
+  prod,
+  selection,
+  testIdSuffix,
+  renderer,
+}: MobileCardPartProps & { selection: ProformaSelection }) {
+  const { updateSelectionPrice, updateSelectionQty } = renderer;
+  return (
+    <div className="mt-2 pt-2 border-t flex items-center gap-2 flex-wrap">
+      <span className="text-xs text-muted-foreground">Qty:</span>
+      <NumericInput
+        value={selection.selectedQty}
+        onChange={(e) => updateSelectionQty(prod.productId, e.target.value)}
+        className="w-20 text-end"
+        {...QTY_INPUT}
+        data-testid={`input-qty-mobile${testIdSuffix}-${prod.productId}`}
+      />
+      <span className="text-xs text-muted-foreground">/ {prod.baleCount}</span>
+      <span className="text-xs text-muted-foreground ms-2">Price:</span>
+      <NumericInput
+        value={selection.pricePerBale}
+        onChange={(e) => updateSelectionPrice(prod.productId, e.target.value)}
+        className="w-24 text-end"
+        {...PRICE_INPUT}
+        data-testid={`input-price-mobile${testIdSuffix}-${prod.productId}`}
+      />
+    </div>
+  );
+}
+
+function MobileCardActions({
+  prod,
+  availableBales,
+  testIdSuffix,
+  renderer,
+}: MobileCardPartProps & { availableBales: number }) {
+  const { canChangeExistingRecords, canReprint, handleReprintProduct } = renderer;
+  return (
+    <div className="flex items-center gap-0.5 ms-auto">
+      {availableBales > 0 && canReprint && (
+        <Button
+          size="icon"
+          variant="ghost"
+          {...REPRINT_BUTTON}
+          onClick={voidAsync(() => handleReprintProduct(prod))}
+          data-testid={`button-reprint-mobile${testIdSuffix}-${prod.productId}`}
+        >
+          <Tag className="h-3.5 w-3.5" />
+        </Button>
+      )}
+      {availableBales > 0 && canChangeExistingRecords && (
+        <Button
+          size="icon"
+          variant="ghost"
+          {...DELETE_BUTTON}
+          onClick={() => openRemoveBalesDialog(renderer, prod, availableBales)}
+          data-testid={`button-delete-mobile${testIdSuffix}-${prod.productId}`}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      )}
+    </div>
+  );
 }

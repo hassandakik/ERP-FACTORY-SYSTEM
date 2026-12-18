@@ -17,7 +17,9 @@ vi.mock("../server/routes/factory-reports/_helpers", () => ({
   writeDaybookEntry: vi.fn(),
 }));
 
+import type { Express } from "express";
 import { getTableName } from "drizzle-orm";
+import type { AppDb, AuthMiddleware } from "../server/routes/shared/routeBoundaryTypes";
 import { registerFactorySupplierUsageReportRoutes } from "../server/routes/factory-reports/supplier-usage";
 
 const rowsFor = (table: never) => {
@@ -60,7 +62,7 @@ const chain = (value: unknown) => {
     Promise.resolve(value).then(resolve, reject);
   return q;
 };
-const db = { select: () => ({ from: (table: never) => chain(rowsFor(table)) }) };
+const db = { select: () => ({ from: (table: never): unknown => chain(rowsFor(table)) }) } as AppDb;
 
 describe("supplier usage report", () => {
   it("keeps supplier kilograms and costs exact", async () => {
@@ -70,9 +72,9 @@ describe("supplier usage report", () => {
         post: (_path: string, ...chain: unknown[]) => {
           handler = chain[chain.length - 1] as typeof handler;
         },
-      } as never,
-      (() => undefined) as never,
-      db as never
+      } as Express,
+      (() => undefined) as AuthMiddleware,
+      db
     );
     await handler(
       { body: { companyId: 7, startDate: "2026-09-01", endDate: "2026-09-30", format: "pdf" }, session: {} },

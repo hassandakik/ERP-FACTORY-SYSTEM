@@ -4,16 +4,16 @@
  * server with `workerIds`, and the raw-material-by-supplier table shows kg,
  * cost, rate and change per supplier and exports exactly those rows as CSV.
  */
-import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { A_FROM, A_TO, periodA, periodB } from "./productionComparisonFixtures";
+import { screen,waitFor,within } from "@testing-library/react";
+import { describe,expect,it,vi } from "vitest";
+import { A_FROM,A_TO,periodA,periodB } from "./productionComparisonFixtures";
 import {
-  cellsOf,
-  chooseNovemberVsOctober,
-  mountComparison,
-  reportQueries,
-  statSub,
-  statValue,
+cellsOf,
+chooseNovemberVsOctober,
+mountComparison,
+reportQueries,
+statSub,
+statValue,
 } from "./productionComparisonPage";
 
 const { downloadBlob } = vi.hoisted(() => ({ downloadBlob: vi.fn<(file: Blob, name: string) => void>() }));
@@ -84,7 +84,9 @@ describe("Production Comparison filters", () => {
     await page.user.keyboard("{Escape}");
 
     await waitFor(() =>
-      expect(reportQueries(page)).toContain(`from=${A_FROM}&to=${A_TO}&view=production-comparison&workerIds=1%2C2`)
+      expect(reportQueries(page)).toContain(
+        `from=${A_FROM}&to=${A_TO}&view=production-comparison&valuationMode=selling&workerIds=1%2C2`
+      )
     );
     expect(screen.getByRole("button", { name: /2 selected/ })).toBeInTheDocument();
     expect(page.writes()).toEqual([]);

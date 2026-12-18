@@ -202,7 +202,9 @@ async function main() {
     console.log(`Catalog unchanged: ${unchanged} ${unchanged ? "" : JSON.stringify(summariseComparison(diff))}`);
     if (events.rowCount > 0 || !unchanged) failed = true;
   } finally {
-    await admin.query(REMOVE_WATCH_SQL).catch(() => {});
+    await admin.query(REMOVE_WATCH_SQL).catch(() => {
+      // Cleanup is best-effort; the watch objects live only in the disposable database.
+    });
     await admin.end();
   }
   if (failed) {

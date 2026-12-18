@@ -14,6 +14,7 @@ import { factorySupplierReportDefaultDates, isValidFactoryReportDateRange } from
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function FactorySupplierReport() {
   const { toast } = useToast();
@@ -165,7 +166,7 @@ export default function FactorySupplierReport() {
                 kind="pdf"
                 variant="default"
                 busy={isGenerating}
-                onClick={() => handleExport("pdf")}
+                onClick={voidAsync(() => handleExport("pdf"))}
                 disabled={isGenerating || !companyId || !recordChanges.allowed}
                 title={recordChanges.reason ?? undefined}
                 data-testid="button-export-pdf"
@@ -174,7 +175,7 @@ export default function FactorySupplierReport() {
                 kind="excel"
                 busy={isGenerating}
                 variant="outline"
-                onClick={() => handleExport("excel")}
+                onClick={voidAsync(() => handleExport("excel"))}
                 disabled={isGenerating || !companyId || !recordChanges.allowed}
                 title={recordChanges.reason ?? undefined}
                 data-testid="button-export-excel"

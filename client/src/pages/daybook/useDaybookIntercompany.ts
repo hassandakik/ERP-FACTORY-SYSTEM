@@ -1,4 +1,5 @@
 // Extracted from ./Daybook.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import type { Dispatch, SetStateAction } from "react";
 import { useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -172,7 +173,7 @@ export function openDaybookVoucherEditor(
 ) {
   // Purchase lock icon → navigate directly to the container page for that PO
   if (v.voucherType === "Purchase") {
-    const fallback = voucherEditPath(v, vouchersBase)!;
+    const fallback = defined(voucherEditPath(v, vouchersBase), "purchase voucher edit path");
     fetch(`/api/vouchers/${v.id}/view-entries`, { credentials: "include" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {

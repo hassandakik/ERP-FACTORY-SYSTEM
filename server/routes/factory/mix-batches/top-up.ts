@@ -16,13 +16,17 @@ import { topUpMixBatchInput } from "./mixBatchWriteSchemas";
 import { writeDaybookEntry } from "../helpers/_helpers";
 import { factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
-import { MixCostAccumulator, sendFactoryCostBasisRefusal } from "../../../services/factory/bale-cost-basis/baleCostBasis";
+import {
+  MixCostAccumulator,
+  sendFactoryCostBasisRefusal,
+} from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import { recordFactoryStockValueEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { toMoney } from "../../../lib/money";
 import { MixRawStockShortageError } from "../../../services/factory/mixRawStockQuantityGuard";
 import { MixLifecycleRefusal, requireMixLifecycleAvailable } from "../../../services/factory/mixLifecycle";
 import { topUpMixBatchStep1, type TopUpSourceRecord } from "./top-upSteps";
 import { topUpBatchSourcesTx, topUpContainerSourcesTx, topUpSupplierSourcesTx } from "./top-upSources";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerFactoryMixBatchTopUpRoutes(app: Express) {
   // Top-up an existing mix batch with additional sources
@@ -124,8 +128,8 @@ export function registerFactoryMixBatchTopUpRoutes(app: Express) {
           const toppedUp = updated;
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "update",
               tableName: "factory_mix_batches",

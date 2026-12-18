@@ -198,13 +198,13 @@ export async function createMixBatch(tx: DbTransaction, companyId: number, reque
   };
 
   // Process container sources
-  if (request.hasSources) {
-    await consumeContainerSources(tx, companyId, request.sources!, totals);
+  if (request.hasSources && request.sources) {
+    await consumeContainerSources(tx, companyId, request.sources, totals);
   }
 
   // Process existing batch sources
-  if (request.hasBatchSources) {
-    await consumeBatchSources(tx, companyId, request.batchSources!, totals);
+  if (request.hasBatchSources && request.batchSources) {
+    await consumeBatchSources(tx, companyId, request.batchSources, totals);
   }
 
   return insertMixBatch(tx, companyId, request, batchCode, totals);

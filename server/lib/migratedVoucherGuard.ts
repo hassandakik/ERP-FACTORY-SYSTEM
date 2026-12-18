@@ -94,10 +94,12 @@ export function isRetailSackVoucher(voucher: { sourceModule?: string | null; vou
  * than testing one protection in isolation, so a new protected class reaches
  * every write path at once.
  */
-export function voucherMutationBlockReason(voucher: {
-  sourceModule?: string | null;
-  voucherNumber?: string | null;
-}): string | null {
+export function voucherMutationBlockReason(
+  voucher: {
+    sourceModule?: string | null;
+    voucherNumber?: string | null;
+  } | null
+): string | null {
   if (!voucher) return null;
   if (voucher.sourceModule === "ERP_MANAGEMENT_SOURCE_CORRECTION")
     return "Source corrections are immutable; post a new linked correction from the original source.";

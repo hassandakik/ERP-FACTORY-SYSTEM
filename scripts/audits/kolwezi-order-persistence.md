@@ -1,6 +1,6 @@
 # Sales transfer history and transaction links
 
-Migration 0085 adds five tables. There are no routes, startup writes or production backfills. The order UUID identifies the same transfer throughout the workflow. Human-readable numbers are unique within the source company. A route identifies the three companies, currency and optional whole-location constraint. One immutable revision holds the supplier, effective date, accounting basis, actor, reason, request digest and exact merchandise total. Each version has its own complete item and charge snapshot. Document links accumulate across revisions.
+Migration 0093 adds five tables. There are no routes, startup writes or production backfills. The order UUID identifies the same transfer throughout the workflow. Human-readable numbers are unique within the source company. A route identifies the three companies, currency and optional whole-location constraint. One immutable revision holds the supplier, effective date, accounting basis, actor, reason, request digest and exact merchandise total. Each version has its own complete item and charge snapshot. Document links accumulate across revisions.
 
 ## Transaction contract
 

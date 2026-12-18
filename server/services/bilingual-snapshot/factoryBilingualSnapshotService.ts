@@ -1,5 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
-import { db } from "../../db";
+import { db, type DatabaseOrTransaction } from "../../db";
 import { logger } from "../../lib/logger";
 import {
   snapshotTargetScopeGuard,
@@ -40,7 +40,9 @@ let snapshotSchemaAvailabilityPromise: Promise<SnapshotSchemaAvailability> | nul
  * for the lifetime of a server process, so load all relevant table/column names
  * once and reuse the in-memory capability map until restart/deploy.
  */
-async function loadSnapshotSchemaAvailability(executor: typeof db = db): Promise<SnapshotSchemaAvailability> {
+async function loadSnapshotSchemaAvailability(
+  executor: DatabaseOrTransaction = db
+): Promise<SnapshotSchemaAvailability> {
   if (snapshotSchemaAvailabilityPromise) return snapshotSchemaAvailabilityPromise;
 
   const tableNames = new Set<string>();
@@ -79,7 +81,10 @@ async function loadSnapshotSchemaAvailability(executor: typeof db = db): Promise
   return snapshotSchemaAvailabilityPromise;
 }
 
-async function targetExists(item: FactoryBilingualSnapshotTarget, executor: typeof db = db): Promise<boolean> {
+async function targetExists(
+  item: FactoryBilingualSnapshotTarget,
+  executor: DatabaseOrTransaction = db
+): Promise<boolean> {
   try {
     const availability = await loadSnapshotSchemaAvailability(executor);
     if (!availability.get(item.table)?.has(item.arabicColumn)) return false;
@@ -144,7 +149,7 @@ function targetScopeGuard(
 
 export async function buildFactoryBilingualSnapshotPlan(
   companyId: number,
-  executor: typeof db = db
+  executor: DatabaseOrTransaction = db
 ): Promise<FactoryBilingualSnapshotPlan> {
   const targets: FactoryBilingualSnapshotPlanRow[] = [];
   for (const item of FACTORY_BILINGUAL_SNAPSHOT_TARGETS) {
@@ -197,7 +202,7 @@ async function applyTargets(
     productId?: number;
     scope?: FactoryBilingualSnapshotScope;
   } = {},
-  executor: typeof db = db
+  executor: DatabaseOrTransaction = db
 ): Promise<{ updated: number; byTable: Record<string, number> }> {
   let updated = 0;
   const byTable: Record<string, number> = {};
@@ -241,7 +246,7 @@ async function applyTargets(
 export function applyFactoryBilingualSnapshotBackfill(
   companyId: number,
   options: { overwrite?: boolean; includeFinalized?: boolean } = {},
-  executor: typeof db = db
+  executor: DatabaseOrTransaction = db
 ) {
   return applyTargets(companyId, options, executor);
 }
@@ -249,11 +254,15 @@ export function applyFactoryBilingualSnapshotBackfill(
 export function applyFactoryBilingualSnapshotBackfillForScope(
   companyId: number,
   scope: FactoryBilingualSnapshotScope,
-  executor: typeof db = db
+  executor: DatabaseOrTransaction = db
 ) {
   return applyTargets(companyId, { overwrite: false, includeFinalized: false, scope }, executor);
 }
 
-export function propagateFactoryArabicCatalogChange(companyId: number, productId: number, executor: typeof db = db) {
+export function propagateFactoryArabicCatalogChange(
+  companyId: number,
+  productId: number,
+  executor: DatabaseOrTransaction = db
+) {
   return applyTargets(companyId, { overwrite: true, includeFinalized: false, productId }, executor);
 }

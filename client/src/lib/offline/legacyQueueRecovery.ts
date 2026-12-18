@@ -155,7 +155,7 @@ export async function migrateLegacyQueues(now = Date.now()): Promise<number> {
   if (moved.length === 0) return 0;
   // An entry already moved keeps its first state and retention date.
   const known = new Set(
-    (await db.legacyRecoveryEntries.bulkGet(moved.map((e) => e.id))).filter(Boolean).map((e) => e!.id)
+    (await db.legacyRecoveryEntries.bulkGet(moved.map((e) => e.id))).flatMap((e) => (e ? [e.id] : []))
   );
   await db.legacyRecoveryEntries.bulkPut(moved.filter((entry) => !known.has(entry.id)));
   // Originals go only after their encrypted copies are stored.

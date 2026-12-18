@@ -6,6 +6,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { pool } from "../server/db";
 import { buildAliasMap, resolveBarcode } from "../server/routes/helpers/proformaBarcodeHelpers";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "aliasconflicttest";
 
@@ -33,7 +34,7 @@ describe("buildAliasMap — conflict guardrail", () => {
     await pool.query(
       `INSERT INTO stock_item_code_aliases (company_id, stock_item_id, alias_code)
        VALUES ($1, $2, 'SUPPLIER-CODE-XYZ')`,
-      [companyId, item1Id],
+      [companyId, item1Id]
     );
 
     const { map, conflicts } = await buildAliasMap(companyId);
@@ -52,17 +53,18 @@ describe("buildAliasMap — conflict guardrail", () => {
     await pool.query(
       `INSERT INTO stock_item_code_aliases (company_id, stock_item_id, alias_code)
        VALUES ($1, $2, $3)`,
-      [companyId, item1Id, item2.code],
+      [companyId, item1Id, item2.code]
     );
 
     const { map, conflicts } = await buildAliasMap(companyId);
     expect(map.get(item2.code.toLowerCase())).toBeUndefined();
 
-    const conflict = conflicts.find(
-      (entry) => entry.aliasCode.toLowerCase() === item2.code.toLowerCase(),
+    const conflict = defined(
+      conflicts.find((entry) => entry.aliasCode.toLowerCase() === item2.code.toLowerCase()),
+      "conflict"
     );
     expect(conflict).toBeDefined();
-    expect(conflict!.ownerCode).toBe(item2.code);
+    expect(conflict.ownerCode).toBe(item2.code);
   });
 
   it("resolveBarcode falls back to the raw code (self-match) when the alias was excluded as conflicting", async () => {

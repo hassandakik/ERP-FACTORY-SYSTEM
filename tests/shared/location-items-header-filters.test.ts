@@ -6,6 +6,7 @@ import {
 } from "../../client/src/pages/location-inventory/locationItemHeaders";
 import { filterLocationInventoryItems } from "../../client/src/pages/location-inventory/locationInventoryQuantityFilter";
 import type { InventoryItem } from "../../client/src/pages/location-inventory/locationInventoryTypes";
+import { defined } from "@shared/defined";
 
 function row(id: number, locationId: number, quantity: string, categoryName: string | null = "Winter"): InventoryItem {
   return {
@@ -30,9 +31,10 @@ describe("selected location item headers", () => {
   it("filters the complete selected location, not a page or stale location", () => {
     const rows = Array.from({ length: 514 }, (_, i) => row(i + 1, 8, "1"));
     rows.push(row(701, 9, "1"));
-    const state = locationItemContract.parse(
-      '{"filters":{},"conditions":{"item":{"operator":"contains","value":"40KG"}}}'
-    )!;
+    const state = defined(
+      locationItemContract.parse('{"filters":{},"conditions":{"item":{"operator":"contains","value":"40KG"}}}'),
+      "state"
+    );
     expect(applyLocationItemHeaders(rows, 8, state).map((item) => item.stockItemId)).toEqual(
       Array.from({ length: 514 }, (_, i) => i + 1)
     );
@@ -46,9 +48,12 @@ describe("selected location item headers", () => {
       row(4, 9, "-2", null),
       row(5, 8, "3"),
     ];
-    const state = locationItemContract.parse(
-      '{"filters":{"category":{"mode":"include","values":[null]}},"conditions":{"quantity":{"operator":"between","value":"-4","end":"-1"}},"sort":{"field":"quantity","direction":"desc"}}'
-    )!;
+    const state = defined(
+      locationItemContract.parse(
+        '{"filters":{"category":{"mode":"include","values":[null]}},"conditions":{"quantity":{"operator":"between","value":"-4","end":"-1"}},"sort":{"field":"quantity","direction":"desc"}}'
+      ),
+      "state"
+    );
     const result = applyLocationItemHeaders(filterLocationInventoryItems(rows, [], false, true), 8, state);
     expect(result.map((item) => item.stockItemId)).toEqual([3, 2]);
     const sheet = buildLocationItemsExport(result);

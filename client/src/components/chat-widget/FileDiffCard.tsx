@@ -24,7 +24,9 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }) {
   const isPreviewable = ["html", "htm", "javascript", "js"].includes(normalizedLang);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(code).catch(() => {});
+    navigator.clipboard.writeText(code).catch(() => {
+      // Clipboard access may be denied by the browser; the code stays visible to copy by hand.
+    });
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

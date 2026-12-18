@@ -7,6 +7,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { excelLine, type SackItem } from "./retailSackContentsForm";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 export function SpreadsheetContents({ view }: { view: SackContentsView }) {
   const { t, tNode } = useModuleTranslation(retailCatalog);
 
@@ -200,7 +201,7 @@ function SavedRowActions({ view, r }: { view: SackContentsView; r: SackItem }) {
         size="sm"
         variant="ghost"
         disabled={busy}
-        onClick={async () => {
+        onClick={voidAsync(async () => {
           if (
             (await confirmAction({
               title: "Remove this item from the sack?",
@@ -211,7 +212,7 @@ function SavedRowActions({ view, r }: { view: SackContentsView; r: SackItem }) {
             reviewIsCurrent()
           )
             update.mutate({ kind: "remove", rowNumber: r.rowNumber });
-        }}
+        })}
       >
         {t("retail.retailSackContentsPreview.remove")}
       </Button>

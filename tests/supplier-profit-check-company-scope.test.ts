@@ -8,31 +8,46 @@ vi.mock("../server/db", () => ({
   pool: { query: harness.query },
 }));
 
+import express, { type Request, type RequestHandler, type Response } from "express";
 import { registerSupplierProfitAnalyzeRoutes } from "../server/routes/supplier-profit-check/analyze";
+import { registeredRoutes, type RequestDouble } from "./helpers/routeCapture";
+import { defined } from "@shared/defined";
 
-type Handler = (req: any, res: any) => unknown;
+/** The analysis rows the route answers with. */
+type AnalysisRows = Array<Record<string, unknown>>;
 
-function routeHarness(): Handler {
-  let handler: Handler | undefined;
-  const app: any = {
-    post: (_path: string, ...handlers: Handler[]) => {
-      handler = handlers.at(-1);
-    },
-  };
-  registerSupplierProfitAnalyzeRoutes(app, ((_req: any, _res: any, next: any) => next()) as any);
-  if (!handler) throw new Error("analyze route was not registered");
-  return handler;
+interface ResHarness {
+  statusCode: number;
+  body?: AnalysisRows;
+  status: (code: number) => ResHarness;
+  json: (body: unknown) => ResHarness;
 }
 
-function req(body: Record<string, unknown>) {
+type Handler = (req: RequestDouble, res: ResHarness) => Promise<void>;
+
+function routeHarness(): Handler {
+  const app = express();
+  const passThrough: RequestHandler = (_req, _res, next) => next();
+  registerSupplierProfitAnalyzeRoutes(app, passThrough);
+  const handler = registeredRoutes(app)
+    .filter((route) => route.method === "POST")
+    .at(-1)
+    ?.handlers.at(-1);
+  if (!handler) throw new Error("analyze route was not registered");
+  return async (req, res) => {
+    await handler(req as Request, res as Response, vi.fn());
+  };
+}
+
+function req(body: Record<string, unknown>): RequestDouble {
   return {
     session: { currentCompanyId: 4 },
     body,
-  } as any;
+  };
 }
 
 function resHarness() {
-  const res: any = {
+  const res: ResHarness = {
     statusCode: 200,
     body: undefined,
     status: vi.fn((code: number) => {
@@ -40,7 +55,7 @@ function resHarness() {
       return res;
     }),
     json: vi.fn((body: unknown) => {
-      res.body = body;
+      res.body = body as AnalysisRows;
       return res;
     }),
   };
@@ -109,9 +124,9 @@ describe("supplier profit check company scope", () => {
 
     expect(harness.query.mock.calls[1]?.[1]).toEqual([31, 4, 2]);
     expect(res.body).toHaveLength(2);
-    expect(res.body[0].stockItemId).toBe(7);
-    expect(res.body[0].proformaQty).toBe(3);
-    expect(res.body[1]).toMatchObject({
+    expect(defined(res.body, "res.body")[0].stockItemId).toBe(7);
+    expect(defined(res.body, "res.body")[0].proformaQty).toBe(3);
+    expect(defined(res.body, "res.body")[1]).toMatchObject({
       stockItemId: -91,
       code: "LEGACY-1",
       proformaQty: 500,

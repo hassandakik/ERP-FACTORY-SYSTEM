@@ -54,11 +54,11 @@ export function CompanyTimezoneCard() {
         companyId: selectedCompany?.id,
         timezone: timezone === "browser" ? null : timezone,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/company-settings"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/company-settings", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/company-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/company-settings", selectedCompany?.id] });
       // A timezone change can change today's business date immediately.
-      queryClient.invalidateQueries({ queryKey: ["/api/exchange-rates/check-today", selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/exchange-rates/latest"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/exchange-rates/check-today", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/exchange-rates/latest"] });
     },
     successTitle: "Timezone saved",
   });

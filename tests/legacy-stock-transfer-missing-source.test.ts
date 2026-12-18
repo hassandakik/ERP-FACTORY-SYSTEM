@@ -11,6 +11,7 @@ import request from "supertest";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "legxfer";
 
@@ -162,19 +163,19 @@ describe("legacy existing-voucher stock transfer source/destination integrity", 
     );
 
     expect(res.status).toBe(201);
-    const source = await inventoryRow(ctx.locationId, stockItemId);
-    const destination = await inventoryRow(ctx.location2Id, stockItemId);
+    const source = defined(await inventoryRow(ctx.locationId, stockItemId), "source");
+    const destination = defined(await inventoryRow(ctx.location2Id, stockItemId), "destination");
     expect(source).not.toBeNull();
-    expect(Number(source!.quantity)).toBe(-4);
-    expect(Number(source!.average_rate)).toBeCloseTo(12.34, 2);
+    expect(Number(source.quantity)).toBe(-4);
+    expect(Number(source.average_rate)).toBeCloseTo(12.34, 2);
     // Wave 15 (H3): the short source keeps the negative value of the shortage
     // (negative-stock policy), exactly what the destination received; it used
     // to be reset to 0, which created 49.36 of stock value from nothing.
-    expect(source!.total_value).toBe("-49.36");
+    expect(source.total_value).toBe("-49.36");
     expect(destination).not.toBeNull();
-    expect(Number(destination!.quantity)).toBe(4);
-    expect(Number(destination!.average_rate)).toBeCloseTo(12.34, 2);
-    expect(destination!.total_value).toBe("49.36");
+    expect(Number(destination.quantity)).toBe(4);
+    expect(Number(destination.average_rate)).toBeCloseTo(12.34, 2);
+    expect(destination.total_value).toBe("49.36");
 
     const { rows } = await pool.query<{ qty: string; provisional_rate: string }>(
       `SELECT COALESCE(SUM(qty), 0)::text AS qty, MAX(provisional_rate)::text AS provisional_rate
@@ -226,12 +227,14 @@ describe("legacy existing-voucher stock transfer source/destination integrity", 
     );
 
     expect(res.status).toBe(201);
-    expect(Number((await inventoryRow(ctx.locationId, stockItemId))!.quantity)).toBe(95);
-    const destination = await inventoryRow(ctx.location2Id, stockItemId);
+    expect(
+      Number(defined(await inventoryRow(ctx.locationId, stockItemId), "(await inventoryRow(ctx.locat...").quantity)
+    ).toBe(95);
+    const destination = defined(await inventoryRow(ctx.location2Id, stockItemId), "destination");
     expect(destination).not.toBeNull();
-    expect(Number(destination!.quantity)).toBe(5);
-    expect(Number(destination!.average_rate)).toBe(10);
-    expect(Number(destination!.total_value)).toBe(50);
+    expect(Number(destination.quantity)).toBe(5);
+    expect(Number(destination.average_rate)).toBe(10);
+    expect(Number(destination.total_value)).toBe(50);
     expect(Number(res.body.items[0].rate)).toBe(10);
   }, 60000);
 
@@ -278,10 +281,10 @@ describe("legacy existing-voucher stock transfer source/destination integrity", 
     expect([first.status, second.status].sort()).toEqual([201, 409]);
     expect([first.body.code, second.body.code].filter(Boolean)).toContain("STOCK_TRANSFER_ALREADY_EXISTS");
 
-    const source = await inventoryRow(ctx.locationId, stockItemId);
-    const destination = await inventoryRow(ctx.location2Id, stockItemId);
-    expect(Number(source!.quantity)).toBe(98);
-    expect(Number(destination!.quantity)).toBe(2);
+    const source = defined(await inventoryRow(ctx.locationId, stockItemId), "source");
+    const destination = defined(await inventoryRow(ctx.location2Id, stockItemId), "destination");
+    expect(Number(source.quantity)).toBe(98);
+    expect(Number(destination.quantity)).toBe(2);
 
     const { rows } = await pool.query<{ count: string }>(
       "SELECT COUNT(*)::text AS count FROM stock_transfer_vouchers WHERE voucher_id = $1",
@@ -304,17 +307,23 @@ describe("legacy existing-voucher stock transfer source/destination integrity", 
     const rows = await journalRows(transferId);
     expect(rows).toHaveLength(2);
 
-    const source = rows.find((row) => Number(row.quantity_delta) < 0);
-    const destination = rows.find((row) => Number(row.quantity_delta) > 0);
+    const source = defined(
+      rows.find((row) => Number(row.quantity_delta) < 0),
+      "source"
+    );
+    const destination = defined(
+      rows.find((row) => Number(row.quantity_delta) > 0),
+      "destination"
+    );
     expect(source).toBeDefined();
     expect(destination).toBeDefined();
-    expect(Number(source!.location_id)).toBe(ctx.locationId);
-    expect(Number(destination!.location_id)).toBe(ctx.location2Id);
-    expect(Number(source!.quantity_delta)).toBe(-7);
-    expect(Number(destination!.quantity_delta)).toBe(7);
-    expect(Number(source!.unit_cost)).toBe(10);
-    expect(Number(destination!.unit_cost)).toBe(10);
-    expect(source!.idempotency_key).toBe(destination!.idempotency_key);
+    expect(Number(source.location_id)).toBe(ctx.locationId);
+    expect(Number(destination.location_id)).toBe(ctx.location2Id);
+    expect(Number(source.quantity_delta)).toBe(-7);
+    expect(Number(destination.quantity_delta)).toBe(7);
+    expect(Number(source.unit_cost)).toBe(10);
+    expect(Number(destination.unit_cost)).toBe(10);
+    expect(source.idempotency_key).toBe(destination.idempotency_key);
   }, 60000);
 
   it("rejects a source location from another company without creating or moving stock", async () => {

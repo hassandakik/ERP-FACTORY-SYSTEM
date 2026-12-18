@@ -11,6 +11,9 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormButtons } from "./FormButtons";
+import { voidAsync } from "@/lib/voidAsync";
+
+const SUPPLIER_FORM_DESCRIPTION = "Add a supplier to your accounts, ready for purchases and payments.";
 
 export // Supplier Form Component
 function SupplierForm({
@@ -25,11 +28,11 @@ function SupplierForm({
   isPending: boolean;
 }) {
   return (
-    <CreateFormShell icon={Truck} title="New supplier" description="Add a supplier to your accounts, ready for purchases and payments.">
+    <CreateFormShell icon={Truck} title="New supplier" description={SUPPLIER_FORM_DESCRIPTION}>
       <Form {...form}>
         <form
           noValidate
-          onSubmit={form.handleSubmit((data: AccountingFormValues) => onSubmit(data, false))}
+          onSubmit={voidAsync(form.handleSubmit((data: AccountingFormValues) => onSubmit(data, false)))}
           className="space-y-6"
         >
           <div className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2">
@@ -53,7 +56,9 @@ function SupplierForm({
               name="phone"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Phone <span className="font-normal text-muted-foreground">(optional)</span></FormLabel>
+                  <FormLabel>
+                    Phone <span className="font-normal text-muted-foreground">(optional)</span>
+                  </FormLabel>
                   <FormControl>
                     <Input {...field} type="tel" placeholder="Contact number" data-testid="input-phone" />
                   </FormControl>
@@ -69,12 +74,7 @@ function SupplierForm({
                 <FormItem>
                   <FormLabel>Opening Balance</FormLabel>
                   <FormControl>
-                    <NumericInput
-                      {...field}
-                      step="0.01"
-                      placeholder="0.00"
-                      data-testid="input-opening-balance"
-                    />
+                    <NumericInput {...field} step="0.01" placeholder="0.00" data-testid="input-opening-balance" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

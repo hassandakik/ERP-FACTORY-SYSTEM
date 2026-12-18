@@ -58,7 +58,7 @@ export async function applyDaybookCostEditTx(
     await tx
       .update(factoryContainers)
       .set({ ratePerKg: newRate.toFixed(6), currencyCode: ccy, updatedAt: new Date() })
-      .where(eq(factoryContainers.id, containerId!));
+      .where(eq(factoryContainers.id, containerId));
   } else if (sourceType === "FREIGHT" || entry.txType === "FREIGHT") {
     const ccy =
       newCurrencyCode ||
@@ -77,7 +77,7 @@ export async function applyDaybookCostEditTx(
     await tx
       .update(factoryContainers)
       .set({ freight: amountText, updatedAt: new Date() })
-      .where(eq(factoryContainers.id, containerId!));
+      .where(eq(factoryContainers.id, containerId));
     // Also update the daybook entry currency if it changed
     if (newCurrencyCode) {
       await tx
@@ -97,9 +97,9 @@ export async function applyDaybookCostEditTx(
     await tx
       .update(factoryContainers)
       .set({ commissionAmount: amountText, updatedAt: new Date() })
-      .where(eq(factoryContainers.id, containerId!));
+      .where(eq(factoryContainers.id, containerId));
     // Wave 8.4 continuation: and its commission journal FACTORY-COMM-{container}.
-    await syncContainerCommissionJournalTx(tx, companyId, containerId!);
+    await syncContainerCommissionJournalTx(tx, companyId, containerId);
   } else if (sourceType === "DUTY" || entry.txType === "DUTY") {
     if (container.dutyStatus !== "CONFIRMED") {
       throw new Error(
@@ -110,7 +110,7 @@ export async function applyDaybookCostEditTx(
     await tx
       .update(factoryContainers)
       .set({ dutyAmount: amountText, updatedAt: new Date() })
-      .where(eq(factoryContainers.id, containerId!));
+      .where(eq(factoryContainers.id, containerId));
     // Write duty audit log
     await tx.insert(factoryDutyAuditLog).values({
       companyId,
@@ -126,7 +126,7 @@ export async function applyDaybookCostEditTx(
     await tx
       .update(factoryContainers)
       .set({ otherCharges: amountText, updatedAt: new Date() })
-      .where(eq(factoryContainers.id, containerId!));
+      .where(eq(factoryContainers.id, containerId));
   } else if (sourceType === "OFFLOAD_ADDITIONAL" || sourceType === "POST_OFFLOAD_ADDITIONAL") {
     const chargeId = toPositiveInteger(meta.chargeId) ?? null;
     if (!chargeId) throw new Error("Missing chargeId in metaJson — cannot update individual additional charge");
@@ -142,7 +142,7 @@ export async function applyDaybookCostEditTx(
       await tx
         .update(factoryContainers)
         .set({ otherCharges: amountText, updatedAt: new Date() })
-        .where(eq(factoryContainers.id, containerId!));
+        .where(eq(factoryContainers.id, containerId));
     }
   }
 }

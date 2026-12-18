@@ -70,8 +70,8 @@ export function useIntercompanyRequestsData() {
     onSuccess: async (response) => {
       const data = (await response.json()) as { voucherNumber?: string };
       toast({ title: "Approved", description: `Mirror voucher ${data.voucherNumber} created in destination company.` });
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests/pending-count"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests/pending-count"] });
       setApproveDialogRequest(null);
       setSelectedAccountId("");
       setApproveDescription("");
@@ -86,8 +86,8 @@ export function useIntercompanyRequestsData() {
     },
     onSuccess: () => {
       toast({ title: "Dismissed" });
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests/pending-count"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-requests/pending-count"] });
       setDismissDialogRequest(null);
       setDismissNote("");
     },

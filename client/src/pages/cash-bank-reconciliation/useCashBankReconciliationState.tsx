@@ -1,4 +1,5 @@
 // Extracted from ./CashBankReconciliation.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -62,7 +63,7 @@ export function useCashBankReconciliationState() {
     : null;
   const statements = useQuery<Statement[]>({
     queryKey: ["cash-bank-statements", listUrl],
-    queryFn: () => json(listUrl!),
+    queryFn: () => json(defined(listUrl, "statement list URL")),
     enabled: !!listUrl,
     retry: false,
   });

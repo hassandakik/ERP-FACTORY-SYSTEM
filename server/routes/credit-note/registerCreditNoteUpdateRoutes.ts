@@ -13,6 +13,7 @@ import { validateRequest } from "../../lib/validateRequest";
 import { updateCreditNoteInput } from "./creditNoteRouteSchemas";
 
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export function registerCreditNoteUpdateRoutes(app: Express) {
   app.patch(
@@ -28,7 +29,7 @@ export function registerCreditNoteUpdateRoutes(app: Express) {
         const voucherId = parseInt(req.params.id);
         if (isNaN(voucherId)) return res.status(400).json({ message: "Invalid credit note ID" });
 
-        const actor = { userId: req.session.userId!, username: req.session.username || "unknown" };
+        const actor = { userId: getSessionUserId(req), username: req.session.username || "unknown" };
         const noteType = await db.transaction(async (tx) => {
           // A PC in entry mode records the edit for the cloud (Phase D4b).
           const beforeSha256 = await pcCreditNoteEditSnapshotTx(tx, companyId, voucherId);

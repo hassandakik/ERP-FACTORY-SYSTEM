@@ -36,8 +36,8 @@ export function routePoolToClient(client: PoolClient): () => void {
       return typeof value === "function" ? value.bind(target) : value;
     },
   });
-  const connect = vi.spyOn(pool, "connect").mockImplementation((async () => routed) as never);
-  const poolQuery = vi.spyOn(pool, "query").mockImplementation(query as never);
+  const connect = vi.spyOn(pool, "connect").mockImplementation(async () => routed);
+  const poolQuery = vi.spyOn(pool, "query").mockImplementation(query);
   return () => {
     connect.mockRestore();
     poolQuery.mockRestore();

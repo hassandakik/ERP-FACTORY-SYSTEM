@@ -10,18 +10,7 @@ import { API } from "@/lib/api/endpoints";
 import { apiGetFresh } from "@/lib/api/request";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
-
-interface PendingBarcode {
-  id: number;
-  companyId: number;
-  barcode: string;
-  category: string | null;
-  grade: string | null;
-  origin: string | null;
-  printed: boolean;
-  used: boolean;
-  createdAt: string;
-}
+import { type PendingBarcode, barcodeLabelDocument } from "./barcodeLabelDocument";
 
 const pendingColumns: StockReportColumn<PendingBarcode>[] = [
   { id: "barcode", label: "Barcode", kind: "text", value: (b) => b.barcode },
@@ -125,54 +114,14 @@ export function useBarcodeManagerState() {
   const selectedIds = rawSelectedIds.filter((id) => visibleIds.has(id));
   const visibleUsedBarcodes = usedMenus.filteredRows.slice(0, usedLimit);
 
-  const importBarcodes = useMutation({
-    mutationFn: async (barcodeList: string[]) => {
-      return await apiRequest("POST", "/api/pending-barcodes/import", {
-        barcodes: barcodeList.map((b) => ({ barcode: b })),
-      });
-    },
-    onSuccess: async (res) => {
-      const data = (await res.json()) as { count: number };
-      queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
-      toast({ title: `Imported ${data.count} barcodes` });
-    },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Import failed", description: error.message, variant: "destructive" });
-    },
-  });
-
-  const addBarcode = useMutation({
-    mutationFn: async (barcode: string) => {
-      return await apiRequest("POST", API.pendingBarcodes.root.path, { barcode });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
-      toast({ title: "Barcode added" });
-      setManualBarcode("");
-    },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Error adding barcode", description: error.message, variant: "destructive" });
-    },
-  });
-
-  const deleteBarcode = useMutation({
-    mutationFn: async (id: number) => {
-      return await apiRequest("DELETE", `${API.pendingBarcodes.root.path}/${id}`, {});
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
-      toast({ title: "Barcode deleted" });
-    },
-  });
+  const { importBarcodes, addBarcode, deleteBarcode } = useDeleteBarcode(selectedCompany, toast, setManualBarcode);
 
   const markAsPrinted = useMutation({
     mutationFn: async (ids: number[]) => {
       return await apiRequest("PATCH", "/api/pending-barcodes/mark-printed", { ids });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
       setSelectedIds([]);
       toast({ title: "Marked as printed" });
     },
@@ -223,85 +172,7 @@ export function useBarcodeManagerState() {
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>Barcode Labels</title>
-        <style>
-          @page { 
-            margin: 0;
-            size: 100mm 75mm;
-          }
-          * {
-            box-sizing: border-box;
-          }
-          body { 
-            font-family: Arial, sans-serif; 
-            margin: 0; 
-            padding: 0;
-          }
-          .label {
-            width: 100mm;
-            height: 75mm;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            page-break-after: always;
-            text-align: center;
-            padding: 5mm;
-          }
-          .label:last-child {
-            page-break-after: auto;
-          }
-          .barcode-img { 
-            width: 80mm;
-            height: auto;
-            max-height: 35mm;
-          }
-          .barcode-text { 
-            font-size: 24px; 
-            font-weight: bold; 
-            margin-top: 4mm;
-            font-family: monospace;
-          }
-          .barcode-info {
-            font-size: 14px;
-            color: #666;
-            margin-top: 2mm;
-          }
-          @media print {
-            body {
-              width: 100mm;
-            }
-            .label {
-              width: 100mm;
-              height: 75mm;
-            }
-          }
-        </style>
-      </head>
-      <body>
-        ${toPrint
-          .map(
-            (b) => `
-          <div class="label">
-            <img class="barcode-img" src="/api/barcode/${encodeURIComponent(b.barcode)}" alt="${b.barcode}" />
-            <div class="barcode-text">${b.barcode}</div>
-            ${b.category || b.grade || b.origin ? `<div class="barcode-info">${[b.category, b.grade, b.origin].filter(Boolean).join(" | ")}</div>` : ""}
-          </div>
-        `
-          )
-          .join("")}
-        <script>
-          window.onload = function() {
-            setTimeout(function() { window.print(); }, 500);
-          };
-        </script>
-      </body>
-      </html>
-    `);
+    printWindow.document.write(barcodeLabelDocument(toPrint));
     printWindow.document.close();
 
     markAsPrinted.mutate(toPrint.map((b) => b.id));
@@ -356,4 +227,53 @@ export function useBarcodeManagerState() {
     unusedBarcodes,
     usedBarcodes,
   };
+}
+
+function useDeleteBarcode(
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
+  toast: ReturnType<typeof useToast>["toast"],
+  setManualBarcode: React.Dispatch<React.SetStateAction<string>>
+) {
+  const importBarcodes = useMutation({
+    mutationFn: async (barcodeList: string[]) => {
+      return await apiRequest("POST", "/api/pending-barcodes/import", {
+        barcodes: barcodeList.map((b) => ({ barcode: b })),
+      });
+    },
+    onSuccess: async (res) => {
+      const data = (await res.json()) as { count: number };
+      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
+      toast({ title: `Imported ${data.count} barcodes` });
+    },
+    onError: (error: ClientErrorLike) => {
+      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
+      toast({ title: "Import failed", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const addBarcode = useMutation({
+    mutationFn: async (barcode: string) => {
+      return await apiRequest("POST", API.pendingBarcodes.root.path, { barcode });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
+      toast({ title: "Barcode added" });
+      setManualBarcode("");
+    },
+    onError: (error: ClientErrorLike) => {
+      if (error?._handledGlobally) return;
+      toast({ title: "Error adding barcode", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const deleteBarcode = useMutation({
+    mutationFn: async (id: number) => {
+      return await apiRequest("DELETE", `${API.pendingBarcodes.root.path}/${id}`, {});
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
+      toast({ title: "Barcode deleted" });
+    },
+  });
+  return { importBarcodes, addBarcode, deleteBarcode };
 }

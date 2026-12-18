@@ -128,7 +128,7 @@ export function CreateTransferDialog({
         title: t("pos.createTransferDialog.transferCreated"),
         description: t("pos.createTransferDialog.submittedForAdminReview"),
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
       handleClose();
     },
     onError: (err: ClientErrorLike) => {

@@ -68,7 +68,10 @@ export function exactDestinationReceiptPlan(
   // handling charges belong to the physical quantity, regardless of price.
   const goods = sorted.map(([, row]) => row.goods);
   const discountedGoods = discount.isZero() ? goods : allocateByWeights(netGoods, goods);
-  const charges = allocateByWeights(chargePool, sorted.map(([, row]) => row.qty));
+  const charges = allocateByWeights(
+    chargePool,
+    sorted.map(([, row]) => row.qty)
+  );
   const amounts = discountedGoods.map((goodsValue, i) => goodsValue.plus(charges[i]));
   requireCostEqual("Receipt cost allocation", sumMoney(amounts), cost);
   return sorted.map(([stockItemId, totals], i) => ({
@@ -98,23 +101,41 @@ export async function planLinkedTradeReceipt(
     }
     return {
       done: true as const,
-      value: { receiptId: record.id, tradeId: input.tradeId, landedCost: record.landedCost,localChargeTotal:record.localChargeTotal,inventoryValue:cents(record.landedCost).plus(record.localChargeTotal).toFixed(2),replayed: true },
+      value: {
+        receiptId: record.id,
+        tradeId: input.tradeId,
+        landedCost: record.landedCost,
+        localChargeTotal: record.localChargeTotal,
+        inventoryValue: cents(record.landedCost).plus(record.localChargeTotal).toFixed(2),
+        replayed: true,
+      },
     };
   }
-  const [prior] = await tx.select({id:intercompanyDestinationReceipts.id}).from(intercompanyDestinationReceipts)
-    .where(eq(intercompanyDestinationReceipts.tradeId,input.tradeId)).limit(1);
-  const [usedKey] = await tx.select({id:intercompanyDestinationReceipts.id}).from(intercompanyDestinationReceipts)
-    .where(eq(intercompanyDestinationReceipts.requestKey,input.requestKey)).limit(1);
-  if(usedKey) rejectEdit("This receipt key already belongs to an earlier receipt; use a new request","IC_RECEIPT_REPLAY");
-  const sourceRevision=prior?input.requestKey:undefined;
+  const [prior] = await tx
+    .select({ id: intercompanyDestinationReceipts.id })
+    .from(intercompanyDestinationReceipts)
+    .where(eq(intercompanyDestinationReceipts.tradeId, input.tradeId))
+    .limit(1);
+  const [usedKey] = await tx
+    .select({ id: intercompanyDestinationReceipts.id })
+    .from(intercompanyDestinationReceipts)
+    .where(eq(intercompanyDestinationReceipts.requestKey, input.requestKey))
+    .limit(1);
+  if (usedKey)
+    rejectEdit("This receipt key already belongs to an earlier receipt; use a new request", "IC_RECEIPT_REPLAY");
+  const sourceRevision = prior ? input.requestKey : undefined;
   const data = await loadTradeTx(tx, input.tradeId, true, historicalReceiptRehearsal);
-  if(historicalReceiptRehearsal&&data.originKind!=="historical-po")rejectEdit("Historical receipt rehearsal requires a historical conversion");
+  if (historicalReceiptRehearsal && data.originKind !== "historical-po")
+    rejectEdit("Historical receipt rehearsal requires a historical conversion");
   if (data.trade.version !== input.expectedVersion) {
     rejectEdit("Linked purchase order changed; reload the confirmed landed cost", "IC_RECEIPT_STALE");
   }
   requireUnreceived(data);
   if (!data.policy.tradeEnabled) rejectEdit("Trading relationship was disabled before receipt", "IC_RECEIPT_DISABLED");
-  const accountingBasis=data.originKind==="historical-po"?await assertHistoricalReceiptAccountingTx(tx,data,input.postingDate):"git" as const;
+  const accountingBasis =
+    data.originKind === "historical-po"
+      ? await assertHistoricalReceiptAccountingTx(tx, data, input.postingDate)
+      : ("git" as const);
   const [existingOffload] = await tx
     .select({ id: containerOffloads.id })
     .from(containerOffloads)
@@ -180,54 +201,78 @@ export async function planLinkedTradeReceipt(
     data.destination.po.discount ?? "0",
     verifiedSalesTransfer
   );
-  // Keep ownership checks and locks bounded and in stock ID order. Allocate
-  // cents across the complete order above, never independently per batch.
+  // Lock destination inventory in ascending stock ID order in bounded batches.
+  // Allocate the cost across the complete order before batching the checks.
   for (let offset = 0; offset < rows.length; offset += 3000) {
-    const ids = rows.slice(offset, offset + 3000).map((row) => row.stockItemId);
-    const items = await tx
-      .select()
-      .from(stockItems)
-      .where(
-        inArray(
-          stockItems.id,
-          ids
-        )
-      );
-    if (items.length !== ids.length || items.some((item) => item.companyId !== data.trade.destinationCompanyId)) {
-      rejectEdit("Every destination stock item must be owned by the receiving ERP company", "IC_RECEIPT_STOCK_SCOPE");
-    }
-    // Receiving against a shortage or residual cost requires explicit approval.
-    // Never let the approval waive destination ownership.
-    const current = await tx
-      .select()
-      .from(inventory)
-      .where(
-        and(
-          eq(inventory.locationId, input.locationId),
-          inArray(
-            inventory.stockItemId,
-            ids
-          )
-        )
-      )
-      .orderBy(inventory.stockItemId)
-      .for("update");
-    if (current.some((row) => row.companyId !== data.trade.destinationCompanyId)) {
-      rejectEdit("Destination inventory belongs to another company", "IC_RECEIPT_STOCK_SCOPE");
-    }
-    if (
-      input.allowStockVariance !== true &&
-      current.some(
-        (row) =>
-          toMoney(row.quantity).lt(0) ||
-          (toMoney(row.quantity).isZero() && !cents(row.totalValue).isZero())
-      )
-    ) {
-      rejectEdit(
-        "Destination stock has a shortage or residual cost requiring independent COGS review",
-        "IC_RECEIPT_STOCK_VARIANCE"
-      );
-    }
+    const batch = rows.slice(offset, offset + 3000);
+    await verifyReceivingStock(tx, batch, data.trade.destinationCompanyId);
+    await checkReceiptInventory(tx, input, batch, data.trade.destinationCompanyId);
   }
   return { done: false as const, data, account, rows, accountingBasis, sourceRevision, verifiedSalesTransfer };
+}
+
+function hasUnapprovedVariance(
+  input: ReceiveIntercompanyTradeInput,
+  current: {
+    id: number;
+    companyId: number;
+    locationId: number;
+    stockItemId: number;
+    quantity: string;
+    averageRate: string;
+    totalValue: string;
+    lastUpdated: Date;
+  }[]
+) {
+  return (
+    input.allowStockVariance !== true &&
+    current.some(
+      (row) => toMoney(row.quantity).lt(0) || (toMoney(row.quantity).isZero() && !cents(row.totalValue).isZero())
+    )
+  );
+}
+
+async function verifyReceivingStock(tx: DbTransaction, rows: readonly { stockItemId: number }[], companyId: number) {
+  const items = await tx
+    .select()
+    .from(stockItems)
+    .where(
+      inArray(
+        stockItems.id,
+        rows.map((row) => row.stockItemId)
+      )
+    );
+  if (items.length !== rows.length || items.some((item) => item.companyId !== companyId)) {
+    rejectEdit("Every destination stock item must be owned by the receiving ERP company", "IC_RECEIPT_STOCK_SCOPE");
+  }
+}
+async function checkReceiptInventory(
+  tx: DbTransaction,
+  input: ReceiveIntercompanyTradeInput,
+  rows: readonly { stockItemId: number }[],
+  companyId: number
+) {
+  const current = await tx
+    .select()
+    .from(inventory)
+    .where(
+      and(
+        eq(inventory.locationId, input.locationId),
+        inArray(
+          inventory.stockItemId,
+          rows.map((row) => row.stockItemId)
+        )
+      )
+    )
+    .orderBy(inventory.stockItemId)
+    .for("update");
+  if (current.some((row) => row.companyId !== companyId)) {
+    rejectEdit("Destination inventory belongs to another company", "IC_RECEIPT_STOCK_SCOPE");
+  }
+  if (hasUnapprovedVariance(input, current)) {
+    rejectEdit(
+      "Destination stock has a shortage or residual cost requiring independent COGS review",
+      "IC_RECEIPT_STOCK_VARIANCE"
+    );
+  }
 }

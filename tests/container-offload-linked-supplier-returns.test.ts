@@ -12,7 +12,7 @@ function fakeTx(tableName: string | null, batchIds: number[]) {
     .mockResolvedValueOnce({ rows: [] })
     .mockResolvedValueOnce({ rows: [{ tableName }] });
   if (tableName) execute.mockResolvedValueOnce({ rows: batchIds.map((batchId) => ({ batchId })) });
-  return { execute } as unknown as DbTransaction & { execute: typeof execute };
+  return { execute } as DbTransaction & { execute: typeof execute };
 }
 
 describe("ERP offload linked supplier-return guard", () => {

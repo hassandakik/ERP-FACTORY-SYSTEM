@@ -23,6 +23,7 @@ import {
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { getSessionUserId } from "../../lib/requestContext";
 
 // The handler keeps its "Please select an account" check and message.
 const approveRequestInput = {
@@ -50,7 +51,7 @@ export function registerIntercompanyApprovalRoutes(app: Express) {
         .where(eq(vouchers.id, voucherId));
       if (!voucherRow) return res.json([]);
 
-      const userId = req.session.userId!;
+      const userId = getSessionUserId(req);
       const [hasAccess] = await db
         .select({ id: userCompanyRoles.id })
         .from(userCompanyRoles)
@@ -97,7 +98,7 @@ export function registerIntercompanyApprovalRoutes(app: Express) {
         const requestId = parseInt(req.params.id);
         if (isNaN(requestId)) return res.status(400).json({ message: "Invalid ID" });
 
-        const userId = req.session.userId!;
+        const userId = getSessionUserId(req);
         const { destLedgerAccountId, description: customDescription } = req.body ?? {};
         if (!destLedgerAccountId) return res.status(400).json({ message: "Please select an account" });
 

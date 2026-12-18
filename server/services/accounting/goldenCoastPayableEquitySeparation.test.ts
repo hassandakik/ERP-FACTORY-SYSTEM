@@ -26,6 +26,7 @@ import {
   buildGoldenCoastPhase11MonthlyClosePosting,
   planGoldenCoastPhase11MonthlyClose,
 } from "./golden-coast-monthly-close/goldenCoastMonthlyClose";
+import { defined } from "@shared/defined";
 
 /** Roles that record what Golden Coast owes someone else. */
 const OBLIGATION_ROLES: readonly GoldenCoastAccountRole[] = ["gc_sales_cash", "hassan_savings"];
@@ -77,7 +78,10 @@ describe("obligation roles stay liabilities", () => {
     ];
 
     const plan = planGoldenCoastAccountProvisioning({ companyId: 7, accounts });
-    const item = plan.items.find((candidate) => candidate.role === "gc_sales_cash")!;
+    const item = defined(
+      plan.items.find((candidate) => candidate.role === "gc_sales_cash"),
+      "matching entry"
+    );
 
     expect(item.action).toBe("repair");
     expect(item.repairs).toContainEqual(
@@ -115,7 +119,10 @@ describe("ownership roles stay equity", () => {
         },
       ],
     });
-    const item = plan.items.find((candidate) => candidate.role === "fresh_start_equity")!;
+    const item = defined(
+      plan.items.find((candidate) => candidate.role === "fresh_start_equity"),
+      "matching entry"
+    );
 
     expect(item.repairs).toContainEqual(
       expect.objectContaining({ field: "accountType", from: "Liability", to: "Equity" })

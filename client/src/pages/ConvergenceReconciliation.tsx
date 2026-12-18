@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface ConvergenceDiscrepancy {
   domain: "accounting" | "inventory";
@@ -70,30 +71,18 @@ export default function ConvergenceReconciliation() {
   return (
     <div className="space-y-4 sm:p-4" data-testid="page-convergence-reconciliation">
       <PageHeader title="Convergence Reconciliation" subtitle="Check documents against the evidence behind them">
-        <Button variant="outline" onClick={() => refetch()} disabled={isFetching} data-testid="button-refresh">
+        <Button
+          variant="outline"
+          onClick={voidAsync(() => refetch())}
+          disabled={isFetching}
+          data-testid="button-refresh"
+        >
           <RefreshCw className={`me-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       </PageHeader>
 
-      {rejected && (
-        <Card className="border-destructive/40" data-testid="card-evidence-rejected">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-destructive">
-              <ShieldAlert className="h-5 w-5" /> Evidence could not be trusted
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p className="text-muted-foreground">
-              The reconciliation stopped instead of reporting a result. Nothing below is a clean bill of health.
-            </p>
-            <p>
-              <span className="font-mono text-xs">{rejected.code}</span>
-            </p>
-            <p>{rejected.message}</p>
-          </CardContent>
-        </Card>
-      )}
+      {rejected && <EvidenceRejectedCard rejected={rejected} />}
 
       {!rejected && data && (
         <>
@@ -211,4 +200,25 @@ function readRejectedEvidence(error: unknown): RejectedEvidence | null {
   const code = typeof candidate.code === "string" ? candidate.code : "CONVERGENCE_EVIDENCE_REJECTED";
   const message = typeof candidate.message === "string" ? candidate.message : "";
   return { code, message };
+}
+
+function EvidenceRejectedCard({ rejected }: { rejected: RejectedEvidence }) {
+  return (
+    <Card className="border-destructive/40" data-testid="card-evidence-rejected">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-destructive">
+          <ShieldAlert className="h-5 w-5" /> Evidence could not be trusted
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        <p className="text-muted-foreground">
+          The reconciliation stopped instead of reporting a result. Nothing below is a clean bill of health.
+        </p>
+        <p>
+          <span className="font-mono text-xs">{rejected.code}</span>
+        </p>
+        <p>{rejected.message}</p>
+      </CardContent>
+    </Card>
+  );
 }

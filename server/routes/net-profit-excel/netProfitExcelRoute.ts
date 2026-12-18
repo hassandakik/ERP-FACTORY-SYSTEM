@@ -15,6 +15,7 @@ import {
 } from "../net-profit-excel-sheets/netProfitExcelSheets";
 import { computeNetProfitExcelFigures } from "./computeNetProfitExcelFigures";
 import { readNetProfitStockValues } from "../../services/inventory/stock-valuation/readNetProfitStockValues";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export function registerNetProfitExcelRoute(app: Express) {
   app.get("/api/reports/net-profit-excel", requireAuth, async (req, res) => {
@@ -78,7 +79,7 @@ export function registerNetProfitExcelRoute(app: Express) {
           false
         );
         const monthStatsList = sortedMonths.map((mk) => {
-          const monthVIds = vouchersByMonth.get(mk)!;
+          const monthVIds = vouchersByMonth.get(mk) ?? [];
           const monthEntries = monthVIds.flatMap((id) => entriesByVoucherId.get(id) || []);
           const monthBalances = computeBalancesFromEntries(monthEntries);
           const monthSales = (salesByMonth.get(mk) ?? ZERO).toNumber();
@@ -120,9 +121,9 @@ export function registerNetProfitExcelRoute(app: Express) {
       // Non-fatal audit write: must not corrupt the export response if it fails
       try {
         await logAudit({
-          userId: req.session.userId!,
-          username: req.session.username || req.session.userId!,
-          companyId: companyId!,
+          userId: getSessionUserId(req),
+          username: req.session.username || getSessionUserId(req),
+          companyId,
           action: "export",
           tableName: "reports",
           recordId: null,

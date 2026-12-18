@@ -38,6 +38,8 @@ import {
   serializeManifest,
   verifyManifestAgainstStack,
 } from "./helpers/routeAccessVerification";
+import { printLine } from "../server/lib/cliOutput";
+import { defined } from "@shared/defined";
 
 const MANIFEST_PATH = path.join(process.cwd(), "config/route-access-manifest.json");
 const shouldUpdate = process.env.UPDATE_ROUTE_ACCESS_MANIFEST === "1";
@@ -58,7 +60,7 @@ beforeAll(async () => {
   if (shouldUpdate) {
     const refreshed = refreshManifest(readManifest(), stack);
     fs.writeFileSync(MANIFEST_PATH, serializeManifest(refreshed.manifest));
-    console.log(
+    printLine(
       `route access manifest refreshed: ${refreshed.added.length} added, ${refreshed.removed.length} removed.` +
         (refreshed.added.length ? `\nReview the new rules:\n  ${refreshed.added.join("\n  ")}` : "")
     );
@@ -90,7 +92,7 @@ describe("route access manifest", () => {
     const resolver = new RouteAccessResolver(manifest);
     const unreachable: string[] = [];
     for (const rule of manifest.routes) {
-      const parsed = parseRuleId(rule.id)!;
+      const parsed = defined(parseRuleId(rule.id), "parsed");
       const access = resolver.resolve(parsed.method, samplePath(parsed.path));
       if (!access || !access.ruleIds.includes(rule.id)) unreachable.push(rule.id);
     }
@@ -102,10 +104,10 @@ describe("route access manifest", () => {
     const byId = new Map(manifest.routes.map((rule) => [rule.id, rule]));
     const disagreements: string[] = [];
     for (const rule of manifest.routes) {
-      const parsed = parseRuleId(rule.id)!;
+      const parsed = defined(parseRuleId(rule.id), "parsed");
       const access = resolver.resolve(parsed.method, samplePath(parsed.path));
       for (const id of access?.ruleIds ?? []) {
-        const other = byId.get(id)!;
+        const other = defined(byId.get(id), "other");
         if (other.companyScope !== rule.companyScope) {
           disagreements.push(`${rule.id} (${rule.companyScope}) vs ${id} (${other.companyScope})`);
         }
@@ -222,10 +224,8 @@ describe("route access gate rejects broken manifests", () => {
     expect(missing.join("\n")).toMatch(/roles\.session null does not match the registered guards/);
     const unknown = problemsAfter((copy) => {
       const rule = ruleWhere(copy, (candidate) => candidate.roles !== "any" && !!candidate.roles.company);
-      (rule.roles as { company: { deny?: string[]; allow?: string[] } }).company = {
-        deny: ["Superuser"],
-        reason: "operational-task",
-      } as never;
+      const withReason = { deny: ["Superuser"], reason: "operational-task" };
+      (rule.roles as { company: { deny?: string[]; allow?: string[] } }).company = withReason;
     });
     expect(unknown.join("\n")).toMatch(/unknown role "Superuser"/);
   });
@@ -251,12 +251,13 @@ describe("route access gate rejects broken manifests", () => {
   it("fails when a conditional policy is missing or unknown", () => {
     const missing = problemsAfter((copy) => {
       const rule = ruleWhere(copy, (candidate) => !!candidate.policies?.includes("privileged-maintenance"));
-      rule.policies = rule.policies!.filter((policy) => policy !== "privileged-maintenance");
+      rule.policies = defined(rule.policies, "rule.policies").filter((policy) => policy !== "privileged-maintenance");
       if (rule.policies.length === 0) delete rule.policies;
     });
     expect(missing.join("\n")).toMatch(/must declare policy privileged-maintenance/);
     const unknown = problemsAfter((copy) => {
-      copy.routes[300].policies = ["trust-me" as never];
+      const policyFromFile: string = "trust-me";
+      copy.routes[300].policies = [policyFromFile as NonNullable<(typeof copy.routes)[number]["policies"]>[number]];
     });
     expect(unknown.join("\n")).toMatch(/unknown policy "trust-me"/);
   });

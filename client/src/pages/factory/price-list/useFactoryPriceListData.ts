@@ -1,8 +1,8 @@
 // Extracted from ./useFactoryPriceListState.ts
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect,useRef,useState } from "react";
+import { useMutation,useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -46,7 +46,7 @@ export function useFactoryPriceListData() {
   const [showZeroOnly, setShowZeroOnly] = useState(false);
   const [editingCell, setEditingCell] = useState<{
     productId: number;
-    field: "sellingPrice" | "productionPrice";
+    field: "sellingPrice";
     value: string;
   } | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -86,9 +86,9 @@ export function useFactoryPriceListData() {
       value,
     }: {
       id: number;
-      field: "sellingPrice" | "productionPrice";
+      field: "sellingPrice";
       value: string;
-      nextCell?: { productId: number; field: "sellingPrice" | "productionPrice"; value: string };
+      nextCell?: { productId: number; field: "sellingPrice"; value: string };
     }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await modeApiRequest("PATCH", `/api/factory/bale-products/${id}`, { [field]: value });
@@ -99,7 +99,7 @@ export function useFactoryPriceListData() {
       return res.json();
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       // Do not interrupt a different cell selected while the request was in flight.
       setEditingCell((current) => {
         if (!current || current.productId !== variables.id || current.field !== variables.field) return current;
@@ -113,9 +113,9 @@ export function useFactoryPriceListData() {
     },
   });
 
-  const handleStartEdit = (product: FactoryBaleProduct, field: "sellingPrice" | "productionPrice") => {
+  const handleStartEdit = (product: FactoryBaleProduct, field: "sellingPrice") => {
     if (!recordChanges.allowed) return;
-    const currentValue = field === "sellingPrice" ? product.sellingPrice || "0" : product.productionPrice || "0";
+    const currentValue = product.sellingPrice || "0";
     setEditingCell({ productId: product.id, field, value: currentValue });
   };
   return {

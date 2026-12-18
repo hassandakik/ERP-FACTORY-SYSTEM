@@ -5,6 +5,13 @@ import { Voucher, ViewVoucherEntry } from "./types";
 import type { useBoundedTableRows } from "@/hooks/useBoundedTableRows";
 import type { DaybookTableProps } from "./daybookTableProps";
 
+/** Some view-entry payloads name the counterparty instead of filling accountName. */
+type NamedViewVoucherEntry = ViewVoucherEntry & {
+  supplierName?: React.ReactNode;
+  employeeName?: React.ReactNode;
+  assetName?: React.ReactNode;
+};
+
 export function appendDaybookExpandedEntries(
   isExpanded: boolean,
   tableRows: React.JSX.Element[],
@@ -166,14 +173,10 @@ export function appendDaybookExpandedEntries(
               <div className="space-y-0.5">
                 {expandedEntries
                   .filter((e: ViewVoucherEntry) => !e.isStockItem && !e.stockItemId)
-                  .map((e: ViewVoucherEntry, idx: number) => (
+                  .map((e: NamedViewVoucherEntry, idx: number) => (
                     <div key={idx} className="flex items-center justify-between text-sm py-0.5">
                       <span className="text-foreground/85 truncate max-w-xs">
-                        {e.accountName ||
-                          (e as unknown as ViewVoucherEntry & { supplierName: React.ReactNode }).supplierName ||
-                          (e as unknown as ViewVoucherEntry & { employeeName: React.ReactNode }).employeeName ||
-                          (e as unknown as ViewVoucherEntry & { assetName: React.ReactNode }).assetName ||
-                          "—"}
+                        {e.accountName || e.supplierName || e.employeeName || e.assetName || "—"}
                         {e.narration && (
                           <span className="ms-2 text-xs italic text-muted-foreground">{e.narration}</span>
                         )}

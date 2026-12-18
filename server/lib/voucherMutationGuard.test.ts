@@ -87,7 +87,7 @@ describe("voucherMutationBlockReason", () => {
 
   it("returns null for an ordinary editable voucher", () => {
     expect(voucherMutationBlockReason({ voucherNumber: "SAL-0001", sourceModule: "sales" })).toBeNull();
-    expect(voucherMutationBlockReason(null as never)).toBeNull();
+    expect(voucherMutationBlockReason(null)).toBeNull();
   });
 
   it("keeps the migration reason when a voucher somehow matches both", () => {

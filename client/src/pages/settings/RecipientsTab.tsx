@@ -25,6 +25,7 @@ import { Recipient, ExportSettings, WaRecipient } from "./ExportCenterTypes";
 import { apiRequest } from "@/lib/queryClient";
 import { WhatsAppExportSection } from "./WhatsAppExportSection";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface RecipientsTabProps {
   emailRecipients: Recipient[];
@@ -67,7 +68,7 @@ export function RecipientsTab({
     mutationFn: (email: string) => apiRequest("POST", "/api/export/recipients", { email }),
     onSuccess: () => {
       setNewEmail("");
-      qc.invalidateQueries({ queryKey: ["/api/export/recipients"] });
+      void qc.invalidateQueries({ queryKey: ["/api/export/recipients"] });
       toast({ title: "Recipient added" });
     },
     onError: (e: ClientErrorLike) => toast({ variant: "destructive", title: "Save failed", description: e.message }),
@@ -76,7 +77,7 @@ export function RecipientsTab({
   const removeEmailRecipient = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/export/recipients/${id}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["/api/export/recipients"] });
+      void qc.invalidateQueries({ queryKey: ["/api/export/recipients"] });
       toast({ title: "Recipient removed" });
     },
   });
@@ -126,9 +127,9 @@ export function RecipientsTab({
                     aria-label="Remove"
                     size="icon"
                     variant="ghost"
-                    onClick={async () => {
+                    onClick={voidAsync(async () => {
                       if (await confirmDestructive("Remove")) removeEmailRecipient.mutate(r.id);
-                    }}
+                    })}
                     disabled={removeEmailRecipient.isPending}
                     data-testid={`button-remove-recipient-${r.id}`}
                   >

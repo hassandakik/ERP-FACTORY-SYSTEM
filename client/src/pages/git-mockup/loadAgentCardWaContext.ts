@@ -26,12 +26,8 @@ export async function loadAgentCardWaContext(agent: AgentDutySummary, customOrde
   if (customOrder && customOrder.length > 0) {
     const orderMap = new Map(customOrder.map((id, i) => [id, i]));
     const sorted = [...cbAllOpenPartial].sort((a, b) => {
-      const ai = orderMap.has(a.id)
-        ? orderMap.get(a.id)!
-        : customOrder.length + cbAllOpenPartial.findIndex((r) => r.id === a.id);
-      const bi = orderMap.has(b.id)
-        ? orderMap.get(b.id)!
-        : customOrder.length + cbAllOpenPartial.findIndex((r) => r.id === b.id);
+      const ai = orderMap.get(a.id) ?? customOrder.length + cbAllOpenPartial.findIndex((r) => r.id === a.id);
+      const bi = orderMap.get(b.id) ?? customOrder.length + cbAllOpenPartial.findIndex((r) => r.id === b.id);
       return ai - bi;
     });
     openAndPartial = clientReallocate(sorted, cbRemainder);

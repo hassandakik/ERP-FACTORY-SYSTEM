@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MoneyDecimal } from "../server/lib/money";
 
+type Money = InstanceType<typeof MoneyDecimal>;
+
 const harness = vi.hoisted(() => ({
   partyBalances: vi.fn(),
   heldCharges: vi.fn(),
@@ -11,13 +13,14 @@ vi.mock("../server/services/accounting/balances/ledgerBalanceEngine", () => ({
 }));
 vi.mock("../server/routes/factory/customers-core/heldUnfinalizedCustomerCharges", () => ({
   heldUnfinalizedCustomerCharges: harness.heldCharges,
-  customerStatementLedgerBalance: (balance: MoneyDecimal, held: MoneyDecimal) => balance.minus(held),
+  customerStatementLedgerBalance: (balance: Money, held: Money) => balance.minus(held),
 }));
 
 import {
   getCustomerLedgerAndMemo,
   splitBalanceFields,
 } from "../server/routes/factory/customers-core/customerLedgerSplit";
+import { defined } from "@shared/defined";
 
 describe("factory customer statement / Parties / Net Position reconciliation", () => {
   beforeEach(() => {
@@ -45,7 +48,7 @@ describe("factory customer statement / Parties / Net Position reconciliation", (
 
   it("shows Angola as zero everywhere while retaining 2900 of posted vouchers for audit", async () => {
     const result = await getCustomerLedgerAndMemo(12, [42, 43], "2026-10-16");
-    const angola = result.get(42)!;
+    const angola = defined(result.get(42), "result.get(42)");
     expect(angola.ledger.toFixed(2)).toBe("0.00");
     expect(angola.generalLedger.toFixed(2)).toBe("2900.00");
     expect(angola.heldUnfinalizedCharges.toFixed(2)).toBe("2900.00");

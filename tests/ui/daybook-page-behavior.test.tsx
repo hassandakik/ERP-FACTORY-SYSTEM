@@ -2,6 +2,22 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+type Kids = { children?: React.ReactNode };
+interface MutationConfigStub {
+  mutationFn: (value: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown) => void;
+}
+interface DaybookVoucherStub {
+  id: number;
+}
+interface DaybookTableStubProps {
+  displayedRows: Array<{ _type: string; data: DaybookVoucherStub }>;
+  viewMode: string;
+  handleView: (voucher: DaybookVoucherStub) => void;
+  handleEdit: (voucher: DaybookVoucherStub) => void;
+  handleDelete: (voucher: DaybookVoucherStub) => void;
+}
+
 const harness = vi.hoisted(() => {
   const emptyData: unknown[] = [];
   const erpPages = { hiddenErpCostFields: [] as string[] };
@@ -40,7 +56,7 @@ const harness = vi.hoisted(() => {
     reset: vi.fn(),
     setValue: vi.fn(),
     getValues: vi.fn(() => formValues),
-    handleSubmit: (fn: any) => fn,
+    handleSubmit: <T,>(fn: T) => fn,
     watch: vi.fn(() => formValues.entries),
     formState: { errors: {} },
   };
@@ -68,7 +84,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey }: any) => {
+  useQuery: ({ queryKey }: { queryKey: unknown }) => {
     const root = Array.isArray(queryKey) ? queryKey[0] : queryKey;
     if (root === "/api/my-erp-pages") {
       return {
@@ -87,7 +103,7 @@ vi.mock("@tanstack/react-query", () => ({
       refetch: harness.refetch,
     };
   },
-  useMutation: (config: any) => {
+  useMutation: (config: MutationConfigStub) => {
     const execute = async (value: unknown) => {
       const result = await config.mutationFn(value);
       config.onSuccess?.(result);
@@ -182,7 +198,7 @@ vi.mock("@/pages/daybook/usePaginatedDaybookVouchers", () => ({
 }));
 
 vi.mock("@/components/PageHeader", () => ({
-  PageHeader: ({ title, subtitle, children }: any) => (
+  PageHeader: ({ title, subtitle, children }: Kids & { title?: React.ReactNode; subtitle?: React.ReactNode }) => (
     <header>
       <h1>{title}</h1>
       <p>{subtitle}</p>
@@ -191,36 +207,51 @@ vi.mock("@/components/PageHeader", () => ({
   ),
 }));
 vi.mock("@/components/PaginationBar", () => ({
-  PaginationBar: ({ total }: any) => <div data-testid="pagination-total">{total}</div>,
+  PaginationBar: ({ total }: { total: number }) => <div data-testid="pagination-total">{total}</div>,
 }));
 vi.mock("@/components/ui/button", () => ({
-  Button: ({ children, ...props }: any) => <button {...props}>{children}</button>,
+  Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+    <button {...props}>{children}</button>
+  ),
 }));
 vi.mock("@/components/ui/tabs", () => ({
-  Tabs: ({ children }: any) => <div>{children}</div>,
-  TabsList: ({ children }: any) => <div>{children}</div>,
-  TabsTrigger: ({ children }: any) => <button>{children}</button>,
-  TabsContent: ({ children }: any) => <section>{children}</section>,
+  Tabs: ({ children }: Kids) => <div>{children}</div>,
+  TabsList: ({ children }: Kids) => <div>{children}</div>,
+  TabsTrigger: ({ children }: Kids) => <button>{children}</button>,
+  TabsContent: ({ children }: Kids) => <section>{children}</section>,
 }));
 vi.mock("@/components/ui/dropdown-menu", () => ({
-  DropdownMenu: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuTrigger: ({ children }: any) => <>{children}</>,
-  DropdownMenuContent: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuItem: ({ children, onClick }: any) => <button onClick={onClick}>{children}</button>,
+  DropdownMenu: ({ children }: Kids) => <div>{children}</div>,
+  DropdownMenuTrigger: ({ children }: Kids) => <>{children}</>,
+  DropdownMenuContent: ({ children }: Kids) => <div>{children}</div>,
+  DropdownMenuItem: ({ children, onClick }: Kids & { onClick?: () => void }) => (
+    <button onClick={onClick}>{children}</button>
+  ),
 }));
 vi.mock("@/components/ui/alert-dialog", () => ({
-  AlertDialog: ({ children, open }: any) => (open ? <div data-testid="delete-dialog">{children}</div> : null),
-  AlertDialogAction: ({ children, onClick }: any) => <button onClick={onClick}>{children}</button>,
-  AlertDialogCancel: ({ children }: any) => <button>{children}</button>,
-  AlertDialogContent: ({ children }: any) => <div>{children}</div>,
-  AlertDialogDescription: ({ children }: any) => <div>{children}</div>,
-  AlertDialogFooter: ({ children }: any) => <div>{children}</div>,
-  AlertDialogHeader: ({ children }: any) => <div>{children}</div>,
-  AlertDialogTitle: ({ children }: any) => <div>{children}</div>,
+  AlertDialog: ({ children, open }: Kids & { open?: boolean }) =>
+    open ? <div data-testid="delete-dialog">{children}</div> : null,
+  AlertDialogAction: ({ children, onClick }: Kids & { onClick?: () => void }) => (
+    <button onClick={onClick}>{children}</button>
+  ),
+  AlertDialogCancel: ({ children }: Kids) => <button>{children}</button>,
+  AlertDialogContent: ({ children }: Kids) => <div>{children}</div>,
+  AlertDialogDescription: ({ children }: Kids) => <div>{children}</div>,
+  AlertDialogFooter: ({ children }: Kids) => <div>{children}</div>,
+  AlertDialogHeader: ({ children }: Kids) => <div>{children}</div>,
+  AlertDialogTitle: ({ children }: Kids) => <div>{children}</div>,
 }));
 vi.mock("@/pages/settings/AuditLog", () => ({ AuditLog: () => <div>Audit activity</div> }));
 vi.mock("@/pages/daybook/DaybookFilters", () => ({
-  DaybookFilters: ({ periodFilter, onPrevDay, onNextDay }: any) => (
+  DaybookFilters: ({
+    periodFilter,
+    onPrevDay,
+    onNextDay,
+  }: {
+    periodFilter: { fromDate: string; toDate: string };
+    onPrevDay: () => void;
+    onNextDay: () => void;
+  }) => (
     <div>
       <span data-testid="period">
         {periodFilter.fromDate}:{periodFilter.toDate}
@@ -231,14 +262,14 @@ vi.mock("@/pages/daybook/DaybookFilters", () => ({
   ),
 }));
 vi.mock("@/pages/daybook/DaybookTable", () => ({
-  DaybookTable: ({ displayedRows, viewMode, handleView, handleEdit, handleDelete }: any) => (
+  DaybookTable: ({ displayedRows, viewMode, handleView, handleEdit, handleDelete }: DaybookTableStubProps) => (
     <div data-testid="daybook-table">
       <span>
         {viewMode}:{displayedRows.length}
       </span>
       {displayedRows
-        .filter((r: any) => r._type === "voucher")
-        .map((r: any) => (
+        .filter((r) => r._type === "voucher")
+        .map((r) => (
           <div key={r.data.id}>
             <button onClick={() => handleView(r.data)}>View {r.data.id}</button>
             <button onClick={() => handleEdit(r.data)}>Edit {r.data.id}</button>
@@ -249,11 +280,16 @@ vi.mock("@/pages/daybook/DaybookTable", () => ({
   ),
 }));
 vi.mock("@/pages/daybook/VoucherDetailsDialog", () => ({
-  VoucherDetailsDialog: ({ open, selectedVoucher }: any) =>
-    open ? <div data-testid="details-dialog">{selectedVoucher?.voucherNumber}</div> : null,
+  VoucherDetailsDialog: ({
+    open,
+    selectedVoucher,
+  }: {
+    open: boolean;
+    selectedVoucher?: { voucherNumber?: string } | null;
+  }) => (open ? <div data-testid="details-dialog">{selectedVoucher?.voucherNumber}</div> : null),
 }));
 vi.mock("@/pages/daybook/VoucherEditDialog", () => ({
-  VoucherEditDialog: ({ open }: any) => (open ? <div data-testid="edit-dialog">edit voucher</div> : null),
+  VoucherEditDialog: ({ open }: { open: boolean }) => (open ? <div data-testid="edit-dialog">edit voucher</div> : null),
 }));
 
 import Daybook from "@/pages/daybook/Daybook";

@@ -23,7 +23,7 @@ beforeEach(() => {
     json: () => Promise.resolve([{ role: "Owner", featureKey: "sales_report", enabled: true }]),
     headers: new Headers(),
   });
-  (global as any).fetch = fetchMock;
+  globalThis.fetch = fetchMock;
 });
 
 // Factory page/tab permissions are per user (Users & Permissions). Settings must
@@ -41,11 +41,25 @@ describe("PageVisibilityTree", () => {
     expect(rolePermissionRequests()).toEqual([]);
   });
 
+  it("shows read failure without exposing misleading unchecked visibility switches", async () => {
+    fetchMock.mockImplementation(async (url) => ({
+      ok: !String(url).startsWith("/api/settings/role-permissions"),
+      status: String(url).startsWith("/api/settings/role-permissions") ? 503 : 200,
+      json: async () => [],
+      headers: new Headers(),
+    }));
+    renderWithProviders(<PageVisibilityTree appMode="erp" />);
+    await screen.findByText("Page visibility could not be loaded.");
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
   it("in ERP mode renders only ERP features, with no placeholder or retired Factory keys", async () => {
     renderWithProviders(<PageVisibilityTree appMode="erp" />);
 
     await waitFor(() => expect(screen.getByTestId("switch-visibility-Owner-sales_report")).toBeChecked());
     expect(rolePermissionRequests()).toHaveLength(1);
+    expect(screen.getByRole("switch", { name: "Owner visibility for Sales Report" })).toBeChecked();
     expect(screen.queryByTestId("factory-visibility-managed-per-user")).toBeNull();
     expect(screen.queryByText(/Needs mapping/i)).toBeNull();
 

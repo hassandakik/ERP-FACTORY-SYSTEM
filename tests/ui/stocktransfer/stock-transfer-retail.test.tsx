@@ -48,7 +48,7 @@ const SOLD_OUT = variant({
   quantity: 0,
 });
 
-function openRetail(api: (api: FakeApi) => void = () => {}, isPOS = false): RenderedPage {
+function openRetail(api: (api: FakeApi) => void = () => undefined, isPOS = false): RenderedPage {
   return renderPage(<StockTransferForm voucherIdToEdit={null} isPOS={isPOS} />, {
     route: "/vouchers?tab=transfer",
     company: { companyType: "retail" },
@@ -182,7 +182,7 @@ describe("Retail stock transfer", () => {
   });
 
   it("is not available to POS users", async () => {
-    const page = openRetail(() => {}, true);
+    const page = openRetail(() => undefined, true);
     expect(await screen.findByText("Retail stock transfers require an authorized non-POS user.")).toBeInTheDocument();
     expect(screen.queryByTestId("retail-transfer-save")).toBeNull();
     expect(page.api.callsTo("GET", "/api/pos/retail/items")).toEqual([]);

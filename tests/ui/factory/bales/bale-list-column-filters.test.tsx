@@ -6,6 +6,7 @@
  * cards keep the list without column rules.
  */
 import { screen, waitFor, within } from "@testing-library/react";
+import { defined } from "@shared/defined";
 import FactoryMasterBales from "@/pages/factory/bales-hub/FactoryMasterBales";
 import type { MasterBaleRow } from "@shared/factoryMasterBaleContracts";
 import { renderPage, type RenderedPage } from "../../pageHarness";
@@ -38,9 +39,9 @@ describe("Bales History column filters", () => {
 
     await pickOnly(view, "bales-history-filter-status", "Status column filter", "SOLD");
     await waitFor(() => {
-      const query = view.api.callsTo("GET", BALES).at(-1)!.query;
+      const query = defined(view.api.callsTo("GET", BALES).at(-1), "the last bale list read").query;
       expect(query.get("headerField")).toBeNull();
-      expect(JSON.parse(query.get("headerFilters")!)).toMatchObject({
+      expect(JSON.parse(defined(query.get("headerFilters"), "the headerFilters parameter"))).toMatchObject({
         filters: { status: { mode: "include", values: ["SOLD"] } },
       });
       expect(query.get("page")).toBe("1");
@@ -48,7 +49,10 @@ describe("Bales History column filters", () => {
     expect(await screen.findByTestId("bales-history-filtered")).toHaveTextContent("Showing 1 of 6 bales.");
     // The overview still reads the unfiltered first page of the same toolbar result.
     expect(screen.getByTestId("badge-total-bales")).toHaveTextContent("5 bales");
-    const facet = view.api.callsTo("GET", BALES).find((call) => call.query.get("headerField") === "status")!;
+    const facet = defined(
+      view.api.callsTo("GET", BALES).find((call) => call.query.get("headerField") === "status"),
+      "the Status facet read"
+    );
     expect(facet.query.get("date")).toBe(new Date().toLocaleDateString("en-CA"));
 
     await view.user.click(within(screen.getByTestId("bales-history-filtered")).getByRole("button"));
@@ -94,8 +98,8 @@ describe("Master Bales column filters", () => {
     expect(await screen.findByText("MB-1")).toBeInTheDocument();
     await pickOnly(view, "master-bales-filter-status", "Status column filter", "In progress");
     await waitFor(() => {
-      const query = view.api.callsTo("GET", MASTERS).at(-1)!.query;
-      expect(JSON.parse(query.get("headerFilters")!)).toMatchObject({
+      const query = defined(view.api.callsTo("GET", MASTERS).at(-1), "the last master bale read").query;
+      expect(JSON.parse(defined(query.get("headerFilters"), "the headerFilters parameter"))).toMatchObject({
         filters: { status: { mode: "include", values: ["In progress"] } },
       });
       expect(query.get("page")).toBe("1");

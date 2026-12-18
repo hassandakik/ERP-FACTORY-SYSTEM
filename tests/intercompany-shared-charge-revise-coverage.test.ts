@@ -254,13 +254,22 @@ describe("charge evidence on containers imported without confirmed charges", () 
     }));
 
   it("refuses a charge change with no evidence at all before writing anything", async () => {
-    const data = {
-      trade: { id: -1 },
+    const data: Parameters<typeof applyCostDeltasTx>[1] = {
+      trade: { id: -1, sourceCompanyId: 0, destinationCompanyId: 0 },
       // The destination's goods-in-transit account, so the evidence check is what refuses.
-      policy: { destinationGitAccountId: 1 },
+      policy: {
+        destinationGitAccountId: 1,
+        destinationSupplierId: null,
+        sourcePurchaseAccountId: null,
+        sourceChargeAccrualAccountId: null,
+        sourceCostAccountId: null,
+        sourceReceivableAccountId: null,
+        sourceSalesAccountId: null,
+      },
       source: [],
       destination: {
         po: {
+          id: -1,
           itemsTotal: "100.00",
           freight: "0",
           surcharge: "0",
@@ -270,8 +279,10 @@ describe("charge evidence on containers imported without confirmed charges", () 
           otherCharges: "0",
         },
       },
-      imported: { chargeEvidenceReference: null },
-    } as unknown as Parameters<typeof applyCostDeltasTx>[1];
+      imported: { id: -1, chargeEvidenceReference: null },
+      physical: { id: -1, itemsTotal: null, chargesTotal: null },
+      originKind: "excel",
+    };
     const tx = {} as Parameters<typeof applyCostDeltasTx>[0];
     const error = await applyCostDeltasTx(tx, data, {
       revisionId: 1,
@@ -306,7 +317,7 @@ describe("reviseSharedCharge reallocation", () => {
         [c.a.containerId]
       );
       expect(charges.map((x) => x.amount)).toContain("30.00");
-      const events = await w.q(
+      const events = await w.q<{ payload: { originalInvoicePreserved?: unknown } }>(
         `SELECT payload FROM intercompany_audit_events WHERE event_type = 'shared-charge-allocation-revised' AND source_company_id = $1`,
         [w.sourceCompanyId]
       );

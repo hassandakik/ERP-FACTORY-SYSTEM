@@ -16,6 +16,18 @@ export interface SalesItem {
   companyName: string;
 }
 
+export interface SalesComparisonExactResponse {
+  basisVersion: "sales-comparison-exact-v1";
+  companyIds: number[];
+  companyCodes: string[];
+  companies: Array<{ id: number; code: string; name: string }>;
+  startDate: string;
+  endDate: string;
+  capturedAt: string;
+  complete: true;
+  rows: SalesItem[];
+}
+
 export interface ItemRow {
   stockItemCode: string;
   stockItemName: string;

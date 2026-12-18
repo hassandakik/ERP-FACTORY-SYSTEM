@@ -243,7 +243,11 @@ export function getLoggerConfiguration() {
   return { level: minimumLevel, format: outputFormat, redactionEnabled, renderDetected: isRender };
 }
 
-(globalThis as unknown as { __erpLogger?: typeof logger }).__erpLogger = logger;
+declare global {
+  var __erpLogger: typeof logger | undefined;
+}
+
+globalThis.__erpLogger = logger;
 export const __loggerTesting = {
   formatBytes,
   formatDuration,

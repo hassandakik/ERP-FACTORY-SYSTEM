@@ -11,6 +11,7 @@ import { JournalFilters } from "./components/JournalFilters";
 import { JournalSummaryCards, JournalTypeChips } from "./components/JournalOverview";
 import { JournalVoucherList } from "./components/JournalVoucherList";
 import { JournalDetailDialog } from "./components/JournalDetailDialog";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function TransactionJournal() {
   const model = useTransactionJournalModel();
@@ -29,7 +30,7 @@ export default function TransactionJournal() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => model.refetch()}
+          onClick={voidAsync(() => model.refetch())}
           disabled={model.isFetching}
           className="h-9 gap-2 rounded-xl border-violet-200/80 bg-white/75 shadow-sm hover:bg-violet-50 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/10"
           data-testid="button-refresh-journal"

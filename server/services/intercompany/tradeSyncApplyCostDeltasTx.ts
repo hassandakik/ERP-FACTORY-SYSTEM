@@ -9,36 +9,95 @@ import { sumMoney } from "../../lib/money";
 import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { cents, fullPoCost, signedPair } from "./payment-core/tradeRevisionMath";
 import { isNettedIntercompanyTradeTx, rejectEdit, type TradeData } from "./tradeSyncLoadTradeTx";
+import { defined } from "@shared/defined";
 
 /** Exact source PO deltas, mirrored sale/COGS and destination GIT/supplier payable, without touching old vouchers. */
-export async function applyCostDeltasTx(
-  tx: DbTransaction,
-  data: TradeData,
-  input: {
-    revisionId: number;
-    postingDate: string;
-    reason: string;
-    actorUserId: string;
-    /** Invoice evidence recorded on the import row when a charge change confirms its charges. */
-    chargeEvidenceReference?: string | null;
-    historicalAdjustmentEvidence?:string;
-    poDeltas: {
-      poId: number;
-      goods: Decimal;
-      charge: Decimal;
-      chargeField?: "freight" | "surcharge" | "fumigation" | "documentCharges" | "otherCharges";
-    }[];
+/** The parts of the loaded trade that a cost revision reads. */
+type CostDeltaTradeData = {
+  trade: Pick<TradeData["trade"], "id" | "sourceCompanyId" | "destinationCompanyId">;
+  policy: Pick<
+    TradeData["policy"],
+    | "destinationGitAccountId"
+    | "destinationSupplierId"
+    | "sourcePurchaseAccountId"
+    | "sourceChargeAccrualAccountId"
+    | "sourceCostAccountId"
+    | "sourceReceivableAccountId"
+    | "sourceSalesAccountId"
+  >;
+  source: TradeData["source"];
+  destination: {
+    po: Pick<
+      TradeData["destination"]["po"],
+      "id" | "itemsTotal" | "freight" | "surcharge" | "fumigation" | "documentCharges" | "discount" | "otherCharges"
+    >;
+  };
+  imported: Pick<TradeData["imported"], "id" | "chargeEvidenceReference">;
+  originKind: TradeData["originKind"];
+  historicalReceiptBasis?: TradeData["historicalReceiptBasis"];
+  physical: Pick<TradeData["physical"], "id" | "itemsTotal" | "chargesTotal">;
+};
+
+type CostDeltaInput = {
+  revisionId: number;
+  postingDate: string;
+  reason: string;
+  actorUserId: string;
+  /** Invoice evidence recorded on the import row when a charge change confirms its charges. */
+  chargeEvidenceReference?: string | null;
+  historicalAdjustmentEvidence?: string;
+  poDeltas: {
+    poId: number;
+    goods: Decimal;
+    charge: Decimal;
+    chargeField?: "freight" | "surcharge" | "fumigation" | "documentCharges" | "otherCharges";
+  }[];
+};
+type PoDelta = CostDeltaInput["poDeltas"][number];
+
+type SourcePo = CostDeltaTradeData["source"][number]["po"];
+
+function sourcePoUpdate(po: SourcePo, change: PoDelta) {
+  const update: Partial<typeof purchaseOrders.$inferInsert> = {};
+  if (!change.goods.isZero()) {
+    const goods = cents(po.itemsTotal ?? "0").plus(change.goods);
+    if (goods.lt(0)) rejectEdit("Original supplier PO items cannot become negative");
+    update.itemsTotal = goods.toFixed(2);
   }
-) {
+  if (!change.charge.isZero()) {
+    const field = change.chargeField;
+    if (!field) rejectEdit("Confirmed charge has no mapped charge type");
+    const value = cents(po[field] ?? "0").plus(change.charge);
+    if (value.lt(0)) rejectEdit("Confirmed source PO charge cannot become negative");
+    update[field] = value.toFixed(2);
+    update.chargesEdited = true;
+  }
+  return update;
+}
+
+export async function applyCostDeltasTx(tx: DbTransaction, data: CostDeltaTradeData, input: CostDeltaInput) {
   const p = data.policy,
     original = new Map(data.source.map((g) => [g.po.id, g.po]));
   const goodsDelta = sumMoney(input.poDeltas.map((x) => x.goods));
   const chargesDelta = sumMoney(input.poDeltas.map((x) => x.charge));
   const totalDelta = goodsDelta.plus(chargesDelta);
-  const historical=data.originKind==="historical-po";
-  if(historical&&((process.env.NODE_ENV!=="test"&&!hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"goods-adjustment"))||!input.historicalAdjustmentEvidence||input.historicalAdjustmentEvidence.trim().length<8||!data.historicalReceiptBasis||!chargesDelta.isZero()||data.source.length!==1))rejectEdit("Historical cost change requires documented goods adjustment rehearsal; freight remains unchanged");
-  const destinationBasisId=historical&&data.historicalReceiptBasis?.mode==="historical-periodic"?data.historicalReceiptBasis.accountId:p.destinationGitAccountId;
-  if(!destinationBasisId)rejectEdit("Destination accounting basis unavailable");
+  const historical = data.originKind === "historical-po";
+  if (
+    historical &&
+    ((process.env.NODE_ENV !== "test" &&
+      !hasCommittedHistoricalLifecycleAuthority(tx, data.trade.id, "goods-adjustment")) ||
+      !input.historicalAdjustmentEvidence ||
+      input.historicalAdjustmentEvidence.trim().length < 8 ||
+      !data.historicalReceiptBasis ||
+      !chargesDelta.isZero() ||
+      data.source.length !== 1)
+  )
+    rejectEdit("Historical cost change requires documented goods adjustment rehearsal; freight remains unchanged");
+  const destinationBasisId =
+    historical && data.historicalReceiptBasis?.mode === "historical-periodic"
+      ? data.historicalReceiptBasis.accountId
+      : p.destinationGitAccountId;
+  if (!destinationBasisId) rejectEdit("Destination accounting basis unavailable");
   const before = fullPoCost(data.destination.po);
   const after = before.plus(totalDelta);
   if (!after.gt(0)) rejectEdit("Confirmed landed cost must stay positive");
@@ -58,14 +117,16 @@ export async function applyCostDeltasTx(
     if (!po) rejectEdit("Source PO does not belong to the linked container");
     const lines = [
       ...signedPair(
-        { ledgerAccountId: p.sourcePurchaseAccountId! },
+        { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
         { supplierId: po.supplierId },
         change.goods,
         "External supplier price adjustment, PO " + po.poNumber
       ),
       ...signedPair(
-        { ledgerAccountId: p.sourcePurchaseAccountId! },
-        netted ? { supplierId: po.supplierId } : { ledgerAccountId: p.sourceChargeAccrualAccountId! },
+        { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
+        netted
+          ? { supplierId: po.supplierId }
+          : { ledgerAccountId: defined(p.sourceChargeAccrualAccountId, "policy sourceChargeAccrualAccountId") },
         change.charge,
         "Confirmed charge accrual adjustment, PO " + po.poNumber
       ),
@@ -80,23 +141,10 @@ export async function applyCostDeltasTx(
       actor: { userId: input.actorUserId, reason: input.reason },
       lines,
     });
-    if(historical&&voucher.replayed)rejectEdit("Historical adjustment already posted without revision evidence");
+    if (historical && voucher.replayed) rejectEdit("Historical adjustment already posted without revision evidence");
     vouchers.push(voucher.voucher.id);
-    const update: Partial<typeof purchaseOrders.$inferInsert> = {};
-    if (!change.goods.isZero()) {
-      const goods = cents(po.itemsTotal ?? "0").plus(change.goods);
-      if (goods.lt(0)) rejectEdit("Original supplier PO items cannot become negative");
-      update.itemsTotal = goods.toFixed(2);
-    }
-    if (!change.charge.isZero()) {
-      const field = change.chargeField;
-      if (!field) rejectEdit("Confirmed charge has no mapped charge type");
-      const value = cents(po[field] ?? "0").plus(change.charge);
-      if (value.lt(0)) rejectEdit("Confirmed source PO charge cannot become negative");
-      update[field] = value.toFixed(2);
-      update.chargesEdited = true;
-    }
-    if(historical)await assertTransactionCompanyScope(tx,data.trade.sourceCompanyId);
+    const update = sourcePoUpdate(po, change);
+    if (historical) await assertTransactionCompanyScope(tx, data.trade.sourceCompanyId);
     await tx.update(purchaseOrders).set(update).where(eq(purchaseOrders.id, po.id));
   }
   if (!totalDelta.isZero()) {
@@ -105,8 +153,8 @@ export async function applyCostDeltasTx(
         companyId: data.trade.sourceCompanyId,
         key: "source-sale",
         lines: signedPair(
-          { ledgerAccountId: p.sourceReceivableAccountId! },
-          { ledgerAccountId: p.sourceSalesAccountId! },
+          { ledgerAccountId: defined(p.sourceReceivableAccountId, "policy sourceReceivableAccountId") },
+          { ledgerAccountId: defined(p.sourceSalesAccountId, "policy sourceSalesAccountId") },
           totalDelta,
           "At-cost intercompany resale adjustment"
         ),
@@ -115,15 +163,15 @@ export async function applyCostDeltasTx(
         companyId: data.trade.sourceCompanyId,
         key: "source-cost",
         lines: signedPair(
-          { ledgerAccountId: p.sourceCostAccountId! },
-          { ledgerAccountId: p.sourcePurchaseAccountId! },
+          { ledgerAccountId: defined(p.sourceCostAccountId, "policy sourceCostAccountId") },
+          { ledgerAccountId: defined(p.sourcePurchaseAccountId, "policy sourcePurchaseAccountId") },
           totalDelta,
           "Cost of goods sold reclassification"
         ).concat(
           netted
             ? signedPair(
-                { ledgerAccountId: p.sourceSalesAccountId! },
-                { ledgerAccountId: p.sourceCostAccountId! },
+                { ledgerAccountId: defined(p.sourceSalesAccountId, "policy sourceSalesAccountId") },
+                { ledgerAccountId: defined(p.sourceCostAccountId, "policy sourceCostAccountId") },
                 totalDelta,
                 "Eliminate internal sales and COGS at cost"
               )
@@ -135,7 +183,7 @@ export async function applyCostDeltasTx(
         key: "destination-git",
         lines: signedPair(
           { ledgerAccountId: destinationBasisId },
-          { supplierId: p.destinationSupplierId! },
+          { supplierId: defined(p.destinationSupplierId, "policy destinationSupplierId") },
           totalDelta,
           "Destination GIT / Hassan Properties supplier payable"
         ),
@@ -151,7 +199,8 @@ export async function applyCostDeltasTx(
         actor: { userId: input.actorUserId, reason: input.reason },
         lines: step.lines,
       });
-      if(historical&&posted.replayed)rejectEdit("Historical linked adjustment already posted without revision evidence");
+      if (historical && posted.replayed)
+        rejectEdit("Historical linked adjustment already posted without revision evidence");
       vouchers.push(posted.voucher.id);
     }
   }
@@ -170,9 +219,9 @@ export async function applyCostDeltasTx(
       update[field] = value.toFixed(2);
       update.chargesEdited = true;
     }
-    if(historical)await assertTransactionCompanyScope(tx,data.trade.destinationCompanyId);
+    if (historical) await assertTransactionCompanyScope(tx, data.trade.destinationCompanyId);
     await tx.update(purchaseOrders).set(update).where(eq(purchaseOrders.id, data.destination.po.id));
-    if(historical)await assertTransactionCompanyScope(tx,data.trade.sourceCompanyId);
+    if (historical) await assertTransactionCompanyScope(tx, data.trade.sourceCompanyId);
     await tx
       .update(containers)
       .set({

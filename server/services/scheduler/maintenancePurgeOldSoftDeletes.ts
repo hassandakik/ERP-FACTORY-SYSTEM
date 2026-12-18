@@ -266,7 +266,9 @@ export async function purgeOldSoftDeletes(): Promise<void> {
     await client.query("COMMIT");
     logger.info("[Purge] 30-day soft-delete purge complete.");
   } catch (err: unknown) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => {
+      // ROLLBACK fails only if the connection is gone; the original error is logged below.
+    });
     logger.error("[Purge] Fatal error during soft-delete purge (transaction rolled back):", {
       error: getErrorMessage(err),
     });

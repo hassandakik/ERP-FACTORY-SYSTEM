@@ -78,8 +78,10 @@ const nodeGlobals = Object.fromEntries(
     "AbortSignal",
     "Blob",
     "Buffer",
+    "EventTarget",
     "FormData",
     "Headers",
+    "MessageChannel",
     "Request",
     "Response",
     "TextDecoder",
@@ -108,13 +110,16 @@ const nodeGlobals = Object.fromEntries(
     "Element",
     "Event",
     "HTMLAnchorElement",
+    "HTMLButtonElement",
     "HTMLElement",
     "HTMLInputElement",
+    "HTMLSelectElement",
     "HTMLTextAreaElement",
     "caches",
     "document",
     "getComputedStyle",
     "history",
+    "indexedDB",
     "innerHeight",
     "innerWidth",
     "localStorage",
@@ -176,12 +181,30 @@ export default tseslint.config(
       "@typescript-eslint/no-empty-interface": "error",
       "@typescript-eslint/no-empty-object-type": "error",
       "@typescript-eslint/no-unsafe-function-type": "error",
+      // ESM throughout: import Node builtins and packages statically. The
+      // server bundle's require shim (scripts/build-server.mjs) exists only for
+      // bundled CommonJS dependencies, not for application code.
+      "@typescript-eslint/no-require-imports": "error",
+      // A deliberate no-op says why inside its body (a context default before
+      // its provider mounts, a best-effort call whose failure is safe to drop);
+      // a test stub uses vi.fn() or `() => undefined`.
+      "@typescript-eslint/no-empty-function": "error",
       // See noDangerouslySetInnerHTML above.
       "no-restricted-syntax": ["error", noDangerouslySetInnerHTML],
 
       // Type escapes are forbidden outright; scripts/audit-type-escapes.mjs
       // holds the same rule over files ESLint ignores.
       "@typescript-eslint/no-explicit-any": "error",
+      // Logging goes through a sink: server/lib/logger.ts on the server,
+      // server/runtime/runtimeConsole.mjs for the preloaded runtime modules,
+      // client/src/lib/clientLog.ts in the browser. Command-line entrypoints
+      // print through server/lib/cliOutput.ts or tests/e2e/cliOutput.mjs.
+      // Only those sinks (and repository scripts, which are CLIs) use console.
+      "no-console": "error",
+      // `x!` only silences the compiler. Handle the missing case, or assert a
+      // real invariant with defined() from shared/defined.ts, which names what
+      // was missing instead of failing later with an unrelated TypeError.
+      "@typescript-eslint/no-non-null-assertion": "error",
 
       // ── Deliberately disabled, with a reason per rule ──────────────────────
       // unused-imports/no-unused-vars below replaces the base rule to avoid duplicate reports.
@@ -189,20 +212,6 @@ export default tseslint.config(
       // `no-undef` does not understand TypeScript types and interfaces; the
       // type-checker (npm run check) is the enforcement lane for undefined names.
       "no-undef": "off",
-      // Non-null assertions are an established idiom across the codebase and a
-      // separate, large migration lane. Not enabled to avoid a 1k+ violation sweep.
-      "@typescript-eslint/no-non-null-assertion": "off",
-      // Empty functions (noop callbacks, empty catch handlers) are intentional
-      // in many places. Not enabled to avoid a broad, low-signal cleanup.
-      "@typescript-eslint/no-empty-function": "off",
-      // The ESM server bundle deliberately keeps a `require` shim for lazy,
-      // optional module loads (arabic-reshaper / bidi-js inside try/catch) and
-      // inline Node builtins; converting those to static imports would change
-      // their graceful-degradation behaviour. See the build shim.
-      "@typescript-eslint/no-require-imports": "off",
-      // Client code logs to console in offline/debug paths; routing those
-      // through a client logger is a separate instrumentation migration.
-      "no-console": "off",
 
       "unused-imports/no-unused-imports": "error",
       "unused-imports/no-unused-vars": [
@@ -402,10 +411,21 @@ export default tseslint.config(
     },
   },
   {
-    // Repository scripts (gates, migrations, repairs) are plain Node ESM. They
-    // get the same rules as the application, plus no-undef: without a type
-    // checker behind them, an undefined name is only caught here.
+    // The log sinks named at the no-console rule above.
+    files: ["server/lib/logger.ts", "server/runtime/runtimeConsole.mjs", "client/src/lib/clientLog.ts"],
+    rules: { "no-console": "off" },
+  },
+  {
+    // Repository scripts are command-line programs whose console output is
+    // their interface.
     files: ["scripts/**/*.mjs"],
+    rules: { "no-console": "off" },
+  },
+  {
+    // Repository scripts (gates, migrations, repairs) and the tests' plain Node
+    // ESM helpers get the same rules as the application, plus no-undef: without
+    // a type checker behind them, an undefined name is only caught here.
+    files: ["scripts/**/*.mjs", "tests/**/*.mjs"],
     languageOptions: { globals: nodeGlobals },
     rules: {
       "no-undef": "error",

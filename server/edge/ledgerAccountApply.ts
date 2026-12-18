@@ -11,11 +11,8 @@
  * refused while the PC's account carries an opening balance). Either way the
  * PC's local id is mapped, so the entries naming it (which wait meanwhile) post.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import { ZodError } from "zod";
-import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import {
   createLedgerAccountTx,
@@ -29,6 +26,7 @@ import {
   type Phase9LedgerAccountCreatePayload,
 } from "./ledgerAccountEnvelope.mjs";
 import { PHASE9_PC_RECORD_TYPES, readPhase9PcRecordMapping, recordPhase9PcRecordMapping } from "./pcRecordMap.mjs";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -159,7 +157,7 @@ async function apply(
       openingBalance: a.openingBalance,
       ...(a.openingBalanceSide ? { openingBalanceSide: a.openingBalanceSide } : {}),
     });
-    const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+    const tx = clientTransaction(client as PoolClient);
     const created = await createLedgerAccountTx(
       tx,
       parsed,

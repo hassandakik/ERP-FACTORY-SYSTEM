@@ -137,9 +137,9 @@ export function useSpPOImportData() {
       );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/sp/report/payable"] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/sp/report/payable"] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       toast({ title: copy.containerImported, description: copy.posted });
       navigate("/containers");
     },

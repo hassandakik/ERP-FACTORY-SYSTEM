@@ -2,6 +2,7 @@
  * Building transfer lines: the source and item sidebars, keyboard entry, row
  * removal and the Excel export of what is on screen.
  */
+import { defined } from "@shared/defined";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type ExcelJS from "exceljs";
 import { utils, writeFile } from "@/lib/excelHelper";
@@ -25,9 +26,12 @@ vi.mock("@/lib/excelHelper", async (importOriginal) => ({
 }));
 
 function exportedRows(sheet: string): Record<string, unknown>[] {
-  const [workbook, fileName] = vi.mocked(writeFile).mock.calls.at(-1)! as [ExcelJS.Workbook, string];
+  const [workbook, fileName] = defined(
+    vi.mocked(writeFile).mock.calls.at(-1),
+    "vi.mocked(writeFile).mock.calls.at(-1)"
+  ) as [ExcelJS.Workbook, string];
   expect(fileName).toMatch(/\.xlsx$/);
-  return utils.sheet_to_json(workbook.getWorksheet(sheet)!);
+  return utils.sheet_to_json(defined(workbook.getWorksheet(sheet), "workbook.getWorksheet(sheet)"));
 }
 
 describe("Stock transfer lines", () => {

@@ -8,6 +8,7 @@ import { exportedCsv, type Package } from "./ProfessionalFinancialStatementsExpo
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FinancialStatementsPeriodCard({
   start,
@@ -44,7 +45,7 @@ export function FinancialStatementsPeriodCard({
             <Input id="statement-end" type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
           </div>
           <div className="flex items-end gap-2">
-            <Button variant="outline" disabled={data.isFetching} onClick={() => data.refetch()}>
+            <Button variant="outline" disabled={data.isFetching} onClick={voidAsync(() => data.refetch())}>
               Refresh
             </Button>
             <ErpReportExportMenu

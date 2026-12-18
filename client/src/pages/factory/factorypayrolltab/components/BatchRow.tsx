@@ -21,6 +21,7 @@ import { ViewUsd } from "@/components/ViewUsd";
 import { BatchPayrollAmounts } from "./BatchPayrollAmounts";
 import { BatchRowActions } from "./BatchRowActions";
 import { activationProps } from "@/lib/keyboardActivation";
+import { voidAsync } from "@/lib/voidAsync";
 
 function pendingProductionBonus(payroll: PayrollRecord): number {
   const value = Number(payroll.pendingProductionBonus ?? 0);
@@ -289,7 +290,7 @@ function BatchProductionBonusDialog({
           <ProductionBonusDecisionPanel
             payrollId={bonusPayroll.id}
             payrollStatus={bonusPayroll.status}
-            onChanged={() => queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls"] })}
+            onChanged={voidAsync(() => queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls"] }))}
           />
         )}
       </DialogContent>

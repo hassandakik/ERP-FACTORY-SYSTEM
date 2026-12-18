@@ -35,7 +35,7 @@ function NoteCell({ contractId, note, testId }: { contractId: number; note: stri
   const save = useMutation({
     mutationFn: () => apiRequest("PATCH", `${apiBase}/contracts/${contractId}/note`, { notes: value }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       setEditing(false);
       toast({ title: "Note saved" });
     },

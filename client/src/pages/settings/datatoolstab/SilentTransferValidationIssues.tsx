@@ -9,6 +9,7 @@ import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
 import type { SilentTransferErrorLine, SilentTransferItem, SilentTransferStep, SilentTransferWarnItem } from "./types";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { voidAsync } from "@/lib/voidAsync";
 
 const ERROR_COLUMNS: DataTableColumn<SilentTransferErrorLine>[] = [
   {
@@ -249,7 +250,7 @@ export function SilentTransferValidationIssues({
           Back
         </Button>
         <Button
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             if (applyItems.length === 0) return;
             setIsSilentApplying(true);
             try {
@@ -260,8 +261,8 @@ export function SilentTransferValidationIssues({
               });
               const data = await res.json();
               if (!res.ok) throw new Error(data.message);
-              queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-              queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
+              void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
+              void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
               setSilentAppliedCount(applyItems.length);
               setSilentStep("done");
             } catch (error) {
@@ -270,7 +271,7 @@ export function SilentTransferValidationIssues({
             } finally {
               setIsSilentApplying(false);
             }
-          }}
+          })}
           disabled={applyItems.length === 0 || isSilentApplying}
           data-testid="button-silent-transfer-apply"
         >

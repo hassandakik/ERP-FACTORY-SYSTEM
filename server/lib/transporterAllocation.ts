@@ -29,7 +29,9 @@ export async function autoReallocateLoansAccounts(
   );
 
   for (const row of result.rows as { id: number }[]) {
-    await runFifoAllocation(companyId, row.id).catch(() => {});
+    await runFifoAllocation(companyId, row.id).catch(() => {
+      // Best-effort re-allocation: one failing account must not stop the others; it is re-run on the next posting.
+    });
   }
 }
 

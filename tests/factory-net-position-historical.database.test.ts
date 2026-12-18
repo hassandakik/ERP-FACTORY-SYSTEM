@@ -9,12 +9,14 @@
  * derived from the report under test.
  */
 import fs from "node:fs";
+import type { Request, Response } from "express";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 
 import { sql } from "drizzle-orm";
 import { db } from "../server/db";
+import { appWithRoutes, routeChains } from "./helpers/routeCapture";
 import { registerEmployeeNetPositionRoutes } from "../server/routes/factory/employee-pos/employeeNetPositionRoutes";
 import { registerEmployeeAttendanceRoutes } from "../server/routes/factory/employee-pos/employeeAttendanceRoutes";
 
@@ -43,15 +45,31 @@ type Report = {
   [key: string]: unknown;
 };
 
-const handlers = new Map<string, (req: unknown, res: unknown) => Promise<unknown>>();
-const app = { get: (path: string, ...h: any[]) => handlers.set(path, h.at(-1)) };
-registerEmployeeNetPositionRoutes(app as any);
-registerEmployeeAttendanceRoutes(app as any);
+type PayrollBreakdown = { companyId: number; asOf: string; employees: Array<{ balance: number }> };
 
-async function call(path: string, companyId: number, query: Record<string, string>) {
-  const res: any = {
+const app = appWithRoutes((target) => {
+  registerEmployeeNetPositionRoutes(target);
+  registerEmployeeAttendanceRoutes(target);
+});
+const handlers = new Map([...routeChains(app)].map(([key, chain]) => [key.replace(/^GET /, ""), chain.at(-1)]));
+
+interface CallResponse {
+  statusCode: number;
+  body?: unknown;
+  headers: Map<string, string>;
+  setHeader(name: string, value: string): CallResponse;
+  status(code: number): CallResponse;
+  json(body: unknown): CallResponse;
+}
+
+async function call<TBody = unknown>(path: string, companyId: number, query: Record<string, string>) {
+  const res: CallResponse = {
     statusCode: 200,
-    body: undefined,
+    headers: new Map(),
+    setHeader(name: string, value: string) {
+      res.headers.set(name.toLowerCase(), value);
+      return res;
+    },
     status(code: number) {
       res.statusCode = code;
       return res;
@@ -61,14 +79,21 @@ async function call(path: string, companyId: number, query: Record<string, strin
       return res;
     },
   };
-  await handlers.get(path)!({ session: { factoryCompanyId: companyId }, query } as any, res);
-  return res as { statusCode: number; body: any };
+  const handler = handlers.get(path);
+  if (!handler) throw new Error(`route not registered: ${path}`);
+  await handler(
+    { session: { factoryCompanyId: companyId } as Request["session"], query } as Request,
+    res as Response,
+    () => undefined
+  );
+  return { statusCode: res.statusCode, body: res.body as TBody, headers: res.headers };
 }
 
 async function report(companyId: number, asOf?: string, valuationMode: "cost" | "selling" = "cost"): Promise<Report> {
   const res = await call("/api/factory/net-position", companyId, { ...(asOf ? { asOf } : {}), valuationMode });
   if (res.statusCode !== 200)
     throw new Error(`net-position ${asOf ?? "today"} -> ${res.statusCode} ${JSON.stringify(res.body)}`);
+  expect(res.headers.get("cache-control")).toBe("private, no-store");
   return res.body as Report;
 }
 
@@ -114,7 +139,7 @@ databaseDescribe("Factory Net Position historical date filter (database)", () =>
   const ids: Record<string, number> = {};
 
   const one = async (query: ReturnType<typeof sql>) => {
-    const result: any = await db.execute(query);
+    const result = await db.execute(query);
     return Number(result.rows[0]?.id);
   };
 
@@ -154,7 +179,7 @@ databaseDescribe("Factory Net Position historical date filter (database)", () =>
       // One transaction per voucher: the deferred balance guard checks the
       // voucher once all its lines are in.
       return db.transaction(async (tx) => {
-        const created: any = await tx.execute(sql`
+        const created = await tx.execute(sql`
           INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, total_amount, optional, created_at)
           VALUES (${companyId}, ${n + suffix}, 'Journal', ${date}, ${lines.reduce((s, l) => s + (l.dr ?? 0), 0)}, false, ${createdAt})
           RETURNING id`);
@@ -336,7 +361,7 @@ databaseDescribe("Factory Net Position historical date filter (database)", () =>
     const invoiceNumber = `INV-GL-${companyId}-${ids.order4}`;
     const invoiceVoucher = (createdAt: string) =>
       db.transaction(async (tx) => {
-        const created: any = await tx.execute(sql`
+        const created = await tx.execute(sql`
           INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, total_amount, optional, created_at)
           VALUES (${companyId}, ${invoiceNumber}, 'Journal', '2026-10-18', 40, false, ${createdAt}) RETURNING id`);
         const id = Number(created.rows[0].id);
@@ -558,7 +583,9 @@ databaseDescribe("Factory Net Position historical date filter (database)", () =>
   it("splits Payroll Payable into the employee rows of the same company and date", async () => {
     for (const asOf of ["2026-10-19", "2026-10-21"]) {
       const parent = await report(companyId, asOf);
-      const breakdown = await call("/api/factory/net-position/payroll-breakdown", companyId, { asOf });
+      const breakdown = await call<PayrollBreakdown>("/api/factory/net-position/payroll-breakdown", companyId, {
+        asOf,
+      });
       expect(breakdown.statusCode).toBe(200);
       expect(breakdown.body.companyId).toBe(companyId);
       expect(breakdown.body.asOf).toBe(asOf);

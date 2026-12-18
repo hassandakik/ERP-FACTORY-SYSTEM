@@ -3,6 +3,7 @@
  * bales in several statuses, grouped by product, served through the real
  * query layer.
  */
+import { defined } from "@shared/defined";
 import { screen } from "@testing-library/react";
 import BalesHistory from "@/pages/factory/baleshistory/BalesHistory";
 import type { BaleRow, BalesPage } from "@/pages/factory/baleshistory/useBalesHistoryModelTypes";
@@ -79,4 +80,6 @@ export async function expandGroup(page: RenderedPage, key: string): Promise<void
 export const DRESS_GROUP = "LADY DRESS|||HMD-101";
 
 export const lastQuery = (page: RenderedPage) =>
-  Object.fromEntries(page.api.callsTo("GET", BALES).at(-1)!.query.entries());
+  Object.fromEntries(
+    defined(page.api.callsTo("GET", BALES).at(-1), "page.api.callsTo('GET', BALES).at(-1)").query.entries()
+  );

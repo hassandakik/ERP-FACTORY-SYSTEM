@@ -14,17 +14,18 @@ import { describe, expect, it } from "vitest";
 import { buildSessionConfig } from "../server/startup/sessionMiddleware";
 import { SESSION_TOUCH_INTERVAL_MS, throttleSessionTouch } from "../server/startup/sessionTouchThrottle";
 import { serveProductionStaticAssets, serveProductionClient } from "../server/startup/staticServing";
+import { defined } from "@shared/defined";
 
 const describeDatabase = process.env.DATABASE_URL ? describe : describe.skip;
 
 function fakeStore() {
   const calls = { touch: 0, set: 0, destroy: 0 };
   const store = {
-    touch: (_sid: string, _session: never, cb?: (error?: unknown) => void) => {
+    touch: (_sid: string, _session: unknown, cb?: (error?: unknown) => void) => {
       calls.touch += 1;
       cb?.();
     },
-    set: (_sid: string, _session: never, cb?: (error?: unknown) => void) => {
+    set: (_sid: string, _session: unknown, cb?: (error?: unknown) => void) => {
       calls.set += 1;
       cb?.();
     },
@@ -41,12 +42,12 @@ describe("session touch throttle", () => {
     let clock = 0;
     const { store, calls } = fakeStore();
     throttleSessionTouch(store, { now: () => clock });
-    store.touch("a", undefined as never);
-    store.touch("a", undefined as never);
-    store.touch("b", undefined as never);
+    store.touch("a", undefined);
+    store.touch("a", undefined);
+    store.touch("b", undefined);
     expect(calls.touch).toBe(2);
     clock += SESSION_TOUCH_INTERVAL_MS;
-    store.touch("a", undefined as never);
+    store.touch("a", undefined);
     expect(calls.touch).toBe(3);
   });
 
@@ -54,11 +55,11 @@ describe("session touch throttle", () => {
     let clock = 0;
     const { store, calls } = fakeStore();
     throttleSessionTouch(store, { now: () => clock });
-    store.set("a", {} as never);
-    store.touch("a", undefined as never);
+    store.set("a", {});
+    store.touch("a", undefined);
     expect(calls.touch).toBe(0);
     store.destroy("a");
-    store.touch("a", undefined as never);
+    store.touch("a", undefined);
     expect(calls.touch).toBe(1);
     clock += 1;
   });
@@ -67,18 +68,18 @@ describe("session touch throttle", () => {
     let fail = true;
     const store = {
       touches: 0,
-      touch(_sid: string, _session: never, cb?: (error?: unknown) => void) {
+      touch(_sid: string, _session: unknown, cb?: (error?: unknown) => void) {
         this.touches += 1;
         cb?.(fail ? new Error("down") : undefined);
       },
-      set: (_sid: string, _session: never, cb?: (error?: unknown) => void) => cb?.(),
+      set: (_sid: string, _session: unknown, cb?: (error?: unknown) => void) => cb?.(),
       destroy: (_sid: string, cb?: (error?: unknown) => void) => cb?.(),
     };
     throttleSessionTouch(store);
-    store.touch("a", undefined as never);
+    store.touch("a", undefined);
     fail = false;
-    store.touch("a", undefined as never);
-    store.touch("a", undefined as never);
+    store.touch("a", undefined);
+    store.touch("a", undefined);
     expect(store.touches).toBe(2);
   });
 });
@@ -90,7 +91,7 @@ describeDatabase("PostgreSQL session store (real database)", () => {
     const app = express();
     app.use(session(config));
     app.get("/login", (req, res) => {
-      (req.session as unknown as { probe: number }).probe = 1;
+      Object.assign(req.session, { probe: 1 });
       res.json({ ok: true });
     });
     app.get("/read", (_req, res) => {
@@ -106,7 +107,7 @@ describeDatabase("PostgreSQL session store (real database)", () => {
       const sid = decodeURIComponent(cookie.split(";")[0].split("=")[1]).replace(/^s:/, "").split(".")[0];
       const expireOf = async () =>
         (await client.query<{ expire: Date }>("SELECT expire FROM session WHERE sid = $1", [sid])).rows[0]?.expire;
-      const before = await expireOf();
+      const before = defined(await expireOf(), "before");
       expect(before).toBeInstanceOf(Date);
 
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -116,7 +117,7 @@ describeDatabase("PostgreSQL session store (real database)", () => {
       await agent.get("/read");
       // connect-pg-simple writes asynchronously after the response.
       await new Promise((resolve) => setTimeout(resolve, 100));
-      expect((await expireOf())?.getTime()).toBe(before!.getTime());
+      expect((await expireOf())?.getTime()).toBe(before.getTime());
 
       await client.query("DELETE FROM session WHERE sid = $1", [sid]);
     } finally {

@@ -15,35 +15,79 @@
 
 /** Runs inside the page. Returns the ids the seeded routes need. */
 async function resolveInPage({ seeds, createMissing, companyId }) {
+  const diagnostics = [];
   const request = async (method, url, body) => {
     try {
+      const headers = {};
+      if (body) {
+        headers["content-type"] = "application/json";
+        const token = await fetch("/api/csrf-token", { credentials: "include", cache: "no-store" });
+        if (token.ok) headers["X-CSRF-Token"] = (await token.json()).csrfToken;
+        const identity = await crypto.subtle.digest("SHA-256",
+          new TextEncoder().encode(JSON.stringify([companyId, url, body])));
+        headers["X-Idempotency-Key"] = body.clientRequestId ?? Array.from(new Uint8Array(identity),
+          (byte) => byte.toString(16).padStart(2, "0")).join("");
+      }
       const response = await fetch(url, {
         method,
         credentials: "include",
         cache: "no-store",
-        headers: body ? { "content-type": "application/json" } : undefined,
+        headers,
         body: body ? JSON.stringify(body) : undefined,
       });
-      if (!response.ok) return undefined;
+      if (!response.ok) {
+        const detail = await response.json().catch(() => null);
+        diagnostics.push({ method, url, status: response.status, detail });
+        return undefined;
+      }
       return await response.json();
-    } catch {
+    } catch (error) {
+      diagnostics.push({ method, url, error: error instanceof Error ? error.message : String(error) });
       return undefined;
     }
   };
   const rows = (body) => {
     if (Array.isArray(body)) return body;
-    for (const key of ["items", "data", "rows", "orders", "batches"]) {
-      if (Array.isArray(body?.[key])) return body[key];
+    if (!body || typeof body !== "object") return [];
+    // Factory list endpoints use domain-specific collection names as well as
+    // the generic items/data/rows envelopes. Resolve those envelopes before
+    // treating an empty result as permission to create duplicate fixture rows.
+    for (const key of [
+      "items", "data", "rows", "orders", "batches", "products", "customers",
+      "employees", "workers", "containers", "contacts", "proformas", "locations",
+      "vouchers", "bales", "records", "rawStock", "stockItems", "dispatches",
+    ]) {
+      if (Array.isArray(body[key])) return body[key];
+    }
+    for (const key of ["data", "result", "payload"]) {
+      if (body[key] && typeof body[key] === "object") {
+        const nested = rows(body[key]);
+        if (nested.length) return nested;
+      }
     }
     return [];
   };
   const firstId = (list, predicate = () => true) => {
-    const id = Number(list.find((row) => Number(row?.id) > 0 && predicate(row))?.id);
-    return Number.isInteger(id) && id > 0 ? id : undefined;
+    const row = list.find((item) => {
+      const id = Number(
+        item?.id ?? item?.productId ?? item?.factoryProductId ?? item?.customerId ??
+        item?.employeeId ?? item?.workerId ?? item?.locationId ?? item?.accountId ??
+        item?.voucherId ?? item?.containerId ?? item?.orderId ?? item?.proformaId ??
+        item?.batchId ?? item?.rideId ?? item?.rawStockId
+      );
+      return Number.isSafeInteger(id) && id > 0 && predicate(item);
+    });
+    const id = Number(
+      row?.id ?? row?.productId ?? row?.factoryProductId ?? row?.customerId ??
+      row?.employeeId ?? row?.workerId ?? row?.locationId ?? row?.accountId ??
+      row?.voucherId ?? row?.containerId ?? row?.orderId ?? row?.proformaId ??
+      row?.batchId ?? row?.rideId ?? row?.rawStockId
+    );
+    return Number.isSafeInteger(id) && id > 0 ? id : undefined;
   };
   const list = async (url) => rows(await request("GET", url));
   const create = async (url, body) => (createMissing ? request("POST", url, body) : undefined);
-  const today = "2026-09-20";
+  const today = new Date().toISOString().slice(0, 10);
   const out = { ...seeds };
 
   // Accounting: cash + income ledger accounts and one balanced journal.
@@ -57,22 +101,18 @@ async function resolveInPage({ seeds, createMissing, companyId }) {
     await create("/api/ledger-accounts", { companyId, name: "Sales Income", code: "MA-4001", accountType: "Income" }),
   ]);
   out.account ??= cash;
-  out.voucher ??= firstId(await list("/api/vouchers?limit=5"));
+  out.voucher ??= firstId(await list("/api/vouchers"), (v) => v.voucherType === "Journal");
   if (!out.voucher && cash && income) {
-    const created = await create("/api/vouchers/with-entries", {
-      voucher: {
-        voucherNumber: "MA-JV-1",
-        voucherType: "Journal",
-        voucherDate: today,
-        totalAmount: "250.00",
-        description: "Mobile audit journal",
-      },
+    const created = await create("/api/vouchers/journal", {
+      clientRequestId: "desktop-factory-audit-journal",
+      notes: "Mobile audit journal",
+      voucherDate: today,
       entries: [
-        { ledgerAccountId: cash, debitAmount: "250.00", creditAmount: "0", description: "Cash sale" },
-        { ledgerAccountId: income, debitAmount: "0", creditAmount: "250.00", description: "Cash sale" },
+        { type: "DR", accountType: "ledger", accountId: cash, accountName: "Cash Box", amount: "250.00" },
+        { type: "CR", accountType: "ledger", accountId: income, accountName: "Sales Income", amount: "250.00" },
       ],
     });
-    out.voucher = firstId([created?.voucher]);
+    out.voucher = firstId([created?.voucher ?? created]);
   }
 
   // Inventory: a location, a bale product and four bales in stock.
@@ -110,6 +150,14 @@ async function resolveInPage({ seeds, createMissing, companyId }) {
           locationId: out.location,
         });
       }
+    }
+  }
+  if (out.order && !out.dispatch) {
+    const url = `/api/factory/customer-orders/${out.order}/loading-dispatches`;
+    const response = await request("GET", url);
+    if (response) {
+      out.dispatch = firstId(rows(response)) ??
+        firstId([await create(url, { notes: "Desktop audit truck dispatch" })]);
     }
   }
   if (out.customer && !out.proforma) {
@@ -235,7 +283,7 @@ async function resolveInPage({ seeds, createMissing, companyId }) {
       notes: "Blue stripe",
     });
   }
-  return out;
+  return { ...out, diagnostics };
 }
 
 /**

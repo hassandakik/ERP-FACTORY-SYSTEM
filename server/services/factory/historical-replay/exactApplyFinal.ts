@@ -72,7 +72,7 @@ export async function applyExactHistoricalCostReplayV6(
   };
 
   const client = await pool.connect();
-  const executor = client as unknown as ReplayQueryExecutor;
+  const executor: ReplayQueryExecutor = client;
   try {
     const exactHistoricalCostReplayV6Scope = await lockExactHistoricalCostReplayV6Scope(
       client,

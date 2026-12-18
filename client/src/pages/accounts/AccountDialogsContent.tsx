@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./AccountDialogs.tsx
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AccountDialogsProps } from "./accountTypes";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function AccountDialogsContent({
   bankForm,
@@ -42,13 +44,13 @@ export function AccountDialogsContent({
           <DialogDescription>{bankToEdit ? "Update bank account details" : "Add a new bank account"}</DialogDescription>
         </DialogHeader>
         <Form {...bankForm}>
-          <form onSubmit={bankForm.handleSubmit(onBankSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={voidAsync(bankForm.handleSubmit(onBankSubmit))} className="space-y-4" noValidate>
             <FormField
               control={bankForm.control}
               name="code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Account Code</FormLabel>
+                  <FormLabel>{uiLabel("accountCode")}</FormLabel>
                   <FormControl>
                     <Input placeholder="BANK001" {...field} data-testid="input-bank-code" />
                   </FormControl>
@@ -61,7 +63,7 @@ export function AccountDialogsContent({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Account Name</FormLabel>
+                  <FormLabel>{uiLabel("accountName")}</FormLabel>
                   <FormControl>
                     <Input placeholder="Main Bank Account" {...field} data-testid="input-bank-name" />
                   </FormControl>
@@ -118,7 +120,7 @@ export function AccountDialogsContent({
               name="openingBalance"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Opening Balance</FormLabel>
+                  <FormLabel>{uiLabel("openingBalance")}</FormLabel>
                   <FormControl>
                     <NumericInput
                       step="0.01"
@@ -137,7 +139,7 @@ export function AccountDialogsContent({
               name="openingBalanceSide"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Balance Side</FormLabel>
+                  <FormLabel>{uiLabel("balanceSide")}</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger data-testid="select-bank-balance-side">
@@ -175,7 +177,7 @@ export function AccountDialogsContent({
                   }}
                   data-testid="button-cancel-bank-edit"
                 >
-                  Cancel
+                  {uiLabel("cancel")}
                 </Button>
                 <Button type="submit" disabled={updateBankMutation.isPending} data-testid="button-save-bank-edit">
                   {updateBankMutation.isPending ? "Saving..." : "Save"}

@@ -90,11 +90,13 @@ describe("cancelUnreceivedTrade refusals", () => {
   it("refuses incomplete input and non-owner roles before touching the database", () =>
     world(async (w) => {
       const t = await w.trade("A");
+      // A decision outside the allowed values, as a client could send it.
+      const unknownDecision: string = "maybe";
       for (const bad of [
         { confirmGoodsNotReceived: false },
         { cancellationEvidence: "short" },
         { reason: "x" },
-        { sharedChargeDecision: "maybe" as never },
+        { sharedChargeDecision: unknownDecision as CancelIntercompanyTradeInput["sharedChargeDecision"] },
         { expectedVersion: 0 },
       ]) {
         await refused(
@@ -161,7 +163,7 @@ describe("cancelUnreceivedTrade after shared-charge redistribution and receipt",
   it("requires the redistributed decision once the share was moved away, then cancels", () =>
     world(async (w) => {
       const p = await sharedPair(w);
-      const [invoice] = await w.q(
+      const [invoice] = await w.q<{ id: number; version: number }>(
         `SELECT id::int AS id, version FROM intercompany_shared_charge_invoices WHERE external_invoice_key = $1`,
         [`INV-${w.tag}`]
       );

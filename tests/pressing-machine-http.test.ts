@@ -215,7 +215,7 @@ describe("Pressing corrections", () => {
         action: "VOID",
         reason: "Deleted from active pressing scans by supervisor",
       });
-      const [voidAudit] = await w.q(
+      const [voidAudit] = await w.q<{ changes: { reason?: unknown } }>(
         `SELECT changes FROM audit_log WHERE table_name = 'factory_pressing_confirmations' AND record_id = $1
            AND company_id = $2 AND changes ? 'voidedAt'`,
         [original.id, w.companyId]
@@ -232,7 +232,7 @@ describe("Pressing corrections", () => {
       // Returning it keeps the worker as operator and the original time, not the supervisor's.
       const restored = await w.agent.post(`${BASE}/confirmations/${original.id}/restore`).send({});
       expect(restored.status, restored.text).toBe(200);
-      const [row] = await w.q(
+      const [row] = await w.q<{ confirmed_at: Date }>(
         `SELECT user_id, weight_kg::text AS kg, confirmed_at, production_date::text AS day, voided_at
          FROM factory_pressing_confirmations WHERE id = $1`,
         [restored.body.confirmationId]

@@ -99,21 +99,7 @@ export function useFactoryBaleProductMonthDetailState() {
   );
   const filteredData = columnRules.filteredRows;
 
-  const monthNames = [
-    "",
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-  ];
+  const monthNames = buildMonthNames();
   const monthName = monthNames[parseInt(month)] || month;
 
   const formatNumber = (num: number) => {
@@ -128,7 +114,7 @@ export function useFactoryBaleProductMonthDetailState() {
   };
 
   const handleWeightSuccess = () => {
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: companyQueryKey(
         "/api/factory/bale-product-history",
         selectedCompany?.id,
@@ -138,7 +124,7 @@ export function useFactoryBaleProductMonthDetailState() {
         month
       ),
     });
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: companyQueryKey("/api/factory/bale-product-history", selectedCompany?.id, productId, locationId, year),
     });
   };
@@ -169,4 +155,22 @@ export function useFactoryBaleProductMonthDetailState() {
     formatDateTime,
     handleWeightSuccess,
   };
+}
+
+function buildMonthNames() {
+  return [
+    "",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
 }

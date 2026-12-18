@@ -15,6 +15,7 @@ import { readReportDeliveryReceipt } from "./deliveryStatusTransport";
 import { sha256 } from "../automation-grant/snapshotProvenance";
 import type { ReportDeliveryAdapter } from "./deliveryWorker";
 import type { ApprovedReportSender } from "../automation-grant/reportWhatsAppTransport";
+import { defined } from "@shared/defined";
 
 function listAcceptedReceipts(companyId: number, actorId: string) {
   return db
@@ -110,7 +111,7 @@ async function proveAcceptedDelivery(entry: ReceiptEntry, context: ReceiptContex
   const proved = await readReportDeliveryReceipt(
     sender,
     {
-      messageId: entry.delivery.providerMessageId!,
+      messageId: defined(entry.delivery.providerMessageId, "provider message id"),
       chatId: entry.delivery.chatIdSnapshot,
       filename: entry.artifact.filename,
     },
@@ -137,7 +138,7 @@ async function commitReceiptOutcome(entry: ReceiptEntry, context: ReceiptContext
           eq(reportDeliveries.id, entry.delivery.id),
           eq(reportDeliveries.state, "accepted"),
           eq(reportDeliveries.updatedAt, entry.delivery.updatedAt),
-          eq(reportDeliveries.providerMessageId, entry.delivery.providerMessageId!)
+          eq(reportDeliveries.providerMessageId, defined(entry.delivery.providerMessageId, "provider message id"))
         )
       )
       .returning({ id: reportDeliveries.id });
