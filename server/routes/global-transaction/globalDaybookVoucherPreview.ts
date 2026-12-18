@@ -84,7 +84,7 @@ export async function sendGlobalDaybookVoucherPreview(
       throw new CompanyAccessError(status, "Voucher details unavailable", "VOUCHER_DETAILS_UNAVAILABLE");
     const data = result as EntryPayload;
     const entries = Array.isArray(data) ? data : data.entries;
-    const purchaseOrder = Array.isArray(data) ? null : (data.purchaseOrder ?? null);
+    const purchaseOrder = readPurchaseOrder(data);
     const related = transferTypes.has(voucher.voucherType) ? await loadVoucherRelatedData(voucher) : null;
     let revisions: Awaited<ReturnType<typeof listImmutableStockTransferRevisions>> | [] = [];
     let revisionsError = false;
@@ -122,4 +122,8 @@ export async function sendGlobalDaybookVoucherPreview(
   });
   res.setHeader("Cache-Control", "private, no-store");
   return res.json(payload);
+}
+
+function readPurchaseOrder(data: EntryPayload) {
+  return Array.isArray(data) ? null : (data.purchaseOrder ?? null);
 }

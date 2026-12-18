@@ -47,9 +47,7 @@ export async function resolveZambiaIntercompanyAmount(params: {
   const currency = String(params.currency ?? "USD")
     .trim()
     .toUpperCase();
-  if (currency !== "USD" && currency !== "ZMW") {
-    throw new TransferRouteError(400, "Unsupported intercompany transfer currency");
-  }
+  validateTransferCurrency(currency);
   let amount: Decimal;
   try {
     amount = new Decimal(String(params.amount));
@@ -83,12 +81,7 @@ export async function resolveZambiaIntercompanyAmount(params: {
   );
   const zambia = candidates.length === 1 ? candidates[0] : null;
   const other = zambia?.id === params.fromCompany.id ? params.toCompany : params.fromCompany;
-  if (!zambia || !other.active || zambia.parentCompanyId !== other.id) {
-    throw new TransferRouteError(
-      409,
-      "Kwacha intercompany transfers require a USD/ZMW subsidiary and its linked parent company"
-    );
-  }
+  validateParentLink(zambia, other);
   let historicalRate: string | null;
   try {
     historicalRate = await assertApprovedZmwVoucherRate(zambia.id, params.transferDate, "ZMW", params.exchangeRate);
@@ -112,4 +105,19 @@ export async function resolveZambiaIntercompanyAmount(params: {
     historicalRate,
     zambiaCompanyId: zambia.id,
   };
+}
+
+function validateTransferCurrency(currency: string) {
+  if (currency !== "USD" && currency !== "ZMW") {
+    throw new TransferRouteError(400, "Unsupported intercompany transfer currency");
+  }
+}
+
+function validateParentLink(zambia: TransferCompany | null, other: TransferCompany): asserts zambia is TransferCompany {
+  if (!zambia || !other.active || zambia.parentCompanyId !== other.id) {
+    throw new TransferRouteError(
+      409,
+      "Kwacha intercompany transfers require a USD/ZMW subsidiary and its linked parent company"
+    );
+  }
 }

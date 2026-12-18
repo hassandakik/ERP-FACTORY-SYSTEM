@@ -54,19 +54,8 @@ export function planGoldenCoastPhase5Sale(input: {
         "GC_PHASE5_SCOPE_MISMATCH"
       );
     }
-    if (lot.stockItemId == null || !Number.isInteger(Number(lot.stockItemId)) || Number(lot.stockItemId) <= 0) {
-      throw new GoldenCoastPhase5SaleError(
-        `FIFO lot #${lotId} is not linked to a stock item and cannot be sold`,
-        "GC_PHASE5_SCOPE_MISMATCH"
-      );
-    }
-    if (!GOLDEN_COAST_POST_CUTOVER_FIFO_SOURCES.includes(String(lot.sourceType ?? ""))) {
-      throw new GoldenCoastPhase5SaleError(
-        `FIFO lot #${lotId} is a ${lot.sourceType ?? "untyped"} movement, not a canonical Golden Coast ` +
-          `post-cutover lot, and cannot back a sale`,
-        "GC_PHASE5_SCOPE_MISMATCH"
-      );
-    }
+    validateLotIdentity(lot, lotId);
+    validateLotSource(lot, lotId);
 
     const stockItemId = Number(lot.stockItemId);
     const bucket = lotsByStockItem.get(stockItemId);
@@ -119,12 +108,7 @@ export function planGoldenCoastPhase5Sale(input: {
         `FIFO lot #${lot.id} finalUnitCostUsd`,
         "GC_PHASE5_FIFO_COST_INVALID"
       );
-      if (!unitCost.greaterThan(0)) {
-        throw new GoldenCoastPhase5SaleError(
-          `FIFO lot #${lot.id} has a non-positive unit cost and cannot back a Golden Coast sale`,
-          "GC_PHASE5_FIFO_COST_INVALID"
-        );
-      }
+      validateLotUnitCost(unitCost, lot);
 
       const consumed = Decimal.min(outstanding, remaining);
       const cost = consumed.times(unitCost);
@@ -196,4 +180,32 @@ export function planGoldenCoastPhase5Sale(input: {
     lines,
     allocations: allAllocations,
   };
+}
+
+function validateLotIdentity(lot: GoldenCoastFifoLot, lotId: number) {
+  if (lot.stockItemId == null || !Number.isInteger(Number(lot.stockItemId)) || Number(lot.stockItemId) <= 0) {
+    throw new GoldenCoastPhase5SaleError(
+      `FIFO lot #${lotId} is not linked to a stock item and cannot be sold`,
+      "GC_PHASE5_SCOPE_MISMATCH"
+    );
+  }
+}
+
+function validateLotSource(lot: GoldenCoastFifoLot, lotId: number) {
+  if (!GOLDEN_COAST_POST_CUTOVER_FIFO_SOURCES.includes(String(lot.sourceType ?? ""))) {
+    throw new GoldenCoastPhase5SaleError(
+      `FIFO lot #${lotId} is a ${lot.sourceType ?? "untyped"} movement, not a canonical Golden Coast ` +
+        `post-cutover lot, and cannot back a sale`,
+      "GC_PHASE5_SCOPE_MISMATCH"
+    );
+  }
+}
+
+function validateLotUnitCost(unitCost: Decimal, lot: GoldenCoastFifoLot) {
+  if (!unitCost.greaterThan(0)) {
+    throw new GoldenCoastPhase5SaleError(
+      `FIFO lot #${lot.id} has a non-positive unit cost and cannot back a Golden Coast sale`,
+      "GC_PHASE5_FIFO_COST_INVALID"
+    );
+  }
 }

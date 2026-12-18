@@ -42,11 +42,7 @@ export function AccountEntryRows({
         <TableRow key={entry.id}>
           <TableCell>
             <div className="font-medium">{resolveEntryName(entry)}</div>
-            {(isSingleAmount || showEntryBalances) && entryBalances[entry.id] !== undefined && (
-              <div className="text-xs text-muted-foreground mt-0.5">
-                Balance: {formatAmount(entryBalances[entry.id] ?? "0")}
-              </div>
-            )}
+            {renderEntryBalance(isSingleAmount, showEntryBalances, entryBalances, entry, formatAmount)}
             {entry.narration && <div className="text-xs text-muted-foreground/80 mt-0.5 italic">{entry.narration}</div>}
           </TableCell>
           {isSingleAmount ? (
@@ -112,5 +108,22 @@ function getEntryDebitAmount(
     </div>
   ) : (
     "-"
+  );
+}
+
+function renderEntryBalance(
+  isSingleAmount: boolean,
+  showEntryBalances: boolean,
+  entryBalances: Record<number, string>,
+  entry: ViewVoucherEntry,
+  formatAmount: (amt: number | string | null | undefined) => string
+) {
+  return (
+    (isSingleAmount || showEntryBalances) &&
+    entryBalances[entry.id] !== undefined && (
+      <div className="text-xs text-muted-foreground mt-0.5">
+        Balance: {formatAmount(entryBalances[entry.id] ?? "0")}
+      </div>
+    )
   );
 }

@@ -45,7 +45,7 @@ export async function factoryProductionAccountingAuditTx(
   }
 ): Promise<FactoryProductionAccountingAudit> {
   const companyId = input.companyId;
-  if (!Number.isSafeInteger(companyId) || companyId <= 0) throw new Error("FACTORY_ACCOUNTING_INVALID_COMPANY");
+  validateCompanyId(companyId);
   await assertTransactionCompanyScope(tx, companyId);
   const now = await companyBusinessDate(companyId, tx);
   const day = fxDay(input.asOfDate ?? now);
@@ -67,10 +67,7 @@ export async function factoryProductionAccountingAuditTx(
   const accounts: Record<string, { amount: string; difference: Money }> = {};
   for (const [code, target] of targets) {
     const got = ledger.get(code);
-    accounts[code] = {
-      amount: got === undefined ? "Not available" : money(got),
-      difference: got === undefined ? null : money(got.minus(target)),
-    };
+    accounts[code] = formatComparison(got, target);
   }
   const name = factoryStockJournalNumber(companyId, day);
   const journal = resultRows<JournalRow>(
@@ -117,7 +114,7 @@ export async function factoryProductionAccountingAuditTx(
       soldNotInvoiced: val.soldNotInvoiced,
       unvalued: val.unvalued,
       ledger: accounts,
-      journal: { number: name, id: journal?.id ?? null, date: journal?.date ?? null },
+      journal: describeJournal(name, journal),
     },
     containers,
     invoices,
@@ -168,4 +165,19 @@ function collectPostingWarnings(warnings: string[], partner: boolean) {
     warnings.push(
       "Supplier Partner inventory is accounted for separately; Factory journal comparison is not applicable."
     );
+}
+
+function validateCompanyId(companyId: number) {
+  if (!Number.isSafeInteger(companyId) || companyId <= 0) throw new Error("FACTORY_ACCOUNTING_INVALID_COMPANY");
+}
+
+function formatComparison(got: Decimal | undefined, target: Decimal) {
+  return {
+    amount: got === undefined ? "Not available" : money(got),
+    difference: got === undefined ? null : money(got.minus(target)),
+  };
+}
+
+function describeJournal(name: string, journal: JournalRow) {
+  return { number: name, id: journal?.id ?? null, date: journal?.date ?? null };
 }

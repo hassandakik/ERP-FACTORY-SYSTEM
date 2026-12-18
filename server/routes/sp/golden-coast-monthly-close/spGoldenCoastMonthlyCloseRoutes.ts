@@ -98,7 +98,7 @@ async function writeProfitCorrection(req: Request, res: Response): Promise<void>
     const periodMonth = String(req.body?.periodMonth ?? "");
     const rawTarget = String(req.body?.targetNetProfit ?? "").trim();
     const reason = String(req.body?.reason ?? "").trim();
-    if (!PERIOD_RE.test(periodMonth) || !TARGET_RE.test(rawTarget) || reason.length < 5 || reason.length > 500) {
+    if (invalidPeriodOrTarget(periodMonth, rawTarget) || reason.length < 5 || reason.length > 500) {
       res.status(400).json({
         message: "Valid month, final profit with at most 2 decimals, and a 5–500 character reason are required",
       });
@@ -265,4 +265,8 @@ export function registerSpGoldenCoastPhase11MonthlyCloseRoutes(app: Express) {
     requireAuth,
     retireLegacyGoldenCoastProfitSplit
   );
+}
+
+function invalidPeriodOrTarget(periodMonth: string, rawTarget: string) {
+  return !PERIOD_RE.test(periodMonth) || !TARGET_RE.test(rawTarget);
 }

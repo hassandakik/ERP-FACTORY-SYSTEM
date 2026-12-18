@@ -204,7 +204,7 @@ export function OpeningStockImport() {
 function buildParsed(rows: Record<string, unknown>[]) {
   return rows
     .map((row) => ({
-      supplier: String(row.supplier || row.Supplier || "").trim(),
+      supplier: String(readSupplierName(row)).trim(),
       kg: String(row.kg || row.Kg || row.KG || "").trim(),
       costPerKg: String(row.costPerKg || row.cost_per_kg || row["Cost Per Kg"] || row["costperkg"] || "").trim(),
       currency: String(row.currency || row.Currency || "USD").trim(),
@@ -217,4 +217,8 @@ function buildParsed(rows: Record<string, unknown>[]) {
 
 function getOpeningDate(row: Record<string, unknown>) {
   return String(row.openingDate || row.opening_date || row["Opening Date"] || row["openingdate"] || "").trim();
+}
+
+function readSupplierName(row: Record<string, unknown>) {
+  return row.supplier || row.Supplier || "";
 }

@@ -131,9 +131,7 @@ export function normFactoryEntry(
     historicalRate = "1.0000000000";
     rateConvention = RateConvention.IDENTITY;
   } else {
-    if (fxRateToUsdFactory === null || fxRateToUsdFactory === undefined || fxRateToUsdFactory === "") {
-      throw new Error(`Factory fxRateToUsd for ${ccy} is required.`);
-    }
+    validateFactoryExchangeRate(fxRateToUsdFactory, ccy);
 
     let factoryRate: Decimal;
     try {
@@ -206,3 +204,12 @@ export function containerFreightFxRateToUsd(container: {
 // the USD columns — when a non-USD document had no rate) is gone. Its writers
 // require a confirmed dated rate (factoryDocumentFxRate.ts) and post
 // normFactoryEntry, and the currency trigger refuses that shape (v2).
+
+function validateFactoryExchangeRate(
+  fxRateToUsdFactory: string | number | null | undefined,
+  ccy: string
+): asserts fxRateToUsdFactory is string | number {
+  if (fxRateToUsdFactory === null || fxRateToUsdFactory === undefined || fxRateToUsdFactory === "") {
+    throw new Error(`Factory fxRateToUsd for ${ccy} is required.`);
+  }
+}
