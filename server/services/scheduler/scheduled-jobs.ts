@@ -98,22 +98,7 @@ export async function runDailyRentalAccrual(): Promise<{
   return totals;
 }
 
-export function startScheduler() {
-  if (schedulerStarted) return;
-  schedulerStarted = true;
-
-  // Run on the 1st of every month at 7:00 AM EST — send net-position Excel via WhatsApp
-  cron.schedule(
-    "0 7 1 * *",
-    createSchedulerTick("monthlyNetPosition", async () => {
-      const { runMonthlyWhatsAppNetPosition } = await import("./net-position");
-      await runMonthlyWhatsAppNetPosition();
-    }),
-    {
-      timezone: "America/New_York",
-    }
-  );
-
+function registerAccountingPostingCrons(): void {
   // Discover and calculate month-end payroll every 15 minutes. The company
   // roster is dynamic, and each company's local timezone determines its period.
   // Posting remains disabled until AUTO_MONTHLY_PAYROLL_POSTING_ENABLED is
@@ -154,6 +139,25 @@ export function startScheduler() {
     }),
     { timezone: "UTC" }
   );
+}
+
+export function startScheduler() {
+  if (schedulerStarted) return;
+  schedulerStarted = true;
+
+  // Run on the 1st of every month at 7:00 AM EST — send net-position Excel via WhatsApp
+  cron.schedule(
+    "0 7 1 * *",
+    createSchedulerTick("monthlyNetPosition", async () => {
+      const { runMonthlyWhatsAppNetPosition } = await import("./net-position");
+      await runMonthlyWhatsAppNetPosition();
+    }),
+    {
+      timezone: "America/New_York",
+    }
+  );
+
+  registerAccountingPostingCrons();
 
   // Keep the hourly maintenance checks isolated. A slow WhatsApp upload/export
   // must never hold one shared in-process lock and suppress every other hourly

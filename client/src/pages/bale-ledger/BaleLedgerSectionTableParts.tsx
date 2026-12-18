@@ -1,13 +1,14 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import {
-StockReportColumnControls,
-useStockReportColumnMenus,
-type StockReportColumn,
+  StockReportColumnControls,
+  useStockReportColumnMenus,
+  type StockReportColumn,
 } from "../stock-ledger/stockReportColumnMenus";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
-import { ViewUsd,ViewUsdText } from "@/components/ViewUsd";
+import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 // Extracted from ./BaleLedgerSectionTable.tsx
 import { useQuery } from "@tanstack/react-query";
-import { TableCell,TableRow } from "@/components/ui/table";
+import { TableCell, TableRow } from "@/components/ui/table";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { formatNumber } from "@/lib/format/numbers";
@@ -151,8 +152,8 @@ export function BaleDetailRows({
             <thead className="sticky top-0 z-30 bg-muted">
               <tr className="border-b border-border/50">
                 <th className="text-start py-1 pe-4 font-medium text-muted-foreground">Ref #</th>
-                <th className="text-end py-1 pe-4 font-medium text-muted-foreground">Weight (kg)</th>
-                <th className="text-end py-1 pe-4 font-medium text-muted-foreground">Qty</th>
+                <th className="text-end py-1 pe-4 font-medium text-muted-foreground">{uiLabel("weightKg")}</th>
+                <th className="text-end py-1 pe-4 font-medium text-muted-foreground">{uiLabel("qty")}</th>
                 <th className="text-end py-1 pe-4 font-medium text-muted-foreground">Avg Sell/Bale</th>
                 <th className="text-end py-1 font-medium text-muted-foreground">Total Sell Value</th>
               </tr>
@@ -185,7 +186,7 @@ function BaleDetailsTotalRow({
 }) {
   return (
     <tr className="font-semibold border-t border-border/50">
-      <td className="py-1 pe-4 text-muted-foreground">Total</td>
+      <td className="py-1 pe-4 text-muted-foreground">{uiLabel("total")}</td>
       <td className="py-1 pe-4 text-end">{fmtKg(totalWeightKg)}</td>
       <td className="py-1 pe-4 text-end">{baleCount}</td>
       <td className="py-1 pe-4 text-end">{rowAvgRate > 0 ? <ViewUsd value={rowAvgRate} /> : "—"}</td>

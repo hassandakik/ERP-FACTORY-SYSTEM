@@ -16,6 +16,7 @@ import { readPostedStockMovements } from "../../../server/routes/inventory-movem
 import { adjustInventory } from "../../../server/inventoryHelper";
 import { postStockMovementTx } from "../../../server/services/inventory/stockMovementIntegrityService";
 import { createDatabaseStockMovementAdapter } from "../../../server/services/inventory/databaseStockMovementAdapter";
+import { rehearseHoldAfterConsumption } from "./holdAfterConsumption";
 import type { HistoricalOtwOperation, RehearsalContext, RehearsalState } from "./context";
 
 /** Receipt request used by the shortage, receipt and reverse-receipt phases. */
@@ -27,7 +28,11 @@ export async function buildHistoricalReceipt(
   const { w, erp, mode, locationId, inventoryAccountId, trade } = ctx;
   const { verifiedTrade, expectedCost } = state;
   const shortageTest = operation === "shortage-plan" || operation === "old-hold-stock";
-  const withLocalCharges = operation === "local-receive" || operation === "reverse-receive" || shortageTest;
+  const withLocalCharges =
+    operation === "local-receive" ||
+    operation === "reverse-receive" ||
+    operation === "hold-after-consumption" ||
+    shortageTest;
   const localCharge = withLocalCharges ? "20.00" : "0.00";
   const finalInventory = (Number(expectedCost) + Number(localCharge)).toFixed(2);
   // Subsidiary duties/transporter agents use Loans ledgers in production.
@@ -249,6 +254,8 @@ export async function rehearseLinkedReceipt(
   expect(finalBalance("supplier", external)).toBe("0.00");
   expect(finalBalance("supplier", w.partnerSupplierId)).toBe("-" + expectedCost);
   if (freightAccount !== null) expect(finalBalance("ledger", freightAccount)).toBe("-20.00");
+  if (operation === "hold-after-consumption")
+    return rehearseHoldAfterConsumption(ctx, state, posted.receiptId, receiptInput.postingDate);
   if (operation === "reverse-receive") {
     // Match the production committed historical lifecycle authority: both companies must be authorized.
     await tx.execute(
@@ -344,10 +351,6 @@ export async function rehearseLinkedReceipt(
     expect(
       reversedBooks.ledger.find((l) => l.kind === "ledger" && l.id === localAccount)?.historicalBaseClosing ?? "0.00"
     ).toBe("0.00");
-    // Return the consumed goods at the shortage's recorded cost, so the corrected receipt
-    // below is checked against the stock the original receipt left.
-    const shortageRate = Number(afterReverse[0].totalValue) / Number(afterReverse[0].quantity);
-    await adjustInventory(tx, locationId, expectedStockItemId, consumedQty, erp, shortageRate);
     // A fresh posting transaction checks receipt totals at commit; the checks above made them immediate.
     await tx.execute(sql`SET CONSTRAINTS ALL DEFERRED`);
     const replacement = await rehearseHistoricalLinkedReceiptTx(
@@ -377,17 +380,24 @@ export async function rehearseLinkedReceipt(
     await tx.execute(sql`SET CONSTRAINTS ALL IMMEDIATE`);
     await assertTransactionCompanyScope(tx, erp);
     const updated = await tx.select().from(inventory).where(eq(inventory.id, receivedStock.id));
+    // The replacement restores only the receipt. The remaining shortage keeps
+    // its issue cost, while the new landed amount is verified independently above.
+    const remaining = Number(receivedStock.quantity) - consumedQty;
     expect(updated[0]).toMatchObject({
-      quantity: receivedStock.quantity,
-      totalValue: (Number(expectedCost) + 25).toFixed(2),
+      quantity: remaining.toFixed(3),
+      totalValue: (remaining * Number(stockBeforeConsumption.averageRate)).toFixed(2),
     });
+    // The inventory report follows the value relieved from the negative layer.
+    // The additional handling charge belongs to the settlement variance.
+    const layerValue = Number(updated[0].totalValue) - Number(afterReverse[0].totalValue);
+    expect(Number(replacement.inventoryValue) - layerValue).toBe(5);
     for (const loc of [locationId, null]) {
       expect(await readReport(loc)).toEqual([
         expect.objectContaining({
           particulars: w.tag + "HIST",
           vchType: "Container Offload",
           inwardQty: expectedQty,
-          inwardValue: Number(expectedCost) + 25,
+          inwardValue: layerValue,
           outwardQty: 0,
         }),
       ]);

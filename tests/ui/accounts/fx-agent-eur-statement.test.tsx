@@ -42,7 +42,7 @@ const STATEMENT = {
   totalEurOut: "650",
   closingEur: "550",
   rows: [
-    // A manually keyed conversion: one funded by a Payment voucher offers no reverse here.
+    // A plain conversion: since fb8191ed a conversion funded from a Payment voucher cannot be reversed here.
     op(1, "USD_TO_EUR", "1000", "0", "1200", null),
     op(2, "EUR_SETTLEMENT", "0", "400", "800", 62),
     op(3, "EUR_SETTLEMENT", "0", "250", "550", 63),

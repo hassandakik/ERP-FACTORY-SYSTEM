@@ -6,7 +6,7 @@ import { isKnownOffline } from "./connectivityState";
 import { OFFLINE_MODE_ENABLED } from "../featureFlags";
 import { listBrowserOperations, UNSYNCED_STATES, ATTENTION_STATES } from "./browserOutbox";
 import type { BrowserFactoryScanInput } from "@shared/browserTransactionInput";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 export function queueFactoryBrowserScan(input: BrowserFactoryScanInput): Promise<never> {
   const scope = captureCompanyReadSnapshot();
@@ -17,7 +17,7 @@ export function queueFactoryBrowserScan(input: BrowserFactoryScanInput): Promise
   return captureOfflineWriteForSignedInUser(
     queryClient.getQueryData([API.auth.me.path]),
     "POST",
-    offlineApi.queueFactoryScan,
+    OFFLINE_API.queue.factoryScan,
     input
   );
 }

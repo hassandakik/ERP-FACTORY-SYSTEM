@@ -194,15 +194,15 @@ export function PressingHourlyTargetsSection({
   "savingSchedule" | "scheduleDrafts" | "selectedWeekday" | "setScheduleDrafts"
 >) {
   return (
-    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-5 py-4">
-      <div className="mb-2 grid grid-cols-[1fr_135px] gap-3 px-2 text-[11px] font-semibold text-muted-foreground">
+    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-4 sm:px-5">
+      <div className="mb-2 grid grid-cols-[minmax(0,1fr)_minmax(0,115px)] sm:grid-cols-[minmax(0,1fr)_135px] gap-3 px-2 text-xs font-semibold text-muted-foreground">
         <span>{SCHEDULE_DAYS.find((day) => day.id === selectedWeekday)?.name} · Beirut time</span>
         <span>KG per worker</span>
       </div>
       {SCHEDULE_HOURS.map((hour) => (
         <div
           key={hour}
-          className="grid grid-cols-[1fr_135px] items-center gap-3 rounded-xl border border-border/60 bg-card/60 px-3 py-2 transition-colors focus-within:border-sky-500/50"
+          className="grid grid-cols-[minmax(0,1fr)_minmax(0,115px)] sm:grid-cols-[minmax(0,1fr)_135px] items-center gap-3 rounded-xl border border-border/60 bg-card/60 px-3 py-2 transition-colors focus-within:border-sky-500/50"
         >
           <span className="font-semibold tabular-nums text-sm">{scheduleHourLabel(hour)}</span>
           <div className="relative">
@@ -214,7 +214,7 @@ export function PressingHourlyTargetsSection({
               aria-label={
                 SCHEDULE_DAYS.find((day) => day.id === selectedWeekday)?.name + " target for " + scheduleHourLabel(hour)
               }
-              className="h-9 rounded-lg bg-background pe-9 text-end font-semibold tabular-nums"
+              className="h-11 w-full min-w-0 rounded-lg bg-background pe-9 text-end text-base font-semibold tabular-nums sm:text-sm"
               value={scheduleDrafts[String(selectedWeekday)]?.[String(hour)] ?? ""}
               disabled={savingSchedule}
               onChange={(event) =>
@@ -250,7 +250,7 @@ export function PressingHourlyTargetsDayPicker({
   "savingSchedule" | "selectedWeekday" | "setSelectedWeekday"
 >) {
   return (
-    <div className="shrink-0 border-b border-border/60 px-5 py-3">
+    <div className="shrink-0 border-b border-border/60 px-3 py-3 sm:px-5">
       <div className="mb-2 flex items-center justify-between gap-2 text-[11px] font-semibold text-muted-foreground">
         <span>Select a day</span>
         <span>Sunday · off</span>
@@ -270,7 +270,7 @@ export function PressingHourlyTargetsDayPicker({
             disabled={savingSchedule}
             onClick={() => setSelectedWeekday(weekday.id)}
             className={
-              "rounded-lg border px-2 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
+              "min-h-11 rounded-lg border px-2 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
               (selectedWeekday === weekday.id
                 ? "border-sky-500/60 bg-sky-500/15 text-sky-700 dark:text-sky-300"
                 : "border-border/70 bg-card/50 text-muted-foreground hover:bg-muted/80 hover:text-foreground")

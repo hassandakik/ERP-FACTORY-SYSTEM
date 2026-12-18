@@ -66,23 +66,8 @@ export function prepareBrowserOperation(
   request: BrowserOperationRequest,
   { allowEnvelope = false, allowPcOnly = allowEnvelope }: { allowEnvelope?: boolean; allowPcOnly?: boolean } = {}
 ): PreparedOperation {
-  if (
-    typeof request.deviceId !== "string" ||
-    !UUID.test(request.deviceId) ||
-    typeof request.operationId !== "string" ||
-    !UUID.test(request.operationId) ||
-    !Number.isSafeInteger(request.localRef) ||
-    (request.envelope === undefined && request.localRef < BROWSER_LOCAL_REF_BASE) ||
-    request.localRef > BROWSER_LOCAL_REF_MAX ||
-    typeof request.capturedAt !== "string" ||
-    !INSTANT.test(request.capturedAt)
-  ) {
-    throw new BrowserOperationRefusal("OFFLINE_BROWSER_REQUEST_INVALID");
-  }
-  const captured = Date.parse(request.capturedAt);
-  if (!Number.isFinite(captured) || captured > Date.now() + MAX_CLOCK_SKEW_MS) {
-    throw new BrowserOperationRefusal("OFFLINE_BROWSER_CLOCK_AHEAD");
-  }
+  validateBrowserRequestIdentity(request);
+  const captured = validateCapturedAt(request.capturedAt);
   if (request.envelope !== undefined) {
     if (!allowEnvelope) throw new BrowserOperationRefusal("OFFLINE_BROWSER_REQUEST_INVALID");
     return prepareEnvelopeOperation(actor, request);
@@ -125,4 +110,29 @@ export function prepareBrowserOperation(
     throw refusalFrom(error);
   }
   return { stream: kind.stream, event };
+}
+
+function validateBrowserRequestIdentity(request: BrowserOperationRequest) {
+  if (
+    typeof request.deviceId !== "string" ||
+    !UUID.test(request.deviceId) ||
+    typeof request.operationId !== "string" ||
+    !UUID.test(request.operationId) ||
+    !Number.isSafeInteger(request.localRef) ||
+    (request.envelope === undefined && request.localRef < BROWSER_LOCAL_REF_BASE) ||
+    request.localRef > BROWSER_LOCAL_REF_MAX
+  ) {
+    throw new BrowserOperationRefusal("OFFLINE_BROWSER_REQUEST_INVALID");
+  }
+}
+
+function validateCapturedAt(capturedAt: string) {
+  if (typeof capturedAt !== "string" || !INSTANT.test(capturedAt)) {
+    throw new BrowserOperationRefusal("OFFLINE_BROWSER_REQUEST_INVALID");
+  }
+  const captured = Date.parse(capturedAt);
+  if (!Number.isFinite(captured) || captured > Date.now() + MAX_CLOCK_SKEW_MS) {
+    throw new BrowserOperationRefusal("OFFLINE_BROWSER_CLOCK_AHEAD");
+  }
+  return captured;
 }

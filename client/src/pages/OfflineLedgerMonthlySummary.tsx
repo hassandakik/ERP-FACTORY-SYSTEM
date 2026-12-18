@@ -1,8 +1,8 @@
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type Month = { month: number; monthName: string; debit: number; credit: number; closingBalance: number };
 type SavedSummary = {
@@ -28,32 +28,24 @@ export function parseOfflineLedgerMonthlyRoute(path: string, search = ""): numbe
   return Number.isSafeInteger(accountId) && accountId > 0 ? accountId : null;
 }
 
-function parseSaved(read: SavedStockQueryRead, accountId: number, now: number): SavedSummary | null {
-  if (
-    read.page !== `/ledger-monthly/${accountId}` ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    !Array.isArray(read.variants) ||
-    read.variants.length
-  )
-    return null;
-  try {
-    const url = new URL(read.label, "https://offline.invalid");
-    if (
-      url.origin !== "https://offline.invalid" ||
-      url.pathname !== `${offlineApi.ledgerMonthlySummary}/${accountId}` ||
-      url.hash
-    )
-      return null;
-    if ([...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))) return null;
-    if (url.searchParams.getAll("startDate").length !== 1 || url.searchParams.getAll("endDate").length !== 1)
-      return null;
-    const startDate = url.searchParams.get("startDate") ?? "";
-    const endDate = url.searchParams.get("endDate") ?? "";
-    if (!datePattern.test(startDate) || !datePattern.test(endDate)) return null;
-    const year = Number(startDate.slice(0, 4));
-    if (year < 2000 || year > 2100 || startDate !== `${year}-01-01` || endDate !== `${year}-12-31`) return null;
+function parseAnnualDates(read: SavedStockQueryRead, accountId: number) {
+  const url = new URL(read.label, "https://offline.invalid");
+  if (!validAnnualSummaryUrl(url, accountId)) return null;
+  const startDate = url.searchParams.get("startDate") ?? "";
+  const endDate = url.searchParams.get("endDate") ?? "";
+  if (!datePattern.test(startDate) || !datePattern.test(endDate)) return null;
+  const year = Number(startDate.slice(0, 4));
+  if (year < 2000 || year > 2100 || startDate !== `${year}-01-01` || endDate !== `${year}-12-31`) return null;
 
+  return { startDate, endDate };
+}
+
+function parseSaved(read: SavedStockQueryRead, accountId: number, now: number): SavedSummary | null {
+  if (!isCurrentRead(read, accountId, now)) return null;
+  try {
+    const dates = parseAnnualDates(read, accountId);
+    if (!dates) return null;
+    const { startDate, endDate } = dates;
     const value = JSON.parse(read.body) as Record<string, unknown>;
     const account = value.account as Record<string, unknown> | null;
     const totals = value.grandTotal as Record<string, unknown> | null;
@@ -101,16 +93,43 @@ function parseSaved(read: SavedStockQueryRead, accountId: number, now: number): 
   }
 }
 
-function MonthlyHeader() {
+/** The saved months and grand total for one ledger account. */
+function MonthlyTable({ companyId, saved }: { companyId: number; saved: SavedSummary }) {
   return (
-    <TableHeader>
-      <TableRow>
-        <TableHead>Month</TableHead>
-        <TableHead>Debit</TableHead>
-        <TableHead>Credit</TableHead>
-        <TableHead>Closing</TableHead>
-      </TableRow>
-    </TableHeader>
+    <ErpListTable
+      companyId={companyId}
+      pageKey="offline-ledger-monthly-summary"
+      scrollLabel="Saved monthly ledger summary"
+    >
+      <TableHeader>
+        <TableRow>
+          <TableHead>Month</TableHead>
+          <TableHead>Debit</TableHead>
+          <TableHead>Credit</TableHead>
+          <TableHead>Closing</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {saved.months.map((row) => (
+          <TableRow key={row.month}>
+            <TableCell>{row.monthName}</TableCell>
+            <TableCell>{amount(row.debit)}</TableCell>
+            <TableCell>{amount(row.credit)}</TableCell>
+            <TableCell>
+              {amount(row.closingBalance)} {side(row.closingBalance)}
+            </TableCell>
+          </TableRow>
+        ))}
+        <TableRow>
+          <TableCell>Grand Total</TableCell>
+          <TableCell>{amount(saved.grandTotal.debit)}</TableCell>
+          <TableCell>{amount(saved.grandTotal.credit)}</TableCell>
+          <TableCell>
+            {amount(saved.grandTotal.closingBalance)} {side(saved.grandTotal.closingBalance)}
+          </TableCell>
+        </TableRow>
+      </TableBody>
+    </ErpListTable>
   );
 }
 
@@ -153,35 +172,34 @@ export function OfflineLedgerMonthlySummary({
             Opening balance: {amount(saved.openingBalance)} {side(saved.openingBalance)} · Closing balance:{" "}
             {amount(saved.grandTotal.closingBalance)} {side(saved.grandTotal.closingBalance)}
           </p>
-          <ErpListTable
-            companyId={companyId}
-            pageKey="offline-ledger-monthly-summary"
-            scrollLabel="Saved monthly ledger summary"
-          >
-            <MonthlyHeader />
-            <TableBody>
-              {saved.months.map((row) => (
-                <TableRow key={row.month}>
-                  <TableCell>{row.monthName}</TableCell>
-                  <TableCell>{amount(row.debit)}</TableCell>
-                  <TableCell>{amount(row.credit)}</TableCell>
-                  <TableCell>
-                    {amount(row.closingBalance)} {side(row.closingBalance)}
-                  </TableCell>
-                </TableRow>
-              ))}
-              <TableRow>
-                <TableCell>Grand Total</TableCell>
-                <TableCell>{amount(saved.grandTotal.debit)}</TableCell>
-                <TableCell>{amount(saved.grandTotal.credit)}</TableCell>
-                <TableCell>
-                  {amount(saved.grandTotal.closingBalance)} {side(saved.grandTotal.closingBalance)}
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </ErpListTable>
+          <MonthlyTable companyId={companyId} saved={saved} />
         </>
       )}
     </section>
   );
+}
+
+function isCurrentRead(read: SavedStockQueryRead, accountId: number, now: number) {
+  if (
+    read.page !== `/ledger-monthly/${accountId}` ||
+    read.expiresAt <= now ||
+    read.cachedAt > now ||
+    !Array.isArray(read.variants) ||
+    read.variants.length
+  )
+    return false;
+  return true;
+}
+
+function validAnnualSummaryUrl(url: URL, accountId: number) {
+  if (
+    url.origin !== "https://offline.invalid" ||
+    url.pathname !== `${API.reports.ledgerMonthlySummary.path}/${accountId}` ||
+    url.hash
+  )
+    return false;
+  if ([...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))) return false;
+  if (url.searchParams.getAll("startDate").length !== 1 || url.searchParams.getAll("endDate").length !== 1)
+    return false;
+  return true;
 }

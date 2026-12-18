@@ -11,7 +11,7 @@
  *   - new lines with no equal existing line are inserted.
  * Returns every line of the voucher afterwards, kept rows first.
  */
-import { and, eq, getTableColumns, inArray } from "drizzle-orm";
+import { and, eq, getTableColumns, gt, inArray, isNull, or } from "drizzle-orm";
 import { voucherEntries, type VoucherEntry } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 
@@ -88,19 +88,28 @@ export async function replaceVoucherEntriesTx(
   return [...kept, ...inserted];
 }
 
-/**
- * Moves one existing line of a voucher to another ledger account without
- * changing its amounts. The caller has already locked the voucher and checked
- * that the account is a valid posting target.
+/** Account-only correction of a previously validated, locked receipt credit.
+ * Keep the entry identity and all posted amounts/currency evidence intact.
+ * The caller must enforce voucher editability, target account policy and audit
+ * the correction in this same transaction.
  */
-export async function reassignVoucherEntryAccountTx(
+export async function reclassifyVoucherCreditLedgerAccountTx(
   tx: DbTransaction,
-  voucherId: number,
-  entryId: number,
-  ledgerAccountId: number
-): Promise<void> {
-  await tx
+  input: { companyId: number; voucherId: number; entryId: number; previousAccountId: number; targetAccountId: number }
+): Promise<boolean> {
+  const changed = await tx
     .update(voucherEntries)
-    .set({ ledgerAccountId })
-    .where(and(eq(voucherEntries.id, entryId), eq(voucherEntries.voucherId, voucherId)));
+    .set({ ledgerAccountId: input.targetAccountId })
+    .where(
+      and(
+        eq(voucherEntries.companyId, input.companyId),
+        eq(voucherEntries.voucherId, input.voucherId),
+        eq(voucherEntries.id, input.entryId),
+        eq(voucherEntries.ledgerAccountId, input.previousAccountId),
+        or(eq(voucherEntries.debitAmount, "0"), isNull(voucherEntries.debitAmount)),
+        gt(voucherEntries.creditAmount, "0")
+      )
+    )
+    .returning({ id: voucherEntries.id });
+  return changed.length === 1;
 }

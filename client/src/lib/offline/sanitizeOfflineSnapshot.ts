@@ -2,7 +2,7 @@ import { pick, type Row } from "./offlineSnapshotFields";
 import { financialSnapshot } from "./financialSnapshot";
 import { inventorySnapshot } from "./inventorySnapshot";
 import { salesAndLedgerSnapshot } from "./salesAndLedgerSnapshot";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 /** Minimize sensitive business data before it is encrypted and persisted. */
 export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCompanyId?: number): string {
   const parsedUrl = new URL(url, "https://offline.invalid");
@@ -19,30 +19,7 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
       ? (parsed as Row).data
       : null;
   if (!Array.isArray(source)) return body;
-  const keys =
-    path === offlineApi.inventory
-      ? [
-          "inventoryId",
-          "locationId",
-          "locationName",
-          "stockItemId",
-          "stockItemCode",
-          "stockItemName",
-          "stockItemUom",
-          "quantity",
-          "stockGroupId",
-          "stockGroupName",
-          "categoryName",
-        ]
-      : path === offlineApi.locations
-        ? ["id", "code", "name", "city", "state", "country"]
-        : path === offlineApi.ledgerAccounts
-          ? ["id", "code", "name", "active"]
-          : path === offlineApi.suppliers || path === offlineApi.customers
-            ? ["id", "code", "legalName", "active"]
-            : path === offlineApi.containersActive
-              ? ["id", "containerNumber", "status", "importDate", "eta", "itemName"]
-              : null;
+  const keys = directoryKeys.get(path);
   if (!keys) return body;
   const data = source.map((value) => (value && typeof value === "object" ? pick(value as Row, keys) : value));
   if (Array.isArray(parsed)) return JSON.stringify(data);
@@ -50,9 +27,33 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
   return JSON.stringify({
     ...record,
     data,
-    total: path === offlineApi.inventory && Number.isSafeInteger(record.total) ? record.total : data.length,
-    page: path === offlineApi.inventory && Number.isSafeInteger(record.page) ? record.page : 1,
-    pageSize: path === offlineApi.inventory && Number.isSafeInteger(record.pageSize) ? record.pageSize : data.length,
-    totalPages: path === offlineApi.inventory && Number.isSafeInteger(record.totalPages) ? record.totalPages : 1,
+    total: path === OFFLINE_API.inventory && Number.isSafeInteger(record.total) ? record.total : data.length,
+    page: path === OFFLINE_API.inventory && Number.isSafeInteger(record.page) ? record.page : 1,
+    pageSize: path === OFFLINE_API.inventory && Number.isSafeInteger(record.pageSize) ? record.pageSize : data.length,
+    totalPages: path === OFFLINE_API.inventory && Number.isSafeInteger(record.totalPages) ? record.totalPages : 1,
   });
 }
+
+const directoryKeys = new Map<string, string[]>([
+  [
+    OFFLINE_API.inventory,
+    [
+      "inventoryId",
+      "locationId",
+      "locationName",
+      "stockItemId",
+      "stockItemCode",
+      "stockItemName",
+      "stockItemUom",
+      "quantity",
+      "stockGroupId",
+      "stockGroupName",
+      "categoryName",
+    ],
+  ],
+  [OFFLINE_API.locations, ["id", "code", "name", "city", "state", "country"]],
+  [OFFLINE_API.ledgerAccounts, ["id", "code", "name", "active"]],
+  [OFFLINE_API.suppliers, ["id", "code", "legalName", "active"]],
+  [OFFLINE_API.customers, ["id", "code", "legalName", "active"]],
+  [OFFLINE_API.activeContainers, ["id", "containerNumber", "status", "importDate", "eta", "itemName"]],
+]);

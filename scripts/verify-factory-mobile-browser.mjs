@@ -33,6 +33,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import puppeteer from "puppeteer";
+import { focusVisibleControls } from "./lib/browser-control-focus.mjs";
 
 import { awaitAuthenticatedShell, signInWithOneRetry, watchSignInResponses } from "./lib/browser-smoke-signin.mjs";
 import { resolveFactoryMobileSeeds } from "./lib/factory-mobile-fixture.mjs";
@@ -316,42 +317,7 @@ async function exerciseSidebar(page, viewport) {
 }
 
 async function exerciseSafeControls(page) {
-  const interaction = { focusedTextControl: null, scannerFocused: null };
-  const textSelector = await page.evaluate(() => {
-    const visible = (element) => {
-      if (!(element instanceof HTMLElement)) return false;
-      const style = getComputedStyle(element);
-      const rect = element.getBoundingClientRect();
-      return !element.hasAttribute("disabled") && style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
-    };
-    const element = [
-      ...document.querySelectorAll(
-        '#main-content input[type="search"], #main-content input[type="text"], #main-content input:not([type]), #main-content textarea',
-      ),
-    ].find(visible);
-    if (!(element instanceof HTMLElement)) return null;
-    if (!element.id) element.id = `factory-mobile-focus-${Math.random().toString(36).slice(2)}`;
-    return `#${CSS.escape(element.id)}`;
-  });
-  if (textSelector) {
-    await page.focus(textSelector);
-    interaction.focusedTextControl = await page.evaluate(
-      (selector) => document.activeElement === document.querySelector(selector),
-      textSelector,
-    );
-    await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
-  }
-  for (const selector of SCANNER_SELECTORS) {
-    const scanner = await page.$(`#main-content ${selector}`);
-    if (!scanner) continue;
-    const enabled = await scanner.evaluate((element) => !element.hasAttribute("disabled") && element.getBoundingClientRect().height > 0);
-    if (!enabled) continue;
-    await scanner.focus();
-    interaction.scannerFocused = await scanner.evaluate((element) => document.activeElement === element);
-    await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
-    break;
-  }
-  return interaction;
+  return page.evaluate(focusVisibleControls, SCANNER_SELECTORS);
 }
 
 function dialogTriggerFor(route, viewport) {

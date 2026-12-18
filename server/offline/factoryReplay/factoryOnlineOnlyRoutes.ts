@@ -23,7 +23,7 @@ const WHY = Object.freeze({
   R7: "Sends a message (WhatsApp): needs the internet.",
   R8: "Setup, display or messaging setting: online-only by owner decision 2026-11-23.",
   R9: "Master bale and REF SAC stock: weight is reserved atomically online; offline creation is unsupported (REF SAC docs, phases 2 and 5).",
-  R10: "FX wallet funding links an existing unmatched USD ledger transfer: it is matched online against the posted ledger.",
+  R10: "FX agent wallet funding: the EUR wallet and its USD payment are reconciled online against the approved rate.",
 });
 
 const online = (method: FactoryOfflineMethod, path: string, why: string): FactoryOnlineOnlyRoute => ({

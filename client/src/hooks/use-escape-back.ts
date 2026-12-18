@@ -1,5 +1,5 @@
 import { registerBackLayer, topBackLayer } from "@/lib/workspace-back";
-import { hasAnyOpenDialog, ignoredEscape } from "@/lib/escape-overlays";
+import { hasAnyOpenDialog, ignoredEscapeKey } from "@/lib/escape-overlays";
 import { hasUnsavedEdits } from "@/lib/escape-guards";
 import { useCallback, useLayoutEffect, useRef } from "react";
 import {
@@ -56,15 +56,13 @@ function resolveLayerOrGuard(event: KeyboardEvent, app: RegisteredHandler | unde
 }
 
 function handleDocumentEscape(event: KeyboardEvent) {
-  // A held Escape key must not close one layer per auto-repeat, including an
-  // open Radix overlay, so swallow repeats before any control can see them.
+  // Swallow held Escape repeats before any overlay can receive them.
   if (event.key === "Escape" && event.repeat) {
     consumeEscape(event);
     return;
   }
   // The control that owns an open overlay must receive Escape first.
-  if (ignoredEscape(event)) return;
-  if (hasAnyOpenDialog()) return;
+  if (ignoredEscapeKey(event) || hasAnyOpenDialog()) return;
 
   const app = activeHandler("app");
   if (resolveLayerOrGuard(event, app)) return;

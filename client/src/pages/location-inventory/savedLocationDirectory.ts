@@ -1,5 +1,5 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { API } from "@/lib/api/endpoints";
 
 export interface SavedInventoryLocation {
   id: number;
@@ -63,7 +63,7 @@ function projectLocation(value: unknown): SavedInventoryLocation | null {
 export function parseSavedLocationDirectory(read: SavedStockQueryRead, now: number) {
   if (
     read.page !== "/inventory" ||
-    read.label !== offlineApi.locations ||
+    read.label !== API.locations.list.path ||
     read.expiresAt <= now ||
     read.cachedAt > now ||
     !Array.isArray(read.variants) ||
@@ -81,12 +81,13 @@ export function parseSavedLocationDirectory(read: SavedStockQueryRead, now: numb
   }
 }
 
+const positive = (v: unknown) => Number.isSafeInteger(v) && (v as number) > 0;
+const optional = (v: unknown) => v == null || typeof v === "string";
+const optionalPositiveId = (v: unknown) => v == null || positive(v);
+
 function projectInventoryRow(value: unknown): SavedInventoryRow | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
-  const positive = (v: unknown) => Number.isSafeInteger(v) && (v as number) > 0;
-  const optional = (v: unknown) => v == null || typeof v === "string";
-  const optionalPositiveId = (v: unknown) => v == null || positive(v);
   if (
     !positive(row.inventoryId) ||
     !positive(row.locationId) ||
@@ -100,9 +101,7 @@ function projectInventoryRow(value: unknown): SavedInventoryRow | null {
     typeof row.stockItemUom !== "string" ||
     typeof row.quantity !== "string" ||
     !Number.isFinite(Number(row.quantity)) ||
-    !optionalPositiveId(row.stockGroupId) ||
-    !optional(row.stockGroupName) ||
-    !optional(row.categoryName)
+    !validInventoryGroup(row)
   )
     return null;
   return {
@@ -120,6 +119,17 @@ function projectInventoryRow(value: unknown): SavedInventoryRow | null {
   };
 }
 
+function isValidInventoryPage(record: Record<string, unknown> & { data: unknown[] }, paged: boolean) {
+  return !(
+    (!paged && record.total !== record.data.length) ||
+    (paged &&
+      (!Number.isSafeInteger(record.page) ||
+        !Number.isSafeInteger(record.pageSize) ||
+        !Number.isSafeInteger(record.total) ||
+        !Number.isSafeInteger(record.totalPages)))
+  );
+}
+
 export function parseSavedInventoryRows(read: SavedStockQueryRead, now: number, allowPaged = false) {
   let url: URL;
   try {
@@ -127,14 +137,7 @@ export function parseSavedInventoryRows(read: SavedStockQueryRead, now: number, 
   } catch {
     return null;
   }
-  if (
-    read.page !== "/inventory" ||
-    url.pathname !== offlineApi.inventory ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    !Array.isArray(read.variants)
-  )
-    return null;
+  if (!isCurrentInventoryRead(read, url, now)) return null;
   try {
     const payload: unknown = JSON.parse(read.body);
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
@@ -142,15 +145,7 @@ export function parseSavedInventoryRows(read: SavedStockQueryRead, now: number, 
     if (!Array.isArray(record.data) || record.data.length > 20_000) return null;
     const paged = url.search.length > 0;
     if (paged && !allowPaged) return null;
-    if (
-      (!paged && record.total !== record.data.length) ||
-      (paged &&
-        (!Number.isSafeInteger(record.page) ||
-          !Number.isSafeInteger(record.pageSize) ||
-          !Number.isSafeInteger(record.total) ||
-          !Number.isSafeInteger(record.totalPages)))
-    )
-      return null;
+    if (!isValidInventoryPage({ ...record, data: record.data }, paged)) return null;
     const rows = record.data.map(projectInventoryRow);
     if (rows.some((row) => row === null)) return null;
     return {
@@ -215,4 +210,20 @@ export function parseCompleteSavedInventoryGeneration(reads: readonly SavedStock
   if (!legacy) return complete ?? null;
   if (!complete) return legacy;
   return complete.cachedAt >= legacy.cachedAt ? complete : legacy;
+}
+
+function validInventoryGroup(row: Record<string, unknown>) {
+  return optionalPositiveId(row.stockGroupId) && optional(row.stockGroupName) && optional(row.categoryName);
+}
+
+function isCurrentInventoryRead(read: SavedStockQueryRead, url: URL, now: number) {
+  if (
+    read.page !== "/inventory" ||
+    url.pathname !== API.inventory.root.path ||
+    read.expiresAt <= now ||
+    read.cachedAt > now ||
+    !Array.isArray(read.variants)
+  )
+    return false;
+  return true;
 }

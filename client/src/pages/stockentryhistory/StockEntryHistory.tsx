@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { AlignJustify, ChevronDown, ChevronRight, History, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/page-state";
@@ -85,27 +86,7 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
       {seh.viewMode === "condensed" && (
         <div className="rounded-xl border overflow-x-auto">
           <MobileCardsTable className="w-full text-sm">
-            <thead className="sticky top-0 z-30 bg-muted border-b-2 border-border/60">
-              <tr className="text-start">
-                <td className="px-3 py-2.5 w-6" />
-                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
-                  No. Workers
-                </th>
-                <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">Worker</th>
-                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
-                  Target
-                </th>
-                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
-                  Shortage
-                </th>
-                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
-                  Bales
-                </th>
-                <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
-                  Total kg
-                </th>
-              </tr>
-            </thead>
+            <CondensedHistoryTableHead />
             <tbody>
               {seh.isLoading && (
                 <tr>
@@ -215,5 +196,23 @@ export default function StockEntryHistory({ onActiveDateChange }: StockEntryHist
         </div>
       )}
     </div>
+  );
+}
+
+function CondensedHistoryTableHead() {
+  return (
+    <thead className="sticky top-0 z-30 bg-muted border-b-2 border-border/60">
+      <tr className="text-start">
+        <td className="px-3 py-2.5 w-6" />
+        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">No. Workers</th>
+        <th className="px-3 py-2.5 text-xs font-semibold text-muted-foreground tracking-wide">{uiLabel("worker")}</th>
+        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">Target</th>
+        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">Shortage</th>
+        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">
+          {uiLabel("bales")}
+        </th>
+        <th className="px-3 py-2.5 text-end text-xs font-semibold text-muted-foreground tracking-wide">Total kg</th>
+      </tr>
+    </thead>
   );
 }

@@ -13,6 +13,9 @@ const safe = (value: unknown) => {
   return /^[\\s]*[=+@-]/.test(v) ? "'" + v : v;
 };
 const cents = (value: unknown) => Math.round(Number(value ?? 0) * 100);
+const blue = "FF1F3864",
+  light = "FFF5F5F5",
+  white = "FFFFFFFF";
 
 function groupedLines(lines: readonly InvoiceRow[]) {
   const groups = new Map<
@@ -38,38 +41,105 @@ function groupedLines(lines: readonly InvoiceRow[]) {
   return [...groups.values()];
 }
 
-const BLUE = "FF1F3864";
-const LIGHT = "FFF5F5F5";
-const WHITE = "FFFFFFFF";
-const usdMoney = (negativeStyle?: "parentheses") =>
-  excelNumberFormat("money", negativeStyle ? { currencyCode: "USD", negativeStyle } : { currencyCode: "USD" });
-const solid = (argb: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: { argb } });
-
-function paintHeaderCell(cell: ExcelJS.Cell) {
-  cell.font = { bold: true, color: { argb: WHITE } };
-  cell.fill = solid(BLUE);
+type GroupedLine = ReturnType<typeof groupedLines>[number];
+function lineValues(index: number, line: GroupedLine, includeCosts: boolean) {
+  return includeCosts
+    ? [
+        index + 1,
+        safe(line.article),
+        safe(line.product),
+        "",
+        line.qty,
+        line.qty ? line.weight / line.qty : 0,
+        line.weight,
+        line.price,
+        line.total / 100,
+      ]
+    : [
+        index + 1,
+        safe(line.article),
+        safe(line.product),
+        "",
+        line.qty,
+        line.qty ? line.weight / line.qty : 0,
+        line.weight,
+      ];
 }
 
-function addTitleBlock(ws: ExcelJS.Worksheet, h: InvoiceRow, orderId: number, count: number) {
+function addCostSummary(ws: ExcelJS.Worksheet, h: InvoiceRow, charges: readonly InvoiceRow[], count: number) {
+  ws.addRow([]);
+  const chargeRows = charges.map((charge) => ({
+    name: String(charge.name ?? "Charge"),
+    kind: String(charge.kind ?? ""),
+    amount: Number(charge.amount ?? 0),
+  }));
+  const rows: Array<[string, number]> = [
+    ["Goods Subtotal", Number(h.goods)],
+    ...chargeRows.map(
+      (charge) =>
+        [
+          charge.name + (charge.kind === "DISCOUNT" ? " (Discount)" : ""),
+          charge.amount * (charge.kind === "DISCOUNT" ? -1 : 1),
+        ] as [string, number]
+    ),
+    ["Grand Total / Customer Receivable (USD)", Number(h.total)],
+  ];
+  const labelCol = count - 1,
+    amountCol = count;
+  const summaryHead = ws.addRow(Array(count).fill(""));
+  summaryHead.getCell(labelCol).value = "Name";
+  summaryHead.getCell(amountCol).value = "Amount";
+  for (const col of [labelCol, amountCol]) {
+    summaryHead.getCell(col).font = { bold: true, color: { argb: white } };
+    summaryHead.getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
+  }
+  rows.forEach(([label, amount], index) => {
+    const row = ws.addRow(Array(count).fill(""));
+    row.getCell(labelCol).value = label;
+    row.getCell(amountCol).value = amount;
+    row.getCell(amountCol).numFmt = excelNumberFormat("money", { currencyCode: "USD", negativeStyle: "parentheses" });
+    if (index === rows.length - 1) {
+      for (const col of [labelCol, amountCol]) {
+        row.getCell(col).font = { bold: true, color: { argb: white } };
+        row.getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
+      }
+    }
+  });
+}
+
+/** Presentation only. All amounts and line membership come from the frozen posted trip snapshot. */
+export function buildPostedTripInvoiceWorkbook(
+  data: PostedTripInvoiceData,
+  orderId: number,
+  options: { includeCosts: boolean }
+): ExcelJS.Workbook {
+  const h = data.header;
+  const includeCosts = options.includeCosts;
+  const wb = createWorkbook();
+  wb.creator = "Factory Dispatch";
+  wb.title = "Trip " + h.tripNumber + " invoice";
+  const ws = wb.addWorksheet("Commercial Invoice", { views: [{ showGridLines: false }] });
+  const columns = includeCosts ? [7, 17, 36, 18, 9, 12, 13, 14, 15] : [7, 17, 36, 18, 9, 12, 13];
+  ws.columns = columns.map((width) => ({ width }));
+  const count = columns.length;
   const addTitle = (text: string, rowHeight: number, size: number) => {
     const row = ws.addRow([text]);
     ws.mergeCells(row.number, 1, row.number, count);
     row.height = rowHeight;
-    row.getCell(1).font = { bold: true, size, color: { argb: BLUE } };
+    row.getCell(1).font = { bold: true, size, color: { argb: blue } };
     row.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
   };
   ws.addRow([]);
   addTitle(String(h.company || "DAKZO SYSTEMS"), 26, 16);
   addTitle("Commercial Invoice — Financially Finalized Trip", 23, 14);
   ws.addRow([]);
-  const trip = String(h.tripNumber).padStart(3, "0");
   const details: Array<[string, unknown]> = [
     ["Customer", h.customer],
-    ["Invoice No.", "TRIP-" + trip + "-" + orderId],
+    ["Invoice No.", "TRIP-" + String(h.tripNumber).padStart(3, "0") + "-" + orderId],
     ["Date", h.closedAt],
     ["Container", h.container],
     ["Loading Order", orderId],
-    ["Trip", "#" + trip],
+    ["Trip", "#" + String(h.tripNumber).padStart(3, "0")],
     ["Status", "FINANCIALLY FINALIZED"],
   ];
   for (const [label, value] of details) {
@@ -80,108 +150,61 @@ function addTitleBlock(ws: ExcelJS.Worksheet, h: InvoiceRow, orderId: number, co
     row.getCell(count).font = { size: 10 };
   }
   ws.addRow([]);
-}
-
-function addTableHeader(ws: ExcelJS.Worksheet, includeCosts: boolean) {
-  const base = ["#", "Article Code", "Product", "Category", "Qty", "Wt/Bale", "Total Wt"];
-  const header = ws.addRow(includeCosts ? [...base, "Price/Bale", "Total"] : base);
+  const headers = includeCosts
+    ? ["#", "Article Code", "Product", "Category", "Qty", "Wt/Bale", "Total Wt", "Price/Bale", "Total"]
+    : ["#", "Article Code", "Product", "Category", "Qty", "Wt/Bale", "Total Wt"];
+  const header = ws.addRow(headers);
   header.height = 25;
   header.eachCell((cell) => {
-    cell.font = { bold: true, color: { argb: WHITE }, size: 10 };
-    cell.fill = solid(BLUE);
+    cell.font = { bold: true, color: { argb: white }, size: 10 };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
     cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
   });
-  return header;
-}
-
-type GroupedLine = ReturnType<typeof groupedLines>[number];
-
-function addLineRow(ws: ExcelJS.Worksheet, line: GroupedLine, index: number, includeCosts: boolean) {
-  const base = [
-    index + 1,
-    safe(line.article),
-    safe(line.product),
-    "",
-    line.qty,
-    line.qty ? line.weight / line.qty : 0,
-    line.weight,
-  ];
-  const row = ws.addRow(includeCosts ? [...base, line.price, line.total / 100] : base);
-  row.height = 20;
-  row.eachCell((cell) => {
-    cell.font = { size: 10 };
-    cell.alignment = { vertical: "middle", wrapText: true };
-    cell.border = { bottom: { style: "thin", color: { argb: "FFDDDDDD" } } };
-    if (index % 2) cell.fill = solid(LIGHT);
-  });
-  row.getCell(5).numFmt = excelNumberFormat("count");
-  row.getCell(6).numFmt = excelNumberFormat("weight");
-  row.getCell(7).numFmt = excelNumberFormat("weight");
-  if (!includeCosts) return;
-  row.getCell(8).numFmt = excelNumberFormat("unit-price", {
-    currencyCode: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-  });
-  row.getCell(9).numFmt = usdMoney();
-}
-
-function addLinesAndTotals(ws: ExcelJS.Worksheet, lines: readonly InvoiceRow[], includeCosts: boolean) {
-  let totalQty = 0;
-  let totalWeight = 0;
-  let totalGoodsCents = 0;
-  for (const [index, line] of groupedLines(lines).entries()) {
+  let totalQty = 0,
+    totalWeight = 0,
+    totalGoodsCents = 0;
+  for (const [index, line] of groupedLines(data.lines).entries()) {
     totalQty += line.qty;
     totalWeight += line.weight;
     totalGoodsCents += line.total;
-    addLineRow(ws, line, index, includeCosts);
+    const row = ws.addRow(lineValues(index, line, includeCosts));
+    row.height = 20;
+    row.eachCell((cell) => {
+      cell.font = { size: 10 };
+      cell.alignment = { vertical: "middle", wrapText: true };
+      cell.border = { bottom: { style: "thin", color: { argb: "FFDDDDDD" } } };
+      if (index % 2) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: light } };
+    });
+    row.getCell(5).numFmt = excelNumberFormat("count");
+    row.getCell(6).numFmt = excelNumberFormat("weight");
+    row.getCell(7).numFmt = excelNumberFormat("weight");
+    if (includeCosts) {
+      row.getCell(8).numFmt = excelNumberFormat("unit-price", {
+        currencyCode: "USD",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4,
+      });
+      row.getCell(9).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
+    }
   }
-  const base: Array<string | number> = ["", "", "TOTALS", "", totalQty, "", totalWeight];
-  const totalRow = ws.addRow(includeCosts ? [...base, "", totalGoodsCents / 100] : base);
+  const totalValues: Array<string | number> = includeCosts
+    ? ["", "", "TOTALS", "", totalQty, "", totalWeight, "", totalGoodsCents / 100]
+    : ["", "", "TOTALS", "", totalQty, "", totalWeight];
+  const totalRow = ws.addRow(totalValues);
   totalRow.height = 23;
-  totalRow.eachCell(paintHeaderCell);
+  totalRow.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: white } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
+  });
   totalRow.getCell(5).numFmt = excelNumberFormat("count");
   totalRow.getCell(7).numFmt = excelNumberFormat("weight");
-  if (includeCosts) totalRow.getCell(9).numFmt = usdMoney();
-}
+  if (includeCosts) totalRow.getCell(9).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
 
-function chargeSummaryRows(data: PostedTripInvoiceData): Array<[string, number]> {
-  const charges = data.charges.map((charge): [string, number] => {
-    const discount = String(charge.kind ?? "") === "DISCOUNT";
-    const name = String(charge.name ?? "Charge") + (discount ? " (Discount)" : "");
-    return [name, Number(charge.amount ?? 0) * (discount ? -1 : 1)];
-  });
-  return [
-    ["Goods Subtotal", Number(data.header.goods)],
-    ...charges,
-    ["Grand Total / Customer Receivable (USD)", Number(data.header.total)],
-  ];
-}
-
-function addChargeSummary(ws: ExcelJS.Worksheet, data: PostedTripInvoiceData, count: number) {
-  ws.addRow([]);
-  const rows = chargeSummaryRows(data);
-  const labelCol = count - 1;
-  const amountCol = count;
-  const summaryHead = ws.addRow(Array(count).fill(""));
-  summaryHead.getCell(labelCol).value = "Name";
-  summaryHead.getCell(amountCol).value = "Amount";
-  for (const col of [labelCol, amountCol]) paintHeaderCell(summaryHead.getCell(col));
-  rows.forEach(([label, amount], index) => {
-    const row = ws.addRow(Array(count).fill(""));
-    row.getCell(labelCol).value = label;
-    row.getCell(amountCol).value = amount;
-    row.getCell(amountCol).numFmt = usdMoney("parentheses");
-    if (index !== rows.length - 1) return;
-    for (const col of [labelCol, amountCol]) paintHeaderCell(row.getCell(col));
-  });
-}
-
-function finishSheet(ws: ExcelJS.Worksheet, headerRow: number, count: number) {
-  ws.views = [{ state: "frozen", ySplit: headerRow }];
+  if (includeCosts) addCostSummary(ws, data.header, data.charges, count);
+  ws.views = [{ state: "frozen", ySplit: header.number }];
   ws.autoFilter = {
-    from: { row: headerRow, column: 1 },
-    to: { row: Math.max(headerRow, ws.rowCount), column: count },
+    from: { row: header.number, column: 1 },
+    to: { row: Math.max(header.number, ws.rowCount), column: count },
   };
   ws.pageSetup = {
     paperSize: 9,
@@ -191,26 +214,5 @@ function finishSheet(ws: ExcelJS.Worksheet, headerRow: number, count: number) {
     fitToHeight: 0,
     margins: { left: 0.25, right: 0.25, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
   };
-}
-
-/** Presentation only. All amounts and line membership come from the frozen posted trip snapshot. */
-export function buildPostedTripInvoiceWorkbook(
-  data: PostedTripInvoiceData,
-  orderId: number,
-  options: { includeCosts: boolean }
-): ExcelJS.Workbook {
-  const includeCosts = options.includeCosts;
-  const wb = createWorkbook();
-  wb.creator = "Factory Dispatch";
-  wb.title = "Trip " + data.header.tripNumber + " invoice";
-  const ws = wb.addWorksheet("Commercial Invoice", { views: [{ showGridLines: false }] });
-  const columns = includeCosts ? [7, 17, 36, 18, 9, 12, 13, 14, 15] : [7, 17, 36, 18, 9, 12, 13];
-  ws.columns = columns.map((width) => ({ width }));
-  const count = columns.length;
-  addTitleBlock(ws, data.header, orderId, count);
-  const header = addTableHeader(ws, includeCosts);
-  addLinesAndTotals(ws, data.lines, includeCosts);
-  if (includeCosts) addChargeSummary(ws, data, count);
-  finishSheet(ws, header.number, count);
   return wb;
 }

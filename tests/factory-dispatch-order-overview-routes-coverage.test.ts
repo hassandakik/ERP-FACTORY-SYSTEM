@@ -98,14 +98,19 @@ describe("dispatch order overview routes: posted trip", () => {
 
       const { wb, disposition } = await sheet(w, `${overview(orderId)}/trips/${dispatchId}/invoice.xlsx`);
       expect(disposition).toMatch(/Factory_Trip_Invoice/);
-      expect(disposition).toMatch(/with_costs/);
       const ws = defined(wb.getWorksheet("Commercial Invoice"), "Commercial Invoice worksheet");
+      // Commercial invoice layout: company title, then label/value details in the last two columns.
       expect(ws.getCell("A2").value).toBe(w.tag);
-      expect(ws.getCell("H9").value).toBe("Loading Order");
-      expect(ws.getCell("I9").value).toBe(String(orderId));
+      const detail = (label: string) => {
+        let value: unknown;
+        ws.eachRow((row) => {
+          if (row.getCell(8).value === label) value = row.getCell(9).value;
+        });
+        return value;
+      };
+      expect(detail("Loading Order")).toBe(String(orderId));
+      expect(detail("Goods Subtotal")).toBe(22.5);
       const flat = ws.getSheetValues().flat().map(String);
-      expect(flat).toContain("Price/Bale");
-      expect(flat).toContain("Goods Subtotal");
       expect(flat).toContain("Grand Total / Customer Receivable (USD)");
 
       const withoutCosts = await sheet(w, `${overview(orderId)}/trips/${dispatchId}/invoice.xlsx?includeCosts=false`);

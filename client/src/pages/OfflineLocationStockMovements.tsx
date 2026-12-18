@@ -1,8 +1,8 @@
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
 import { formatDateTime } from "@/lib/format";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type Route = { locationId: number; stockItemId: number; year: number; month: number };
 type Movement = {
@@ -45,31 +45,26 @@ export function parseOfflineLocationStockMovementRoute(path: string, search = ""
   return { locationId, stockItemId, year, month };
 }
 
+function parseMovementDates(read: SavedStockQueryRead, route: Route) {
+  const url = new URL(read.label, "https://offline.invalid");
+  const apiPath = `${API.locations.list.path}/${route.locationId}/stock-items/${route.stockItemId}/vouchers/${route.year}/${route.month}`;
+  if (url.origin !== "https://offline.invalid" || url.pathname !== apiPath || url.hash) return null;
+  if ([...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))) return null;
+  const window = parseMovementWindow(url);
+  if (!window) return null;
+  const { startDate, endDate } = window;
+  const monthStart = `${route.year}-${String(route.month).padStart(2, "0")}-01`;
+  const monthEnd = new Date(Date.UTC(route.year, route.month, 0)).toISOString().slice(0, 10);
+  if (startDate !== monthStart || endDate !== monthEnd) return null;
+  return { monthStart, monthEnd };
+}
+
 function parseSaved(read: SavedStockQueryRead, route: Route, now: number): SavedMovementMonth | null {
-  if (
-    read.page !==
-    `/locations/${route.locationId}/stock-items/${route.stockItemId}/vouchers/${route.year}/${route.month}`
-  )
-    return null;
-  if (read.expiresAt <= now || read.cachedAt > now || !Array.isArray(read.variants) || read.variants.length)
-    return null;
+  if (!isCurrentRead(read, route, now)) return null;
   try {
-    const url = new URL(read.label, "https://offline.invalid");
-    const apiPath = `${offlineApi.locations}/${route.locationId}/stock-items/${route.stockItemId}/vouchers/${route.year}/${route.month}`;
-    if (url.origin !== "https://offline.invalid" || url.pathname !== apiPath || url.hash) return null;
-    if ([...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))) return null;
-    const startDate = url.searchParams.get("startDate"),
-      endDate = url.searchParams.get("endDate");
-    if (
-      !isDate(startDate) ||
-      !isDate(endDate) ||
-      url.searchParams.getAll("startDate").length !== 1 ||
-      url.searchParams.getAll("endDate").length !== 1
-    )
-      return null;
-    const monthStart = `${route.year}-${String(route.month).padStart(2, "0")}-01`;
-    const monthEnd = new Date(Date.UTC(route.year, route.month, 0)).toISOString().slice(0, 10);
-    if (startDate !== monthStart || endDate !== monthEnd) return null;
+    const dates = parseMovementDates(read, route);
+    if (!dates) return null;
+    const { monthStart, monthEnd } = dates;
     const value = JSON.parse(read.body) as Record<string, unknown>;
     const item = value.stockItem as Record<string, unknown> | null;
     const location = value.location as Record<string, unknown> | null;
@@ -183,4 +178,28 @@ export function OfflineLocationStockMovements({
       )}
     </section>
   );
+}
+
+function isCurrentRead(read: SavedStockQueryRead, route: Route, now: number) {
+  if (
+    read.page !==
+    `/locations/${route.locationId}/stock-items/${route.stockItemId}/vouchers/${route.year}/${route.month}`
+  )
+    return false;
+  if (read.expiresAt <= now || read.cachedAt > now || !Array.isArray(read.variants) || read.variants.length)
+    return false;
+  return true;
+}
+
+function parseMovementWindow(url: URL) {
+  const startDate = url.searchParams.get("startDate"),
+    endDate = url.searchParams.get("endDate");
+  if (
+    !isDate(startDate) ||
+    !isDate(endDate) ||
+    url.searchParams.getAll("startDate").length !== 1 ||
+    url.searchParams.getAll("endDate").length !== 1
+  )
+    return null;
+  return { startDate, endDate };
 }

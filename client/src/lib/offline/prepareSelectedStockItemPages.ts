@@ -8,7 +8,8 @@ import {
 } from "./offlinePageSnapshots";
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
+import { offlineError } from "./offlineError";
 
 type StockItemPage = {
   page: number;
@@ -27,28 +28,28 @@ function normalUrl(
   if (selection.search) query.set("search", selection.search);
   if (selection.active !== "all") query.set("active", selection.active);
   query.sort();
-  return `${offlineApi.stockItems}?${query}`;
+  return OFFLINE_API.stockItemsPage(query);
 }
 
 export async function prepareSelectedStockItemPages(actor: OfflineReadActor, signal?: AbortSignal) {
   const selection = loadOfflinePreparationSelections(actor)?.stockItems;
   if (!selection?.enabled) return { state: "skipped" as const, pages: 0 };
   const transport = getOfflineBackgroundTransport();
-  if (!transport) throw new Error("OFFLINE_PREP_LIVE_TRANSPORT_REQUIRED");
+  if (!transport) throw offlineError("OFFLINE_PREP_LIVE_TRANSPORT_REQUIRED");
   const company = captureCompanyReadSnapshot();
-  if (company.companyId !== actor.companyId) throw new Error("OFFLINE_PREP_SCOPE_CHANGED");
+  if (company.companyId !== actor.companyId) throw offlineError("OFFLINE_PREP_SCOPE_CHANGED");
   const query = new URLSearchParams({ profile: "offline-pages", pageSize: String(selection.pageSize) });
   if (selection.search) query.set("search", selection.search);
   if (selection.active !== "all") query.set("active", selection.active);
   query.sort();
-  const response = await transport(`${offlineApi.stockItems}?${query}`, {
+  const response = await transport(OFFLINE_API.stockItemsPage(query), {
     credentials: "include",
     cache: "no-store",
     redirect: "error",
     signal,
     headers: { "X-ERP-Offline-Read": "1" },
   });
-  if (!response.ok) throw new Error(`OFFLINE_STOCK_ITEMS_PREP_HTTP_${response.status}`);
+  if (!response.ok) throw offlineError(`OFFLINE_STOCK_ITEMS_PREP_HTTP_${response.status}`);
   const value = (await response.json()) as Record<string, unknown>;
   const pages = value.pages as StockItemPage[];
   if (
@@ -69,11 +70,11 @@ export async function prepareSelectedStockItemPages(actor: OfflineReadActor, sig
         !Array.isArray(item.data)
     )
   )
-    throw new Error("OFFLINE_STOCK_ITEMS_CAPTURE_INVALID");
+    throw offlineError("OFFLINE_STOCK_ITEMS_CAPTURE_INVALID");
   const publication: AtomicPageResponse[] = [];
   for (const page of pages) {
     const context = pageReadContext(normalUrl(selection, page.page), { signal }, company, "/stock");
-    if (!context) throw new Error("OFFLINE_STOCK_ITEMS_SCOPE_INVALID");
+    if (!context) throw offlineError("OFFLINE_STOCK_ITEMS_SCOPE_INVALID");
     publication.push({
       context,
       response: new Response(JSON.stringify(page), {
@@ -87,7 +88,7 @@ export async function prepareSelectedStockItemPages(actor: OfflineReadActor, sig
     });
   }
   if (!(await savePageResponsesAtomically(publication)))
-    throw new Error("OFFLINE_STOCK_ITEMS_GENERATION_NOT_PUBLISHED");
+    throw offlineError("OFFLINE_STOCK_ITEMS_GENERATION_NOT_PUBLISHED");
   return { state: "complete" as const, pages: pages.length, revision: String(value.revision) };
 }
 

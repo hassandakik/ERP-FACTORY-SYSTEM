@@ -61,10 +61,7 @@ describe("offline Opening Stock", () => {
   });
 
   it("renders only the exact saved group detail", () => {
-    const route = defined(
-      parseOfflineOpeningStockDetailRoute("/opening-stock/91", "name=Cloth"),
-      "parseOfflineOpeningStockDetailRoute"
-    );
+    const route = defined(parseOfflineOpeningStockDetailRoute("/opening-stock/91", "name=Cloth"), "route");
     render(<OfflineOpeningStockDetail companyId={7} reads={[detail]} now={20} route={route} />);
     expect(screen.getByText(/Synthetic cloth \(S-41\)/)).toBeTruthy();
     expect(screen.getByText(/Quantity-only/)).toBeTruthy();
@@ -84,10 +81,7 @@ describe("offline Opening Stock", () => {
   });
 
   it("labels the exact prepared locations and requires the detail to share the summary revision", () => {
-    const route = defined(
-      parseOfflineOpeningStockDetailRoute("/opening-stock/91", "name=Cloth"),
-      "parseOfflineOpeningStockDetailRoute"
-    );
+    const route = defined(parseOfflineOpeningStockDetailRoute("/opening-stock/91", "name=Cloth"), "route");
     const { rerender } = render(<OfflineOpeningStockSummary companyId={7} reads={[preparedSummary]} now={20} />);
     expect(screen.getByText(/Locations 61, 62/)).toBeTruthy();
 

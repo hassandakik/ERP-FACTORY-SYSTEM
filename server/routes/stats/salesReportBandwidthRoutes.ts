@@ -220,7 +220,7 @@ async function buildComparisonRows(companies: CompanyOption[], req: Request) {
   });
 }
 
-const invalidComparisonMessage = "Exact comparison requires two or more unique companies and valid dates";
+const EXACT_COMPARISON_SCOPE_INVALID = "Exact comparison requires two or more unique companies and valid dates";
 
 export function registerSalesReportBandwidthRoutes(app: Express): void {
   app.get(
@@ -317,6 +317,10 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
     }
   });
 
+  registerSalesComparisonRoute(app);
+}
+
+function registerSalesComparisonRoute(app: Express) {
   app.get(
     "/api/dashboard/sales-report-comparison",
     requireAuth,
@@ -334,11 +338,11 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
           const startDate = exactComparisonDate(req.query.startDate);
           const endDate = exactComparisonDate(req.query.endDate);
           if (!codes || !startDate || !endDate || startDate > endDate)
-            return res.status(400).json({ message: invalidComparisonMessage });
+            return res.status(400).json({ message: EXACT_COMPARISON_SCOPE_INVALID });
           const accessibleByCode = new Map(accessibleCompanies.map((company) => [company.code, company]));
           if (codes.some((code) => !accessibleByCode.has(code)))
             return res.status(403).json({ message: "Every selected comparison company must be authorized" });
-          const selected = codes.map((code) => defined(accessibleByCode.get(code), "accessibleByCode.get"));
+          const selected = codes.map((code) => defined(accessibleByCode.get(code), `comparison company ${code}`));
           const authorizedIds = accessibleCompanies.map((company) => company.id);
           const activeCompanyId = Number(req.session.currentCompanyId);
           if (!authorizedIds.includes(activeCompanyId))

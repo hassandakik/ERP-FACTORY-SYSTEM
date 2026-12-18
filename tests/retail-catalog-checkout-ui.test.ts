@@ -59,6 +59,7 @@ describe("catalog cart and customer checkout", () => {
     expect(find("address-label").hidden).toBe(false);
     expect((form.elements.namedItem("address") as HTMLTextAreaElement).required).toBe(true);
     checkout.update([{ ...item, available: false }], true);
+    // The selection stays in the cart, capped by live stock (0 now), and blocks ordering.
     expect(find("cart-items").textContent).toContain("0 available (reduce quantity)");
     expect(find("checkout-status").textContent).toContain("Stock has changed");
     expect(find<HTMLButtonElement>("place-order").disabled).toBe(true);

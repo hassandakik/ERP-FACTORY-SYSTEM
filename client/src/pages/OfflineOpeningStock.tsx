@@ -1,8 +1,10 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 
 type Quantity = { quantity: number };
 type Group = { id: number; code: string; name: string; itemCount: number; opening: Quantity; closing: Quantity };
@@ -43,6 +45,36 @@ function validQuantity(value: unknown): value is Quantity {
   );
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function isGroup(row: unknown): row is Group {
+  return (
+    isRecord(row) &&
+    Number.isSafeInteger(row.id) &&
+    Number(row.id) > 0 &&
+    typeof row.code === "string" &&
+    typeof row.name === "string" &&
+    Number.isSafeInteger(row.itemCount) &&
+    validQuantity(row.opening) &&
+    validQuantity(row.closing)
+  );
+}
+
+function isItem(row: unknown): row is Item {
+  return (
+    isRecord(row) &&
+    Number.isSafeInteger(row.id) &&
+    Number(row.id) > 0 &&
+    typeof row.code === "string" &&
+    typeof row.name === "string" &&
+    typeof row.uom === "string" &&
+    validQuantity(row.opening) &&
+    validQuantity(row.closing)
+  );
+}
+
 function preparedScope(value: unknown, companyId: number): PreparedScope | null | false {
   if (value === undefined) return null;
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -72,22 +104,10 @@ function preparedScope(value: unknown, companyId: number): PreparedScope | null 
 
 function summary(read: SavedStockQueryRead, now: number, companyId: number) {
   try {
-    const value = common(read, "/opening-stock", offlineApi.openingStockSummary, now);
+    const value = common(read, "/opening-stock", API.reports.openingStockSummary.path, now);
     if (!value || !Array.isArray(value.stockGroups) || value.stockGroups.length > 100_000) return null;
-    const groups = value.stockGroups as Array<Record<string, unknown>>;
-    if (
-      !groups.every(
-        (row): row is Group =>
-          Number.isSafeInteger(row.id) &&
-          Number(row.id) > 0 &&
-          typeof row.code === "string" &&
-          typeof row.name === "string" &&
-          Number.isSafeInteger(row.itemCount) &&
-          validQuantity(row.opening) &&
-          validQuantity(row.closing)
-      )
-    )
-      return null;
+    const groups: unknown[] = value.stockGroups;
+    if (!groups.every(isGroup)) return null;
     const filters = value.filters as Record<string, unknown> | null;
     if (!filters || filters.locationId !== null) return null;
     const scope = preparedScope(value.offlineScope, companyId);
@@ -107,7 +127,7 @@ function detail(
 ) {
   try {
     const page = `/opening-stock/${route.groupId}`;
-    const api = `${offlineApi.openingStockSummary}/${route.groupId}/items`;
+    const api = `${API.reports.openingStockSummary.path}/${route.groupId}/items`;
     const value = common(read, page, api, now);
     const group = value?.stockGroup as Record<string, unknown> | null;
     if (
@@ -120,20 +140,8 @@ function detail(
       value.items.length > 100_000
     )
       return null;
-    const items = value.items as Array<Record<string, unknown>>;
-    if (
-      !items.every(
-        (row): row is Item =>
-          Number.isSafeInteger(row.id) &&
-          Number(row.id) > 0 &&
-          typeof row.code === "string" &&
-          typeof row.name === "string" &&
-          typeof row.uom === "string" &&
-          validQuantity(row.opening) &&
-          validQuantity(row.closing)
-      )
-    )
-      return null;
+    const items: unknown[] = value.items;
+    if (!items.every(isItem)) return null;
     const scope = preparedScope(value.offlineScope, companyId);
     if (scope === false) return null;
     if (scope) {
@@ -166,6 +174,8 @@ export function OfflineOpeningStockSummary({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t, tNode } = useModuleTranslation(savedReportCatalog);
+
   const saved = reads
     .map((read) => summary(read, now, companyId))
     .filter((value) => value !== null)
@@ -173,31 +183,27 @@ export function OfflineOpeningStockSummary({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-opening-stock-heading">
       <h2 id="offline-opening-stock-heading" className="text-xl font-semibold">
-        Opening Stock Summary
+        {t("saved.opening.openingStockSummary")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved configured item-master opening quantities and current counted closing quantities from one complete
-        authorized response. This is not a historical as-of balance. Rates, values, totals, location filters, exports,
-        debug data, and edits require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("saved.opening.quantityScope")}</p>
       {!saved ? (
-        <p role="status">A complete all-location Opening Stock summary wasn’t saved for offline use.</p>
+        <p role="status">{t("saved.opening.missingSummary")}</p>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Saved at {formatDateTime(saved.cachedAt)}.
+            {tNode("saved.opening.savedAt", { cachedAt: formatDateTime(saved.cachedAt) })}
             {saved.scope
               ? ` Locations ${saved.scope.locationIds.join(", ")}; capture revision ${saved.scope.revision}.`
               : ""}{" "}
-            No groups, filters, or snapshots are combined.
+            {t("saved.opening.noGroupMerge")}
           </p>
           <ErpListTable companyId={companyId} pageKey="offline-opening-stock" scrollLabel="Saved opening stock groups">
             <TableHeader>
               <TableRow>
-                <TableHead>Group</TableHead>
-                <TableHead>Items</TableHead>
-                <TableHead>Opening quantity</TableHead>
-                <TableHead>Closing quantity</TableHead>
+                <TableHead>{t("saved.opening.group")}</TableHead>
+                <TableHead>{t("saved.opening.items")}</TableHead>
+                <TableHead>{t("saved.opening.openingQuantity")}</TableHead>
+                <TableHead>{t("saved.opening.closingQuantity")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -230,6 +236,8 @@ export function OfflineOpeningStockDetail({
   now: number;
   route: DetailRoute;
 }) {
+  const { t, tNode } = useModuleTranslation(savedReportCatalog);
+
   const saved = reads
     .map((read) => detail(read, route, now, companyId, reads))
     .filter((value) => value !== null)
@@ -237,22 +245,23 @@ export function OfflineOpeningStockDetail({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-opening-stock-detail-heading">
       <h2 id="offline-opening-stock-detail-heading" className="text-xl font-semibold">
-        Opening Stock Detail
+        {t("saved.opening.openingStockDetail")}
       </h2>
       {!saved ? (
-        <p role="status">A complete item response for this stock group wasn’t saved for offline use.</p>
+        <p role="status">{t("saved.opening.missingItems")}</p>
       ) : (
         <>
           <p>
             {saved.group.name} ({saved.group.code})
           </p>
           <p className="text-sm text-muted-foreground">
-            Saved at {formatDateTime(saved.cachedAt)}. Quantity-only configured opening and current counted closing
-            values; this is not a historical as-of balance.
+            {tNode("saved.opening.savedScope", {
+              cachedAt: formatDateTime(saved.cachedAt),
+            })}
             {saved.scope
               ? ` Locations ${saved.scope.locationIds.join(", ")}; capture revision ${saved.scope.revision}.`
               : ""}{" "}
-            No item rows or snapshots are combined.
+            {t("saved.opening.noRowsMerge")}
           </p>
           <ErpListTable
             companyId={companyId}
@@ -261,10 +270,10 @@ export function OfflineOpeningStockDetail({
           >
             <TableHeader>
               <TableRow>
-                <TableHead>Item</TableHead>
-                <TableHead>Unit</TableHead>
-                <TableHead>Opening quantity</TableHead>
-                <TableHead>Closing quantity</TableHead>
+                <TableHead>{t("saved.opening.item")}</TableHead>
+                <TableHead>{t("saved.opening.unit")}</TableHead>
+                <TableHead>{t("saved.opening.openingQuantity")}</TableHead>
+                <TableHead>{t("saved.opening.closingQuantity")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

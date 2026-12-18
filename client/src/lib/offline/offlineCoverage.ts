@@ -1,6 +1,6 @@
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 /**
  * Standalone browser offline mode (Phase 15): which writes a laptop's browser
  * may save while it has no internet, and why every other write must wait.
@@ -42,7 +42,7 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     kind: "voucher.payment-receipt.v1",
     stream: "payments",
     method: "POST",
-    path: offlineApi.voucherPaymentReceipt,
+    path: OFFLINE_API.paymentReceipt,
     title: "Payment / Receipt",
     label: (input) => `${String(input.voucherType ?? "Payment")} ${sumEntries(input.entries)}`.trim(),
   },
@@ -50,7 +50,7 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     kind: "voucher.journal.v1",
     stream: "payments",
     method: "POST",
-    path: offlineApi.voucherJournal,
+    path: OFFLINE_API.journal,
     title: "Journal voucher (standard USD ledger)",
     label: (input) => `${lineCount(input.entries)} line(s)`,
   },
@@ -74,7 +74,7 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     kind: "properties.rent-receipt.v1",
     stream: "payments",
     method: "POST",
-    path: offlineApi.queuePropertiesRentReceipt,
+    path: OFFLINE_API.queue.propertiesRentReceipt,
     title: "Properties rent receipt (ordinary USD warehouse lease)",
     label: () => "Properties rent receipt",
   },
@@ -83,7 +83,7 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     stream: "receiving",
     method: "POST",
     // Local capture signature only. There is deliberately no HTTP handler.
-    path: offlineApi.queueContainerOffload,
+    path: OFFLINE_API.queue.containerOffload,
     title: "Container offload (ordinary ERP)",
     label: () => "Container offload",
   },
@@ -92,7 +92,7 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     stream: "payments",
     method: "POST",
     // The dedicated typed browser handler accepts scans only.
-    path: offlineApi.queueFactoryScan,
+    path: OFFLINE_API.queue.factoryScan,
     title: "Factory production / truck scan",
     label: () => "Factory scan",
   },
@@ -100,7 +100,7 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     kind: "stock.quick-adjust.v1",
     stream: "stock",
     method: "POST",
-    path: offlineApi.inventoryQuickAdjust,
+    path: OFFLINE_API.inventoryQuickAdjust,
     title: "Stock adjustment",
     label: (input) => `${input.type === "subtract" ? "Remove" : "Add"} ${amount(input.quantity)}`,
   },
@@ -124,7 +124,7 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     kind: "pos.sale.v1",
     stream: "pos",
     method: "POST",
-    path: offlineApi.posSales,
+    path: OFFLINE_API.pos.sales,
     title: "POS sale",
     label: (input) => {
       const total = Array.isArray(input.items)
@@ -174,14 +174,14 @@ const UNAVAILABLE_RULES: readonly UnavailableRule[] = Object.freeze([
   },
   {
     category: "pressing",
-    test: (_method, path) => path.startsWith(offlineApi.factoryPressingPrefix),
+    test: (_method, path) => path.startsWith(OFFLINE_API.factory.pressing),
     reason:
       "A pressing scan needs the machine's current assignment, the bale and the shift day from the cloud at the moment of the scan.",
   },
   {
     category: "files",
     test: (_method, path) =>
-      path.startsWith(offlineApi.filesPrefix) || path.includes("/attachments") || path.includes("/upload"),
+      path.startsWith(OFFLINE_API.files) || path.includes("/attachments") || path.includes("/upload"),
     reason: "Files are not kept on the laptop; upload them once the connection is back.",
   },
   {

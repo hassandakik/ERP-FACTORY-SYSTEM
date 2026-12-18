@@ -9,15 +9,15 @@ import type { StockTransferFormData } from "../stocktransferform/types";
 import { useStockTransferFormSetup } from "./useStockTransferFormSetup";
 import { API } from "@/lib/api/endpoints";
 
-/** The transfer lines the stock-transfer routes take. */
-function transferItems(entries: StockTransferFormData["entries"]) {
-  return entries.map(({ stockItemId, sourceLocationId, quantity, rate }) => ({
-    stockItemId,
-    sourceLocationId,
-    quantity,
-    rate,
-  }));
-}
+type TransferEntry = StockTransferFormData["entries"][number];
+
+/** The fields of one form line that the offline stock transfer submission sends. */
+const transferItem = ({ stockItemId, sourceLocationId, quantity, rate }: TransferEntry) => ({
+  stockItemId,
+  sourceLocationId,
+  quantity,
+  rate,
+});
 
 export function useStockTransferFormMutations({
   hydratedVoucherIdRef,
@@ -141,50 +141,18 @@ export function useStockTransferFormMutations({
     },
   });
 
-  const importMutation = useMutation({
-    mutationFn: async (data: unknown) => {
-      const res = await modeApiRequest("POST", "/api/stock-transfer-import/import-multi-source", data);
-      return res.json();
-    },
-    onSuccess: (data) => {
-      toast({ title: "Import successful", description: `${data.itemsCount} items transferred successfully.` });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
-      setImportDialogOpen(false);
-      setImportFile(null);
-      setImportPreview(null);
-      setImportValidationResult(null);
-      setImportDestLocation("");
-      setImportNotes("");
-    },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Import error", description: error.message, variant: "destructive" });
-    },
+  const importMutation = useStockTransferImportMutation({
+    modeApiRequest,
+    toast,
+    setImportDialogOpen,
+    setImportFile,
+    setImportPreview,
+    setImportValidationResult,
+    setImportDestLocation,
+    setImportNotes,
   });
 
-  const resetNewTransfer = () => {
-    stockTransferForm.reset({
-      voucherDate: new Date(),
-      destinationLocationId: 0,
-      entries: [
-        {
-          sourceLocationId: 0,
-          sourceLocationName: "",
-          stockItemId: 0,
-          stockItemCode: "",
-          stockItemName: "",
-          quantity: "",
-          rate: "",
-        },
-      ],
-      notes: "",
-    });
-  };
+  const resetNewTransfer = () => resetTransferForm(stockTransferForm);
 
   const stockTransferMutation = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
@@ -205,7 +173,7 @@ export function useStockTransferFormMutations({
           notes: data.notes || "",
           optional: data.optional,
           allowNegativeInventory: false,
-          items: transferItems(validEntries),
+          items: validEntries.map(transferItem),
         });
         return result.json();
       }
@@ -229,14 +197,24 @@ export function useStockTransferFormMutations({
           await modeApiRequest("PUT", `/api/stock-transfers/${stockTransferToEdit.id}`, {
             destinationLocationId: data.destinationLocationId,
             notes: data.notes || "",
-            items: transferItems(validEntries),
+            items: validEntries.map((e) => ({
+              stockItemId: e.stockItemId,
+              sourceLocationId: e.sourceLocationId,
+              quantity: e.quantity,
+              rate: e.rate,
+            })),
           });
         } else {
           await modeApiRequest("POST", API.stockTransfers.root.path, {
             voucherId: voucherIdToEdit,
             destinationLocationId: data.destinationLocationId,
             notes: data.notes || "",
-            items: transferItems(validEntries),
+            items: validEntries.map((e) => ({
+              stockItemId: e.stockItemId,
+              sourceLocationId: e.sourceLocationId,
+              quantity: e.quantity,
+              rate: e.rate,
+            })),
           });
         }
         if (isFinalizingTransfer) {
@@ -260,7 +238,12 @@ export function useStockTransferFormMutations({
         voucherId: voucher.id,
         destinationLocationId: data.destinationLocationId,
         notes: data.notes || "",
-        items: transferItems(validEntries),
+        items: validEntries.map((e) => ({
+          stockItemId: e.stockItemId,
+          sourceLocationId: e.sourceLocationId,
+          quantity: e.quantity,
+          rate: e.rate,
+        })),
       });
       return voucher;
     },
@@ -302,4 +285,70 @@ export function useStockTransferFormMutations({
     importValidateMutation,
     stockTransferMutation,
   };
+}
+
+function useStockTransferImportMutation({
+  modeApiRequest,
+  toast,
+  setImportDialogOpen,
+  setImportFile,
+  setImportPreview,
+  setImportValidationResult,
+  setImportDestLocation,
+  setImportNotes,
+}: Pick<
+  ReturnType<typeof useStockTransferFormSetup>,
+  | "modeApiRequest"
+  | "toast"
+  | "setImportDialogOpen"
+  | "setImportFile"
+  | "setImportPreview"
+  | "setImportValidationResult"
+  | "setImportDestLocation"
+  | "setImportNotes"
+>) {
+  return useMutation({
+    mutationFn: async (data: unknown) => {
+      const res = await modeApiRequest("POST", "/api/stock-transfer-import/import-multi-source", data);
+      return res.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Import successful", description: `${data.itemsCount} items transferred successfully.` });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
+      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
+      setImportDialogOpen(false);
+      setImportFile(null);
+      setImportPreview(null);
+      setImportValidationResult(null);
+      setImportDestLocation("");
+      setImportNotes("");
+    },
+    onError: (error: ClientErrorLike) => {
+      if (error?._handledGlobally) return;
+      toast({ title: "Import error", description: error.message, variant: "destructive" });
+    },
+  });
+}
+
+function resetTransferForm(stockTransferForm: ReturnType<typeof useStockTransferFormSetup>["stockTransferForm"]) {
+  stockTransferForm.reset({
+    voucherDate: new Date(),
+    destinationLocationId: 0,
+    entries: [
+      {
+        sourceLocationId: 0,
+        sourceLocationName: "",
+        stockItemId: 0,
+        stockItemCode: "",
+        stockItemName: "",
+        quantity: "",
+        rate: "",
+      },
+    ],
+    notes: "",
+  });
 }

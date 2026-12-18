@@ -1,5 +1,3 @@
-import { confirmAction } from "@/components/ConfirmHost";
-import { voidAsync } from "@/lib/voidAsync";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
 // Extracted from ./OfflineModePanelView.tsx
 import { Download, Trash2 } from "lucide-react";
@@ -20,6 +18,9 @@ import { browserText } from "@/lib/offline/browserTransactionMessages";
 import { isVerifiedOfflineReadVaultUnlocked } from "@/lib/offline/offlineReadCache";
 import { OfflineTransactionDetails } from "./OfflineTransactionDetails";
 import { statusPillClass } from "@/lib/statusColors";
+import { confirmAction } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
+import { offlineError } from "@/lib/offline/offlineError";
 
 export const STATUS_KEY: Record<BrowserOperationStatus, ApplicationTranslationKey> = {
   "saved-locally": "offlineMode.savedLocally",
@@ -54,17 +55,7 @@ function formatBytes(bytes: number): string {
 export type Translate = (key: ApplicationTranslationKey) => string;
 export type Act = (work: () => Promise<unknown>) => Promise<void>;
 
-/** Retry, approve (reviewers, overridable conflicts) and discard for one record. */
-function OfflineRecordActions({
-  record,
-  status,
-  actor,
-  t,
-  busy,
-  act,
-  reviewer,
-  setNotice,
-}: {
+type OfflineRecordActionsProps = {
   record: BrowserOperationRecord;
   status: BrowserOperationStatus;
   actor: BrowserActor;
@@ -73,12 +64,15 @@ function OfflineRecordActions({
   act: Act;
   reviewer: boolean;
   setNotice: Dispatch<SetStateAction<string | null>>;
-}) {
+};
+
+/** Retry, approve (reviewers, overridable conflicts) and discard for one record. */
+function OfflineRecordActions({ record, status, actor, t, busy, act, reviewer, setNotice }: OfflineRecordActionsProps) {
   if (status === "synced" || status === "discarded" || record.state === "sending") return null;
   const { retry, discard, confirm } = recordActions(record, status);
   const run = (task: () => Promise<unknown>) =>
     void act(async () => {
-      if (!isVerifiedOfflineReadVaultUnlocked(actor)) throw new Error("OFFLINE_ACTOR_NOT_PREPARED");
+      if (!isVerifiedOfflineReadVaultUnlocked(actor)) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
       await task();
     });
   return (

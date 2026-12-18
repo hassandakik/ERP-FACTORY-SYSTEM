@@ -52,10 +52,10 @@ export function hasAnyOpenDialog(): boolean {
   return topOpenOverlay() !== null;
 }
 
-export function ignoredEscape(event: KeyboardEvent) {
+/** Escape keydowns the app never acts on, apart from held-key repeats. */
+export function ignoredEscapeKey(event: KeyboardEvent) {
   return (
     event.key !== "Escape" ||
-    event.repeat ||
     event.defaultPrevented ||
     event.isComposing ||
     event.keyCode === 229 ||
@@ -64,4 +64,9 @@ export function ignoredEscape(event: KeyboardEvent) {
     event.shiftKey ||
     event.altKey
   );
+}
+
+/** Also ignores the repeated keydowns of a held key, so one press cannot act twice. */
+export function ignoredEscape(event: KeyboardEvent) {
+  return event.repeat || ignoredEscapeKey(event);
 }

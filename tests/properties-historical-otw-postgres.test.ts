@@ -39,6 +39,7 @@ describe("Historical OTW conversion disposable database rehearsal", () => {
     ["periodic-supplier", "shortage-plan"],
     ["periodic-supplier", "old-hold-stock"],
     ["periodic-supplier", "reverse-receive"],
+    ["periodic-supplier", "hold-after-consumption"],
   ] as const)(
     "preserves original canonical IDs, accounting basis and freight creditor (%s / %s)",
     async (mode, operation) => {

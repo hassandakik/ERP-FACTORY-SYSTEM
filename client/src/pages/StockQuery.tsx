@@ -176,14 +176,13 @@ export default function StockQuery() {
         </Button>
       )}
 
-      {/* ── Result count ── */}
-      {!isLoading && (items.length > 0 || hasSearch) && (
-        <p className="text-sm text-muted-foreground">
-          {hasSearch
-            ? `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""} match "${debouncedSearch}"`
-            : `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""}`}
-        </p>
-      )}
+      <StockResultCount
+        isLoading={isLoading}
+        itemCount={items.length}
+        hasSearch={hasSearch}
+        totalResults={totalResults}
+        debouncedSearch={debouncedSearch}
+      />
 
       {/* ── Table ── */}
       {isLoading ? (
@@ -236,5 +235,30 @@ export default function StockQuery() {
         </>
       )}
     </div>
+  );
+}
+
+function StockResultCount({
+  isLoading,
+  itemCount,
+  hasSearch,
+  totalResults,
+  debouncedSearch,
+}: {
+  isLoading: boolean;
+  itemCount: number;
+  hasSearch: boolean;
+  totalResults: number;
+  debouncedSearch: string;
+}) {
+  return (
+    !isLoading &&
+    (itemCount > 0 || hasSearch) && (
+      <p className="text-sm text-muted-foreground">
+        {hasSearch
+          ? `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""} match "${debouncedSearch}"`
+          : `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""}`}
+      </p>
+    )
   );
 }

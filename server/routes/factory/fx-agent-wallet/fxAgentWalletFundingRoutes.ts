@@ -6,7 +6,6 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { validateRequest, emptyQuery, stringParam } from "../../../lib/validateRequest";
 import { toMoney } from "../../../lib/money";
 import { fundFxAgentWalletEur } from "../../../services/factory/fxAgentWalletFunding";
-import { factorySessionActor } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { company, ROLES } from "./fxAgentWalletRoutesHelpers";
 
 const amount = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/);
@@ -40,16 +39,17 @@ export function registerFxAgentWalletFundingRoutes(app: Express) {
           eur = toMoney(req.body.eur);
         if (!cid || !Number.isSafeInteger(walletId) || walletId <= 0 || usd.lte(0) || eur.lte(0))
           throw new Error("Positive USD and EUR amounts and a valid wallet are required");
+        const fx = usd.div(eur).toFixed(10);
         const result = await fundFxAgentWalletEur({
-          companyId: cid,
+          cid,
           walletId,
           today,
           usd,
           eur,
+          fx,
           sourceId,
           voucherId,
           requestKey,
-          actor: factorySessionActor(req),
           session: req.session,
         });
         res.status(201).json(result);

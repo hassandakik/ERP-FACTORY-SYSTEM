@@ -5,8 +5,9 @@ import puppeteer from "puppeteer";
 
 import { awaitAuthenticatedShell, watchSignInResponses } from "./lib/browser-smoke-signin.mjs";
 import { discoverDuoRouteInventory } from "./lib/iphone-duo-route-inventory.mjs";
+import { resolveDesktopSeeds, desktopSeededRoutes } from "./lib/duo-desktop-fixtures.mjs";
 import { resolveFactoryMobileSeeds } from "./lib/factory-mobile-fixture.mjs";
-import { SEEDED_ROUTES, SEED_KEYS } from "./lib/factory-mobile-routes.mjs";
+import { SEEDED_ROUTES, DESKTOP_SEEDED_ROUTES, SEED_KEYS } from "./lib/factory-mobile-routes.mjs";
 import {
   desktopAuditSettings,
   recordDesktopBrowser,
@@ -37,6 +38,9 @@ const LANGUAGES = ALL_LANGUAGES.filter((x) =>
 );
 
 const desktop = desktopAuditSettings();
+if (desktop && process.env.ERP_DUO_CREATE_FIXTURES === "1" && process.env.NODE_ENV !== "test") {
+  throw new Error("Desktop fixture creation requires NODE_ENV=test");
+}
 const VIEWPORTS =
   desktop?.viewports ||
   [
@@ -85,6 +89,7 @@ const report = {
   transitions: [],
   seededRouteEvidence: [],
   factorySeedDiagnostics: [],
+  desktopSeedDiagnostics: [],
   cases: [],
   failures: [],
 };
@@ -631,7 +636,8 @@ for (const language of LANGUAGES) {
                   companyId: selectedWorkspaceCompany.companyId,
                   createMissing: Boolean(desktop && process.env.ERP_DUO_CREATE_FIXTURES === "1"),
                 });
-                const requiredSeedKeys = [...new Set(SEEDED_ROUTES.flatMap((definition) =>
+                const definitions = desktop ? DESKTOP_SEEDED_ROUTES : SEEDED_ROUTES;
+                const requiredSeedKeys = [...new Set(definitions.flatMap((definition) =>
                   SEED_KEYS[definition.key] || [definition.key]
                 ))];
                 const missingSeedKeys = requiredSeedKeys.filter((key) =>
@@ -643,13 +649,27 @@ for (const language of LANGUAGES) {
                   missingSeedKeys,
                   requestFailures: ids.diagnostics || [],
                 });
-                for (const definition of SEEDED_ROUTES) {
+                for (const definition of definitions) {
                   const keys = SEED_KEYS[definition.key] || [definition.key];
                   if (!keys.every((key) => Number.isInteger(ids[key]) && ids[key] > 0)) continue;
                   seededDetailRoutes.push(definition.path(ids));
                 }
               } catch (error) {
                 report.failures.push("Factory dynamic fixture lookup failed: " + String(error));
+              }
+            }
+            if (desktop && !routeFilter.length && ["erp", "properties", "retail-admin", "pos"].includes(group.workspace)) {
+              try {
+                const { ids, diagnostics } = await resolveDesktopSeeds(page, {
+                  workspace: group.workspace,
+                  companyId: selectedWorkspaceCompany.companyId,
+                  companyCode: group.companyCode,
+                  createMissing: process.env.ERP_DUO_CREATE_FIXTURES === "1",
+                });
+                report.desktopSeedDiagnostics.push({ workspace: group.workspace, ids, requestFailures: diagnostics });
+                seededDetailRoutes.push(...desktopSeededRoutes(group.workspace, group.parameterized, ids));
+              } catch (error) {
+                report.failures.push(group.workspace + " dynamic fixture lookup failed: " + String(error));
               }
             }
             for (const route of [...new Set([...group.routes, ...seededDetailRoutes])]) {
@@ -753,11 +773,9 @@ if (REQUIRE_AUTHENTICATED && !AUTHENTICATED) {
 }
 
 report.finishedAt = new Date().toISOString();
-const successfulSeeded = report.seededRouteEvidence
-  .filter((entry) => !entry.failures.length)
-  .map((entry) => entry.route);
+const successfulSeeded = report.seededRouteEvidence.filter((entry) => !entry.failures.length);
 report.unresolvedParameterizedRoutes = report.unresolvedParameterizedRoutes.filter(
-  (item) => !successfulSeeded.some((route) => matchesPattern(item.route, route))
+  (item) => !successfulSeeded.some((entry) => entry.workspace === item.workspace && matchesPattern(item.route, entry.route))
 );
 report.coverage = {
   staticDeclared: WORKSPACE_ROUTE_GROUPS.reduce((n, group) => n + group.routes.length, 0),

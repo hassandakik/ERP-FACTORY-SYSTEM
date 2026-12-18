@@ -1,3 +1,4 @@
+import { rentPaid } from "./property-rental/paidStatus";
 // Extracted from ./PropertyRentalPage.tsx: the units table.
 import { Fragment } from "react";
 import { Button } from "@/components/ui/button";
@@ -80,14 +81,7 @@ export function PropertyRentalUnitsTable({
               const selected = contract && selectedContractIds.has(contract.id);
               const outstanding = u.outstanding ?? 0;
               const prepaid = u.prepaidCredit ?? 0;
-              const balanceClass =
-                outstanding > 0
-                  ? isPropertiesRental
-                    ? "text-success-soft-foreground"
-                    : "text-destructive-soft-foreground"
-                  : prepaid > 0 && isPropertiesRental
-                    ? "text-destructive-soft-foreground"
-                    : "text-muted-foreground";
+              const balanceClass = unitBalanceClass(outstanding, prepaid, isPropertiesRental);
               return (
                 <TableRow
                   key={u.id}
@@ -123,6 +117,9 @@ export function PropertyRentalUnitsTable({
                   </TableCell>
                   <PropertyRentalGuaranteeCell u={u} isPropertiesRental={isPropertiesRental} />
                   <TableCell className={`text-end tabular-nums font-semibold ${balanceClass}`}>
+                    {!isPropertiesRental && rentPaid(u) && (
+                      <span className="block text-xs text-success-soft-foreground">Paid</span>
+                    )}
                     {u.outstanding !== null
                       ? fmtMoneyCurrency(
                           isPropertiesRental && outstanding <= 0 ? Math.max(prepaid, 0) : outstanding,
@@ -179,4 +176,14 @@ export function PropertyRentalUnitsTable({
       </TableBody>
     </Table>
   );
+}
+
+function unitBalanceClass(outstanding: number, prepaid: number, isPropertiesRental: boolean) {
+  return outstanding > 0
+    ? isPropertiesRental
+      ? "text-success-soft-foreground"
+      : "text-destructive-soft-foreground"
+    : prepaid > 0 && isPropertiesRental
+      ? "text-destructive-soft-foreground"
+      : "text-muted-foreground";
 }

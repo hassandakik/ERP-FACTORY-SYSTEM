@@ -135,35 +135,9 @@ export function markOfflinePageRead(
   const pageRequested = req.get("X-ERP-Offline-Read") === "1";
   const coreRequested = req.get("X-ERP-Offline-Core-Read") === "1";
   if (req.method !== "GET" || (!pageRequested && !coreRequested)) return;
-  if (
-    access.methodFallback ||
-    access.crossCompany.size !== 0 ||
-    !["active-company", "pinned-company"].includes(access.companyScope)
-  )
-    return;
-  // Pinned Factory/Properties can differ from the active ERP session. Never
-  // label those responses with the wrong company's offline identity.
-  if (context.companyId !== req.session?.currentCompanyId || context.userId !== req.session?.userId) return;
-  if (
-    req.path.startsWith("/api/factory/") &&
-    req.session.factoryCompanyId &&
-    req.session.factoryCompanyId !== context.companyId
-  )
-    return;
+  if (!isOfflineIdentityScoped(req, access, context)) return;
   const path = req.path;
-  if (
-    coreRequested &&
-    CORE_READ_PATHS.has(path) &&
-    Object.entries(req.query ?? {}).every(
-      ([key, value]) =>
-        ["page", "pageSize", "limit"].includes(key) && typeof value === "string" && /^[1-9][0-9]{0,6}$/.test(value)
-    )
-  ) {
-    res.setHeader("Cache-Control", "private, no-store");
-    res.vary("Cookie");
-    res.vary("X-ERP-Offline-Core-Read");
-    res.setHeader("X-ERP-Offline-Core-Scope", `${context.companyId}:${encodeURIComponent(context.userId)}`);
-  }
+  if (coreRequested) markCoreRead(req, res, context);
   if (!pageRequested) return;
   if (!BUSINESS_ROOTS.has(path.split("/")[2] ?? "") || DENIED_PATH.test(path)) return;
   if (Object.keys(req.query ?? {}).some((key) => DENIED_QUERY.test(key))) return;
@@ -176,4 +150,43 @@ export function markOfflinePageRead(
   res.vary("Cookie");
   res.vary("X-ERP-Offline-Read");
   res.setHeader("X-ERP-Offline-Read-Scope", `${context.companyId}:${encodeURIComponent(context.userId)}`);
+}
+
+function markCoreRead(req: Request, res: Response, context: ActiveCompanyPermissionContext) {
+  const path = req.path;
+  if (
+    CORE_READ_PATHS.has(path) &&
+    Object.entries(req.query ?? {}).every(
+      ([key, value]) =>
+        ["page", "pageSize", "limit"].includes(key) && typeof value === "string" && /^[1-9][0-9]{0,6}$/.test(value)
+    )
+  ) {
+    res.setHeader("Cache-Control", "private, no-store");
+    res.vary("Cookie");
+    res.vary("X-ERP-Offline-Core-Read");
+    res.setHeader("X-ERP-Offline-Core-Scope", `${context.companyId}:${encodeURIComponent(context.userId)}`);
+  }
+}
+
+function isOfflineIdentityScoped(
+  req: Request,
+  access: EffectiveRouteAccess,
+  context: ActiveCompanyPermissionContext
+): boolean {
+  if (
+    access.methodFallback ||
+    access.crossCompany.size !== 0 ||
+    !["active-company", "pinned-company"].includes(access.companyScope)
+  )
+    return false;
+  // Pinned Factory/Properties can differ from the active ERP session. Never
+  // label those responses with the wrong company's offline identity.
+  if (context.companyId !== req.session?.currentCompanyId || context.userId !== req.session?.userId) return false;
+  if (
+    req.path.startsWith("/api/factory/") &&
+    req.session.factoryCompanyId &&
+    req.session.factoryCompanyId !== context.companyId
+  )
+    return false;
+  return true;
 }

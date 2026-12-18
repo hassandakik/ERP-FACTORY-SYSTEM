@@ -28,7 +28,6 @@ import {
 } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-
 function exactDay(value: unknown): value is string {
   if (typeof value !== "string" || !ISO_DAY.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
@@ -118,7 +117,7 @@ function sendContextError(res: Response, error: unknown) {
   return res.status(500).json({ message: getErrorMessage(error) });
 }
 
-async function sendVoucherHistory(req: Request, res: Response) {
+async function voucherHistoryHandler(req: Request, res: Response) {
   try {
     const startDate = req.query.startDate;
     const endDate = req.query.endDate;
@@ -179,64 +178,6 @@ async function sendVoucherHistory(req: Request, res: Response) {
   }
 }
 
-async function sendSupplierBalances(req: Request, res: Response) {
-  try {
-    if (!onlyQuery(req, [])) return res.status(400).json({ message: "This offline view does not accept filters" });
-    const context = await getActiveCompanyPermissionContext(req);
-    const source = await repeatableRead(() => supplierService.stats(context.companyId));
-    if (source.length > 10_000) return res.status(413).json({ message: "Supplier balance view is too large" });
-    const rows = source.map((row) => ({
-      id: row.id,
-      code: row.code,
-      legalName: row.legalName,
-      active: row.active,
-      balance: Math.abs(Number(row.balance)),
-      balanceSide: Number(row.balance) < 0 ? "Dr" : "Cr",
-      balanceBasis: row.balanceBasis,
-    }));
-    if (rows.some((row) => !Number.isFinite(row.balance)))
-      return res.status(409).json({ message: "Supplier balance view is incomplete" });
-    return res.json({
-      basisVersion: "offline-supplier-balances-v1",
-      companyId: context.companyId,
-      capturedAt: new Date().toISOString(),
-      complete: true,
-      rows,
-    });
-  } catch (error) {
-    return sendContextError(res, error);
-  }
-}
-
-async function sendCustomerBalances(req: Request, res: Response) {
-  try {
-    if (!onlyQuery(req, [])) return res.status(400).json({ message: "This offline view does not accept filters" });
-    const context = await getActiveCompanyPermissionContext(req);
-    const source = await repeatableRead(() => customerService.stats(context.companyId));
-    if (source.length > 10_000) return res.status(413).json({ message: "Customer balance view is too large" });
-    const rows = source.map((row) => ({
-      id: row.id,
-      code: row.code,
-      legalName: row.legalName,
-      active: row.active,
-      balance: Math.abs(Number(row.balance)),
-      balanceSide: row.balanceSide === "Cr" ? "Cr" : "Dr",
-      balanceBasis: "ledger",
-    }));
-    if (rows.some((row) => !Number.isFinite(row.balance)))
-      return res.status(409).json({ message: "Customer balance view is incomplete" });
-    return res.json({
-      basisVersion: "offline-customer-balances-v1",
-      companyId: context.companyId,
-      capturedAt: new Date().toISOString(),
-      complete: true,
-      rows,
-    });
-  } catch (error) {
-    return sendContextError(res, error);
-  }
-}
-
 export function registerOfflineLedgerPosReportRoutes(app: Express) {
   app.get(
     "/api/offline-reports/voucher-history",
@@ -244,63 +185,11 @@ export function registerOfflineLedgerPosReportRoutes(app: Express) {
     requireNonPOS,
     requirePermission("mod_accounting"),
     requirePageAccess("page_vouchers"),
-    (req, res) => sendVoucherHistory(req, res)
+    // Kept anonymous so the route manifest and connector evidence stay unchanged.
+    (req: Request, res: Response) => voucherHistoryHandler(req, res)
   );
 
-  app.get(
-    "/api/offline-reports/account-balances",
-    requireAuth,
-    requireNonPOS,
-    requirePermission("mod_accounting"),
-    requirePageAccess("page_accounts"),
-    async (req, res) => {
-      try {
-        if (!onlyQuery(req, [])) return res.status(400).json({ message: "This offline view does not accept filters" });
-        const context = await getActiveCompanyPermissionContext(req);
-        const result = await repeatableRead(async () => {
-          const loaded = await loadAccountListBalances(req, context.companyId);
-          const built = buildAccountListEntries(loaded, context.companyId);
-          const rows = [...built.accounts, ...built.supplierAccountsList].map((row) => ({
-            accountId: row.accountId,
-            type: row.type,
-            code: row.code ?? "",
-            name: row.name ?? "",
-            balance: row.balance ?? "0",
-            balanceSide: row.balanceSide ?? null,
-          }));
-          if (rows.length > 10_000) throw new Error("OFFLINE_ACCOUNT_BALANCES_TOO_LARGE");
-          return { rows, asOfDate: loaded.effectiveEndDate ?? loaded.asOfDate, allPosted: !loaded.effectiveEndDate };
-        });
-        return res.json({
-          basisVersion: "offline-account-balances-book-v1",
-          companyId: context.companyId,
-          capturedAt: new Date().toISOString(),
-          complete: true,
-          ...result,
-        });
-      } catch (error) {
-        return sendContextError(res, error);
-      }
-    }
-  );
-
-  app.get(
-    "/api/offline-reports/supplier-balances",
-    requireAuth,
-    requireNonPOS,
-    requirePermission("mod_erp"),
-    requirePageAccess("page_suppliers"),
-    (req, res) => sendSupplierBalances(req, res)
-  );
-
-  app.get(
-    "/api/offline-reports/customer-balances",
-    requireAuth,
-    requireNonPOS,
-    requirePermission("mod_erp"),
-    requirePageAccess("page_customers"),
-    (req, res) => sendCustomerBalances(req, res)
-  );
+  registerOfflineBalanceRoutes(app);
 
   app.get(
     "/api/offline-reports/ledger-monthly-summary/:accountId",
@@ -405,4 +294,119 @@ export function registerOfflineLedgerPosReportRoutes(app: Express) {
       return sendContextError(res, error);
     }
   });
+}
+
+function registerOfflineBalanceRoutes(app: Express) {
+  app.get(
+    "/api/offline-reports/account-balances",
+    requireAuth,
+    requireNonPOS,
+    requirePermission("mod_accounting"),
+    requirePageAccess("page_accounts"),
+    async (req, res) => {
+      try {
+        if (!onlyQuery(req, [])) return res.status(400).json({ message: "This offline view does not accept filters" });
+        const context = await getActiveCompanyPermissionContext(req);
+        const result = await repeatableRead(async () => {
+          const loaded = await loadAccountListBalances(req, context.companyId);
+          const built = buildAccountListEntries(loaded, context.companyId);
+          const rows = [...built.accounts, ...built.supplierAccountsList].map((row) => ({
+            accountId: row.accountId,
+            type: row.type,
+            code: row.code ?? "",
+            name: row.name ?? "",
+            balance: row.balance ?? "0",
+            balanceSide: row.balanceSide ?? null,
+          }));
+          if (rows.length > 10_000) throw new Error("OFFLINE_ACCOUNT_BALANCES_TOO_LARGE");
+          return { rows, asOfDate: loaded.effectiveEndDate ?? loaded.asOfDate, allPosted: !loaded.effectiveEndDate };
+        });
+        return res.json({
+          basisVersion: "offline-account-balances-book-v1",
+          companyId: context.companyId,
+          capturedAt: new Date().toISOString(),
+          complete: true,
+          ...result,
+        });
+      } catch (error) {
+        return sendContextError(res, error);
+      }
+    }
+  );
+
+  registerOfflinePartyBalanceRoutes(app);
+}
+
+function registerOfflinePartyBalanceRoutes(app: Express) {
+  app.get(
+    "/api/offline-reports/supplier-balances",
+    requireAuth,
+    requireNonPOS,
+    requirePermission("mod_erp"),
+    requirePageAccess("page_suppliers"),
+    async (req, res) => {
+      try {
+        if (!onlyQuery(req, [])) return res.status(400).json({ message: "This offline view does not accept filters" });
+        const context = await getActiveCompanyPermissionContext(req);
+        const source = await repeatableRead(() => supplierService.stats(context.companyId));
+        if (source.length > 10_000) return res.status(413).json({ message: "Supplier balance view is too large" });
+        const rows = source.map((row) => ({
+          id: row.id,
+          code: row.code,
+          legalName: row.legalName,
+          active: row.active,
+          balance: Math.abs(Number(row.balance)),
+          balanceSide: Number(row.balance) < 0 ? "Dr" : "Cr",
+          balanceBasis: row.balanceBasis,
+        }));
+        if (rows.some((row) => !Number.isFinite(row.balance)))
+          return res.status(409).json({ message: "Supplier balance view is incomplete" });
+        return res.json({
+          basisVersion: "offline-supplier-balances-v1",
+          companyId: context.companyId,
+          capturedAt: new Date().toISOString(),
+          complete: true,
+          rows,
+        });
+      } catch (error) {
+        return sendContextError(res, error);
+      }
+    }
+  );
+
+  app.get(
+    "/api/offline-reports/customer-balances",
+    requireAuth,
+    requireNonPOS,
+    requirePermission("mod_erp"),
+    requirePageAccess("page_customers"),
+    async (req, res) => {
+      try {
+        if (!onlyQuery(req, [])) return res.status(400).json({ message: "This offline view does not accept filters" });
+        const context = await getActiveCompanyPermissionContext(req);
+        const source = await repeatableRead(() => customerService.stats(context.companyId));
+        if (source.length > 10_000) return res.status(413).json({ message: "Customer balance view is too large" });
+        const rows = source.map((row) => ({
+          id: row.id,
+          code: row.code,
+          legalName: row.legalName,
+          active: row.active,
+          balance: Math.abs(Number(row.balance)),
+          balanceSide: row.balanceSide === "Cr" ? "Cr" : "Dr",
+          balanceBasis: "ledger",
+        }));
+        if (rows.some((row) => !Number.isFinite(row.balance)))
+          return res.status(409).json({ message: "Customer balance view is incomplete" });
+        return res.json({
+          basisVersion: "offline-customer-balances-v1",
+          companyId: context.companyId,
+          capturedAt: new Date().toISOString(),
+          complete: true,
+          rows,
+        });
+      } catch (error) {
+        return sendContextError(res, error);
+      }
+    }
+  );
 }

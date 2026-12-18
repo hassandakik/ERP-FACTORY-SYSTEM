@@ -1,13 +1,16 @@
 import { and, eq, gte, inArray, isNull, lt, lte, sql } from "drizzle-orm";
-import { ledgerAccounts, locations, voucherEntries, vouchers } from "@shared/schema";
 import { db, pool } from "../../db";
 import { debitMinusCredit, signedOpeningBalance, sumMoney, toMoney } from "../../lib/money";
 import { runWithPinnedDbClient } from "../../lib/pinnedDbClient";
+import { ledgerAccounts, locations, voucherEntries, vouchers } from "@shared/schema";
 import { monthlyStatementAccountIds } from "../../routes/reports/reportsLedgerRoutesMonthlyStatementAccountIds";
 
-// Read models behind the prepared offline ledger and POS Daybook views. Every
-// offline capture runs inside repeatableRead so its figures share one snapshot.
-
+/**
+ * Database reads behind the offline ledger and POS report routes
+ * (routes/reports/offlineLedgerPosReportRoutes.ts): the repeatable-read
+ * snapshot wrapper, the monthly and period ledger projections and the
+ * company-scoped location lookup.
+ */
 const MONTH_NAMES = [
   "January",
   "February",
@@ -184,7 +187,6 @@ export async function periodProjection(
   };
 }
 
-/** The company's location by id, or null when it is not in this company. */
 export async function findCompanyLocation(companyId: number, locationId: number) {
   return db
     .select({ id: locations.id, name: locations.name })

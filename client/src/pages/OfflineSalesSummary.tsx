@@ -2,8 +2,10 @@ import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 
 type Group = {
   dateKey: string;
@@ -40,71 +42,158 @@ function validIds(value: string | null) {
   return value === null || (/^[1-9]\d*(?:,[1-9]\d*)*$/.test(value) && value.split(",").length <= 100);
 }
 
+const ALLOWED_QUERY_KEYS = new Set([
+  "startDate",
+  "endDate",
+  "grouping",
+  "mergeView",
+  "profitFilter",
+  "search",
+  "locationIds",
+  "stockGroupIds",
+]);
+const TOTAL_KEYS = [
+  "itemCount",
+  "totalQty",
+  "totalSales",
+  "totalCost",
+  "totalConfiguredCost",
+  "costProfit",
+  "configuredProfit",
+];
+type ExactQuery = {
+  startDate: string;
+  endDate: string;
+  grouping: string;
+  mergeView: string | null;
+  profitFilter: string | null;
+};
+
+/** True when grouping, merge view and profit filter are each one of the report's own choices. */
+function choicesValid(grouping: string | null, mergeView: string | null, profitFilter: string | null) {
+  return (
+    ["daily", "monthly", "yearly"].includes(grouping ?? "") &&
+    ["true", "false"].includes(mergeView ?? "") &&
+    ["all", "positive", "negative"].includes(profitFilter ?? "")
+  );
+}
+
+/** True when the location, stock-group and search filters are single, bounded values. */
+function filterParamsValid(params: URLSearchParams) {
+  return !(
+    !validIds(params.get("locationIds")) ||
+    !validIds(params.get("stockGroupIds")) ||
+    params.getAll("locationIds").length > 1 ||
+    params.getAll("stockGroupIds").length > 1 ||
+    params.getAll("search").length > 1 ||
+    (params.get("search")?.length ?? 0) > 100
+  );
+}
+
+/** The saved request's exact filter set, or null when it is not one the offline page can show. */
+function exactQuery(params: URLSearchParams): ExactQuery | null {
+  if ([...params.keys()].some((key) => !ALLOWED_QUERY_KEYS.has(key))) return null;
+  const startDate = exactOne(params, "startDate");
+  const endDate = exactOne(params, "endDate");
+  const grouping = exactOne(params, "grouping");
+  const mergeView = exactOne(params, "mergeView");
+  const profitFilter = exactOne(params, "profitFilter");
+  if (
+    !startDate ||
+    !endDate ||
+    !grouping ||
+    !datePattern.test(startDate) ||
+    !datePattern.test(endDate) ||
+    startDate > endDate ||
+    !choicesValid(grouping, mergeView, profitFilter) ||
+    !filterParamsValid(params)
+  )
+    return null;
+  return { startDate, endDate, grouping, mergeView, profitFilter };
+}
+
+/** True when the prepared capture's location and stock-group scope equals the request's. */
+function scopeIdsMatch(scope: Record<string, unknown>, params: URLSearchParams) {
+  const ids = (key: string) => params.get(key)?.split(",").map(Number) ?? [];
+  return (
+    JSON.stringify(scope.locationIds) === JSON.stringify(ids("locationIds")) &&
+    JSON.stringify(scope.stockGroupIds) === JSON.stringify(ids("stockGroupIds"))
+  );
+}
+
+/** True when the prepared capture's recorded scope is exactly the requested filter set. */
+function scopeMatches(scope: Record<string, unknown> | null, params: URLSearchParams, query: ExactQuery) {
+  return (
+    !!scope &&
+    scope.startDate === query.startDate &&
+    scope.endDate === query.endDate &&
+    scope.grouping === query.grouping &&
+    scope.mergeView === (query.mergeView === "true") &&
+    scope.profitFilter === query.profitFilter &&
+    scope.search === (params.get("search") ?? "") &&
+    scopeIdsMatch(scope, params)
+  );
+}
+
+/** True when a prepared offline capture is this company's complete exact summary for the request. */
+function preparedCaptureMatches(
+  value: Record<string, unknown>,
+  params: URLSearchParams,
+  query: ExactQuery,
+  companyId: number
+) {
+  return (
+    value.basisVersion === "sales-summary-exact-v1" &&
+    value.companyId === companyId &&
+    value.complete === true &&
+    typeof value.capturedAt === "string" &&
+    Number.isFinite(Date.parse(value.capturedAt)) &&
+    scopeMatches(value.scope as Record<string, unknown> | null, params, query)
+  );
+}
+
+const groupKeyPattern = (grouping: string) =>
+  grouping === "daily" ? /^\d{4}-\d{2}-\d{2}$/ : grouping === "monthly" ? /^\d{4}-\d{2}$/ : /^\d{4}$/;
+
+/** True when every saved group row has the period key and numeric totals the table shows. */
+function groupsValid(groups: Array<Record<string, unknown>>, keyPattern: RegExp) {
+  return groups.every(
+    (row) =>
+      typeof row.dateKey === "string" &&
+      keyPattern.test(row.dateKey) &&
+      typeof row.displayDate === "string" &&
+      [row.totalSales, row.totalCost, row.costProfit, row.itemCount, row.totalQty].every(finite) &&
+      typeof row.isCreditSale === "boolean" &&
+      typeof row.hasMixedSales === "boolean"
+  );
+}
+
 function parseSaved(read: SavedStockQueryRead, now: number, companyId: number): Saved | null {
   if (read.page !== "/sales-report" || !isCurrentDefaultRead(read, now)) return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    const prepared = url.pathname === offlineApi.offlineSalesSummary;
-    if (url.origin !== "https://offline.invalid" || (!prepared && url.pathname !== offlineApi.salesSummary) || url.hash)
-      return null;
-    const filters = summaryFilters(url);
-    if (!filters) return null;
-    const { startDate, endDate, grouping, mergeView, profitFilter } = filters;
-    const value = JSON.parse(read.body) as Record<string, unknown>;
-    if (prepared) {
-      const scope = value.scope as Record<string, unknown> | null;
-      const ids = (key: string) => url.searchParams.get(key)?.split(",").map(Number) ?? [];
-      if (
-        value.basisVersion !== "sales-summary-exact-v1" ||
-        value.companyId !== companyId ||
-        value.complete !== true ||
-        typeof value.capturedAt !== "string" ||
-        !Number.isFinite(Date.parse(value.capturedAt)) ||
-        !scope ||
-        scope.startDate !== startDate ||
-        scope.endDate !== endDate ||
-        scope.grouping !== grouping ||
-        scope.mergeView !== (mergeView === "true") ||
-        scope.profitFilter !== profitFilter ||
-        scope.search !== (url.searchParams.get("search") ?? "") ||
-        JSON.stringify(scope.locationIds) !== JSON.stringify(ids("locationIds")) ||
-        JSON.stringify(scope.stockGroupIds) !== JSON.stringify(ids("stockGroupIds"))
-      )
-        return null;
-    }
-    const totals = value.totals as Record<string, unknown> | null;
-    if (!totals || !Array.isArray(value.groups) || value.groups.length > 10_000) return null;
-    const totalKeys = [
-      "itemCount",
-      "totalQty",
-      "totalSales",
-      "totalCost",
-      "totalConfiguredCost",
-      "costProfit",
-      "configuredProfit",
-    ];
-    if (!totalKeys.every((key) => finite(totals[key]))) return null;
-    const keyPattern =
-      grouping === "daily" ? /^\d{4}-\d{2}-\d{2}$/ : grouping === "monthly" ? /^\d{4}-\d{2}$/ : /^\d{4}$/;
-    const groups = value.groups as Array<Record<string, unknown>>;
+    const prepared = url.pathname === API.offlineReports.salesSummary.path;
     if (
-      !groups.every(
-        (row) =>
-          typeof row.dateKey === "string" &&
-          keyPattern.test(row.dateKey) &&
-          typeof row.displayDate === "string" &&
-          [row.totalSales, row.totalCost, row.costProfit, row.itemCount, row.totalQty].every(finite) &&
-          typeof row.isCreditSale === "boolean" &&
-          typeof row.hasMixedSales === "boolean"
-      )
+      url.origin !== "https://offline.invalid" ||
+      (!prepared && url.pathname !== API.salesReport.summary.path) ||
+      url.hash
     )
       return null;
+    const query = exactQuery(url.searchParams);
+    if (!query) return null;
+    const value = JSON.parse(read.body) as Record<string, unknown>;
+    if (prepared && !preparedCaptureMatches(value, url.searchParams, query, companyId)) return null;
+    const totals = value.totals as Record<string, unknown> | null;
+    if (!totals || !Array.isArray(value.groups) || value.groups.length > 10_000) return null;
+    if (!TOTAL_KEYS.every((key) => finite(totals[key]))) return null;
+    const groups = value.groups as Array<Record<string, unknown>>;
+    if (!groupsValid(groups, groupKeyPattern(query.grouping))) return null;
     return {
       groups: groups as Group[],
       totals: totals as Totals,
-      startDate,
-      endDate,
-      grouping,
+      startDate: query.startDate,
+      endDate: query.endDate,
+      grouping: query.grouping,
       cachedAt: read.cachedAt,
     };
   } catch {
@@ -121,6 +210,7 @@ export function OfflineSalesSummary({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t } = useModuleTranslation(savedReportCatalog);
   const saved = reads
     .map((read) => parseSaved(read, now, companyId))
     .filter((value) => value !== null)
@@ -128,37 +218,43 @@ export function OfflineSalesSummary({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-sales-summary-heading">
       <h2 id="offline-sales-summary-heading" className="text-xl font-semibold">
-        Sales Report
+        {t("saved.sales.salesReport")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved aggregate sales for one exact company, date range, grouping, and filter set. Customer names, voucher rows,
-        exports, drilldowns, filter changes, and edits require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("saved.sales.salesScope")}</p>
       {!saved ? (
-        <p role="status">An exact aggregate Sales Report wasn’t saved for offline use.</p>
+        <p role="status">{t("saved.sales.unavailable")}</p>
       ) : (
         <>
           <p>
-            {saved.startDate} to {saved.endDate} · {saved.grouping} grouping
+            {t("saved.sales.toGrouping", {
+              startDate: saved.startDate,
+              endDate: saved.endDate,
+              grouping: saved.grouping,
+            })}
           </p>
           <p className="text-sm text-muted-foreground">
-            Saved at {formatDateTime(saved.cachedAt)}. One authoritative response; no dates, filters, pages, or
-            snapshots are combined.
+            {t("saved.sales.savedScope", {
+              cachedAt: formatDateTime(saved.cachedAt),
+            })}
           </p>
           <p>
-            Total sales: {amount(saved.totals.totalSales)} · Cost: {amount(saved.totals.totalCost)} · Profit:{" "}
-            {amount(saved.totals.costProfit)} · Quantity: {amount(saved.totals.totalQty)}
+            {t("saved.sales.totals", {
+              amount: amount(saved.totals.totalSales),
+              amount2: amount(saved.totals.totalCost),
+              amount3: amount(saved.totals.costProfit),
+              amount4: amount(saved.totals.totalQty),
+            })}
           </p>
           <ErpListTable companyId={companyId} pageKey="offline-sales-summary" scrollLabel="Saved sales aggregates">
             <TableHeader>
               <TableRow>
-                <TableHead>Period</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Items</TableHead>
-                <TableHead>Quantity</TableHead>
-                <TableHead>Sales</TableHead>
-                <TableHead>Cost</TableHead>
-                <TableHead>Profit</TableHead>
+                <TableHead>{t("saved.sales.period")}</TableHead>
+                <TableHead>{t("saved.sales.type")}</TableHead>
+                <TableHead>{t("saved.sales.items")}</TableHead>
+                <TableHead>{t("saved.sales.quantity")}</TableHead>
+                <TableHead>{t("saved.sales.sales")}</TableHead>
+                <TableHead>{t("saved.sales.cost")}</TableHead>
+                <TableHead>{t("saved.sales.profit")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -179,53 +275,4 @@ export function OfflineSalesSummary({
       )}
     </section>
   );
-}
-
-function summaryFilters(url: URL) {
-  const allowed = new Set([
-    "startDate",
-    "endDate",
-    "grouping",
-    "mergeView",
-    "profitFilter",
-    "search",
-    "locationIds",
-    "stockGroupIds",
-  ]);
-  if ([...url.searchParams.keys()].some((key) => !allowed.has(key))) return null;
-  const startDate = exactOne(url.searchParams, "startDate");
-  const endDate = exactOne(url.searchParams, "endDate");
-  const grouping = exactOne(url.searchParams, "grouping");
-  const mergeView = exactOne(url.searchParams, "mergeView");
-  const profitFilter = exactOne(url.searchParams, "profitFilter");
-  if (
-    !startDate ||
-    !endDate ||
-    !validSummaryDates(startDate, endDate) ||
-    !grouping ||
-    !["daily", "monthly", "yearly"].includes(grouping) ||
-    !validViewFilters(mergeView, profitFilter) ||
-    !validSummarySearch(url)
-  )
-    return null;
-  return { startDate, endDate, grouping, mergeView, profitFilter };
-}
-
-function validSummarySearch(url: URL) {
-  return !(
-    !validIds(url.searchParams.get("locationIds")) ||
-    !validIds(url.searchParams.get("stockGroupIds")) ||
-    url.searchParams.getAll("locationIds").length > 1 ||
-    url.searchParams.getAll("stockGroupIds").length > 1 ||
-    url.searchParams.getAll("search").length > 1 ||
-    (url.searchParams.get("search")?.length ?? 0) > 100
-  );
-}
-
-function validSummaryDates(startDate: string, endDate: string) {
-  return datePattern.test(startDate) && datePattern.test(endDate) && startDate <= endDate;
-}
-
-function validViewFilters(mergeView: string | null, profitFilter: string | null) {
-  return ["true", "false"].includes(mergeView ?? "") && ["all", "positive", "negative"].includes(profitFilter ?? "");
 }

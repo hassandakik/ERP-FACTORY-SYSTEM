@@ -5,6 +5,7 @@ import { fmtUsd } from "./FactoryTransportersPaymentDialog";
 import {
   transporterFields,
   transporterKinds,
+  transporterLabels,
   type TransporterDirectoryRow,
   type TransporterField,
 } from "./factoryTransporterFilterModel";
@@ -22,22 +23,28 @@ export function FactoryTransportersFilterTable({
   return (
     <>
       {mobileCards.cards && (
-        <div className="flex flex-wrap gap-1 border-b p-2" aria-label="Transporter column filters">
+        <div
+          className="flex min-w-0 flex-wrap gap-2 border-b bg-muted/20 p-3"
+          role="region"
+          aria-label="Transporter column filters"
+        >
           {transporterFields.map((field) => (
             <span key={field}>{renderFilter(field, "mobile")}</span>
           ))}
         </div>
       )}
-      <div className="overflow-x-auto">
+      <div className="min-w-0 overflow-x-auto" role="region" aria-label="Transporter directory" tabIndex={0}>
         <table {...mobileCards.tableProps} className="w-full text-sm">
           <thead className="sticky top-0 z-30 bg-muted">
             <tr className="border-b text-start text-muted-foreground">
               {transporterFields.map((field) => (
                 <th
                   key={field}
+                  scope="col"
+                  data-label={transporterLabels[field]}
                   className={`px-4 py-3 font-medium ${transporterKinds[field] === "number" ? "text-end" : ""}`}
                 >
-                  {renderFilter(field, "desktop")}
+                  {mobileCards.cards ? transporterLabels[field] : renderFilter(field, "desktop")}
                 </th>
               ))}
             </tr>
@@ -57,9 +64,15 @@ export function FactoryTransportersFilterTable({
                 {...activationProps(() => onSelect(t.id), { role: null })}
                 data-testid={`row-transporter-${t.id}`}
               >
-                <td className="px-4 py-3 font-medium">{t.name}</td>
-                <td className="px-4 py-3 text-muted-foreground">{t.phone || "—"}</td>
-                <td className="px-4 py-3 text-end tabular-nums">{fmtUsd(t.totalCharged)}</td>
+                <td data-mobile-cell="title" className="px-4 py-3 font-semibold [overflow-wrap:anywhere]">
+                  {t.name}
+                </td>
+                <td data-mobile-cell="wide" className="px-4 py-3 text-muted-foreground [overflow-wrap:anywhere]">
+                  {t.phone || "—"}
+                </td>
+                <td data-mobile-cell="field" className="px-4 py-3 text-end tabular-nums">
+                  {fmtUsd(t.totalCharged)}
+                </td>
                 <td
                   className={`px-4 py-3 text-end tabular-nums ${t.totalPaid > 0 ? "text-success-soft-foreground" : ""}`}
                 >

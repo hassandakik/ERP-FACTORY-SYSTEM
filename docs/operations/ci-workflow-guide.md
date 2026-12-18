@@ -22,9 +22,8 @@ Required producer workflows must run on every PR targeting `main`. They cannot u
 | --- | --- | --- |
 | `pr-checks.yml` | PR to main | `only: all`, `ci`, `ui-quality`, `actions-quality`, `protection-policy`, `code-file-line-policy`, `database-migrations`, or `runner-smoke` |
 | `security.yml` | PR, main CodeQL, existing security schedules | `all`, `security`, `codeql`, or `security-fuzz`; full Semgrep is in security maintenance |
-| `domain-contracts.yml` | Relevant PR changes targeting main | `only: all`, `offline`, `stock-transfer`, `intercompany`, `engineering`, or `posting-postgres` |
+| `domain-contracts.yml` | Relevant PR changes targeting main | `only: all`, `offline`, `stock-transfer`, `intercompany`, `engineering`, `posting-postgres`, or `desktop-responsive` (the desktop route audit, reported outside the Business CI aggregate) |
 | `e2e.yml` | Reusable workflow called by Domain Contracts on PRs to main | `all`, `business-journeys`, `realtime-verification`, `browser-e2e`, `query-safety`, or `factory-blue-theme-phase5`; `all` runs browser/query suites only; use PR Checks for source-size and migrations |
-| `responsive-desktop-audit.yml` | PR to main that changes the desktop audit script, the iPhone Duo browser script or this workflow | Manual run on any branch; audits every workspace route as Developer and POS at 2560, 1920 and 1366 desktop profiles. Kept apart from the Business CI verdict because each profile takes up to 90 minutes |
 | `native-builds.yml` | Weekly desktop, mobile and Gradle integrity; `desktop-v*` tags build the MSIX | `all`, `desktop-shell`, `mobile-shell`, `gradle-wrapper-integrity`, or `desktop-release` (with a `version` input; not part of `all`) |
 | `nightly-training-audit.yml` (workflow name `Nightly`) | 02:15 UTC audit; 00:17 UTC mutation testing; Sunday 01:17 UTC disposable backup/restore rehearsal (no PR or push triggers) | `audit` (plan, record, publish, fake transactions, whole-system regression), `mutation-testing`, `resilience-rehearsal`, `record` (with `topic`), `publish` (one `topic` from `source_run_id`), or `system-regression` |
 | `bots.yml` | Dependabot PR events | No manual entry point |

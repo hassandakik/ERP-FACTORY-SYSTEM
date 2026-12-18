@@ -56,6 +56,8 @@ const handlers = new Map([...routeChains(app)].map(([key, chain]) => [key.replac
 interface CallResponse {
   statusCode: number;
   body?: unknown;
+  headers: Map<string, string>;
+  setHeader(name: string, value: string): CallResponse;
   status(code: number): CallResponse;
   json(body: unknown): CallResponse;
   setHeader(name: string, value: string): CallResponse;
@@ -64,6 +66,11 @@ interface CallResponse {
 async function call<TBody = unknown>(path: string, companyId: number, query: Record<string, string>) {
   const res: CallResponse = {
     statusCode: 200,
+    headers: new Map(),
+    setHeader(name: string, value: string) {
+      res.headers.set(name.toLowerCase(), value);
+      return res;
+    },
     status(code: number) {
       res.statusCode = code;
       return res;
@@ -83,13 +90,14 @@ async function call<TBody = unknown>(path: string, companyId: number, query: Rec
     res as Response,
     () => undefined
   );
-  return { statusCode: res.statusCode, body: res.body as TBody };
+  return { statusCode: res.statusCode, body: res.body as TBody, headers: res.headers };
 }
 
 async function report(companyId: number, asOf?: string, valuationMode: "cost" | "selling" = "cost"): Promise<Report> {
   const res = await call("/api/factory/net-position", companyId, { ...(asOf ? { asOf } : {}), valuationMode });
   if (res.statusCode !== 200)
     throw new Error(`net-position ${asOf ?? "today"} -> ${res.statusCode} ${JSON.stringify(res.body)}`);
+  expect(res.headers.get("cache-control")).toBe("private, no-store");
   return res.body as Report;
 }
 

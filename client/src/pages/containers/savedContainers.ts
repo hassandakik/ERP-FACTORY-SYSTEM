@@ -1,5 +1,5 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { API } from "@/lib/api/endpoints";
 
 export interface SavedContainer {
   id: number;
@@ -48,7 +48,7 @@ function projectContainer(value: unknown): SavedContainer | null {
 export function parseSavedContainers(read: SavedStockQueryRead, now: number) {
   if (
     read.page !== "/containers" ||
-    read.label !== offlineApi.containersActive ||
+    read.label !== API.containers.active.path ||
     read.expiresAt <= now ||
     read.cachedAt > now ||
     !Array.isArray(read.variants) ||

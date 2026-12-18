@@ -17,7 +17,7 @@ import { unlockedVault, verificationVersion, verifiedTransactionIdentity } from 
 import { openOfflineVaultBody, vaultCheckScope } from "./secureSnapshotVault";
 import { offlineError } from "./offlineError";
 import { supportedOfflineKind } from "./offlineCoverage";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 type Fields = Record<string, unknown>;
 function fields(value: unknown): Fields {
@@ -44,16 +44,11 @@ export function verifiedBrowserActor(signedInUser: unknown): BrowserActor | null
 }
 
 // Keep capture aligned with the role checks in the existing replay handlers.
-function restricted(value: unknown): boolean {
-  return (
-    hasRolePermission(value, "restricted.view_only") ||
-    hasRolePermission(value, "restricted.create_only") ||
-    hasRolePermission(value, "restricted.erp_tester")
-  );
-}
-
-/** Kinds whose replay posts with full business permissions: Admin and Developer only. */
-const ADMIN_ONLY_KINDS: readonly string[] = [
+const restricted = (value: unknown) =>
+  hasRolePermission(value, "restricted.view_only") ||
+  hasRolePermission(value, "restricted.create_only") ||
+  hasRolePermission(value, "restricted.erp_tester");
+const ADMIN_ONLY_BROWSER_KINDS = [
   "voucher.journal.v1",
   "receiving.container-offload.v1",
   "factory.request.v1",
@@ -64,32 +59,20 @@ const ADMIN_ONLY_KINDS: readonly string[] = [
 
 export function requireBrowserKindAccess(actor: BrowserActor, kind: string, input: unknown): void {
   const identity = verifiedTransactionIdentity(actor);
-  const user = fields(identity?.[offlineApi.authMe]);
-  const companies = identity?.[offlineApi.userCompanies];
+  const user = fields(identity?.[OFFLINE_API.identity.me]);
+  const companies = identity?.[OFFLINE_API.identity.userCompanies];
   const assignment = Array.isArray(companies)
     ? companies.map(fields).find((item) => Number(item.companyId) === actor.companyId)
     : undefined;
   const write = supportedOfflineKind(kind);
   const role = assignment?.role ?? user.currentRole ?? user.role;
-  const pos = kind === "pos.sale.v1";
-  const factoryScan = kind === "factory.request.v1";
-  const rentalReceipt = kind === "properties.rent-receipt.v1";
   if (
     !write ||
     !assignment ||
-    assignment.companyActive === false ||
-    user.active === false ||
-    String(user.id ?? "") !== actor.userId ||
-    !COMPANY_ROLE_NAMES.some((name) => name === role) ||
-    restricted(role) ||
-    restricted(user.currentRole ?? user.role) ||
+    !activeBrowserIdentity(assignment, user, actor) ||
+    !validBrowserRole(role, user) ||
     isCreateOnlyClientWriteBlocked(String(role), write.method, write.path) ||
-    (factoryScan
-      ? !["factory", "factory_v2"].includes(String(assignment.companyType)) ||
-        Number(fields(input).companyId) !== actor.companyId
-      : rentalReceipt
-        ? assignment.companyType !== "properties" || Number(fields(input).companyId) !== actor.companyId
-        : assignment.companyType !== "erp") ||
+    !matchesBrowserCompany(assignment, kind, fields(input), actor) ||
     user.posViewOnly === true ||
     assignment.posViewOnly === true
   ) {
@@ -97,38 +80,11 @@ export function requireBrowserKindAccess(actor: BrowserActor, kind: string, inpu
   }
   // Browser journals deliberately start with roles that have full business
   // permissions. Never infer posting authority from a cached account list.
-  if (
-    ADMIN_ONLY_KINDS.includes(kind) &&
-    (!hasRolePermission(role, "system.admin") || !hasRolePermission(user.currentRole ?? user.role, "system.admin"))
-  ) {
+  if (requiresUnavailableAdminRole(kind, role, user)) {
     throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
   }
   if (hasRolePermission(role, "pos.terminal") || hasRolePermission(user.currentRole ?? user.role, "pos.terminal")) {
-    const location = assignment.assignedLocationId ?? user.assignedLocationId ?? user.currentLocationId;
-    const sale = fields(input);
-    if (
-      kind === "stock.transfer.v1" &&
-      location &&
-      Array.isArray(sale.items) &&
-      sale.items.length &&
-      sale.items.every((line) => Number(fields(line).sourceLocationId ?? sale.sourceLocationId) === Number(location))
-    ) {
-      return;
-    }
-    if (!pos || !location || Number(location) !== Number(sale.locationId)) {
-      throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
-    }
-    if (sale.paymentAccountType === "bank" || sale.paymentMethod === "bank") {
-      throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
-    }
-    const cash = assignment.cashAccountId ?? user.cashAccountId;
-    if (
-      !sale.isCreditSale &&
-      (sale.paymentAccountType ?? sale.paymentMethod ?? "cash") === "cash" &&
-      (!cash || Number(cash) !== Number(sale.paymentAccountId ?? sale.cashAccountId))
-    ) {
-      throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
-    }
+    requirePosKindAccess(assignment, user, kind, input);
   }
 }
 
@@ -155,7 +111,7 @@ export async function prepareBrowserWrite(actor: BrowserActor, kind: string, inp
       }
       assertCompanyMutationSnapshot(snapshot);
       const identity = verifiedTransactionIdentity(actor);
-      const user = fields(identity?.[offlineApi.authMe]);
+      const user = fields(identity?.[OFFLINE_API.identity.me]);
       if (
         kind !== OFFLINE_POS_SALE_KIND ||
         !isOfflinePosCashInput(input, getAppDate()) ||
@@ -184,10 +140,10 @@ export async function prepareBrowserReviewDraftScope(
   const factory = kind === "factory-stock-entry";
   const path =
     kind === "container-offload"
-      ? `${offlineApi.containers}/${target}/offload`
+      ? OFFLINE_API.containerOffload(target)
       : factory
-        ? offlineApi.factoryStockEntry
-        : offlineApi.poImportImport;
+        ? OFFLINE_API.factory.stockEntry
+        : OFFLINE_API.poImport;
   if (
     (kind === "container-offload" && !/^[1-9]\d{0,9}$/.test(target)) ||
     (kind === "po-import" && target !== "preview") ||
@@ -196,8 +152,8 @@ export async function prepareBrowserReviewDraftScope(
     throw offlineError("OFFLINE_BROWSER_INPUT_INVALID");
   const authorize = () => {
     const identity = verifiedTransactionIdentity(actor);
-    const me = fields(identity?.[offlineApi.authMe]);
-    const companies = identity?.[offlineApi.userCompanies];
+    const me = fields(identity?.[OFFLINE_API.identity.me]);
+    const companies = identity?.[OFFLINE_API.identity.userCompanies];
     const assignment = Array.isArray(companies)
       ? companies.map(fields).find((item) => Number(item.companyId) === actor.companyId)
       : undefined;
@@ -269,4 +225,73 @@ async function prepareLocalStorageScope(
   };
   guard();
   return guard;
+}
+
+function matchesBrowserCompany(assignment: Fields, kind: string, input: Fields, actor: BrowserActor) {
+  if (kind === "factory.request.v1") {
+    return (
+      ["factory", "factory_v2"].includes(String(assignment.companyType)) && Number(input.companyId) === actor.companyId
+    );
+  }
+  if (kind === "properties.rent-receipt.v1") {
+    return assignment.companyType === "properties" && Number(input.companyId) === actor.companyId;
+  }
+  return assignment.companyType === "erp";
+}
+
+function requirePosKindAccess(assignment: Fields, user: Fields, kind: string, input: unknown): void {
+  const location = assignment.assignedLocationId ?? user.assignedLocationId ?? user.currentLocationId;
+  const sale = fields(input);
+  if (canTransferFromAssignedLocation(kind, location, sale)) {
+    return;
+  }
+  if (kind !== "pos.sale.v1" || !location || Number(location) !== Number(sale.locationId)) {
+    throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
+  }
+  requirePosPaymentAccount(assignment, user, sale);
+}
+
+function validBrowserRole(role: unknown, user: Fields) {
+  return !(
+    !COMPANY_ROLE_NAMES.some((name) => name === role) ||
+    restricted(role) ||
+    restricted(user.currentRole ?? user.role)
+  );
+}
+
+function requiresUnavailableAdminRole(kind: string, role: unknown, user: Fields) {
+  return (
+    ADMIN_ONLY_BROWSER_KINDS.includes(kind) &&
+    (!hasRolePermission(role, "system.admin") || !hasRolePermission(user.currentRole ?? user.role, "system.admin"))
+  );
+}
+
+function canTransferFromAssignedLocation(kind: string, location: unknown, sale: Fields) {
+  return (
+    kind === "stock.transfer.v1" &&
+    location &&
+    Array.isArray(sale.items) &&
+    sale.items.length &&
+    sale.items.every((line) => Number(fields(line).sourceLocationId ?? sale.sourceLocationId) === Number(location))
+  );
+}
+
+function requirePosPaymentAccount(assignment: Fields, user: Fields, sale: Fields) {
+  if (sale.paymentAccountType === "bank" || sale.paymentMethod === "bank") {
+    throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
+  }
+  if (invalidPosCashAccount(assignment, user, sale)) throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
+}
+
+function activeBrowserIdentity(assignment: Fields, user: Fields, actor: BrowserActor) {
+  return !(assignment.companyActive === false || user.active === false || String(user.id ?? "") !== actor.userId);
+}
+
+function invalidPosCashAccount(assignment: Fields, user: Fields, sale: Fields) {
+  const cash = assignment.cashAccountId ?? user.cashAccountId;
+  return (
+    !sale.isCreditSale &&
+    (sale.paymentAccountType ?? sale.paymentMethod ?? "cash") === "cash" &&
+    (!cash || Number(cash) !== Number(sale.paymentAccountId ?? sale.cashAccountId))
+  );
 }

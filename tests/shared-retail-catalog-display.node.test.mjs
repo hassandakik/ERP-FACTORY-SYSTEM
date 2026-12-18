@@ -6,78 +6,69 @@ import vm from "node:vm";
 const html = readFileSync(new URL("../client/public/catalog/index.html", import.meta.url), "utf8");
 const script = readFileSync(new URL("../client/public/catalog/catalog.js", import.meta.url), "utf8");
 
-/** A minimal DOM element: a parent link, ordered children and the properties the catalog writes. */
-function node(tagName = "div") {
-  return {
-    tagName,
+/** A minimal DOM element: children keep their parent so remove() and insertBefore() move them. */
+function node() {
+  const self = {
     value: "",
     textContent: "",
     children: [],
     dataset: {},
-    attributes: {},
     parent: null,
-    get options() {
-      return this.children;
-    },
     get isConnected() {
-      return this.parent !== null;
+      return self.parent !== null;
     },
-    setAttribute(name, value) {
-      this.attributes[name] = String(value);
+    // A <select>'s options are its children.
+    get options() {
+      return self.children;
     },
-    remove() {
-      if (!this.parent) return;
-      this.parent.children = this.parent.children.filter((child) => child !== this);
-      this.parent = null;
+    setAttribute() {
+      return undefined;
     },
-    append(...children) {
-      for (const child of children) {
-        child.remove?.();
-        child.parent = this;
-        this.children.push(child);
-      }
-    },
-    replaceChildren(...children) {
-      for (const child of this.children) child.parent = null;
-      this.children = [];
-      this.append(...children);
-    },
-    insertBefore(child, reference) {
-      child.remove();
-      const index = reference ? this.children.indexOf(reference) : -1;
-      child.parent = this;
-      if (index < 0) this.children.push(child);
-      else this.children.splice(index, 0, child);
+    adopt(child) {
+      child.parent?.children.splice(child.parent.children.indexOf(child), 1);
+      child.parent = self;
       return child;
     },
+    append(...children) {
+      for (const child of children) self.children.push(self.adopt(child));
+    },
+    insertBefore(child, reference) {
+      self.adopt(child);
+      const index = reference ? self.children.indexOf(reference) : -1;
+      if (index < 0) self.children.push(child);
+      else self.children.splice(index, 0, child);
+      return child;
+    },
+    replaceChildren(...children) {
+      for (const child of self.children) child.parent = null;
+      self.children = [];
+      self.append(...children);
+    },
+    remove() {
+      self.parent?.children.splice(self.parent.children.indexOf(self), 1);
+      self.parent = null;
+    },
   };
+  return self;
 }
 
-/** A filter <select> starting with its "All" option. */
+/** A filter <select> holding only its "All" placeholder option. */
 function select() {
-  const element = node("select");
-  element.append(option("All", ""));
-  return element;
-}
-
-function option(text, value) {
-  const element = node("option");
-  element.textContent = text;
-  element.value = value;
+  const element = node();
+  element.append(node());
   return element;
 }
 
 test("shared catalog always hides sold-out variants, including after search and refresh", async () => {
   assert.doesNotMatch(html, /id="stock"|In stock only/);
-  const elements = {
-    ...Object.fromEntries(
-      ["search", "count", "grid", "page", "prev", "next", "status", "viewer"].map((id) => [id, node()])
-    ),
-    ...Object.fromEntries(["category", "size", "color"].map((id) => [id, select()])),
-  };
-  let variants = 0;
+  const elements = Object.fromEntries([
+    ...["search", "count", "grid", "page", "prev", "next", "status"].map((id) => [id, node()]),
+    ...["category", "size", "color"].map((id) => [id, select()]),
+  ]);
+  const variants = new Map();
+  const variantOf = (name) => variants.get(name) ?? variants.set(name, variants.size + 1).get(name);
   const item = (name, available) => ({
-    variant: ++variants,
+    variant: variantOf(name),
     name,
     available,
     category: "Jacket",
@@ -116,11 +107,14 @@ test("shared catalog always hides sold-out variants, including after search and 
         return undefined;
       }
     },
+    Option: class {
+      constructor(text, value) {
+        this.textContent = text;
+        this.value = value;
+      }
+    },
     AbortController,
     AbortSignal,
-    Option: function Option(text, value) {
-      return option(text, value);
-    },
     fetch: async () => {
       requests++;
       return { ok: true, headers: new Headers(), json: async () => data };
@@ -136,14 +130,10 @@ test("shared catalog always hides sold-out variants, including after search and 
   // Isolate the grid from the checkout and photo dialog modules.
   context.createCheckout = () => ({
     isEnabled: () => false,
+    update: () => undefined,
     quantity: () => 0,
     canAdd: () => false,
-    add() {
-      return undefined;
-    },
-    update() {
-      return undefined;
-    },
+    add: () => undefined,
   });
   vm.runInContext(script.replace(/^import .*;$/gm, ""), context);
   await new Promise((resolve) => setImmediate(resolve));

@@ -4,7 +4,7 @@
  * done / delete confirmations.
  */
 import { describe, expect, it } from "vitest";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../../pageHarness";
 import { LIST, LOADING_ROW, openShipping, shippingRow } from "./shippingFixtures";
 
@@ -255,4 +255,18 @@ describe("Shipping containers board", () => {
     await page.user.click(screen.getByTestId("button-status-4"));
     expect(page.path()).toBe("/factory/production-report");
   });
+});
+
+it("keeps an unlinked shipping record on the board and allows clearing its ETA", async () => {
+  const page = openShipping({
+    rows: [shippingRow({ id: 12, invoiceNumber: "INV-112", customerOrderId: 0, eta: "2026-12-20" })],
+    api: (api) => api.patch(`${LIST}/:id`, { success: true }),
+  });
+  await page.user.click(await screen.findByTestId("button-status-12"));
+  expect(page.path()).toBe("/factory/production-report");
+  await page.user.click(screen.getByTestId("cell-eta-12"));
+  const eta = screen.getByLabelText("Set ETA");
+  fireEvent.change(eta, { target: { value: "" } });
+  fireEvent.keyDown(eta, { key: "Enter" });
+  await waitFor(() => expect(page.sent("PATCH", `${LIST}/12`)).toEqual([{ eta: null }]));
 });

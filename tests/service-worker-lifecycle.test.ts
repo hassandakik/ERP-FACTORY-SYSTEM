@@ -149,9 +149,9 @@ describe("service worker", () => {
     for (const [name, store] of sw.stores) if (isVersionedErpCache(name)) store.clear();
     sw.fetch.mockRejectedValueOnce(new Error("offline"));
     const offline = await sw.fire("fetch", { request: navigationRequest("/daybook") });
-    expect(await defined(offline, "offline").text()).toBe(shell);
+    expect(await defined(offline, "offline response").text()).toBe(shell);
     const chunk = await sw.fire("fetch", { request: new Request(ORIGIN + asset) });
-    expect(await defined(chunk, "chunk").text()).toBe("prepared asset");
+    expect(await defined(chunk, "asset response").text()).toBe("prepared asset");
     await sw.fire("message", {
       data: { type: "PREPARE_OFFLINE_SHELL", entry, assets: ["/api/accounts"] },
       ports: [{ postMessage: reply }],

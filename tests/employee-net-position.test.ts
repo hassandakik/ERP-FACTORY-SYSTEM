@@ -152,7 +152,7 @@ type ResponseHarness = {
   body?: NetPositionBody;
   status: (code: number) => ResponseHarness;
   json: (body: unknown) => ResponseHarness;
-  setHeader: (name: string, value: number | string | readonly string[]) => ResponseHarness;
+  setHeader: (name: string, value: string) => ResponseHarness;
 };
 
 const app = appWithRoutes(registerEmployeeNetPositionRoutes);
@@ -173,7 +173,7 @@ function resHarness() {
   const res: ResponseHarness = {
     statusCode: 200,
     body: undefined,
-    setHeader: vi.fn(() => res),
+    setHeader: vi.fn((_name: string, _value: string) => res),
     status: vi.fn((code: number) => {
       res.statusCode = code;
       return res;
@@ -303,7 +303,6 @@ describe("Phase 33D employee/factory net position", () => {
     await invoke("GET /api/factory/net-position", req(), res);
 
     expect(res.statusCode).toBe(200);
-    // A current balance sheet is never served from a cache.
     expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", "private, no-store");
     expect(res.body).toMatchObject({
       asOf: "2026-09-17",

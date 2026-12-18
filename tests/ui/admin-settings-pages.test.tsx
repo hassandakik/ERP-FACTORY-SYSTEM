@@ -1,96 +1,74 @@
-/**
- * Settings menu and section links follow the active company role: the real
- * Settings state hook renders inside the real app-mode, company, language and
- * query providers, and a `?section=` link opens a page only when the role may
- * see it (otherwise the hub falls back to Users & Permissions).
- */
-import type { ReactNode } from "react";
+import React from "react";
 import { cleanup, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, describe, expect, it } from "vitest";
-import type { AppMode } from "@/lib/factoryApiHelpers";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
 import { AppModeProvider } from "@/contexts/AppModeContext";
 import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageContext";
-import { CompanyContext, type Company } from "@/contexts/CompanyContext";
+import { CompanyContext } from "@/contexts/CompanyContext";
+import type { Company } from "@/contexts/useCompanySelectionState";
+import { API } from "@/lib/api/endpoints";
 import { useSettingsState } from "@/pages/settings/useSettingsState";
+import { APPLICATION_LANGUAGE_STORAGE_KEY } from "@shared/applicationLanguageContract";
 
 const pages = ["sessions-hub", "scheduled-whatsapp-messages", "recurring-journals", "pos-setup"];
 
-/** The Settings state for a signed-in Admin whose active company role is `role`, opened at `section`. */
-function settingsFor(role: string, mode: AppMode, section?: string) {
-  window.history.replaceState({}, "", section ? `/settings?section=${section}` : "/settings");
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: async () => null } },
-  });
-  client.setQueryData(["/api/auth/me"], { id: "u-1", role: "Admin", currentRole: role });
-  client.setQueryData(["/api/companies"], []);
-  const selectedCompany: Company = {
-    id: 7,
-    name: "Test company",
-    code: "TEST",
-    role,
-    active: true,
-    companyType: "erp",
+function renderSettings(role: string, mode: "erp" | "factory", section: string) {
+  window.history.replaceState(null, "", `/settings?section=${section}`);
+  const company: Company = { id: 7, code: "TST", name: "Test Co", active: true, companyType: "erp", role };
+  const companyContext: React.ContextType<typeof CompanyContext> = {
+    selectedCompany: company,
+    companies: [company],
+    isLoading: false,
+    isCheckingCompanySession: false,
+    error: null,
+    selectCompany: async () => true,
   };
-  function Providers({ children }: { children: ReactNode }) {
-    return (
-      <QueryClientProvider client={client}>
-        <ApplicationLanguageProvider>
-          <AppModeProvider mode={mode}>
-            <CompanyContext.Provider
-              value={{
-                selectedCompany,
-                companies: [selectedCompany],
-                isLoading: false,
-                isCheckingCompanySession: false,
-                isSyncingCompany: false,
-                error: null,
-                selectCompany: async () => true,
-              }}
-            >
-              {children}
-            </CompanyContext.Provider>
-          </AppModeProvider>
-        </ApplicationLanguageProvider>
-      </QueryClientProvider>
-    );
-  }
-  return renderHook(() => useSettingsState(), { wrapper: Providers }).result.current;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  client.setQueryData([API.companies.list.path], [company]);
+  client.setQueryData([API.auth.me.path], { id: "u1", role: "Admin", currentRole: role });
+  const memory = memoryLocation({ path: "/settings" });
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={client}>
+      <ApplicationLanguageProvider>
+        <AppModeProvider mode={mode}>
+          <CompanyContext.Provider value={companyContext}>
+            <Router hook={memory.hook}>{children}</Router>
+          </CompanyContext.Provider>
+        </AppModeProvider>
+      </ApplicationLanguageProvider>
+    </QueryClientProvider>
+  );
+  return renderHook(() => useSettingsState(), { wrapper }).result.current;
 }
 
-function menuKeys(state: ReturnType<typeof useSettingsState>): string[] {
-  return state.visibleSidebarGroups.flatMap((group) => group.items.map((item) => item.key));
-}
+const menuKeys = (state: ReturnType<typeof useSettingsState>) =>
+  state.visibleSidebarGroups.flatMap((group) => group.items.map((item) => item.key));
 
-/** Whether a shared `?section=` link opens `page` for this role. */
-function linkOpens(role: string, mode: AppMode, page: string): boolean {
-  const opened = settingsFor(role, mode, page).activeSection;
-  cleanup();
-  return opened === page;
-}
+beforeEach(() => window.localStorage.setItem(APPLICATION_LANGUAGE_STORAGE_KEY, "en"));
 
 afterEach(() => {
   cleanup();
-  window.history.replaceState({}, "", "/");
+  window.localStorage.removeItem(APPLICATION_LANGUAGE_STORAGE_KEY);
+  window.history.replaceState(null, "", "/");
 });
 
 describe("Settings menu and section links", () => {
   it.each(["Admin", "Developer", "Owner", "Employee"])("uses the active %s role", (role) => {
-    const menu = menuKeys(settingsFor(role, "erp"));
-    cleanup();
     const allowed = ["Admin", "Developer"].includes(role);
-    for (const page of pages) {
-      expect(menu.includes(page), page).toBe(allowed);
-      expect(linkOpens(role, "erp", page), page).toBe(allowed);
+    for (const page of [...pages, "data-tools"]) {
+      const state = renderSettings(role, "erp", page);
+      const expected = page === "data-tools" ? role === "Developer" : allowed;
+      expect(menuKeys(state).includes(page)).toBe(expected);
+      expect(state.activeSection).toBe(expected ? page : "users-permissions");
+      cleanup();
     }
-    expect(menu.includes("data-tools")).toBe(role === "Developer");
-    expect(linkOpens(role, "erp", "data-tools")).toBe(role === "Developer");
   });
 
   it("keeps POS Setup out of Factory mode", () => {
-    expect(menuKeys(settingsFor("Admin", "factory"))).not.toContain("pos-setup");
-    cleanup();
-    expect(linkOpens("Admin", "factory", "pos-setup")).toBe(false);
-    expect(linkOpens("Admin", "erp", "pos-setup")).toBe(true);
+    const state = renderSettings("Admin", "factory", "pos-setup");
+    expect(menuKeys(state)).not.toContain("pos-setup");
+    expect(state.activeSection).toBe("users-permissions");
   });
 });

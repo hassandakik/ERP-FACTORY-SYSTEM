@@ -4,6 +4,8 @@ import { TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/compon
 import { Input } from "@/components/ui/input";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
 interface Props {
   companyId: number;
   reads: SavedStockQueryRead[];
@@ -14,6 +16,8 @@ interface Props {
   now: number;
 }
 export function OfflineSavedRecords({ companyId, reads, index, setIndex, search, setSearch, now }: Props) {
+  const { tNode } = useModuleTranslation(offlineWorkspaceCatalog);
+
   const read = reads[index];
   let rows: Record<string, unknown>[] = [];
   let raw = "";
@@ -45,7 +49,7 @@ export function OfflineSavedRecords({ companyId, reads, index, setIndex, search,
           </option>
         ))}
       </select>
-      {read && <p>Saved at {formatDateTime(read.cachedAt)}</p>}
+      {read && <p>{tNode("offline.records.savedAt", { cachedAt: formatDateTime(read.cachedAt) })}</p>}
       {rows.length > 0 && (
         <>
           <Input
@@ -53,7 +57,7 @@ export function OfflineSavedRecords({ companyId, reads, index, setIndex, search,
             onChange={(e) => setSearch(e.target.value)}
             placeholder={browserText("searchRecords")}
           />
-          <p>{filtered.length} matching records · showing up to 200</p>
+          <p>{tNode("offline.records.matches", { count: filtered.length })}</p>
           <div className="overflow-auto">
             <ErpListTable companyId={companyId} pageKey="offline-saved-records" scrollLabel="Saved records">
               <TableHeader>

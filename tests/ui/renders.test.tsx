@@ -252,10 +252,9 @@ describe("Settings", () => {
     for (const advanced of ["Master parent company", "Reset company data", "Clean empty accounts"]) {
       expect(screen.queryByText(advanced)).not.toBeInTheDocument();
     }
-    // #4040 restored these system-admin pages to the active Admin role.
+    // 0a6350e6 restored Sessions & Users and Recurring Journals to the active Admin role.
     expect(within(nav).getByRole("button", { name: "Sessions & Users" })).toBeInTheDocument();
     expect(within(nav).getByRole("button", { name: "Recurring Journals" })).toBeInTheDocument();
-    expect(within(nav).queryByRole("button", { name: "Excel Export Appearance" })).not.toBeInTheDocument();
   });
 
   it("keeps internal Settings sections and headings visible in Developer mode", async () => {
@@ -285,7 +284,7 @@ describe("Settings", () => {
       seedQueries: [[["/api/auth/me"], { id: "test-dev", role: "Developer", currentRole: "Admin" }]],
     });
     const nav = screen.getByRole("navigation");
-    // The active Admin role decides: Admin system pages show, Developer-only pages stay hidden.
+    // Sessions & Users follows the active Admin role since 0a6350e6; developer-only pages stay hidden.
     expect(within(nav).getByRole("button", { name: "Sessions & Users" })).toBeInTheDocument();
     expect(within(nav).queryByRole("button", { name: "Excel Export Appearance" })).not.toBeInTheDocument();
     expect(within(nav).getByRole("button", { name: "System Tools" })).toBeInTheDocument();

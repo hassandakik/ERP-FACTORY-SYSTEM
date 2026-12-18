@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import type { LocationInventoryView, Status } from "./useRetailSackLocationInventory";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
-const selectClass = "h-10 w-full rounded-md border border-input bg-background px-2 text-sm";
+import { ErpNativeSelect } from "@/erp-core/ErpNativeSelect";
+import { retailFilterField, retailFilterSelect } from "./RetailReportPresentation";
 export function StockFilters({ view }: { view: LocationInventoryView }) {
   const { t } = useModuleTranslation(retailCatalog);
 
@@ -11,9 +12,13 @@ export function StockFilters({ view }: { view: LocationInventoryView }) {
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <label className="text-sm">
+      <label className={retailFilterField}>
         {t("retail.retailSackLocationFilters.currentLocation")}
-        <select className={selectClass} value={draft.locationId} onChange={(e) => set({ locationId: e.target.value })}>
+        <ErpNativeSelect
+          className={retailFilterSelect}
+          value={draft.locationId}
+          onChange={(e) => set({ locationId: e.target.value })}
+        >
           <option value="">{t("retail.retailSackLocationFilters.allLocations")}</option>
           {locations.map((l) => (
             <option key={l.id} value={l.id}>
@@ -21,21 +26,25 @@ export function StockFilters({ view }: { view: LocationInventoryView }) {
               {l.active === false ? " (inactive)" : ""}
             </option>
           ))}
-        </select>
+        </ErpNativeSelect>
       </label>
       <StatusFilter view={view} />
-      <label className="text-sm">
+      <label className={retailFilterField}>
         {t("retail.retailSackLocationFilters.supplier")}
-        <select className={selectClass} value={draft.supplierId} onChange={(e) => set({ supplierId: e.target.value })}>
+        <ErpNativeSelect
+          className={retailFilterSelect}
+          value={draft.supplierId}
+          onChange={(e) => set({ supplierId: e.target.value })}
+        >
           <option value="">{t("retail.retailSackLocationFilters.allSuppliers")}</option>
           {suppliers.data?.map((s) => (
             <option key={s.id} value={s.id}>
               {supplierName(s.id)}
             </option>
           ))}
-        </select>
+        </ErpNativeSelect>
       </label>
-      <label className="text-sm">
+      <label className={retailFilterField}>
         {t("retail.retailSackLocationFilters.exactSackReference")}
         <Input
           maxLength={191}
@@ -44,16 +53,20 @@ export function StockFilters({ view }: { view: LocationInventoryView }) {
           onChange={(e) => set({ sackReference: e.target.value, sackId: "", sackIds: "" })}
         />
       </label>
-      <label className="text-sm sm:col-span-2">
+      <label className={retailFilterField + " sm:col-span-2"}>
         {t("retail.retailSackLocationFilters.findItemSkuOrBarcode")}
         <Input value={draft.search} maxLength={240} onChange={(e) => set({ search: e.target.value })} />
       </label>
       {(["category", "brand", "size", "color"] as const).map((field) => {
         const values = [...new Set([...(data?.facets[field] ?? []), draft[field]].filter(Boolean))];
         return (
-          <label className="text-sm capitalize" key={field}>
+          <label className={retailFilterField + " capitalize"} key={field}>
             {field}
-            <select className={selectClass} value={draft[field]} onChange={(e) => set({ [field]: e.target.value })}>
+            <ErpNativeSelect
+              className={retailFilterSelect}
+              value={draft[field]}
+              onChange={(e) => set({ [field]: e.target.value })}
+            >
               <option value="">
                 {t("retail.retailSackLocationFilters.all")} {field === "category" ? "categories" : field + "s"}
               </option>
@@ -62,7 +75,7 @@ export function StockFilters({ view }: { view: LocationInventoryView }) {
                   {v}
                 </option>
               ))}
-            </select>
+            </ErpNativeSelect>
           </label>
         );
       })}
@@ -76,11 +89,11 @@ export function SackSelectionFilter({ view }: { view: LocationInventoryView }) {
   const { optionSearch, setOptionSearch, setOptionOffset, draftIds, options, setSackLabels, set, optionOffset } = view;
 
   return (
-    <div className="space-y-2 border-t pt-3">
+    <div className="min-w-0 space-y-3 rounded-lg border bg-muted/20 p-3">
       <p className="text-sm font-medium">{t("retail.retailSackLocationFilters.filterBySubmittedSacks")}</p>
       <div className="flex flex-wrap items-center gap-2">
         <Input
-          className="max-w-xs"
+          className="min-w-0 sm:max-w-xs"
           value={optionSearch}
           maxLength={191}
           placeholder={t("retail.retailSackLocationFilters.searchSackReferences")}
@@ -89,8 +102,8 @@ export function SackSelectionFilter({ view }: { view: LocationInventoryView }) {
             setOptionOffset(0);
           }}
         />
-        <select
-          className={selectClass + " max-w-md"}
+        <ErpNativeSelect
+          className={retailFilterSelect + " sm:max-w-md"}
           value=""
           aria-label={t("retail.retailSackLocationFilters.addASackToTheFilter")}
           disabled={draftIds.length >= 200}
@@ -108,7 +121,7 @@ export function SackSelectionFilter({ view }: { view: LocationInventoryView }) {
               {s.reference} · {s.code}
             </option>
           ))}
-        </select>
+        </ErpNativeSelect>
         <Button
           size="sm"
           variant="outline"
@@ -141,9 +154,13 @@ function StatusFilter({ view }: { view: LocationInventoryView }) {
 
   const { draft, set } = view;
   return (
-    <label className="text-sm">
+    <label className={retailFilterField}>
       {t("retail.retailSackLocationFilters.stockStatus")}
-      <select className={selectClass} value={draft.status} onChange={(e) => set({ status: e.target.value as Status })}>
+      <ErpNativeSelect
+        className={retailFilterSelect}
+        value={draft.status}
+        onChange={(e) => set({ status: e.target.value as Status })}
+      >
         <option value="remaining">{t("retail.retailSackLocationFilters.remainingStock")}</option>
         <option value="receiving">{t("retail.retailSackLocationFilters.receivingOnly")}</option>
         <option value="available">{t("retail.retailSackLocationFilters.availableOnly")}</option>
@@ -151,7 +168,7 @@ function StatusFilter({ view }: { view: LocationInventoryView }) {
         <option value="all">{t("retail.retailSackLocationFilters.allStatusesHistory")}</option>
         <option value="sold">{t("retail.retailSackLocationFilters.soldHistory")}</option>
         <option value="discarded">{t("retail.retailSackLocationFilters.discardedHistory")}</option>
-      </select>
+      </ErpNativeSelect>
     </label>
   );
 }

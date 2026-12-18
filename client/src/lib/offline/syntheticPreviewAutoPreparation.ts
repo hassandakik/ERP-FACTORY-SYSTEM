@@ -11,7 +11,7 @@ import { prepareSelectedSalesDetailPages } from "./prepareSelectedSalesDetailPag
 import { prepareSelectedSingleCaptures } from "./prepareSelectedSingleCaptures";
 import { prepareSelectedStockItemPages } from "./prepareSelectedStockItemPages";
 import { runScopedOfflinePrep } from "./scopedOfflinePrep";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 type PreviewMarker = {
   syntheticOnly: true;
@@ -27,7 +27,7 @@ const running = new Map<string, Promise<boolean>>();
 
 async function previewMarker(): Promise<PreviewMarker | null> {
   try {
-    const response = await fetch(offlineApi.phonePreviewVersion, { credentials: "include", cache: "no-store" });
+    const response = await fetch(OFFLINE_API.phonePreviewVersion, { credentials: "include", cache: "no-store" });
     if (!response.ok || response.redirected) return null;
     const value = (await response.json()) as Partial<PreviewMarker>;
     if (

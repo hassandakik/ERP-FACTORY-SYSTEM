@@ -1,3 +1,4 @@
+import { shopPaymentState } from "./shopPayment";
 import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * PaymentForm — extracted sub-component.
@@ -13,7 +14,6 @@ import { captureOfflineWriteForSignedInUser } from "@/lib/offline/browserCapture
 import { useCompany } from "@/contexts/CompanyContext";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { API } from "@/lib/api/endpoints";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -29,77 +29,65 @@ import { AccountSearchSelect } from "./AccountSearchSelect";
 import { useRentalPaymentAccounts } from "@/hooks/rental/useRentalUnits";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-function initialPaymentForm(currency: Contract["currency"]) {
-  return {
-    cashAccountId: "" as string,
-    amount: "",
-    paymentDate: new Date().toISOString().slice(0, 10),
-    notes: "",
-    currency: currency || "USD",
-    exchangeRate: "1",
-  };
-}
-
-/** The offline rent receipt the Properties queue records (always USD, into the rent cashbox). */
-function offlineRentReceipt(
-  contract: Contract,
-  unitId: number,
-  form: { cashAccountId: string; amount: string; paymentDate: string; notes: string },
-  clientRequestId: string
-) {
-  return {
-    companyId: contract.companyId,
-    contractId: contract.id,
-    unitId,
-    cashAccountId: Number(form.cashAccountId),
-    amount: form.amount,
-    paymentDate: form.paymentDate,
-    currency: "USD",
-    notes: form.notes,
-    contractFingerprint: contract.offlineReceiptFingerprint,
-    clientRequestId,
-  };
-}
-
-/** The months a payment of `amount` covers; none for a blank or non-positive amount. */
-function paymentAllocations(
-  amount: string,
-  paymentDate: string,
-  rentalAmount: Contract["rentalAmount"],
-  startDate: Contract["startDate"],
-  ledger: LedgerRow[] | undefined
-) {
-  const total = parseFloat(amount);
-  const monthly = parseFloat(rentalAmount);
-  if (!total || !monthly || total <= 0) return [];
-  return buildPaymentAllocations(total, monthly, paymentDate, ledger, startDate);
-}
-
-/** How a payment covering several months will be split across them. */
-function PaymentAllocationsPreview({
-  allocations,
-  currency,
-}: {
-  allocations: ReturnType<typeof buildPaymentAllocations>;
+type PaymentFormProps = {
+  contract: Contract;
+  cashAccounts: CashAccount[];
+  testIdPrefix: string;
+  unitId: number;
+  ledger?: LedgerRow[];
+};
+type PaymentFormValues = {
+  cashAccountId: string;
   currency: string;
-}) {
+  amount: string;
+  paymentDate: string;
+  notes: string;
+  exchangeRate: string;
+};
+
+function queueableLease(
+  apiBase: string,
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
+  contract: Contract
+) {
   return (
-    <div className="rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-3 space-y-1.5">
-      <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">
-        Payment will be split across {allocations.length} months
-      </p>
-      <div className="space-y-1">
-        {allocations.map((a, i) => (
-          <div key={i} className="flex items-center justify-between text-xs text-blue-800 dark:text-blue-200">
-            <span>
-              {MONTH_NAMES[a.month]} {a.year}
-            </span>
-            <span className="font-medium">{fmtMoneyCurrency(a.chunk, currency)}</span>
-          </div>
-        ))}
-      </div>
-    </div>
+    apiBase === API.properties.rental.path &&
+    selectedCompany?.companyType === "properties" &&
+    selectedCompany.id === contract.companyId &&
+    contract.offlineReceiptFingerprint &&
+    contract.currency === "USD" &&
+    contract.status === "ACTIVE" &&
+    !contract.isInternal &&
+    !contract.linkedCompanyId
   );
+}
+
+/** Only an ordinary USD Properties warehouse lease paid into its rent cashbox may be queued offline. */
+function canQueueRentReceipt(input: {
+  apiBase: string;
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"];
+  contract: Contract;
+  form: Pick<PaymentFormValues, "cashAccountId" | "currency">;
+  scheduleFuturePayment: boolean;
+  cashAccounts: readonly CashAccount[];
+}) {
+  const { apiBase, selectedCompany, contract, form, scheduleFuturePayment, cashAccounts } = input;
+  return Boolean(
+    queueableLease(apiBase, selectedCompany, contract) &&
+    form.currency === "USD" &&
+    !scheduleFuturePayment &&
+    form.cashAccountId &&
+    cashAccounts.some((a) => String(a.id) === form.cashAccountId && a.code === "PROP-RENT-CASH")
+  );
+}
+
+function paymentSavedToast(scheduled: boolean | undefined, form: { amount: string; paymentDate: string }) {
+  return scheduled
+    ? {
+        title: "Payment scheduled",
+        description: `${parseFloat(form.amount).toFixed(2)} scheduled for ${form.paymentDate}. It will be posted automatically on that date.`,
+      }
+    : { title: "Payment recorded" };
 }
 
 export function PaymentForm({
@@ -108,20 +96,22 @@ export function PaymentForm({
   testIdPrefix,
   unitId,
   ledger,
-}: {
-  contract: Contract;
-  cashAccounts: CashAccount[];
-  testIdPrefix: string;
-  unitId: number;
-  ledger?: LedgerRow[];
-}) {
+}: PaymentFormProps) {
   const apiBase = useApiBase();
   const { selectedCompany } = useCompany();
   const { isOnline } = useConnectivity();
   const offline = OFFLINE_MODE_ENABLED && !isOnline;
   const cashAccounts = useRentalPaymentAccounts(apiBase, fallbackAccounts);
   const { toast } = useToast();
-  const [form, setForm] = useState(() => initialPaymentForm(contract.currency));
+  const [form, setForm] = useState<PaymentFormValues>({
+    cashAccountId: "" as string,
+    amount: "",
+    paymentDate: new Date().toISOString().slice(0, 10),
+    notes: "",
+    currency: contract.currency || "USD",
+    exchangeRate: "1",
+  });
+  const { outgoing, usesRecordedRate } = shopPaymentState(testIdPrefix, form.currency);
   const [scheduleFuturePayment, setScheduleFuturePayment] = useState(false);
   // Use the new zero-opening Properties cashbox by default; manual selections win.
   const defaultCashboxId =
@@ -134,20 +124,14 @@ export function PaymentForm({
   // Keep the same request ID for a retry of unchanged form data (for example
   // after a lost HTTP response). A changed form produces a new request ID.
   const paymentRequest = useRef<{ fingerprint: string; id: string; onlineAttempted: boolean } | null>(null);
-  const canQueue = Boolean(
-    apiBase === API.properties.rental.path &&
-    selectedCompany?.companyType === "properties" &&
-    selectedCompany.id === contract.companyId &&
-    contract.offlineReceiptFingerprint &&
-    contract.currency === "USD" &&
-    contract.status === "ACTIVE" &&
-    !contract.isInternal &&
-    !contract.linkedCompanyId &&
-    form.currency === "USD" &&
-    !scheduleFuturePayment &&
-    form.cashAccountId &&
-    cashAccounts.some((a) => String(a.id) === form.cashAccountId && a.code === "PROP-RENT-CASH")
-  );
+  const canQueue = canQueueRentReceipt({
+    apiBase,
+    selectedCompany,
+    contract,
+    form,
+    scheduleFuturePayment,
+    cashAccounts,
+  });
 
   const pay = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
@@ -176,8 +160,19 @@ export function PaymentForm({
         return captureOfflineWriteForSignedInUser(
           queryClient.getQueryData([API.auth.me.path]),
           "POST",
-          offlineApi.queuePropertiesRentReceipt,
-          offlineRentReceipt(contract, unitId, form, id)
+          API.offlineQueue.propertiesRentReceipt.path,
+          {
+            companyId: contract.companyId,
+            contractId: contract.id,
+            unitId,
+            cashAccountId: Number(form.cashAccountId),
+            amount: form.amount,
+            paymentDate: form.paymentDate,
+            currency: "USD",
+            notes: form.notes,
+            contractFingerprint: contract.offlineReceiptFingerprint,
+            clientRequestId: id,
+          }
         );
       }
       paymentRequest.current = { fingerprint, id, onlineAttempted: true };
@@ -186,14 +181,7 @@ export function PaymentForm({
     onSuccess: async (res) => {
       paymentRequest.current = null;
       const data = (await res.json()) as { scheduled?: boolean };
-      if (data?.scheduled) {
-        toast({
-          title: "Payment scheduled",
-          description: `${parseFloat(form.amount).toFixed(2)} scheduled for ${form.paymentDate}. It will be posted automatically on that date.`,
-        });
-      } else {
-        toast({ title: "Payment recorded" });
-      }
+      toast(paymentSavedToast(data?.scheduled, form));
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
       void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
@@ -211,106 +199,38 @@ export function PaymentForm({
     },
   });
 
-  const { rentalAmount, startDate } = contract;
-  const allocations = useMemo(
-    () => paymentAllocations(form.amount, form.paymentDate, rentalAmount, startDate, ledger),
-    [form.amount, form.paymentDate, rentalAmount, startDate, ledger]
-  );
+  const allocations = useMemo(() => {
+    const total = parseFloat(form.amount);
+    const monthly = parseFloat(contract.rentalAmount);
+    if (!total || !monthly || total <= 0) return [];
+    return buildPaymentAllocations(total, monthly, form.paymentDate, ledger, contract.startDate);
+  }, [form.amount, form.paymentDate, contract.rentalAmount, contract.startDate, ledger]);
 
   const isMultiMonth = allocations.length > 1;
 
   return (
     <div className="space-y-3 pt-3">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <Label>{apiBase === API.properties.rental.path ? "Received into (Properties account)" : "Account"}</Label>
-          <AccountSearchSelect
-            accounts={cashAccounts}
-            value={form.cashAccountId}
-            onChange={(v) => setForm((f) => ({ ...f, cashAccountId: v }))}
-            placeholder={apiBase === API.properties.rental.path ? "Select account…" : "Choose cash/bank account…"}
-            testId={`select-${testIdPrefix}-cash-box`}
-          />
-        </div>
-        <div>
-          <Label>Payment Date</Label>
-          <Input
-            type="date"
-            value={form.paymentDate}
-            onChange={(e) => setForm((f) => ({ ...f, paymentDate: e.target.value }))}
-            data-testid={`input-${testIdPrefix}-payment-date`}
-          />
-        </div>
-        <div>
-          <Label>Currency</Label>
-          <Select
-            value={form.currency}
-            onValueChange={(v) =>
-              setForm((f) => ({
-                ...f,
-                currency: v,
-                exchangeRate: v === "USD" ? "1" : f.exchangeRate,
-              }))
-            }
-          >
-            {renderCurrency(testIdPrefix)}
-            <SelectContent>
-              {CURRENCIES.filter((c) => (contract.currency === "ZMW" ? c === "ZMW" : c !== "ZMW")).map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label>Amount Received ({form.currency})</Label>
-          <NumericInput
-            step={form.currency === "CFA" ? "1" : "0.01"}
-            value={form.amount}
-            onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
-            data-testid={`input-${testIdPrefix}-payment-amount`}
-          />
-        </div>
-        {form.currency !== "USD" && (
-          <div>
-            <Label>Exchange Rate (1 USD = ? {form.currency})</Label>
-            <NumericInput
-              step="0.000001"
-              min="0"
-              value={form.exchangeRate}
-              onChange={(e) => setForm((f) => ({ ...f, exchangeRate: e.target.value }))}
-              data-testid={`input-${testIdPrefix}-exchange-rate`}
-            />
-          </div>
-        )}
-        <div className="sm:col-span-2">
-          <Label>Notes</Label>
-          <Textarea
-            rows={2}
-            value={form.notes}
-            onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-            data-testid={`input-${testIdPrefix}-payment-notes`}
-          />
-        </div>
-        {form.paymentDate > new Date().toISOString().slice(0, 10) && (
-          <div className="sm:col-span-2 flex items-center gap-3">
-            <Switch
-              id={`${testIdPrefix}-schedule-future`}
-              checked={scheduleFuturePayment}
-              onCheckedChange={setScheduleFuturePayment}
-              data-testid={`switch-${testIdPrefix}-schedule-future`}
-            />
-            <label htmlFor={`${testIdPrefix}-schedule-future`} className="text-sm cursor-pointer select-none">
-              Schedule future payment{" "}
-              <span className="text-muted-foreground text-xs">(hold as SCHEDULED until {form.paymentDate})</span>
-            </label>
-          </div>
-        )}
-      </div>
+      <RentalPaymentFields
+        apiBase={apiBase}
+        outgoing={outgoing}
+        cashAccounts={cashAccounts}
+        form={form}
+        setForm={setForm}
+        testIdPrefix={testIdPrefix}
+        contract={contract}
+        scheduleFuturePayment={scheduleFuturePayment}
+        setScheduleFuturePayment={setScheduleFuturePayment}
+      />
 
-      {isMultiMonth && <PaymentAllocationsPreview allocations={allocations} currency={form.currency} />}
+      {isMultiMonth && <AllocationSplit allocations={allocations} currency={form.currency} />}
 
+      {outgoing && (
+        <p className="text-sm text-muted-foreground">
+          Posting this payment credits the selected cash or bank account. Do not enter rent already paid by voucher.
+          {usesRecordedRate &&
+            " The ERP uses the latest company rate on or before the payment date. A missing rate blocks posting."}
+        </p>
+      )}
       {!form.cashAccountId && (
         <p className="text-xs text-warning-soft-foreground">
           {apiBase === API.properties.rental.path
@@ -331,7 +251,15 @@ export function PaymentForm({
           disabled={!form.amount || !form.cashAccountId || pay.isPending || (offline && !canQueue)}
           data-testid={`button-${testIdPrefix}-confirm-payment`}
         >
-          {pay.isPending ? "Recording…" : offline ? "Save pending receipt" : "Confirm Payment"}
+          {pay.isPending
+            ? "Recording…"
+            : offline
+              ? "Save pending receipt"
+              : outgoing
+                ? scheduleFuturePayment
+                  ? "Schedule rent payment"
+                  : "Record rent paid"
+                : "Confirm Payment"}
         </Button>
       </DialogFooter>
     </div>
@@ -349,6 +277,190 @@ function renderCurrency(testIdPrefix: string) {
     </SelectTrigger>
   );
 }
+function AllocationSplit({
+  allocations,
+  currency,
+}: {
+  allocations: ReturnType<typeof buildPaymentAllocations>;
+  currency: string;
+}) {
+  return (
+    <div className="rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-3 space-y-1.5">
+      <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">
+        Payment will be split across {allocations.length} months
+      </p>
+      <div className="space-y-1">
+        {allocations.map((a, i) => (
+          <div key={i} className="flex items-center justify-between text-xs text-blue-800 dark:text-blue-200">
+            <span>
+              {MONTH_NAMES[a.month]} {a.year}
+            </span>
+            <span className="font-medium">{fmtMoneyCurrency(a.chunk, currency)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ──────────────────────────────────────────────────────────
 // TAB 2: MODIFY RENT
 // ──────────────────────────────────────────────────────────
+
+function RentalPaymentFields({
+  apiBase,
+  outgoing,
+  cashAccounts,
+  form,
+  setForm,
+  testIdPrefix,
+  contract,
+  scheduleFuturePayment,
+  setScheduleFuturePayment,
+}: {
+  apiBase: string;
+  outgoing: boolean;
+  cashAccounts: CashAccount[];
+  form: PaymentFormValues;
+  setForm: React.Dispatch<React.SetStateAction<PaymentFormValues>>;
+  testIdPrefix: string;
+  contract: Contract;
+  scheduleFuturePayment: boolean;
+  setScheduleFuturePayment: (value: boolean) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <Label>
+          {apiBase === API.properties.rental.path
+            ? "Received into (Properties account)"
+            : outgoing
+              ? "Pay from"
+              : "Account"}
+        </Label>
+        <AccountSearchSelect
+          accounts={cashAccounts}
+          value={form.cashAccountId}
+          onChange={(v) => setForm((f) => ({ ...f, cashAccountId: v }))}
+          placeholder={apiBase === API.properties.rental.path ? "Select account…" : "Choose cash/bank account…"}
+          testId={`select-${testIdPrefix}-cash-box`}
+        />
+      </div>
+      <div>
+        <Label>Payment Date</Label>
+        <Input
+          type="date"
+          value={form.paymentDate}
+          onChange={(e) => setForm((f) => ({ ...f, paymentDate: e.target.value }))}
+          data-testid={`input-${testIdPrefix}-payment-date`}
+        />
+      </div>
+      <RentalAmountFields
+        form={form}
+        setForm={setForm}
+        testIdPrefix={testIdPrefix}
+        outgoing={outgoing}
+        contract={contract}
+      />
+      <div className="sm:col-span-2">
+        <Label>Notes</Label>
+        <Textarea
+          rows={2}
+          value={form.notes}
+          onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+          data-testid={`input-${testIdPrefix}-payment-notes`}
+        />
+      </div>
+      <ScheduleRentalPayment
+        form={form}
+        scheduleFuturePayment={scheduleFuturePayment}
+        setScheduleFuturePayment={setScheduleFuturePayment}
+        testIdPrefix={testIdPrefix}
+      />
+    </div>
+  );
+}
+
+function RentalAmountFields({
+  form,
+  setForm,
+  testIdPrefix,
+  outgoing,
+  contract,
+}: Pick<Parameters<typeof RentalPaymentFields>[0], "form" | "setForm" | "testIdPrefix" | "outgoing" | "contract">) {
+  return (
+    <>
+      <div>
+        <Label>Currency</Label>
+        <Select
+          value={form.currency}
+          onValueChange={(v) =>
+            setForm((f) => ({
+              ...f,
+              currency: v,
+              exchangeRate: v === "USD" ? "1" : f.exchangeRate,
+            }))
+          }
+        >
+          {renderCurrency(testIdPrefix)}
+          <SelectContent>
+            {CURRENCIES.filter((c) => (contract.currency === "ZMW" ? c === "ZMW" : c !== "ZMW")).map((c) => (
+              <SelectItem key={c} value={c}>
+                {c}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label>
+          {outgoing ? "Amount Paid" : "Amount Received"} ({form.currency})
+        </Label>
+        <NumericInput
+          step={form.currency === "CFA" ? "1" : "0.01"}
+          value={form.amount}
+          onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
+          data-testid={`input-${testIdPrefix}-payment-amount`}
+        />
+      </div>
+      {form.currency !== "USD" && !outgoing && (
+        <div>
+          <Label>Exchange Rate (1 USD = ? {form.currency})</Label>
+          <NumericInput
+            step="0.000001"
+            min="0"
+            value={form.exchangeRate}
+            onChange={(e) => setForm((f) => ({ ...f, exchangeRate: e.target.value }))}
+            data-testid={`input-${testIdPrefix}-exchange-rate`}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+function ScheduleRentalPayment({
+  form,
+  scheduleFuturePayment,
+  setScheduleFuturePayment,
+  testIdPrefix,
+}: Pick<
+  Parameters<typeof RentalPaymentFields>[0],
+  "form" | "scheduleFuturePayment" | "setScheduleFuturePayment" | "testIdPrefix"
+>) {
+  if (form.paymentDate <= new Date().toISOString().slice(0, 10)) return null;
+  return (
+    <div className="sm:col-span-2 flex items-center gap-3">
+      <Switch
+        id={`${testIdPrefix}-schedule-future`}
+        checked={scheduleFuturePayment}
+        onCheckedChange={setScheduleFuturePayment}
+        data-testid={`switch-${testIdPrefix}-schedule-future`}
+      />
+      <label htmlFor={`${testIdPrefix}-schedule-future`} className="text-sm cursor-pointer select-none">
+        Schedule future payment{" "}
+        <span className="text-muted-foreground text-xs">(hold as SCHEDULED until {form.paymentDate})</span>
+      </label>
+    </div>
+  );
+}

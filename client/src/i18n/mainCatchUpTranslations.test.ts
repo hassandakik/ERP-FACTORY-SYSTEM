@@ -54,6 +54,12 @@ describe("Main catch-up translations", () => {
     );
   });
 
+  it("translates offline preparation, online order and EUR wallet funding text", () => {
+    expect(translateMainCatchUpText("Save offline draft", "fr")).toBe("Enregistrer le brouillon hors ligne");
+    expect(translateMainCatchUpText("Online orders", "ar")).toBe("الطلبات عبر الإنترنت");
+    expect(translateMainCatchUpText("Payment voucher ID 4512", "fr")).toBe("ID de la pièce de paiement 4512");
+  });
+
   it("translates rendered template messages with their captured values", () => {
     expect(isMainCatchUpText("Barcode image missing for BJR-123")).toBe(true);
     expect(translateMainCatchUpText("Barcode image missing for BJR-123", "fr")).toContain("BJR-123");

@@ -1,4 +1,5 @@
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { API } from "@/lib/api/endpoints";
+
 export interface StockQueryItem {
   id: number;
   code: string;
@@ -13,22 +14,6 @@ export interface SavedStockQueryRead {
   cachedAt: number;
   expiresAt: number;
   variants?: unknown;
-}
-
-/**
- * True when a saved page read was captured with request variants (such as a
- * language header) and so is not the plain representation of that page.
- * Prepared dataset reads carry no variants.
- */
-export function hasSavedReadVariants(read: Pick<SavedStockQueryRead, "variants">): boolean {
-  return read.variants !== undefined && (!Array.isArray(read.variants) || read.variants.length > 0);
-}
-
-export type SavedPageRead = SavedStockQueryRead & { page: string };
-
-/** A read saved from an ordinary ERP page (not a prepared dataset) without request variants. */
-export function isPlainSavedPageRead(read: SavedStockQueryRead): read is SavedPageRead {
-  return typeof read.page === "string" && !hasSavedReadVariants(read);
 }
 
 export function isOfflineStockQueryRoute(path: string, search: string): boolean {
@@ -47,42 +32,36 @@ function isStockQueryItem(value: unknown): value is StockQueryItem {
   );
 }
 
+function validStockQueryPage(payload: Record<string, unknown>, page: number, pageSize: number): boolean {
+  return (
+    Number.isSafeInteger(page) &&
+    page > 0 &&
+    Number.isSafeInteger(pageSize) &&
+    pageSize > 0 &&
+    payload.page === page &&
+    payload.pageSize === pageSize &&
+    typeof payload.total === "number" &&
+    Number.isSafeInteger(payload.total) &&
+    payload.total >= 0 &&
+    typeof payload.totalPages === "number" &&
+    Number.isSafeInteger(payload.totalPages) &&
+    payload.totalPages >= 0 &&
+    page <= Math.max(1, payload.totalPages) &&
+    Array.isArray(payload.data) &&
+    payload.data.length <= Math.min(pageSize, payload.total) &&
+    payload.data.every(isStockQueryItem)
+  );
+}
+
 export function parseSavedStockQuery(read: SavedStockQueryRead, now: number) {
-  if (
-    (read.page !== "/stock" && read.page !== "/stock-query") ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    (read.variants !== undefined && (!Array.isArray(read.variants) || read.variants.length > 0))
-  )
-    return null;
+  if (!isCurrentStockQueryRead(read, now)) return null;
   try {
-    const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== offlineApi.stockQueryDirectory || url.hash)
-      return null;
-    const allowed = new Set(["page", "pageSize", "search", "headerFilters"]);
-    for (const key of url.searchParams.keys()) {
-      if (!allowed.has(key) || url.searchParams.getAll(key).length !== 1) return null;
-    }
+    const url = stockQueryPageUrl(read.label);
+    if (!url) return null;
     const payload = JSON.parse(read.body);
     const page = Number(url.searchParams.get("page"));
     const pageSize = Number(url.searchParams.get("pageSize"));
-    if (
-      !Number.isSafeInteger(page) ||
-      page <= 0 ||
-      !Number.isSafeInteger(pageSize) ||
-      pageSize <= 0 ||
-      payload.page !== page ||
-      payload.pageSize !== pageSize ||
-      !Number.isSafeInteger(payload.total) ||
-      payload.total < 0 ||
-      !Number.isSafeInteger(payload.totalPages) ||
-      payload.totalPages < 0 ||
-      page > Math.max(1, payload.totalPages) ||
-      !Array.isArray(payload.data) ||
-      payload.data.length > Math.min(pageSize, payload.total) ||
-      !payload.data.every(isStockQueryItem)
-    )
-      return null;
+    if (!validStockQueryPage(payload, page, pageSize)) return null;
     return {
       page,
       pageSize,
@@ -96,4 +75,26 @@ export function parseSavedStockQuery(read: SavedStockQueryRead, now: number) {
   } catch {
     return null;
   }
+}
+
+function stockQueryPageUrl(label: string) {
+  const url = new URL(label, "https://offline.invalid");
+  if (url.origin !== "https://offline.invalid" || url.pathname !== API.stockQuery.directory.path || url.hash)
+    return null;
+  const allowed = new Set(["page", "pageSize", "search", "headerFilters"]);
+  for (const key of url.searchParams.keys()) {
+    if (!allowed.has(key) || url.searchParams.getAll(key).length !== 1) return null;
+  }
+  return url;
+}
+
+function isCurrentStockQueryRead(read: SavedStockQueryRead, now: number) {
+  if (
+    (read.page !== "/stock" && read.page !== "/stock-query") ||
+    read.expiresAt <= now ||
+    read.cachedAt > now ||
+    (read.variants !== undefined && (!Array.isArray(read.variants) || read.variants.length > 0))
+  )
+    return false;
+  return true;
 }

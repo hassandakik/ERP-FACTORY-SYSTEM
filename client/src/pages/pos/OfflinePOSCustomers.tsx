@@ -1,8 +1,10 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
+import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 type Customer = { id: number; legalName: string; balance: number; balanceSide: "Dr" | "Cr" };
 type Saved = { customers: Customer[]; cachedAt: number };
@@ -18,7 +20,7 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
     return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== offlineApi.posCustomers || url.search || url.hash)
+    if (url.origin !== "https://offline.invalid" || url.pathname !== API.pos.customers.path || url.search || url.hash)
       return null;
     const customers = JSON.parse(read.body) as unknown;
     if (
@@ -56,6 +58,8 @@ export function OfflinePOSCustomers({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const saved = reads
     .map((read) => parseSaved(read, now))
     .filter((value): value is Saved => value !== null)
@@ -63,26 +67,25 @@ export function OfflinePOSCustomers({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-pos-customers-heading">
       <h2 id="offline-pos-customers-heading" className="text-xl font-semibold">
-        POS Customers
+        {t("pos.savedCustomers.posCustomers")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved customer balances from one complete authorized company response. Phone numbers, statements, voucher
-        details, printing, customer creation, and edits require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("pos.savedCustomers.customerScope")}</p>
       {!saved ? (
-        <p role="status">A complete POS customer balance directory wasn’t saved for offline use.</p>
+        <p role="status">{t("pos.savedCustomers.unavailable")}</p>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Saved at {formatDateTime(saved.cachedAt)}. No customer pages, statements, or snapshots are combined.
+            {tNode("pos.savedCustomers.savedScope", {
+              cachedAt: formatDateTime(saved.cachedAt),
+            })}
           </p>
-          <p>{saved.customers.length} customers</p>
+          <p>{tNode("pos.savedCustomers.customers", { count: saved.customers.length })}</p>
           <ErpListTable companyId={companyId} pageKey="offline-pos-customers" scrollLabel="Saved POS customer balances">
             <TableHeader>
               <TableRow>
-                <TableHead>Customer</TableHead>
-                <TableHead>Balance</TableHead>
-                <TableHead>Side</TableHead>
+                <TableHead>{t("pos.savedCustomers.customer")}</TableHead>
+                <TableHead>{t("pos.savedCustomers.balance")}</TableHead>
+                <TableHead>{t("pos.savedCustomers.side")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

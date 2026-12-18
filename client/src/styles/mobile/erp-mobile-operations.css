@@ -74,7 +74,7 @@
   /* Voucher forms pin their Save bar to the bottom of the workspace on phones. Focus and
    scroll-into-view (tapping an entry, the keyboard's Next) keep the target above the bar. */
   @media (max-width: 639px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
-    #main-content[data-voucher-sticky-actions-shown] {
+    #main-content[data-voucher-sticky-actions-present] {
       scroll-padding-bottom: 10rem;
     }
   }

@@ -108,35 +108,14 @@ export function useVoucherSaveMutation({
   return useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: VoucherSubmission) => {
-      if (
-        OFFLINE_MODE_ENABLED &&
-        isKnownOffline() &&
-        (voucherIdToEdit ||
-          isWalletPayment ||
-          formData.intercompanyMirror ||
-          formData.localReceiptId ||
-          formData.localSupplierVoucher)
-      ) {
-        throw new Error("Reconnect to edit a voucher or save a linked payment.");
-      }
+      assertVoucherConnection(formData, voucherIdToEdit, isWalletPayment);
       const isFxEurDraft = isWalletPayment && formData.optional;
       if (isWalletPayment && !formData.optional) {
         return postWalletPayment(formData, { selectedCurrency, voucherEffectiveDate, modeApiRequest });
       }
       // An Optional EUR FX payment is an off-ledger draft. Save no wallet operation
       // until the dedicated atomic draft-finalize endpoint runs.
-      let draftRate: string | undefined;
-      if (isFxEurDraft) {
-        if (fxWalletDraft?.payoutCurrency !== "EUR") {
-          throw new Error("Only direct EUR supplier FX payments can be saved as Optional");
-        }
-        const eur = new Decimal(fxWalletDraft.eurBalance);
-        const bookUsd = new Decimal(fxWalletDraft.bookUsd);
-        if (!eur.isFinite() || !bookUsd.isFinite() || eur.lte(0) || bookUsd.lte(0)) {
-          throw new Error("FX agent wallet book basis is unavailable for the Optional draft");
-        }
-        draftRate = eur.div(bookUsd).toDecimalPlaces(10).toFixed(10);
-      }
+      const draftRate = optionalWalletDraftRate(fxWalletDraft, isFxEurDraft);
       const voucherType = activeTab === "payment" ? "Payment" : "Receipt";
       const isEditMode = !!voucherIdToEdit;
       const autoDesc = formData.notes?.trim()
@@ -259,4 +238,41 @@ export function useVoucherSaveMutation({
       });
     },
   });
+}
+
+function optionalWalletDraftRate(
+  fxWalletDraft: { eurBalance: string; bookUsd: string; payoutCurrency: "EUR" | "USD" } | null,
+  isFxEurDraft: boolean
+) {
+  let draftRate: string | undefined;
+  if (isFxEurDraft) {
+    if (fxWalletDraft?.payoutCurrency !== "EUR") {
+      throw new Error("Only direct EUR supplier FX payments can be saved as Optional");
+    }
+    const eur = new Decimal(fxWalletDraft.eurBalance);
+    const bookUsd = new Decimal(fxWalletDraft.bookUsd);
+    if (!eur.isFinite() || !bookUsd.isFinite() || eur.lte(0) || bookUsd.lte(0)) {
+      throw new Error("FX agent wallet book basis is unavailable for the Optional draft");
+    }
+    draftRate = eur.div(bookUsd).toDecimalPlaces(10).toFixed(10);
+  }
+  return draftRate;
+}
+
+function assertVoucherConnection(
+  formData: VoucherSubmission,
+  voucherIdToEdit: number | null,
+  isWalletPayment: boolean
+) {
+  if (
+    OFFLINE_MODE_ENABLED &&
+    isKnownOffline() &&
+    (voucherIdToEdit ||
+      isWalletPayment ||
+      formData.intercompanyMirror ||
+      formData.localReceiptId ||
+      formData.localSupplierVoucher)
+  ) {
+    throw new Error("Reconnect to edit a voucher or save a linked payment.");
+  }
 }

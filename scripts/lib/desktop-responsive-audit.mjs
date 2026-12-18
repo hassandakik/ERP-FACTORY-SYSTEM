@@ -15,7 +15,6 @@ export function isCanonicalWorkspaceRoute(group, route) {
     group.parameterized.some((pattern) => matchesPattern(pattern, pathname));
 }
 
-// readDesktopSurface applies the same rule inside the page (keep the two in step).
 export function outermostTableRegions(elements, selector = TABLE_REGION_SELECTOR) {
   return elements.filter((element) => !element.parentElement?.closest(selector));
 }
@@ -88,8 +87,6 @@ export async function recordDesktopBrowser(settings, browser) {
 }
 
 export async function readDesktopSurface(page) {
-  // page.evaluate runs in the browser, where module helpers and constants do not exist:
-  // the selector travels as an argument and the outermostTableRegions rule is written out.
   return page.evaluate((tableRegionSelector) => {
     const main = document.getElementById("main-content");
     const boundary = main?.querySelector('[data-ux-consistency-boundary="true"]');

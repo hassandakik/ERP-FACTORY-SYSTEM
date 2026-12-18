@@ -10,6 +10,8 @@ import {
   type SackInvoiceBatch,
 } from "./retailSackCommercialInvoice";
 import type { SackManagementModel } from "./useSackManagement";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 const usd = (value: number) => "USD " + value.toFixed(2);
 
@@ -48,10 +50,18 @@ function SackInvoiceTable({
           {
             id: "productionCost",
             header: "Factory cost + charges",
-            cell: (sack, index) => <SackProductionCost index={index + 1} model={model} reference={model.invoiceBatch?.invoice.reference}
-              date={model.invoiceBatch?.invoice.date ?? ""} article={sack.articleCode} barcode={sack.sackReference}
-              totalCents={Math.round((model.invoiceBatch?.invoice.total ?? 0) * 100)}
-              quantity={model.invoiceBatch?.invoice.quantity} />,
+            cell: (sack, index) => (
+              <SackProductionCost
+                index={index + 1}
+                model={model}
+                reference={model.invoiceBatch?.invoice.reference}
+                date={model.invoiceBatch?.invoice.date ?? ""}
+                article={sack.articleCode}
+                barcode={sack.sackReference}
+                totalCents={Math.round((model.invoiceBatch?.invoice.total ?? 0) * 100)}
+                quantity={model.invoiceBatch?.invoice.quantity}
+              />
+            ),
           },
           {
             id: "cost",
@@ -72,9 +82,12 @@ function SackInvoiceTable({
 export type SackInvoiceImportModel = Pick<
   SackManagementModel,
   "disabled" | "source" | "invoiceBatch" | "setInvoiceBatch" | "setContentsBusy"
-> & Partial<Pick<SackManagementModel, "companyId" | "companies">>;
+> &
+  Partial<Pick<SackManagementModel, "companyId" | "companies">>;
 
 export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImportModel }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
   const { disabled, source, invoiceBatch, setInvoiceBatch, setContentsBusy } = model;
@@ -113,11 +126,8 @@ export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImpor
   const invoice = invoiceBatch?.invoice;
   return (
     <section className="space-y-2 rounded-md border p-3">
-      <h4 className="font-medium">Import commercial invoice by sack</h4>
-      <p className="text-sm text-muted-foreground">
-        Every quantity on the invoice becomes a separate physical sack. Each sack has its own barcode, name and
-        allocated cost. Add its actual retail pieces after saving.
-      </p>
+      <h4 className="font-medium">{t("retail.invoiceImport.title")}</h4>
+      <p className="text-sm text-muted-foreground">{t("retail.invoiceImport.sackScope")}</p>
       <div className="flex flex-wrap items-center gap-2">
         <Input
           type="file"
@@ -132,11 +142,11 @@ export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImpor
         />
         {invoiceBatch && (
           <Button variant="outline" disabled={disabled} onClick={() => setInvoiceBatch(null)}>
-            Clear invoice
+            {t("retail.invoiceImport.clearInvoice")}
           </Button>
         )}
       </div>
-      {reading && <p>Reading invoice…</p>}
+      {reading && <p>{t("retail.invoiceImport.readingInvoice")}</p>}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -145,29 +155,30 @@ export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImpor
       {invoice && invoiceBatch && (
         <>
           <p className="text-sm font-medium">
-            {invoice.reference} · {invoice.date} · {invoiceBatch.sacks.length} separate sacks
+            {tNode("retail.invoiceImport.separateSacks", {
+              reference: invoice.reference,
+              date: invoice.date,
+              count: invoiceBatch.sacks.length,
+            })}
           </p>
           <p className="text-sm">
-            Goods {usd(invoice.subtotal)} · Charges {usd(invoice.charges)} · Total <strong>{usd(invoice.total)}</strong>
+            {tNode("retail.invoiceImport.goodsChargesTotal", {
+              usd: usd(invoice.subtotal),
+              usd2: usd(invoice.charges),
+            })}{" "}
+            <strong>{usd(invoice.total)}</strong>
           </p>
           {source === "factory" ? (
-            <p className="text-sm text-muted-foreground">
-              For Factory invoices, find and reserve each physical bale by its actual barcode below. The verified
-              Factory cost is authoritative. Do not book the same invoice again as an external purchase.
-            </p>
+            <p className="text-sm text-muted-foreground">{t("retail.invoiceImport.factoryScope")}</p>
           ) : (
             <>
               <SackInvoiceTable model={model} sacks={invoiceBatch.sacks} disabled={disabled} onEdit={editSack} />
               {!validSackInvoiceBatch(invoiceBatch) && (
                 <p role="alert" className="text-sm text-destructive">
-                  Enter a valid name and a unique barcode for each sack.
+                  {t("retail.invoiceImport.validNames")}
                 </p>
               )}
-              <p className="text-sm text-muted-foreground">
-                Edit the generated barcodes to match your physical sacks if needed. Additional charges are split equally
-                across physical sacks. Importing posts the supplier payable and pending inventory immediately. No products are
-                added until you enter and submit the actual contents.
-              </p>
+              <p className="text-sm text-muted-foreground">{t("retail.invoiceImport.editBarcodes")}</p>
             </>
           )}
         </>

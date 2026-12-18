@@ -71,7 +71,19 @@ function FactoryReservationFields({ model }: { model: SackManagementModel }) {
 export function SackDraftSection({ model }: { model: SackManagementModel }) {
   const { t } = useModuleTranslation(retailCatalog);
 
-  const { error, suppliers, locations, source, setSource, external, save, valid, disabled, invoiceBatch, importNotice } = model;
+  const {
+    error,
+    suppliers,
+    locations,
+    source,
+    setSource,
+    external,
+    save,
+    valid,
+    disabled,
+    invoiceBatch,
+    importNotice,
+  } = model;
   const invoiceMode = source === "external" && invoiceBatch !== null;
   return (
     <section className="space-y-3 rounded-lg border p-4">
@@ -104,14 +116,20 @@ export function SackDraftSection({ model }: { model: SackManagementModel }) {
           locations={locations.data ?? []}
         />
       )}
-      {invoiceMode && !model.access.postReceipt && (
-        <p role="alert">Voucher posting permission is required to save this supplier invoice.</p>
-      )}
+      {invoiceMode && !model.access.postReceipt && <p role="alert">{t("retail.intake.invoicePermission")}</p>}
       <Button disabled={!valid || disabled} onClick={() => save.mutate()}>
         <Plus className="me-2 h-4 w-4" />
-        {save.isPending ? "Saving…" : invoiceMode ? `Import ${invoiceBatch.sacks.length} separate sacks` : "Import sack / save draft"}
+        {save.isPending
+          ? "Saving…"
+          : invoiceMode
+            ? `Import ${invoiceBatch.sacks.length} separate sacks`
+            : "Import sack / save draft"}
       </Button>
-      {importNotice && <p role="status" className="text-sm">{importNotice}</p>}
+      {importNotice && (
+        <p role="status" className="text-sm">
+          {importNotice}
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -127,9 +145,7 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
   return (
     <section className="space-y-3 rounded-lg border p-4">
       <h3 className="font-semibold">{t("retail.sackIntakeSections.savedSacks")}</h3>
-      <p className="text-xs text-muted-foreground">
-        * Factory catalogue price used where a bale cost is missing. A dash means no unique verified cost.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("retail.intake.catalogueCostNote")}</p>
       {list.isLoading ? (
         <p>{t("retail.sackIntakeSections.loading")}</p>
       ) : list.isError ? (
@@ -163,9 +179,7 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
             {
               id: "productionCost",
               header: "Factory cost + charges",
-              cell: (row) => <SackProductionCost model={model} reference={row.invoiceReference}
-                date={row.invoiceDate} article={row.articleCode} barcode={row.sackReference}
-                totalCents={row.invoiceBatchTotalCents} index={row.invoiceBatchIndex} quantity={row.invoiceBatchSize} />,
+              cell: (row) => renderSavedSackProductionCost(model, row),
             },
             { id: "cost", header: "Booked cost", cell: (row) => `${row.currency} ${row.totalCost}` },
             { id: "voucher", header: "Voucher", cell: (row) => row.voucherId ?? "Not posted" },
@@ -188,5 +202,23 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
         </Button>
       </div>
     </section>
+  );
+}
+
+function renderSavedSackProductionCost(
+  model: SackManagementModel,
+  row: NonNullable<SackManagementModel["list"]["data"]>["rows"][number]
+) {
+  return (
+    <SackProductionCost
+      model={model}
+      reference={row.invoiceReference}
+      date={row.invoiceDate}
+      article={row.articleCode}
+      barcode={row.sackReference}
+      totalCents={row.invoiceBatchTotalCents}
+      index={row.invoiceBatchIndex}
+      quantity={row.invoiceBatchSize}
+    />
   );
 }

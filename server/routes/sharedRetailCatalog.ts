@@ -8,7 +8,7 @@ import {
   phoneVerificationError,
   phoneRateLimitError,
 } from "../services/retail/onlineOrderPhoneVerification";
-import { requestCatalogOrderPhoneCode, reserveCatalogOnlineOrder } from "../services/retail/onlineOrderCheckoutActions";
+import { requestCatalogOrderPhoneCode, reserveCatalogOnlineOrder } from "../services/retail/sharedCatalogOrderActions";
 import { catalogOrderingEnabled, publicCheckoutInput } from "../services/retail/catalogCheckout";
 import { rateLimit } from "express-rate-limit";
 import {

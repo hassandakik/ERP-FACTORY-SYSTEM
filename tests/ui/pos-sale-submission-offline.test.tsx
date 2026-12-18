@@ -1,108 +1,155 @@
-/**
- * POS sale saving while the device is known to be offline
- * (client/src/pages/pos/hooks/usePosSaleSubmission.ts).
- *
- * With the offline POS cash rollout switched on, a sale that needs the server
- * to verify a shift, a Supplier Partner / Golden Coast company or the original
- * receipt of an edit is refused on the device with an explanation, and nothing
- * is sent. The rollout flag is read when the module loads, so each case loads a
- * fresh copy of the hook after setting the build flag.
- */
 import React from "react";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UsePosSaleSubmissionParams } from "@/pages/pos/hooks/usePosSaleSubmission";
 import type { PosSalePayload } from "@/pages/pos/pos-components/posTypes";
 
-const REFUSAL = "This sale requires a live connection to verify its shift, company or original receipt.";
-
-const SALE: PosSalePayload = {
-  locationId: 12,
-  voucherDate: "2026-11-06",
-  paymentAccountType: "cash",
-  paymentAccountId: 3,
-  clientSaleId: "sale-uuid-1",
-  items: [{ stockItemId: 5, quantity: 2, rate: 10 }],
+const sale: PosSalePayload = {
+  clientSaleId: "sale-1",
+  locationId: 7,
+  items: [{ stockItemId: 1, quantity: 1, rate: 10 }],
 };
 
-const realFetch = globalThis.fetch;
-let fetchSpy: Mock<typeof fetch>;
-
-beforeEach(() => {
-  vi.stubEnv("VITE_OFFLINE_POS_CASH_ENABLED", "1");
-  vi.resetModules();
-  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-  fetchSpy = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
-  globalThis.fetch = fetchSpy;
-});
-
-afterEach(() => {
-  globalThis.fetch = realFetch;
-  vi.unstubAllEnvs();
-  vi.restoreAllMocks();
-  vi.resetModules();
-});
-
-async function saveOffline(options: Partial<UsePosSaleSubmissionParams>, sale: PosSalePayload = SALE) {
-  const { usePosSaleSubmission } = await import("@/pages/pos/hooks/usePosSaleSubmission");
-  const toast = vi.fn();
-  const onSaved = vi.fn();
-  const clientSaleIdRef = { current: "sale-uuid-1" };
+async function setup(overrides: Partial<UsePosSaleSubmissionParams> = {}) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  const { usePosSaleSubmission } = await import("@/pages/pos/hooks/usePosSaleSubmission");
+  const submission = await import("@/pages/pos/hooks/submitPosSale");
+  const submit = vi.spyOn(submission, "submitPosSale");
+  const params = {
+    activeLocation: null,
+    rows: [],
+    clientSaleIdRef: { current: "sale-1" },
+    toast: vi.fn(),
+    onSaved: vi.fn(),
+    onQueued: vi.fn(),
+    ...overrides,
+  } satisfies UsePosSaleSubmissionParams;
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  const { result } = renderHook(
-    () =>
-      usePosSaleSubmission({
-        activeLocation: null,
-        rows: [],
-        clientSaleIdRef,
-        toast,
-        onSaved,
-        ...options,
-      }),
-    { wrapper }
-  );
-  await waitFor(() => expect(result.current).not.toBeNull());
-  await act(async () => {
-    await result.current.mutateAsync(sale).catch(() => undefined);
-  });
-  return { toast, onSaved, clientSaleIdRef };
+  const hook = renderHook(() => usePosSaleSubmission(params), { wrapper });
+  async function save(payload: PosSalePayload) {
+    await act(async () => {
+      await hook.result.current.mutateAsync(payload).catch(() => undefined);
+    });
+  }
+  return { submit, params, save };
 }
 
-describe("saving a POS sale while known to be offline", () => {
-  it("refuses to update an existing receipt and says a live connection is needed", async () => {
-    const { toast, onSaved, clientSaleIdRef } = await saveOffline({ editVoucherId: "77" });
-
-    expect(toast).toHaveBeenCalledWith({ title: "Save failed", description: REFUSAL, variant: "destructive" });
-    expect(onSaved).not.toHaveBeenCalled();
-    // The sale keeps its request identity so a retry online is the same sale.
-    expect(clientSaleIdRef.current).toBe("sale-uuid-1");
-    expect(fetchSpy).not.toHaveBeenCalled();
+describe("POS offline submission boundary", () => {
+  beforeEach(() => {
+    vi.stubEnv("VITE_OFFLINE_MODE_ENABLED", "1");
+    vi.resetModules();
   });
 
-  it("refuses a sale rung up in a shift, which the server must verify", async () => {
-    const { toast, onSaved } = await saveOffline({}, { ...SALE, shiftId: 4 });
-
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Save failed", description: REFUSAL }));
-    expect(onSaved).not.toHaveBeenCalled();
-    expect(fetchSpy).not.toHaveBeenCalled();
+  afterEach(async () => {
+    const { setKnownOffline } = await import("@/lib/offline/connectivityState");
+    setKnownOffline(false);
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
-  it("refuses a Supplier Partner sale, whose company must be verified online", async () => {
-    const { toast } = await saveOffline({ isSpCompany: true });
-
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: REFUSAL }));
-    expect(fetchSpy).not.toHaveBeenCalled();
+  it.each([
+    ["shift", {}, { ...sale, shiftId: 3 }],
+    ["edit", { editVoucherId: "9" }, sale],
+    ["supplier partner", { isSpCompany: true }, sale],
+    ["Golden Coast", { isGoldenCoastPhase6: true }, sale],
+  ] as const)("refuses a %s sale offline before any posting", async (_name, overrides, payload) => {
+    const { setKnownOffline } = await import("@/lib/offline/connectivityState");
+    setKnownOffline(true);
+    const { submit, params, save } = await setup(overrides);
+    await save(payload);
+    expect(submit).not.toHaveBeenCalled();
+    expect(params.onSaved).not.toHaveBeenCalled();
+    expect(params.toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: expect.stringContaining("requires a live connection"),
+        variant: "destructive",
+      }),
+    );
   });
 
-  it("refuses a Golden Coast sale without renewing its request", async () => {
-    const { toast, clientSaleIdRef } = await saveOffline({ isGoldenCoastPhase6: true });
+  it("renews only the queued cart's identity and never presents a receipt", async () => {
+    const { setKnownOffline } = await import("@/lib/offline/connectivityState");
+    setKnownOffline(true);
+    const { submit, params, save } = await setup();
+    submit.mockRejectedValue(Object.assign(new Error("Queued"), { name: "OfflineQueued" }));
+    await save(sale);
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(params.clientSaleIdRef.current).not.toBe("sale-1");
+    expect(params.onQueued).toHaveBeenCalledTimes(1);
+    const next = params.clientSaleIdRef.current;
+    await save(sale);
+    expect(params.clientSaleIdRef.current).toBe(next);
+    expect(params.onQueued).toHaveBeenCalledTimes(1);
+    expect(params.onSaved).not.toHaveBeenCalled();
+  });
 
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: REFUSAL }));
-    expect(clientSaleIdRef.current).toBe("sale-uuid-1");
-    expect(fetchSpy).not.toHaveBeenCalled();
+  it("returns the online receipt and an optional WhatsApp target for new sales", async () => {
+    const location = {
+      id: 7,
+      code: "S7",
+      name: "Shop 7",
+      city: null,
+      state: null,
+      country: null,
+      whatsappGroupChatId: "group",
+    };
+    const { submit, params, save } = await setup({ activeLocation: location });
+    submit.mockResolvedValue({ voucher: { id: 42, voucherNumber: "SV-42" }, location: { id: 7 } });
+    await save(sale);
+    expect(params.onSaved).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isNew: true,
+        whatsAppTarget: { voucherId: 42, locationId: 7 },
+      }),
+    );
+    expect(params.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Sale Saved" }));
+    expect(params.clientSaleIdRef.current).not.toBe("sale-1");
+  });
+
+  it("uses the returned location for WhatsApp when no active location is present", async () => {
+    const { submit, params, save } = await setup();
+    submit.mockResolvedValue({
+      voucher: { id: 42, voucherNumber: "SV-42" },
+      location: { id: 8, whatsappGroupChatId: "group" },
+    });
+    await save(sale);
+    expect(params.onSaved).toHaveBeenCalledWith(
+      expect.objectContaining({ whatsAppTarget: { voucherId: 42, locationId: 8 } }),
+    );
+    submit.mockResolvedValue({ voucher: { id: 43, voucherNumber: "SV-43" }, location: { id: 8 } });
+    await save(sale);
+    expect(params.onSaved).toHaveBeenLastCalledWith(expect.objectContaining({ whatsAppTarget: null }));
+  });
+
+  it("never issues a WhatsApp message for edits or prints a closed-period correction as a new receipt", async () => {
+    const onCorrectionSaved = vi.fn();
+    const { submit, params, save } = await setup({ editVoucherId: "42", onCorrectionSaved });
+    submit.mockResolvedValueOnce({
+      voucher: { id: 42, voucherNumber: "SV-42" },
+      location: { id: 8, whatsappGroupChatId: "group" },
+    });
+    await save(sale);
+    expect(params.onSaved).toHaveBeenCalledWith(expect.objectContaining({ isNew: false, whatsAppTarget: null }));
+    expect(params.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Sale Updated" }));
+    submit.mockResolvedValueOnce({ closedPeriodCorrection: true, message: "Corrected", correctionAmount: "2" });
+    await save(sale);
+    expect(onCorrectionSaved).toHaveBeenCalledTimes(1);
+    expect(params.onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not duplicate a globally handled failure or retain a conflicting Golden Coast sale identity", async () => {
+    const { submit, params, save } = await setup({ isGoldenCoastPhase6: true });
+    submit.mockRejectedValueOnce(Object.assign(new Error("Refused"), { _handledGlobally: true }));
+    await save(sale);
+    expect(params.toast).not.toHaveBeenCalled();
+    expect(params.clientSaleIdRef.current).toBe("sale-1");
+    submit.mockRejectedValueOnce(Object.assign(new Error("Conflict"), { code: "POSTING_IDEMPOTENCY_CONFLICT" }));
+    await save(sale);
+    expect(params.clientSaleIdRef.current).not.toBe("sale-1");
+    expect(params.toast).toHaveBeenCalledTimes(1);
+    expect(params.onSaved).not.toHaveBeenCalled();
   });
 });

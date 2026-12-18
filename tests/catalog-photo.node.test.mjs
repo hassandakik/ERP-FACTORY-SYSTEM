@@ -2,8 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { openPhoto } from "../client/public/catalog/catalog-photo.mjs";
 
-const { EventTarget } = globalThis;
-
 test("catalog photo zoom follows pinch, drag and wheel, and resets on close", (t) => {
   const elements = new Map();
   function find(id) {
@@ -24,9 +22,7 @@ test("catalog photo zoom follows pinch, drag and wheel, and resets on close", (t
     clientWidth: 400,
     clientHeight: 400,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 400 }),
-    setPointerCapture() {
-      return undefined;
-    },
+    setPointerCapture: () => undefined,
   });
   Object.assign(image, {
     naturalWidth: 800,

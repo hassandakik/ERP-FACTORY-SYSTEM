@@ -27,7 +27,7 @@ export function details(view: Comparison, id: number) {
     };
   });
   const values = rows.flatMap((r) => (r.metrics ? [r.metrics] : []));
-  const total = (key: "sold" | "stock" | "gross" | "revenue") => values.reduce((sum, m) => sum + m[key], 0);
+  const total = (key: "sold" | "stock") => values.reduce((sum, m) => sum + m[key], 0);
   const start = view.start ?? values.flatMap((m) => (m.first ? [m.first] : [])).sort()[0];
   const days = start ? differenceInCalendarDays(parseISO(view.end), parseISO(start)) + 1 : 0;
   const daily = days > 0 ? total("sold") / days : null;
@@ -36,7 +36,6 @@ export function details(view: Comparison, id: number) {
     partial: values.length !== rows.length,
     sold: values.length ? total("sold") : null,
     stock: total("stock"),
-    avg: total("gross") ? total("revenue") / total("gross") : null,
     daily,
   };
 }
@@ -44,7 +43,6 @@ function Metrics({ m }: { m: MhdPerformance }) {
   return (
     <>
       <td>{price(m.low)}</td>
-      <td className="font-semibold">{price(m.average)}</td>
       <td>{price(m.high)}</td>
       <td>{formatQuantity(m.sold)}</td>
       <td>{formatQuantity(m.stock)}</td>
@@ -58,12 +56,11 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
       <strong>{name}</strong>
       <p className="text-muted-foreground">{view.label} · USD per unit</p>
       <div className="overflow-auto max-h-[45vh] my-2">
-        <MobileCardsTable mobileLayout="scroll" className="w-full text-right tabular-nums [&_td]:p-1 [&_th]:p-1">
+        <MobileCardsTable mobileLayout="scroll" className="w-full text-end tabular-nums [&_td]:p-1 [&_th]:p-1">
           <thead>
             <tr>
-              <th className="text-left">Company</th>
+              <th className="text-start">Company</th>
               <th>Avg low</th>
-              <th>Avg</th>
               <th>Avg high</th>
               <th>Sold</th>
               <th>Stock</th>
@@ -72,11 +69,11 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
           <tbody>
             {d.rows.map((r) => (
               <tr key={r.id} className="border-t">
-                <td className="text-left">{r.name}</td>
+                <td className="text-start">{r.name}</td>
                 {r.metrics ? (
                   <Metrics m={r.metrics} />
                 ) : (
-                  <td colSpan={5}>{r.conflict ? "Conflicting codes" : "No match"}</td>
+                  <td colSpan={4}>{r.conflict ? "Conflicting codes" : "No match"}</td>
                 )}
               </tr>
             ))}
@@ -84,9 +81,8 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
           {d.sold !== null && (
             <tfoot>
               <tr className="border-t font-semibold">
-                <td className="text-left">{d.partial ? "Matched" : "Total"}</td>
+                <td className="text-start">{d.partial ? "Matched" : "Total"}</td>
                 <td />
-                <td>{price(d.avg)}</td>
                 <td />
                 <td>{formatQuantity(d.sold)}</td>
                 <td>{formatQuantity(d.stock)}</td>

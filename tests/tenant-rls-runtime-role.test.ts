@@ -180,8 +180,8 @@ describeDatabase("tenant row security for the erp_app runtime role", () => {
         WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity AND NOT c.relforcerowsecurity
         ORDER BY 1`
     );
-    // 312 from 0068, plus supplier_masters (0072) and the six retail_online_*
-    // tables (0086-0090), all created with the same policy.
+    // 312 from 0068, plus supplier_masters (0072) and the six Retail online-order tables
+    // (0086-0090, bbdd21c4) created with the same policy.
     expect(covered.rows.length).toBe(319);
     await asRuntime();
     await scope({ companyId: companyA });

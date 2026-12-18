@@ -1,23 +1,86 @@
 [
   {
-    "version": "3.18.0",
-    "date": "2026-12-17",
+    "version": "3.18.9",
+    "date": "2026-12-18",
     "changes": [
-      "Post accounting entries for factory employee advances: giving an advance records a payment from the chosen cash account, a cash repayment records a receipt, and payroll recovery no longer charges the employee twice. The cash account is now required.",
-      "Allow each bale on a loading only once; bales already listed twice are kept and marked for review.",
-      "Always use the signed-in company for worker and bale photo uploads, refuse another company's id sent in any upload form, and check that the bale belongs to your company.",
-      "Refuse web pages and scripts uploaded as shipping container or invoice documents, and serve those documents as safe downloads.",
-      "Delete a freight charge's payments only for your own company's freight, together with the charge, in one transaction.",
-      "Lock an employee advance while recording a repayment, and update employee balances in place during bulk payroll, so simultaneous or repeated entries are no longer lost.",
-      "Stop bulk bale imports adding the same bale to a loading twice when they run at the same time.",
-      "Fix the AI assistant's confirmed stock transfer, which the security check refused.",
-      "Update the Vite build tool to 8.3.8 for a security fix.",
-      "Writes attempted from the saved offline workspace are refused with a clear read-only status.",
-      "Ground Scan item entries now follow the Ground Scan tab permission instead of the Stock Entry History one.",
-      "Fix the factory Supplier Scores page, which showed an error instead of the scoreboard whenever a supplier had stock received in the period.",
-      "The group consolidation refresh button wraps its label on small phones instead of making the page scroll sideways.",
-      "Editing a saved journal shows its lines only once they have loaded, so what you type there is no longer lost.",
-      "Restore passing repository checks: type, lint, formatting, test and contract failures carried over from earlier changes are fixed."
+      "Harden company scoping for multipart uploads and uploaded document safety.",
+      "Make Factory freight deletion, employee advance balances and loading bale imports transactional and concurrency-safe.",
+      "Post employee advance and repayment vouchers with linked accounting evidence and preserve existing advance records.",
+      "Fix confirmed AI stock transfers, Factory supplier scores and journal edit loading, and expand accounting, inventory, offline and permission regression coverage."
+    ]
+  },
+  {
+    "version": "3.18.8",
+    "date": "2026-12-18",
+    "changes": [
+      "Bring the codebase back to zero type errors, lint findings and type escapes after the browser offline mode merge, with no new allowances.",
+      "Fix offline issues found on the way: the Stock in Sales location check, cold-start refusals that now report their status, and listener and identity guards covered by tests.",
+      "Use the app confirm dialog and standard tables in offline mode screens, and register their API paths centrally.",
+      "Translate new offline, online-order and wallet text, use the app's date, number and money formats in offline screens, and restore right-to-left layout, role, schema and documentation checks.",
+      "Restore backend verification of Factory Net Position, historical stock receipts and account-only receipt corrections without changing posted amounts.",
+      "Restore intercompany receipt holds at their exact carrying value without removing unrelated negative-stock layers.",
+      "Repair responsive browser measurements and voucher focus checks; translate saved stock directory screens and simplify their validation.",
+      "Simplify offline preparation, report and posting workflows, move interface labels into English, Arabic and French catalogs, and expand desktop audit fixtures for all workspaces."
+    ]
+  },
+  {
+    "version": "3.18.7",
+    "date": "2026-12-18",
+    "changes": [
+      "Refresh Retail sales history, sack profitability and sack location inventory layouts, filters and report states.",
+      "Improve the Factory production bonus sheet and pressing hourly targets with readable progress, warnings and touch-friendly controls.",
+      "Refresh Settings role and permission editors, including mobile resource cards, readable visibility controls and audit history.",
+      "Refresh transporter statements, POS transfer orders, historical OTW previews and centralized supplier history with responsive controls and more readable mobile records."
+    ]
+  },
+  {
+    "version": "3.18.6",
+    "date": "2026-12-18",
+    "changes": [
+      "Stock Query, stock item history, stock vouchers and monthly ledgers now show each filter heading once."
+    ]
+  },
+  {
+    "version": "3.18.5",
+    "date": "2026-12-18",
+    "changes": [
+      "Inventory sales previews now show average low and high prices without a separate Avg column."
+    ]
+  },
+  {
+    "version": "3.18.4",
+    "date": "2026-12-18",
+    "changes": [
+      "You can now save company edits while keeping an existing Properties parent."
+    ]
+  },
+  {
+    "version": "3.18.3",
+    "date": "2026-12-18",
+    "changes": [
+      "Paid rental guarantees now follow the selected display currency in the shop table and mobile cards."
+    ]
+  },
+  {
+    "version": "3.18.2",
+    "date": "2026-12-18",
+    "changes": [
+      "Use the original USD journals for Mali prepaid rent in Net Position and look up missing CFA rates for other rental balances."
+    ]
+  },
+  {
+    "version": "3.18.1",
+    "date": "2026-12-18",
+    "changes": [
+      "Show settled rent and paid guarantees in Rentals and preserve foreign-currency deposits during balance repair."
+    ]
+  },
+  {
+    "version": "3.18.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Allocate the reviewed Mali rental vouchers at original USD cost and prorate mid-month rentals by actual days at each calendar month-end without another cash entry.",
+      "Show ERP shop rent as outgoing payments, warn about existing vouchers and explain how the ERP selects a dated exchange rate."
     ]
   },
   {

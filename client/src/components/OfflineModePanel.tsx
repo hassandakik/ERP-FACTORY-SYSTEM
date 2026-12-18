@@ -1,4 +1,3 @@
-import { confirmAction } from "@/components/ConfirmHost";
 /**
  * Standalone browser offline mode (Phase 16): the person's view of what this
  * laptop saved offline, and the controls for it.
@@ -35,6 +34,8 @@ import { browserReason, browserText } from "@/lib/offline/browserTransactionMess
 import { verificationVersion, unlockedVault } from "@/lib/offline/saveVerifiedOfflineReadBatch";
 import { OfflineModePanelView } from "./OfflineModePanelView";
 import { API } from "@/lib/api/endpoints";
+import { confirmAction } from "@/components/ConfirmHost";
+import { offlineError } from "@/lib/offline/offlineError";
 
 const REVIEWER_ROLES = new Set(["Admin", "Developer"]);
 
@@ -207,9 +208,9 @@ async function downloadPending(actor: BrowserActor | null) {
     isSameOfflineReadActor(currentActor(), actor) &&
     isVerifiedOfflineReadVaultUnlocked(actor);
   const assertExportScope = () => {
-    if (!valid()) throw new Error("OFFLINE_SCOPE_MISMATCH");
+    if (!valid()) throw offlineError("OFFLINE_SCOPE_MISMATCH");
   };
-  if (!valid()) throw new Error("OFFLINE_ACTOR_NOT_PREPARED");
+  if (!valid()) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
   if (!(await confirmAction({ title: browserText("export") }))) return;
   assertExportScope();
   const rows = await exportUnsyncedBrowserOperations(actor);

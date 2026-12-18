@@ -1,15 +1,15 @@
 import { isSnapshotRow, matchesSnapshotBasis, OfflineSnapshotError, pick, type Row } from "./offlineSnapshotFields";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 export function financialSnapshot(parsedUrl: URL, parsed: unknown, activeCompanyId?: number): string | undefined {
   const path = parsedUrl.pathname;
-  if (path === offlineApi.offlineAccountBalances) return accountBalancesSnapshot(parsed, parsedUrl, activeCompanyId);
-  if (path === offlineApi.offlineCustomerBalances || path === offlineApi.offlineSupplierBalances)
+  if (path === OFFLINE_API.reports.accountBalances) return accountBalancesSnapshot(parsed, parsedUrl, activeCompanyId);
+  if (path === OFFLINE_API.reports.customerBalances || path === OFFLINE_API.reports.supplierBalances)
     return partyBalancesSnapshot(parsed, parsedUrl, path, activeCompanyId);
-  if (path === offlineApi.offlineVoucherHistory) return voucherHistorySnapshot(parsed, parsedUrl, activeCompanyId);
-  if (path === offlineApi.salesComparison) return salesComparisonSnapshot(parsed, parsedUrl);
-  if (path === offlineApi.offlineNetPositionSummary) return netPositionSnapshot(parsed, activeCompanyId);
-  if (path === offlineApi.netProfitStatement) return netProfitSnapshot(parsed, parsedUrl, activeCompanyId);
-  if (path === offlineApi.supplierProfitReport) return supplierProfitSnapshot(parsed, parsedUrl, activeCompanyId);
+  if (path === OFFLINE_API.reports.voucherHistory) return voucherHistorySnapshot(parsed, parsedUrl, activeCompanyId);
+  if (path === OFFLINE_API.salesComparison) return salesComparisonSnapshot(parsed, parsedUrl);
+  if (path === OFFLINE_API.reports.netPositionSummary) return netPositionSnapshot(parsed, activeCompanyId);
+  if (path === OFFLINE_API.netProfitStatement) return netProfitSnapshot(parsed, parsedUrl, activeCompanyId);
+  if (path === OFFLINE_API.supplierProfit) return supplierProfitSnapshot(parsed, parsedUrl, activeCompanyId);
   return undefined;
 }
 

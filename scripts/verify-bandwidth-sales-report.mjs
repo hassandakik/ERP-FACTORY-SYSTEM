@@ -60,20 +60,11 @@ assert.match(reportAccess, /financial && !reportFinancialFieldsAllowed/, "each c
 assert.match(routes, /authorizedWholeCompanyAnalyticsIds\(req, true\)/, "company selection must require financial analytics access");
 assert.match(routes, /\.filter\(\(company\) => accessibleSet\.has\(company\.id\)\)/, "company options must be limited to authorized IDs");
 for (const endpoint of ["/api/dashboard/sales-report-all/summary", "/api/dashboard/sales-report-comparison"]) {
-  // Prettier may wrap the route path onto its own line after app.get(.
-  const match = new RegExp('app\\.get\\(\\s*"' + endpoint.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '"').exec(routes);
-  const start = match ? match.index : -1;
+  // Formatting may wrap the path onto the line after `app.get(`.
+  const start = routes.search(new RegExp("app\\.get\\(\\s*\"" + endpoint.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&") + "\""));
   assert.ok(start >= 0, "missing " + endpoint);
   const next = routes.indexOf("\n  app.get(", start + 1);
-  let handler = routes.slice(start, next < 0 ? routes.length : next);
-  // A registration may delegate to a named handler in the same file: check that body too.
-  const delegate = /\(req, res\) => (\w+)\(req, res\)/.exec(handler)?.[1];
-  if (delegate) {
-    const body = routes.indexOf("async function " + delegate + "(");
-    assert.ok(body >= 0, endpoint + " delegates to a missing handler " + delegate);
-    const end = routes.slice(body + 1).search(/\n(?:async function|function|export) /);
-    handler += routes.slice(body, end < 0 ? routes.length : body + 1 + end);
-  }
+  const handler = routes.slice(start, next < 0 ? routes.length : next);
   assert.match(handler, /requireErpFinancialReportAccess\(req, res, "sales", true\)/, endpoint + " must authorize company-wide sales access");
   assert.match(handler, /const accessibleCompanies = await getAccessibleCompanies\(req\)/, endpoint + " must resolve accessible companies");
   assert.match(handler, /filterCompaniesByCodes\(accessibleCompanies, req\.query\.companyFilter\)/, endpoint + " must restrict requested companies");

@@ -108,9 +108,8 @@ export function AnalyticsNetPositionReconciliation({
     ...(expenseBasisDifference !== 0
       ? [{ label: "Expense Report Basis Difference", value: expenseBasisDifference }]
       : []),
-    { label: "Stock Mixing Adjustment", value: source.stockMixingAdjustment },
+    { label: "Stock Adjustment", value: money(new Decimal(source.stockMixingAdjustment).plus(source.inventoryCostBasisDifference ?? 0)) },
     { label: "Supplier Settlement Difference (unposted)", value: source.unpostedSupplierOpeningDifference ?? null },
-    { label: "Inventory Cost-Basis Difference", value: source.inventoryCostBasisDifference ?? null },
     { label: "Other Income / Returns", value: bridge.otherIncome },
     ...(bridge.containerCostCorrectionEffect !== 0
       ? [{ label: "Dated Container Cost Corrections", value: bridge.containerCostCorrectionEffect }]

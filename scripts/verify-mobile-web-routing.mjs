@@ -21,7 +21,7 @@ const serviceWorkerRegistration = read("client/src/registerServiceWorker.ts");
 const main = read("client/src/main.tsx");
 const app = readModuleFamily("client/src/App.tsx");
 const indexHtml = read("client/index.html");
-// The smoke script measures each page through the shared layout helper it imports.
+// d98a35a5 moved the smoke's layout reader into scripts/lib/responsive-workspace-metrics.mjs.
 const browserSmoke = [
   read("scripts/run-responsive-browser-smoke.mjs"),
   read("scripts/lib/responsive-workspace-metrics.mjs"),

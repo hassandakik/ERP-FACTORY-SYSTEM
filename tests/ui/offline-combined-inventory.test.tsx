@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { OfflineCombinedInventory } from "@/pages/OfflineCombinedInventory";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 
-const read: SavedStockQueryRead = {
+const read = {
   page: "/inventory",
   label: "/api/offline-reports/combined-inventory",
   cachedAt: 900,
@@ -26,7 +26,7 @@ const read: SavedStockQueryRead = {
       },
     ],
   }),
-};
+} satisfies SavedStockQueryRead;
 
 it("renders one complete atomic quantity capture", () => {
   render(<OfflineCombinedInventory companyId={7} reads={[read]} now={1000} />);

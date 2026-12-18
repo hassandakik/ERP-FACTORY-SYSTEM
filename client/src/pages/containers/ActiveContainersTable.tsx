@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Eye, Package, Plus, Check, X, Pencil, MapPin } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -169,11 +170,11 @@ export function ActiveContainersTable({
             </div>
             <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:shrink-0 sm:justify-end sm:gap-4">
               <div className="text-start sm:text-end">
-                <p className="text-xs text-muted-foreground">Import date</p>
+                <p className="text-xs text-muted-foreground">{uiLabel("importDate")}</p>
                 <p className="text-sm font-mono">{formatDisplayDate(container.importDate)}</p>
                 {container.status === "OFFLOADED" && container.offloadDate && (
                   <div className="mt-1">
-                    <p className="text-xs font-medium text-success-soft-foreground">Offloaded date</p>
+                    <p className="text-xs font-medium text-success-soft-foreground">{uiLabel("offloadedDate")}</p>
                     <p className="text-sm font-mono text-success-soft-foreground">
                       {formatDisplayDate(container.offloadDate)}
                     </p>
@@ -182,7 +183,7 @@ export function ActiveContainersTable({
               </div>
               {!hideContainerCosts && (
                 <div className="text-end">
-                  <p className="text-xs text-muted-foreground">Total cost</p>
+                  <p className="text-xs text-muted-foreground">{uiLabel("totalCostLower")}</p>
                   <p className="text-sm font-mono font-semibold" data-testid={`text-container-cost-${container.id}`}>
                     {formatAmount(getContainerTotalCost(container))}
                   </p>

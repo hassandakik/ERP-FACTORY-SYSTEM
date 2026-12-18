@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { pool } from "../db";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 
 export type ForceRefreshTarget = "regular" | "privileged";
 
 export function getGlobalForceRefreshTarget(role: unknown): ForceRefreshTarget {
-  return hasRolePermission(role, "company.admin") || hasRolePermission(role, "company.owner")
-    ? "privileged"
-    : "regular";
+  // Admin and Owner only: company-privileged roles other than Developer.
+  const privileged = hasRolePermission(role, "company.privileged") && !hasRolePermission(role, "system.developer");
+  return privileged ? "privileged" : "regular";
 }
 
 // Keep the legacy key for regular users so already-open clients can receive

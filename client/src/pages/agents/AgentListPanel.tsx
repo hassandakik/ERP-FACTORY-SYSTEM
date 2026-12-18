@@ -11,6 +11,8 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SearchField } from "@/components/ui/search-field";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import type { Account } from "./agentStatementMath";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { agentsCatalog } from "@/i18n/catalog/agents";
 
 interface AgentListPanelProps {
   agentAccounts: Account[];
@@ -42,6 +44,8 @@ export function AgentListPanel({
   onOpenAddDialog,
   phone = false,
 }: AgentListPanelProps) {
+  const { t } = useModuleTranslation(agentsCatalog);
+
   return (
     <div
       className={
@@ -52,16 +56,16 @@ export function AgentListPanel({
       data-testid="agent-list-panel"
     >
       <div className="space-y-3 border-b p-4">
-        <PageHeader title="Agent Ledger" showBackButton={false} showCursorNavButtons={false}>
+        <PageHeader title={t("agents.agentListPanel.agentLedger")} showBackButton={false} showCursorNavButtons={false}>
           <Button size="sm" onClick={onOpenAddDialog} data-testid="button-add-agent">
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Account
+            {t("agents.addAccount")}
           </Button>
         </PageHeader>
         <SearchField
           value={search}
           onValueChange={onSearchChange}
-          placeholder="Search agents..."
+          placeholder={t("agents.searchAgents")}
           data-testid="input-agent-search"
         />
       </div>
@@ -70,7 +74,7 @@ export function AgentListPanel({
       <div className={phone ? "space-y-1 px-2 py-3" : "flex-1 space-y-1 overflow-y-auto px-2 py-3"}>
         {loadError}
         {loading ? (
-          <LoadingState title="Loading agents…" />
+          <LoadingState title={t("agents.loadingAgents")} />
         ) : agentAccounts.length === 0 ? (
           !loadError && (
             <EmptyState
@@ -117,9 +121,7 @@ export function AgentListPanel({
                     {initials || "—"}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold leading-tight text-foreground">
-                      {account.name}
-                    </p>
+                    <p className="truncate text-sm font-semibold leading-tight text-foreground">{account.name}</p>
                     {account.balance !== 0 ? (
                       <p
                         className={`text-xs tabular-nums font-mono mt-0.5 ${isCr ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
@@ -128,13 +130,13 @@ export function AgentListPanel({
                         <span className="font-sans font-medium">{account.balanceSide ?? ""}</span>
                       </p>
                     ) : (
-                      <p className="text-xs text-muted-foreground mt-0.5">$0 — settled</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{t("agents.t0Settled")}</p>
                     )}
                   </div>
                 </button>
                 <ConfirmDialog
-                  title="Remove from Agent Ledger"
-                  description="This removes the account from the Agent Ledger list. The account and its transactions will remain."
+                  title={t("agents.removeFromAgentLedger")}
+                  description={t("agents.thisRemovesTheAccountFromThe")}
                   confirmText="Remove"
                   onConfirm={() => onRemove(account.id)}
                   trigger={
@@ -144,8 +146,8 @@ export function AgentListPanel({
                       size="icon"
                       className="shrink-0 text-muted-foreground opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100"
                       data-testid={`button-remove-agent-${account.id}`}
-                      aria-label={`Remove ${account.name} from Agent Ledger`}
-                      title="Remove from Agent Ledger"
+                      aria-label={t("agents.removeFromAgentLedger2", { name: String(account.name) })}
+                      title={t("agents.removeFromAgentLedger")}
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>

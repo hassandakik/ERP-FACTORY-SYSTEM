@@ -1,6 +1,8 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
 import { formatDateTime } from "@/lib/format";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 
 const BASIS = "net-position-canonical-v3-3868";
 type Summary = {
@@ -26,7 +28,7 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Summa
     return null;
   const url = new URL(read.label, "https://offline.invalid");
   if (
-    url.pathname !== offlineApi.offlineNetPositionSummary ||
+    url.pathname !== API.offlineReports.netPositionSummary.path ||
     url.searchParams.get("currency") !== "USD" ||
     [...url.searchParams.keys()].some((key) => !["currency", "toDate"].includes(key))
   )
@@ -61,6 +63,8 @@ export function OfflineNetPositionSummary({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t, tNode } = useModuleTranslation(savedReportCatalog);
+
   const saved = reads
     .map((read) => parse(read, companyId, now))
     .filter((read): read is Summary => read !== null)
@@ -68,30 +72,30 @@ export function OfflineNetPositionSummary({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-net-position-heading">
       <h2 id="offline-net-position-heading" className="text-xl font-semibold">
-        Net Position
+        {t("saved.position.netPosition")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved authoritative USD summary · read only. Details, reconciliation, exports, currency conversion, and period
-        differences require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("saved.position.usdScope")}</p>
       {!saved ? (
-        <p role="status">A current-basis Net Position summary wasn’t saved for this company and date.</p>
+        <p role="status">{t("saved.position.unavailable")}</p>
       ) : (
         <>
           <p>
-            As of {saved.asOf} · captured {formatDateTime(saved.capturedAt)}
+            {tNode("saved.position.asOfCaptured", {
+              asOf: saved.asOf,
+              capturedAt: formatDateTime(saved.capturedAt),
+            })}
           </p>
           <dl className="grid gap-3 sm:grid-cols-3">
             <div>
-              <dt>For us</dt>
+              <dt>{t("saved.position.forUs")}</dt>
               <dd>{saved.forUsTotal}</dd>
             </div>
             <div>
-              <dt>On us</dt>
+              <dt>{t("saved.position.onUs")}</dt>
               <dd>{saved.onUsTotal}</dd>
             </div>
             <div>
-              <dt>Net position</dt>
+              <dt>{t("saved.position.netPosition2")}</dt>
               <dd>{saved.netPosition}</dd>
             </div>
           </dl>
