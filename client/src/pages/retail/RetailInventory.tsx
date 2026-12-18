@@ -61,7 +61,7 @@ export default function RetailInventory() {
 
   if (detailMatch) return <InventoryDetail state={state} />;
   return (
-    <div className="mx-auto min-w-0 max-w-[1700px] space-y-4 p-3 pb-28 sm:p-5 sm:pb-28 md:p-6 md:pb-28">
+    <div className="w-full min-w-0 space-y-4 p-3 pb-28 sm:p-5 sm:pb-28 md:p-6 md:pb-28">
       <InventoryHeader
         state={state}
         active={!!activeSackView}

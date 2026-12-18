@@ -1,4 +1,7 @@
 import type { LocationInventoryView, Result, Row } from "./useRetailSackLocationInventory";
+import { RetailReportMetric } from "./RetailReportPresentation";
+import { Badge } from "@/components/ui/badge";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -113,7 +116,18 @@ function inventoryColumns(view: LocationInventoryView): DataTableColumnInput<Row
       ),
     },
     { id: "location", header: "Current or last location", cell: (r) => locationName(r.locationId) },
-    { id: "status", header: "Status", cell: (r) => statusLabel[r.status] },
+    {
+      id: "status",
+      header: "Status",
+      cell: (r) => (
+        <Badge
+          variant={r.status === "available" ? "success" : r.status === "receiving" ? "warning" : "muted"}
+          className="whitespace-normal"
+        >
+          {statusLabel[r.status]}
+        </Badge>
+      ),
+    },
     { id: "pieces", header: "Pieces", numeric: true, cell: (r) => pieces(r.quantity) },
     { id: "remaining", header: "Remaining", numeric: true, cell: (r) => pieces(r.remainingQuantity) },
     { id: "unitCost", header: "Unit cost", numeric: true, value: (r) => r.averageCost },
@@ -192,7 +206,7 @@ function locationValuation(view: LocationInventoryView, summary: Result["summary
 
 function inventoryBalances(summary: Result["summary"]) {
   return (
-    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+    <div className="grid min-w-0 grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
       {[
         ["Remaining pieces", pieces(summary.remainingQuantity)],
         ["Remaining cost", usd(summary.remainingValue)],
@@ -200,10 +214,7 @@ function inventoryBalances(summary: Result["summary"]) {
         ["Available pieces", pieces(summary.availableQuantity)],
         ["In transit", pieces(summary.inTransitQuantity ?? 0)],
       ].map(([label, value]) => (
-        <div className="rounded-lg border bg-card p-3" key={label}>
-          <p className="text-xs text-muted-foreground">{label}</p>
-          <strong className="block text-xl tabular-nums break-words">{value}</strong>
-        </div>
+        <RetailReportMetric key={label} label={label} value={value} />
       ))}
     </div>
   );
@@ -214,11 +225,13 @@ export function InventoryResults({ view }: { view: LocationInventoryView }) {
 
   const { inventory, canOffload, data, summary } = view;
   return inventory.isError ? (
-    <div role="alert" className="rounded border p-4 text-sm text-destructive">
-      {inventory.error.message}
-    </div>
+    <ErrorState
+      description={inventory.error.message}
+      actionLabel="Try again"
+      onAction={() => void inventory.refetch()}
+    />
   ) : inventory.isLoading ? (
-    <p>{t("retail.retailSackLocationResults.loadingExactSackInventory")}</p>
+    <LoadingState title={t("retail.retailSackLocationResults.loadingExactSackInventory")} />
   ) : (
     data &&
     summary && (
@@ -231,6 +244,7 @@ export function InventoryResults({ view }: { view: LocationInventoryView }) {
         {canOffload && offloadSelection(view)}
         <DataTable
           wrapperClassName="bg-card"
+          mobileLayout="cards"
           columns={inventoryColumns(view)}
           rows={data.rows}
           rowKey={(r) => r.key}
