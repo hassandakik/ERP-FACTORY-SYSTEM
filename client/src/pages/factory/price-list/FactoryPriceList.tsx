@@ -43,50 +43,28 @@ export default function FactoryPriceList() {
     updatedCount,
   } = useFactoryPriceListState();
 
-  const emptyDescription = () =>
-    showZeroOnly
-      ? "All products have a selling price set."
-      : search || categoryFilter !== "all"
-        ? "Try adjusting your filters."
-        : "Add bale products to see them here.";
   return (
     <div className="flex flex-col h-full p-3 sm:p-6 space-y-4 sm:space-y-6">
-      <PriceUploadInput fileInputRef={fileInputRef} handleUpload={handleUpload} />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".xlsx,.xls"
+        className="hidden"
+        onChange={voidAsync(handleUpload)}
+        aria-label="Upload selling-price spreadsheet"
+        data-testid="input-price-upload-file"
+      />
 
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 flex-wrap">
-        <div>
-          <PageHeader title="Factory Price List" subtitle="Set selling prices for bale products." />
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant="secondary" data-testid="text-price-coverage">
-            {updatedCount} / {totalActive} priced
-          </Badge>
-          <Button
-            variant="outline"
-            onClick={voidAsync(downloadTemplate)}
-            disabled={isLoading || products.length === 0}
-            className="gap-2"
-            data-testid="button-download-price-template"
-          >
-            <Download className="h-4 w-4" />
-            <span className="hidden sm:inline">Download Template</span>
-            <span className="sm:hidden">Template</span>
-          </Button>
-          {recordChanges.allowed && (
-            <Button
-              variant="outline"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isUploading}
-              className="gap-2"
-              data-testid="button-upload-price-excel"
-            >
-              {isUploading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              <span className="hidden sm:inline">{isUploading ? "Uploading…" : "Upload Prices"}</span>
-              <span className="sm:hidden">{isUploading ? "…" : "Upload"}</span>
-            </Button>
-          )}
-        </div>
-      </div>
+      <PriceListActions
+        updatedCount={updatedCount}
+        totalActive={totalActive}
+        downloadTemplate={downloadTemplate}
+        isLoading={isLoading}
+        products={products}
+        recordChanges={recordChanges}
+        fileInputRef={fileInputRef}
+        isUploading={isUploading}
+      />
 
       <div className="flex items-center gap-2 flex-wrap">
         <SearchField
@@ -163,7 +141,13 @@ export default function FactoryPriceList() {
             <EmptyState
               icon={Tag}
               title="No products found"
-              description={emptyDescription()}
+              description={
+                showZeroOnly
+                  ? "All products have a selling price set."
+                  : search || categoryFilter !== "all"
+                    ? "Try adjusting your filters."
+                    : "Add bale products to see them here."
+              }
               className="rounded-none border-0"
             />
           )}
@@ -181,19 +165,60 @@ export default function FactoryPriceList() {
   );
 }
 
-function PriceUploadInput({
+function PriceListActions({
+  updatedCount,
+  totalActive,
+  downloadTemplate,
+  isLoading,
+  products,
+  recordChanges,
   fileInputRef,
-  handleUpload,
-}: Pick<ReturnType<typeof useFactoryPriceListState>, "fileInputRef" | "handleUpload">) {
+  isUploading,
+}: Pick<
+  ReturnType<typeof useFactoryPriceListState>,
+  | "updatedCount"
+  | "totalActive"
+  | "downloadTemplate"
+  | "isLoading"
+  | "products"
+  | "recordChanges"
+  | "fileInputRef"
+  | "isUploading"
+>) {
   return (
-    <input
-      ref={fileInputRef}
-      type="file"
-      accept=".xlsx,.xls"
-      className="hidden"
-      onChange={voidAsync(handleUpload)}
-      aria-label="Upload selling-price spreadsheet"
-      data-testid="input-price-upload-file"
-    />
+    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 flex-wrap">
+      <div>
+        <PageHeader title="Factory Price List" subtitle="Set selling prices for bale products." />
+      </div>
+      <div className="flex items-center gap-2 flex-wrap">
+        <Badge variant="secondary" data-testid="text-price-coverage">
+          {updatedCount} / {totalActive} priced
+        </Badge>
+        <Button
+          variant="outline"
+          onClick={voidAsync(downloadTemplate)}
+          disabled={isLoading || products.length === 0}
+          className="gap-2"
+          data-testid="button-download-price-template"
+        >
+          <Download className="h-4 w-4" />
+          <span className="hidden sm:inline">Download Template</span>
+          <span className="sm:hidden">Template</span>
+        </Button>
+        {recordChanges.allowed && (
+          <Button
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            className="gap-2"
+            data-testid="button-upload-price-excel"
+          >
+            {isUploading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+            <span className="hidden sm:inline">{isUploading ? "Uploading…" : "Upload Prices"}</span>
+            <span className="sm:hidden">{isUploading ? "…" : "Upload"}</span>
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }

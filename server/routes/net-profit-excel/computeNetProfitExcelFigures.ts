@@ -22,13 +22,13 @@ export type FixedNetProfitScope = {
 
 /** Reuse the workbook loader with a company and period already verified by a caller. */
 export async function computeNetProfitExcelFigures(req: Request, fixedScope?: FixedNetProfitScope) {
-  const companyId = resolveCompanyId(req, fixedScope);
+  const companyId = resolveNetProfitExcelCompany(req, fixedScope);
 
   const allCompanies = await storage.getAllCompanies();
   const company = allCompanies.find((c) => c.id === companyId);
   const companyName = company?.name || "Company";
 
-  const { endDate, startDate, periodLabel } = fixedScope ?? reportPeriod(req);
+  const { startDate, endDate, periodLabel } = resolveNetProfitExcelPeriod(req, fixedScope);
   // Perpetual inventory (wave 8.5): when the ledger carries the stock as of the
   // period end, cost of sales is in the ledger (COGS) and the periodic opening
   // and closing stock terms, and the computed stock in net position, drop out.
@@ -54,16 +54,14 @@ export async function computeNetProfitExcelFigures(req: Request, fixedScope?: Fi
     .from(vouchers)
     .where(and(...voucherConditions))
     .execute();
+
   // Group voucher IDs by YYYY-MM
   const vouchersByMonth = new Map<string, number[]>();
-  const updateVouchersByMonth = () => {
-    for (const v of allPeriodVouchers) {
-      const mk = String(v.voucherDate).slice(0, 7);
-      if (!vouchersByMonth.has(mk)) vouchersByMonth.set(mk, []);
-      vouchersByMonth.get(mk)?.push(v.id);
-    }
-  };
-  updateVouchersByMonth();
+  for (const v of allPeriodVouchers) {
+    const mk = String(v.voucherDate).slice(0, 7);
+    if (!vouchersByMonth.has(mk)) vouchersByMonth.set(mk, []);
+    vouchersByMonth.get(mk)?.push(v.id);
+  }
   const sortedMonths = Array.from(vouchersByMonth.keys()).sort();
 
   // Fetch ALL entries for ALL period vouchers at once.
@@ -84,7 +82,16 @@ export async function computeNetProfitExcelFigures(req: Request, fixedScope?: Fi
       : [];
 
   // Map entries by voucherId for fast monthly lookup
-  const { salesConditions, entriesByVoucherId } = prepareSalesInputs(allPeriodEntries, companyId, startDate, endDate);
+  const entriesByVoucherId = new Map<number, NetProfitBalanceEntry[]>();
+  for (const e of allPeriodEntries) {
+    if (!entriesByVoucherId.has(e.voucherId)) entriesByVoucherId.set(e.voucherId, []);
+    entriesByVoucherId.get(e.voucherId)?.push(e);
+  }
+
+  // Fetch ALL sales with dates for the period
+  const salesConditions = [eq(vouchers.companyId, companyId), isNull(vouchers.deletedAt), eq(vouchers.optional, false)];
+  if (startDate) salesConditions.push(gte(voucherBookedOnSql, startDate.toISOString().split("T")[0]));
+  if (endDate) salesConditions.push(lte(voucherBookedOnSql, endDate.toISOString().split("T")[0]));
   const allSalesRows = await db
     .select({ voucherDate: sql`${voucherBookedOnSql}::text`.mapWith(String), total: salesItems.totalSales })
     .from(salesItems)
@@ -134,6 +141,7 @@ export async function computeNetProfitExcelFigures(req: Request, fixedScope?: Fi
   // Map voucherId → voucherDate for nonPosVouchers
   const voucherDateMap = new Map<number, string>();
   for (const v of allPeriodVouchers) voucherDateMap.set(v.id, v.voucherDate as string);
+
   if (xlsxMissedIncomeAccounts.length > 0 && nonPosVIdsXlsx.length > 0) {
     const missedAccIdsXlsx = xlsxMissedIncomeAccounts.map((a) => a.id);
     const erpIncEntries = await db
@@ -151,18 +159,15 @@ export async function computeNetProfitExcelFigures(req: Request, fixedScope?: Fi
         )
       )
       .execute();
-    const updateSalesByMonth = () => {
-      for (const e of erpIncEntries) {
-        const net = toMoney(e.creditAmount).minus(toMoney(e.debitAmount));
-        if (net.abs().lessThan(0.001)) continue;
-        const vDate = voucherDateMap.get(e.voucherId);
-        if (!vDate) continue;
-        const mk = vDate.slice(0, 7);
-        salesByMonth.set(mk, (salesByMonth.get(mk) ?? ZERO).plus(net));
-        totalSalesAll = totalSalesAll.plus(net);
-      }
-    };
-    updateSalesByMonth();
+    for (const e of erpIncEntries) {
+      const net = toMoney(e.creditAmount).minus(toMoney(e.debitAmount));
+      if (net.abs().lessThan(0.001)) continue;
+      const vDate = voucherDateMap.get(e.voucherId);
+      if (!vDate) continue;
+      const mk = vDate.slice(0, 7);
+      salesByMonth.set(mk, (salesByMonth.get(mk) ?? ZERO).plus(net));
+      totalSalesAll = totalSalesAll.plus(net);
+    }
   }
   return {
     companyId,
@@ -183,7 +188,7 @@ export async function computeNetProfitExcelFigures(req: Request, fixedScope?: Fi
   };
 }
 
-function resolveCompanyId(req: Request, fixedScope?: FixedNetProfitScope) {
+function resolveNetProfitExcelCompany(req: Request, fixedScope?: FixedNetProfitScope) {
   const role = req.user?.role;
   const isAdminOrDev = hasRolePermission(role, "system.admin");
   const requestedCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : null;
@@ -193,28 +198,13 @@ function resolveCompanyId(req: Request, fixedScope?: FixedNetProfitScope) {
   return companyId;
 }
 
-function prepareSalesInputs(
-  allPeriodEntries: { ledgerAccountId: number | null; voucherId: number; debitAmount: string; creditAmount: string }[],
-  companyId: number,
-  startDate: Date | null,
-  endDate: Date | null
-) {
-  const entriesByVoucherId = new Map<number, NetProfitBalanceEntry[]>();
-  for (const e of allPeriodEntries) {
-    if (!entriesByVoucherId.has(e.voucherId)) entriesByVoucherId.set(e.voucherId, []);
-    entriesByVoucherId.get(e.voucherId)?.push(e);
-  }
-
-  // Fetch ALL sales with dates for the period
-  const salesConditions = [eq(vouchers.companyId, companyId), isNull(vouchers.deletedAt), eq(vouchers.optional, false)];
-  if (startDate) salesConditions.push(gte(voucherBookedOnSql, startDate.toISOString().split("T")[0]));
-  if (endDate) salesConditions.push(lte(voucherBookedOnSql, endDate.toISOString().split("T")[0]));
-  return { salesConditions, entriesByVoucherId };
-}
-
-function reportPeriod(req: Request) {
-  const startDate = req.query.startDate ? new Date(req.query.startDate as string) : null;
-  const endDate = req.query.endDate ? new Date(req.query.endDate as string) : null;
-  const periodLabel = (req.query.periodLabel as string) || "All Time";
-  return { endDate, startDate, periodLabel };
+function resolveNetProfitExcelPeriod(req: Request, fixedScope?: FixedNetProfitScope) {
+  const startDate = fixedScope
+    ? fixedScope.startDate
+    : req.query.startDate
+      ? new Date(req.query.startDate as string)
+      : null;
+  const endDate = fixedScope ? fixedScope.endDate : req.query.endDate ? new Date(req.query.endDate as string) : null;
+  const periodLabel = fixedScope ? fixedScope.periodLabel : (req.query.periodLabel as string) || "All Time";
+  return { startDate, endDate, periodLabel };
 }

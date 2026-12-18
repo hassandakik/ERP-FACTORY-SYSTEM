@@ -84,17 +84,7 @@ export function CommandPalette({
     [isControlled, externalOnOpenChange]
   );
 
-  useEffect(() => {
-    if (!isAdminOwner || !hotkeyEnabled) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "/") {
-        e.preventDefault();
-        setOpen(!open);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, setOpen, isAdminOwner, hotkeyEnabled]);
+  usePaletteHotkey(open, setOpen, isAdminOwner, hotkeyEnabled);
 
   const navigate = useCallback(
     (path: string) => {
@@ -281,4 +271,23 @@ export function CommandPalette({
       </CommandList>
     </CommandDialog>
   );
+}
+
+function usePaletteHotkey(
+  open: boolean,
+  setOpen: (value: boolean) => void,
+  isAdminOwner: boolean,
+  hotkeyEnabled: boolean
+) {
+  useEffect(() => {
+    if (!isAdminOwner || !hotkeyEnabled) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "/") {
+        e.preventDefault();
+        setOpen(!open);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, setOpen, isAdminOwner, hotkeyEnabled]);
 }

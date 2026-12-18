@@ -1,7 +1,7 @@
 // Extracted from ./batches.ts
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
-import { db } from "../../../db";
+import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { parseId } from "../../../lib/parseId";
 import { z } from "zod";
@@ -36,99 +36,7 @@ const createBatchInput = {
 } satisfies RequestSchemas;
 
 export function registerDispatchBatchCreateAndDetailRoutes(app: Express) {
-  // ── POST /api/factory/dispatch-batches ────────────────────────────────────
-  // Create a new dispatch batch (optionally linked to a proforma)
-  app.post(
-    "/api/factory/dispatch-batches",
-    requireAuth,
-    validateRequest(createBatchInput),
-    async (req: Request, res: Response) => {
-      try {
-        const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-        const { customerId, proformaId, batchDate, destination, notes, currency, priceMode } = req.body;
-        if (!customerId) return res.status(400).json({ message: "customerId is required" });
-        if (!batchDate) return res.status(400).json({ message: "batchDate is required" });
-
-        const result = await db.transaction(async (tx) => {
-          // Validate customer
-          const [customer] = await tx
-            .select({ id: customers.id, legalName: customers.legalName })
-            .from(customers)
-            .where(and(eq(customers.id, customerId), eq(customers.companyId, companyId)));
-          if (!customer) throw new Error("Customer not found");
-
-          // Validate proforma if supplied
-          let proforma = null;
-          let proformaLines: unknown[] = [];
-          if (proformaId) {
-            const [pf] = await tx
-              .select()
-              .from(customerProformas)
-              .where(and(eq(customerProformas.id, proformaId), eq(customerProformas.companyId, companyId)));
-            if (!pf) throw new Error("Proforma not found");
-            if (pf.customerId !== customerId) throw new Error("Proforma belongs to a different customer");
-            if (!["ACTIVE", "PARTIALLY_DISPATCHED"].includes(pf.status))
-              throw new Error(`Proforma status is ${pf.status} — cannot create dispatch batch`);
-            proforma = pf;
-            proformaLines = await tx
-              .select()
-              .from(customerProformaLines)
-              .where(eq(customerProformaLines.proformaId, proformaId));
-          }
-
-          // Generate batch number
-          let seqRows = await tx.execute(
-            sql`SELECT next_number FROM customer_dispatch_batch_sequences WHERE company_id = ${companyId} FOR UPDATE`
-          );
-          let seqRow = firstRow<{ next_number?: number; nextNumber?: number }>(seqRows);
-          if (!seqRow) {
-            await tx.execute(
-              sql`INSERT INTO customer_dispatch_batch_sequences (company_id, next_number) VALUES (${companyId}, 1) ON CONFLICT (company_id) DO NOTHING`
-            );
-            seqRows = await tx.execute(
-              sql`SELECT next_number FROM customer_dispatch_batch_sequences WHERE company_id = ${companyId} FOR UPDATE`
-            );
-            seqRow = firstRow<{ next_number?: number; nextNumber?: number }>(seqRows);
-          }
-          const nextNum = Number(seqRow?.next_number ?? seqRow?.nextNumber ?? 1);
-          await tx.execute(
-            sql`UPDATE customer_dispatch_batch_sequences SET next_number = ${nextNum + 1} WHERE company_id = ${companyId}`
-          );
-          const batchNumber = `DB-${String(nextNum).padStart(6, "0")}`;
-          const buildValuesInput = () => ({
-            companyId,
-            customerId,
-            proformaId: proformaId || null,
-            batchNumber,
-            batchDate,
-            status: "DRAFT",
-            currency: currency || "USD",
-            priceMode: priceMode || "PER_BALE",
-            destination: destination || null,
-            notes: notes || null,
-            createdBy: getUsername(req),
-          });
-          const [batch] = await tx
-            .insert(customerDispatchBatches)
-            .values(buildValuesInput())
-            .returning();
-
-          return {
-            batch,
-            customerName: customer.legalName,
-            proformaName: proforma?.name || null,
-            proformaLines,
-          };
-        });
-
-        res.status(201).json(result);
-      } catch (err: unknown) {
-        res.status(400).json({ message: getErrorMessage(err) });
-      }
-    }
-  );
+  registerDispatchBatchCreationRoute(app);
 
   // ── GET /api/factory/dispatch-batches/:id ─────────────────────────────────
   // Full detail: batch + proforma summary + rides + bale counts
@@ -216,25 +124,131 @@ export function registerDispatchBatchCreateAndDetailRoutes(app: Express) {
           .where(eq(customerOrders.id, batch.finalOrderId));
         finalInvoice = inv || null;
       }
-      const buildBatchCustomerNameLegalResponse = () => ({
+
+      res.json({
         batch,
         customerName: customer?.legalName || null,
         proforma,
         proformaLines,
         rides: resultRows(rides),
-        ...(process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" && companyId === req.session.currentCompanyId &&
-          hasRolePermission(req.session.currentRole, "system.admin") &&
-          (!batch.proformaId || (proforma && proforma.companyId === companyId))
-          ? { offlineScanFingerprints: Object.fromEntries(resultRows(rides).flatMap(ride => {
-            const fingerprint = browserDispatchScanFingerprint(batch, ride, proformaLines);
-            return fingerprint ? [[String(ride.id), fingerprint]] : [];
-          })) } : {}),
+        ...(process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" &&
+        companyId === req.session.currentCompanyId &&
+        hasRolePermission(req.session.currentRole, "system.admin") &&
+        (!batch.proformaId || (proforma && proforma.companyId === companyId))
+          ? {
+              offlineScanFingerprints: Object.fromEntries(
+                resultRows(rides).flatMap((ride) => {
+                  const fingerprint = browserDispatchScanFingerprint(batch, ride, proformaLines);
+                  return fingerprint ? [[String(ride.id), fingerprint]] : [];
+                })
+              ),
+            }
+          : {}),
         articleTotals: resultRows(articleTotals),
         finalInvoice,
       });
-      res.json(buildBatchCustomerNameLegalResponse());
     } catch (err: unknown) {
       res.status(500).json({ message: getErrorMessage(err) });
     }
   });
+}
+
+function registerDispatchBatchCreationRoute(app: Express) {
+  // ── POST /api/factory/dispatch-batches ────────────────────────────────────
+  // Create a new dispatch batch (optionally linked to a proforma)
+  app.post(
+    "/api/factory/dispatch-batches",
+    requireAuth,
+    validateRequest(createBatchInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = getCompanyId(req);
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+
+        const { customerId, proformaId, batchDate, destination, notes, currency, priceMode } = req.body;
+        if (!customerId) return res.status(400).json({ message: "customerId is required" });
+        if (!batchDate) return res.status(400).json({ message: "batchDate is required" });
+
+        const result = await db.transaction(async (tx) => {
+          // Validate customer
+          const [customer] = await tx
+            .select({ id: customers.id, legalName: customers.legalName })
+            .from(customers)
+            .where(and(eq(customers.id, customerId), eq(customers.companyId, companyId)));
+          if (!customer) throw new Error("Customer not found");
+
+          // Validate proforma if supplied
+          let proforma = null;
+          let proformaLines: unknown[] = [];
+          if (proformaId) {
+            const [pf] = await tx
+              .select()
+              .from(customerProformas)
+              .where(and(eq(customerProformas.id, proformaId), eq(customerProformas.companyId, companyId)));
+            if (!pf) throw new Error("Proforma not found");
+            if (pf.customerId !== customerId) throw new Error("Proforma belongs to a different customer");
+            if (!["ACTIVE", "PARTIALLY_DISPATCHED"].includes(pf.status))
+              throw new Error(`Proforma status is ${pf.status} — cannot create dispatch batch`);
+            proforma = pf;
+            proformaLines = await tx
+              .select()
+              .from(customerProformaLines)
+              .where(eq(customerProformaLines.proformaId, proformaId));
+          }
+
+          const batchNumber = await allocateDispatchBatchNumber(tx, companyId);
+
+          const [batch] = await tx
+            .insert(customerDispatchBatches)
+            .values({
+              companyId,
+              customerId,
+              proformaId: proformaId || null,
+              batchNumber,
+              batchDate,
+              status: "DRAFT",
+              currency: currency || "USD",
+              priceMode: priceMode || "PER_BALE",
+              destination: destination || null,
+              notes: notes || null,
+              createdBy: getUsername(req),
+            })
+            .returning();
+
+          return {
+            batch,
+            customerName: customer.legalName,
+            proformaName: proforma?.name || null,
+            proformaLines,
+          };
+        });
+
+        res.status(201).json(result);
+      } catch (err: unknown) {
+        res.status(400).json({ message: getErrorMessage(err) });
+      }
+    }
+  );
+}
+
+async function allocateDispatchBatchNumber(tx: DbTransaction, companyId: number): Promise<string> {
+  // Generate batch number
+  let seqRows = await tx.execute(
+    sql`SELECT next_number FROM customer_dispatch_batch_sequences WHERE company_id = ${companyId} FOR UPDATE`
+  );
+  let seqRow = firstRow<{ next_number?: number; nextNumber?: number }>(seqRows);
+  if (!seqRow) {
+    await tx.execute(
+      sql`INSERT INTO customer_dispatch_batch_sequences (company_id, next_number) VALUES (${companyId}, 1) ON CONFLICT (company_id) DO NOTHING`
+    );
+    seqRows = await tx.execute(
+      sql`SELECT next_number FROM customer_dispatch_batch_sequences WHERE company_id = ${companyId} FOR UPDATE`
+    );
+    seqRow = firstRow<{ next_number?: number; nextNumber?: number }>(seqRows);
+  }
+  const nextNum = Number(seqRow?.next_number ?? seqRow?.nextNumber ?? 1);
+  await tx.execute(
+    sql`UPDATE customer_dispatch_batch_sequences SET next_number = ${nextNum + 1} WHERE company_id = ${companyId}`
+  );
+  return `DB-${String(nextNum).padStart(6, "0")}`;
 }

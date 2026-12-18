@@ -69,15 +69,7 @@ export function registerRetailSaleCreateRoutes(app: Express) {
         reason: body.orderDiscount?.reason ?? null,
       };
 
-      // A reason is mandatory for every manual discount / price override.
-      const missingReason = requestedLines.some(
-        (line) =>
-          ((line.priceOverride ?? null) !== null ||
-            (line.discountType ?? "none") !== "none" ||
-            Number(line.discountValue ?? 0) > 0) &&
-          !line.discountReason?.trim()
-      );
-      if (missingDiscountReason(missingReason, orderDiscount)) {
+      if (missingDiscountReason(requestedLines, orderDiscount)) {
         return res.status(400).json({
           code: "DISCOUNT_REASON_REQUIRED",
           message: "A reason is required for every discount or price override",
@@ -121,19 +113,18 @@ export function registerRetailSaleCreateRoutes(app: Express) {
         } catch (error) {
           const expired = error instanceof ExpiredRetailApprovalTokenError;
           return res.status(428).json({
-            code: expiredApproval(expired),
+            code: expired ? "DISCOUNT_APPROVAL_EXPIRED" : "DISCOUNT_APPROVAL_INVALID",
             message: getErrorMessage(error),
           });
         }
         const fingerprint = retailApprovalFingerprint(requestedLines, orderDiscount);
-        const covers =
-          payloadCompanyId(payload, companyId, userId, fingerprint) &&
-          approvalCoversRequest(payload, {
-            companyId,
-            cashierUserId: userId,
-            effectiveDiscountPercent,
-            hasPriceOverride,
-          });
+        const covers = coversCashierApproval(payload, {
+          companyId,
+          userId,
+          fingerprint,
+          effectiveDiscountPercent,
+          hasPriceOverride,
+        });
         if (!covers) {
           return res.status(428).json({
             code: "DISCOUNT_APPROVAL_INVALID",
@@ -200,7 +191,7 @@ export function registerRetailSaleCreateRoutes(app: Express) {
         return res.status(409).json({ code: "DISCOUNT_APPROVAL_ALREADY_USED", message: getErrorMessage(error) });
       }
       const message = getErrorMessage(error);
-      res.status(insufficientStock(message)).json({ message });
+      res.status(saleErrorStatus(message)).json({ message });
     }
   });
 }
@@ -226,25 +217,43 @@ function requestedSaleLines(body: z.infer<typeof saleInput.body>) {
 }
 
 function missingDiscountReason(
-  missingReason: boolean,
-  orderDiscount: { type: "fixed" | "none" | "percent"; value: number; reason: string | null }
-) {
+  requestedLines: RetailSaleLineRequest[],
+  orderDiscount: { type: string; reason: string | null }
+): boolean {
+  const missingReason = requestedLines.some(
+    (line) =>
+      ((line.priceOverride ?? null) !== null ||
+        (line.discountType ?? "none") !== "none" ||
+        Number(line.discountValue ?? 0) > 0) &&
+      !line.discountReason?.trim()
+  );
   return missingReason || (orderDiscount.type !== "none" && !orderDiscount.reason?.trim());
 }
 
-function payloadCompanyId(
+function coversCashierApproval(
   payload: ReturnType<typeof verifyRetailApprovalToken>,
-  companyId: number | null,
-  userId: string,
-  fingerprint: string
-) {
-  return payload.companyId === companyId && payload.cashierUserId === userId && payload.fingerprint === fingerprint;
+  request: {
+    companyId: number;
+    userId: string;
+    fingerprint: string;
+    effectiveDiscountPercent: number;
+    hasPriceOverride: boolean;
+  }
+): boolean {
+  const { companyId, userId, fingerprint, effectiveDiscountPercent, hasPriceOverride } = request;
+  return (
+    payload.companyId === companyId &&
+    payload.cashierUserId === userId &&
+    payload.fingerprint === fingerprint &&
+    approvalCoversRequest(payload, {
+      companyId,
+      cashierUserId: userId,
+      effectiveDiscountPercent,
+      hasPriceOverride,
+    })
+  );
 }
 
-function expiredApproval(expired: boolean) {
-  return expired ? "DISCOUNT_APPROVAL_EXPIRED" : "DISCOUNT_APPROVAL_INVALID";
-}
-
-function insufficientStock(message: string) {
+function saleErrorStatus(message: string): number {
   return message.includes("Insufficient stock") || message.startsWith("Online order") ? 409 : 400;
 }

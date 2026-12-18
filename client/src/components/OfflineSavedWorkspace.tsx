@@ -3,12 +3,8 @@ import { OfflineSavedRecords } from "./OfflineSavedRecords";
 import { useLocation, useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { savedRoute } from "./savedWorkspaceRoute";
-import { SavedWorkspaceLinks } from "./SavedWorkspaceLinks";
-import { renderSavedDirectory } from "./renderSavedDirectory";
-import { renderSavedFinancial } from "./renderSavedFinancial";
-import { renderSavedActivity } from "./renderSavedActivity";
-import { renderSavedInventory } from "./renderSavedInventory";
+import { formatDateTime } from "@/lib/format";
+import { SavedWorkspaceRoutes } from "./SavedWorkspaceRoutes";
 export function OfflineSavedWorkspace() {
   const {
     generation,
@@ -31,7 +27,6 @@ export function OfflineSavedWorkspace() {
   } = useOfflineWorkspaceSession();
   const [path] = useLocation();
   const queryString = useSearch();
-  const route = savedRoute(path, queryString);
   return (
     <main className="p-4 space-y-4 max-w-7xl mx-auto">
       <div className="rounded border p-3 bg-muted text-foreground">
@@ -57,7 +52,7 @@ export function OfflineSavedWorkspace() {
           >
             {tickets.map((ticket) => (
               <option key={ticket.key} value={ticket.key}>
-                Company {ticket.companyId} · {new Date(ticket.verifiedAt).toLocaleString()}
+                Company {ticket.companyId} · {formatDateTime(ticket.verifiedAt)}
               </option>
             ))}
           </select>
@@ -76,7 +71,7 @@ export function OfflineSavedWorkspace() {
       ) : (
         <>
           <h1 className="text-xl font-semibold">{workspace.name}</h1>
-          <p>Available until {new Date(workspace.expiresAt).toLocaleString()}</p>
+          <p>Available until {formatDateTime(workspace.expiresAt)}</p>
           <Button
             variant="outline"
             onClick={() => {
@@ -104,11 +99,9 @@ export function OfflineSavedWorkspace() {
                 Switch to Company {ticket.companyId}
               </Button>
             ))}
-          <SavedWorkspaceLinks route={route} />
-          {renderSavedDirectory({ route, workspace, now }) ??
-            renderSavedFinancial({ route, workspace, now }) ??
-            renderSavedActivity({ route, workspace, now }) ??
-            renderSavedInventory({ route, workspace, now }) ?? (
+          <SavedWorkspaceRoutes
+            context={{ path, queryString, workspace, now }}
+            fallback={
               <OfflineSavedRecords
                 companyId={workspace.ticket.companyId}
                 reads={workspace.reads}
@@ -118,7 +111,8 @@ export function OfflineSavedWorkspace() {
                 setSearch={setSearch}
                 now={now}
               />
-            )}
+            }
+          />
         </>
       )}
     </main>

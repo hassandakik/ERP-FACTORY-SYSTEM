@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { ViewUsd } from "@/components/ViewUsd";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -178,7 +179,7 @@ function ProfitCorrectionFooter({
   return (
     <DialogFooter>
       <Button variant="outline" onClick={() => setEditProfitOpen(false)}>
-        Cancel
+        {uiLabel("cancel")}
       </Button>
       <Button
         disabled={

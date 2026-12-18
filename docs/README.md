@@ -72,6 +72,11 @@ How each business module and feature behaves today.
 | [online-retail-sack-lifecycle-phase9.md](online-retail-sack-lifecycle-phase9.md) | Sack profitability definitions and Excel exports |
 | [online-retail-sack-lifecycle-phase10.md](online-retail-sack-lifecycle-phase10.md) | Operator permissions and regression coverage |
 | [online-retail-sack-lifecycle-phase11.md](online-retail-sack-lifecycle-phase11.md) | Release verification, operator workflow and activation settings |
+| [online-retail-orders-phase2.md](online-retail-orders-phase2.md) | Online Retail orders: guest checkout from the signed catalog link and its activation settings |
+| [online-retail-orders-phase3.md](online-retail-orders-phase3.md) | Online Retail orders: staff WhatsApp notification for each reservation |
+| [online-retail-orders-phase4.md](online-retail-orders-phase4.md) | Online Retail orders: customer WhatsApp phone verification before checkout |
+| [online-retail-orders-phase5.md](online-retail-orders-phase5.md) | Online Retail orders: Retail staff order inbox and decisions |
+| [online-retail-orders-phase6.md](online-retail-orders-phase6.md) | Online Retail orders: fulfilling approved orders as POS sales |
 
 ## Accounting — [`accounting/`](accounting/)
 
@@ -113,6 +118,7 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 
 | Doc | What it covers |
 |---|---|
+| [browser-offline-page-rollout.md](operations/browser-offline-page-rollout.md) | Browser offline saved pages: settings, release and rollback |
 | [database-backup-rollback-recovery.md](operations/database-backup-rollback-recovery.md) | Backup and recovery runbook |
 | [deployment.md](operations/deployment.md) | Local and production deployment |
 | [external-alerting-checklist.md](operations/external-alerting-checklist.md) | Wiring health signals to a monitor |
@@ -127,11 +133,7 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [factory-lan-edge.md](operations/factory-lan-edge.md) | Phase 3 LAN server setup, trusted TLS, database cutover controls |
 | [factory-lan-phase4-checkpoint-transfer.md](operations/factory-lan-phase4-checkpoint-transfer.md) | Phase 4 cloud write fence and encrypted staging; remaining sync blockers |
 | [factory-lan-phase6-certification.md](operations/factory-lan-phase6-certification.md) | Phase 6 independent release gate; not yet certified |
-| [offline-phase2-route-matrix.md](offline-phase2-route-matrix.md) | Offline route matrix |
 | [browser-offline-page-rollout.md](operations/browser-offline-page-rollout.md) | Browser offline rollout |
-| [browser-offline-phase2-page-coverage.md](operations/browser-offline-phase2-page-coverage.md) | Browser offline page coverage |
-| [browser-offline-phase3-automatic-preparation.md](operations/browser-offline-phase3-automatic-preparation.md) | Automatic preparation |
-| [browser-offline-phase5-transactions.md](operations/browser-offline-phase5-transactions.md) | Offline transactions |
 | [online-retail-orders-phase2.md](online-retail-orders-phase2.md) | Retail checkout |
 | [online-retail-orders-phase3.md](online-retail-orders-phase3.md) | Staff WhatsApp notifications |
 | [online-retail-orders-phase4.md](online-retail-orders-phase4.md) | Phone verification |
@@ -241,6 +243,7 @@ Shared UI contracts and the mobile verification checklists.
 
 | Doc | What it covers |
 |---|---|
+| [desktop-responsive-acceptance.md](ui/desktop-responsive-acceptance.md) | Desktop responsive audit acceptance and native Windows 10 verification steps |
 | [erp-mobile-program.md](ui/erp-mobile-program.md) | ERP phone contracts, route certification and phase status |
 | [mobile-audit-2026-12-round-2.md](ui/mobile-audit-2026-12-round-2.md) | Whole-system phone audit (round 2): remaining defects, page list and plan M1–M11 |
 | [mobile-audit-2026-12-round-3.md](ui/mobile-audit-2026-12-round-3.md) | Rendered phone audit (round 3, 360/320/Arabic): remaining defects per page and plan N1–N8 |

@@ -101,88 +101,7 @@ export function registerFactoryDispatchOrderOverviewRoutes(app: Express): void {
       return fail(res, error);
     }
   });
-  // Read-only, posted-revision bale pricing for an individual trip invoice.
-  // Never use mutable order lines or unposted scan estimates as invoice prices.
-  app.get(prefix + "/trips/:dispatchId/invoice-lines", requireAuth, access, async (req, res) => {
-    try {
-      const context = await scope(req);
-      const dispatchId = parseId(req.params.dispatchId);
-      if (dispatchId === null) throw new OverviewError(400, "DISPATCH_TRIP_ID_INVALID", "Invalid trip ID");
-      const lines = await db.transaction(async (tx) => {
-        await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`);
-        const [financial] = resultRows(
-          await tx.execute(sql`
-          SELECT id,snapshot_revision,goods_subtotal::text AS "goodsSubtotal"
-          FROM factory_dispatch_trip_financials
-          WHERE company_id=${context.companyId} AND order_id=${context.orderId}
-            AND dispatch_id=${dispatchId} AND status IN ('POSTED','CONSOLIDATED')
-          LIMIT 1
-        `)
-        );
-        if (!financial)
-          throw new OverviewError(
-            409,
-            "DISPATCH_TRIP_NOT_POSTED",
-            "Trip must be financially posted before invoice export"
-          );
-        const records = resultRows(
-          await tx.execute(sql`
-          SELECT article_code AS "articleCode",product_name AS "productName",
-            pricing_mode AS "pricingMode",unit_price::text AS "unitPrice",
-            weight_kg::text AS "weightKg",line_total::text AS "lineTotal"
-          FROM factory_dispatch_trip_financial_bales
-          WHERE company_id=${context.companyId} AND order_id=${context.orderId}
-            AND dispatch_id=${dispatchId} AND financial_id=${Number(financial.id)}
-            AND snapshot_revision=${Number(financial.snapshot_revision)}
-          ORDER BY article_code,product_name,bale_id
-        `)
-        );
-        if (!records.length)
-          throw new OverviewError(409, "DISPATCH_TRIP_LINES_MISSING", "Posted trip has no frozen bale pricing");
-        return { goodsSubtotal: String(financial.goodsSubtotal), lines: records };
-      });
-      res.setHeader("Cache-Control", "private, no-store");
-      return res.json(lines);
-    } catch (error) {
-      return fail(res, error);
-    }
-  });
-  app.get(prefix + "/trips/:dispatchId/invoice.xlsx", requireAuth, access, async (req, res) => {
-    try {
-      const context = await scope(req);
-      const dispatchId = parseId(req.params.dispatchId);
-      if (dispatchId === null) throw new OverviewError(400, "DISPATCH_TRIP_ID_INVALID", "Invalid trip ID");
-      const includeCostsParam = req.query.includeCosts;
-      if (includeCostsParam !== undefined && includeCostsParam !== "true" && includeCostsParam !== "false") {
-        throw new OverviewError(400, "DISPATCH_INVOICE_OPTION_INVALID", "includeCosts must be true or false");
-      }
-      const includeCosts = includeCostsParam !== "false";
-      const data = await loadPostedTripInvoiceData(context, dispatchId);
-      const h = data.header;
-      const cents = (value: unknown) => Math.round(Number(value ?? 0) * 100);
-      if (!data.lines.length || data.lines.reduce((n, l) => n + cents(l.lineTotal), 0) !== cents(h.goods))
-        throw new OverviewError(
-          409,
-          "DISPATCH_INVOICE_GOODS_MISMATCH",
-          "Frozen article totals do not match posted trip goods"
-        );
-      if (cents(h.goods) + cents(h.billable) - cents(h.discounts) !== cents(h.total))
-        throw new OverviewError(409, "DISPATCH_INVOICE_TOTAL_MISMATCH", "Posted trip totals are inconsistent");
-      const wb = buildPostedTripInvoiceWorkbook(data, context.orderId, { includeCosts });
-      const file = buildSafeFilename(
-        ["Factory_Trip_Invoice", String(h.tripNumber), "Order", String(context.orderId), includeCosts ? "with_costs" : "without_costs"],
-        "xlsx"
-      );
-      res.setHeader("X-Content-Type-Options", "nosniff");
-      await writeWorkbookToResponse(wb, res, file);
-    } catch (error) {
-      if (res.headersSent || res.writableEnded || res.destroyed) {
-        logger.error("Trip invoice Excel failed after headers", { error });
-        return;
-      }
-      return fail(res, error);
-    }
-  });
+  registerPostedTripInvoiceRoutes(app);
   app.get(prefix + "/history", requireAuth, access, async (req, res) => {
     try {
       const s = await scope(req);
@@ -244,6 +163,101 @@ export function registerFactoryDispatchOrderOverviewRoutes(app: Express): void {
     } catch (error) {
       if (res.headersSent || res.writableEnded || res.destroyed) {
         logger.error("Dispatch overview Excel response failed after headers", { error });
+        return;
+      }
+      return fail(res, error);
+    }
+  });
+}
+
+function registerPostedTripInvoiceRoutes(app: Express) {
+  // Read-only, posted-revision bale pricing for an individual trip invoice.
+  // Never use mutable order lines or unposted scan estimates as invoice prices.
+  app.get(prefix + "/trips/:dispatchId/invoice-lines", requireAuth, access, async (req, res) => {
+    try {
+      const context = await scope(req);
+      const dispatchId = parseId(req.params.dispatchId);
+      if (dispatchId === null) throw new OverviewError(400, "DISPATCH_TRIP_ID_INVALID", "Invalid trip ID");
+      const lines = await db.transaction(async (tx) => {
+        await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`);
+        const [financial] = resultRows(
+          await tx.execute(sql`
+          SELECT id,snapshot_revision,goods_subtotal::text AS "goodsSubtotal"
+          FROM factory_dispatch_trip_financials
+          WHERE company_id=${context.companyId} AND order_id=${context.orderId}
+            AND dispatch_id=${dispatchId} AND status IN ('POSTED','CONSOLIDATED')
+          LIMIT 1
+        `)
+        );
+        if (!financial)
+          throw new OverviewError(
+            409,
+            "DISPATCH_TRIP_NOT_POSTED",
+            "Trip must be financially posted before invoice export"
+          );
+        const records = resultRows(
+          await tx.execute(sql`
+          SELECT article_code AS "articleCode",product_name AS "productName",
+            pricing_mode AS "pricingMode",unit_price::text AS "unitPrice",
+            weight_kg::text AS "weightKg",line_total::text AS "lineTotal"
+          FROM factory_dispatch_trip_financial_bales
+          WHERE company_id=${context.companyId} AND order_id=${context.orderId}
+            AND dispatch_id=${dispatchId} AND financial_id=${Number(financial.id)}
+            AND snapshot_revision=${Number(financial.snapshot_revision)}
+          ORDER BY article_code,product_name,bale_id
+        `)
+        );
+        if (!records.length)
+          throw new OverviewError(409, "DISPATCH_TRIP_LINES_MISSING", "Posted trip has no frozen bale pricing");
+        return { goodsSubtotal: String(financial.goodsSubtotal), lines: records };
+      });
+      res.setHeader("Cache-Control", "private, no-store");
+      return res.json(lines);
+    } catch (error) {
+      return fail(res, error);
+    }
+  });
+  registerPostedTripInvoiceWorkbookRoute(app);
+}
+
+function registerPostedTripInvoiceWorkbookRoute(app: Express) {
+  app.get(prefix + "/trips/:dispatchId/invoice.xlsx", requireAuth, access, async (req, res) => {
+    try {
+      const context = await scope(req);
+      const dispatchId = parseId(req.params.dispatchId);
+      if (dispatchId === null) throw new OverviewError(400, "DISPATCH_TRIP_ID_INVALID", "Invalid trip ID");
+      const includeCostsParam = req.query.includeCosts;
+      if (includeCostsParam !== undefined && includeCostsParam !== "true" && includeCostsParam !== "false") {
+        throw new OverviewError(400, "DISPATCH_INVOICE_OPTION_INVALID", "includeCosts must be true or false");
+      }
+      const includeCosts = includeCostsParam !== "false";
+      const data = await loadPostedTripInvoiceData(context, dispatchId);
+      const h = data.header;
+      const cents = (value: unknown) => Math.round(Number(value ?? 0) * 100);
+      if (!data.lines.length || data.lines.reduce((n, l) => n + cents(l.lineTotal), 0) !== cents(h.goods))
+        throw new OverviewError(
+          409,
+          "DISPATCH_INVOICE_GOODS_MISMATCH",
+          "Frozen article totals do not match posted trip goods"
+        );
+      if (cents(h.goods) + cents(h.billable) - cents(h.discounts) !== cents(h.total))
+        throw new OverviewError(409, "DISPATCH_INVOICE_TOTAL_MISMATCH", "Posted trip totals are inconsistent");
+      const wb = buildPostedTripInvoiceWorkbook(data, context.orderId, { includeCosts });
+      const file = buildSafeFilename(
+        [
+          "Factory_Trip_Invoice",
+          String(h.tripNumber),
+          "Order",
+          String(context.orderId),
+          includeCosts ? "with_costs" : "without_costs",
+        ],
+        "xlsx"
+      );
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      await writeWorkbookToResponse(wb, res, file);
+    } catch (error) {
+      if (res.headersSent || res.writableEnded || res.destroyed) {
+        logger.error("Trip invoice Excel failed after headers", { error });
         return;
       }
       return fail(res, error);

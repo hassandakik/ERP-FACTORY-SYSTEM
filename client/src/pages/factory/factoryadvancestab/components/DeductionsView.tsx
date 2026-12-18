@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useEffect, useState } from "react";
 import { ViewUsd } from "@/components/ViewUsd";
 /**
@@ -59,7 +60,7 @@ export function DeductionsView() {
       <div role="alert" className="space-y-2 p-4">
         <p>{error?.message ?? "Complete deductions are unavailable."}</p>
         <Button variant="outline" onClick={() => void refetch()}>
-          Retry
+          {uiLabel("retry")}
         </Button>
       </div>
     );
@@ -104,7 +105,7 @@ export function DeductionsView() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="pending">{uiLabel("pending")}</SelectItem>
             <SelectItem value="applied">Applied</SelectItem>
           </SelectContent>
         </Select>
@@ -130,11 +131,11 @@ export function DeductionsView() {
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
-                  <TableHead>Worker</TableHead>
-                  <TableHead>Date</TableHead>
+                  <TableHead>{uiLabel("worker")}</TableHead>
+                  <TableHead>{uiLabel("date")}</TableHead>
                   <TableHead>Reason</TableHead>
-                  <TableHead className="text-end">Amount</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead className="text-end">{uiLabel("amount")}</TableHead>
+                  <TableHead>{uiLabel("status")}</TableHead>
                   <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
@@ -203,7 +204,7 @@ export function DeductionsView() {
         </span>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
-            Previous
+            {uiLabel("previous")}
           </Button>
           <Button
             size="sm"
@@ -211,7 +212,7 @@ export function DeductionsView() {
             disabled={currentPage >= pageCount}
             onClick={() => setPage(currentPage + 1)}
           >
-            Next
+            {uiLabel("next")}
           </Button>
         </div>
       </div>
@@ -239,7 +240,7 @@ function DeleteDeductionDialog({
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => setDeleteTarget(null)}>
-            Cancel
+            {uiLabel("cancel")}
           </Button>
           <Button
             variant="destructive"

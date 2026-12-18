@@ -156,10 +156,7 @@ describe("bounded offline preparation selections", () => {
         ...base,
         singleCapture: {
           ...base.singleCapture,
-          salesSummary: {
-            ...defined(base.singleCapture.salesSummary, "base.singleCapture.salesSummary"),
-            grouping: "weekly",
-          },
+          salesSummary: { ...defined(base.singleCapture.salesSummary, "salesSummary"), grouping: "weekly" },
         },
       })
     ).toBeNull();
@@ -198,7 +195,7 @@ describe("bounded offline preparation selections", () => {
       active: "true",
       pageSize: 250,
     });
-    const saved = defined(loadOfflinePreparationSelections(actor), "loadOfflinePreparationSelections");
+    const saved = defined(loadOfflinePreparationSelections(actor), "saved selection");
     expect(
       validatePreparationSelections(actor, { ...saved, stockItems: { ...saved.stockItems, search: "x".repeat(101) } })
     ).toBeNull();

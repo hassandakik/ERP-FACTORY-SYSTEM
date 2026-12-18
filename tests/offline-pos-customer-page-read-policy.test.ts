@@ -2,6 +2,18 @@ import express from "express";
 import request from "supertest";
 import { afterEach, describe, expect, it } from "vitest";
 import { markOfflinePageRead } from "../server/security/access/offlinePageReadPolicy";
+import type { EffectiveRouteAccess } from "../server/security/access/routeAccessManifestHelpers";
+
+const activeCompanyAccess: EffectiveRouteAccess = {
+  ruleIds: [],
+  companyScope: "active-company",
+  crossCompany: new Set(),
+  companyRoles: [],
+  permissions: [],
+  policies: [],
+  pathCompanyIds: [],
+  methodFallback: false,
+};
 
 const originalFlag = process.env.OFFLINE_BROWSER_PAGE_READS_ENABLED;
 afterEach(() => {
@@ -22,34 +34,20 @@ async function run(
         userId: options.sessionUserId ?? options.userId ?? "reader",
       },
     });
-    markOfflinePageRead(
-      req,
-      res,
-      {
-        ruleIds: [],
-        methodFallback: false,
-        crossCompany: new Set(),
-        companyScope: "active-company",
-        companyRoles: [],
-        permissions: [],
-        policies: [],
-        pathCompanyIds: [],
-      },
-      {
-        companyId: options.companyId ?? 7,
-        userId: options.userId ?? "reader",
-        role,
-        developerBypass: false,
-        assignedLocationId: null,
-        cashAccountId: null,
-        posStation: null,
-        canSellNegativeStock: false,
-        posViewOnly: false,
-        daybookEditDays: 0,
-        canAccessCustomers: false,
-        canDeleteRecords: false,
-      }
-    );
+    markOfflinePageRead(req, res, activeCompanyAccess, {
+      companyId: options.companyId ?? 7,
+      userId: options.userId ?? "reader",
+      role,
+      developerBypass: false,
+      assignedLocationId: null,
+      cashAccountId: null,
+      posStation: null,
+      canSellNegativeStock: false,
+      posViewOnly: false,
+      daybookEditDays: 0,
+      canAccessCustomers: false,
+      canDeleteRecords: false,
+    });
     res.sendStatus(200);
   });
   const response = await request(app).get("/api/pos/customers").set("X-ERP-Offline-Read", "1").expect(200);

@@ -3,7 +3,14 @@
     "version": "3.18.8",
     "date": "2026-12-18",
     "changes": [
-      "Reorganized the code behind voucher entry, inventory and offline sync to make these workflows easier to maintain."
+      "Bring the codebase back to zero type errors, lint findings and type escapes after the browser offline mode merge, with no new allowances.",
+      "Fix offline issues found on the way: the Stock in Sales location check, cold-start refusals that now report their status, and listener and identity guards covered by tests.",
+      "Use the app confirm dialog and standard tables in offline mode screens, and register their API paths centrally.",
+      "Translate new offline, online-order and wallet text, use the app's date, number and money formats in offline screens, and restore right-to-left layout, role, schema and documentation checks.",
+      "Restore backend verification of Factory Net Position, historical stock receipts and account-only receipt corrections without changing posted amounts.",
+      "Restore intercompany receipt holds at their exact carrying value without removing unrelated negative-stock layers.",
+      "Repair responsive browser measurements and voucher focus checks; translate saved stock directory screens and simplify their validation.",
+      "Simplify offline preparation, report and posting workflows, move interface labels into English, Arabic and French catalogs, and expand desktop audit fixtures for all workspaces."
     ]
   },
   {

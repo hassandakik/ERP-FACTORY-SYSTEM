@@ -12,6 +12,7 @@ import {
   type ReviewDraftRef,
 } from "@/lib/offline/browserReviewDrafts";
 import type { ReviewDraftControls } from "./OfflineReviewDraftControls";
+import { offlineError } from "@/lib/offline/offlineError";
 
 type Toast = (value: { title: string; description?: string; variant?: "destructive" | "default" }) => void;
 
@@ -130,7 +131,7 @@ function useDraftScope<T>({ kind, target, enabled, toast }: DraftOptions<T>) {
     const scope = captureCompanyReadSnapshot();
     const guard = () => {
       assertCompanyReadSnapshot(scope);
-      if (identity.current !== key || !active.current) throw new Error("OFFLINE_SCOPE_MISMATCH");
+      if (identity.current !== key || !active.current) throw offlineError("OFFLINE_SCOPE_MISMATCH");
     };
     inFlight.current = true;
     setBusy(true);

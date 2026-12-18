@@ -1,5 +1,3 @@
-import { shouldFetchNextPage, readTransportFacets, readCompanyFacets } from "./gitContainerFacets";
-
 // Extracted from ./GITContainers.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
 import { useEffect, useRef, useState } from "react";
@@ -71,7 +69,9 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const allowedRoles = ["Admin", "Developer", "Owner", "ERP Tester", "View Only", "Create Only"];
   const isAllowed = allowedRoles.includes(effectiveRole);
   const isViewOnly = isExistingRecordReadOnlyRole(effectiveRole);
-  const buildUsePaginatedGITContainersInput = () => ({
+
+  const { data, isLoading, isError, error, refetch, loadContainerDetail, queryUrl, isFetching } =
+    usePaginatedGITContainers({
       companyIdentity: allCompanies ? `all:${user?.id ?? "unknown"}` : (selectedCompany?.id ?? "no-company"),
       allCompanies,
       pageSize: CONTAINER_CHUNK_SIZE,
@@ -92,8 +92,6 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
       headerFilters: headerFilterQuery || undefined,
       enabled: !!isAllowed && !!selectedCompany,
     });
-  const { data, isLoading, isError, error, refetch, loadContainerDetail, queryUrl, isFetching } =
-    usePaginatedGITContainers(buildUsePaginatedGITContainersInput());
 
   const allContainers = data?.containers ?? [];
 
@@ -121,8 +119,24 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const totalTransport = summaryFormat(data?.summary?.totalTransport ?? localSummary.totalTransportUsd, 0);
   const totalDuty = summaryFormat(data?.summary?.totalDuty ?? localSummary.totalDutyUsd, 0);
 
-  const { companies, containerNumbers, suppliers, transporters } = readCompanyFacets(data, allContainers);
-  const { agents, trucks, locations, allEtaDates } = readTransportFacets(data, allContainers);
+  const companies = data?.facets?.companies ?? [...new Set(allContainers.map((c) => c.companyName))].sort();
+  const containerNumbers =
+    data?.facets?.containerNumbers ?? [...new Set(allContainers.map((c) => c.containerNumber))].sort();
+  const suppliers =
+    data?.facets?.suppliers ??
+    ([...new Set(allContainers.map((c) => c.supplierCode).filter(Boolean))].sort() as string[]);
+  const transporters =
+    data?.facets?.transporters ??
+    ([...new Set(allContainers.map((c) => c.transporter).filter(Boolean))].sort() as string[]);
+  const agents =
+    data?.facets?.agents ?? ([...new Set(allContainers.map((c) => c.agent).filter(Boolean))].sort() as string[]);
+  const trucks =
+    data?.facets?.trucks ?? ([...new Set(allContainers.map((c) => c.numberPlate).filter(Boolean))].sort() as string[]);
+  const locations =
+    data?.facets?.locations ??
+    ([...new Set(allContainers.map((c) => c.trackingLocation).filter(Boolean))].sort() as string[]);
+  const allEtaDates =
+    data?.facets?.etaDates ?? ([...new Set(allContainers.map((c) => c.eta).filter(Boolean))].sort() as string[]);
   const hasContainersWithNoEta = data?.facets?.hasContainersWithNoEta ?? allContainers.some((c) => !c.eta);
 
   async function openDrawer(c: EnrichedContainerRow) {
@@ -148,11 +162,8 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     agents,
     allCompanies,
     allContainers,
-    headerFilterQuery,
-    setHeaderFilterQuery,
-    headerScope,
-    headerQueryUrl: queryUrl,
-    canExportCompleteRows: shouldFetchNextPage(isFetching, isError, data),
+    headerFilter: { headerFilterQuery, setHeaderFilterQuery, headerScope, headerQueryUrl: queryUrl },
+    canExportCompleteRows: !isFetching && !isError && !!data && !data.hasMore && data.containers.length === data.total,
     allEtaDates,
     arrived,
     atPort,

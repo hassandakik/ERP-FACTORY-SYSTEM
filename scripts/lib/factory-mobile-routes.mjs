@@ -193,4 +193,18 @@ export const SEEDED_ROUTES = [
 ];
 
 /** Seed keys a seeded route needs (composite keys expand to their parts). */
-export const SEED_KEYS = { ride: ["batch", "ride"], productLocation: ["product", "location"], productWorker: ["product", "worker"] };
+export const SEED_KEYS = { dispatch: ["order", "dispatch"], ride: ["batch", "ride"], productLocation: ["product", "location"], productWorker: ["product", "worker"] };
+
+/** Additional source-declared details audited by the full desktop certification. */
+export const DESKTOP_SEEDED_ROUTES = [
+  ...SEEDED_ROUTES,
+  { key: "order", path: (s) => `/factory/sales/loading/dispatch/${s.order}` },
+  { key: "order", path: (s) => `/factory/sales/loading/dispatch/${s.order}/report` },
+  { key: "order", path: (s) => `/factory/sales/loading/dispatch/${s.order}/compare` },
+  { key: "dispatch", path: (s) => `/factory/sales/loading/dispatch/${s.order}/${s.dispatch}` },
+  { key: "dispatch", path: (s) => `/factory/sales/loading/dispatch/${s.order}/${s.dispatch}/report` },
+  { key: "dispatch", path: (s) => `/factory/sales/loading/dispatch/${s.order}/${s.dispatch}/compare` },
+  { key: "proforma", path: (s) => `/factory/invoicing/proformas/${s.proforma}/edit` },
+  { key: "proforma", path: (s) => `/factory/stock-allocation-v5/proformas/${s.proforma}/edit` },
+  { key: "voucher", path: (s) => `/factory/vouchers/${s.voucher}/edit` },
+];

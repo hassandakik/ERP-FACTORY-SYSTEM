@@ -77,31 +77,11 @@ export function PropertyRentalUnitsTable({
             />
             {groupUnits.map((u) => {
               const contract = u.contract;
-              const resolveUnitActions = () => {
-                const canManageUnit = !u.isShared && !u.isInternalLeaseProjection;
-                const selected = contract && selectedContractIds.has(contract.id);
-                const outstanding = u.outstanding ?? 0;
-                return { outstanding, selected, canManageUnit };
-              };
-              const { outstanding, selected, canManageUnit } = resolveUnitActions();
+              const canManageUnit = !u.isShared && !u.isInternalLeaseProjection;
+              const selected = contract && selectedContractIds.has(contract.id);
+              const outstanding = u.outstanding ?? 0;
               const prepaid = u.prepaidCredit ?? 0;
-              const balanceClass = getBalanceClass(outstanding, isPropertiesRental, prepaid);
-              const renderNoteCell = () => contract && !u.isInternalLeaseProjection ? (
-                      <NoteCell contractId={contract.id} note={contract.notes} testId={`unit-${u.id}`} />
-                    ) : (
-                      <span className="text-muted-foreground">{contract?.notes || "—"}</span>
-                    );
-              const renderTableCell = () => <TableCell className={`text-end tabular-nums font-semibold ${balanceClass}`}>
-                    {!isPropertiesRental && rentPaid(u) && (
-                      <span className="block text-xs text-success-soft-foreground">Paid</span>
-                    )}
-                    {u.outstanding !== null
-                      ? fmtMoneyCurrency(
-                          renderRentalBalance(isPropertiesRental, outstanding, prepaid),
-                          contract?.currency
-                        )
-                      : "—"}
-                  </TableCell>;
+              const balanceClass = unitBalanceClass(outstanding, prepaid, isPropertiesRental);
               return (
                 <TableRow
                   key={u.id}
@@ -126,13 +106,27 @@ export function PropertyRentalUnitsTable({
                   </TableCell>
                   <PropertyRentalTenantCell u={u} />
                   <TableCell>
-                    {renderNoteCell()}
+                    {contract && !u.isInternalLeaseProjection ? (
+                      <NoteCell contractId={contract.id} note={contract.notes} testId={`unit-${u.id}`} />
+                    ) : (
+                      <span className="text-muted-foreground">{contract?.notes || "—"}</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-end tabular-nums">
                     {contract ? fmtMoneyCurrency(contract.rentalAmount, contract.currency) : "—"}
                   </TableCell>
                   <PropertyRentalGuaranteeCell u={u} isPropertiesRental={isPropertiesRental} />
-                  {renderTableCell()}
+                  <TableCell className={`text-end tabular-nums font-semibold ${balanceClass}`}>
+                    {!isPropertiesRental && rentPaid(u) && (
+                      <span className="block text-xs text-success-soft-foreground">Paid</span>
+                    )}
+                    {u.outstanding !== null
+                      ? fmtMoneyCurrency(
+                          isPropertiesRental && outstanding <= 0 ? Math.max(prepaid, 0) : outstanding,
+                          contract?.currency
+                        )
+                      : "—"}
+                  </TableCell>
                   {!isPropertiesRental && (
                     <TableCell
                       className={`text-end tabular-nums ${prepaid > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
@@ -184,7 +178,7 @@ export function PropertyRentalUnitsTable({
   );
 }
 
-function getBalanceClass(outstanding: number, isPropertiesRental: boolean, prepaid: number) {
+function unitBalanceClass(outstanding: number, prepaid: number, isPropertiesRental: boolean) {
   return outstanding > 0
     ? isPropertiesRental
       ? "text-success-soft-foreground"
@@ -192,8 +186,4 @@ function getBalanceClass(outstanding: number, isPropertiesRental: boolean, prepa
     : prepaid > 0 && isPropertiesRental
       ? "text-destructive-soft-foreground"
       : "text-muted-foreground";
-}
-
-function renderRentalBalance(isPropertiesRental: boolean, outstanding: number, prepaid: number) {
-  return isPropertiesRental && outstanding <= 0 ? Math.max(prepaid, 0) : outstanding;
 }

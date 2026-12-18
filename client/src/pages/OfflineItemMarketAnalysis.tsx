@@ -2,6 +2,10 @@ import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { API } from "@/lib/api/endpoints";
+import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 
 type Row = {
   companyId: number;
@@ -24,7 +28,7 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Captu
     const url = new URL(read.label, "https://offline.invalid");
     if (
       url.origin !== "https://offline.invalid" ||
-      url.pathname !== "/api/reports/item-market-analysis" ||
+      url.pathname !== API.reports.itemMarketAnalysis.path ||
       url.hash ||
       url.searchParams.getAll("companyIds").length !== 1 ||
       url.searchParams.get("companyIds") !== String(companyId)
@@ -68,6 +72,8 @@ export function OfflineItemMarketAnalysis({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t, tNode } = useModuleTranslation(savedReportCatalog);
+
   const captures = reads
     .map((read) => parse(read, companyId, now))
     .filter((value): value is Capture => value !== null)
@@ -75,20 +81,19 @@ export function OfflineItemMarketAnalysis({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-item-market-heading">
       <h2 id="offline-item-market-heading" className="text-xl font-semibold">
-        Item Market Analysis
+        {t("saved.market.itemMarketAnalysis")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved single-active-company summaries only. Multi-company views, purchase costs, sale-price drilldowns,
-        reconciliation, exports, and edits require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("saved.market.companyScope")}</p>
       {!captures.length ? (
-        <p role="status">No exact active-company Item Market summary was saved for offline use.</p>
+        <p role="status">{t("saved.market.unavailable")}</p>
       ) : (
         captures.map((capture) => (
           <section className="space-y-2" key={capture.cachedAt}>
             <h3 className="font-medium">{capture.filters}</h3>
             <p className="text-sm text-muted-foreground">
-              Saved at {new Date(capture.cachedAt).toLocaleString()}. Companies, filters, and captures are not combined.
+              {tNode("saved.market.savedScope", {
+                cachedAt: formatDateTime(capture.cachedAt),
+              })}
             </p>
             <ErpListTable
               companyId={companyId}
@@ -97,14 +102,14 @@ export function OfflineItemMarketAnalysis({
             >
               <TableHeader>
                 <TableRow>
-                  <TableHead>Item</TableHead>
-                  <TableHead>Group</TableHead>
-                  <TableHead>Imported</TableHead>
-                  <TableHead>Sold</TableHead>
-                  <TableHead>Revenue</TableHead>
-                  <TableHead>Profit</TableHead>
-                  <TableHead>Margin</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t("saved.market.item")}</TableHead>
+                  <TableHead>{t("saved.market.group")}</TableHead>
+                  <TableHead>{t("saved.market.imported")}</TableHead>
+                  <TableHead>{t("saved.market.sold")}</TableHead>
+                  <TableHead>{t("saved.market.revenue")}</TableHead>
+                  <TableHead>{t("saved.market.profit")}</TableHead>
+                  <TableHead>{t("saved.market.margin")}</TableHead>
+                  <TableHead>{t("saved.market.status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

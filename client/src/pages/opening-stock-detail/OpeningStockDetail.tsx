@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
@@ -45,7 +46,7 @@ export default function OpeningStockDetail() {
     "opening-stock-items"
   );
   const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;
-  const noMatches = <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>;
+  const noMatches = <p className="p-6 text-center text-sm text-muted-foreground">{uiLabel("noRowsMatchFilters")}</p>;
   const emptyItems = filteredOut ? noMatches : <EmptyState title="No items in this stock group." />;
   const renderStockRows = () =>
     isLoading ? (
@@ -184,7 +185,7 @@ export default function OpeningStockDetail() {
             {data?.grandTotal && (
               <div className="bg-muted/50 border-t-2 border-primary min-w-[560px]">
                 <div className="grid grid-cols-7 p-3 font-bold">
-                  <div>Grand Total</div>
+                  <div>{uiLabel("grandTotal")}</div>
                   {/* Opening Total */}
                   <div className="text-end font-mono">{formatNumber(data.grandTotal.opening.quantity)} BL</div>
                   <div className="text-end font-mono">{formatNumber(openingRate)}</div>
@@ -259,18 +260,18 @@ function renderOpeningStockDetailDiv() {
   return (
     <div className="bg-primary text-primary-foreground min-w-[560px]">
       <div className="grid grid-cols-7 p-3 font-semibold text-sm">
-        <div className="col-span-1">Particulars</div>
-        <div className="col-span-3 text-center border-s border-primary-foreground/30">Opening Balance</div>
-        <div className="col-span-3 text-center border-s border-primary-foreground/30">Closing Balance</div>
+        <div className="col-span-1">{uiLabel("particulars")}</div>
+        <div className="col-span-3 text-center border-s border-primary-foreground/30">{uiLabel("openingBalance")}</div>
+        <div className="col-span-3 text-center border-s border-primary-foreground/30">{uiLabel("closingBalance")}</div>
       </div>
       <div className="grid grid-cols-7 px-3 pb-2 text-xs">
         <div></div>
-        <div className="text-end">Quantity</div>
-        <div className="text-end">Rate</div>
-        <div className="text-end">Value</div>
-        <div className="text-end border-s border-primary-foreground/30 ps-2">Quantity</div>
-        <div className="text-end">Rate</div>
-        <div className="text-end">Value</div>
+        <div className="text-end">{uiLabel("quantity")}</div>
+        <div className="text-end">{uiLabel("rate")}</div>
+        <div className="text-end">{uiLabel("value")}</div>
+        <div className="text-end border-s border-primary-foreground/30 ps-2">{uiLabel("quantity")}</div>
+        <div className="text-end">{uiLabel("rate")}</div>
+        <div className="text-end">{uiLabel("value")}</div>
       </div>
     </div>
   );

@@ -18,6 +18,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { closingColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
 import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockSummaryCatalog, stockSummaryText, StockSummaryMessage } from "@/i18n/catalog/stock-summary";
 
 interface StockItem {
   id: number;
@@ -50,6 +52,8 @@ function formatQty(value: number): string {
 }
 
 export default function ClosingStockDetail() {
+  const { t } = useModuleTranslation(stockSummaryCatalog);
+
   const params = useParams<{ groupId: string }>();
   const handleBack = useBackToParent();
   useEscapeToParent();
@@ -77,37 +81,30 @@ export default function ClosingStockDetail() {
     "closing-stock-items"
   );
   const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;
-  const noMatches = <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>;
-  const emptyItems = filteredOut ? noMatches : <EmptyState title="No items found in this stock group." />;
-  const renderStockRows = () =>
-    isLoading ? (
-      <div className="p-4 space-y-3">
-        {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-          <Skeleton key={i} className="h-10 w-full" />
-        ))}
-      </div>
-    ) : isError && !data ? (
-      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-    ) : filteredOut ? (
-      noMatches
-    ) : allItems.length > 0 ? (
-      <>
-        {items.filteredRows.map((item) => (
-          <div key={item.id} className="grid grid-cols-5 p-3" data-testid={`row-stock-item-${item.id}`}>
-            <div className="col-span-2 font-medium">
-              <span className="text-muted-foreground text-sm me-2">[{item.code}]</span>
-              {item.name}
-            </div>
-            <div className="text-end font-mono text-sm">{formatQty(item.closing.quantity)}</div>
-            <div className="text-end font-mono text-sm">{formatAmount(item.closing.rate)}</div>
-            <div className="text-end font-mono text-sm">{formatAmount(item.closing.value)}</div>
-          </div>
-        ))}
-      </>
-    ) : (
-      <EmptyState title="No items found in this stock group." className="m-4" />
-    );
-  const renderErpMobileSummaryGrid = () => isPhone ? (
+  const noMatches = <p className="p-6 text-center text-sm text-muted-foreground">{t("stock.closeDetail.noMatches")}</p>;
+  const emptyItems = filteredOut ? noMatches : <EmptyState title={t("stock.closeDetail.empty")} />;
+
+  return (
+    <div className="space-y-6 sm:p-6">
+      {renderPageHeader(groupName, handleBack, selectedCompany, data)}
+
+      {allItems.length > 0 && (
+        <ColumnFilterToolbar testId="closing-stock-items-filters" label={t("stock.closeDetail.filters")}>
+          {closingColumns.fields.map((field) => (
+            <span key={field}>{items.render(field, "desktop")}</span>
+          ))}
+        </ColumnFilterToolbar>
+      )}
+      {items.active && (
+        <FilteredNote
+          shown={items.filteredRows.length}
+          total={allItems.length}
+          clear={items.clear}
+          testId="closing-stock-items-filtered"
+        />
+      )}
+
+      {isPhone ? (
         <div className="space-y-3" data-testid="closing-stock-detail-phone">
           {data?.totals && (
             <ErpMobileSummaryGrid
@@ -148,41 +145,40 @@ export default function ClosingStockDetail() {
           <div className="overflow-x-auto">
             {renderClosingStockDetailDiv()}
 
-            <div className="divide-y min-w-[420px]">{renderStockRows()}</div>
-
-            {data?.totals && (
-              <div className="bg-muted/50 border-t-2 border-primary min-w-[420px]">
-                <div className="grid grid-cols-5 p-3 font-bold">
-                  <div className="col-span-2">Total</div>
-                  <div className="text-end font-mono">{formatNumber(data.totals.quantity)} BL</div>
-                  <div className="text-end font-mono">{formatAmount(data.totals.rate)}</div>
-                  <div className="text-end font-mono">{formatAmount(data.totals.value)}</div>
+            <div className="divide-y min-w-[420px]">
+              {isLoading ? (
+                <div className="p-4 space-y-3">
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                    <Skeleton key={i} className="h-10 w-full" />
+                  ))}
                 </div>
-              </div>
-            )}
+              ) : isError && !data ? (
+                <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
+              ) : filteredOut ? (
+                noMatches
+              ) : allItems.length > 0 ? (
+                <>
+                  {items.filteredRows.map((item) => (
+                    <div key={item.id} className="grid grid-cols-5 p-3" data-testid={`row-stock-item-${item.id}`}>
+                      <div className="col-span-2 font-medium">
+                        <span className="text-muted-foreground text-sm me-2">[{item.code}]</span>
+                        {item.name}
+                      </div>
+                      <div className="text-end font-mono text-sm">{formatQty(item.closing.quantity)}</div>
+                      <div className="text-end font-mono text-sm">{formatAmount(item.closing.rate)}</div>
+                      <div className="text-end font-mono text-sm">{formatAmount(item.closing.value)}</div>
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <EmptyState title={t("stock.closeDetail.empty")} className="m-4" />
+              )}
+            </div>
+
+            {data?.totals && <ClosingStockTotals totals={data.totals} formatAmount={formatAmount} />}
           </div>
         </Card>
-      );
-  return (
-    <div className="space-y-6 sm:p-6">
-      {renderPageHeader(groupName, handleBack, selectedCompany, data)}
-
-      {allItems.length > 0 && (
-        <ColumnFilterToolbar testId="closing-stock-items-filters" label="Closing stock item column filters">
-          {closingColumns.fields.map((field) => (
-            <span key={field}>{items.render(field, "desktop")}</span>
-          ))}
-        </ColumnFilterToolbar>
       )}
-      {items.active && (
-        <FilteredNote
-          shown={items.filteredRows.length}
-          total={allItems.length}
-          clear={items.clear}
-          testId="closing-stock-items-filtered"
-        />
-      )}
-      {renderErpMobileSummaryGrid()}
     </div>
   );
 }
@@ -198,10 +194,14 @@ function renderPageHeader(
       title={groupName}
       icon={<Package className="h-5 w-5" />}
       onBack={handleBack}
-      meta={<span>Closing Stock Items - {selectedCompany?.name}</span>}
+      meta={
+        <span>
+          <StockSummaryMessage k="stock.closeDetail.closingStockItems" params={{ name: selectedCompany?.name }} />
+        </span>
+      }
     >
       <RowsExportMenu
-        title={`Closing Stock ${groupName}`}
+        title={stockSummaryText("stock.closeDetail.closingStock", { groupName: String(groupName) })}
         sheetName="Closing Stock"
         rows={data?.items ?? []}
         columns={[
@@ -222,14 +222,34 @@ function renderClosingStockDetailDiv() {
   return (
     <div className="bg-primary text-primary-foreground min-w-[420px]">
       <div className="grid grid-cols-5 p-3 font-semibold text-sm">
-        <div className="col-span-2">Item Name</div>
-        <div className="col-span-3 text-center border-s border-primary-foreground/30">Closing Balance</div>
+        <div className="col-span-2"><StockSummaryMessage k="stock.closeDetail.itemName" /></div>
+        <div className="col-span-3 text-center border-s border-primary-foreground/30"><StockSummaryMessage k="stock.closeDetail.closingBalance" /></div>
       </div>
       <div className="grid grid-cols-5 px-3 pb-2 text-xs">
         <div className="col-span-2"></div>
-        <div className="text-end">Quantity</div>
-        <div className="text-end">Rate</div>
-        <div className="text-end">Value</div>
+        <div className="text-end"><StockSummaryMessage k="stock.closeDetail.quantity" /></div>
+        <div className="text-end"><StockSummaryMessage k="stock.closeDetail.rate" /></div>
+        <div className="text-end"><StockSummaryMessage k="stock.closeDetail.value" /></div>
+      </div>
+    </div>
+  );
+}
+
+function ClosingStockTotals({
+  totals,
+  formatAmount,
+}: {
+  totals: ClosingStockDetailData["totals"];
+  formatAmount: ReturnType<typeof useCurrencyContext>["formatAmount"];
+}) {
+  const { t } = useModuleTranslation(stockSummaryCatalog);
+  return (
+    <div className="bg-muted/50 border-t-2 border-primary min-w-[420px]">
+      <div className="grid grid-cols-5 p-3 font-bold">
+        <div className="col-span-2">{t("stock.closeDetail.total")}</div>
+        <div className="text-end font-mono">{formatNumber(totals.quantity)} BL</div>
+        <div className="text-end font-mono">{formatAmount(totals.rate)}</div>
+        <div className="text-end font-mono">{formatAmount(totals.value)}</div>
       </div>
     </div>
   );

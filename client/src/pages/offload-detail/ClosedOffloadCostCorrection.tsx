@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { FormCheckboxField, FormTextareaField } from "@/components/form-dialog/FormDialogFields";
@@ -13,7 +14,7 @@ export function ClosedOffloadCostCorrection({ offload }: { offload: OffloadDetai
   return (
     <>
       <Button variant="outline" onClick={startReview}>
-        Correct locked landed cost
+        {uiLabel("correctLockedLandedCost")}
       </Button>
       <FormDialog
         open={open}

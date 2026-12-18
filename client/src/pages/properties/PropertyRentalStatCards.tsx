@@ -32,35 +32,14 @@ export function PropertyRentalStatCards({
   paidValue: string;
   usesRentExpensePaidBasis: boolean;
 }) {
-  const renderCardContent = () => <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--collect" : undefined}>
-        <CardHeader className="px-3 pt-3 pb-1">
-          {isPropertiesRental && (
-            <span className="properties-rentals-stat-icon" aria-hidden="true">
-              <Wallet className="h-[19px] w-[19px]" />
-            </span>
-          )}
-          <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
-            {isPropertiesRental ? "TO COLLECT" : "OUTSTANDING"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="px-3 pb-3">
-          <div
-            className={`text-lg font-bold ${isPropertiesRental ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-            data-testid={`stat-${testIdPrefix}-total-outstanding`}
-          >
-            {summaryMoney(totals.totalOwed)}
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
-            {isPropertiesRental
-              ? "tenants owe you"
-              : testIdPrefix === "erp-rental-shops"
-                ? "rent payable"
-                : "owed by tenants"}
-          </p>
-        </CardContent>
-      </Card>;
   return (
-    <div className={renderRentalDetails(isPropertiesRental)}>
+    <div
+      className={
+        isPropertiesRental
+          ? "properties-rentals-kpis grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6"
+          : "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2"
+      }
+    >
       <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--units" : undefined}>
         <CardHeader className="px-3 pt-3 pb-1">
           {isPropertiesRental && (
@@ -97,7 +76,11 @@ export function PropertyRentalStatCards({
       </Card>
       <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--guarantee" : undefined}>
         <CardHeader className="px-3 pt-3 pb-1">
-          {renderRentalBadge(isPropertiesRental)}
+          {isPropertiesRental && (
+            <span className="properties-rentals-stat-icon" aria-hidden="true">
+              <ShieldCheck className="h-[19px] w-[19px]" />
+            </span>
+          )}
           <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
             {isPropertiesRental ? "GUARANTEE HELD" : "TOTAL GUARANTEE"}
           </CardTitle>
@@ -111,29 +94,48 @@ export function PropertyRentalStatCards({
           </div>
         </CardContent>
       </Card>
-      <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--paid" : undefined}>
+      <RentPaidStat
+        isPropertiesRental={isPropertiesRental}
+        testIdPrefix={testIdPrefix}
+        paidLabel={paidLabel}
+        summaryPaid={summaryPaid}
+        paidValue={paidValue}
+        usesRentExpensePaidBasis={usesRentExpensePaidBasis}
+      />
+      <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--collect" : undefined}>
         <CardHeader className="px-3 pt-3 pb-1">
           {isPropertiesRental && (
             <span className="properties-rentals-stat-icon" aria-hidden="true">
-              <Layers className="h-[19px] w-[19px]" />
+              <Wallet className="h-[19px] w-[19px]" />
             </span>
           )}
-          <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">{paidLabel}</CardTitle>
+          <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
+            {isPropertiesRental ? "TO COLLECT" : "OUTSTANDING"}
+          </CardTitle>
         </CardHeader>
         <CardContent className="px-3 pb-3">
           <div
-            className={`text-lg font-bold ${summaryPaid > 0 ? "text-success-soft-foreground" : ""}`}
-            data-testid={`stat-${testIdPrefix}-total-paid`}
+            className={`text-lg font-bold ${isPropertiesRental ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+            data-testid={`stat-${testIdPrefix}-total-outstanding`}
           >
-            {paidValue}
+            {summaryMoney(totals.totalOwed)}
           </div>
-          {usesPaidExpenseBasis(usesRentExpensePaidBasis)}
+          <p className="text-[11px] text-muted-foreground mt-0.5">
+            {isPropertiesRental
+              ? "tenants owe you"
+              : testIdPrefix === "erp-rental-shops"
+                ? "rent payable"
+                : "owed by tenants"}
+          </p>
         </CardContent>
       </Card>
-      {renderCardContent()}
       <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--owed" : undefined}>
         <CardHeader className="px-3 pt-3 pb-1">
-          {renderRentalAmount(isPropertiesRental)}
+          {isPropertiesRental && (
+            <span className="properties-rentals-stat-icon" aria-hidden="true">
+              <UsersRound className="h-[19px] w-[19px]" />
+            </span>
+          )}
           <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
             {isPropertiesRental ? "OWED TO TENANTS" : "CREDIT"}
           </CardTitle>
@@ -153,36 +155,39 @@ export function PropertyRentalStatCards({
     </div>
   );
 }
-function renderRentalBadge(isPropertiesRental: boolean) {
-  return (
-    isPropertiesRental && (
-      <span className="properties-rentals-stat-icon" aria-hidden="true">
-        <ShieldCheck className="h-[19px] w-[19px]" />
-      </span>
-    )
-  );
-}
 
-function renderRentalAmount(isPropertiesRental: boolean) {
+function RentPaidStat({
+  isPropertiesRental,
+  testIdPrefix,
+  paidLabel,
+  summaryPaid,
+  paidValue,
+  usesRentExpensePaidBasis,
+}: Pick<
+  Parameters<typeof PropertyRentalStatCards>[0],
+  "isPropertiesRental" | "testIdPrefix" | "paidLabel" | "summaryPaid" | "paidValue" | "usesRentExpensePaidBasis"
+>) {
   return (
-    isPropertiesRental && (
-      <span className="properties-rentals-stat-icon" aria-hidden="true">
-        <UsersRound className="h-[19px] w-[19px]" />
-      </span>
-    )
+    <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--paid" : undefined}>
+      <CardHeader className="px-3 pt-3 pb-1">
+        {isPropertiesRental && (
+          <span className="properties-rentals-stat-icon" aria-hidden="true">
+            <Layers className="h-[19px] w-[19px]" />
+          </span>
+        )}
+        <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">{paidLabel}</CardTitle>
+      </CardHeader>
+      <CardContent className="px-3 pb-3">
+        <div
+          className={`text-lg font-bold ${summaryPaid > 0 ? "text-success-soft-foreground" : ""}`}
+          data-testid={`stat-${testIdPrefix}-total-paid`}
+        >
+          {paidValue}
+        </div>
+        {usesRentExpensePaidBasis && (
+          <p className="text-[11px] text-muted-foreground mt-0.5">Recognized rent · ledger basis, including accruals</p>
+        )}
+      </CardContent>
+    </Card>
   );
-}
-
-function usesPaidExpenseBasis(usesRentExpensePaidBasis: boolean) {
-  return (
-    usesRentExpensePaidBasis && (
-      <p className="text-[11px] text-muted-foreground mt-0.5">Recognized rent · ledger basis, including accruals</p>
-    )
-  );
-}
-
-function renderRentalDetails(isPropertiesRental: boolean) {
-  return isPropertiesRental
-    ? "properties-rentals-kpis grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6"
-    : "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2";
 }

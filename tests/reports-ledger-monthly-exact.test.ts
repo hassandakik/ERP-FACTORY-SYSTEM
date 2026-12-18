@@ -10,7 +10,6 @@ import { ledgerVoucherDateRange } from "../server/routes/reports/ledgerVoucherDa
 
 const results: unknown[][] = [];
 const whereClauses: SQL[] = [];
-vi.mock("../server/auth", () => ({ requireAuth: () => undefined, requireNonPOS: () => undefined }));
 vi.mock("../server/db", () => {
   const chain = (): Record<string, unknown> => {
     const q: Record<string, unknown> = {};

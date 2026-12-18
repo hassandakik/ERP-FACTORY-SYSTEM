@@ -1,4 +1,3 @@
-import { clearTrackingFilters } from "./clearTrackingFilters";
 import type { TrackingColumnField } from "@shared/trackingColumnHeaders";
 import { TrackingColumnFilter, TrackingRowsExport, visibleTrackingHeaderFields } from "./TrackingColumnFilters";
 import { ChangeEvent } from "react";
@@ -25,14 +24,12 @@ export default function GITContainers(props: { embedded?: boolean }) {
   const {
     agentFilters,
     allCompanies,
+    allContainers,
     arrived,
     atPort,
     atSea,
     colVis,
-    headerFilterQuery,
-    setHeaderFilterQuery,
-    headerScope,
-    headerQueryUrl,
+    headerFilter: { headerFilterQuery, setHeaderFilterQuery, headerScope, headerQueryUrl },
     canExportCompleteRows,
     companyFilter,
     containerFilters,
@@ -43,6 +40,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
     drawerContainer,
     drawerOpen,
     embedded,
+    error,
     etaFilter,
     fileInputRef,
     filteredContainers,
@@ -50,6 +48,9 @@ export default function GITContainers(props: { embedded?: boolean }) {
     importMutation,
     importResult,
     inTransit,
+    isAllowed,
+    isError,
+    isLoading,
     isProperties,
     isViewOnly,
     leftDar,
@@ -58,6 +59,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
     offloadOverdue,
     openDrawer,
     printRef,
+    refetch,
     restrictedToCurrentCompany,
     setAllCompanies,
     setCompanyFilter,
@@ -74,6 +76,8 @@ export default function GITContainers(props: { embedded?: boolean }) {
     transporterFilters,
     truckFilters,
     undoImportMutation,
+    user,
+    userLoading,
   } = state;
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -101,15 +105,54 @@ export default function GITContainers(props: { embedded?: boolean }) {
 
   const activeFilterChips = buildGITContainersFilterChips(state);
 
-  function clearFilters() {
-    clearTrackingFilters(state);
-  }
+  const clearFilters = () => clearGITFilters(state);
+
   async function sendToWhatsApp() {
     await sendGitContainersToWhatsApp({ setWaSending, toast });
   }
 
-  const pending = renderContainerStatus(state);
-  if (pending) return pending;
+  if (userLoading)
+    return (
+      <div className="flex-1 flex items-center justify-center p-8">
+        <div className="space-y-3 w-full max-w-sm">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-3/4" />
+        </div>
+      </div>
+    );
+  if (!isAllowed) return <Redirect replace to="/" />;
+
+  if (!user || isLoading) {
+    return (
+      <div className="flex flex-col h-full overflow-hidden">
+        {!embedded && <PageHeader title="Containers OTW" subtitle="Active container logistics and tracking" />}
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-sm text-muted-foreground">Loading containers…</p>
+        </div>
+      </div>
+    );
+  }
+
+  // A cancelled request never failed, and a failed refetch that left the last
+  // page on screen does not warrant replacing it with an error screen.
+  if (isBlockingQueryError(isError ? error : null, allContainers.length > 0)) {
+    return (
+      <div className="flex flex-col h-full overflow-hidden">
+        {!embedded && <PageHeader title="Containers OTW" subtitle="Active container logistics and tracking" />}
+        <div className="flex-1 flex items-center justify-center p-8">
+          <div className="text-center space-y-2">
+            <AlertTriangle className="h-8 w-8 text-destructive-soft-foreground mx-auto" />
+            <p className="text-sm font-medium">Failed to load containers</p>
+            <p className="text-xs text-muted-foreground">{error instanceof Error ? error.message : "Unknown error"}</p>
+            <Button variant="outline" size="sm" onClick={() => void refetch()} data-testid="button-containers-retry">
+              Try again
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const fields = visibleTrackingHeaderFields(colVis);
   const headerMenu = (field: TrackingColumnField, surface: "desktop" | "mobile") => (
@@ -225,49 +268,20 @@ export default function GITContainers(props: { embedded?: boolean }) {
   );
 }
 
-function renderContainerStatus(state: ReturnType<typeof useGITContainersState>) {
-  const { userLoading, isAllowed, user, isLoading, embedded, isError, error, allContainers, refetch } = state;
-  if (userLoading)
-    return (
-      <div className="flex-1 flex items-center justify-center p-8">
-        <div className="space-y-3 w-full max-w-sm">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-3/4" />
-        </div>
-      </div>
-    );
-  if (!isAllowed) return <Redirect replace to="/" />;
-
-  if (!user || isLoading) {
-    return (
-      <div className="flex flex-col h-full overflow-hidden">
-        {!embedded && <PageHeader title="Containers OTW" subtitle="Active container logistics and tracking" />}
-        <div className="flex-1 flex items-center justify-center">
-          <p className="text-sm text-muted-foreground">Loading containers…</p>
-        </div>
-      </div>
-    );
-  }
-
-  // A cancelled request never failed, and a failed refetch that left the last
-  // page on screen does not warrant replacing it with an error screen.
-  if (isBlockingQueryError(isError ? error : null, allContainers.length > 0)) {
-    return (
-      <div className="flex flex-col h-full overflow-hidden">
-        {!embedded && <PageHeader title="Containers OTW" subtitle="Active container logistics and tracking" />}
-        <div className="flex-1 flex items-center justify-center p-8">
-          <div className="text-center space-y-2">
-            <AlertTriangle className="h-8 w-8 text-destructive-soft-foreground mx-auto" />
-            <p className="text-sm font-medium">Failed to load containers</p>
-            <p className="text-xs text-muted-foreground">{error instanceof Error ? error.message : "Unknown error"}</p>
-            <Button variant="outline" size="sm" onClick={() => void refetch()} data-testid="button-containers-retry">
-              Try again
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-  return null;
+function clearGITFilters(state: ReturnType<typeof useGITContainersState>) {
+  state.setCompanyFilter("ALL");
+  state.setContainerFilters([]);
+  state.setSupplierFilters([]);
+  state.setTransporterFilters([]);
+  state.setAgentFilters([]);
+  state.setTruckFilters([]);
+  state.setLocationFilters([]);
+  state.setDocsFilter("ALL");
+  state.setDelayedFilter("ALL");
+  state.setFreightFilter("ALL");
+  state.setEtaFilter("ALL");
+  state.setNotesFilter("ALL");
+  state.setSortOrder("DEFAULT");
+  state.setSearch("");
+  state.headerFilter.setHeaderFilterQuery(null);
 }

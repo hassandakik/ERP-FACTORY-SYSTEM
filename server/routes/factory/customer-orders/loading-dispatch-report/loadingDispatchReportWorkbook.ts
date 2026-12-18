@@ -107,11 +107,10 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
   const wb = createWorkbook();
   wb.creator = "Factory Dispatch Verification";
   wb.subject = "Read-only physical truck verification against an existing loading";
-  const resolveReportTripFormatTrip = () => report.trip ? formatTrip(report.trip) + " manifest" : "Loading dispatch reconciliation";
-  wb.title = resolveReportTripFormatTrip();
+  wb.title = report.trip ? formatTrip(report.trip) + " manifest" : "Loading dispatch reconciliation";
   wb.created = new Date();
+
   const comp = report.comparison;
-  const summary = comp.summary;
 
   // First worksheet is the simple operational export requested by dispatch users:
   // one row per article with the physically verified quantity only.
@@ -119,52 +118,11 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
     wb,
     "Items",
     ["Article Code", "Item Name", "Qty"],
-    comp.articles.map((article) => [
-      article.articleCode,
-      article.productName,
-      article.scannedQty,
-    ]),
+    comp.articles.map((article) => [article.articleCode, article.productName, article.scannedQty]),
     { counts: [3] }
   );
-  const resolveClosedReportClosureClosed = () => ["Closed by", report.closure?.closedByUsername ?? report.trip?.closedByUsername ?? null];
-  const meta: SheetCell[][] = [
-    ["Report", report.trip ? "Truck Dispatch Manifest" : "Loading Dispatch Reconciliation"],
-    ["Mode", report.source === "CLOSURE" ? "Historical closure (frozen)" : "Live verification"],
-    ["Generated at (UTC)", formattedDate(report.generatedAt)],
-    ["Company", report.loading.companyName],
-    ["Customer", report.loading.customerName],
-    ["Proforma", report.loading.proformaName],
-    ["Container", report.trip?.containerNumberSnapshot ?? report.loading.containerNumber],
-    ["Loading Order ID", report.loading.orderId],
-    ["Loading Status", report.loading.status],
-    ["Trip Number", report.trip ? report.trip.dispatchNumber : "All trips"],
-    ["Dispatch Status", report.trip?.status ?? "Multiple"],
-    ["Trip Notes", report.trip?.notes ?? null],
-    ["Opened by", report.trip?.createdByUsername ?? null],
-    ["Opened at (UTC)", formattedDate(report.trip?.createdAt)],
-    resolveClosedReportClosureClosed(),
-    ["Closed at (UTC)", formattedDate(report.closure?.closedAt ?? report.trip?.closedAt)],
-    ["Closure Revision", report.closure?.revision ?? null],
-    ["Closure Fingerprint", report.closure?.fingerprint ?? null],
-    ["Discrepancy Approved", report.closure?.approvedWithDiscrepancies ?? null],
-    ["Approval Reason", report.closure?.discrepancyReason ?? null],
-    ["Scanned Manifest Archived", report.manifestAvailable],
-    ["Loaded Bales", summary.loadedBales],
-    ["Loaded KG", round(summary.loadedWeightKg)],
-    ["Expected Bales", summary.expectedBales],
-    ["Expected KG", round(summary.expectedWeightKg)],
-    ["Verified Bales", summary.verifiedBales],
-    ["Verified KG", round(summary.verifiedWeightKg)],
-    ["Matched Bales", summary.matchedBales],
-    ["Missing Bales", summary.missingBales],
-    ["Unexpected Scans", summary.unexpectedBales],
-    ["Wrong-Trip Bales", summary.crossTripMisplacedBales],
-    ["Active Duplicate Anomalies", summary.duplicateBales],
-    ["Weight Difference KG", round(summary.weightDifferenceKg)],
-    ["Progress %", summary.progressPercent],
-    ["Report Notices", report.notices.join(" | ") || null],
-  ];
-  formatSummaryValues(makeSheet(wb, "Summary", ["Field", "Value"], meta), meta);
+  addSummarySheet(wb, report);
+
   if (!report.trip) {
     makeSheet(
       wb,
@@ -283,4 +241,46 @@ export function buildFactoryLoadingDispatchWorkbook(report: DispatchReport): Exc
     wb.worksheets.map((worksheet) => ({ name: worksheet.name, headerRow: 1 }))
   );
   return wb;
+}
+
+function addSummarySheet(wb: ExcelJS.Workbook, report: DispatchReport): void {
+  const summary = report.comparison.summary;
+  const meta: SheetCell[][] = [
+    ["Report", report.trip ? "Truck Dispatch Manifest" : "Loading Dispatch Reconciliation"],
+    ["Mode", report.source === "CLOSURE" ? "Historical closure (frozen)" : "Live verification"],
+    ["Generated at (UTC)", formattedDate(report.generatedAt)],
+    ["Company", report.loading.companyName],
+    ["Customer", report.loading.customerName],
+    ["Proforma", report.loading.proformaName],
+    ["Container", report.trip?.containerNumberSnapshot ?? report.loading.containerNumber],
+    ["Loading Order ID", report.loading.orderId],
+    ["Loading Status", report.loading.status],
+    ["Trip Number", report.trip ? report.trip.dispatchNumber : "All trips"],
+    ["Dispatch Status", report.trip?.status ?? "Multiple"],
+    ["Trip Notes", report.trip?.notes ?? null],
+    ["Opened by", report.trip?.createdByUsername ?? null],
+    ["Opened at (UTC)", formattedDate(report.trip?.createdAt)],
+    ["Closed by", report.closure?.closedByUsername ?? report.trip?.closedByUsername ?? null],
+    ["Closed at (UTC)", formattedDate(report.closure?.closedAt ?? report.trip?.closedAt)],
+    ["Closure Revision", report.closure?.revision ?? null],
+    ["Closure Fingerprint", report.closure?.fingerprint ?? null],
+    ["Discrepancy Approved", report.closure?.approvedWithDiscrepancies ?? null],
+    ["Approval Reason", report.closure?.discrepancyReason ?? null],
+    ["Scanned Manifest Archived", report.manifestAvailable],
+    ["Loaded Bales", summary.loadedBales],
+    ["Loaded KG", round(summary.loadedWeightKg)],
+    ["Expected Bales", summary.expectedBales],
+    ["Expected KG", round(summary.expectedWeightKg)],
+    ["Verified Bales", summary.verifiedBales],
+    ["Verified KG", round(summary.verifiedWeightKg)],
+    ["Matched Bales", summary.matchedBales],
+    ["Missing Bales", summary.missingBales],
+    ["Unexpected Scans", summary.unexpectedBales],
+    ["Wrong-Trip Bales", summary.crossTripMisplacedBales],
+    ["Active Duplicate Anomalies", summary.duplicateBales],
+    ["Weight Difference KG", round(summary.weightDifferenceKg)],
+    ["Progress %", summary.progressPercent],
+    ["Report Notices", report.notices.join(" | ") || null],
+  ];
+  formatSummaryValues(makeSheet(wb, "Summary", ["Field", "Value"], meta), meta);
 }

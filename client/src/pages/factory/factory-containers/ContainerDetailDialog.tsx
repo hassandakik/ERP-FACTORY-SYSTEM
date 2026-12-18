@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useQuery } from "@tanstack/react-query";
 import { Container, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -78,54 +79,28 @@ export function ContainerDetailDialog({
   if (!container) return null;
 
   const vc = container;
-  const { totalKg, ratePerKg, ccy } = goodsTerms(vc);
+  const ccy = vc.currencyCode || "USD";
+  const totalKg = parseFloat(vc.totalKg || "0");
+  const ratePerKg = parseFloat(vc.ratePerKg || "0");
   const baseValue = totalKg * ratePerKg;
   const freightAmt = parseFloat(vc.freight || "0");
-  const { freightCcy, commAmt, commCcy } = chargeCurrencies(vc, ccy);
-  const resolveChargeAccounts = () => {
-    const brokerSupId = vc.commissionSupplierId;
-    const brokerName = brokerSupId ? (suppliers?.find((s) => s.id === brokerSupId)?.name ?? null) : null;
-    const freightAccName = vc.freightAccountId
-      ? (ledgerAccounts.find((a) => a.id === vc.freightAccountId)?.name ?? `Account #${vc.freightAccountId}`)
-      : null;
-    const commAccName = vc.commissionAccountId
-      ? (ledgerAccounts.find((a) => a.id === vc.commissionAccountId)?.name ?? `Account #${vc.commissionAccountId}`)
-      : null;
-    return { freightAccName, brokerName, commAccName };
-  };
-  const { freightAccName, brokerName, commAccName } = resolveChargeAccounts();
-  const { legacyOtherAmt, legacyOtherAccName } = resolveOtherCharges(vc, ledgerAccounts);
+  const freightCcy = vc.freightCurrencyCode || ccy;
+  const commAmt = parseFloat(vc.commissionAmount || "0");
+  const commCcy = vc.commissionCurrencyCode || "USD";
+  const brokerSupId = vc.commissionSupplierId;
+  const brokerName = brokerSupId ? (suppliers?.find((s) => s.id === brokerSupId)?.name ?? null) : null;
+  const freightAccName = vc.freightAccountId
+    ? (ledgerAccounts.find((a) => a.id === vc.freightAccountId)?.name ?? `Account #${vc.freightAccountId}`)
+    : null;
+  const commAccName = vc.commissionAccountId
+    ? (ledgerAccounts.find((a) => a.id === vc.commissionAccountId)?.name ?? `Account #${vc.commissionAccountId}`)
+    : null;
+  const legacyOtherAmt = parseFloat(vc.otherCharges || "0");
+  const legacyOtherAccName = vc.otherChargesAccountId
+    ? (ledgerAccounts.find((a) => a.id === vc.otherChargesAccountId)?.name ?? `Account #${vc.otherChargesAccountId}`)
+    : null;
   const fxRate = parseFloat(vc.fxRateToUsd || "1");
 
-  const resolveCommAmtClassName = () => commAmt > 0 && (
-      <div className="space-y-2">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Commission</p>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-          <span className="text-muted-foreground">Amount</span>
-          <span className="font-mono text-end">
-            {commCcy} {formatNumber(commAmt)}
-          </span>
-          {brokerName && (
-            <>
-              <span className="text-muted-foreground">Broker</span>
-              <span className="text-end">{brokerName}</span>
-            </>
-          )}
-          {commAccName && (
-            <>
-              <span className="text-muted-foreground">Account</span>
-              <span className="text-end truncate">{commAccName}</span>
-            </>
-          )}
-          {vc.commissionNotes && (
-            <>
-              <span className="text-muted-foreground">Notes</span>
-              <span className="text-end">{vc.commissionNotes}</span>
-            </>
-          )}
-        </div>
-      </div>
-    );
   return (
     <Dialog
       open={!!container}
@@ -154,7 +129,7 @@ export function ContainerDetailDialog({
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
               <span className="text-muted-foreground">Weight</span>
               <span className="font-mono text-end">{formatNumber(totalKg)} kg</span>
-              <span className="text-muted-foreground">Rate</span>
+              <span className="text-muted-foreground">{uiLabel("rate")}</span>
               <span className="font-mono text-end">
                 {ccy} {formatNumber(ratePerKg)} / kg
               </span>
@@ -178,13 +153,13 @@ export function ContainerDetailDialog({
               <div className="space-y-2">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Freight</p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                  <span className="text-muted-foreground">Amount</span>
+                  <span className="text-muted-foreground">{uiLabel("amount")}</span>
                   <span className="font-mono text-end">
                     {freightCcy} {formatNumber(freightAmt)}
                   </span>
                   {freightAccName && (
                     <>
-                      <span className="text-muted-foreground">Account</span>
+                      <span className="text-muted-foreground">{uiLabel("account")}</span>
                       <span className="text-end truncate">{freightAccName}</span>
                     </>
                   )}
@@ -206,7 +181,7 @@ export function ContainerDetailDialog({
                       </span>
                       {legacyOtherAccName && (
                         <>
-                          <span className="text-muted-foreground">Account</span>
+                          <span className="text-muted-foreground">{uiLabel("account")}</span>
                           <span className="text-end truncate">{legacyOtherAccName}</span>
                         </>
                       )}
@@ -237,11 +212,20 @@ export function ContainerDetailDialog({
               <Separator />
             </>
           )}
-          {resolveCommAmtClassName()}
+          {commAmt > 0 && (
+            <ContainerCommissionDetails
+              commAmt={commAmt}
+              commCcy={commCcy}
+              brokerName={brokerName}
+              commAccName={commAccName}
+              notes={vc.commissionNotes}
+            />
+          )}
         </div>
+
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Close
+            {uiLabel("close")}
           </Button>
           <Button
             variant="ghost"
@@ -261,24 +245,46 @@ export function ContainerDetailDialog({
   );
 }
 
-function resolveOtherCharges(vc: ContainerWithSupplier, ledgerAccounts: ApiListRow[]) {
-  const legacyOtherAmt = parseFloat(vc.otherCharges || "0");
-  const legacyOtherAccName = vc.otherChargesAccountId
-    ? (ledgerAccounts.find((a) => a.id === vc.otherChargesAccountId)?.name ?? `Account #${vc.otherChargesAccountId}`)
-    : null;
-  return { legacyOtherAmt, legacyOtherAccName };
-}
-
-function goodsTerms(vc: ContainerWithSupplier) {
-  const ccy = vc.currencyCode || "USD";
-  const totalKg = parseFloat(vc.totalKg || "0");
-  const ratePerKg = parseFloat(vc.ratePerKg || "0");
-  return { totalKg, ratePerKg, ccy };
-}
-
-function chargeCurrencies(vc: ContainerWithSupplier, ccy: string) {
-  const freightCcy = vc.freightCurrencyCode || ccy;
-  const commAmt = parseFloat(vc.commissionAmount || "0");
-  const commCcy = vc.commissionCurrencyCode || "USD";
-  return { freightCcy, commAmt, commCcy };
+function ContainerCommissionDetails({
+  commAmt,
+  commCcy,
+  brokerName,
+  commAccName,
+  notes,
+}: {
+  commAmt: number;
+  commCcy: string;
+  brokerName: string | null;
+  commAccName: string | null;
+  notes: ContainerWithSupplier["commissionNotes"];
+}) {
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{uiLabel("commission")}</p>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+        <span className="text-muted-foreground">{uiLabel("amount")}</span>
+        <span className="font-mono text-end">
+          {commCcy} {formatNumber(commAmt)}
+        </span>
+        {brokerName && (
+          <>
+            <span className="text-muted-foreground">Broker</span>
+            <span className="text-end">{brokerName}</span>
+          </>
+        )}
+        {commAccName && (
+          <>
+            <span className="text-muted-foreground">{uiLabel("account")}</span>
+            <span className="text-end truncate">{commAccName}</span>
+          </>
+        )}
+        {notes && (
+          <>
+            <span className="text-muted-foreground">{uiLabel("notes")}</span>
+            <span className="text-end">{notes}</span>
+          </>
+        )}
+      </div>
+    </div>
+  );
 }

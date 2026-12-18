@@ -1,9 +1,10 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
 export type SafeDirectoryRow = { id: number; code: string; name: string; active: boolean };
 export function parseSavedBusinessDirectory(
   read: SavedStockQueryRead,
   now: number,
-  label: "/api/ledger-accounts" | "/api/suppliers" | "/api/customers",
+  label: typeof API.ledgerAccounts.list.path | typeof API.suppliers.list.path | typeof API.customers.list.path,
   page: "/accounts" | "/parties"
 ) {
   if (
@@ -18,7 +19,7 @@ export function parseSavedBusinessDirectory(
   try {
     const payload: unknown = JSON.parse(read.body);
     if (!Array.isArray(payload) || payload.length > 10000) return null;
-    const nameKey = label === "/api/ledger-accounts" ? "name" : "legalName";
+    const nameKey = label === API.ledgerAccounts.list.path ? "name" : "legalName";
     const rows = payload.map((value) => {
       if (!value || typeof value !== "object") return null;
       const r = value as Record<string, unknown>;

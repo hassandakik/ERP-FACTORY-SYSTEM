@@ -1,4 +1,3 @@
-import { receiptStatus, submissionDisabled, submitLabel } from "./offloadReceiptStatus";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +14,7 @@ import { Plus, X } from "lucide-react";
 import { OffloadCorrectionFields } from "./OffloadCorrectionFields";
 import { OffloadCalculationSummary } from "./OffloadCalculationSummary";
 import { AccountCombobox, LocationCombobox } from "./OffloadDialogComboboxes";
-import { useOffloadDialogModel } from "./OffloadDialogModel";
+import { useOffloadDialogModel, type OffloadDialogModel } from "./OffloadDialogModel";
 import { OffloadDialogSpChargeFields } from "./OffloadDialogSpChargeFields";
 import { OfflineReviewDraftControls } from "./OfflineReviewDraftControls";
 import type { LinkedContainerTrade } from "@/pages/containers/types";
@@ -38,25 +37,25 @@ export function OffloadDialog({
   linkedTrade,
 }: OffloadDialogProps) {
   const m = useOffloadDialogModel({ open, onOpenChange, containerId, containerNumber, totalBales, linkedTrade });
+
   // ── Render ────────────────────────────────────────────────────────────────
-  const renderDialogDescription = () => <DialogHeader className="pb-2">
-    <DialogTitle className="text-lg">
-      {m.correcting ? "Correct linked offload" : "Offload Container"} {containerNumber}
-    </DialogTitle>
-    <DialogDescription className="text-sm leading-relaxed">
-      {m.correcting
-        ? "Correct the original receipt with exact compensating entries. A replacement records the revised receipt without deleting the original history."
-        : m.linkedTrade
-          ? "Receive the confirmed purchase into the selected ERP warehouse. Offloading confirms receipt and automatically records any stock shortage settlement. The original purchase and intercompany balances stay intact."
-          : m.isSpCompany
-            ? "Set the offload date, enter any landed charges, and choose a destination location."
-            : "Enter charges, select accounts, and choose a destination. The total cost per bale will be recalculated automatically."}
-    </DialogDescription>
-  </DialogHeader>;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        {renderDialogDescription()}
+        <DialogHeader className="pb-2">
+          <DialogTitle className="text-lg">
+            {m.correcting ? "Correct linked offload" : "Offload Container"} {containerNumber}
+          </DialogTitle>
+          <DialogDescription className="text-sm leading-relaxed">
+            {m.correcting
+              ? "Correct the original receipt with exact compensating entries. A replacement records the revised receipt without deleting the original history."
+              : m.linkedTrade
+                ? "Receive the confirmed purchase into the selected ERP warehouse. Offloading confirms receipt and automatically records any stock shortage settlement. The original purchase and intercompany balances stay intact."
+                : m.isSpCompany
+                  ? "Set the offload date, enter any landed charges, and choose a destination location."
+                  : "Enter charges, select accounts, and choose a destination. The total cost per bale will be recalculated automatically."}
+          </DialogDescription>
+        </DialogHeader>
 
         <form onSubmit={m.handleSubmit} className="space-y-5" noValidate>
           {m.correcting && <OffloadCorrectionFields m={m} />}
@@ -207,7 +206,24 @@ export function OffloadDialog({
               )}
             </fieldset>
 
-            {receiptStatus(m)}
+            {m.linkedTrade &&
+              ((m.linkedTrade.received && !m.correcting) ||
+                m.receivingOptions.isLoading ||
+                m.receivingOptions.isError ||
+                (m.receivingOptions.data && m.receivingOptions.data.inventoryAccountStatus !== "ready")) && (
+                <div className="space-y-2 rounded border p-3 text-sm">
+                  {m.receivingOptions.isLoading && <p>Checking destination inventory account…</p>}
+                  {m.receivingOptions.isError && (
+                    <p className="text-destructive">Could not verify receiving options.</p>
+                  )}
+                  {m.receivingOptions.data && m.receivingOptions.data.inventoryAccountStatus !== "ready" && (
+                    <p className="text-destructive">Destination INVENTORY account must be uniquely configured.</p>
+                  )}
+                  {m.linkedTrade.received && !m.correcting && (
+                    <p>This linked container is already received. A second receipt is not allowed.</p>
+                  )}
+                </div>
+              )}
 
             {/* Destination Location */}
             <div className="space-y-1.5">
@@ -225,32 +241,56 @@ export function OffloadDialog({
 
             <OffloadCalculationSummary m={m} totalBales={totalBales} />
           </fieldset>
-          {m.offline && (
+          {m.offlineDelivery.offline && (
             <p role="status" className="text-sm text-muted-foreground">
-              {m.canQueueOffload
+              {m.offlineDelivery.canQueueOffload
                 ? "This offload will be saved on this device and posted only after the server verifies the original purchase orders and charges."
                 : "This receipt needs a connection. Save a review draft where available."}
             </p>
           )}
-          <OfflineReviewDraftControls {...m.reviewDraft} disabled={m.offloadMutation.isPending} />
-          <DialogFooter className="gap-2 pt-1">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={m.offloadMutation.isPending}
-              data-testid="button-cancel"
-            >
-              Cancel
-            </Button>
-            {m.recordChanges.allowed && (
-              <Button type="submit" disabled={submissionDisabled(m)} data-testid="button-offload">
-                {submitLabel(m)}
-              </Button>
-            )}
-          </DialogFooter>
+          <OfflineReviewDraftControls {...m.offlineDelivery.reviewDraft} disabled={m.offloadMutation.isPending} />
+          <OffloadFooter m={m} onOpenChange={onOpenChange} />
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function OffloadFooter({ m, onOpenChange }: { m: OffloadDialogModel; onOpenChange: (open: boolean) => void }) {
+  return (
+    <DialogFooter className="gap-2 pt-1">
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => onOpenChange(false)}
+        disabled={m.offloadMutation.isPending}
+        data-testid="button-cancel"
+      >
+        Cancel
+      </Button>
+      {m.recordChanges.allowed && (
+        <Button type="submit" disabled={offloadSubmitDisabled(m)} data-testid="button-offload">
+          {m.offloadMutation.isPending
+            ? "Saving..."
+            : m.offlineDelivery.offline
+              ? "Queue offload"
+              : m.correcting
+                ? m.correctionAction === "reverse"
+                  ? "Reverse Linked Offload"
+                  : "Save Corrected Offload"
+                : "Offload Container"}
+        </Button>
+      )}
+    </DialogFooter>
+  );
+}
+
+function offloadSubmitDisabled(m: OffloadDialogModel) {
+  return (
+    m.offloadMutation.isPending ||
+    m.offlineDelivery.reviewDraft.busy ||
+    (m.offlineDelivery.offline && !m.offlineDelivery.canQueueOffload) ||
+    (!m.locationId && !(m.correcting && m.correctionAction === "reverse")) ||
+    (!!m.linkedTrade && !m.canSubmitLinkedReceipt)
   );
 }

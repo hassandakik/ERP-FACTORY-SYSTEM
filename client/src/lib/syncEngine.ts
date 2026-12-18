@@ -97,46 +97,7 @@ export async function deduplicateQueue(): Promise<void> {
 export async function runSync(): Promise<void> {
   if (offlineWritesBlocked()) return;
   if (OFFLINE_MODE_ENABLED || OFFLINE_POS_CASH_ENABLED) {
-    if (syncInProgress) return;
-    syncInProgress = true;
-    emitSyncEvent({ syncing: true });
-    try {
-      // The legacy localStorage/IDB replay engines are intentionally excluded
-      // from the new offline mode: they do not have universal exactly-once
-      // protection and may have no trustworthy actor identity.
-      const { deliverOfflineOperations } = await import("./offline/durableOutbox");
-      if (offlineWritesBlocked()) {
-        emitSyncEvent({ syncing: false });
-        return;
-      }
-      const result = OFFLINE_MODE_ENABLED ? await deliverOfflineOperations() : { conflicts: 0 };
-      // Standalone browser offline mode: operations saved on this laptop go
-      // straight to the cloud, each confirmed by its own receipt.
-      const { syncBrowserOperations } = await import("./offline/browserSync");
-      const browser = await syncBrowserOperations(fetch, !OFFLINE_MODE_ENABLED);
-      if (browser.synced > 0) {
-        // Refresh active business reads only after a verified cloud receipt.
-        // Cache refresh errors cannot change the posting decision.
-        void import("./queryClient")
-          .then(({ queryClient }) => queryClient.invalidateQueries({ refetchType: "active" }, { cancelRefetch: false }))
-          .catch(() => undefined);
-      }
-      // The device's HTTP 2xx only confirms an approved LAN/cloud server
-      // accepted the voucher request. It does NOT prove Phase 8 cloud apply.
-      // Never stamp the global "last synced" field until a separately
-      // verified, scoped cloud-applied receipt establishes that fact.
-      emitSyncEvent({
-        syncing: false,
-        conflictDetected: result.conflicts > 0 || browser.conflicts > 0,
-      });
-    } catch (error) {
-      emitSyncEvent({
-        syncing: false,
-        error: getErrorDetails(error).optionalMessage || "OFFLINE_DELIVERY_FAILED",
-      });
-    } finally {
-      syncInProgress = false;
-    }
+    await runVerifiedSync();
     return;
   }
   if (syncInProgress) return;
@@ -207,7 +168,7 @@ export async function runSync(): Promise<void> {
       `Sync done: ${successCount} ok, ${failCount} failed${conflictDetected ? ", conflicts detected" : ""}`
     );
   } catch (err) {
-    const msg = getMsg(err);
+    const msg = getErrorDetails(err).optionalMessage || "Sync error";
     await upsertGlobalSyncState({ status: "error", errorMessage: msg });
     emitSyncEvent({ syncing: false, error: msg });
     await appendSyncLog("error", `Sync error: ${msg}`);
@@ -220,6 +181,45 @@ export async function runSync(): Promise<void> {
   }
 }
 
-function getMsg(err: unknown) {
-  return getErrorDetails(err).optionalMessage || "Sync error";
+async function runVerifiedSync(): Promise<void> {
+  if (syncInProgress) return;
+  syncInProgress = true;
+  emitSyncEvent({ syncing: true });
+  try {
+    // The legacy localStorage/IDB replay engines are intentionally excluded
+    // from the new offline mode: they do not have universal exactly-once
+    // protection and may have no trustworthy actor identity.
+    const { deliverOfflineOperations } = await import("./offline/durableOutbox");
+    if (offlineWritesBlocked()) {
+      emitSyncEvent({ syncing: false });
+      return;
+    }
+    const result = OFFLINE_MODE_ENABLED ? await deliverOfflineOperations() : { conflicts: 0 };
+    // Standalone browser offline mode: operations saved on this laptop go
+    // straight to the cloud, each confirmed by its own receipt.
+    const { syncBrowserOperations } = await import("./offline/browserSync");
+    const browser = await syncBrowserOperations(fetch, !OFFLINE_MODE_ENABLED);
+    if (browser.synced > 0) {
+      // Refresh active business reads only after a verified cloud receipt.
+      // Cache refresh errors cannot change the posting decision.
+      void import("./queryClient")
+        .then(({ queryClient }) => queryClient.invalidateQueries({ refetchType: "active" }, { cancelRefetch: false }))
+        .catch(() => undefined);
+    }
+    // The device's HTTP 2xx only confirms an approved LAN/cloud server
+    // accepted the voucher request. It does NOT prove Phase 8 cloud apply.
+    // Never stamp the global "last synced" field until a separately
+    // verified, scoped cloud-applied receipt establishes that fact.
+    emitSyncEvent({
+      syncing: false,
+      conflictDetected: result.conflicts > 0 || browser.conflicts > 0,
+    });
+  } catch (error) {
+    emitSyncEvent({
+      syncing: false,
+      error: getErrorDetails(error).optionalMessage || "OFFLINE_DELIVERY_FAILED",
+    });
+  } finally {
+    syncInProgress = false;
+  }
 }

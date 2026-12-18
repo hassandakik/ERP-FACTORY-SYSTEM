@@ -6,8 +6,24 @@ import { FactorySuppliersMoveContainerDialog } from "./FactorySuppliersMoveConta
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
 import type { StatementDisplayRow } from "./factorySupplierTypes";
 
-import { toIsoLocalDate } from "@/lib/format/dates";
+import { formatMoney, toIsoLocalDate } from "@/lib/format";
 type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
+
+/** A system USD-per-unit quote, e.g. "$1.1555". */
+function formatUsdRate(rate: number, fractionDigits: number) {
+  return formatMoney(rate, {
+    currency: "USD",
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  });
+}
+
+/** The local calendar day before `today`, as YYYY-MM-DD. */
+function previousIsoDate(today: string) {
+  const date = new Date(today);
+  date.setDate(date.getDate() - 1);
+  return toIsoLocalDate(date);
+}
 
 function typeBadge(type: string) {
   return (
@@ -27,117 +43,112 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
     ...vouchers.map((v) => v.currency),
   ]);
   if (!model.statementSupplierId) return null;
-  function addAdjustments(allRows: StatementDisplayRow[]) {
-    const fxTransfers = model.statementData?.fxTransfers || [];
-    const openingCommissions = model.statementData?.obCommissions || [];
-    for (const transfer of fxTransfers) {
-      allRows.push({
-        key: `f-${transfer.id}`,
-        date: transfer.date,
-        type: "fx",
-        ref: "FX Settlement",
-        detail: transfer.notes || undefined,
-        amount: model.formatNum(transfer.toAmountUsd),
-        amountVal: parseFloat(transfer.toAmountUsd),
-        rowCc: "USD",
-      });
-    }
+  const fxTransfers = model.statementData?.fxTransfers || [];
+  const openingCommissions = model.statementData?.obCommissions || [];
+  const allRows: StatementDisplayRow[] = [];
+  const formatters = { format: model.formatNum, formatUsdRate };
 
-    for (const commission of openingCommissions) {
-      allRows.push({
-        key: `o-${commission.rawStockId}`,
-        date: commission.date,
-        type: "commission",
-        ref: `OB: ${commission.containerNumber}`,
-        amount: model.formatNum(commission.amount),
-        amountVal: parseFloat(commission.amountUsd),
-        rowCc: "USD",
-        onEdit: !model.canChangeExistingRecords
-          ? undefined
-          : () =>
-              model.setEditObComm({
-                rawStockId: commission.rawStockId,
-                amount: commission.amount,
-                currencyCode: commission.currencyCode,
-                personName: commission.personName,
-                notes: "",
-              }),
-        onDelete: !model.canChangeExistingRecords
-          ? undefined
-          : () =>
-              model.wrapAdminAction(
-                () => model.deleteObCommissionMutation.mutate(commission.rawStockId),
-                "Delete OB Commission"
-              ),
-      });
-    }
+  for (const row of rows) {
+    allRows.push({
+      key: `c-${row.id}`,
+      date: row.date,
+      type: "purchase",
+      ref: row.containerNumber,
+      amount: model.formatNum(row.value),
+      amountVal: parseFloat(row.value),
+      rowCc: "USD",
+      status: row.status,
+      onMove: model.canChangeExistingRecords
+        ? () => model.setMoveContainerDialog({ open: true, containerId: row.id, containerRef: row.containerNumber })
+        : undefined,
+    });
   }
-  function buildStatementRows() {
-    const allRows: StatementDisplayRow[] = [];
 
-    for (const row of rows) {
-      allRows.push({
-        key: `c-${row.id}`,
-        date: row.date,
-        type: "purchase",
-        ref: row.containerNumber,
-        amount: model.formatNum(row.value),
-        amountVal: parseFloat(row.value),
-        rowCc: "USD",
-        status: row.status,
-        onMove: model.canChangeExistingRecords
-          ? () => model.setMoveContainerDialog({ open: true, containerId: row.id, containerRef: row.containerNumber })
-          : undefined,
-      });
-    }
-
-    for (const payment of payments) {
-      allRows.push({
-        key: `p-${payment.id}`,
-        date: payment.date,
-        type: "payment",
-        ...paymentDisplay(
-          `Payment #${payment.id}`,
-          payment.currencyCode,
-          Number(payment.amountUsd),
-          rates,
-          model.formatNum
-        ),
-        detail: payment.notes || undefined,
-        amountVal: parseFloat(payment.amountUsd),
-        rowCc: "USD",
-        onDelete: model.canChangeExistingRecords
-          ? () => model.wrapAdminAction(() => model.deletePaymentMutation.mutate(payment.id), "Delete Payment")
-          : undefined,
-      });
-    }
-
-    for (const { payment, currency, usdAmount } of vouchers) {
-      allRows.push({
-        key: `vp-${payment.id}`,
-        date: payment.voucherDate,
-        type: "payment",
-        ...paymentDisplay(payment.voucherNumber, currency, usdAmount, rates, model.formatNum),
-        detail: payment.description || undefined,
-        amountVal: payment.optional ? 0 : (usdAmount ?? 0),
-        rowCc: "USD",
-        optional: !!payment.optional,
-      });
-    }
-
-    addAdjustments(allRows);
-    return allRows;
+  for (const payment of payments) {
+    allRows.push({
+      key: `p-${payment.id}`,
+      date: payment.date,
+      type: "payment",
+      ...paymentDisplay(`Payment #${payment.id}`, payment.currencyCode, Number(payment.amountUsd), rates, formatters),
+      detail: payment.notes || undefined,
+      amountVal: parseFloat(payment.amountUsd),
+      rowCc: "USD",
+      onDelete: model.canChangeExistingRecords
+        ? () => model.wrapAdminAction(() => model.deletePaymentMutation.mutate(payment.id), "Delete Payment")
+        : undefined,
+    });
   }
-  const allRows = buildStatementRows();
-  const { runningBalance, balanceByKey } = calculateRunningBalances(allRows);
+
+  for (const { payment, currency, usdAmount } of vouchers) {
+    allRows.push({
+      key: `vp-${payment.id}`,
+      date: payment.voucherDate,
+      type: "payment",
+      ...paymentDisplay(payment.voucherNumber, currency, usdAmount, rates, formatters),
+      detail: payment.description || undefined,
+      amountVal: payment.optional ? 0 : (usdAmount ?? 0),
+      rowCc: "USD",
+      optional: !!payment.optional,
+    });
+  }
+
+  for (const transfer of fxTransfers) {
+    allRows.push({
+      key: `f-${transfer.id}`,
+      date: transfer.date,
+      type: "fx",
+      ref: "FX Settlement",
+      detail: transfer.notes || undefined,
+      amount: model.formatNum(transfer.toAmountUsd),
+      amountVal: parseFloat(transfer.toAmountUsd),
+      rowCc: "USD",
+    });
+  }
+
+  for (const commission of openingCommissions) {
+    allRows.push({
+      key: `o-${commission.rawStockId}`,
+      date: commission.date,
+      type: "commission",
+      ref: `OB: ${commission.containerNumber}`,
+      amount: model.formatNum(commission.amount),
+      amountVal: parseFloat(commission.amountUsd),
+      rowCc: "USD",
+      onEdit: !model.canChangeExistingRecords
+        ? undefined
+        : () =>
+            model.setEditObComm({
+              rawStockId: commission.rawStockId,
+              amount: commission.amount,
+              currencyCode: commission.currencyCode,
+              personName: commission.personName,
+              notes: "",
+            }),
+      onDelete: !model.canChangeExistingRecords
+        ? undefined
+        : () =>
+            model.wrapAdminAction(
+              () => model.deleteObCommissionMutation.mutate(commission.rawStockId),
+              "Delete OB Commission"
+            ),
+    });
+  }
+
+  const sortedForBalance = [...allRows].sort(
+    (left, right) => new Date(left.date).getTime() - new Date(right.date).getTime()
+  );
+  let runningBalance = 0;
+  const balanceByKey: Record<string, { bal: number; cc: string }> = {};
+  for (const row of sortedForBalance) {
+    if (row.type === "purchase" || row.type === "commission") runningBalance += row.amountVal;
+    else if (row.type === "payment" || row.type === "fx") runningBalance -= row.amountVal;
+    balanceByKey[row.key] = { bal: runningBalance, cc: "USD" };
+  }
+
   const totalPurchases = allRows.filter((row) => row.type === "purchase").reduce((sum, row) => sum + row.amountVal, 0);
   const totalPayments = allRows.filter((row) => row.type === "payment").reduce((sum, row) => sum + row.amountVal, 0);
   const purchaseCount = allRows.filter((row) => row.type === "purchase").length;
-  const yesterday = (() => {
-    const date = new Date(model.today);
-    date.setDate(date.getDate() - 1);
-    return toIsoLocalDate(date);
-  })();
+  const yesterday = previousIsoDate(model.today);
   const filteredRows = allRows
     .filter((row) => {
       if (model.statDateFilter === "all") return true;
@@ -231,18 +242,4 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
       <FactorySuppliersMoveContainerDialog model={model} />
     </>
   );
-}
-
-function calculateRunningBalances(allRows: StatementDisplayRow[]) {
-  const sortedForBalance = [...allRows].sort(
-    (left, right) => new Date(left.date).getTime() - new Date(right.date).getTime()
-  );
-  let runningBalance = 0;
-  const balanceByKey: Record<string, { bal: number; cc: string }> = {};
-  for (const row of sortedForBalance) {
-    if (row.type === "purchase" || row.type === "commission") runningBalance += row.amountVal;
-    else if (row.type === "payment" || row.type === "fx") runningBalance -= row.amountVal;
-    balanceByKey[row.key] = { bal: runningBalance, cc: "USD" };
-  }
-  return { runningBalance, balanceByKey };
 }

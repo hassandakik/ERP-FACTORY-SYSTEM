@@ -34,11 +34,9 @@ function ErpPOImport() {
     parentFreightAccounts,
     parseMutation,
     preview,
-    reviewDraft,
     priceSymbol,
     rateLoading,
-    refreshStockItems,
-    refreshStockItemsMutation,
+    draftReview,
     requiresImportCurrency,
     selectedCompany,
     selectedContainer,
@@ -68,7 +66,15 @@ function ErpPOImport() {
         </Button>
       </PageHeader>
 
-      <OfflineReviewDraftControls {...reviewDraft} disabled={parseMutation.isPending || validateMutation.isPending || importMutation.isPending || refreshStockItemsMutation.isPending} />
+      <OfflineReviewDraftControls
+        {...draftReview.reviewDraft}
+        disabled={
+          parseMutation.isPending ||
+          validateMutation.isPending ||
+          importMutation.isPending ||
+          draftReview.refreshStockItemsMutation.isPending
+        }
+      />
 
       <ErpPOImportCardSection
         containerNumber={containerNumber}
@@ -102,25 +108,7 @@ function ErpPOImport() {
 
       {preview && preview.preview.length > 0 && (
         <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle>Preview & Validation</CardTitle>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={refreshStockItems}
-                disabled={refreshStockItemsMutation.isPending}
-                data-testid="button-refresh-po-stock-items"
-              >
-                <RefreshCw className="w-4 h-4 me-2" />
-                {refreshStockItemsMutation.isPending ? "Refreshing..." : "Refresh stock items"}
-              </Button>
-            </div>
-            <CardDescription>
-              Review the data and validate before importing. {preview.preview.length} container(s) found
-            </CardDescription>
-          </CardHeader>
+          <POPreviewHeader preview={preview} draftReview={draftReview} />
           <CardContent>
             {validationResult && hasValidationErrors && (
               <div className="mb-4 p-4 bg-destructive/10 border border-destructive rounded-md">
@@ -144,7 +132,9 @@ function ErpPOImport() {
                   <CheckCircle className="w-5 h-5 text-success-soft-foreground mt-0.5" />
                   <div>
                     <h3 className="font-semibold text-success-soft-foreground">Validation Passed</h3>
-                    <p className="mt-1 text-sm text-success-soft-foreground">All items validated successfully. Ready to import.</p>
+                    <p className="mt-1 text-sm text-success-soft-foreground">
+                      All items validated successfully. Ready to import.
+                    </p>
                   </div>
                 </div>
               </div>
@@ -287,4 +277,35 @@ export default function POImport() {
   const { selectedCompany } = useCompany();
   if (selectedCompany?.companyType === "properties") return <PropertiesIntercompanyPOImport />;
   return selectedCompany?.companyType === "supplier_partner" ? <SpPOImport /> : <ErpPOImport />;
+}
+
+function POPreviewHeader({
+  preview,
+  draftReview,
+}: {
+  preview: NonNullable<ReturnType<typeof useErpPOImportState>["preview"]>;
+  draftReview: ReturnType<typeof useErpPOImportState>["draftReview"];
+}) {
+  const { refreshStockItems, refreshStockItemsMutation } = draftReview;
+  return (
+    <CardHeader>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <CardTitle>Preview & Validation</CardTitle>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={refreshStockItems}
+          disabled={refreshStockItemsMutation.isPending}
+          data-testid="button-refresh-po-stock-items"
+        >
+          <RefreshCw className="w-4 h-4 me-2" />
+          {refreshStockItemsMutation.isPending ? "Refreshing..." : "Refresh stock items"}
+        </Button>
+      </div>
+      <CardDescription>
+        Review the data and validate before importing. {preview.preview.length} container(s) found
+      </CardDescription>
+    </CardHeader>
+  );
 }

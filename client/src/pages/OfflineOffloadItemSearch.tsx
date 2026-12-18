@@ -3,6 +3,10 @@ import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { Input } from "@/components/ui/input";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
+import { API } from "@/lib/api/endpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 
 type Row = {
   itemName: string;
@@ -27,7 +31,7 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
     const url = new URL(read.label, "https://offline.invalid");
     if (
       url.origin !== "https://offline.invalid" ||
-      url.pathname !== "/api/offload-item-search" ||
+      url.pathname !== API.offloads.itemSearch.path ||
       url.hash ||
       [...url.searchParams.keys()].some((key) => key !== "q") ||
       url.searchParams.getAll("q").length !== 1
@@ -60,7 +64,7 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
   }
 }
 
-const amount = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+const amount = (value: number) => formatNumber(value);
 
 export function OfflineOffloadItemSearch({
   companyId,
@@ -71,6 +75,8 @@ export function OfflineOffloadItemSearch({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t } = useModuleTranslation(savedReportCatalog);
+
   const saved = useMemo(
     () =>
       reads
@@ -88,18 +94,15 @@ export function OfflineOffloadItemSearch({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-offload-search-heading">
       <h2 id="offline-offload-search-heading" className="text-xl font-semibold">
-        Offload Item Search
+        {t("saved.offload.offloadItemSearch")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved results for one exact search at a time. New searches, suppliers, purchase orders, exports, container
-        details, and edits require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("saved.offload.searchScope")}</p>
       {!current ? (
-        <p role="status">No Offload Item Search was saved for offline use.</p>
+        <p role="status">{t("saved.offload.unavailable")}</p>
       ) : (
         <>
           <label className="space-y-1 block">
-            <span>Saved search</span>
+            <span>{t("saved.offload.savedSearch")}</span>
             <select
               className="w-full border rounded p-2 bg-background"
               value={selected}
@@ -110,23 +113,16 @@ export function OfflineOffloadItemSearch({
             >
               {saved.map((item, index) => (
                 <option key={`${item.query}:${item.cachedAt}`} value={index}>
-                  {item.query} · {new Date(item.cachedAt).toLocaleString()}
+                  {item.query} · {formatDateTime(item.cachedAt)}
                 </option>
               ))}
             </select>
           </label>
-          <p className="text-sm text-muted-foreground">
-            Saved at {new Date(current.cachedAt).toLocaleString()}. This is one complete response; searches and
-            snapshots are never combined.
-          </p>
-          <p>
-            {current.rows.length} lines · {new Set(current.rows.map((row) => row.containerNumber)).size} containers ·
-            quantity {amount(quantity)} · value {amount(value)}
-          </p>
+          <OffloadCaptureTotals rows={current.rows} cachedAt={current.cachedAt} quantity={quantity} value={value} />
           <Input
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            placeholder="Filter this saved result"
+            placeholder={t("saved.offload.filter")}
           />
           <ErpListTable
             companyId={companyId}
@@ -135,12 +131,12 @@ export function OfflineOffloadItemSearch({
           >
             <TableHeader>
               <TableRow>
-                <TableHead>Item</TableHead>
-                <TableHead>Container</TableHead>
-                <TableHead>Offload date</TableHead>
-                <TableHead>Quantity</TableHead>
-                <TableHead>Price / BL</TableHead>
-                <TableHead>Total</TableHead>
+                <TableHead>{t("saved.offload.item")}</TableHead>
+                <TableHead>{t("saved.offload.container")}</TableHead>
+                <TableHead>{t("saved.offload.offloadDate")}</TableHead>
+                <TableHead>{t("saved.offload.quantity")}</TableHead>
+                <TableHead>{t("saved.offload.priceBl")}</TableHead>
+                <TableHead>{t("saved.offload.total")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -159,5 +155,34 @@ export function OfflineOffloadItemSearch({
         </>
       )}
     </section>
+  );
+}
+
+function OffloadCaptureTotals({
+  rows,
+  cachedAt,
+  quantity,
+  value,
+}: {
+  rows: Saved["rows"];
+  cachedAt: number;
+  quantity: number;
+  value: number;
+}) {
+  const { t } = useModuleTranslation(savedReportCatalog);
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">
+        {t("saved.offload.savedScope", { cachedAt: formatDateTime(cachedAt) })}
+      </p>
+      <p>
+        {t("saved.offload.totals", {
+          count: rows.length,
+          containers: new Set(rows.map((row) => row.containerNumber)).size,
+          quantity: amount(quantity),
+          value: amount(value),
+        })}
+      </p>
+    </>
   );
 }

@@ -14,6 +14,7 @@ import { runSync } from "@/lib/syncEngine";
 import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 import { OfflineModePanel } from "@/components/OfflineModePanel";
 import type { OfflineOperation } from "@/lib/offline/operationContract";
+import { formatDateTime } from "@/lib/format";
 
 const OfflinePrepPanel = lazy(() =>
   import("@/components/OfflinePrepPanel").then((module) => ({ default: module.OfflinePrepPanel }))
@@ -64,36 +65,7 @@ function OfflineBannerInner() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [snapshot, setSnapshot] = useState<VisibleQueue>(EMPTY);
-  const [cachedPageAt, setCachedPageAt] = useState<number | null>(null);
-  const [syntheticPreviewReadyCompany, setSyntheticPreviewReadyCompany] = useState<number | null>(null);
-  useEffect(() => {
-    const ready = (event: Event) => {
-      const companyId = (event as CustomEvent<{ companyId?: number }>).detail?.companyId;
-      if (Number.isSafeInteger(companyId) && Number(companyId) > 0) setSyntheticPreviewReadyCompany(Number(companyId));
-    };
-    const clear = () => setSyntheticPreviewReadyCompany(null);
-    window.addEventListener("erp:synthetic-preview-ready", ready);
-    window.addEventListener("erp:offline-read-scope-verified", clear);
-    return () => {
-      window.removeEventListener("erp:synthetic-preview-ready", ready);
-      window.removeEventListener("erp:offline-read-scope-verified", clear);
-    };
-  }, []);
-  useEffect(() => {
-    const onCachedPage = (event: Event) => {
-      const at = (event as CustomEvent<{ cachedAt?: number }>).detail?.cachedAt;
-      if (typeof at === "number" && Number.isFinite(at)) {
-        setCachedPageAt((previous) => (previous === null ? at : Math.min(previous, at)));
-      }
-    };
-    const clear = () => setCachedPageAt(null);
-    window.addEventListener("erp:offline-page-served", onCachedPage);
-    window.addEventListener("erp:offline-read-scope-verified", clear);
-    return () => {
-      window.removeEventListener("erp:offline-page-served", onCachedPage);
-      window.removeEventListener("erp:offline-read-scope-verified", clear);
-    };
-  }, []);
+  const { cachedPageAt, syntheticPreviewReadyCompany } = useOfflineBannerEvidence();
   const revision = useRef(0);
   const invalidatePendingReads = useCallback(() => {
     revision.current += 1;
@@ -129,12 +101,14 @@ function OfflineBannerInner() {
   // connectivity context together with the voucher outbox.
   const laptopPending = Math.max(0, pendingCount - pending);
   const laptopReview = Math.max(0, failedCount - review - legacy);
-  const visible =
-    cachedPageAt !== null ||
-    needsSyncAttention(isOnline, pending, review, legacy, laptopPending) ||
-    laptopReview > 0 ||
-    drawerOpen ||
-    acknowledged > 0;
+  const visible = shouldShowBanner(isOnline, cachedPageAt, drawerOpen, [
+    pending,
+    review,
+    legacy,
+    laptopPending,
+    laptopReview,
+    acknowledged,
+  ]);
   const retry = async () => {
     if (busy || isSyncing || !isOnline || !snapshot.scoped || pending === 0) return;
     setBusy(true);
@@ -146,65 +120,8 @@ function OfflineBannerInner() {
       setBusy(false);
     }
   };
+
   if (!visible && !OFFLINE_PAGE_READS_ENABLED) return null;
-  const resolveSyntheticPreviewReadyCompany = () => syntheticPreviewReadyCompany !== null && isOnline
-            ? `Automatic offline data ready · Company ${syntheticPreviewReadyCompany}`
-            : cachedPageAt !== null
-              ? `Saved data · as old as ${new Date(cachedPageAt).toLocaleString()}`
-              : !isOnline
-                ? "Connection unavailable · saved data where available"
-                : visible
-                  ? "Offline work requires review"
-                  : "Offline data";
-  const renderOfflinePrepPanel = () => <div className="space-y-3 overflow-y-auto flex-1 py-3">
-    {OFFLINE_PAGE_READS_ENABLED && drawerOpen && (
-      <Suspense fallback={<p role="status">Loading…</p>}>
-        <OfflinePrepPanel />
-      </Suspense>
-    )}
-    {(OFFLINE_MODE_ENABLED || OFFLINE_POS_CASH_ENABLED) && <OfflineModePanel />}
-    {legacy > 0 && (
-      <div role="alert" className="border rounded-md p-3 space-y-1" data-testid="offline-legacy-blocked">
-        <p className="font-medium text-sm flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4" />
-          {legacy} legacy records blocked
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Old browser queues lack verified user/company identity and atomic replay evidence. They are preserved
-          on this device for supervised recovery, NOT sent, retried, or deleted.
-        </p>
-      </div>
-    )}
-    {!snapshot.scoped && (
-      <p role="status" className="text-sm text-muted-foreground">
-        {t("offlineDelivery.verifyScope")}
-      </p>
-    )}
-    {snapshot.scoped && snapshot.operations.length === 0 && (
-      <p className="text-sm text-muted-foreground">{t("offlineDelivery.noRequests")}</p>
-    )}
-    {snapshot.scoped &&
-      snapshot.operations
-        .slice(-30)
-        .reverse()
-        .map((item) => (
-          <div key={item.id} className="border rounded-md p-3 space-y-1" data-testid="offline-durable-record">
-            <p className="font-mono text-xs flex items-center gap-2">
-              <Clock className="h-3 w-3" /> {item.id.slice(0, 8)} · {item.clientDate}
-            </p>
-            <p className="text-xs">{operationSummary(item.state)}</p>
-          </div>
-        ))}
-  </div>;
-  const renderRefreshCw = () => <Button
-    variant="outline"
-    onClick={() => void retry()}
-    disabled={isSyncDisabled(isOnline, busy, isSyncing, snapshot, pending)}
-    data-testid="offline-safe-retry"
-  >
-    <RefreshCw className="h-4 w-4 me-2" />
-    {busy || isSyncing ? "Checking verified outbox…" : "Retry vetted saved vouchers"}
-  </Button>;
   return (
     <>
       <button
@@ -215,7 +132,15 @@ function OfflineBannerInner() {
       >
         {isOnline ? <ShieldAlert className="h-4 w-4 shrink-0" /> : <WifiOff className="h-4 w-4 shrink-0" />}
         <span className="flex-1">
-          {resolveSyntheticPreviewReadyCompany()}
+          {syntheticPreviewReadyCompany !== null && isOnline
+            ? `Automatic offline data ready · Company ${syntheticPreviewReadyCompany}`
+            : cachedPageAt !== null
+              ? `Saved data · as old as ${formatDateTime(cachedPageAt)}`
+              : !isOnline
+                ? "Connection unavailable · saved data where available"
+                : visible
+                  ? "Offline work requires review"
+                  : "Offline data"}
           {pending > 0 ? ` · ${pending} device-pending` : ""}
           {laptopPending > 0 ? ` · ${laptopPending} ${t("offlineMode.pendingSync").toLowerCase()}` : ""}
           {laptopReview > 0 ? ` · ${laptopReview} ${t("offlineMode.failed").toLowerCase()}` : ""}
@@ -229,16 +154,25 @@ function OfflineBannerInner() {
             <SheetTitle>{t("offlineDelivery.evidenceTitle")}</SheetTitle>
             <SheetDescription>{t("offlineDelivery.evidenceDetail")}</SheetDescription>
           </SheetHeader>
-          {renderOfflinePrepPanel()}
+          <OfflineDeliveryRecords drawerOpen={drawerOpen} snapshot={snapshot} t={t} />
           <div className="border-t pt-3 space-y-2">
             <p className="text-xs text-muted-foreground">{t("offlineDelivery.panelLabel")}</p>
-            {renderRefreshCw()}
+            <Button
+              variant="outline"
+              onClick={() => void retry()}
+              disabled={!isOnline || busy || isSyncing || !snapshot.scoped || pending === 0}
+              data-testid="offline-safe-retry"
+            >
+              <RefreshCw className="h-4 w-4 me-2" />
+              {busy || isSyncing ? "Checking verified outbox…" : "Retry vetted saved vouchers"}
+            </Button>
           </div>
         </SheetContent>
       </Sheet>
     </>
   );
 }
+
 function useRefresh(
   revision: React.RefObject<number>,
   setSnapshot: React.Dispatch<React.SetStateAction<VisibleQueue>>
@@ -269,10 +203,95 @@ function useRefresh(
     }
   }, [revision, setSnapshot]);
 }
-function needsSyncAttention(isOnline: boolean, pending: number, review: number, legacy: number, laptopPending: number) {
-  return !isOnline || pending > 0 || review > 0 || legacy > 0 || laptopPending > 0;
+
+function useOfflineBannerEvidence() {
+  const [cachedPageAt, setCachedPageAt] = useState<number | null>(null);
+  const [syntheticPreviewReadyCompany, setSyntheticPreviewReadyCompany] = useState<number | null>(null);
+  useEffect(() => {
+    const ready = (event: Event) => {
+      const companyId = (event as CustomEvent<{ companyId?: number }>).detail?.companyId;
+      if (Number.isSafeInteger(companyId) && Number(companyId) > 0) setSyntheticPreviewReadyCompany(Number(companyId));
+    };
+    const clear = () => setSyntheticPreviewReadyCompany(null);
+    window.addEventListener("erp:synthetic-preview-ready", ready);
+    window.addEventListener("erp:offline-read-scope-verified", clear);
+    return () => {
+      window.removeEventListener("erp:synthetic-preview-ready", ready);
+      window.removeEventListener("erp:offline-read-scope-verified", clear);
+    };
+  }, []);
+  useEffect(() => {
+    const onCachedPage = (event: Event) => {
+      const at = (event as CustomEvent<{ cachedAt?: number }>).detail?.cachedAt;
+      if (typeof at === "number" && Number.isFinite(at)) {
+        setCachedPageAt((previous) => (previous === null ? at : Math.min(previous, at)));
+      }
+    };
+    const clear = () => setCachedPageAt(null);
+    window.addEventListener("erp:offline-page-served", onCachedPage);
+    window.addEventListener("erp:offline-read-scope-verified", clear);
+    return () => {
+      window.removeEventListener("erp:offline-page-served", onCachedPage);
+      window.removeEventListener("erp:offline-read-scope-verified", clear);
+    };
+  }, []);
+  return { cachedPageAt, syntheticPreviewReadyCompany };
 }
 
-function isSyncDisabled(isOnline: boolean, busy: boolean, isSyncing: boolean, snapshot: VisibleQueue, pending: number) {
-  return !isOnline || busy || isSyncing || !snapshot.scoped || pending === 0;
+function OfflineDeliveryRecords({
+  drawerOpen,
+  snapshot,
+  t,
+}: {
+  drawerOpen: boolean;
+  snapshot: VisibleQueue;
+  t: (key: keyof typeof applicationEnglishTranslations) => string;
+}) {
+  const legacy = snapshot.legacyCount;
+  return (
+    <div className="space-y-3 overflow-y-auto flex-1 py-3">
+      {OFFLINE_PAGE_READS_ENABLED && drawerOpen && (
+        <Suspense fallback={<p role="status">Loading…</p>}>
+          <OfflinePrepPanel />
+        </Suspense>
+      )}
+      {(OFFLINE_MODE_ENABLED || OFFLINE_POS_CASH_ENABLED) && <OfflineModePanel />}
+      {legacy > 0 && (
+        <div role="alert" className="border rounded-md p-3 space-y-1" data-testid="offline-legacy-blocked">
+          <p className="font-medium text-sm flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4" />
+            {legacy} legacy records blocked
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Old browser queues lack verified user/company identity and atomic replay evidence. They are preserved on
+            this device for supervised recovery, NOT sent, retried, or deleted.
+          </p>
+        </div>
+      )}
+      {!snapshot.scoped && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("offlineDelivery.verifyScope")}
+        </p>
+      )}
+      {snapshot.scoped && snapshot.operations.length === 0 && (
+        <p className="text-sm text-muted-foreground">{t("offlineDelivery.noRequests")}</p>
+      )}
+      {snapshot.scoped &&
+        snapshot.operations
+          .slice(-30)
+          .reverse()
+          .map((item) => (
+            <div key={item.id} className="border rounded-md p-3 space-y-1" data-testid="offline-durable-record">
+              <p className="font-mono text-xs flex items-center gap-2">
+                <Clock className="h-3 w-3" /> {item.id.slice(0, 8)} · {item.clientDate}
+              </p>
+              <p className="text-xs">{operationSummary(item.state)}</p>
+            </div>
+          ))}
+    </div>
+  );
+}
+
+function shouldShowBanner(isOnline: boolean, cachedPageAt: number | null, drawerOpen: boolean, counts: number[]) {
+  return !isOnline || cachedPageAt !== null || drawerOpen || counts.some((count) => count > 0);
 }

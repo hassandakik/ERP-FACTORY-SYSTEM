@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { openingClosingColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
 import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockSummaryCatalog, StockSummaryMessage } from "@/i18n/catalog/stock-summary";
 
 interface StockGroupSummary {
   id: number;
@@ -46,6 +48,8 @@ function formatQty(value: number): string {
 }
 
 export default function OpeningStockSummary() {
+  const { t } = useModuleTranslation(stockSummaryCatalog);
+
   const [, navigate] = useLocation();
   const { selectedCompany } = useCompany();
   const { formatAmount } = useCurrencyContext();
@@ -80,50 +84,25 @@ export default function OpeningStockSummary() {
     if (isLoading) return <LoadingRows />;
     if (isError && !data) return <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />;
     if (groups.active && allGroups.length > 0 && groups.filteredRows.length === 0)
-      return <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>;
+      return <p className="p-6 text-center text-sm text-muted-foreground">{t("stock.opening.noMatches")}</p>;
     if (allGroups.length)
       return groups.filteredRows.map((group) => renderOpeningStockSummaryButton(group, handleGroupClick, formatAmount));
     return (
       <EmptyState
-        title="No opening stock data"
-        description="Opening stock balances will appear here once inventory values are available."
+        title={t("stock.opening.noOpeningStockData")}
+        description={t("stock.opening.emptyHint")}
         icon={<Package className="h-5 w-5" />}
       />
     );
   };
-  const resolveGrandTotalClassName = () => data?.grandTotal ? (
-      <div className="border-t-2 border-primary bg-muted/50">
-        <div className="grid grid-cols-2 p-2 font-bold sm:grid-cols-7 phone-land:grid-cols-2 sm:p-3">
-          <div className="text-xs sm:text-sm">Grand Total</div>
-          <div className={financialNumberClassName}>
-            {formatErpFixedQuantity(data.grandTotal.opening.quantity)} BL
-          </div>
-          <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
-            {openingRate === 0 ? "" : formatAmount(openingRate)}
-          </div>
-          <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
-            {data.grandTotal.opening.value === 0 ? "" : formatAmount(data.grandTotal.opening.value)}
-          </div>
-          <div className={cn(financialNumberClassName, "hidden border-s ps-2 sm:block")}>
-            {formatErpFixedQuantity(data.grandTotal.closing.quantity)} BL
-          </div>
-          <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
-            {closingRate === 0 ? "" : formatAmount(closingRate)}
-          </div>
-          <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
-            {data.grandTotal.closing.value === 0 ? "" : formatAmount(data.grandTotal.closing.value)}
-          </div>
-        </div>
-      </div>
-    ) : null;
   return (
     <ErpPage
-      title="Opening Stock Summary"
+      title={t("stock.opening.openingStockSummary")}
       subtitle={selectedCompany?.name}
       icon={<Package className="h-5 w-5" />}
       headerActions={
         <RowsExportMenu
-          title="Opening Stock Summary"
+          title={t("stock.opening.openingStockSummary")}
           rows={data?.stockGroups ?? []}
           columns={[
             { header: "Particulars", value: (group) => group.name },
@@ -152,7 +131,7 @@ export default function OpeningStockSummary() {
       }
     >
       {allGroups.length > 0 && (
-        <ColumnFilterToolbar testId="opening-stock-groups-filters" label="Opening stock column filters">
+        <ColumnFilterToolbar testId="opening-stock-groups-filters" label={t("stock.opening.filters")}>
           {openingClosingColumns.fields.map((field) => (
             <span key={field}>{groups.render(field, "desktop")}</span>
           ))}
@@ -170,7 +149,15 @@ export default function OpeningStockSummary() {
         {renderOpeningStockSummaryDiv()}
 
         <div className="divide-y">{renderOpeningRows()}</div>
-        {resolveGrandTotalClassName()}
+
+        {data?.grandTotal && (
+          <OpeningStockTotals
+            totals={data.grandTotal}
+            openingRate={openingRate}
+            closingRate={closingRate}
+            formatAmount={formatAmount}
+          />
+        )}
       </Card>
     </ErpPage>
   );
@@ -217,20 +204,73 @@ function renderOpeningStockSummaryDiv() {
   return (
     <div className="bg-primary text-primary-foreground">
       <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-7 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
-        <div>Particulars</div>
-        <div className="border-s border-primary-foreground/30 text-center sm:col-span-3">Opening Balance</div>
+        <div>
+          <StockSummaryMessage k="stock.opening.particulars" />
+        </div>
+        <div className="border-s border-primary-foreground/30 text-center sm:col-span-3">
+          <StockSummaryMessage k="stock.opening.openingBalance" />
+        </div>
         <div className="hidden border-s border-primary-foreground/30 text-center sm:col-span-3 sm:block">
-          Closing Balance
+          <StockSummaryMessage k="stock.opening.closingBalance" />
         </div>
       </div>
       <div className="grid grid-cols-2 px-2 pb-2 text-xs sm:grid-cols-7 phone-land:grid-cols-2 sm:px-3">
         <div />
-        <div className="border-s border-primary-foreground/30 ps-2 text-end">Quantity</div>
-        <div className="hidden text-end sm:block">Rate</div>
-        <div className="hidden text-end sm:block">Value</div>
-        <div className="hidden border-s border-primary-foreground/30 ps-2 text-end sm:block">Quantity</div>
-        <div className="hidden text-end sm:block">Rate</div>
-        <div className="hidden text-end sm:block">Value</div>
+        <div className="border-s border-primary-foreground/30 ps-2 text-end">
+          <StockSummaryMessage k="stock.opening.quantity" />
+        </div>
+        <div className="hidden text-end sm:block">
+          <StockSummaryMessage k="stock.opening.rate" />
+        </div>
+        <div className="hidden text-end sm:block">
+          <StockSummaryMessage k="stock.opening.value" />
+        </div>
+        <div className="hidden border-s border-primary-foreground/30 ps-2 text-end sm:block">
+          <StockSummaryMessage k="stock.opening.quantity" />
+        </div>
+        <div className="hidden text-end sm:block">
+          <StockSummaryMessage k="stock.opening.rate" />
+        </div>
+        <div className="hidden text-end sm:block">
+          <StockSummaryMessage k="stock.opening.value" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function OpeningStockTotals({
+  totals,
+  openingRate,
+  closingRate,
+  formatAmount,
+}: {
+  totals: OpeningStockData["grandTotal"];
+  openingRate: number;
+  closingRate: number;
+  formatAmount: ReturnType<typeof useCurrencyContext>["formatAmount"];
+}) {
+  const { t } = useModuleTranslation(stockSummaryCatalog);
+  return (
+    <div className="border-t-2 border-primary bg-muted/50">
+      <div className="grid grid-cols-2 p-2 font-bold sm:grid-cols-7 phone-land:grid-cols-2 sm:p-3">
+        <div className="text-xs sm:text-sm">{t("stock.opening.grandTotal")}</div>
+        <div className={financialNumberClassName}>{formatErpFixedQuantity(totals.opening.quantity)} BL</div>
+        <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
+          {openingRate === 0 ? "" : formatAmount(openingRate)}
+        </div>
+        <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
+          {totals.opening.value === 0 ? "" : formatAmount(totals.opening.value)}
+        </div>
+        <div className={cn(financialNumberClassName, "hidden border-s ps-2 sm:block")}>
+          {formatErpFixedQuantity(totals.closing.quantity)} BL
+        </div>
+        <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
+          {closingRate === 0 ? "" : formatAmount(closingRate)}
+        </div>
+        <div className={cn(financialNumberClassName, "hidden sm:block phone-land:hidden")}>
+          {totals.closing.value === 0 ? "" : formatAmount(totals.closing.value)}
+        </div>
       </div>
     </div>
   );

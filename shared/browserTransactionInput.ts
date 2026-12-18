@@ -43,15 +43,19 @@ const receiving = z
       (Number(value.transportFees) === 0 ? value.transportAccountId == null : value.transportAccountId != null)
   );
 
+/** True when any UTF-16 code unit is a C0 control (U+0000-U+001F) or DEL (U+007F). */
+function hasControlCharacter(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
 const factoryReference = z
   .string()
   .min(1)
   .max(100)
-  .refine(
-    (value) =>
-      value.trim() === value &&
-      Array.from(value).every((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127)
-  );
+  .refine((value) => value.trim() === value && !hasControlCharacter(value));
 const factoryScan = z.discriminatedUnion("scanType", [
   z.strictObject({
     scanType: z.literal("daily"),

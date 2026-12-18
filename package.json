@@ -92,6 +92,8 @@
     "test:offline:phone-preview": "node scripts/verify-offline-phone-preview-browser.mjs",
     "test:offline:30-phone-preview": "node scripts/verify-offline-30-phone-preview-browser.mjs",
     "test:offline:phase3": "node scripts/verify-offline-phase3-browser.mjs",
+    "test:offline:phone-preview": "node scripts/verify-offline-phone-preview-browser.mjs",
+    "test:offline:phone-preview-30": "node scripts/verify-offline-30-phone-preview-browser.mjs",
     "test:watch": "node node_modules/vitest/vitest.mjs",
     "lint": "node --max-old-space-size=6144 scripts/run-lint.mjs",
     "lint:promises": "node --max-old-space-size=10240 scripts/verify-promise-lint.mjs",

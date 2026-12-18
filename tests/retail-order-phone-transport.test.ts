@@ -1,13 +1,22 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-const settings = vi.hoisted(() => vi.fn());
-vi.mock("../server/services/whatsappSettingsStore", () => ({ getWaSettings: settings }));
+import * as whatsappSettingsStore from "../server/services/whatsappSettingsStore";
 import { sendOrderPhoneCode } from "../server/services/retail/onlineOrderOtpDelivery";
 import { otpConfiguration } from "../server/services/retail/onlineOrderOtpConfiguration";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 describe("retail OTP transport", () => {
   it("sends only to the requested international phone through the expected main instance", async () => {
-    settings.mockResolvedValue({ enabled: true, instanceId: "1234567890", apiToken: "synthetic" });
+    vi.spyOn(whatsappSettingsStore, "getWaSettings").mockResolvedValue({
+      enabled: true,
+      instanceId: "1234567890",
+      apiToken: "synthetic",
+      monthlyAutoSend: false,
+      dailyAutoSend: false,
+      dailyRecipientId: null,
+    });
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ idMessage: "synthetic-id" })));
     vi.stubGlobal("fetch", fetchMock);
     expect(await sendOrderPhoneCode("+96170123456", "123456", "1234567890")).toBe(true);

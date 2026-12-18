@@ -1,7 +1,8 @@
-import { and, desc, eq, inArray, isNull, lte } from "drizzle-orm";
-import { companies, employeeGroupMembers, employeeGroups, employees, exchangeRates } from "@shared/schema";
+import { and, eq, inArray, isNull, lte } from "drizzle-orm";
+import { companies, employeeGroupMembers, employeeGroups, employees } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { parseMoneyInput, toMoney } from "../../lib/money";
+import { latestQuote } from "../fx/exchangeRateService";
 import type { MonthlyPayrollCalculation } from "./monthlySalaryCalculation";
 
 /**
@@ -13,7 +14,7 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
   tx: DbTransaction,
   calculation: MonthlyPayrollCalculation
 ): Promise<void> {
-  const { companyId, payrollDate, rows, held, skipped } = calculation;
+  const { companyId } = calculation;
   const [company] = await tx
     .select({ id: companies.id })
     .from(companies)
@@ -21,6 +22,13 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
     .limit(1);
   if (!company) throw new Error("Automatic monthly payroll only supports active ERP companies.");
 
+  await assertRosterUnchanged(tx, calculation);
+  await assertGroupsUnchanged(tx, calculation);
+  await assertRatesUnchanged(tx, calculation);
+}
+
+async function assertRosterUnchanged(tx: DbTransaction, calculation: MonthlyPayrollCalculation) {
+  const { companyId, payrollDate, rows, held, skipped } = calculation;
   const lockedEmployees = await tx
     .select({
       id: employees.id,
@@ -64,27 +72,42 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
     if (!snapshot || employee.code !== snapshot.employeeCode || employee.joinDate !== snapshot.joinDate) {
       throw new Error("Employee eligibility changed after payroll calculation; no payroll was posted.");
     }
-    if (row?.salaryCurrency === "ZMW") {
-      if (employee.monthlySalaryZmw == null || !toMoney(employee.monthlySalaryZmw).eq(row.nativeSalaryZmw ?? "0")) {
-        throw new Error(`Native salary changed for ${row.employeeName}; no payroll was posted.`);
-      }
-      continue;
+    assertSalaryUnchanged(employee, row, skippedEmployee);
+  }
+}
+
+function assertSalaryUnchanged(
+  employee: Pick<typeof employees.$inferSelect, "monthlySalary" | "monthlySalaryZmw">,
+  row: MonthlyPayrollCalculation["rows"][number] | undefined,
+  skippedEmployee: MonthlyPayrollCalculation["skipped"][number] | undefined
+) {
+  if (row?.salaryCurrency === "ZMW") {
+    if (employee.monthlySalaryZmw == null || !toMoney(employee.monthlySalaryZmw).eq(row.nativeSalaryZmw ?? "0")) {
+      throw new Error(`Native salary changed for ${row.employeeName}; no payroll was posted.`);
     }
-    if (row) {
-      if (employee.monthlySalaryZmw != null || !toMoney(employee.monthlySalary).eq(row.baseSalary)) {
-        throw new Error(`Monthly salary changed for ${row.employeeName}; no payroll was posted.`);
-      }
-      continue;
+  } else if (row) {
+    if (employee.monthlySalaryZmw != null || !toMoney(employee.monthlySalary).eq(row.baseSalary)) {
+      throw new Error(`Monthly salary changed for ${row.employeeName}; no payroll was posted.`);
     }
-    if (skippedEmployee) {
-      if (!isStillUnpaid(employee)) {
-        throw new Error(
-          `Salary was added or changed for skipped employee ${skippedEmployee.employeeName}; no payroll was posted.`
-        );
-      }
+  } else if (skippedEmployee) {
+    const native = employee.monthlySalaryZmw == null ? null : parseMoneyInput(employee.monthlySalaryZmw);
+    const monthlyRaw = employee.monthlySalary;
+    const monthly = monthlyRaw == null || monthlyRaw.trim() === "" ? null : parseMoneyInput(monthlyRaw);
+    const monthlyIsBlank = monthlyRaw == null || monthlyRaw.trim() === "";
+    const stillUnpaid =
+      employee.monthlySalaryZmw != null
+        ? native != null && native.eq(0)
+        : monthlyIsBlank || (monthly != null && monthly.eq(0));
+    if (!stillUnpaid) {
+      throw new Error(
+        `Salary was added or changed for skipped employee ${skippedEmployee.employeeName}; no payroll was posted.`
+      );
     }
   }
+}
 
+async function assertGroupsUnchanged(tx: DbTransaction, calculation: MonthlyPayrollCalculation) {
+  const { companyId, rows } = calculation;
   const employeeIds = rows.map((row) => row.employeeId);
   const currentGroupRows = await tx
     .select({
@@ -116,34 +139,22 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
       throw new Error(`Employee group changed for ${row.employeeName}; no payroll was posted.`);
     }
   }
+}
 
+async function assertRatesUnchanged(tx: DbTransaction, calculation: MonthlyPayrollCalculation) {
+  const { companyId, payrollDate, rows } = calculation;
   const nativeRows = rows.filter((row) => row.salaryCurrency === "ZMW");
   if (nativeRows.length > 0) {
-    const [approvedRate] = await tx
-      .select({ rate: exchangeRates.rate })
-      .from(exchangeRates)
-      .where(
-        and(
-          eq(exchangeRates.companyId, companyId),
-          eq(exchangeRates.fromCurrency, "USD"),
-          eq(exchangeRates.toCurrency, "ZMW"),
-          lte(exchangeRates.effectiveDate, payrollDate)
-        )
-      )
-      .orderBy(desc(exchangeRates.effectiveDate))
-      .limit(1);
-    if (!approvedRate || nativeRows.some((row) => !toMoney(row.salaryExchangeRate).eq(approvedRate.rate))) {
+    // The company's USD->ZMW rate (stored as ZMW per USD) dated on or before the payroll date.
+    const approvedRate = await latestQuote(tx, {
+      companyId,
+      store: "company",
+      quotedCurrency: "ZMW",
+      direction: "UNITS_PER_USD",
+      onOrBefore: payrollDate,
+    });
+    if (!approvedRate || nativeRows.some((row) => !toMoney(row.salaryExchangeRate).eq(approvedRate.storedRate))) {
       throw new Error("The approved USD/ZMW rate changed after payroll calculation; no payroll was posted.");
     }
   }
-}
-
-function isStillUnpaid(employee: { monthlySalaryZmw: string | null; monthlySalary: string | null }) {
-  const native = employee.monthlySalaryZmw == null ? null : parseMoneyInput(employee.monthlySalaryZmw);
-  const monthlyRaw = employee.monthlySalary;
-  const monthlyIsBlank = monthlyRaw == null || monthlyRaw.trim() === "";
-  const monthly = monthlyIsBlank ? null : parseMoneyInput(monthlyRaw);
-  return employee.monthlySalaryZmw != null
-    ? native != null && native.eq(0)
-    : monthlyIsBlank || (monthly != null && monthly.eq(0));
 }

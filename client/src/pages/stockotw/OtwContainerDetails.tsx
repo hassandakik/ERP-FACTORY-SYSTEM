@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
 import type { ControlledLoadedColumnRules } from "@/hooks/useLoadedTableColumnMenus";
@@ -14,13 +15,13 @@ function ContainerTableHead({ costFieldsAllowed }: { costFieldsAllowed: boolean 
   return (
     <thead>
       <tr>
-        <th>Container</th>
-        <th className="text-end">Quantity</th>
-        <th>Supplier</th>
+        <th>{uiLabel("container")}</th>
+        <th className="text-end">{uiLabel("quantity")}</th>
+        <th>{uiLabel("supplier")}</th>
         {costFieldsAllowed && (
           <>
-            <th className="text-end">Rate</th>
-            <th className="text-end">Total Cost</th>
+            <th className="text-end">{uiLabel("rate")}</th>
+            <th className="text-end">{uiLabel("totalCost")}</th>
           </>
         )}
       </tr>

@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./FactoryInvoices.tsx to keep that module under the source-size cap.
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Package } from "lucide-react";
@@ -117,7 +118,7 @@ export function FactoryInvoicesSection(
             {/* Drag handle column */}
             <DragHandleHead />
             <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Customer
+              {uiLabel("customer")}
             </TableHead>
             {props.isColumnVisible("loading") && (
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
@@ -131,7 +132,7 @@ export function FactoryInvoicesSection(
             )}
             {props.isColumnVisible("container") && (
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Container
+                {uiLabel("container")}
               </TableHead>
             )}
             {props.isColumnVisible("bookingInfo") && (
@@ -142,27 +143,27 @@ export function FactoryInvoicesSection(
             {props.isColumnVisible("agent") && <TableHead className={HEAD_CLASS}>Agent</TableHead>}
             {props.isColumnVisible("destination") && (
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Destination
+                {uiLabel("destination")}
               </TableHead>
             )}
             {props.isColumnVisible("notes") && (
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Notes
+                {uiLabel("notes")}
               </TableHead>
             )}
             {props.isColumnVisible("date") && (
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Date
+                {uiLabel("date")}
               </TableHead>
             )}
             {props.isColumnVisible("status") && (
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Status
+                {uiLabel("status")}
               </TableHead>
             )}
             {props.isColumnVisible("bales") && (
               <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Bales
+                {uiLabel("bales")}
               </TableHead>
             )}
             {props.isColumnVisible("weight") && (
@@ -182,11 +183,11 @@ export function FactoryInvoicesSection(
             )}
             {props.isColumnVisible("total") && (
               <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Total
+                {uiLabel("total")}
               </TableHead>
             )}
             <TableHead className="w-[120px] text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              Actions
+              {uiLabel("actions")}
             </TableHead>
           </TableRow>
         </TableHeader>

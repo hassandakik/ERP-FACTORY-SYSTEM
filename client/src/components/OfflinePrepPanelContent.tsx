@@ -1,5 +1,5 @@
 // Extracted from ./OfflinePrepPanel.tsx to keep that module under the source-size cap.
-import { ChevronDown, Download, Loader2, RefreshCw, WifiOff } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronDown, Clock, Download, Loader2, RefreshCw, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
@@ -9,24 +9,57 @@ import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { OfflineWriteStatusPanel } from "@/components/OfflineWriteStatusPanel";
 import { FactoryEdgeOperatorPanel } from "@/components/FactoryEdgeOperatorPanel";
 import { FactoryEdgeConflictsPanel } from "@/components/FactoryEdgeConflictsPanel";
+import { formatRelativeTime } from "./OfflinePrepPanelFormatRelativeTime";
 import { OfflinePrepPackSummaryGrid } from "./OfflinePrepPackSummaryGrid";
 import { OfflinePrepDatasetDetails } from "./OfflinePrepDatasetDetails";
 import { useOfflinePrepPanelState } from "./useOfflinePrepPanelState";
 import { voidAsync } from "@/lib/voidAsync";
+
+type OfflinePrepReadiness = NonNullable<ReturnType<typeof useOfflinePrepPanelState>["readiness"]>;
+
+function LastPreparedInfo({
+  readiness,
+  preparedAt,
+}: {
+  readiness: OfflinePrepReadiness;
+  preparedAt: NonNullable<OfflinePrepReadiness["preparedAt"]>;
+}) {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(offlineWorkspaceCatalog);
+
+  return (
+    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <Clock className="h-3.5 w-3.5" />
+      <span>
+        {mt("offline-workspace.offlinePrepPanelContent.lastPrepared")}{" "}
+        <span className="text-foreground font-medium">{formatRelativeTime(preparedAt)}</span>
+      </span>
+      {readiness.completedDatasets > 0 && (
+        <span className="text-muted-foreground">
+          {mtNode("offline-workspace.offlinePrepPanelContent.datasets", {
+            completedDatasets: readiness.completedDatasets,
+            totalDatasets: readiness.totalDatasets,
+          })}
+        </span>
+      )}
+    </div>
+  );
+}
 import { OfflineAutomaticPreparationCard } from "./OfflineAutomaticPreparationCard";
 import { OfflinePreparationScopeSelector } from "./OfflinePreparationScopeSelector";
-import { LastPreparedInfo, renderPreparationOutcome } from "./OfflinePreparationOutcome";
+import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
+
 export function OfflinePrepPanelContent() {
+  const { t: mt, tNode: mtNode } = useModuleTranslation(offlineWorkspaceCatalog);
+
   const offlinePrepPanelState = useOfflinePrepPanelState();
   const {
     isOnline,
     t,
     packs,
     readiness,
-    progress,
     running,
-    detailsOpen,
-    setDetailsOpen,
     vaultPassphrase,
     setVaultPassphrase,
     protectedSnapshot,
@@ -39,81 +72,14 @@ export function OfflinePrepPanelContent() {
     statusBadge,
   } = offlinePrepPanelState;
 
-  const renderOfflinePrepDatasetDetails = () => progress && progress.phase !== "idle" && (
-      <div className="space-y-3 rounded-md border p-4">
-        {/* Progress bar */}
-        <div className="space-y-1.5">
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span className="truncate max-w-[70%]">{progress.currentLabel}</span>
-            <span>{progress.percent}%</span>
-          </div>
-          <Progress value={progress.percent} className="h-2" />
-          <div className="flex gap-4 text-xs text-muted-foreground">
-            <span>{progress.completedDatasets} completed</span>
-            {progress.failedDatasets > 0 && (
-              <span className="text-destructive">{progress.failedDatasets} failed</span>
-            )}
-            {!!progress.skippedDatasets && <span>{progress.skippedDatasets} not authorized</span>}
-            <span>of {progress.totalDatasets} datasets</span>
-          </div>
-        </div>
-
-        {/* Final status banner */}
-        {(progress.phase === "done" || progress.phase === "error" || progress.phase === "cancelled") &&
-          renderPreparationOutcome(progress, t)}
-
-        {/* Dataset detail list */}
-        {progress.results.length > 0 && (
-          <OfflinePrepDatasetDetails
-            detailsOpen={detailsOpen}
-            setDetailsOpen={setDetailsOpen}
-            packs={packs}
-            progress={progress}
-          />
-        )}
-
-        {/* Errors */}
-        {progress.errors.length > 0 && (
-          <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 space-y-1">
-            <p className="text-xs font-semibold text-destructive">Errors ({progress.errors.length})</p>
-            {progress.errors.map((e, i) => (
-              <p key={i} className="text-xs text-muted-foreground">
-                {e}
-              </p>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  const renderRefreshCw = () => <Button
-    onClick={voidAsync(handlePrepare)}
-    disabled={running || !isOnline}
-    className="w-full sm:w-auto"
-    data-testid="button-prepare-offline"
-  >
-    {running ? (
-      <>
-        <Loader2 className="h-4 w-4 me-2 animate-spin" />
-        Preparing…
-      </>
-    ) : readiness?.ready ? (
-      <>
-        <RefreshCw className="h-4 w-4 me-2" />
-        Update offline data
-      </>
-    ) : (
-      <>
-        <Download className="h-4 w-4 me-2" />
-        Prepare this device for offline use
-      </>
-    )}
-  </Button>;
   return (
     <div className="space-y-4">
       {/* Header row */}
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h3 className="font-semibold text-base">Offline Device Preparation</h3>
+          <h3 className="font-semibold text-base">
+            {mt("offline-workspace.offlinePrepPanelContent.offlineDevicePreparation")}
+          </h3>
           <p className="text-sm text-muted-foreground mt-0.5">{t("offlineReads.intro")}</p>
         </div>
         {statusBadge()}
@@ -172,30 +138,60 @@ export function OfflinePrepPanelContent() {
       </div>
 
       <OfflinePreparationScopeSelector disabled={running || !isOnline} />
+
       {/* Action button */}
-      {renderRefreshCw()}
+      <Button
+        onClick={voidAsync(handlePrepare)}
+        disabled={running || !isOnline}
+        className="w-full sm:w-auto"
+        data-testid="button-prepare-offline"
+      >
+        {running ? (
+          <>
+            <Loader2 className="h-4 w-4 me-2 animate-spin" />
+            {mt("offline-workspace.offlinePrepPanelContent.preparing")}
+          </>
+        ) : readiness?.ready ? (
+          <>
+            <RefreshCw className="h-4 w-4 me-2" />
+            {mt("offline-workspace.offlinePrepPanelContent.updateOfflineData")}
+          </>
+        ) : (
+          <>
+            <Download className="h-4 w-4 me-2" />
+            {mt("offline-workspace.offlinePrepPanelContent.prepareThisDeviceForOfflineUse")}
+          </>
+        )}
+      </Button>
       {running && (
         <Button type="button" variant="outline" onClick={cancelPreparation}>
-          Cancel preparation
+          {mt("offline-workspace.offlinePrepPanelContent.cancelPreparation")}
         </Button>
       )}
 
       {!isOnline && (
         <p className="text-xs text-muted-foreground flex items-center gap-1">
           <WifiOff className="h-3 w-3" />
-          You must be online to download offline data.
+          {mt("offline-workspace.offlinePrepPanelContent.youMustBeOnlineToDownload")}
         </p>
       )}
 
       <OfflineAutomaticPreparationCard />
 
       {preparationLedger && (
-        <section className="rounded-md border p-3 space-y-2" aria-label="Prepared offline scopes">
+        <section
+          className="rounded-md border p-3 space-y-2"
+          aria-label={mt("offline-workspace.offlinePrepPanelContent.preparedOfflineScopes")}
+        >
           <div>
-            <h4 className="text-sm font-semibold">Prepared offline scopes</h4>
+            <h4 className="text-sm font-semibold">
+              {mt("offline-workspace.offlinePrepPanelContent.preparedOfflineScopes")}
+            </h4>
             <p className="text-xs text-muted-foreground">
-              Captured {new Date(preparationLedger.capturedAt).toLocaleString()} · expires{" "}
-              {new Date(preparationLedger.expiresAt).toLocaleString()}
+              {mtNode("offline-workspace.offlinePrepPanelContent.capturedExpires", {
+                capturedAt: formatDateTime(preparationLedger.capturedAt),
+                expiresAt: formatDateTime(preparationLedger.expiresAt),
+              })}
             </p>
           </div>
           <div className="max-h-48 overflow-y-auto space-y-1">
@@ -211,8 +207,8 @@ export function OfflinePrepPanelContent() {
           </div>
         </section>
       )}
-      {/* Progress section */}
-      {renderOfflinePrepDatasetDetails()}
+
+      <PreparationProgress state={offlinePrepPanelState} />
 
       {OFFLINE_MODE_ENABLED && (
         <>
@@ -227,7 +223,7 @@ export function OfflinePrepPanelContent() {
         <CollapsibleTrigger asChild>
           <Button variant="ghost" size="sm" className="text-xs gap-1 h-7 px-2 text-muted-foreground">
             <ChevronDown className="h-3 w-3" />
-            Which pages still need internet?
+            {mt("offline-workspace.offlinePrepPanelContent.whichPagesStillNeedInternet")}
           </Button>
         </CollapsibleTrigger>
         <CollapsibleContent>
@@ -237,12 +233,16 @@ export function OfflinePrepPanelContent() {
               <p>{t("offlineReads.writeLimitDetail")}</p>
             </div>
             <div>
-              <p className="font-medium text-foreground mb-1">Features that truly require internet:</p>
+              <p className="font-medium text-foreground mb-1">
+                {mt("offline-workspace.offlinePrepPanelContent.featuresThatTrulyRequireInternet")}
+              </p>
               <ul className="list-disc list-inside space-y-1">
-                <li>Excel / PDF exports — files are generated server-side</li>
-                <li>Payroll processing — complex server-side calculations</li>
-                <li>Chat &amp; notifications — real-time only</li>
-                <li>First login — a valid session must already exist</li>
+                <li>{mt("offline-workspace.offlinePrepPanelContent.excelPdfExportsFilesAreGenerated")}</li>
+                <li>
+                  {mt("offline-workspace.offlinePrepPanelContent.payrollProcessingComplexServerSideCalculations")}
+                </li>
+                <li>{mt("offline-workspace.offlinePrepPanelContent.chatNotificationsRealTimeOnly")}</li>
+                <li>{mt("offline-workspace.offlinePrepPanelContent.firstLoginAValidSessionMust")}</li>
               </ul>
             </div>
             <p>{t("offlineReads.exactCoverageDetail")}</p>
@@ -250,5 +250,112 @@ export function OfflinePrepPanelContent() {
         </CollapsibleContent>
       </Collapsible>
     </div>
+  );
+}
+
+function PreparationProgress({ state }: { state: ReturnType<typeof useOfflinePrepPanelState> }) {
+  const { tNode: mtNode } = useModuleTranslation(offlineWorkspaceCatalog);
+
+  const { progress, detailsOpen, setDetailsOpen, packs, t } = state;
+  return (
+    <>
+      {progress && progress.phase !== "idle" && (
+        <div className="space-y-3 rounded-md border p-4">
+          {/* Progress bar */}
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span className="truncate max-w-[70%]">{progress.currentLabel}</span>
+              <span>{progress.percent}%</span>
+            </div>
+            <Progress value={progress.percent} className="h-2" />
+            <div className="flex gap-4 text-xs text-muted-foreground">
+              <span>
+                {mtNode("offline-workspace.offlinePrepPanelContent.completed", {
+                  completedDatasets: progress.completedDatasets,
+                })}
+              </span>
+              {progress.failedDatasets > 0 && (
+                <span className="text-destructive">
+                  {mtNode("offline-workspace.offlinePrepPanelContent.failed", {
+                    failedDatasets: progress.failedDatasets,
+                  })}
+                </span>
+              )}
+              {!!progress.skippedDatasets && (
+                <span>
+                  {mtNode("offline-workspace.offlinePrepPanelContent.notAuthorized", {
+                    skippedDatasets: progress.skippedDatasets,
+                  })}
+                </span>
+              )}
+              <span>
+                {mtNode("offline-workspace.offlinePrepPanelContent.ofDatasets", {
+                  totalDatasets: progress.totalDatasets,
+                })}
+              </span>
+            </div>
+          </div>
+
+          <PreparationFinalStatus progress={progress} t={t} />
+
+          {/* Dataset detail list */}
+          {progress.results.length > 0 && (
+            <OfflinePrepDatasetDetails
+              detailsOpen={detailsOpen}
+              setDetailsOpen={setDetailsOpen}
+              packs={packs}
+              progress={progress}
+            />
+          )}
+
+          {/* Errors */}
+          {progress.errors.length > 0 && (
+            <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 space-y-1">
+              <p className="text-xs font-semibold text-destructive">
+                {mtNode("offline-workspace.offlinePrepPanelContent.errors", { count: progress.errors.length })}
+              </p>
+              {progress.errors.map((e, i) => (
+                <p key={i} className="text-xs text-muted-foreground">
+                  {e}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function PreparationFinalStatus({
+  progress,
+  t,
+}: {
+  progress: NonNullable<ReturnType<typeof useOfflinePrepPanelState>["progress"]>;
+  t: ReturnType<typeof useOfflinePrepPanelState>["t"];
+}) {
+  const complete = progress.phase === "done" && progress.failedDatasets === 0;
+  return (
+    <>
+      {/* Final status banner */}
+      {(progress.phase === "done" || progress.phase === "error" || progress.phase === "cancelled") && (
+        <div
+          className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
+            complete
+              ? "bg-success-soft border border-success-soft-border text-success-soft-foreground"
+              : "bg-warning-soft border border-warning-soft-border text-warning-soft-foreground"
+          }`}
+        >
+          {complete ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+          <span>
+            {complete
+              ? t("offlineReads.preparedDetail")
+              : progress.phase === "cancelled"
+                ? "Preparation cancelled. The previous valid offline data was kept."
+                : t("offlineReads.incompleteDetail")}
+          </span>
+        </div>
+      )}
+    </>
   );
 }

@@ -1,17 +1,25 @@
-import { useWorkspaceAccess } from "./useWorkspaceAccess";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { useOfflineReadScopeLifecycle } from "./useOfflineReadScopeLifecycle";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
+import { useMobilePerformanceLifecycle } from "@/hooks/use-mobile-performance-lifecycle";
+import { useLocation, useSearch } from "wouter";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useWsInvalidation } from "@/hooks/use-ws-invalidation";
 import type { AuthenticatedUser } from "@/contracts/sessionContracts";
+import { useAppNavigation } from "./useAppNavigation";
+import { useAuthenticatedAppData } from "./useAuthenticatedAppData";
 import { resolveAuthenticatedAppRoute } from "./authenticatedAppRouteGuard";
 import { AppLeaveConfirmDialog } from "./AppLeaveConfirmDialog";
 import { AppLoadingState } from "./AppLoadingState";
 import { AppWorkspaceRedirect } from "./AppWorkspaceRedirect";
 import { FactoryAccessRecovery } from "./FactoryAccessRecovery";
 import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
+import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
 import { voidAsync } from "@/lib/voidAsync";
 import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
 import { RetailOrderCompanySwitch } from "./RetailOrderCompanySwitch";
 import { WorkspaceFrame } from "./WorkspaceFrame";
+
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
 const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));
 const FactoryShell = lazy(() => import("./FactoryShell").then((module) => ({ default: module.FactoryShell })));
@@ -23,22 +31,28 @@ interface AuthenticatedAppProps {
 }
 
 export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) {
-  const {
-    selectedCompany,
-    companyLoading,
-    isCheckingCompanySession,
-    currentLocation,
-    search,
-    showLeaveConfirm,
-    setShowLeaveConfirm,
-    handleGoBack,
-    handleConfirmLeave,
+  const { selectedCompany, isLoading: companyLoading, isCheckingCompanySession } = useCompany();
+  useOfflineReadScopeLifecycle(
+    selectedCompany?.id ?? null,
+    String(user.id),
+    selectedCompany?.companyType,
+    selectedCompany?.role
+  );
+  useMobilePerformanceLifecycle();
+  useWsInvalidation();
+  const [currentLocation] = useLocation();
+  const search = useSearch();
+  useWorkspaceNavigationHistory(currentLocation, user, selectedCompany);
+  const { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave } = useAppNavigation();
+  const isPOS = hasRolePermission(user.role, "pos.terminal");
+
+  const { chatUnread, posImportEnabled, retryFactoryAccess, ...access } = useAuthenticatedAppData({
+    selectedCompanyId: selectedCompany?.id,
+    companyType: selectedCompany?.companyType,
+    userPresent: true,
     isPOS,
-    chatUnread,
-    posImportEnabled,
-    retryFactoryAccess,
-    access,
-  } = useWorkspaceAccess(user);
+    userRole: user.role ?? undefined,
+  });
 
   if (!selectedCompany || (companyLoading && !isCheckingCompanySession)) return <AppLoadingState />;
   const onlineOrder = parseOnlineOrderLink(currentLocation, search);

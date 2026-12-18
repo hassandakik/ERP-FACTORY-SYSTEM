@@ -1,18 +1,15 @@
 import { isSnapshotRow, matchesSnapshotBasis, OfflineSnapshotError, pick, type Row } from "./offlineSnapshotFields";
-import { salesComparisonSnapshot } from "./salesComparisonSnapshot";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 export function financialSnapshot(parsedUrl: URL, parsed: unknown, activeCompanyId?: number): string | undefined {
   const path = parsedUrl.pathname;
-  if (path === "/api/offline-reports/account-balances")
-    return accountBalancesSnapshot(parsed, parsedUrl, activeCompanyId);
-  if (path === "/api/offline-reports/customer-balances" || path === "/api/offline-reports/supplier-balances")
+  if (path === OFFLINE_API.reports.accountBalances) return accountBalancesSnapshot(parsed, parsedUrl, activeCompanyId);
+  if (path === OFFLINE_API.reports.customerBalances || path === OFFLINE_API.reports.supplierBalances)
     return partyBalancesSnapshot(parsed, parsedUrl, path, activeCompanyId);
-  if (path === "/api/offline-reports/voucher-history")
-    return voucherHistorySnapshot(parsed, parsedUrl, activeCompanyId);
-  if (path === "/api/dashboard/sales-report-comparison") return salesComparisonSnapshot(parsed, parsedUrl);
-  if (path === "/api/offline-reports/net-position-summary") return netPositionSnapshot(parsed, activeCompanyId);
-  if (path === "/api/reports/net-profit-statement") return netProfitSnapshot(parsed, parsedUrl, activeCompanyId);
-  if (path === "/api/supplier-profit-reconciliation/report")
-    return supplierProfitSnapshot(parsed, parsedUrl, activeCompanyId);
+  if (path === OFFLINE_API.reports.voucherHistory) return voucherHistorySnapshot(parsed, parsedUrl, activeCompanyId);
+  if (path === OFFLINE_API.salesComparison) return salesComparisonSnapshot(parsed, parsedUrl);
+  if (path === OFFLINE_API.reports.netPositionSummary) return netPositionSnapshot(parsed, activeCompanyId);
+  if (path === OFFLINE_API.netProfitStatement) return netProfitSnapshot(parsed, parsedUrl, activeCompanyId);
+  if (path === OFFLINE_API.supplierProfit) return supplierProfitSnapshot(parsed, parsedUrl, activeCompanyId);
   return undefined;
 }
 
@@ -104,6 +101,38 @@ function voucherHistorySnapshot(parsed: unknown, parsedUrl: URL, activeCompanyId
         "createdAt",
       ]);
     }),
+  });
+}
+
+function salesComparisonSnapshot(parsed: unknown, parsedUrl: URL): string {
+  const { record, requestedCodes } = comparisonRequest(parsed, parsedUrl);
+  const responseCodes = Array.isArray(record.companyCodes) ? record.companyCodes.map(String) : [];
+  const companies = Array.isArray(record.companies) ? record.companies : [];
+  const rows = Array.isArray(record.rows) ? record.rows : [];
+  verifyComparisonResponse(record, parsedUrl, requestedCodes, { responseCodes, companies, rows });
+  return JSON.stringify({
+    basisVersion: record.basisVersion,
+    companyIds: record.companyIds,
+    companyCodes: responseCodes,
+    companies: companies.map((company) => pick(company as Row, ["id", "code", "name"])),
+    startDate: record.startDate,
+    endDate: record.endDate,
+    capturedAt: record.capturedAt,
+    complete: true,
+    rows: rows.map((row) =>
+      pick(row as Row, [
+        "stockItemId",
+        "stockItemCode",
+        "stockItemName",
+        "stockGroupName",
+        "quantity",
+        "totalSales",
+        "costProfit",
+        "companyId",
+        "companyCode",
+        "companyName",
+      ])
+    ),
   });
 }
 
@@ -233,4 +262,43 @@ function supplierProfitSnapshot(parsed: unknown, parsedUrl: URL, activeCompanyId
       : [],
     warnings: record.warnings,
   });
+}
+
+function comparisonRequest(parsed: unknown, parsedUrl: URL) {
+  const allowed = new Set(["startDate", "endDate", "companyFilter", "offlineScope"]);
+  const requestedCodes = (parsedUrl.searchParams.get("companyFilter") ?? "")
+    .split(",")
+    .map((code) => code.trim())
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b));
+  if (
+    parsedUrl.searchParams.get("offlineScope") !== "exact-v1" ||
+    [...parsedUrl.searchParams.keys()].some((key) => !allowed.has(key)) ||
+    requestedCodes.length < 2 ||
+    new Set(requestedCodes).size !== requestedCodes.length ||
+    !isSnapshotRow(parsed)
+  )
+    throw new OfflineSnapshotError("OFFLINE_SALES_COMPARISON_SCOPE");
+  return { record: parsed as Row, requestedCodes };
+}
+function verifyComparisonResponse(
+  record: Row,
+  parsedUrl: URL,
+  requestedCodes: string[],
+  { responseCodes, companies, rows }: { responseCodes: string[]; companies: unknown[]; rows: unknown[] }
+) {
+  if (
+    record.basisVersion !== "sales-comparison-exact-v1" ||
+    record.complete !== true ||
+    JSON.stringify(responseCodes) !== JSON.stringify(requestedCodes) ||
+    record.startDate !== parsedUrl.searchParams.get("startDate") ||
+    record.endDate !== parsedUrl.searchParams.get("endDate") ||
+    companies.length !== requestedCodes.length ||
+    rows.length > 10_000 ||
+    companies.some(
+      (company) => !company || typeof company !== "object" || !requestedCodes.includes(String((company as Row).code))
+    ) ||
+    rows.some((row) => !row || typeof row !== "object" || !requestedCodes.includes(String((row as Row).companyCode)))
+  )
+    throw new OfflineSnapshotError("OFFLINE_SALES_COMPARISON_INCOMPLETE");
 }

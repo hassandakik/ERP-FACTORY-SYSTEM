@@ -3,13 +3,22 @@ import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { toIsoLocalDate } from "@/lib/format";
 import { queryClient } from "@/lib/queryClient";
 import type { StockTransferFormData } from "../stocktransferform/types";
 import { useStockTransferFormSetup } from "./useStockTransferFormSetup";
 import { API } from "@/lib/api/endpoints";
 
-import { useTransferImport } from "./useTransferImport";
+type TransferEntry = StockTransferFormData["entries"][number];
+
+/** The fields of one form line that the offline stock transfer submission sends. */
+const transferItem = ({ stockItemId, sourceLocationId, quantity, rate }: TransferEntry) => ({
+  stockItemId,
+  sourceLocationId,
+  quantity,
+  rate,
+});
+
 export function useStockTransferFormMutations({
   hydratedVoucherIdRef,
   lastKnownTransferIdRef,
@@ -82,34 +91,69 @@ export function useStockTransferFormMutations({
     },
   });
 
-  const { importMutation, importParseMutation, importValidateMutation } = useTransferImport({
+  const importParseMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const res = await fetch("/api/stock-transfer-import/parse-multi-source", { method: "POST", body: formData });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || "Failed to parse file");
+      }
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setImportPreview(data);
+      setImportValidationResult(null);
+      toast({
+        title: "File parsed successfully",
+        description: `Found ${data.items.length} item(s). Click Validate to check the data.`,
+      });
+    },
+    onError: (error: ClientErrorLike) => {
+      if (error?._handledGlobally) return;
+      toast({ title: "Parse error", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const importValidateMutation = useMutation({
+    mutationFn: async (data: unknown) => {
+      const res = await modeApiRequest("POST", "/api/stock-transfer-import/validate-multi-source", data);
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setImportValidationResult(data);
+      const errorCount = data.errors?.length || 0;
+      if (errorCount === 0) {
+        toast({
+          title: "Validation passed",
+          description: "All items validated successfully. You can now import the data.",
+        });
+      } else {
+        toast({
+          title: "Validation issues found",
+          description: `Found ${errorCount} issue(s). Please review before importing.`,
+          variant: "destructive",
+        });
+      }
+    },
+    onError: (error: ClientErrorLike) => {
+      if (error?._handledGlobally) return;
+      toast({ title: "Validation error", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const importMutation = useStockTransferImportMutation({
     modeApiRequest,
     toast,
-    setImportDestLocation,
     setImportDialogOpen,
     setImportFile,
-    setImportNotes,
     setImportPreview,
     setImportValidationResult,
+    setImportDestLocation,
+    setImportNotes,
   });
-  const resetNewTransfer = () => {
-    stockTransferForm.reset({
-      voucherDate: new Date(),
-      destinationLocationId: 0,
-      entries: [
-        {
-          sourceLocationId: 0,
-          sourceLocationName: "",
-          stockItemId: 0,
-          stockItemCode: "",
-          stockItemName: "",
-          quantity: "",
-          rate: "",
-        },
-      ],
-      notes: "",
-    });
-  };
+
+  const resetNewTransfer = () => resetTransferForm(stockTransferForm);
+
   const stockTransferMutation = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: StockTransferFormData) => {
@@ -118,24 +162,18 @@ export function useStockTransferFormMutations({
         (e) => e.stockItemId > 0 && e.sourceLocationId > 0 && parseFloat(e.quantity || "0") > 0
       );
       if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
-        const hasReconnectReviseTransfer = () => isEditMode || savingTransferRevisionRef.current || !selectedCompany?.id;
-        if (hasReconnectReviseTransfer()) {
+        if (isEditMode || savingTransferRevisionRef.current || !selectedCompany?.id) {
           throw new Error("Reconnect to revise a transfer.");
         }
         // Submit a single offline transfer including its lines. Never create
         // a separate voucher header, nor queue the tail of a live transfer.
         const result = await modeApiRequest("POST", API.stockTransfers.root.path, {
           destinationLocationId: data.destinationLocationId,
-          effectiveDate: format(data.voucherDate, "yyyy-MM-dd"),
+          effectiveDate: toIsoLocalDate(data.voucherDate),
           notes: data.notes || "",
           optional: data.optional,
           allowNegativeInventory: false,
-          items: validEntries.map(({ stockItemId, sourceLocationId, quantity, rate }) => ({
-            stockItemId,
-            sourceLocationId,
-            quantity,
-            rate,
-          })),
+          items: validEntries.map(transferItem),
         });
         return result.json();
       }
@@ -148,13 +186,13 @@ export function useStockTransferFormMutations({
         const wasOptional = voucherToEdit?.optional === true;
         const wantOptional = data.optional;
         const isFinalizingTransfer = wasOptional && !wantOptional;
-        const buildModeApiRequestInput = () => ({
-          voucherDate: format(data.voucherDate, "yyyy-MM-dd"),
+
+        await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}`, {
+          voucherDate: toIsoLocalDate(data.voucherDate),
           description: data.notes?.trim() || `Stock transfer to ${destLoc?.name || ""}`,
           totalAmount,
           ...(wantOptional ? { optional: true } : {}),
         });
-        await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}`, buildModeApiRequestInput());
         if (stockTransferToEdit?.id) {
           await modeApiRequest("PUT", `/api/stock-transfers/${stockTransferToEdit.id}`, {
             destinationLocationId: data.destinationLocationId,
@@ -184,14 +222,14 @@ export function useStockTransferFormMutations({
         }
         return { id: voucherIdToEdit };
       }
+
       const destLoc = locations.find((l) => l.id === data.destinationLocationId);
-      const resolveDescription = () => data.notes?.trim() || `Stock transfer to ${destLoc?.name || ""}`;
       const voucherRes = await modeApiRequest("POST", API.vouchers.root.path, {
         companyId: selectedCompany?.id,
         voucherType: "Stock Transfer",
         voucherNumber: `TRANSFER-${Date.now()}`,
-        voucherDate: format(data.voucherDate, "yyyy-MM-dd"),
-        description: resolveDescription(),
+        voucherDate: toIsoLocalDate(data.voucherDate),
+        description: data.notes?.trim() || `Stock transfer to ${destLoc?.name || ""}`,
         totalAmount,
         optional: data.optional,
       });
@@ -247,4 +285,70 @@ export function useStockTransferFormMutations({
     importValidateMutation,
     stockTransferMutation,
   };
+}
+
+function useStockTransferImportMutation({
+  modeApiRequest,
+  toast,
+  setImportDialogOpen,
+  setImportFile,
+  setImportPreview,
+  setImportValidationResult,
+  setImportDestLocation,
+  setImportNotes,
+}: Pick<
+  ReturnType<typeof useStockTransferFormSetup>,
+  | "modeApiRequest"
+  | "toast"
+  | "setImportDialogOpen"
+  | "setImportFile"
+  | "setImportPreview"
+  | "setImportValidationResult"
+  | "setImportDestLocation"
+  | "setImportNotes"
+>) {
+  return useMutation({
+    mutationFn: async (data: unknown) => {
+      const res = await modeApiRequest("POST", "/api/stock-transfer-import/import-multi-source", data);
+      return res.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Import successful", description: `${data.itemsCount} items transferred successfully.` });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
+      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
+      setImportDialogOpen(false);
+      setImportFile(null);
+      setImportPreview(null);
+      setImportValidationResult(null);
+      setImportDestLocation("");
+      setImportNotes("");
+    },
+    onError: (error: ClientErrorLike) => {
+      if (error?._handledGlobally) return;
+      toast({ title: "Import error", description: error.message, variant: "destructive" });
+    },
+  });
+}
+
+function resetTransferForm(stockTransferForm: ReturnType<typeof useStockTransferFormSetup>["stockTransferForm"]) {
+  stockTransferForm.reset({
+    voucherDate: new Date(),
+    destinationLocationId: 0,
+    entries: [
+      {
+        sourceLocationId: 0,
+        sourceLocationName: "",
+        stockItemId: 0,
+        stockItemCode: "",
+        stockItemName: "",
+        quantity: "",
+        rate: "",
+      },
+    ],
+    notes: "",
+  });
 }

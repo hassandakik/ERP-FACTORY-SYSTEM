@@ -56,10 +56,10 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
       <strong>{name}</strong>
       <p className="text-muted-foreground">{view.label} · USD per unit</p>
       <div className="overflow-auto max-h-[45vh] my-2">
-        <MobileCardsTable mobileLayout="scroll" className="w-full text-right tabular-nums [&_td]:p-1 [&_th]:p-1">
+        <MobileCardsTable mobileLayout="scroll" className="w-full text-end tabular-nums [&_td]:p-1 [&_th]:p-1">
           <thead>
             <tr>
-              <th className="text-left">Company</th>
+              <th className="text-start">Company</th>
               <th>Avg low</th>
               <th>Avg high</th>
               <th>Sold</th>
@@ -69,7 +69,7 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
           <tbody>
             {d.rows.map((r) => (
               <tr key={r.id} className="border-t">
-                <td className="text-left">{r.name}</td>
+                <td className="text-start">{r.name}</td>
                 {r.metrics ? (
                   <Metrics m={r.metrics} />
                 ) : (
@@ -81,7 +81,7 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
           {d.sold !== null && (
             <tfoot>
               <tr className="border-t font-semibold">
-                <td className="text-left">{d.partial ? "Matched" : "Total"}</td>
+                <td className="text-start">{d.partial ? "Matched" : "Total"}</td>
                 <td />
                 <td />
                 <td>{formatQuantity(d.sold)}</td>

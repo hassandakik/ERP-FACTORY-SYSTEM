@@ -27,6 +27,16 @@ export interface PaymentReceiptPostingInput {
   setWhatsAppPrompt: Dispatch<SetStateAction<WhatsAppPromptState>>;
 }
 
+function allowsPropertiesReceipt(shell: VoucherWorkspaceShell): boolean {
+  return (
+    shell.isPropertiesCompany &&
+    shell.activeTab === "receipt" &&
+    !shell.isPOS &&
+    !shell.voucherIdToEdit &&
+    ["Admin", "Owner", "Developer"].includes(shell.selectedCompany?.role ?? "")
+  );
+}
+
 export function usePaymentReceiptPosting(input: PaymentReceiptPostingInput): Pick<
   PaymentReceiptEditor,
   "fx" | "intercompanyDetails" | "submit" | "output"
@@ -38,12 +48,7 @@ export function usePaymentReceiptPosting(input: PaymentReceiptPostingInput): Pic
   const { form } = f;
   // Normal Payment/Receipt detects only verified intercompany account IDs.
   // Any paired posting uses the existing atomic, two-company service.
-  const propertiesReceipt = shell.isPropertiesCompany && activeTab === "receipt" &&
-    !isPOS && !voucherIdToEdit && ["Admin", "Owner", "Developer"].includes(selectedCompany?.role ?? "");
-  const resolveEnabled = () => (propertiesReceipt || shell.canUseIntercompanyVouchers) &&
-  !isPOS &&
-  !voucherIdToEdit &&
-  (activeTab === "payment" || activeTab === "receipt");
+  const propertiesReceipt = allowsPropertiesReceipt(shell);
   const normalIntercompany = useNormalIntercompanyVoucher({
     companyId: selectedCompany?.id ?? 0,
     allowLocalSupplierVouchers:
@@ -51,12 +56,16 @@ export function usePaymentReceiptPosting(input: PaymentReceiptPostingInput): Pic
     propertiesReceipt,
     allowPairedReceipt: shell.canUseIntercompanyVouchers,
     enabled:
-      resolveEnabled(),
+      (propertiesReceipt || shell.canUseIntercompanyVouchers) &&
+      !isPOS &&
+      !voucherIdToEdit &&
+      (activeTab === "payment" || activeTab === "receipt"),
     voucherType: activeTab === "receipt" ? "Receipt" : "Payment",
     paymentAccountType: input.paymentAccount.type,
     paymentAccountId: input.paymentAccount.id,
     entries: f.entries,
   });
+
   const wallet = useVoucherFxWalletPayment({
     selectedCompany,
     isFactoryMode: shell.isFactoryMode,
@@ -116,10 +125,11 @@ export function usePaymentReceiptPosting(input: PaymentReceiptPostingInput): Pic
       localSupplierVoucher: !!normalIntercompany.localSupplierVoucher,
       confirmWalletPayment: (entries) => wallet.confirmWalletPayment(entries, toast),
       toast,
-      save: (payload) => saveMutation.mutate({
-        ...payload,
-        ...(normalIntercompany.localReceiptId ? { localReceiptId: normalIntercompany.localReceiptId } : {}),
-      }),
+      save: (payload) =>
+        saveMutation.mutate({
+          ...payload,
+          ...(normalIntercompany.localReceiptId ? { localReceiptId: normalIntercompany.localReceiptId } : {}),
+        }),
     });
 
   return {

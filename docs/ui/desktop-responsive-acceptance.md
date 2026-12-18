@@ -14,7 +14,7 @@ of 2560, 1536, and 911 CSS pixels. They are Linux Chrome approximations, not Win
 
 Use a disposable local clone of the feature branch, test database and fixture
 accounts, not the production ERP or its database. Build the local server using
-the same preparation steps as the Desktop Responsive Audit workflow.
+the same preparation steps as the Desktop Responsive Audit job of the Domain Contracts workflow.
 Set the existing fixture environment (including ERP_DUO_CREATE_FIXTURES=1,
 ERP_SMOKE_REQUIRE_AUTHENTICATED=1 and ERP_DUO_LANGUAGES=en).
 

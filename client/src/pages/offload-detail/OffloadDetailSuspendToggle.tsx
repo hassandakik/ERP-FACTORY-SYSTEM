@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./OffloadDetail.tsx
 import type { ClientErrorLike } from "@/lib/clientError";
 import { PauseCircle, PlayCircle } from "lucide-react";
@@ -53,7 +54,7 @@ export function OffloadDetailSuspendToggle({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{uiLabel("cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => toggleOptionalMutation.mutate()}
             className={offload.optional ? "" : "bg-destructive text-destructive-foreground hover:bg-destructive/90"}

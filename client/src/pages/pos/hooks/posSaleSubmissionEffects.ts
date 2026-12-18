@@ -6,6 +6,7 @@ import { queryClient, invalidateCustomerBalances, keyStartsWith } from "@/lib/qu
 import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
 import type { Location, PosEditVoucher, PosToast } from "../pos-components/posTypes";
 import { API } from "@/lib/api/endpoints";
+import { posText } from "@/i18n/catalog/pos";
 
 /** Pin the loaded correction revision to this editing session. A background
  * refetch must not authorize a stale cart against a newer revision. */
@@ -54,7 +55,7 @@ export function announceClosedPeriodCorrection(
 ) {
   if (data.closedPeriodCorrection !== true) return false;
   toast({
-    title: "Closed-period correction saved",
+    title: posText("pos.saleNotice.closedPeriodCorrectionSaved"),
     description: data.message + " Difference: USD " + data.correctionAmount,
   });
   onCorrectionSaved?.();

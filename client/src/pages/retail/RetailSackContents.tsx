@@ -38,7 +38,7 @@ export function RetailSackContents(props: ContentsProps) {
           <strong className="block">{record.contentsPreview?.averageCost ?? average ?? "—"}</strong>
         </div>
       </div>
-      <p className="text-sm text-muted-foreground">The sack cost is divided across the actual pieces you record here. Enter quantities before submitting; imported bale quantities are not retail pieces.</p>
+      <p className="text-sm text-muted-foreground">{t("retail.contents.actualPieceCost")}</p>
       <ManualContents view={view} />
       <SpreadsheetContents view={view} />
       <SavedContents view={view} />

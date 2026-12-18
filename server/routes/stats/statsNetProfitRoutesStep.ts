@@ -49,25 +49,29 @@ export async function statsNetProfitRoutesStep({
   // Balance-sheet "as of" date — cumulative approach (everything up to toDate)
   // fromDate is accepted but intentionally ignored for balance-sheet accounts;
   // the balance sheet is always a point-in-time snapshot (as of toDate), not a period.
-  const { toDate, businessToday, round2 } = resolveReportPeriod(req);
-  const { _cached, freshStockRead, _cacheKey } = resolveProfitCache(req, companyId, toDate, businessToday);
-  const cachedProfitResult = () => {
-    if (_cached) {
-      const cachedResult = _cached as Record<string, unknown>;
-      return {
-        done: true as const,
-        value: res.json(
-          projectCachedResult
-            ? projectCachedResult(cachedResult, { companyId, asOf: toDate || businessToday })
-            : cachedResult
-        ),
-      };
-    }
+  const toDate = req.query.toDate ? String(req.query.toDate) : null;
 
-    if (!toDate || freshStockRead) res.setHeader?.("Cache-Control", "private, no-store");
-  };
-  const cachedProfitResultResult = cachedProfitResult();
-  if (cachedProfitResultResult !== undefined) return cachedProfitResultResult;
+  // Rounding helper — defined early so it is available throughout the handler
+  const round2 = roundCents;
+
+  // Fetch company to know its base currency (CFA vs USD)
+  // Check the 30-second TTL cache before touching the DB
+  // Monthly SP display uses the business day rather than the Render server's
+  // UTC midnight. GC operates in Lebanon unless a company timezone is set.
+  const businessToday = currentBusinessDate();
+  const { _cacheKey, freshStockRead, _cached } = resolveNetProfitCache(companyId, toDate, businessToday, req);
+  if (_cached) {
+    const cachedResult = _cached as Record<string, unknown>;
+    return {
+      done: true as const,
+      value: res.json(
+        projectCachedResult
+          ? projectCachedResult(cachedResult, { companyId, asOf: toDate || businessToday })
+          : cachedResult
+      ),
+    };
+  }
+  if (!toDate || freshStockRead) res.setHeader?.("Cache-Control", "private, no-store");
 
   // All the report's raw inputs - company row, ledger accounts and the three
   // grouped balance maps - are loaded in ./netProfitDataLoad.
@@ -86,23 +90,7 @@ export async function statsNetProfitRoutesStep({
   // One supplier-inclusion rule (wave 13, owner decision 2): supplier payables
   // count in the posting company, parent link or not.
   // Build excluded-from-expenses set (needed for the P&L expense pass below)
-  const excludedExpenses = () => {
-    const importChargesParent = companyAccounts.find((acc) => acc.code === "IMPORT_CHARGES");
-    const excludedFromExpenses = new Set<number>();
-    if (importChargesParent) {
-      excludedFromExpenses.add(importChargesParent.id);
-      for (const acc of companyAccounts) {
-        if (acc.parentId === importChargesParent.id) excludedFromExpenses.add(acc.id);
-      }
-    }
-    for (const acc of companyAccounts) {
-      if (acc.code === "PURCHASES" || acc.code?.startsWith("PURCHASES_") || isInventoryValuationOnlyAccount(acc)) {
-        excludedFromExpenses.add(acc.id);
-      }
-    }
-    return excludedFromExpenses;
-  };
-  const excludedFromExpenses = excludedExpenses();
+  const excludedFromExpenses = expenseExcludedAccountIds(companyAccounts);
 
   // 1. Classify balance-sheet accounts (assets vs liabilities) via shared helper.
   // SP formula: What We Have = Cash + Customer A/R + Stock (from inventory table); What We Owe includes supplier cash payable and Loan/Loans balances.
@@ -139,11 +127,11 @@ export async function statsNetProfitRoutesStep({
   const forUsAccounts = classified.forUsAccounts;
   const onUsAccounts = classified.onUsAccounts;
   const categoryTotals = classified.categoryTotals;
+
   // Exclude ledger-based "Accrued Rent Payable" — the computed rentPayable
   // (expected − paid up to asOf) is always more accurate than the accrual-
   // scheduler-dependent ledger account. Strip it here before any totals are used.
-  const updateOnUsAccounts = () => {
-    for (let i = onUsAccounts.length - 1; i >= 0; i--) {
+  for (let i = onUsAccounts.length - 1; i >= 0; i--) {
     const a = onUsAccounts[i];
     const nameLower = (a.name || "").toLowerCase();
     const code = (a.code || "").toUpperCase();
@@ -157,8 +145,6 @@ export async function statsNetProfitRoutesStep({
       onUsAccounts.splice(i, 1);
     }
   }
-  };
-  updateOnUsAccounts();
 
   // Exclude ledger-based "Prepaid Rent" accounts — the rental-shops calculation
   // below (propertyContracts: paid − expected) is always the authoritative source
@@ -249,7 +235,24 @@ function currentBusinessDate() {
   return `${localPart("year")}-${localPart("month")}-${localPart("day")}`;
 }
 
-function resolveProfitCache(req: Request, companyId: number, toDate: string | null, businessToday: string) {
+function expenseExcludedAccountIds(companyAccounts: Awaited<ReturnType<typeof loadNetProfitData>>["companyAccounts"]) {
+  const importChargesParent = companyAccounts.find((acc) => acc.code === "IMPORT_CHARGES");
+  const excludedFromExpenses = new Set<number>();
+  if (importChargesParent) {
+    excludedFromExpenses.add(importChargesParent.id);
+    for (const acc of companyAccounts) {
+      if (acc.parentId === importChargesParent.id) excludedFromExpenses.add(acc.id);
+    }
+  }
+  for (const acc of companyAccounts) {
+    if (acc.code === "PURCHASES" || acc.code?.startsWith("PURCHASES_") || isInventoryValuationOnlyAccount(acc)) {
+      excludedFromExpenses.add(acc.id);
+    }
+  }
+  return excludedFromExpenses;
+}
+
+function resolveNetProfitCache(companyId: number, toDate: string | null, businessToday: string, req: Request) {
   const reconciliationCacheSuffix = req.query.reconcile === "1" ? ":reconciliation" : "";
   const _cacheKey = `net-profit:${companyId}:${toDate || ""}:${toDate ? "historical" : businessToday.slice(0, 7)}${reconciliationCacheSuffix}`;
   // Live financial USD presentation depends on a company-specific dated
@@ -258,19 +261,5 @@ function resolveProfitCache(req: Request, companyId: number, toDate: string | nu
   // Dated historical snapshots use locked posted USD and may remain cached.
   const freshStockRead = req.query.stockAdjustments === "1";
   const _cached = toDate && !freshStockRead ? _getCached(_cacheKey) : null;
-  return { _cached, freshStockRead, _cacheKey };
-}
-
-function resolveReportPeriod(req: Request) {
-  const toDate = req.query.toDate ? String(req.query.toDate) : null;
-
-  // Rounding helper — defined early so it is available throughout the handler
-  const round2 = roundCents;
-
-  // Fetch company to know its base currency (CFA vs USD)
-  // Check the 30-second TTL cache before touching the DB
-  // Monthly SP display uses the business day rather than the Render server's
-  // UTC midnight. GC operates in Lebanon unless a company timezone is set.
-  const businessToday = currentBusinessDate();
-  return { toDate, businessToday, round2 };
+  return { _cacheKey, freshStockRead, _cached };
 }

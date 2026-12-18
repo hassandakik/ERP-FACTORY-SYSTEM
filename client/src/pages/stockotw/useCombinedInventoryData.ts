@@ -2,14 +2,34 @@ import { useInventoryScope } from "@/hooks/useInventoryScope";
 // Extracted from ./useCombinedInventoryState.ts
 import { useCallback, useMemo, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
+import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import type { CombinedRow, Container, ContainerDetailPayload, InventoryRow, StockItem } from "./CombinedInventoryTypes";
+import type {
+  CombinedRow,
+  Container,
+  ContainerDetailPayload,
+  InventoryRow,
+  StockItem,
+  ViewMode,
+} from "./CombinedInventoryTypes";
 import { API } from "@/lib/api/endpoints";
 import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
-import { loadCombinedInventoryPreview } from "./loadCompleteCombinedInventory";
+import { loadCombinedInventoryPreview, loadCompleteCombinedInventory } from "./loadCompleteCombinedInventory";
 import { idKey, nameKey, addContainerItems, isContainerDetailComplete, addInHandToRow } from "./addContainerItems";
-import { useFullInventory, buildInventoryComplete, useInventoryFilters } from "./inventoryCompleteness";
+
+// Capture the complete, quantity-only snapshot for the disconnected workspace.
+// Wait for the company session to be verified before requesting it.
+function useCombinedInventorySnapshotCapture(companyId: number | undefined, scopeReady: boolean) {
+  useQuery({
+    queryKey: [API.offlineReports.combinedInventory.path, companyId],
+    enabled: OFFLINE_PAGE_READS_ENABLED && scopeReady,
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
 export function useCombinedInventoryData() {
   const inventoryFilters = useInventoryFilters();
   const { includeZero } = inventoryFilters;
@@ -21,15 +41,7 @@ export function useCombinedInventoryData() {
   if (fullScope !== null && fullScope !== scope) setFullScope(null);
   const fullRequested = fullScope === scope;
 
-  // Capture the complete, quantity-only snapshot for the disconnected workspace.
-  // Wait for the company session to be verified before requesting it.
-  useQuery({
-    queryKey: ["/api/offline-reports/combined-inventory", selectedCompany?.id],
-    enabled: OFFLINE_PAGE_READS_ENABLED && scopeReady,
-    staleTime: 10 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
+  useCombinedInventorySnapshotCapture(selectedCompany?.id, scopeReady);
 
   const {
     data: containers = [],
@@ -46,7 +58,7 @@ export function useCombinedInventoryData() {
 
   const containerDetailsQueries = useQueries({
     queries: otwContainers.map((container) => ({
-      queryKey: [`/api/containers/${container.id}`, selectedCompany?.id, selectedCompany?.role],
+      queryKey: [`${API.containers.list.path}/${container.id}`, selectedCompany?.id, selectedCompany?.role],
       enabled: scopeReady && !!container.id,
     })),
   });
@@ -245,4 +257,57 @@ export function useCombinedInventoryData() {
     loadedOtwCount,
     calculateCombinedData,
   };
+}
+
+function useFullInventory(
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
+  scope: string,
+  fullRequested: boolean,
+  scopeReady: boolean
+) {
+  return useQuery({
+    queryKey: [API.inventory.root.path, selectedCompany?.id, scope, "complete-column-filters"],
+    queryFn: ({ signal }) => loadCompleteCombinedInventory(signal),
+    enabled: fullRequested && scopeReady,
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  });
+}
+
+function buildInventoryComplete({
+  scopeReady,
+  activeInventoryPage,
+  fullRequested,
+  fullInventory,
+  isInventoryError,
+  isFetchingInventory,
+}: {
+  scopeReady: boolean;
+  activeInventoryPage:
+    { data: InventoryRow[]; total: number; page: number; pageSize: number; totalPages: number } | undefined;
+  fullRequested: boolean;
+  fullInventory: import("@tanstack/react-query").UseQueryResult<
+    import("./loadCompleteCombinedInventory").CompleteInventoryPage,
+    Error
+  >;
+  isInventoryError: boolean;
+  isFetchingInventory: boolean;
+}) {
+  return (
+    scopeReady &&
+    !!activeInventoryPage &&
+    Array.isArray(activeInventoryPage.data) &&
+    activeInventoryPage.data.length === activeInventoryPage.total &&
+    (fullRequested ? fullInventory.isSuccess && !fullInventory.isFetching : !isInventoryError && !isFetchingInventory)
+  );
+}
+
+function useInventoryFilters() {
+  const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState<ViewMode>("groups");
+  const [selectedGroupId, setSelectedGroupId] = useState<number | null | undefined>(undefined);
+  const [includeZero, setIncludeZero] = useState(false);
+  return { search, setSearch, viewMode, setViewMode, selectedGroupId, setSelectedGroupId, includeZero, setIncludeZero };
 }

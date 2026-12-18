@@ -11,6 +11,22 @@ import { ledgerVoucherDateRange } from "./ledgerVoucherDateRange";
 import { registerLedgerMonthlySummaryRoutes } from "./registerLedgerMonthlySummaryRoutes";
 import { registerOfflineLedgerPosReportRoutes } from "./offlineLedgerPosReportRoutes";
 
+const monthNames = [
+  "",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
 export function registerReportsLedgerRoutes(app: Express) {
   registerOfflineLedgerPosReportRoutes(app);
   registerLedgerMonthlySummaryRoutes(app);
@@ -38,22 +54,6 @@ export function registerReportsLedgerRoutes(app: Express) {
         .then((rows) => rows[0]);
       if (!account) return res.status(404).json({ message: "Account not found" });
       const statementAccountIds = await monthlyStatementAccountIds(companyId, accountId);
-
-      const monthNames = [
-        "",
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-      ];
 
       // One aggregate row: the movement before the period, summed exactly in SQL
       // (numeric NaN counted as zero, as toMoney reads it).

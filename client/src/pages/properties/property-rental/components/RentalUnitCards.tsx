@@ -99,11 +99,108 @@ function RentalUnitCard({
   const fmtMoneyCurrency = useRentalDisplayMoney();
   const deleteDisabledReason = useExistingRecordChangeAccess().reason;
   const contract = unit.contract;
+  const currency = contract?.currency;
+  const credit = unit.prepaidCredit ?? 0;
+  const guarantee = unit.guaranteeRemaining ?? contract?.guaranteeAmount;
   const selectable = !!contract && !unit.isShared && !unit.isInternalLeaseProjection;
   const dimensions = unit.dimensions || unit.size;
 
-  const balance = rentalBalance(unit, landlordView, fmtMoneyCurrency);
-  const renderCheckbox = () => selectable || !unit.isShared ? (
+  const balance = rentalUnitBalance(unit, landlordView, fmtMoneyCurrency);
+
+  return (
+    <ErpMobileRecordCard
+      data-testid={`card-unit-${unit.id}`}
+      title={
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <span className="font-mono">{unit.unitNumber}</span>
+          <span className="min-w-0 wrap-break-word font-medium">{contract ? contract.tenantName : null}</span>
+        </span>
+      }
+      subtitle={dimensions || undefined}
+      badges={
+        <>
+          {!contract && (
+            <Badge variant="secondary" className="text-xs">
+              Vacant
+            </Badge>
+          )}
+          {contract?.isInternal && <Badge className="text-xs">Internal</Badge>}
+          {unit.isInternalLeaseProjection ? (
+            <Badge className="text-xs">{unit.sourceModule === "ERP" ? "ERP reference" : "Factory reference"}</Badge>
+          ) : unit.isShared ? (
+            <Badge className="text-xs">Shared</Badge>
+          ) : null}
+        </>
+      }
+      value={
+        balance ? (
+          <span className={`block ${balance.tone}`}>
+            <span className="block text-[11px] font-medium uppercase tracking-wide opacity-80" data-i18n-ui="">
+              {balance.label}
+            </span>
+            {balance.text}
+          </span>
+        ) : undefined
+      }
+      fields={
+        contract
+          ? [
+              { label: "Monthly Rent", value: fmtMoneyCurrency(contract.rentalAmount, currency), numeric: true },
+              {
+                label: "Next Billing",
+                value: unit.nextBillingDate ? format(new Date(unit.nextBillingDate + "T00:00:00Z"), "dd MMM") : "—",
+              },
+              {
+                label: landlordView ? "Guarantee held" : "Guarantee",
+                value:
+                  !landlordView && guaranteePaid(contract) && Number(guarantee) === Number(contract.guaranteeAmount)
+                    ? `Paid · ${fmtMoneyCurrency(guarantee, currency)}`
+                    : guarantee != null
+                      ? fmtMoneyCurrency(guarantee, currency)
+                      : "—",
+                numeric: true,
+              },
+              { label: "Start", value: format(new Date(contract.startDate), "dd MMM yyyy") },
+            ]
+          : []
+      }
+      details={
+        contract
+          ? [
+              ...(!landlordView
+                ? [{ label: "Prepaid Credit", value: fmtMoneyCurrency(Math.max(credit, 0), currency), numeric: true }]
+                : []),
+              {
+                label: "Scheduled",
+                value: (unit.scheduledAmount ?? 0) > 0 ? fmtMoneyCurrency(unit.scheduledAmount, currency) : "—",
+                numeric: true,
+              },
+            ]
+          : []
+      }
+      onOpen={onOpen}
+      openLabel={`Open unit ${unit.unitNumber}`}
+      // The contract note stays editable in place, as in the table's Note column.
+      children={
+        contract ? (
+          <div className="min-w-0 rounded-md border border-dashed px-2.5 py-2 [&>div]:max-w-none">
+            <div
+              className="mb-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
+              data-i18n-ui=""
+            >
+              Note
+            </div>
+            {unit.isInternalLeaseProjection ? (
+              <p className="text-sm">{contract.notes || "—"}</p>
+            ) : (
+              <NoteCell contractId={contract.id} note={contract.notes} testId={`unit-${unit.id}`} />
+            )}
+          </div>
+        ) : undefined
+      }
+      selected={selected}
+      actions={
+        selectable || !unit.isShared ? (
           <>
             {selectable && (
               <label className="me-auto flex min-h-10 cursor-pointer items-center gap-2 text-sm">
@@ -133,157 +230,52 @@ function RentalUnitCard({
               </Button>
             )}
           </>
-        ) : undefined;
-  return (
-    <ErpMobileRecordCard
-      data-testid={`card-unit-${unit.id}`}
-      title={
-        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-          <span className="font-mono">{unit.unitNumber}</span>
-          <span className="min-w-0 wrap-break-word font-medium">{contract ? contract.tenantName : null}</span>
-        </span>
-      }
-      subtitle={dimensions || undefined}
-      badges={<UnitBadges unit={unit} />}
-      value={
-        balance ? (
-          <span className={`block ${balance.tone}`}>
-            <span className="block text-[11px] font-medium uppercase tracking-wide opacity-80" data-i18n-ui="">
-              {balance.label}
-            </span>
-            {balance.text}
-          </span>
         ) : undefined
-      }
-      fields={rentalFields(unit, landlordView, fmtMoneyCurrency)}
-      details={rentalDetails(unit, landlordView, fmtMoneyCurrency)}
-      onOpen={onOpen}
-      openLabel={`Open unit ${unit.unitNumber}`}
-      // The contract note stays editable in place, as in the table's Note column.
-      children={
-        contract ? (
-          <div className="min-w-0 rounded-md border border-dashed px-2.5 py-2 [&>div]:max-w-none">
-            <div
-              className="mb-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground"
-              data-i18n-ui=""
-            >
-              Note
-            </div>
-            {unit.isInternalLeaseProjection ? (
-              <p className="text-sm">{contract.notes || "—"}</p>
-            ) : (
-              <NoteCell contractId={contract.id} note={contract.notes} testId={`unit-${unit.id}`} />
-            )}
-          </div>
-        ) : undefined
-      }
-      selected={selected}
-      actions={
-        renderCheckbox()
       }
     />
   );
 }
-type MoneyFormatter = ReturnType<typeof useRentalDisplayMoney>;
 
-function UnitBadges({ unit }: { unit: Unit }) {
-  const contract = unit.contract;
-  return (
-    <>
-      {!contract && (
-        <Badge variant="secondary" className="text-xs">
-          Vacant
-        </Badge>
-      )}
-      {contract?.isInternal && <Badge className="text-xs">Internal</Badge>}
-      {unit.isInternalLeaseProjection ? (
-        <Badge className="text-xs">{unit.sourceModule === "ERP" ? "ERP reference" : "Factory reference"}</Badge>
-      ) : unit.isShared ? (
-        <Badge className="text-xs">Shared</Badge>
-      ) : null}
-    </>
-  );
-}
-
-function rentalBalance(unit: Unit, landlordView: boolean, fmtMoneyCurrency: MoneyFormatter) {
+function rentalUnitBalance(
+  unit: Unit,
+  landlordView: boolean,
+  fmtMoneyCurrency: ReturnType<typeof useRentalDisplayMoney>
+) {
   const currency = unit.contract?.currency;
   const outstanding = unit.outstanding ?? 0;
   const credit = unit.prepaidCredit ?? 0;
   if (unit.outstanding === null) return null;
-  if (outstanding > 0)
-    return {
-      ...outstandingPresentation(unit, landlordView),
-      text: fmtMoneyCurrency(outstanding, currency),
-    };
-  if (credit > 0 && landlordView)
-    return {
-      label: unit.isInternalLeaseProjection ? "Source credit (reference)" : "Owed to tenant",
-      text: fmtMoneyCurrency(credit, currency),
-      tone: unit.isInternalLeaseProjection ? "text-muted-foreground" : "text-destructive-soft-foreground",
-    };
+  if (outstanding > 0) return outstandingUnitBalance(unit, landlordView, fmtMoneyCurrency, outstanding);
+  if (credit > 0 && landlordView) return creditUnitBalance(unit, fmtMoneyCurrency(credit, currency));
   return {
-    label: settledRentLabel(unit, landlordView),
+    label: !landlordView && rentPaid(unit) ? "Paid" : "Outstanding",
     text: fmtMoneyCurrency(0, currency),
     tone: "text-muted-foreground",
   };
 }
 
-function outstandingPresentation(unit: Unit, landlordView: boolean) {
-  if (unit.isInternalLeaseProjection) return { label: "Source balance (reference)", tone: "text-muted-foreground" };
-  return landlordView
-    ? { label: "To collect", tone: "text-success-soft-foreground" }
-    : { label: "Outstanding", tone: "text-destructive-soft-foreground" };
+function outstandingUnitBalance(
+  unit: Unit,
+  landlordView: boolean,
+  fmtMoneyCurrency: ReturnType<typeof useRentalDisplayMoney>,
+  outstanding: number
+) {
+  const currency = unit.contract?.currency;
+  return {
+    label: unit.isInternalLeaseProjection ? "Source balance (reference)" : landlordView ? "To collect" : "Outstanding",
+    text: fmtMoneyCurrency(outstanding, currency),
+    tone: unit.isInternalLeaseProjection
+      ? "text-muted-foreground"
+      : landlordView
+        ? "text-success-soft-foreground"
+        : "text-destructive-soft-foreground",
+  };
 }
 
-function displayGuarantee(unit: Unit, landlordView: boolean, fmtMoneyCurrency: MoneyFormatter) {
-  const contract = unit.contract;
-  if (!contract) return "—";
-  const currency = contract.currency;
-  const guarantee = unit.guaranteeRemaining ?? contract?.guaranteeAmount;
-  return !landlordView && guaranteePaid(contract) && Number(guarantee) === Number(contract.guaranteeAmount)
-    ? `Paid · ${fmtMoneyCurrency(guarantee, currency)}`
-    : guarantee != null
-      ? fmtMoneyCurrency(guarantee, currency)
-      : "—";
-}
-function rentalFields(unit: Unit, landlordView: boolean, fmtMoneyCurrency: MoneyFormatter) {
-  const contract = unit.contract;
-  const currency = contract?.currency;
-  return contract
-    ? [
-        { label: "Monthly Rent", value: fmtMoneyCurrency(contract.rentalAmount, currency), numeric: true },
-        {
-          label: "Next Billing",
-          value: unit.nextBillingDate ? format(new Date(unit.nextBillingDate + "T00:00:00Z"), "dd MMM") : "—",
-        },
-        {
-          label: landlordView ? "Guarantee held" : "Guarantee",
-          value: displayGuarantee(unit, landlordView, fmtMoneyCurrency),
-          numeric: true,
-        },
-        { label: "Start", value: format(new Date(contract.startDate), "dd MMM yyyy") },
-      ]
-    : [];
-}
-
-function rentalDetails(unit: Unit, landlordView: boolean, fmtMoneyCurrency: MoneyFormatter) {
-  const contract = unit.contract;
-  const currency = contract?.currency;
-  const credit = unit.prepaidCredit ?? 0;
-  return contract
-    ? [
-        ...(!landlordView
-          ? [{ label: "Prepaid Credit", value: fmtMoneyCurrency(Math.max(credit, 0), currency), numeric: true }]
-          : []),
-        {
-          label: "Scheduled",
-          value: (unit.scheduledAmount ?? 0) > 0 ? fmtMoneyCurrency(unit.scheduledAmount, currency) : "—",
-          numeric: true,
-        },
-      ]
-    : [];
-}
-
-function settledRentLabel(unit: Unit, landlordView: boolean) {
-  return !landlordView && rentPaid(unit) ? "Paid" : "Outstanding";
+function creditUnitBalance(unit: Unit, text: string) {
+  return {
+    label: unit.isInternalLeaseProjection ? "Source credit (reference)" : "Owed to tenant",
+    text,
+    tone: unit.isInternalLeaseProjection ? "text-muted-foreground" : "text-destructive-soft-foreground",
+  };
 }

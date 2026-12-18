@@ -1,4 +1,4 @@
-import { verifyPropertiesReceipt } from "./verifyPropertiesReceipt";
+import { verifyPropertiesReceipt } from "../../services/intercompany/verifyPropertiesReceipt";
 import { editLinkedTransport } from "../../services/intercompany/editLinkedTransport";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { intercompanyReceiptLocalChargeVouchers as localCharges } from "@shared/schema";
@@ -11,8 +11,8 @@ import { intercompanyReceiptLocalChargeVouchers as localCharges } from "@shared/
  */
 import type { Express, NextFunction, Request, Response } from "express";
 import {
-    DUPLICATE_TRANSFER_REFERENCE,
-    isDuplicateTransferReference,
+  DUPLICATE_TRANSFER_REFERENCE,
+  isDuplicateTransferReference,
 } from "../../services/intercompany/transferReferenceConflict";
 import { z } from "zod";
 import { and, eq } from "drizzle-orm";
@@ -29,11 +29,49 @@ import { getPairPaymentSetup } from "../../services/intercompany/paymentQueries"
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { validateRequest } from "../../lib/validateRequest";
 import { actor, inspect } from "./normalIntercompanyVoucherRoutesHelpers";
-import { reclassifyExistingIntercompanyReceipt } from "./reclassifyExistingIntercompanyReceipt";
+import { reclassifyExistingIntercompanyReceipt } from "../../services/intercompany/reclassifyExistingIntercompanyReceipt";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { sendPropertiesCutoverRefusal } from "../../services/accounting/voucherCorrectionHelpers";
 import { voucherPreviewInput } from "./voucherPreviewInput";
-import { validatedPosting } from "./intercompanyVoucherInput";
+
+const cash = z.object({ type: z.enum(["bank", "cash"]), id: z.number().int().positive() }).strict();
+const allocation = z
+  .object({
+    tradeId: z.number().int().positive(),
+    expectedVersion: z.number().int().positive(),
+    amount: z.string().regex(/^\d+(?:\.\d{1,2})?$/),
+  })
+  .strict();
+const mirror = z
+  .object({
+    counterpartCashAccount: cash,
+    transferReference: z.string().trim().min(5).max(180),
+    confirmationEvidence: z.string().trim().min(8).max(2000),
+    reason: z.string().trim().min(3).max(1000),
+    confirmedBoth: z.literal(true),
+    allocations: z.array(allocation).max(200).default([]),
+  })
+  .strict();
+
+const ordinary = z
+  .object({
+    voucherType: z.enum(["Payment", "Receipt"]),
+    paymentAccountType: z.string().min(1),
+    paymentAccountId: z.number().int().positive(),
+    entries: z
+      .array(
+        z
+          .object({
+            accountType: z.string().min(1),
+            accountId: z.number().int().positive(),
+            amount: z.union([z.string(), z.number()]).optional(),
+          })
+          .passthrough()
+      )
+      .min(1),
+  })
+  .passthrough();
+
 export function fail(res: HttpErrorResponse, error: unknown) {
   if (error instanceof NormalVoucherMirrorError || error instanceof IntercompanyEditError) {
     return res.status(error.status).json({ code: error.code, message: error.message });
@@ -114,72 +152,50 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
         if (req.body?.localSupplierVoucher === true) delete req.body.localSupplierVoucher;
         return next();
       }
-      return await postMirroredVoucher(req, res, identity, match);
+      const { body, details, reqId } = validateMirrorPosting(req);
+      const currentCash = {
+        type: body.paymentAccountType === "bank" ? ("bank" as const) : ("cash" as const),
+        id: body.paymentAccountId,
+      };
+      const sourceReceiptAccount = match.role === "source-receipt" ? currentCash : details.counterpartCashAccount;
+      const destinationPaymentAccount =
+        match.role === "destination-payment" ? currentCash : details.counterpartCashAccount;
+      const result = await confirmMirroredPayment(
+        {
+          relationshipId: match.relationshipId,
+          requestKey: "ic-voucher:" + reqId,
+          paymentDate: String(req.body.voucherDate),
+          currency: String(req.body.currency || "USD") as "USD" | "CFA" | "ZMW",
+          transactionAmount: String(body.entries[0].amount),
+          historicalRate: String(
+            req.body.currency === "USD" || !req.body.currency ? "1" : (req.body.exchangeRate ?? "")
+          ),
+          sourceReceiptAccount,
+          destinationPaymentAccount,
+          transferReference: details.transferReference,
+          confirmationEvidence: details.confirmationEvidence,
+          reason: details.reason,
+          confirmedSourceReceipt: true,
+          confirmedDestinationPayment: true,
+          allocations: details.allocations,
+        },
+        identity
+      );
+      return res.status(result.replayed ? 200 : 201).json({
+        intercompanyMirrored: true,
+        relationshipId: match.relationshipId,
+        paymentId: result.paymentId,
+        sourceVoucherId: result.sourceVoucherId,
+        destinationVoucherId: result.destinationVoucherId,
+        unallocatedCredit: result.unallocatedCredit,
+        replayed: result.replayed,
+        whatsapp: { prompt: false },
+      });
     } catch (error) {
       return fail(res, error);
     }
   });
 
-  registerMirroredVoucherEdit(app);
-}
-
-type Inspection = Awaited<ReturnType<typeof inspect>>;
-async function postMirroredVoucher(
-  req: Request,
-  res: Response,
-  identity: Inspection["identity"],
-  match: NonNullable<Inspection["match"]>
-) {
-  assertNormalVoucherMode();
-  const {body,details}=validatedPosting(req);
-  const reqId = mirrorRequestId(req.body.clientRequestId);
-  const currentCash = {
-    type: body.paymentAccountType === "bank" ? ("bank" as const) : ("cash" as const),
-    id: body.paymentAccountId,
-  };
-  const sourceReceiptAccount = match.role === "source-receipt" ? currentCash : details.counterpartCashAccount;
-  const destinationPaymentAccount = match.role === "destination-payment" ? currentCash : details.counterpartCashAccount;
-  const result = await confirmMirroredPayment(
-    {
-      relationshipId: match.relationshipId,
-      requestKey: "ic-voucher:" + reqId,
-      paymentDate: String(req.body.voucherDate),
-      currency: String(req.body.currency || "USD") as "USD" | "CFA" | "ZMW",
-      transactionAmount: String(body.entries[0].amount),
-      historicalRate: String(req.body.currency === "USD" || !req.body.currency ? "1" : (req.body.exchangeRate ?? "")),
-      sourceReceiptAccount,
-      destinationPaymentAccount,
-      transferReference: details.transferReference,
-      confirmationEvidence: details.confirmationEvidence,
-      reason: details.reason,
-      confirmedSourceReceipt: true,
-      confirmedDestinationPayment: true,
-      allocations: details.allocations,
-    },
-    identity
-  );
-  return res.status(result.replayed ? 200 : 201).json({
-    intercompanyMirrored: true,
-    relationshipId: match.relationshipId,
-    paymentId: result.paymentId,
-    sourceVoucherId: result.sourceVoucherId,
-    destinationVoucherId: result.destinationVoucherId,
-    unallocatedCredit: result.unallocatedCredit,
-    replayed: result.replayed,
-    whatsapp: { prompt: false },
-  });
-}
-function mirrorRequestId(reqId: unknown) {
-  if (typeof reqId !== "string" || !/^[a-zA-Z0-9._:-]{8,110}$/.test(reqId)) {
-    throw new NormalVoucherMirrorError(
-      "IC_VOUCHER_IDEMPOTENCY",
-      "The accounting request identity is missing. Refresh the voucher and retry.",
-      422
-    );
-  }
-  return reqId;
-}
-function registerMirroredVoucherEdit(app: Express) {
   // Editing an original mirrored voucher still requires paired reversal.
   // Ordinary local supplier/expense vouchers may be edited without a mirror.
   app.patch("/api/vouchers/:id/payment-receipt", requireAuth, requireNonPOS, async (req, res, next) => {
@@ -272,7 +288,7 @@ function registerTradePaymentPreview(app: Express) {
   );
 }
 
-function assertNormalVoucherMode() {
+function validateMirrorPosting(req: Request) {
   if (isPhase9LanPrimary()) {
     throw new NormalVoucherMirrorError(
       "IC_VOUCHER_OFFLINE",
@@ -280,4 +296,30 @@ function assertNormalVoucherMode() {
       409
     );
   }
+  if (req.body.optional === true) {
+    throw new NormalVoucherMirrorError(
+      "IC_VOUCHER_DRAFT",
+      "Save drafts without a posted intercompany balance; confirm the actual transfer before posting."
+    );
+  }
+  const body = ordinary.parse(req.body);
+  if (body.entries.length !== 1 || body.entries[0].amount == null) {
+    throw new NormalVoucherMirrorError("IC_VOUCHER_ENTRY", "Enter exactly one positive intercompany amount");
+  }
+  if (req.body.intercompanyMirror == null) {
+    throw new NormalVoucherMirrorError(
+      "IC_VOUCHER_INPUT",
+      "Refresh the voucher and select a posting scope for the linked account."
+    );
+  }
+  const details = mirror.parse(req.body.intercompanyMirror);
+  const reqId = req.body.clientRequestId;
+  if (typeof reqId !== "string" || !/^[a-zA-Z0-9._:-]{8,110}$/.test(reqId)) {
+    throw new NormalVoucherMirrorError(
+      "IC_VOUCHER_IDEMPOTENCY",
+      "The accounting request identity is missing. Refresh the voucher and retry.",
+      422
+    );
+  }
+  return { body, details, reqId };
 }

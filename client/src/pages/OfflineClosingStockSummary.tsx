@@ -2,6 +2,9 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseCompleteSavedInventoryGeneration } from "@/pages/location-inventory/savedLocationDirectory";
+import { formatDateTime } from "@/lib/format";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { savedReportCatalog } from "@/i18n/catalog/saved-report";
 export function OfflineClosingStockSummary({
   companyId,
   reads,
@@ -11,6 +14,8 @@ export function OfflineClosingStockSummary({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
+  const { t, tNode } = useModuleTranslation(savedReportCatalog);
+
   const saved = parseCompleteSavedInventoryGeneration(reads, now);
   const groups = new Map<string, { quantity: number; units: Set<string>; items: Set<number> }>();
   for (const row of saved?.rows ?? []) {
@@ -24,18 +29,17 @@ export function OfflineClosingStockSummary({
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-closing-stock-heading">
       <h2 id="offline-closing-stock-heading" className="text-xl font-semibold">
-        Closing Stock Summary
+        {t("saved.closeSummary.closingStockSummary")}
       </h2>
-      <p className="text-sm text-muted-foreground">
-        Saved quantity-only summary from one complete authorized inventory capture. Exact saved group drilldowns are
-        available; rates, values, grand totals, exports, and carry-forward require a connection.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("saved.closeSummary.summaryScope")}</p>
       {!saved ? (
-        <p role="status">A complete inventory capture wasn’t saved for this company.</p>
+        <p role="status">{t("saved.closeSummary.missingInventory")}</p>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            As of saved capture {new Date(saved.cachedAt).toLocaleString()}. No other snapshot is combined.
+            {tNode("saved.closeSummary.captureScope", {
+              cachedAt: formatDateTime(saved.cachedAt),
+            })}
           </p>
           <ErpListTable
             companyId={companyId}
@@ -44,10 +48,10 @@ export function OfflineClosingStockSummary({
           >
             <TableHeader>
               <TableRow>
-                <TableHead>Group</TableHead>
-                <TableHead>Items</TableHead>
-                <TableHead>Quantity</TableHead>
-                <TableHead>Units</TableHead>
+                <TableHead>{t("saved.closeSummary.group")}</TableHead>
+                <TableHead>{t("saved.closeSummary.items")}</TableHead>
+                <TableHead>{t("saved.closeSummary.quantity")}</TableHead>
+                <TableHead>{t("saved.closeSummary.units")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

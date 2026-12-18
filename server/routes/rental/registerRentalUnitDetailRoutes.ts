@@ -35,101 +35,30 @@ export function registerRentalUnitDetailRoutes(
 
       const asOfDate = getClientDate(req);
 
-      let isShared = false;
-      let [unit] = await db
-        .select()
-        .from(propertyUnits)
-        .where(
-          and(eq(propertyUnits.id, unitId), eq(propertyUnits.companyId, companyId), eq(propertyUnits.module, module))
-        );
-
-      // Same-company internal Factory shops appear in Properties without copying
-      // units, contracts, ledgers or payment rows.
-      if (!unit && module === "PROPERTIES") {
-        const [factoryUnit] = await db
-          .select()
-          .from(propertyUnits)
-          .where(
-            and(
-              eq(propertyUnits.id, unitId),
-              eq(propertyUnits.companyId, companyId),
-              eq(propertyUnits.module, "FACTORY"),
-              eq(propertyUnits.unitType, "SHOP"),
-              eq(propertyUnits.active, true)
-            )
-          );
-        if (factoryUnit) {
-          const [internalContract] = await db
-            .select({ id: propertyContracts.id })
-            .from(propertyContracts)
-            .where(
-              and(
-                eq(propertyContracts.unitId, unitId),
-                eq(propertyContracts.companyId, companyId),
-                eq(propertyContracts.module, "FACTORY"),
-                eq(propertyContracts.status, "ACTIVE"),
-                eq(propertyContracts.isInternal, true)
-              )
-            );
-          const applyInternalContract = () => {
-            if (internalContract) {
-              unit = factoryUnit;
-              isShared = true;
-            }
-          };
-          applyInternalContract();
-        }
-      }
-
-      if (!unit) {
-        try {
-          const [sharedContract] = await db
-            .select()
-            .from(propertyContracts)
-            .where(
-              and(
-                eq(propertyContracts.unitId, unitId),
-                eq(propertyContracts.linkedCompanyId, companyId),
-                eq(propertyContracts.status, "ACTIVE")
-              )
-            );
-          if (sharedContract) {
-            const [ownerUnit] = await db.select().from(propertyUnits).where(eq(propertyUnits.id, unitId));
-            const applyOwnerUnit = () => {
-              if (ownerUnit) {
-                unit = ownerUnit;
-                isShared = true;
-              }
-            };
-            applyOwnerUnit();
-          }
-        } catch (sharedErr: unknown) {
-          logger.warn(`${tag} shared-detail skipped:`, { error: getErrorMessage(sharedErr).split("\n")[0] });
-        }
-      }
+      const { unit, isShared } = await loadRentalDetailUnit(companyId, unitId, module, tag);
       if (!unit) return res.status(404).json({ message: "Unit not found" });
-      const resolveSharedModulePropertiesEq = () => and(
-          isShared
-            ? module === "PROPERTIES"
-              ? or(
-                  eq(propertyContracts.linkedCompanyId, companyId),
-                  and(
-                    eq(propertyContracts.companyId, companyId),
-                    eq(propertyContracts.module, "FACTORY"),
-                    eq(propertyContracts.isInternal, true)
-                  )
-                )
-              : eq(propertyContracts.linkedCompanyId, companyId)
-            : eq(propertyContracts.companyId, companyId),
-          ...(isShared ? [] : [eq(propertyContracts.module, module)]),
-          eq(propertyContracts.unitId, unitId),
-          eq(propertyContracts.status, "ACTIVE")
-        );
+
       const [contract] = await db
         .select()
         .from(propertyContracts)
         .where(
-          resolveSharedModulePropertiesEq()
+          and(
+            isShared
+              ? module === "PROPERTIES"
+                ? or(
+                    eq(propertyContracts.linkedCompanyId, companyId),
+                    and(
+                      eq(propertyContracts.companyId, companyId),
+                      eq(propertyContracts.module, "FACTORY"),
+                      eq(propertyContracts.isInternal, true)
+                    )
+                  )
+                : eq(propertyContracts.linkedCompanyId, companyId)
+              : eq(propertyContracts.companyId, companyId),
+            ...(isShared ? [] : [eq(propertyContracts.module, module)]),
+            eq(propertyContracts.unitId, unitId),
+            eq(propertyContracts.status, "ACTIVE")
+          )
         );
 
       type PropertyPaymentRow = typeof propertyPayments.$inferSelect;
@@ -234,16 +163,22 @@ export function registerRentalUnitDetailRoutes(
 
           // Use allPostedPaid (not effectivePaidAmount) for status so that a POSTED future-dated
           // payment is correctly labelled PAID/PREPAID rather than NOT_DUE.
-          const paymentStatus = () => {
-            if (scheduledAmt > 0.005 && allPostedPaid < 0.005) return "SCHEDULED";
-            if (!isDue && allPostedPaid < 0.005 && scheduledAmt < 0.005) return "NOT_DUE";
-            if (!isDue && allPostedPaid > 0.005) return "PREPAID";
-            if (isDue && allPostedPaid < 0.005) return "DUE";
-            if (isDue && allPostedPaid > 0.005 && outstanding > 0.005 && allPostedPaid < expectedAmount - 0.005) return "PARTIALLY_PAID";
-            if (isDue && allPostedPaid > expectedAmount + 0.005) return "OVERPAID";
-            return "PAID";
-          };
-          const status = paymentStatus();
+          let status: string;
+          if (scheduledAmt > 0.005 && allPostedPaid < 0.005) {
+            status = "SCHEDULED";
+          } else if (!isDue && allPostedPaid < 0.005 && scheduledAmt < 0.005) {
+            status = "NOT_DUE";
+          } else if (!isDue && allPostedPaid > 0.005) {
+            status = "PREPAID";
+          } else if (isDue && allPostedPaid < 0.005) {
+            status = "DUE";
+          } else if (isDue && allPostedPaid > 0.005 && outstanding > 0.005 && allPostedPaid < expectedAmount - 0.005) {
+            status = "PARTIALLY_PAID";
+          } else if (isDue && allPostedPaid > expectedAmount + 0.005) {
+            status = "OVERPAID";
+          } else {
+            status = "PAID";
+          }
 
           return {
             ...r,
@@ -259,6 +194,7 @@ export function registerRentalUnitDetailRoutes(
           };
         });
       }
+
       const pastContracts = await db
         .select()
         .from(propertyContracts)
@@ -271,13 +207,21 @@ export function registerRentalUnitDetailRoutes(
           )
         )
         .orderBy(desc(propertyContracts.endDate));
-      const matchesProcessEnvOfflineBrowser = () => process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" && module === "PROPERTIES" &&
-        !isShared && companyId === req.session.currentCompanyId && hasRolePermission(req.session.currentRole, "system.admin") && contract;
-      const receiptFingerprint = matchesProcessEnvOfflineBrowser()
-          ? await loadBrowserRentalReceiptFingerprint(db, companyId, contract, unit).catch(() => null) : null;
-      const buildUnitContractReceiptFingerprintResponse = () => ({
+
+      const receiptFingerprint =
+        process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" &&
+        module === "PROPERTIES" &&
+        !isShared &&
+        companyId === req.session.currentCompanyId &&
+        hasRolePermission(req.session.currentRole, "system.admin") &&
+        contract
+          ? await loadBrowserRentalReceiptFingerprint(db, companyId, contract, unit).catch(() => null)
+          : null;
+      res.json({
         unit,
-        contract: contract ? { ...contract, ...(receiptFingerprint ? { offlineReceiptFingerprint: receiptFingerprint } : {}) } : null,
+        contract: contract
+          ? { ...contract, ...(receiptFingerprint ? { offlineReceiptFingerprint: receiptFingerprint } : {}) }
+          : null,
         ledger,
         postedPayments,
         scheduledPayments,
@@ -285,11 +229,78 @@ export function registerRentalUnitDetailRoutes(
         pastContracts,
         isShared,
       });
-      res.json(buildUnitContractReceiptFingerprintResponse());
     } catch (e: unknown) {
       logger.error(`${tag} detail:`, { error: e });
       res.status(500).json({ message: getErrorMessage(e) });
     }
   });
   return {};
+}
+
+async function loadRentalDetailUnit(companyId: number, unitId: number, module: RentalModule, tag: string) {
+  let isShared = false;
+  let [unit] = await db
+    .select()
+    .from(propertyUnits)
+    .where(and(eq(propertyUnits.id, unitId), eq(propertyUnits.companyId, companyId), eq(propertyUnits.module, module)));
+
+  // Same-company internal Factory shops appear in Properties without copying
+  // units, contracts, ledgers or payment rows.
+  if (!unit && module === "PROPERTIES") {
+    const [factoryUnit] = await db
+      .select()
+      .from(propertyUnits)
+      .where(
+        and(
+          eq(propertyUnits.id, unitId),
+          eq(propertyUnits.companyId, companyId),
+          eq(propertyUnits.module, "FACTORY"),
+          eq(propertyUnits.unitType, "SHOP"),
+          eq(propertyUnits.active, true)
+        )
+      );
+    if (factoryUnit) {
+      const [internalContract] = await db
+        .select({ id: propertyContracts.id })
+        .from(propertyContracts)
+        .where(
+          and(
+            eq(propertyContracts.unitId, unitId),
+            eq(propertyContracts.companyId, companyId),
+            eq(propertyContracts.module, "FACTORY"),
+            eq(propertyContracts.status, "ACTIVE"),
+            eq(propertyContracts.isInternal, true)
+          )
+        );
+      if (internalContract) {
+        unit = factoryUnit;
+        isShared = true;
+      }
+    }
+  }
+
+  if (!unit) {
+    try {
+      const [sharedContract] = await db
+        .select()
+        .from(propertyContracts)
+        .where(
+          and(
+            eq(propertyContracts.unitId, unitId),
+            eq(propertyContracts.linkedCompanyId, companyId),
+            eq(propertyContracts.status, "ACTIVE")
+          )
+        );
+      if (sharedContract) {
+        const [ownerUnit] = await db.select().from(propertyUnits).where(eq(propertyUnits.id, unitId));
+        if (ownerUnit) {
+          unit = ownerUnit;
+          isShared = true;
+        }
+      }
+    } catch (sharedErr: unknown) {
+      logger.warn(`${tag} shared-detail skipped:`, { error: getErrorMessage(sharedErr).split("\n")[0] });
+    }
+  }
+  return { unit, isShared };
 }

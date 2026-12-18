@@ -1,6 +1,3 @@
-import { adjustInventory } from "../../../server/inventoryHelper";
-import { postStockMovementTx } from "../../../server/services/inventory/stockMovementIntegrityService";
-import { createDatabaseStockMovementAdapter } from "../../../server/services/inventory/databaseStockMovementAdapter";
 import { expect } from "vitest";
 import { defined } from "@shared/defined";
 import { and, eq, sql } from "drizzle-orm";
@@ -16,6 +13,10 @@ import { rehearseHistoricalLinkedReceiptTx } from "../../../server/services/inte
 import { assertOriginalVoucherEvidence } from "../../../server/services/intercompany/payment-core/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../../../server/services/security/transactionCompanyScope";
 import { readPostedStockMovements } from "../../../server/routes/inventory-movement/readPostedStockMovements";
+import { adjustInventory } from "../../../server/inventoryHelper";
+import { postStockMovementTx } from "../../../server/services/inventory/stockMovementIntegrityService";
+import { createDatabaseStockMovementAdapter } from "../../../server/services/inventory/databaseStockMovementAdapter";
+import { rehearseHoldAfterConsumption } from "./holdAfterConsumption";
 import type { HistoricalOtwOperation, RehearsalContext, RehearsalState } from "./context";
 
 /** Receipt request used by the shortage, receipt and reverse-receipt phases. */
@@ -27,7 +28,11 @@ export async function buildHistoricalReceipt(
   const { w, erp, mode, locationId, inventoryAccountId, trade } = ctx;
   const { verifiedTrade, expectedCost } = state;
   const shortageTest = operation === "shortage-plan" || operation === "old-hold-stock";
-  const withLocalCharges = operation === "local-receive" || operation === "reverse-receive" || shortageTest;
+  const withLocalCharges =
+    operation === "local-receive" ||
+    operation === "reverse-receive" ||
+    operation === "hold-after-consumption" ||
+    shortageTest;
   const localCharge = withLocalCharges ? "20.00" : "0.00";
   const finalInventory = (Number(expectedCost) + Number(localCharge)).toFixed(2);
   // Subsidiary duties/transporter agents use Loans ledgers in production.
@@ -249,6 +254,8 @@ export async function rehearseLinkedReceipt(
   expect(finalBalance("supplier", external)).toBe("0.00");
   expect(finalBalance("supplier", w.partnerSupplierId)).toBe("-" + expectedCost);
   if (freightAccount !== null) expect(finalBalance("ledger", freightAccount)).toBe("-20.00");
+  if (operation === "hold-after-consumption")
+    return rehearseHoldAfterConsumption(ctx, state, posted.receiptId, receiptInput.postingDate);
   if (operation === "reverse-receive") {
     // Match the production committed historical lifecycle authority: both companies must be authorized.
     await tx.execute(

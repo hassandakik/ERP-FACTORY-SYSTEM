@@ -1,18 +1,86 @@
 import { captureCompanyReadSnapshot } from "../companyCacheScope";
 import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
 import {
-    discardPageResponse,
-    pageReadContext,
-    readPageResponse,
-    savePageResponsesAtomically,
-    type AtomicPageResponse,
+  discardPageResponse,
+  pageReadContext,
+  readPageResponse,
+  savePageResponsesAtomically,
+  type AtomicPageResponse,
 } from "./offlinePageSnapshots";
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 
 import { specs, type Spec } from "./offlineCaptureSpecs";
 import { assertCompleteCapture } from "./validateOfflineCapture";
-import { openingStockCapture } from "./openingStockCapture";
+import { offlineError } from "./offlineError";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
+
+type OpeningStockQuantity = { quantity: number };
+type OpeningStockItem = {
+  id: number;
+  code: string;
+  name: string;
+  uom: string;
+  opening: OpeningStockQuantity;
+  closing: OpeningStockQuantity;
+};
+type OpeningStockGroup = {
+  id: number;
+  code: string;
+  name: string;
+  itemCount: number;
+  opening: OpeningStockQuantity;
+  closing: OpeningStockQuantity;
+  items: OpeningStockItem[];
+};
+
+function openingStockCapture(value: unknown, actor: OfflineReadActor, selectedLocationIds: number[]) {
+  const record = value as Record<string, unknown>;
+  const groups = record?.groups as OpeningStockGroup[] | undefined;
+  const locationIds = record?.locationIds as number[] | undefined;
+  const totalItems = Array.isArray(groups)
+    ? groups.reduce((sum, group) => sum + (Array.isArray(group.items) ? group.items.length : 0), 0)
+    : -1;
+  const itemIds = Array.isArray(groups)
+    ? groups.flatMap((group) => (Array.isArray(group.items) ? group.items.map((row) => row.id) : []))
+    : [];
+  const grandTotal = record?.grandTotal as
+    { opening?: OpeningStockQuantity; closing?: OpeningStockQuantity } | undefined;
+  const groupOpeningTotal = Array.isArray(groups)
+    ? groups.reduce((sum, group) => sum + quantityValue(group.opening), 0)
+    : NaN;
+  const groupClosingTotal = Array.isArray(groups)
+    ? groups.reduce((sum, group) => sum + quantityValue(group.closing), 0)
+    : NaN;
+  if (
+    !validOpeningCaptureIdentity(record, actor) ||
+    !validOpeningLocationScope(locationIds, selectedLocationIds) ||
+    !Array.isArray(groups) ||
+    groups.length > 250 ||
+    record.totalGroups !== groups.length ||
+    record.totalItems !== totalItems ||
+    totalItems > 5_000 ||
+    groups.some(invalidOpeningGroup) ||
+    new Set(groups.map((group) => group.id)).size !== groups.length ||
+    new Set(itemIds).size !== itemIds.length ||
+    !grandTotal ||
+    !quantity(grandTotal.opening) ||
+    !quantity(grandTotal.closing) ||
+    !sameQuantity(quantityValue(grandTotal.opening), groupOpeningTotal) ||
+    !sameQuantity(quantityValue(grandTotal.closing), groupClosingTotal)
+  )
+    throw offlineError("OFFLINE_OPENING_STOCK_CAPTURE_INVALID");
+  return {
+    basisVersion: record.basisVersion,
+    companyId: actor.companyId,
+    locationIds,
+    capturedAt: record.capturedAt,
+    revision: record.revision,
+    groups,
+    grandTotal,
+  };
+}
+
 function derivedResponse(body: unknown, source: Response): Response {
   const headers = new Headers({ "Content-Type": "application/json" });
   const scope = source.headers.get("X-ERP-Offline-Read-Scope");
@@ -47,11 +115,11 @@ async function prepareOpeningStock(
   const selectedLocationIds = [...selected].sort((a, b) => a - b);
   const query = new URLSearchParams();
   if (selectedLocationIds.length) query.set("locationIds", selectedLocationIds.join(","));
-  const sourceUrl = `/api/offline-reports/opening-stock${query.size ? `?${query}` : ""}`;
+  const sourceUrl = OFFLINE_API.reports.openingStock(query);
   const transport = getOfflineBackgroundTransport();
-  if (!transport) throw new Error("OFFLINE_PREP_LIVE_TRANSPORT_REQUIRED");
-  const summaryContext = pageReadContext("/api/reports/opening-stock-summary", { signal }, company, "/opening-stock");
-  if (!summaryContext) throw new Error("OFFLINE_OPENING_STOCK_SCOPE_INVALID");
+  if (!transport) throw offlineError("OFFLINE_PREP_LIVE_TRANSPORT_REQUIRED");
+  const summaryContext = pageReadContext(OFFLINE_API.openingStockSummary, { signal }, company, "/opening-stock");
+  if (!summaryContext) throw offlineError("OFFLINE_OPENING_STOCK_SCOPE_INVALID");
   const source = await transport(sourceUrl, {
     credentials: "include",
     cache: "no-store",
@@ -61,7 +129,7 @@ async function prepareOpeningStock(
   });
   if (!source.ok) {
     if (source.status === 401 || source.status === 403) await discardPageResponse(summaryContext, true);
-    throw new Error(`OFFLINE_OPENING_STOCK_PREP_HTTP_${source.status}`);
+    throw offlineError(`OFFLINE_OPENING_STOCK_PREP_HTTP_${source.status}`);
   }
   const capture = openingStockCapture(await source.json(), actor, selectedLocationIds);
   const offlineScope = {
@@ -87,9 +155,9 @@ async function prepareOpeningStock(
     },
   ];
   for (const group of capture.groups) {
-    const url = `/api/reports/opening-stock-summary/${group.id}/items`;
+    const url = OFFLINE_API.openingStockItems(group.id);
     const context = pageReadContext(url, { signal }, company, `/opening-stock/${group.id}`);
-    if (!context) throw new Error("OFFLINE_OPENING_STOCK_SCOPE_INVALID");
+    if (!context) throw offlineError("OFFLINE_OPENING_STOCK_SCOPE_INVALID");
     publication.push({
       context,
       response: derivedResponse(
@@ -109,22 +177,22 @@ async function prepareOpeningStock(
       ),
     });
   }
-  if (!(await savePageResponsesAtomically(publication))) throw new Error("OFFLINE_OPENING_STOCK_NOT_PUBLISHED");
+  if (!(await savePageResponsesAtomically(publication))) throw offlineError("OFFLINE_OPENING_STOCK_NOT_PUBLISHED");
   return true;
 }
 
 export async function prepareSelectedSingleCaptures(actor: OfflineReadActor, signal?: AbortSignal) {
   const transport = getOfflineBackgroundTransport();
-  if (!transport) throw new Error("OFFLINE_PREP_LIVE_TRANSPORT_REQUIRED");
+  if (!transport) throw offlineError("OFFLINE_PREP_LIVE_TRANSPORT_REQUIRED");
   const company = captureCompanyReadSnapshot();
-  if (company.companyId !== actor.companyId) throw new Error("OFFLINE_PREP_SCOPE_CHANGED");
+  if (company.companyId !== actor.companyId) throw offlineError("OFFLINE_PREP_SCOPE_CHANGED");
   const ready: string[] = [];
   if (await prepareOpeningStock(actor, signal, company)) ready.push("openingStock");
   for (const group of specs(actor)) {
     const publication: AtomicPageResponse[] = [];
     for (const spec of group) {
       const context = pageReadContext(spec.url, { signal }, company, spec.page);
-      if (!context) throw new Error("OFFLINE_SINGLE_CAPTURE_SCOPE_INVALID");
+      if (!context) throw offlineError("OFFLINE_SINGLE_CAPTURE_SCOPE_INVALID");
       const response = await transport(spec.sourceUrl ?? spec.url, {
         credentials: "include",
         cache: "no-store",
@@ -134,7 +202,7 @@ export async function prepareSelectedSingleCaptures(actor: OfflineReadActor, sig
       });
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) await discardPageResponse(context, true);
-        throw new Error(`OFFLINE_${spec.key.toUpperCase()}_PREP_HTTP_${response.status}`);
+        throw offlineError(`OFFLINE_${spec.key.toUpperCase()}_PREP_HTTP_${response.status}`);
       }
       const body = await response.clone().json();
       assertCompleteCapture(body, spec, response, actor.companyId);
@@ -144,7 +212,7 @@ export async function prepareSelectedSingleCaptures(actor: OfflineReadActor, sig
       });
       ready.push(spec.key);
     }
-    if (!(await savePageResponsesAtomically(publication))) throw new Error("OFFLINE_SINGLE_CAPTURE_NOT_PUBLISHED");
+    if (!(await savePageResponsesAtomically(publication))) throw offlineError("OFFLINE_SINGLE_CAPTURE_NOT_PUBLISHED");
   }
   return { state: "complete" as const, ready };
 }
@@ -155,7 +223,7 @@ export async function readPreparedSingleCaptures(actor: OfflineReadActor) {
   const ready: string[] = [];
   const openingSelection = loadOfflinePreparationSelections(actor)?.singleCapture.openingStockLocationIds;
   if (openingSelection !== null && openingSelection !== undefined) {
-    const context = pageReadContext("/api/reports/opening-stock-summary", undefined, company, "/opening-stock");
+    const context = pageReadContext(OFFLINE_API.openingStockSummary, undefined, company, "/opening-stock");
     const response = context ? await readPageResponse(context) : null;
     if (response) {
       try {
@@ -167,7 +235,7 @@ export async function readPreparedSingleCaptures(actor: OfflineReadActor) {
           for (const group of groups) {
             const id = Number(group.id);
             const detailContext = pageReadContext(
-              `/api/reports/opening-stock-summary/${id}/items`,
+              OFFLINE_API.openingStockItems(id),
               undefined,
               company,
               `/opening-stock/${id}`
@@ -197,4 +265,85 @@ export async function readPreparedSingleCaptures(actor: OfflineReadActor) {
       if (context && (await readPageResponse(context))) ready.push(spec.key);
     }
   return ready;
+}
+
+const quantity = (candidate: unknown): candidate is OpeningStockQuantity => {
+  const row = candidate as Record<string, unknown> | null;
+  return !!row && typeof row.quantity === "number" && Number.isFinite(row.quantity);
+};
+const item = (candidate: unknown) => {
+  const row = candidate as OpeningStockItem;
+  return (
+    !!row &&
+    Number.isSafeInteger(row.id) &&
+    row.id > 0 &&
+    typeof row.code === "string" &&
+    typeof row.name === "string" &&
+    typeof row.uom === "string" &&
+    quantity(row.opening) &&
+    quantity(row.closing)
+  );
+};
+const quantityValue = (candidate: unknown) => Number((candidate as OpeningStockQuantity | null)?.quantity);
+const sameQuantity = (left: number, right: number) =>
+  Number.isFinite(left) &&
+  Number.isFinite(right) &&
+  Math.abs(left - right) <= 1e-9 * Math.max(1, Math.abs(left), Math.abs(right));
+
+function invalidOpeningGroup(group: OpeningStockGroup) {
+  return (
+    !group ||
+    !Number.isSafeInteger(group.id) ||
+    group.id <= 0 ||
+    typeof group.code !== "string" ||
+    typeof group.name !== "string" ||
+    !Number.isSafeInteger(group.itemCount) ||
+    group.itemCount !== group.items?.length ||
+    !quantity(group.opening) ||
+    !quantity(group.closing) ||
+    !Array.isArray(group.items) ||
+    !group.items.every(item) ||
+    !sameQuantity(
+      quantityValue(group.opening),
+      group.items.reduce((sum, row) => sum + quantityValue(row.opening), 0)
+    ) ||
+    !sameQuantity(
+      quantityValue(group.closing),
+      group.items.reduce((sum, row) => sum + quantityValue(row.closing), 0)
+    )
+  );
+}
+
+function validOpeningCaptureIdentity(
+  record: Record<string, unknown>,
+  actor: OfflineReadActor
+): record is Record<string, unknown> & {
+  basisVersion: "opening-stock-atomic-v1";
+  capturedAt: string;
+  revision: string;
+} {
+  return !(
+    !record ||
+    record.basisVersion !== "opening-stock-atomic-v1" ||
+    record.companyId !== actor.companyId ||
+    record.complete !== true ||
+    typeof record.capturedAt !== "string" ||
+    !Number.isFinite(Date.parse(record.capturedAt)) ||
+    typeof record.revision !== "string" ||
+    !record.revision
+  );
+}
+
+function validOpeningLocationScope(
+  locationIds: number[] | undefined,
+  selectedLocationIds: number[]
+): locationIds is number[] {
+  return !(
+    !Array.isArray(locationIds) ||
+    !locationIds.length ||
+    locationIds.length > 100 ||
+    locationIds.some((id) => !Number.isSafeInteger(id) || id <= 0) ||
+    new Set(locationIds).size !== locationIds.length ||
+    (selectedLocationIds.length > 0 && JSON.stringify(locationIds) !== JSON.stringify(selectedLocationIds))
+  );
 }

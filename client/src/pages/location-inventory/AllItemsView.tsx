@@ -21,6 +21,8 @@ import {
   type QuantityFilter,
 } from "./locationInventoryQuantityFilter";
 import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 /** Item search and the keyboard-selected row, shared by the item views. */
 export interface LocationItemFilters {
@@ -56,6 +58,8 @@ export function AllItemsView({
   formatAmount,
   navigate,
 }: AllItemsViewProps) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+
   const { activeInventoryLoading: isLoading, canViewCost, allItemsFiltered, showMovement } = stock;
   const { openingInventoryMap, inventory } = stock;
   const { itemSearchTerm, setItemSearchTerm, selectedRowIndex, setSelectedRowIndex } = filters;
@@ -87,49 +91,16 @@ export function AllItemsView({
     setSelectedRowIndex(0);
   };
 
-  const renderInventoryTable = () => isLoading ? (
-      <p role="status" className="py-8 text-center text-sm text-muted-foreground">
-        Loading inventory...
-      </p>
-    ) : quantities.length > 0 && candidates.length === 0 ? (
-      <p role="status" className="py-8 text-center text-sm text-muted-foreground">
-        No items match the selected quantities
-      </p>
-    ) : (
-      <InventoryTable
-        stockQueryEnabled={stockQueryEnabled}
-        filteredStockItems={visibleItems}
-        renderColumnHeader={useHeaders ? headers.render : undefined}
-        filteredLabel={useHeaders && (headers.narrowed || quantities.length > 0)}
-        showMovement={showMovement}
-        openingInventoryMap={openingInventoryMap}
-        selectedRowIndex={selectedRowIndex}
-        setSelectedRowIndex={setSelectedRowIndex}
-        navigate={navigate}
-        formatAmount={formatAmount}
-        canViewCost={canViewCost}
-        itemSearchTerm={itemSearchTerm}
-        inventory={inventory}
-        selectedGroup={null}
-      />
-    );
   return (
     <>
       {/* Stats for the displayed rows */}
-      <div className="flex items-center gap-3 text-sm text-muted-foreground flex-wrap">
-        <span className="font-semibold text-foreground">{visibleItems.length}</span> Items
-        <span className="text-muted-foreground">·</span>
-        <span className="font-semibold text-foreground font-mono">
-          {formatNumber((useHeaders ? totals.quantity : Math.floor(totals.quantity)), { maximumFractionDigits: 6 })}
-        </span>{" "}
-        BL total
-        {canViewCost && (
-          <>
-            <span className="text-muted-foreground">·</span>
-            <span className="font-semibold text-foreground">{formatAmount(totals.value)}</span> total value
-          </>
-        )}
-      </div>
+      <AllItemsTotals
+        itemCount={visibleItems.length}
+        totals={totals}
+        useHeaders={useHeaders}
+        canViewCost={canViewCost}
+        formatAmount={formatAmount}
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchField
@@ -138,7 +109,7 @@ export function AllItemsView({
             setItemSearchTerm(value);
             setSelectedRowIndex(0);
           }}
-          placeholder="Search items by name..."
+          placeholder={t("location-inventory.searchItemsByName")}
           wrapperClassName="min-w-0 flex-1 sm:max-w-sm"
           data-testid="input-all-item-search"
         />
@@ -150,7 +121,8 @@ export function AllItemsView({
               data-testid="button-quantity-filter"
             >
               <Filter className="h-4 w-4" aria-hidden="true" />
-              Quantity{quantities.length > 0 ? ` (${quantities.length})` : ""}
+              {t("location-inventory.quantity")}
+              {quantities.length > 0 ? ` (${quantities.length})` : ""}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="min-w-40">
@@ -172,18 +144,20 @@ export function AllItemsView({
                 setSelectedRowIndex(0);
               }}
             >
-              Clear filter
+              {t("location-inventory.clearFilter")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         {useHeaders && headers.active && (
           <Button type="button" variant="outline" size="sm" onClick={headers.reset}>
-            Clear column filters
+            {t("location-inventory.clearColumnFilters")}
           </Button>
         )}
         {useHeaders && (
           <RowsExportMenu
-            title={`${locationName} displayed inventory (no cost)`}
+            title={t("location-inventory.allItemsView.displayedInventoryNoCost", {
+              locationName: String(locationName),
+            })}
             resource="erp.inventory"
             {...exportSheet}
             disabled={visibleItems.length === 0}
@@ -191,7 +165,66 @@ export function AllItemsView({
           />
         )}
       </div>
-      {renderInventoryTable()}
+
+      {isLoading ? (
+        <p role="status" className="py-8 text-center text-sm text-muted-foreground">
+          {t("location-inventory.loadingInventory")}
+        </p>
+      ) : quantities.length > 0 && candidates.length === 0 ? (
+        <p role="status" className="py-8 text-center text-sm text-muted-foreground">
+          {t("location-inventory.noItemsMatchTheSelectedQuantities")}
+        </p>
+      ) : (
+        <InventoryTable
+          stockQueryEnabled={stockQueryEnabled}
+          filteredStockItems={visibleItems}
+          renderColumnHeader={useHeaders ? headers.render : undefined}
+          filteredLabel={useHeaders && (headers.narrowed || quantities.length > 0)}
+          showMovement={showMovement}
+          openingInventoryMap={openingInventoryMap}
+          selectedRowIndex={selectedRowIndex}
+          setSelectedRowIndex={setSelectedRowIndex}
+          navigate={navigate}
+          formatAmount={formatAmount}
+          canViewCost={canViewCost}
+          itemSearchTerm={itemSearchTerm}
+          inventory={inventory}
+          selectedGroup={null}
+        />
+      )}
     </>
+  );
+}
+
+function AllItemsTotals({
+  itemCount,
+  totals,
+  useHeaders,
+  canViewCost,
+  formatAmount,
+}: {
+  itemCount: number;
+  totals: { quantity: number; value: number };
+  useHeaders: boolean;
+  canViewCost: boolean;
+  formatAmount: AllItemsViewProps["formatAmount"];
+}) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <div className="flex items-center gap-3 text-sm text-muted-foreground flex-wrap">
+      <span className="font-semibold text-foreground">{itemCount}</span> {t("location-inventory.allItemsView.items")}
+      <span className="text-muted-foreground">·</span>
+      <span className="font-semibold text-foreground font-mono">
+        {formatNumber(useHeaders ? totals.quantity : Math.floor(totals.quantity), { maximumFractionDigits: 6 })}
+      </span>{" "}
+      {t("location-inventory.allItemsView.blTotal")}
+      {canViewCost && (
+        <>
+          <span className="text-muted-foreground">·</span>
+          <span className="font-semibold text-foreground">{formatAmount(totals.value)}</span>{" "}
+          {t("location-inventory.allItemsView.totalValue")}
+        </>
+      )}
+    </div>
   );
 }
