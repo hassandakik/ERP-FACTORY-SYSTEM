@@ -185,3 +185,21 @@ test("repair intake covers main smoke and certification without admitting PR run
   assert.ok(shell.includes("Ignoring stale success on a previous main commit."));
   assert.ok(shell.includes("Scheduled security successes require lane-specific review"));
 });
+
+test("release recovery is isolated to main and its own maintenance triggers", () => {
+  const maintenance = loadWorkflow("repo-maintenance.yml");
+  assert.deepEqual(maintenance.permissions, {});
+  assert.deepEqual(maintenance.on.push.branches, ["main"]);
+  assert.ok(!Object.hasOwn(maintenance.on, "pull_request"));
+  assert.ok(maintenance.on.schedule.some(({ cron }) => cron === "*/10 * * * *"));
+  const selector = maintenance.on.workflow_dispatch.inputs.only;
+  assert.ok(selector.options.includes("automatic-release-recovery"));
+  assert.notEqual(selector.default, "automatic-release-recovery");
+  const job = maintenance.jobs.recover;
+  assert.match(job.if, /^github\.ref == 'refs\/heads\/main' && \(/);
+  assert.ok(job.if.includes("github.event_name == 'push'"));
+  assert.ok(job.if.includes("github.event.schedule == '*/10 * * * *'"));
+  assert.ok(job.if.includes("inputs.only == 'automatic-release-recovery'"));
+  assert.deepEqual(job.permissions, { contents: "write" });
+  assert.deepEqual(job.concurrency, { group: "automatic-release-main", "cancel-in-progress": false });
+});
