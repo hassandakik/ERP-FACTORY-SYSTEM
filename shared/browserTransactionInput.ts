@@ -1,14 +1,14 @@
 import { z } from "zod";
 import {
-    id,
-    decimal,
-    positiveQty,
-    lineQty,
-    optionalAmount,
-    day,
-    notes,
-    moneyFields,
-    validExchange,
+  id,
+  decimal,
+  positiveQty,
+  lineQty,
+  optionalAmount,
+  day,
+  notes,
+  moneyFields,
+  validExchange,
 } from "./browserTransactionFields";
 import { payment, journal } from "./browserVoucherSchemas";
 // First-time receiving of an already prepared ordinary ERP container.

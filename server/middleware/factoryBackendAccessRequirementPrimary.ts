@@ -1,5 +1,6 @@
 // Extracted from ./factoryBackendAccessBoundary.ts to keep that module under the source-size cap.
 /** Factory API requirement rules: ordered first half, preserving first-match order. */
+import { resolveConfigurationAccess } from "./factoryConfigurationRequirements";
 import type { Request } from "express";
 import {
   anyOf,
@@ -29,6 +30,22 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
 }
 
 function resolveFloorAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
+  const stockAccess = resolveStockAccess(path);
+  if (stockAccess) return stockAccess;
+  if (
+    hasPrefix(path, "/production-planner") ||
+    hasPrefix(path, "/production-position-planner") ||
+    hasPrefix(path, "/production-positions") ||
+    path === "/stock-entry/production-session" ||
+    path === "/stock-entry/end-production" ||
+    isStaffTracking(req, path, "production")
+  ) {
+    return requirement("factory/stock-entry", ["hide_tab_stockentry_production_targets"]);
+  }
+  return resolveAttendanceAccess(req, path);
+}
+
+function resolveStockAccess(path: string): FactoryApiAccessRequirement | null {
   // Pressing operators may create/print pressing batches and perform the
   // stock-entry workflow, but must not inherit access to scan history,
   // ground/daily scans, or production target administration.
@@ -40,6 +57,10 @@ function resolveFloorAccess(req: Request, path: string): FactoryApiAccessRequire
   ) {
     return requirement("factory/stock-entry", ["hide_tab_stockentry_entry"]);
   }
+  return resolveScanAccess(path);
+}
+
+function resolveScanAccess(path: string): FactoryApiAccessRequirement | null {
   if (
     hasPrefix(path, "/daily-bale-scans") ||
     hasPrefix(path, "/ground-scan") ||
@@ -54,23 +75,22 @@ function resolveFloorAccess(req: Request, path: string): FactoryApiAccessRequire
           : "hide_tab_stockentry_history",
     ]);
   }
-  if (
-    hasPrefix(path, "/production-planner") ||
-    hasPrefix(path, "/production-position-planner") ||
-    hasPrefix(path, "/production-positions") ||
-    path === "/stock-entry/production-session" ||
-    path === "/stock-entry/end-production" ||
-    ((path === "/staff-tracking" || path === "/staff-tracking/bulk") &&
-      String(req.query.page || req.body?.page || "") === "production")
-  ) {
-    return requirement("factory/stock-entry", ["hide_tab_stockentry_production_targets"]);
-  }
+  return null;
+}
+
+function isStaffTracking(req: Request, path: string, page: string) {
+  return (
+    (path === "/staff-tracking" || path === "/staff-tracking/bulk") &&
+    String(req.query.page || req.body?.page || "") === page
+  );
+}
+
+function resolveAttendanceAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
   // Attendance is an active-company exception in factoryRoutes.ts. Keep its
   // authorization tied to the Attendance tabs rather than the admin Settings page.
   if (
     hasPrefix(path, "/attendance") ||
-    ((path === "/staff-tracking" || path === "/staff-tracking/bulk") &&
-      String(req.query.page || req.body?.page || "") === "attendance") ||
+    isStaffTracking(req, path, "attendance") ||
     (hasPrefix(path, "/settings") && String(req.query.scope || "") === "attendance")
   ) {
     // The monthly Workers Report offers an attendance editor. Permit its
@@ -82,6 +102,10 @@ function resolveFloorAccess(req: Request, path: string): FactoryApiAccessRequire
     return attendanceRequirement();
   }
 
+  return resolveReportingMessages(req, path);
+}
+
+function resolveReportingMessages(req: Request, path: string): FactoryApiAccessRequirement | null {
   if (path === "/send-weekly-report-whatsapp") {
     return requirement("factory/production-report");
   }
@@ -123,6 +147,10 @@ function resolveTrackingAndImportAccess(path: string): FactoryApiAccessRequireme
       requirement("factory/intelligence/production-hub", ["hide_tab_production_intel_container_tracking"])
     );
   }
+  return resolveImportAndRepairAccess(path);
+}
+
+function resolveImportAndRepairAccess(path: string): FactoryApiAccessRequirement | null {
   if (
     hasPrefix(path, "/bale-products/arabic-import") ||
     hasPrefix(path, "/french-catalog/import") ||
@@ -160,6 +188,10 @@ function resolveShippingAndWalletAccess(req: Request, path: string): FactoryApiA
     return requirement("factory/production-report", ["hide_tab_overview_shipping"]);
   }
 
+  return resolveWalletAndAccountAccess(req, path);
+}
+
+function resolveWalletAndAccountAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
   // FX activation, conversion and reversal belong to Accounts. Reading the
   // wallet for Pay From and posting a USD-beneficiary settlement or EUR funding are also
   // available to users permitted on Vouchers > Payment, not every FX write.
@@ -185,58 +217,6 @@ function resolveShippingAndWalletAccess(req: Request, path: string): FactoryApiA
       requirement("factory/accounts", ["hide_tab_accounts_view"]),
       requirement("factory/net-position-details")
     );
-  }
-  return null;
-}
-
-function resolveConfigurationAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
-  // Admin/configuration mutation surfaces. Operational reads of label assets,
-  // customer logos and common Factory settings remain available to the pages
-  // that render/print them; changing configuration requires Settings access.
-  if (
-    hasPrefix(path, "/users") ||
-    hasPrefix(path, "/admin") ||
-    path === "/admin-verify" ||
-    path === "/import-company-data" ||
-    path === "/export-company-data" ||
-    // The reviewed bale/mix re-cost (preview and Owner apply, wave 11) is a cost
-    // repair like /repair-perkg-prices; the retired /bales/backfill-costs (410)
-    // now falls to the Bales parent below.
-    hasPrefix(path, "/bale-cost") ||
-    path === "/bilingual-snapshots/backfill" ||
-    path === "/bilingual-snapshots/diagnose" ||
-    (hasPrefix(path, "/settings") && isWrite(req)) ||
-    (hasPrefix(path, "/label-design-colors") && isWrite(req)) ||
-    (hasPrefix(path, "/label-banners") && isWrite(req)) ||
-    (hasPrefix(path, "/customer-logos") && isWrite(req)) ||
-    (/^\/customers\/\d+\/logos(?:\/|$)/.test(path) && isWrite(req))
-  ) {
-    return requirement("factory/settings");
-  }
-
-  // MHD product aliases are display-only; reads are available only to Factory
-  // users authorized on at least one product-bearing page. Writes require Settings.
-  if (path === "/mhd-view") {
-    if (isWrite(req)) return requirement("factory/intelligence/mhd-view");
-    return anyOf(
-      requirement("factory/stock-allocation-v5"),
-      requirement("factory/bales-hub"),
-      requirement("factory/location-inventory"),
-      requirement("factory/stock-query"),
-      requirement("factory/price-list"),
-      requirement("factory/monthly-production-matrix"),
-      requirement("factory/stock-bale-list"),
-      requirement("factory/bale-tracking"),
-      requirement("factory/invoicing"),
-      requirement("factory/settings"),
-      requirement("factory/intelligence/mhd-view")
-    );
-  }
-
-  // Monthly Production Matrix reads and shared company row-order updates are
-  // owned by the dedicated Inventory page, never by general Settings.
-  if (hasPrefix(path, "/monthly-production-matrix")) {
-    return requirement("factory/monthly-production-matrix");
   }
   return null;
 }

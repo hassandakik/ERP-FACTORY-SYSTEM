@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.18.9",
+    "date": "2026-12-18",
+    "changes": [
+      "Reorganized the code behind voucher entry, inventory and offline sync to make these workflows easier to maintain."
+    ]
+  },
+  {
     "version": "3.18.8",
     "date": "2026-12-18",
     "changes": [

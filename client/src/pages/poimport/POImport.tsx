@@ -3,15 +3,16 @@ import PropertiesIntercompanyPOImport from "./PropertiesIntercompanyPOImport";
 import { PageHeader } from "@/components/PageHeader";
 import { ErpListTable } from "@/erp-core";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCompany } from "@/contexts/CompanyContext";
-import { CheckCircle, XCircle, Download, RefreshCw } from "lucide-react";
+import { CheckCircle, XCircle, Download } from "lucide-react";
 
 import { formatCurrency, type POImportItem, type POImportContainer } from "./poImportShared";
 import { ErpPOImportSection, useErpPOImportState } from "./useErpPOImportState";
 import { ErpPOImportCardSection } from "./ErpPOImportCardSection";
 import { OfflineReviewDraftControls } from "@/components/OfflineReviewDraftControls";
+import { POPreviewHeader } from "./POPreviewHeader";
 
 function ErpPOImport() {
   const {
@@ -277,35 +278,4 @@ export default function POImport() {
   const { selectedCompany } = useCompany();
   if (selectedCompany?.companyType === "properties") return <PropertiesIntercompanyPOImport />;
   return selectedCompany?.companyType === "supplier_partner" ? <SpPOImport /> : <ErpPOImport />;
-}
-
-function POPreviewHeader({
-  preview,
-  draftReview,
-}: {
-  preview: NonNullable<ReturnType<typeof useErpPOImportState>["preview"]>;
-  draftReview: ReturnType<typeof useErpPOImportState>["draftReview"];
-}) {
-  const { refreshStockItems, refreshStockItemsMutation } = draftReview;
-  return (
-    <CardHeader>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle>Preview & Validation</CardTitle>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={refreshStockItems}
-          disabled={refreshStockItemsMutation.isPending}
-          data-testid="button-refresh-po-stock-items"
-        >
-          <RefreshCw className="w-4 h-4 me-2" />
-          {refreshStockItemsMutation.isPending ? "Refreshing..." : "Refresh stock items"}
-        </Button>
-      </div>
-      <CardDescription>
-        Review the data and validate before importing. {preview.preview.length} container(s) found
-      </CardDescription>
-    </CardHeader>
-  );
 }

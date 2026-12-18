@@ -44,7 +44,8 @@ export function OfflineClosingStockDetail({
   if (exactGroup) {
     for (const row of groupRows) {
       const existing = items.get(row.stockItemId);
-      const matchesExistingCodeStockCode = () => existing &&
+      const matchesExistingCodeStockCode = () =>
+        existing &&
         (existing.code !== row.stockItemCode ||
           existing.name !== row.stockItemName ||
           existing.unit !== row.stockItemUom ||

@@ -90,7 +90,7 @@ export function usePosSaleSubmission({
         isSpCompany,
         isGoldenCoastPhase6,
         activeLocation,
-        rows
+        rows,
       });
     },
     onSuccess: async (data) => {

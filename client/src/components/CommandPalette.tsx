@@ -94,7 +94,7 @@ export function CommandPalette({
     [setOpen, setLocation]
   );
   const { selectedCompany } = useCompany();
-  const resolveHasErpAccessPos = () => hasErpAccess && !isPOS ? user : undefined;
+  const resolveHasErpAccessPos = () => (hasErpAccess && !isPOS ? user : undefined);
   const erpVis = useErpVisibleSections(resolveHasErpAccessPos());
   const factoryVis = useFactoryVisibleSections(factoryContext(hasFactoryAccess, isPOS, user));
 

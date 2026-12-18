@@ -65,20 +65,14 @@ export default function RetailSalesHistory() {
     </div>
   );
 
-  const renderErrorState = () => historyQuery.isError && !historyQuery.data ? (
-      <ErrorState
-        onAction={() => void historyQuery.refetch()}
-        actionLabel="Try again"
-        className="p-6 2xl:col-span-2"
-      />
+  const renderErrorState = () =>
+    historyQuery.isError && !historyQuery.data ? (
+      <ErrorState onAction={() => void historyQuery.refetch()} actionLabel="Try again" className="p-6 2xl:col-span-2" />
     ) : (
       (submittedFilters || customer) &&
       !historyQuery.isLoading &&
       !sales.length && (
-        <EmptyState
-          title={t("retail.retailSalesHistory.noSalesMatchThoseFilters")}
-          className="p-6 2xl:col-span-2"
-        />
+        <EmptyState title={t("retail.retailSalesHistory.noSalesMatchThoseFilters")} className="p-6 2xl:col-span-2" />
       )
     );
   return (

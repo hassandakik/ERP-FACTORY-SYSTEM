@@ -6,7 +6,7 @@ import { getCompanyId, monthlyLedgerRowsForRead, type RentalModule } from "./sha
 import { db, pool } from "../../db";
 import { requireAuth } from "../../auth";
 import { and, desc, eq, or } from "drizzle-orm";
-import { propertyContracts, propertyMonthlyLedger, propertyPayments, propertyUnits } from "@shared/schema";
+import { propertyContracts, propertyMonthlyLedger, propertyPayments } from "@shared/schema";
 import { parseId } from "../../lib/parseId";
 import { getClientDate } from "../../lib/dateUtils";
 import { MoneyDecimal, toMoney } from "../../lib/money";
@@ -14,6 +14,7 @@ import { registerRentalPaymentRoutes } from "./registerRentalPaymentRoutes";
 import { contractBillingSchedule } from "./units-contracts/contractBillingSchedule";
 import { loadBrowserRentalReceiptFingerprint } from "../../offline/browserSync/browserRentalReceiptSnapshot";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { loadRentalDetailUnit } from "./loadRentalDetailUnit";
 
 export function registerRentalUnitDetailRoutes(
   { tag }: Pick<Awaited<ReturnType<typeof registerRentalPaymentRoutes>>, "tag">,
@@ -235,72 +236,4 @@ export function registerRentalUnitDetailRoutes(
     }
   });
   return {};
-}
-
-async function loadRentalDetailUnit(companyId: number, unitId: number, module: RentalModule, tag: string) {
-  let isShared = false;
-  let [unit] = await db
-    .select()
-    .from(propertyUnits)
-    .where(and(eq(propertyUnits.id, unitId), eq(propertyUnits.companyId, companyId), eq(propertyUnits.module, module)));
-
-  // Same-company internal Factory shops appear in Properties without copying
-  // units, contracts, ledgers or payment rows.
-  if (!unit && module === "PROPERTIES") {
-    const [factoryUnit] = await db
-      .select()
-      .from(propertyUnits)
-      .where(
-        and(
-          eq(propertyUnits.id, unitId),
-          eq(propertyUnits.companyId, companyId),
-          eq(propertyUnits.module, "FACTORY"),
-          eq(propertyUnits.unitType, "SHOP"),
-          eq(propertyUnits.active, true)
-        )
-      );
-    if (factoryUnit) {
-      const [internalContract] = await db
-        .select({ id: propertyContracts.id })
-        .from(propertyContracts)
-        .where(
-          and(
-            eq(propertyContracts.unitId, unitId),
-            eq(propertyContracts.companyId, companyId),
-            eq(propertyContracts.module, "FACTORY"),
-            eq(propertyContracts.status, "ACTIVE"),
-            eq(propertyContracts.isInternal, true)
-          )
-        );
-      if (internalContract) {
-        unit = factoryUnit;
-        isShared = true;
-      }
-    }
-  }
-
-  if (!unit) {
-    try {
-      const [sharedContract] = await db
-        .select()
-        .from(propertyContracts)
-        .where(
-          and(
-            eq(propertyContracts.unitId, unitId),
-            eq(propertyContracts.linkedCompanyId, companyId),
-            eq(propertyContracts.status, "ACTIVE")
-          )
-        );
-      if (sharedContract) {
-        const [ownerUnit] = await db.select().from(propertyUnits).where(eq(propertyUnits.id, unitId));
-        if (ownerUnit) {
-          unit = ownerUnit;
-          isShared = true;
-        }
-      }
-    } catch (sharedErr: unknown) {
-      logger.warn(`${tag} shared-detail skipped:`, { error: getErrorMessage(sharedErr).split("\n")[0] });
-    }
-  }
-  return { unit, isShared };
 }

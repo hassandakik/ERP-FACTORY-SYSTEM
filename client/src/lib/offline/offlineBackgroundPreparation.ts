@@ -3,12 +3,7 @@ import { SHOW_ENCRYPTED_OFFLINE_READS } from "../offlineReadFeature";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "../companyCacheScope";
 import { getAppDate } from "../queryClientGetAppDate";
 import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
-import {
-  offlineSeedReads,
-  summarizePreparedPageReads,
-  validateOfflineRecipe,
-  type OfflineReadRecipe,
-} from "./offlineBackgroundCatalog";
+import { offlineSeedReads, summarizePreparedPageReads } from "./offlineBackgroundCatalog";
 import {
   getVerifiedOfflineReadScope,
   unlockedVault,
@@ -17,73 +12,31 @@ import {
   verificationVersion,
 } from "./saveVerifiedOfflineReadBatch";
 import { getOfflineReadGrant, type OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
-import {
-  pageReadContext,
-  mayCapturePage,
-  savePageResponse,
-  discardPageResponse,
-  listOfflineRefreshRecipes,
-} from "./offlinePageSnapshots";
 import { refreshPreparedCore } from "./offlineCoreRefresh";
-import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
-
-export const BACKGROUND_STATUS_EVENT = "erp:offline-background-status";
-export const BACKGROUND_REFRESH_EVENT = "erp:offline-background-refresh";
-export const BACKGROUND_PREFERENCE_EVENT = "erp:offline-background-preference";
-const PERIOD = 30 * 60 * 1000;
-const FAILURE_DELAY = 5 * 60 * 1000;
-const MIN_START_GAP = 60 * 1000;
-const MAX_RUN = 5 * 60 * 1000;
-const MAX_PAGE_REQUESTS = 50;
-
-export interface OfflineBackgroundStatus {
-  companyId: number;
-  userId: string;
-  state: "waiting" | "paused" | "refreshing" | "ready" | "partial";
-  completed: number;
-  total: number;
-  lastUpdatedAt: number | null;
-  detail: string;
-}
-let status: OfflineBackgroundStatus | null = null;
-export function getOfflineBackgroundStatus(): OfflineBackgroundStatus | null {
-  return status;
-}
-
-function publish(value: OfflineBackgroundStatus | null) {
-  status = value;
-  window.dispatchEvent(new Event(BACKGROUND_STATUS_EVENT));
-}
-
-function preferenceKey(actor: OfflineReadActor) {
-  return "erp:offline-auto:" + JSON.stringify([actor.companyId, actor.userId]);
-}
-export function isOfflineAutoPreparationEnabled(actor: OfflineReadActor): boolean {
-  try {
-    return localStorage.getItem(preferenceKey(actor)) !== "off";
-  } catch {
-    return false;
-  }
-}
-export function setOfflineAutoPreparationEnabled(actor: OfflineReadActor, enabled: boolean): void {
-  try {
-    localStorage.setItem(preferenceKey(actor), enabled ? "on" : "off");
-  } catch {
-    return;
-  }
-  window.dispatchEvent(new Event(BACKGROUND_PREFERENCE_EVENT));
-}
-
-function seedRecipe(page: string, url: string): OfflineReadRecipe {
-  // The normal ERP/POS readers use the exact no-variant representation.
-  // Adding x-client-date here produced encrypted rows that those readers must
-  // (correctly) reject as a different representation. Factory requests have
-  // an explicit page contract and retain their business-date header.
-  const headers: [string, string][] = [];
-  if (page.startsWith("/factory/"))
-    headers.push(["x-client-date", getAppDate()], ["x-app-mode", "factory"], ["x-factory-page", page]);
-  return { page, url, headers };
-}
+import {
+  BACKGROUND_REFRESH_EVENT,
+  BACKGROUND_PREFERENCE_EVENT,
+  PERIOD,
+  FAILURE_DELAY,
+  MIN_START_GAP,
+  MAX_RUN,
+  MAX_PAGE_REQUESTS,
+  type OfflineBackgroundStatus,
+  publish,
+  preferenceKey,
+  isOfflineAutoPreparationEnabled,
+  collectRefreshRecipes,
+  downloadPreparedPages,
+} from "./offlineBackgroundStatus";
+export {
+  BACKGROUND_STATUS_EVENT,
+  BACKGROUND_REFRESH_EVENT,
+  BACKGROUND_PREFERENCE_EVENT,
+  type OfflineBackgroundStatus,
+  getOfflineBackgroundStatus,
+  isOfflineAutoPreparationEnabled,
+  setOfflineAutoPreparationEnabled,
+} from "./offlineBackgroundStatus";
 
 /** The scheduler is scoped to the current company, never switches the shared
  * session, and never stores a passphrase. Foreground/browser connectivity and
@@ -196,8 +149,8 @@ type SchedulerState = {
 };
 type Notify = (state: OfflineBackgroundStatus["state"], detail: string, completed?: number, total?: number) => void;
 type Progress = { completed: number; total: number; known: number; partial: boolean };
-type Seeds = ReturnType<typeof offlineSeedReads>;
-type ActivePreparation = {
+export type Seeds = ReturnType<typeof offlineSeedReads>;
+export type ActivePreparation = {
   company: ReturnType<typeof captureCompanyReadSnapshot>;
   transport: typeof fetch;
   abort: AbortController;
@@ -341,80 +294,4 @@ async function executeBackgroundPreparation({
   progress.total = work.length;
   progress.known = unique.size;
   await downloadPreparedPages({ work, company, transport, abort, current, notify, progress });
-}
-
-async function collectRefreshRecipes(
-  seeds: Seeds,
-  company: ReturnType<typeof captureCompanyReadSnapshot>,
-  signal: AbortSignal
-) {
-  // Prefer reviewed default screen requests, then previously seen exact
-  // date/filter variants that pass the same catalog's validation.
-  const recipes = seeds.map((seed) => seedRecipe(seed.page, seed.url));
-  const anchor = pageReadContext(OFFLINE_API.inventory, { signal: signal }, company);
-  if (anchor) {
-    for (const raw of await listOfflineRefreshRecipes(anchor)) {
-      const recipe = validateOfflineRecipe(raw, seeds);
-      if (recipe && !recipe.headers.some(([k, v]) => k === "x-client-date" && v !== getAppDate())) recipes.push(recipe);
-    }
-  }
-  const unique = new Map<string, OfflineReadRecipe>();
-  for (const recipe of recipes) {
-    const headers = new Headers(recipe.headers);
-    const key = JSON.stringify([recipe.page, recipe.url, Array.from(headers.entries())]);
-    if (!unique.has(key)) unique.set(key, recipe);
-  }
-  return unique;
-}
-
-async function downloadPreparedPages({
-  work,
-  company,
-  transport,
-  abort,
-  current,
-  notify,
-  progress,
-}: ActivePreparation & { work: OfflineReadRecipe[] }) {
-  for (const recipe of work) {
-    if (!current()) {
-      progress.partial = true;
-      break;
-    }
-    const headers = new Headers(recipe.headers);
-    const context = pageReadContext(recipe.url, { headers, signal: abort.signal }, company, recipe.page);
-    if (!context || !mayCapturePage(context)) {
-      progress.partial = true;
-      break;
-    }
-    headers.set("X-ERP-Offline-Read", "1");
-    notify("refreshing", "Downloading authorized screen data…", progress.completed, progress.total);
-    try {
-      const response = await transport(recipe.url, {
-        method: "GET",
-        headers,
-        credentials: "include",
-        redirect: "error",
-        cache: "no-store",
-        signal: abort.signal,
-      });
-      if (!current()) {
-        void response.body?.cancel().catch(() => undefined);
-        progress.partial = true;
-        break;
-      }
-      if (response.status === 401 || response.status === 403 || response.status === 404 || response.status === 410) {
-        await discardPageResponse(context, response.status === 401 || response.status === 403);
-        void response.body?.cancel().catch(() => undefined);
-        progress.partial = true;
-      } else if (await savePageResponse(context, response)) {
-        progress.completed++;
-      } else {
-        progress.partial = true;
-      }
-    } catch {
-      progress.partial = true;
-      if (abort.signal.aborted) break;
-    }
-  }
 }

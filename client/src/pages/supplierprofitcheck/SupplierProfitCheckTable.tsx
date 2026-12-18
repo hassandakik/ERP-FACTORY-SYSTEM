@@ -27,25 +27,28 @@ export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
       </ErpMobileRecordList>
     );
   }
-  const renderHeader = () => visibility.avgSell && (
+  const renderHeader = () =>
+    visibility.avgSell && (
       <Header className="text-end min-w-[100px]">
         {model.sellPriceSource === "location_group" ? "Group Sell" : "Avg Sell"}
       </Header>
     );
-  const renderTableBody = () => <TableBody>
-    {model.filteredRows.length === 0 ? (
-      <TableRow>
-        <TableCell colSpan={model.visibleColCount} className="text-center py-16 text-muted-foreground">
-          <Package className="w-8 h-8 mx-auto mb-2 opacity-30" />
-          <p className="text-sm">No items match your filters</p>
-        </TableCell>
-      </TableRow>
-    ) : (
-      model.filteredRows.map((row, index) => (
-        <ProfitRow key={row.stockItemId} row={row} index={index} model={model} />
-      ))
-    )}
-  </TableBody>;
+  const renderTableBody = () => (
+    <TableBody>
+      {model.filteredRows.length === 0 ? (
+        <TableRow>
+          <TableCell colSpan={model.visibleColCount} className="text-center py-16 text-muted-foreground">
+            <Package className="w-8 h-8 mx-auto mb-2 opacity-30" />
+            <p className="text-sm">No items match your filters</p>
+          </TableCell>
+        </TableRow>
+      ) : (
+        model.filteredRows.map((row, index) => (
+          <ProfitRow key={row.stockItemId} row={row} index={index} model={model} />
+        ))
+      )}
+    </TableBody>
+  );
   return (
     <div className="rounded-xl border overflow-hidden">
       <ErpListTable pageKey="supplier-profit-check" scrollLabel="Supplier profit check">
@@ -111,7 +114,8 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
       : lossBorderClass(isLosing, isNoGroupPrice, isNoData, index),
     "hover:bg-muted/40 transition-colors",
   ].join(" ");
-  const renderTableCell = () => visibility.name && (
+  const renderTableCell = () =>
+    visibility.name && (
       <TableCell className="font-medium text-sm py-2.5">
         <div>{row.name}</div>
         {row.unresolved && (

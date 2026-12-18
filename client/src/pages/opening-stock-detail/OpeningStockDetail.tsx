@@ -90,56 +90,58 @@ export default function OpeningStockDetail() {
     ) : (
       <EmptyState title="No items in this stock group." className="m-4" />
     );
-  const renderErpMobileSummaryGrid = () => <div className="space-y-3" data-testid="opening-stock-detail-phone">
-          {data?.grandTotal && (
-            <ErpMobileSummaryGrid
-              items={[
-                { label: "Opening qty", value: `${formatNumber(data.grandTotal.opening.quantity)} BL` },
-                { label: "Opening value", value: formatAmount(data.grandTotal.opening.value) },
-                { label: "Closing qty", value: `${formatNumber(data.grandTotal.closing.quantity)} BL` },
-                { label: "Closing value", value: formatAmount(data.grandTotal.closing.value) },
+  const renderErpMobileSummaryGrid = () => (
+    <div className="space-y-3" data-testid="opening-stock-detail-phone">
+      {data?.grandTotal && (
+        <ErpMobileSummaryGrid
+          items={[
+            { label: "Opening qty", value: `${formatNumber(data.grandTotal.opening.quantity)} BL` },
+            { label: "Opening value", value: formatAmount(data.grandTotal.opening.value) },
+            { label: "Closing qty", value: `${formatNumber(data.grandTotal.closing.quantity)} BL` },
+            { label: "Closing value", value: formatAmount(data.grandTotal.closing.value) },
+          ]}
+        />
+      )}
+      {isLoading ? (
+        <div className="space-y-2">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-24 w-full" />
+          ))}
+        </div>
+      ) : isError && !data ? (
+        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+      ) : (
+        <ErpMobileRecordList isEmpty={!items.filteredRows.length} empty={emptyItems}>
+          {items.filteredRows.map((item) => (
+            <ErpMobileRecordCard
+              key={item.id}
+              data-testid={`card-stock-item-${item.id}`}
+              title={item.name}
+              value={item.closing.value === 0 ? undefined : formatAmount(item.closing.value)}
+              onOpen={() => handleItemClick(item.id)}
+              openLabel={item.name}
+              fields={[
+                { label: "Opening qty", value: formatQty(item.opening.quantity, item.uom), numeric: true },
+                { label: "Closing qty", value: formatQty(item.closing.quantity, item.uom), numeric: true },
+                { label: "Opening rate", value: formatNumber(item.opening.rate), numeric: true },
+                { label: "Closing rate", value: formatNumber(item.closing.rate), numeric: true },
+                {
+                  label: "Opening value",
+                  value: item.opening.value === 0 ? "—" : formatAmount(item.opening.value),
+                  numeric: true,
+                },
+                {
+                  label: "Closing value",
+                  value: item.closing.value === 0 ? "—" : formatAmount(item.closing.value),
+                  numeric: true,
+                },
               ]}
             />
-          )}
-          {isLoading ? (
-            <div className="space-y-2">
-              {[1, 2, 3, 4].map((i) => (
-                <Skeleton key={i} className="h-24 w-full" />
-              ))}
-            </div>
-          ) : isError && !data ? (
-            <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
-          ) : (
-            <ErpMobileRecordList isEmpty={!items.filteredRows.length} empty={emptyItems}>
-              {items.filteredRows.map((item) => (
-                <ErpMobileRecordCard
-                  key={item.id}
-                  data-testid={`card-stock-item-${item.id}`}
-                  title={item.name}
-                  value={item.closing.value === 0 ? undefined : formatAmount(item.closing.value)}
-                  onOpen={() => handleItemClick(item.id)}
-                  openLabel={item.name}
-                  fields={[
-                    { label: "Opening qty", value: formatQty(item.opening.quantity, item.uom), numeric: true },
-                    { label: "Closing qty", value: formatQty(item.closing.quantity, item.uom), numeric: true },
-                    { label: "Opening rate", value: formatNumber(item.opening.rate), numeric: true },
-                    { label: "Closing rate", value: formatNumber(item.closing.rate), numeric: true },
-                    {
-                      label: "Opening value",
-                      value: item.opening.value === 0 ? "—" : formatAmount(item.opening.value),
-                      numeric: true,
-                    },
-                    {
-                      label: "Closing value",
-                      value: item.closing.value === 0 ? "—" : formatAmount(item.closing.value),
-                      numeric: true,
-                    },
-                  ]}
-                />
-              ))}
-            </ErpMobileRecordList>
-          )}
-        </div>;
+          ))}
+        </ErpMobileRecordList>
+      )}
+    </div>
+  );
   return (
     <div className="space-y-6 sm:p-6">
       <PageHeader
