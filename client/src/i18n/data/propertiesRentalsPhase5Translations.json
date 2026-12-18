@@ -1128,5 +1128,50 @@
     "en": "Choose an active account belonging to the current Properties company.",
     "ar": "اختر حسابًا نشطًا تابعًا لشركة العقارات الحالية.",
     "fr": "Choisissez un compte actif appartenant à la société immobilière actuelle."
+  },
+  {
+    "en": "Pay from",
+    "ar": "الدفع من",
+    "fr": "Payer depuis"
+  },
+  {
+    "en": "Amount Paid",
+    "ar": "المبلغ المدفوع",
+    "fr": "Montant payé"
+  },
+  {
+    "en": "Schedule rent payment",
+    "ar": "جدولة دفعة الإيجار",
+    "fr": "Planifier le paiement du loyer"
+  },
+  {
+    "en": "Record rent paid",
+    "ar": "تسجيل الإيجار المدفوع",
+    "fr": "Enregistrer le loyer payé"
+  },
+  {
+    "en": "rent payable",
+    "ar": "إيجار مستحق الدفع",
+    "fr": "loyer à payer"
+  },
+  {
+    "en": "TOTAL PAYMENT AMOUNT",
+    "ar": "إجمالي مبلغ الدفعات",
+    "fr": "MONTANT TOTAL DES PAIEMENTS"
+  },
+  {
+    "en": "Rental payments across all units, sorted by date.",
+    "ar": "دفعات الإيجار لجميع الوحدات مرتبة حسب التاريخ.",
+    "fr": "Paiements de loyer de toutes les unités, par date."
+  },
+  {
+    "en": "Posting this payment credits the selected cash or bank account. Do not enter rent already paid by voucher.",
+    "ar": "يُقيّد هذا الدفع في الجانب الدائن لحساب الصندوق أو البنك المحدد. لا تُدخل إيجارًا سُدّد بسند سابق.",
+    "fr": "Ce paiement crédite le compte de caisse ou de banque sélectionné. Ne ressaisissez pas un loyer déjà réglé par pièce comptable."
+  },
+  {
+    "en": "The ERP uses the latest company rate on or before the payment date. A missing rate blocks posting.",
+    "ar": "يعتمد النظام آخر سعر صرف للشركة في تاريخ الدفع أو قبله. لا يمكن الترحيل دون سعر صرف.",
+    "fr": "Le système utilise le dernier taux de la société à la date du paiement ou avant. Sans taux, la comptabilisation est bloquée."
   }
 ]

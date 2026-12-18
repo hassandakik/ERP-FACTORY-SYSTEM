@@ -1,8 +1,18 @@
 import { createHash } from "node:crypto";
 
 export type RentSource = {
-  contract: number; voucher: number; entry: number; cash: number; paid: string; cents: number;
-  unit: number; name: string; start: string; cfa: number; account: number; count: number;
+  contract: number;
+  voucher: number;
+  entry: number;
+  cash: number;
+  paid: string;
+  cents: number;
+  unit: number;
+  name: string;
+  start: string;
+  cfa: number;
+  account: number;
+  count: number;
 };
 
 export function verifyRentSources(rows: RentSource[]) {
