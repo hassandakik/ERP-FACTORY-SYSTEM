@@ -59,9 +59,10 @@ export default function StockItemVouchers() {
   );
   const rows = [...opening, ...rules.filteredRows];
   const desktopHeader = (label: string, field: (typeof stockItemVoucherColumns.fields)[number]) => (
-    <>
-      {label} {rules.render(field, "desktop")}
-    </>
+    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+      {label}
+      {rules.render(field, "desktop", true)}
+    </span>
   );
 
   if (isLoading) {

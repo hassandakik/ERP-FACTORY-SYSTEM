@@ -38,7 +38,7 @@ export function ProductionBonusWeeklySheetDayCell({
       {day ? (
         <div
           className={
-            "relative flex min-h-[76px] flex-col justify-center rounded-xl border px-3 py-3 transition-colors " +
+            "relative flex min-h-[84px] w-[14rem] max-w-full min-w-0 flex-col justify-center gap-2 rounded-lg border px-3 py-3 transition-colors " +
             (achieved
               ? "border-success-soft-border bg-success-soft"
               : day.linkedMemberIds.length > 1
@@ -47,39 +47,49 @@ export function ProductionBonusWeeklySheetDayCell({
           }
           style={span > 1 ? { minHeight: span * 80 - 4 } : undefined}
         >
-          <div className="flex items-center justify-between gap-2">
-            <div className="whitespace-nowrap font-bold tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <div className="min-w-0 break-words font-semibold tabular-nums">
               <span className="text-lg">{day.produced}</span>
-              <span className="ms-1 text-xs font-normal text-muted-foreground">/ {day.target}</span>
+              <span className="ms-1 text-sm font-normal text-muted-foreground">/ {day.target}</span>
             </div>
             {achieved ? (
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-soft-foreground">
                 <Check className="h-4 w-4" strokeWidth={3} aria-label="Target met" />
               </span>
             ) : (
-              <span
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full p-[4px]"
-                role="img"
-                aria-label={String(percent) + "% of daily target"}
-                style={{ background: "conic-gradient(#34d399 " + percent + "%, #47556944 0)" }}
-              >
-                <span className="h-full w-full rounded-full bg-card" />
+              <span className="text-sm font-medium tabular-nums text-muted-foreground">
+                {day.target > 0 ? percent + "%" : "—"}
               </span>
             )}
           </div>
-          <div
-            className="mt-1 max-w-[132px] truncate text-[11px] font-medium text-muted-foreground"
-            title={day.category}
-          >
+          {day.target > 0 && (
+            <div
+              role="progressbar"
+              aria-label={String(percent) + "% of daily target"}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+              className="h-2 w-full overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className={"h-full rounded-full " + (achieved ? "bg-success-soft-foreground" : "bg-primary")}
+                style={{ width: percent + "%" }}
+              />
+            </div>
+          )}
+          <div className="[overflow-wrap:anywhere] text-sm font-medium text-muted-foreground" title={day.category}>
             {day.category || "—"}
           </div>
           {day.linkedMemberIds.length > 1 && (
-            <div className="mt-1 text-[10px] font-semibold text-violet-600 dark:text-violet-300">
+            <div className="text-xs font-semibold text-violet-600 dark:text-violet-300">
               Shared daily target · {day.linkedMemberIds.length} workers
             </div>
           )}
           {issue && (
-            <div className="mt-1 max-w-[132px] truncate text-[10px] text-warning-soft-foreground" title={issue}>
+            <div
+              className="[overflow-wrap:anywhere] rounded-md border border-warning-soft-border bg-warning-soft px-2 py-1.5 text-xs leading-relaxed text-warning-soft-foreground"
+              title={issue}
+            >
               {issue}
             </div>
           )}
@@ -90,7 +100,7 @@ export function ProductionBonusWeeklySheetDayCell({
             return (
               <div key={workerId}>
                 {span > 1 && (
-                  <div className="mt-1 text-[10px] text-muted-foreground" dir="auto">
+                  <div className="mt-1 break-words text-xs text-muted-foreground" dir="auto">
                     {memberName}
                   </div>
                 )}

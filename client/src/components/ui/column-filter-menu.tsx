@@ -22,6 +22,8 @@ type ColumnFilterMenuProps = {
   loadOptions: (search: string, offset: number, signal: AbortSignal) => Promise<ColumnFilterOptionsPage>;
   testId?: string;
   trigger?: ReactNode;
+  /** Use only when the table already provides a visible column heading. */
+  iconOnly?: boolean;
 };
 
 const isChecked = (selection: HeaderSelection, value: HeaderValue) =>
@@ -32,6 +34,38 @@ function triggerState(active: boolean, sort?: "asc" | "desc"): string {
   const parts = active ? ["(filtered)"] : [];
   if (sort) parts.push(`(sorted ${sort === "asc" ? "ascending" : "descending"})`);
   return parts.join(" ");
+}
+
+function ColumnMenuTrigger({
+  label,
+  trigger,
+  iconOnly,
+  sort,
+  testId,
+  active,
+}: Pick<ColumnFilterMenuProps, "label" | "trigger" | "iconOnly" | "sort" | "testId"> & { active: boolean }) {
+  const Icon = active ? Filter : sort === "asc" ? ArrowUp : sort === "desc" ? ArrowDown : ChevronDown;
+  return (
+    <PopoverTrigger asChild>
+      <Button
+        type="button"
+        variant={active || sort ? "secondary" : "ghost"}
+        size="sm"
+        data-testid={testId}
+        className={iconOnly ? "h-8 w-8 shrink-0 p-0" : "h-8 gap-1 px-2"}
+        aria-label={iconOnly ? `Filter ${label} ${triggerState(active, sort)}`.trim() : undefined}
+      >
+        {!iconOnly && (
+          <>
+            <span className="sr-only">Filter</span> {trigger ?? label}
+            {(active || sort) && " "}
+            <span className="sr-only">{triggerState(active, sort)}</span>
+          </>
+        )}
+        <Icon size={15} aria-hidden="true" />
+      </Button>
+    </PopoverTrigger>
+  );
 }
 
 const SORT_LABELS = {
@@ -105,6 +139,7 @@ export function ColumnFilterMenu({
   loadOptions,
   testId,
   trigger,
+  iconOnly = false,
 }: ColumnFilterMenuProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -130,7 +165,6 @@ export function ColumnFilterMenu({
     !options.isError &&
     values.length > 0;
   const active = !!(selection || condition?.current);
-  const Icon = active ? Filter : sort === "asc" ? ArrowUp : sort === "desc" ? ArrowDown : ChevronDown;
   function commit(result: string | void) {
     if (result) setMessage(result);
     else setOpen(false);
@@ -156,20 +190,7 @@ export function ColumnFilterMenu({
         setOpen(next);
       }}
     >
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant={active || sort ? "secondary" : "ghost"}
-          size="sm"
-          data-testid={testId}
-          className="h-8 gap-1 px-2"
-        >
-          <span className="sr-only">Filter</span> {trigger ?? label}
-          {(active || sort) && " "}
-          <span className="sr-only">{triggerState(active, sort)}</span>
-          <Icon size={15} aria-hidden="true" />
-        </Button>
-      </PopoverTrigger>
+      <ColumnMenuTrigger {...{ label, trigger, iconOnly, sort, testId, active }} />
       <PopoverContent
         align="start"
         aria-label={`${label} column filter`}

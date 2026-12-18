@@ -142,8 +142,8 @@ export function PermissionSummaryCard({
   if (perms.length === 0) return null;
 
   return (
-    <div className="rounded-md border bg-muted/30 p-3 space-y-2" data-testid="permission-summary-card">
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+    <div className="min-w-0 space-y-3 rounded-xl border bg-muted/20 p-3" data-testid="permission-summary-card">
+      <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
         {dangerCount > 0 ? (
           <ShieldCheck className="h-3.5 w-3.5 text-warning-soft-foreground" />
         ) : (
@@ -152,13 +152,13 @@ export function PermissionSummaryCard({
         Permission preview
       </div>
 
-      <ul className="space-y-1">
+      <ul className="space-y-2">
         {perms.map((p, i) => (
-          <li key={i} className="flex items-center gap-2 text-xs">
+          <li key={i} className="flex items-start gap-2 text-sm">
             {p.dangerous ? (
-              <AlertTriangle className="h-3 w-3 text-warning-soft-foreground shrink-0" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 text-warning-soft-foreground shrink-0" />
             ) : (
-              <CheckCircle2 className="h-3 w-3 text-success-soft-foreground shrink-0" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 text-success-soft-foreground shrink-0" />
             )}
             <span className={p.dangerous ? "text-warning-soft-foreground" : ""}>{p.label}</span>
           </li>
@@ -166,10 +166,10 @@ export function PermissionSummaryCard({
       </ul>
 
       {warnings.length > 0 && (
-        <div className="space-y-1 pt-1 border-t">
+        <div className="space-y-2 rounded-lg border border-warning-soft-border bg-warning-soft p-3">
           {warnings.map((w, i) => (
-            <p key={i} className="flex items-start gap-1.5 text-xs text-warning-soft-foreground">
-              <ShieldOff className="h-3 w-3 shrink-0 mt-0.5" />
+            <p key={i} className="flex items-start gap-1.5 text-sm text-warning-soft-foreground">
+              <ShieldOff className="mt-0.5 h-4 w-4 shrink-0" />
               {w}
             </p>
           ))}

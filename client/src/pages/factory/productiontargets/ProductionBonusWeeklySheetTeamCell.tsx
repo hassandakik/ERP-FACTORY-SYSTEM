@@ -67,7 +67,7 @@ export function ProductionBonusWeeklySheetTeamCell({
             <div
               key={member.workerId}
               className={
-                "flex min-h-[80px] items-center gap-2 px-2 py-2 " +
+                "flex min-h-[80px] items-start gap-2 px-2 py-2 " +
                 (memberIndex > 0 ? "border-t border-violet-500/20 " : "") +
                 (members.length > 1 ? "sm:px-3" : "")
               }
@@ -102,18 +102,18 @@ export function ProductionBonusWeeklySheetTeamCell({
                   disabled={!eligible}
                   aria-label={"Select " + member.workerName}
                   onClick={() => onToggle(member.workerId, !selected.includes(member.workerId))}
-                  className="block whitespace-nowrap text-start text-sm font-semibold hover:underline disabled:cursor-not-allowed disabled:no-underline"
+                  className="block max-w-[15rem] break-words text-start text-sm font-semibold hover:underline disabled:cursor-not-allowed disabled:no-underline"
                 >
                   {member.workerName}
                 </button>
                 {memberIndex > 0 && (
-                  <span className="block text-[10px] font-semibold text-violet-700 dark:text-violet-300" dir="auto">
+                  <span className="block text-xs font-semibold text-violet-700 dark:text-violet-300" dir="auto">
                     Linked to {members[0].workerName}
                   </span>
                 )}
                 <span
                   className={
-                    "mt-1 inline-flex max-w-[145px] rounded-md border px-2 py-0.5 text-[10px] font-medium " +
+                    "mt-1 inline-flex max-w-full break-words rounded-md border px-2 py-0.5 text-xs font-medium " +
                     (member.weeklyDays || member.weeklyProjected || member.weeklyApproved
                       ? "border-indigo-500/20 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300"
                       : "border-border/70 bg-muted/70 text-muted-foreground")
@@ -122,7 +122,7 @@ export function ProductionBonusWeeklySheetTeamCell({
                   {alreadyPaidManually ? "Manual paid" : manualMode ? "Enter manual payment" : memberState}
                 </span>
                 {manualMode && selected.includes(member.workerId) && !alreadyPaidManually && (
-                  <label className="mt-2 flex items-center gap-1 text-xs font-medium text-foreground">
+                  <label className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-foreground">
                     <span className="shrink-0">Pay $</span>
                     <NumericInput
                       min="0.01"
@@ -131,7 +131,7 @@ export function ProductionBonusWeeklySheetTeamCell({
                       inputMode="decimal"
                       aria-label={"Manual bonus USD for " + member.workerName}
                       placeholder="0.00"
-                      className="h-8 w-[100px] text-sm tabular-nums"
+                      className="h-10 w-[112px] text-sm tabular-nums"
                       value={manualAmounts[member.workerId] ?? ""}
                       onChange={(event) => onAmountChange?.(member.workerId, event.target.value)}
                     />
