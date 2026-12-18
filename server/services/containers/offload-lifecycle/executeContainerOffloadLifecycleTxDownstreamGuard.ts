@@ -33,80 +33,7 @@ export async function executeContainerOffloadLifecycleTxDownstreamGuard(
     | "totalCharges"
     | "validCorrectionIds"
   >["existingOffload"],
-  tx: DbTransaction,
-  entries: Pick<
-    Awaited<ReturnType<typeof prepareContainerOffloadLifecycle>>,
-    | "additionalCostPerBale"
-    | "container"
-    | "correctionLines"
-    | "entries"
-    | "existingOffload"
-    | "lineItems"
-    | "previousBeforeCutover"
-    | "previousOffloadDate"
-    | "purchaseOrders"
-    | "requestsCorrection"
-    | "roundingDifference"
-    | "storedItems"
-    | "totalBales"
-    | "totalCharges"
-    | "validCorrectionIds"
-  >["entries"],
-  additionalCostPerBale: Pick<
-    Awaited<ReturnType<typeof prepareContainerOffloadLifecycle>>,
-    | "additionalCostPerBale"
-    | "container"
-    | "correctionLines"
-    | "entries"
-    | "existingOffload"
-    | "lineItems"
-    | "previousBeforeCutover"
-    | "previousOffloadDate"
-    | "purchaseOrders"
-    | "requestsCorrection"
-    | "roundingDifference"
-    | "storedItems"
-    | "totalBales"
-    | "totalCharges"
-    | "validCorrectionIds"
-  >["additionalCostPerBale"],
-  roundingDifference: Pick<
-    Awaited<ReturnType<typeof prepareContainerOffloadLifecycle>>,
-    | "additionalCostPerBale"
-    | "container"
-    | "correctionLines"
-    | "entries"
-    | "existingOffload"
-    | "lineItems"
-    | "previousBeforeCutover"
-    | "previousOffloadDate"
-    | "purchaseOrders"
-    | "requestsCorrection"
-    | "roundingDifference"
-    | "storedItems"
-    | "totalBales"
-    | "totalCharges"
-    | "validCorrectionIds"
-  >["roundingDifference"],
-  requestsCorrection: Pick<
-    Awaited<ReturnType<typeof prepareContainerOffloadLifecycle>>,
-    | "additionalCostPerBale"
-    | "container"
-    | "correctionLines"
-    | "entries"
-    | "existingOffload"
-    | "lineItems"
-    | "previousBeforeCutover"
-    | "previousOffloadDate"
-    | "purchaseOrders"
-    | "requestsCorrection"
-    | "roundingDifference"
-    | "storedItems"
-    | "totalBales"
-    | "totalCharges"
-    | "validCorrectionIds"
-  >["requestsCorrection"],
-  input: ContainerOffloadLifecycleInput & OffloadCostCorrectionApprover
+  { tx, entries, additionalCostPerBale, roundingDifference, requestsCorrection, input }: OffloadGuardContext
 ) {
   // A legacy offload edit can reverse and re-receive the goods after they were
   // already sold, mixed, returned, or transferred. The new source value must
@@ -211,3 +138,80 @@ export async function executeContainerOffloadLifecycleTxDownstreamGuard(
     );
   }
 }
+
+type OffloadGuardContext = {
+  tx: DbTransaction;
+  entries: Pick<
+    Awaited<ReturnType<typeof prepareContainerOffloadLifecycle>>,
+    | "additionalCostPerBale"
+    | "container"
+    | "correctionLines"
+    | "entries"
+    | "existingOffload"
+    | "lineItems"
+    | "previousBeforeCutover"
+    | "previousOffloadDate"
+    | "purchaseOrders"
+    | "requestsCorrection"
+    | "roundingDifference"
+    | "storedItems"
+    | "totalBales"
+    | "totalCharges"
+    | "validCorrectionIds"
+  >["entries"];
+  additionalCostPerBale: Pick<
+    Awaited<ReturnType<typeof prepareContainerOffloadLifecycle>>,
+    | "additionalCostPerBale"
+    | "container"
+    | "correctionLines"
+    | "entries"
+    | "existingOffload"
+    | "lineItems"
+    | "previousBeforeCutover"
+    | "previousOffloadDate"
+    | "purchaseOrders"
+    | "requestsCorrection"
+    | "roundingDifference"
+    | "storedItems"
+    | "totalBales"
+    | "totalCharges"
+    | "validCorrectionIds"
+  >["additionalCostPerBale"];
+  roundingDifference: Pick<
+    Awaited<ReturnType<typeof prepareContainerOffloadLifecycle>>,
+    | "additionalCostPerBale"
+    | "container"
+    | "correctionLines"
+    | "entries"
+    | "existingOffload"
+    | "lineItems"
+    | "previousBeforeCutover"
+    | "previousOffloadDate"
+    | "purchaseOrders"
+    | "requestsCorrection"
+    | "roundingDifference"
+    | "storedItems"
+    | "totalBales"
+    | "totalCharges"
+    | "validCorrectionIds"
+  >["roundingDifference"];
+  requestsCorrection: Pick<
+    Awaited<ReturnType<typeof prepareContainerOffloadLifecycle>>,
+    | "additionalCostPerBale"
+    | "container"
+    | "correctionLines"
+    | "entries"
+    | "existingOffload"
+    | "lineItems"
+    | "previousBeforeCutover"
+    | "previousOffloadDate"
+    | "purchaseOrders"
+    | "requestsCorrection"
+    | "roundingDifference"
+    | "storedItems"
+    | "totalBales"
+    | "totalCharges"
+    | "validCorrectionIds"
+  >["requestsCorrection"];
+  input: ContainerOffloadLifecycleInput & OffloadCostCorrectionApprover;
+};

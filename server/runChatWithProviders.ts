@@ -17,16 +17,16 @@ import type { AIProvider } from "./chat/aiProviders";
 import { isCodeAgentEnabled } from "./security/codeAgentPolicy";
 import { applyChatAccessToResult, effectiveChatIntent, type ChatAccess } from "./chat/chatAccess";
 
-export async function runChatWithProviders(
-  userMessage: string,
-  pageContext: { currentRoute?: string; entityType?: string; entityId?: number; entityName?: string } | undefined,
-  sessionReadFiles: string[] | undefined,
-  companyId: number,
-  userPreferences: UserPreferences | undefined,
-  available: AIProvider[],
-  conversationHistory: { role: string; content: string }[],
-  access: ChatAccess
-): Promise<{
+export async function runChatWithProviders({
+  userMessage,
+  pageContext,
+  sessionReadFiles,
+  companyId,
+  userPreferences,
+  available,
+  conversationHistory,
+  access,
+}: ChatProviderRequest): Promise<{
   response: string;
   suggestions: string[];
   provider?: string;
@@ -179,3 +179,14 @@ export async function runChatWithProviders(
     return chatProviderFailure(error);
   }
 }
+
+type ChatProviderRequest = {
+  userMessage: string;
+  pageContext: { currentRoute?: string; entityType?: string; entityId?: number; entityName?: string } | undefined;
+  sessionReadFiles: string[] | undefined;
+  companyId: number;
+  userPreferences: UserPreferences | undefined;
+  available: AIProvider[];
+  conversationHistory: { role: string; content: string }[];
+  access: ChatAccess;
+};

@@ -64,15 +64,7 @@ export async function pdf(s: EurStatement): Promise<Buffer> {
       );
       y += 24;
     };
-    const line = (
-      date: string,
-      particulars: string,
-      notes: string,
-      debit: string,
-      credit: string,
-      balance: string,
-      deleted = false
-    ) => {
+    const line = ({ date, particulars, notes, debit, credit, balance, deleted = false }: StatementLine) => {
       if (y > 733) {
         doc.addPage();
         y = 42;
@@ -93,7 +85,14 @@ export async function pdf(s: EurStatement): Promise<Buffer> {
         .stroke();
     };
     heading();
-    line(s.fromDate || s.activatedOn, "Opening Balance", "", "", "", money(s.openingEur));
+    line({
+      date: s.fromDate || s.activatedOn,
+      particulars: "Opening Balance",
+      notes: "",
+      debit: "",
+      credit: "",
+      balance: money(s.openingEur),
+    });
     for (const row of s.rows) {
       const notes = [
         row.detail,
@@ -103,15 +102,15 @@ export async function pdf(s: EurStatement): Promise<Buffer> {
       ]
         .filter(Boolean)
         .join(" · ");
-      line(
-        row.date,
-        row.description,
+      line({
+        date: row.date,
+        particulars: row.description,
         notes,
-        row.eurIn === "0.000000" ? "" : money(row.eurIn),
-        row.eurOut === "0.000000" ? "" : money(row.eurOut),
-        row.deleted ? "—" : money(row.balance),
-        row.deleted
-      );
+        debit: row.eurIn === "0.000000" ? "" : money(row.eurIn),
+        credit: row.eurOut === "0.000000" ? "" : money(row.eurOut),
+        balance: row.deleted ? "—" : money(row.balance),
+        deleted: row.deleted,
+      });
     }
     if (y > 732) {
       doc.addPage();
@@ -137,3 +136,13 @@ export async function pdf(s: EurStatement): Promise<Buffer> {
     doc.end();
   });
 }
+
+type StatementLine = {
+  date: string;
+  particulars: string;
+  notes: string;
+  debit: string;
+  credit: string;
+  balance: string;
+  deleted?: boolean;
+};

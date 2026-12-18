@@ -64,15 +64,14 @@ export async function persistContainerOffloadLifecycle(
   tx: DbTransaction,
   input: ContainerOffloadLifecycleInput & OffloadCostCorrectionApprover
 ) {
-  await executeContainerOffloadLifecycleTxDownstreamGuard(
-    existingOffload,
+  await executeContainerOffloadLifecycleTxDownstreamGuard(existingOffload, {
     tx,
     entries,
     additionalCostPerBale,
     roundingDifference,
     requestsCorrection,
-    input
-  );
+    input,
+  });
 
   let reversalDelta: Decimal = new MoneyDecimal(0);
   if (existingOffload) {

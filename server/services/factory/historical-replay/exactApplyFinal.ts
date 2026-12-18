@@ -59,8 +59,7 @@ export async function applyExactHistoricalCostReplayV6(
   const client = await pool.connect();
   const executor: ReplayQueryExecutor = client;
   try {
-    const exactHistoricalCostReplayV6Scope = await lockExactHistoricalCostReplayV6Scope(
-      client,
+    const exactHistoricalCostReplayV6Scope = await lockExactHistoricalCostReplayV6Scope(client, {
       companyId,
       supplierIds,
       includeCompletedBatches,
@@ -71,8 +70,8 @@ export async function applyExactHistoricalCostReplayV6(
       result,
       tokenHash,
       issuedByUserId,
-      REPLAY_ALGORITHM_VERSION
-    );
+      algorithmVersion: REPLAY_ALGORITHM_VERSION,
+    });
     const { scope, publicScope, approvedSupplierIds, approvedSourceIds, approvedBatchIds, approvedBaleIds, before } =
       exactHistoricalCostReplayV6Scope;
 

@@ -211,7 +211,7 @@ async function executeWithinTransaction(tx: DbTransaction, batchId: number): Pro
     // Freeze exact post-approval quantities while the inventory/voucher
     // transaction is still open. Later edits cannot change the delivered file.
     await freezeApprovedStockTransferOrderWorkbookTx(
-      tx, companyId, batchId, batchKey, snapshot.destinationLocationId, snapshot.transferIds
+      tx, { companyId, batchId, batchKey, destinationLocationId: snapshot.destinationLocationId, transferIds: snapshot.transferIds }
     );
     // Phase 5 will render and send the *same* final approved workbook to both
     // recipients. Persist both delivery intents in this approval transaction;

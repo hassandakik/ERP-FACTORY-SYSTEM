@@ -57,12 +57,7 @@ function proposedSourceWeights(proposed: MixEditSelection, recordedSupplierIds: 
 
 export async function prepareMixSourceEditReview(
   executor: DatabaseOrTransaction,
-  companyId: number,
-  batch: MixBatchForSourceReview,
-  oldSources: readonly MixSourceForReview[],
-  proposed: MixEditSelection,
-  reason: string,
-  opts: { forUpdate?: boolean; proposedBatchDate?: string | null } = {}
+  { companyId, batch, oldSources, proposed, reason, opts = {} }: SourceReviewInput
 ): Promise<MixSourceEditReview> {
   const { changed, warnings, snapshot, recordedCost, oldByContainer, oldBySupplier, oldByBatch } = diffMixSourceEdit(
     batch,
@@ -248,3 +243,12 @@ export async function prepareMixSourceEditReview(
     warnings,
   };
 }
+
+type SourceReviewInput = {
+  companyId: number;
+  batch: MixBatchForSourceReview;
+  oldSources: readonly MixSourceForReview[];
+  proposed: MixEditSelection;
+  reason: string;
+  opts?: { forUpdate?: boolean; proposedBatchDate?: string | null };
+};

@@ -15,12 +15,7 @@ export async function trackViaMaerskProviders(
   {
     MAERSK_PREFIXES,
   }: Pick<Extract<Awaited<ReturnType<typeof trackViaHttpScraper>>, { done: false }>, "MAERSK_PREFIXES">,
-  containerId: number,
-  containerNumber: string,
-  detectedCarrier: string | null,
-  fallbackReason: string | null,
-  now: Date,
-  currentEta: string | null
+  { containerId, containerNumber, detectedCarrier, fallbackReason, now, currentEta }: MaerskTrackingContext
 ) {
   if (isMaerskDirectScraperAvailable() && MAERSK_PREFIXES.test(containerNumber)) {
     ep(containerId, "Maersk Puppeteer", "running");
@@ -235,3 +230,12 @@ export async function trackViaMaerskProviders(
   }
   return { done: false as const };
 }
+
+type MaerskTrackingContext = {
+  containerId: number;
+  containerNumber: string;
+  detectedCarrier: string | null;
+  fallbackReason: string | null;
+  now: Date;
+  currentEta: string | null;
+};

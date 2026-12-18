@@ -246,7 +246,7 @@ export function buildDaybookDesktopRows({
           </TableCell>
         </TableRow>
       );
-      appendDaybookExpandedEntries(
+      appendDaybookExpandedEntries({
         isExpanded,
         tableRows,
         dvid,
@@ -254,8 +254,8 @@ export function buildDaybookDesktopRows({
         expandedLoading,
         expandedEntries,
         formatTransactionAmount,
-        formatAmount
-      );
+        formatAmount,
+      });
     }
   }
 

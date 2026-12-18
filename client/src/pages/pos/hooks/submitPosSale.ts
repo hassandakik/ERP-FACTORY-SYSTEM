@@ -128,17 +128,17 @@ async function submitPosSaleEdit(
   return res.json();
 }
 
-export async function submitPosSale(
-  writesDisabled: Exclude<PosSaleSubmitContext["writesDisabled"], undefined>,
-  edit: PosSaleEditTarget,
-  saleData: PosSalePayload,
-  posUser: PosSaleSubmitContext["posUser"],
-  goldenCoastParentCompanyId: PosSaleSubmitContext["goldenCoastParentCompanyId"],
-  isSpCompany: PosSaleSubmitContext["isSpCompany"],
-  isGoldenCoastPhase6: PosSaleSubmitContext["isGoldenCoastPhase6"],
-  activeLocation: PosSaleSubmitContext["activeLocation"],
-  rows: PosSaleSubmitContext["rows"]
-) {
+export async function submitPosSale({
+  writesDisabled,
+  edit,
+  saleData,
+  posUser,
+  goldenCoastParentCompanyId,
+  isSpCompany,
+  isGoldenCoastPhase6,
+  activeLocation,
+  rows,
+}: PosSaleRequest) {
   if (writesDisabled) throw new Error("This POS account is view-only.");
   if (edit.voucherId) {
     return submitPosSaleEdit(
@@ -271,3 +271,15 @@ function getRequestPhase(saleData: PosSalePayload) {
     })),
   };
 }
+
+type PosSaleRequest = {
+  writesDisabled: Exclude<PosSaleSubmitContext["writesDisabled"], undefined>;
+  edit: PosSaleEditTarget;
+  saleData: PosSalePayload;
+  posUser: PosSaleSubmitContext["posUser"];
+  goldenCoastParentCompanyId: PosSaleSubmitContext["goldenCoastParentCompanyId"];
+  isSpCompany: PosSaleSubmitContext["isSpCompany"];
+  isGoldenCoastPhase6: PosSaleSubmitContext["isGoldenCoastPhase6"];
+  activeLocation: PosSaleSubmitContext["activeLocation"];
+  rows: PosSaleSubmitContext["rows"];
+};

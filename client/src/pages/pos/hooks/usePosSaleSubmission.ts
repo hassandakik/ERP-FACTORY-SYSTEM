@@ -78,9 +78,9 @@ export function usePosSaleSubmission({
           (editVoucherId || isSpCompany || isGoldenCoastPhase6 || saleData.shiftId != null)) {
         throw new Error("This sale requires a live connection to verify its shift, company or original receipt.");
       }
-      return await submitPosSale(
+      return await submitPosSale({
         writesDisabled,
-        { voucherId: editVoucherId, closedPeriodCorrectionRevision: pinnedCorrectionRevision() },
+        edit: { voucherId: editVoucherId, closedPeriodCorrectionRevision: pinnedCorrectionRevision() },
         saleData,
         posUser,
         goldenCoastParentCompanyId,
@@ -88,7 +88,7 @@ export function usePosSaleSubmission({
         isGoldenCoastPhase6,
         activeLocation,
         rows
-      );
+      });
     },
     onSuccess: async (data) => {
       clientSaleIdRef.current = crypto.randomUUID();

@@ -140,7 +140,7 @@ async function syncIntercoParentVoucherOn(
   // Always a transaction here (syncIntercoParentVoucher opens one).
   const tx = dbOrTx as DbTransaction;
   try {
-    const intercoParentVoucherResult = await resolveIntercoParentVoucher(
+    const intercoParentVoucherResult = await resolveIntercoParentVoucher({
       verifiedParentCompanyId,
       amountStr,
       poNumbers,
@@ -151,8 +151,8 @@ async function syncIntercoParentVoucherOn(
       tx,
       freightOpts,
       hasFreight,
-      freight
-    );
+      freight,
+    });
     if (intercoParentVoucherResult.done) return intercoParentVoucherResult.value;
     const { parentVoucher, nums, parentCompanyId, recoveredUnnamedLegacy } = intercoParentVoucherResult;
 

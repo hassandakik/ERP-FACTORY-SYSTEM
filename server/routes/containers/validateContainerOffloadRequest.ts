@@ -24,15 +24,15 @@ const OFFICE_INVALID_ACCOUNT_TYPES = new Set([
   "COGS",
 ]);
 
-export async function validateContainerOffloadRequest(
-  res: Response,
-  release: (commit: boolean) => Promise<void>,
-  client: PoolClient,
-  containerId: number,
-  companyId: number,
-  locationId: number,
-  req: Request
-) {
+export async function validateContainerOffloadRequest({
+  res,
+  release,
+  client,
+  containerId,
+  companyId,
+  locationId,
+  req,
+}: OffloadRequestContext) {
   res.once("finish", () => void release(true));
   res.once("close", () => void release(false));
 
@@ -156,3 +156,13 @@ function parseOfficeCharges(req: Request, accountById: Map<number, LedgerSnapsho
     }
   }
 }
+
+type OffloadRequestContext = {
+  res: Response;
+  release: (commit: boolean) => Promise<void>;
+  client: PoolClient;
+  containerId: number;
+  companyId: number;
+  locationId: number;
+  req: Request;
+};

@@ -104,14 +104,7 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
            FOR UPDATE`,
           [companyId, baleIds]
         );
-        if (baleResult.rows.length !== baleIds.length) {
-          throw new HttpError(409, "One or more bales no longer exist, are deleted, or belong to another company");
-        }
-        for (const bale of baleResult.rows) {
-          if (bale.mix_batch_id != null || bale.status !== "IN_STOCK") {
-            throw new HttpError(409, `Bale ${bale.id} is no longer an unlinked IN_STOCK bale`);
-          }
-        }
+        assertUnlinkedBales(baleResult.rows, baleIds.length);
 
         const supplierResult = await client.query<{
           current_raw_material_cost_per_kg_usd: string | null;
@@ -125,13 +118,7 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
         const storedRate = supplierResult.rows[0]?.current_raw_material_cost_per_kg_usd;
         const costPerKgUsd = costPerKilo(storedRate);
 
-        const totalKg = baleResult.rows.reduce(
-          (sum, bale) => sum.plus(new Decimal(bale.weight_kg || 0)),
-          new Decimal(0)
-        );
-        if (totalKg.lte(0)) {
-          throw new HttpError(400, "Selected bales have no positive weight");
-        }
+        const totalKg = assignmentWeight(baleResult.rows);
         const totalCost = totalKg.times(costPerKgUsd);
         const batchCode = `OB-ASSIGN-${rawStockId}-${Date.now()}`;
 
@@ -267,4 +254,26 @@ function costPerKilo(storedRate: string | null) {
   }
   const costPerKgUsd = new Decimal(storedRate);
   return costPerKgUsd;
+}
+
+function assertUnlinkedBales(
+  rows: { id: number; mix_batch_id: number | null; status: string }[],
+  expectedCount: number
+) {
+  if (rows.length !== expectedCount) {
+    throw new HttpError(409, "One or more bales no longer exist, are deleted, or belong to another company");
+  }
+  for (const bale of rows) {
+    if (bale.mix_batch_id != null || bale.status !== "IN_STOCK") {
+      throw new HttpError(409, `Bale ${bale.id} is no longer an unlinked IN_STOCK bale`);
+    }
+  }
+}
+
+function assignmentWeight(rows: { weight_kg: string }[]) {
+  const totalKg = rows.reduce((sum, bale) => sum.plus(new Decimal(bale.weight_kg || 0)), new Decimal(0));
+  if (totalKg.lte(0)) {
+    throw new HttpError(400, "Selected bales have no positive weight");
+  }
+  return totalKg;
 }

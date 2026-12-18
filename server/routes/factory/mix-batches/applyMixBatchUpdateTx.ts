@@ -33,7 +33,7 @@ export async function applyMixBatchUpdateTx(
 ) {
   // Full source edit: reverse old consumption, apply new atomically.
   const result = await db.transaction(async (tx) => {
-    const sourceReversal = await reverseMixBatchSourcesTx(tx, id, companyId, sourceInputs, reason, batchDate, req);
+    const sourceReversal = await reverseMixBatchSourcesTx(tx, { id, companyId, sourceInputs, reason, batchDate, req });
     const { batch, oldSources, batchBefore, review, oldPriceDelta } = sourceReversal;
 
     const sourceApplication = await applyMixBatchSourcesTx(sourceInputs, weightOf, tx, companyId, ZERO);

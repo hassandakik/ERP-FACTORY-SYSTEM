@@ -1,3 +1,4 @@
+import type { propertyPayments } from "@shared/schema";
 import Decimal from "decimal.js";
 import { toMoney } from "../../lib/money";
 import { type RentalModule } from "../../routes/rental/shared";
@@ -55,4 +56,26 @@ export function isSharedReceipt(
     contractCompanyId === 13 &&
     HADI_UNLINK_CONTRACT_IDS.some((id) => id === contract.id)
   );
+}
+
+export function checkScheduledAllocations(
+  groupRows: (typeof propertyPayments.$inferSelect)[],
+  lockedById: Map<number, { id: number; year: number; month: number; expected_amount: string }>,
+  contract: RentalContractRef,
+  paidByMonth: Map<number, ReturnType<typeof toMoney>>
+) {
+  for (const row of groupRows) {
+    const locked = lockedById.get(row.ledgerRowId as number);
+    if (!locked || locked.year !== row.forYear || locked.month !== row.forMonth) {
+      const error: RentalPostingError = new Error("RENTAL_SCHEDULED_PAYMENT_MONTH_CHANGED");
+      error.status = 409;
+      throw error;
+    }
+    const { expected, prior } = calculateMonthBalance(locked, contract, paidByMonth);
+    if (prior.plus(toMoney(row.amount)).gt(expected.plus("0.005"))) {
+      const error: RentalPostingError = new Error("RENTAL_SCHEDULED_PAYMENT_ALLOCATION_STALE");
+      error.status = 409;
+      throw error;
+    }
+  }
 }

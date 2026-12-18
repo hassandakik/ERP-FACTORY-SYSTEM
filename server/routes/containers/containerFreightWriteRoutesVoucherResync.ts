@@ -106,13 +106,15 @@ export async function resyncPurchaseOrderVoucher({
           if (_isSameCompanyOrNoInterco) {
             return await rebuildPurchaseOrderVoucherEntries(
               { existingEntries },
-              newFreightParentAccountId,
-              tx,
-              newGrandTotal,
-              supplierTotal,
-              newFreight,
-              _freightNarration,
-              poVoucherId
+              {
+                newFreightParentAccountId,
+                tx,
+                newGrandTotal,
+                supplierTotal,
+                newFreight,
+                _freightNarration,
+                poVoucherId,
+              }
             );
           } else {
             // ── Interco parent freight (subsidiary → parent company) ────────────

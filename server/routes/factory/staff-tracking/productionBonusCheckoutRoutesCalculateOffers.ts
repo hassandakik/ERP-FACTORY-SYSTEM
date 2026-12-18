@@ -36,11 +36,7 @@ export async function calculateOffers(
     const date = source.date;
     const key = date + ":" + source.workerId;
     const claim = claimsByDay.get(key);
-    const frozen = claim?.paymentStatus === "POSTED" || claim?.paymentStatus === "REVERSED";
-    const item = {
-      ...source,
-      extraBales: frozen ? Number(claim?.extraBales ?? source.extraBales) : (weeklyExtras.get(key) ?? 0),
-    };
+    const item = { ...source, extraBales: offerExtraBales(source, claim, weeklyExtras, key) };
     const weekStart = defined(mondayOfProductionBonusWeek(date), "production bonus week start");
     const weeklyFlat =
       weeklyMethods.find((row) => String(row.week).slice(0, 10) <= weekStart)?.method === "weekly_flat";
@@ -113,4 +109,16 @@ function pendingStatus(issue: string | null, claim: Claim | undefined, item: Day
   if (issue) return "blocked";
   if (claim) return "approved";
   return item.extraBales > 0 && Number(amount) > 0 ? "pending" : "no_bonus";
+}
+
+function offerExtraBales(
+  source: BonusInputs["daily"][number],
+  claim: Claim | undefined,
+  weeklyExtras: BonusInputs["weeklyExtras"],
+  key: string
+) {
+  if (claim?.paymentStatus === "POSTED" || claim?.paymentStatus === "REVERSED") {
+    return Number(claim.extraBales ?? source.extraBales);
+  }
+  return weeklyExtras.get(key) ?? 0;
 }

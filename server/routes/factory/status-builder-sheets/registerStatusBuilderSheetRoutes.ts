@@ -32,16 +32,15 @@ function describeCellForLog(cell: unknown): string {
   return cell === null || cell === undefined ? "" : String(cell);
 }
 
-async function logStatusBuilderChanges(
-  companyId: number,
-  sheetId: number,
-  sheetName: string,
-  oldRows: SRow[],
-  oldColumns: unknown[],
-  newRows: SRow[],
-  newColumns: unknown[],
-  changedBy: string | undefined
-) {
+async function logStatusBuilderChanges({
+  companyId,
+  sheetId,
+  sheetName,
+  oldRows,
+  newRows,
+  newColumns,
+  changedBy,
+}: SheetChanges) {
   const colLabels = newColumns.map(getColLabel);
   const oldById = new Map((oldRows || []).map((r) => [r.id, r]));
   const entries: { rowLabel: string; columnLabel: string; oldValue: string; newValue: string }[] = [];
@@ -172,16 +171,15 @@ export function registerStatusBuilderSheetRoutes(app: Express) {
         if (!updated) return res.status(404).json({ message: "Sheet not found" });
 
         if (rows !== undefined) {
-          logStatusBuilderChanges(
+          logStatusBuilderChanges({
             companyId,
-            id,
-            updated.name,
-            (existing.rows as SRow[]) ?? [],
-            Array.isArray(existing.columns) ? (existing.columns as unknown[]) : [],
-            rows as SRow[],
-            (columns ?? existing.columns) as unknown[],
-            req.user?.username
-          ).catch((e) => logger.error("[StatusBuilder] history log failed:", { error: e.message }));
+            sheetId: id,
+            sheetName: updated.name,
+            oldRows: (existing.rows as SRow[]) ?? [],
+            newRows: rows as SRow[],
+            newColumns: (columns ?? existing.columns) as unknown[],
+            changedBy: req.user?.username,
+          }).catch((e) => logger.error("[StatusBuilder] history log failed:", { error: e.message }));
         }
 
         res.json(updated);
@@ -239,3 +237,13 @@ function buildCellCount(
   const cellCount = Math.max(newRow.cells?.length ?? 0, oldRow.cells?.length ?? 0);
   return cellCount;
 }
+
+type SheetChanges = {
+  companyId: number;
+  sheetId: number;
+  sheetName: string;
+  oldRows: SRow[];
+  newRows: SRow[];
+  newColumns: unknown[];
+  changedBy: string | undefined;
+};

@@ -262,8 +262,7 @@ export async function buildFullReconciliation(companyId: number) {
       `),
   ]);
 
-  return await collectFullReconciliationChecks(
-    companyId,
+  return await collectFullReconciliationChecks(companyId, {
     stock,
     inventory,
     otw,
@@ -285,6 +284,6 @@ export async function buildFullReconciliation(companyId: number) {
     prepaid,
     prepaidPosted,
     parentAgent,
-    parentAgentPosted
-  );
+    parentAgentPosted,
+  });
 }

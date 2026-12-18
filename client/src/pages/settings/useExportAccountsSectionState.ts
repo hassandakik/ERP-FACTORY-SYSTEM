@@ -57,17 +57,6 @@ export function useExportAccountsSectionState() {
     factorySupplier: "Factory Suppliers",
   };
 
-  const typeOrder = [
-    "ledger",
-    "bank",
-    "fixed asset",
-    "supplier",
-    "customer",
-    "employee",
-    "factoryWorker",
-    "factorySupplier",
-  ];
-
   const filtered = allAccounts.filter((a) => searchAny(search, a.name, a.code));
 
   const grouped = filtered.reduce<Record<string, ExportAccount[]>>((acc, account) => {
@@ -117,11 +106,7 @@ export function useExportAccountsSectionState() {
 
   const addSheetForChunk = (
     wb: ExcelJS.Workbook,
-    baseName: string,
-    part: number,
-    totalParts: number,
-    txnsChunk: AccountTransactionRow[],
-    startBalance: number
+    { baseName, part, totalParts, txnsChunk, startBalance }: AccountSheetChunk
   ) => {
     const suffix = totalParts > 1 ? ` ${part}` : "";
     const rawName = `${baseName}${suffix}`;
@@ -213,13 +198,19 @@ export function useExportAccountsSectionState() {
         const baseName = acc.name.replace(/[\\/?*[\]:]/g, "").substring(0, 28) || `Acct_${accId}`;
 
         if (txns.length <= MAX_ROWS_PER_SHEET) {
-          addSheetForChunk(wb, baseName, 1, 1, txns, 0);
+          addSheetForChunk(wb, { baseName, part: 1, totalParts: 1, txnsChunk: txns, startBalance: 0 });
         } else {
           const totalParts = Math.ceil(txns.length / MAX_ROWS_PER_SHEET);
           let carryBalance = 0;
           for (let part = 1; part <= totalParts; part++) {
             const chunk = txns.slice((part - 1) * MAX_ROWS_PER_SHEET, part * MAX_ROWS_PER_SHEET);
-            carryBalance = addSheetForChunk(wb, baseName, part, totalParts, chunk, carryBalance);
+            carryBalance = addSheetForChunk(wb, {
+              baseName,
+              part,
+              totalParts,
+              txnsChunk: chunk,
+              startBalance: carryBalance,
+            });
           }
         }
       }
@@ -255,3 +246,22 @@ export function useExportAccountsSectionState() {
     handleExport,
   };
 }
+
+type AccountSheetChunk = {
+  baseName: string;
+  part: number;
+  totalParts: number;
+  txnsChunk: AccountTransactionRow[];
+  startBalance: number;
+};
+
+const typeOrder = [
+  "ledger",
+  "bank",
+  "fixed asset",
+  "supplier",
+  "customer",
+  "employee",
+  "factoryWorker",
+  "factorySupplier",
+];

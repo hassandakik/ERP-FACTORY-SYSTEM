@@ -36,8 +36,7 @@ export function registerHistoricalReplayRoutesV4(app: Express): void {
 
     try {
       const probe = await readReplay(undoLogId, companyId);
-      if (!probe.rows[0] || !(probe.rows[0].snapshot as { kind: unknown })?.kind) return next();
-      if ((probe.rows[0].snapshot as { kind: "HISTORICAL_REPLAY_EXACT_V1" }).kind !== EXACT_UNDO_KIND) return next();
+      if ((probe.rows[0]?.snapshot as { kind?: unknown } | undefined)?.kind !== EXACT_UNDO_KIND) return next();
 
       const client = await pool.connect();
       const executor: ReplayQueryExecutor = client;
@@ -60,16 +59,7 @@ export function registerHistoricalReplayRoutesV4(app: Express): void {
           throw Object.assign(new Error("This historical replay has already been undone"), { statusCode: 409 });
         }
 
-        const envelope = parseExactUndoEnvelope(lockedLog.rows[0].snapshot);
-        if (!envelope) {
-          throw Object.assign(new Error("Undo log is not an exact historical replay snapshot"), { statusCode: 409 });
-        }
-        if (envelope.algorithmVersion !== REPLAY_ALGORITHM_VERSION) {
-          throw Object.assign(
-            new Error("Undo snapshot algorithm differs from the current replay engine; manual review is required"),
-            { statusCode: 409 }
-          );
-        }
+        const envelope = requireUndoEnvelope(lockedLog.rows[0].snapshot);
 
         await lockExactReplayScopeRows(executor, companyId, envelope.scope, envelope.baleIds);
         const current = await captureExactReplaySnapshot(executor, companyId, envelope.scope, envelope.baleIds);
@@ -183,4 +173,18 @@ function readReplay(undoLogId: number, companyId: number) {
            WHERE id = $1 AND company_id = $2`,
     [undoLogId, companyId]
   );
+}
+
+function requireUndoEnvelope(snapshot: unknown) {
+  const envelope = parseExactUndoEnvelope(snapshot);
+  if (!envelope) {
+    throw Object.assign(new Error("Undo log is not an exact historical replay snapshot"), { statusCode: 409 });
+  }
+  if (envelope.algorithmVersion !== REPLAY_ALGORITHM_VERSION) {
+    throw Object.assign(
+      new Error("Undo snapshot algorithm differs from the current replay engine; manual review is required"),
+      { statusCode: 409 }
+    );
+  }
+  return envelope;
 }

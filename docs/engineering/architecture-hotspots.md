@@ -2,7 +2,27 @@
 
 18 December 2026 · [PR #4021](https://github.com/hassandakik/ERP-FACTORY-SYSTEM/pull/4021) · `refactor/phase1-architecture-hotspots`
 
-**Phase 2 complete · 124 of 124 assigned modules now score below 15.** Phase 3 starts with 66 files scoring 14. The original inventory and earlier measurements below preserve the history of this branch.
+**Phase 3 complete · All 66 targeted modules now score below 14.** Phase 4 starts with 1,421 files scoring 13.
+
+## Phase 3 results
+
+[Compare the 66 modules before and after Phase 3](architecture-phase-three.csv). The census at `727a6abe` identified seven client and 59 server modules. Of these, 34 moved to score 13 and 32 to lower scores. The table includes those files in their new groups.
+
+| Remaining work | Application files after Phase 3 |
+| --- | ---: |
+| Phases 1–3 · score 14 or higher or over 300 lines | 0 |
+| Phase 4 · score 13 | 1,421 |
+| Phase 5 · scores 1–12 | 3,527 |
+| No scoring signals | 4,838 |
+
+The offline selection parser now validates related filters in smaller functions. Its longest function fell from 153 to 61 lines and peak cyclomatic complexity fell from 108 to 19. New tests cover malformed, duplicate and oversized ID lists and unsafe stock group names. Other changes separate permission decisions, report rendering and tracking fallbacks, and replace long internal argument lists with typed objects in stock, offload and payment workflows. The CSV records remaining complexity and dependency signals for follow-up.
+
+### Verification
+
+- The census covered 13,975 source files with zero skips and zero parse errors. All 9,786 application files stayed within 300 lines. The two runtime cycles and 36 duplicate candidate groups remain for Phase 5.
+- The architecture comparison with main at `7a416dbe` found zero regressions and used zero exceptions. Boundary checks, the history-aware size audit and three release tests passed.
+- 118 frontend tests and 489 backend tests passed. A follow-up run passed 70 backend tests across 12 suites with overlapping coverage. Lint and targeted TypeScript checks passed for all 93 changed TypeScript files.
+- The raw SQL audit reproduced the same four unreviewed sites and one stale approval as Phase 2. No approvals changed.
 
 ## Phase 2 results
 

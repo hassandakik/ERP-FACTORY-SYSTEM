@@ -1,6 +1,6 @@
 import {
   describePaymentPeriod,
-  calculateMonthBalance,
+  checkScheduledAllocations,
   validateSelectedMonths,
   isSharedReceipt,
 } from "./rentalPostingChecks";
@@ -104,27 +104,7 @@ export async function postScheduledGroup(
       groupRows = [];
       return;
     }
-    if (
-      groupRows.some(
-        (r) =>
-          r.postingStatus !== "SCHEDULED" ||
-          r.voucherId !== null ||
-          r.contractId !== contract.id ||
-          r.paymentDate !== paymentDate ||
-          r.cashAccountId !== cashAccountId ||
-          String(r.currency ?? "USD").toUpperCase() !== String(currency ?? "USD").toUpperCase() ||
-          r.ledgerRowId === null
-      )
-    ) {
-      const error: RentalPostingError = new Error("RENTAL_PAYMENT_GROUP_CHANGED_OR_PARTIALLY_POSTED");
-      error.status = 409;
-      throw error;
-    }
-    if (paymentDate > asOfDate) {
-      const error: RentalPostingError = new Error("RENTAL_SCHEDULED_PAYMENT_NOT_YET_DUE");
-      error.status = 409;
-      throw error;
-    }
+    validateScheduledGroup(groupRows, contract, { paymentDate, asOfDate, cashAccountId, currency });
 
     // Scheduled allocations were planned on their creation date. Another
     // payment can settle the same period before its posting date arrives.
@@ -146,9 +126,7 @@ export async function postScheduledGroup(
     `)
     ).rows as Array<{ id: number; year: number; month: number; expected_amount: string }>;
     if (lockedMonths.length !== monthIds.length) {
-      const error: RentalPostingError = new Error("RENTAL_SCHEDULED_PAYMENT_MONTH_MISSING");
-      error.status = 409;
-      throw error;
+      throw scheduledConflict("RENTAL_SCHEDULED_PAYMENT_MONTH_MISSING");
     }
     const lockedById = new Map(lockedMonths.map((row) => [Number(row.id), row]));
     const bookedAmounts = (
@@ -169,20 +147,7 @@ export async function postScheduledGroup(
     `)
     ).rows as Array<{ ledger_row_id: number; paid: string }>;
     const paidByMonth = new Map(bookedAmounts.map((row) => [Number(row.ledger_row_id), toMoney(row.paid)]));
-    for (const row of groupRows) {
-      const locked = lockedById.get(row.ledgerRowId as number);
-      if (!locked || locked.year !== row.forYear || locked.month !== row.forMonth) {
-        const error: RentalPostingError = new Error("RENTAL_SCHEDULED_PAYMENT_MONTH_CHANGED");
-        error.status = 409;
-        throw error;
-      }
-      const { expected, prior } = calculateMonthBalance(locked, contract, paidByMonth);
-      if (prior.plus(toMoney(row.amount)).gt(expected.plus("0.005"))) {
-        const error: RentalPostingError = new Error("RENTAL_SCHEDULED_PAYMENT_ALLOCATION_STALE");
-        error.status = 409;
-        throw error;
-      }
-    }
+    checkScheduledAllocations(groupRows, lockedById, contract, paidByMonth);
 
     const totalAmountStr = sumMoney(groupRows.map((r) => r.amount as string)).toFixed(2);
 
@@ -297,4 +262,32 @@ export async function postScheduledGroup(
   }
 
   return true;
+}
+function scheduledConflict(message: string) {
+  return Object.assign(new Error(message), { status: 409 });
+}
+
+function validateScheduledGroup(
+  groupRows: (typeof propertyPayments.$inferSelect)[],
+  contract: RentalContractRef,
+  context: { paymentDate: string; asOfDate: string; cashAccountId: number | null; currency: string }
+) {
+  const { paymentDate, asOfDate, cashAccountId, currency } = context;
+  if (
+    groupRows.some(
+      (r) =>
+        r.postingStatus !== "SCHEDULED" ||
+        r.voucherId !== null ||
+        r.contractId !== contract.id ||
+        r.paymentDate !== paymentDate ||
+        r.cashAccountId !== cashAccountId ||
+        String(r.currency ?? "USD").toUpperCase() !== String(currency ?? "USD").toUpperCase() ||
+        r.ledgerRowId === null
+    )
+  ) {
+    throw scheduledConflict("RENTAL_PAYMENT_GROUP_CHANGED_OR_PARTIALLY_POSTED");
+  }
+  if (paymentDate > asOfDate) {
+    throw scheduledConflict("RENTAL_SCHEDULED_PAYMENT_NOT_YET_DUE");
+  }
 }

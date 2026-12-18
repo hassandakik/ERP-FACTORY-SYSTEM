@@ -162,7 +162,7 @@ export function registerErpSupplierReturnCommitRoute(app: Express) {
               `Inventory row missing at location ${locationId} for item ${stockItemId}`
             );
         }
-        return await postSupplierReturnCommit({ companyId, body }, tx, req, matched, parsedReturnDay, requestedTotal);
+        return await postSupplierReturnCommit({ companyId, body, tx, req, matched, parsedReturnDay, requestedTotal });
       });
       res.json({ success: true, ...result });
     } catch (error) {

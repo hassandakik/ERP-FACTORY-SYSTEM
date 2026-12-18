@@ -158,22 +158,19 @@ export async function importCompanyMasterDataTx({
   async function insertSelfReferencing(
     tableName: string,
     drizzleTable: DynamicTable,
-    rows: ImportRow[],
-    parentField: string,
-    fkRemaps: Record<string, string>,
-    opts?: { hasCompanyId?: boolean }
+    { rows, parentField, fkRemaps, opts }: HierarchyImport
   ) {
     const hasCompanyId = opts?.hasCompanyId !== false;
     const roots = rows.filter((r) => r[parentField] == null);
     const children = rows.filter((r) => r[parentField] != null);
     let count = 0;
 
-    for (const row of roots) {
+    async function insertRow(row: ImportRow, parentId: number | null) {
       const oldId = row.id;
       const rec = fixDates({ ...row });
       delete rec.id;
       if (hasCompanyId) rec.companyId = targetCompanyId;
-      rec[parentField] = null;
+      rec[parentField] = parentId;
       for (const [fkField, remapKey] of Object.entries(fkRemaps)) {
         rec[fkField] = r(remapKey, rec[fkField] as number | null | undefined);
       }
@@ -182,6 +179,7 @@ export async function importCompanyMasterDataTx({
       if (insertedId != null && oldId != null) remap[tableName].set(oldId, insertedId);
       count++;
     }
+    for (const row of roots) await insertRow(row, null);
 
     let remaining = [...children];
     let maxPasses = 20;
@@ -189,43 +187,15 @@ export async function importCompanyMasterDataTx({
       const nextRemaining: ImportRow[] = [];
       for (const row of remaining) {
         const parentMapped = r(tableName, row[parentField] as number | null | undefined);
-        if (parentMapped != null) {
-          const oldId = row.id;
-          const rec = fixDates({ ...row });
-          delete rec.id;
-          if (hasCompanyId) rec.companyId = targetCompanyId;
-          rec[parentField] = parentMapped;
-          for (const [fkField, remapKey] of Object.entries(fkRemaps)) {
-            rec[fkField] = r(remapKey, rec[fkField] as number | null | undefined);
-          }
-          const [inserted] = await tx.insert(drizzleTable).values(rec).returning({ id: drizzleTable.id });
-          const insertedId = insertedIdOf(inserted);
-          if (insertedId != null && oldId != null) remap[tableName].set(oldId, insertedId);
-          count++;
-        } else {
-          nextRemaining.push(row);
-        }
+        if (parentMapped == null) nextRemaining.push(row);
+        else await insertRow(row, parentMapped);
       }
       remaining = nextRemaining;
       maxPasses--;
     }
 
-    if (remaining.length > 0) {
-      for (const row of remaining) {
-        const oldId = row.id;
-        const rec = fixDates({ ...row });
-        delete rec.id;
-        if (hasCompanyId) rec.companyId = targetCompanyId;
-        rec[parentField] = null;
-        for (const [fkField, remapKey] of Object.entries(fkRemaps)) {
-          rec[fkField] = r(remapKey, rec[fkField] as number | null | undefined);
-        }
-        const [inserted] = await tx.insert(drizzleTable).values(rec).returning({ id: drizzleTable.id });
-        const insertedId = insertedIdOf(inserted);
-        if (insertedId != null && oldId != null) remap[tableName].set(oldId, insertedId);
-        count++;
-      }
-    }
+    // Preserve unresolved children as roots once the pass limit is reached.
+    for (const row of remaining) await insertRow(row, null);
 
     summary[tableName] = count;
     importContext.totalRecords += count;
@@ -249,7 +219,11 @@ export async function importCompanyMasterDataTx({
   }
 
   if (t.ledger_accounts?.length) {
-    await insertSelfReferencing("ledger_accounts", ledgerAccounts, t.ledger_accounts, "parentId", {});
+    await insertSelfReferencing("ledger_accounts", ledgerAccounts, {
+      rows: t.ledger_accounts,
+      parentField: "parentId",
+      fkRemaps: {},
+    });
   }
 
   if (t.bank_accounts?.length) {
@@ -271,10 +245,21 @@ export async function importCompanyMasterDataTx({
   }
 
   if (t.stock_groups?.length) {
-    await insertSelfReferencing("stock_groups", stockGroups, t.stock_groups, "parentId", {});
+    await insertSelfReferencing("stock_groups", stockGroups, {
+      rows: t.stock_groups,
+      parentField: "parentId",
+      fkRemaps: {},
+    });
   }
 
   await importMasterDataTables(t, insertAndMap);
 
   return { insertAndMap };
 }
+
+type HierarchyImport = {
+  rows: ImportRow[];
+  parentField: string;
+  fkRemaps: Record<string, string>;
+  opts?: { hasCompanyId?: boolean };
+};

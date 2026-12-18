@@ -5,28 +5,30 @@ import type { QueryResult } from "pg";
 
 export async function collectFullReconciliationChecks(
   companyId: number,
-  stock: QueryResult<Record<string, unknown>>,
-  inventory: QueryResult<Record<string, unknown>>,
-  otw: QueryResult<Record<string, unknown>>,
-  otwAsset: QueryResult<Record<string, unknown>>,
-  otwClearing: QueryResult<Record<string, unknown>>,
-  payable: QueryResult<Record<string, unknown>>,
-  payableCounterparty: QueryResult<Record<string, unknown>>,
-  saleRegister: QueryResult<Record<string, unknown>>,
-  saleVoucherCredits: QueryResult<Record<string, unknown>>,
-  statements: QueryResult<Record<string, unknown>>,
-  statementCounterparty: QueryResult<Record<string, unknown>>,
-  profit: QueryResult<Record<string, unknown>>,
-  saleVoucherHeaders: QueryResult<Record<string, unknown>>,
-  splits: QueryResult<Record<string, unknown>>,
-  openings: QueryResult<Record<string, unknown>>,
-  openingVouchers: QueryResult<Record<string, unknown>>,
-  containers: QueryResult<Record<string, unknown>>,
-  offloadCosts: QueryResult<Record<string, unknown>>,
-  prepaid: QueryResult<Record<string, unknown>>,
-  prepaidPosted: QueryResult<Record<string, unknown>>,
-  parentAgent: QueryResult<Record<string, unknown>>,
-  parentAgentPosted: QueryResult<Record<string, unknown>>
+  {
+    stock,
+    inventory,
+    otw,
+    otwAsset,
+    otwClearing,
+    payable,
+    payableCounterparty,
+    saleRegister,
+    saleVoucherCredits,
+    statements,
+    statementCounterparty,
+    profit,
+    saleVoucherHeaders,
+    splits,
+    openings,
+    openingVouchers,
+    containers,
+    offloadCosts,
+    prepaid,
+    prepaidPosted,
+    parentAgent,
+    parentAgentPosted,
+  }: ReconciliationEvidence
 ) {
   const migration = await loadMigrationEvidence(companyId);
 
@@ -253,3 +255,28 @@ function comparePrepaidFields(
   const parentRow = resultRows(parentAgent)[0] ?? {};
   return { prepaidRow, prepaidPostedRow, parentRow };
 }
+
+type ReconciliationEvidence = {
+  stock: QueryResult<Record<string, unknown>>;
+  inventory: QueryResult<Record<string, unknown>>;
+  otw: QueryResult<Record<string, unknown>>;
+  otwAsset: QueryResult<Record<string, unknown>>;
+  otwClearing: QueryResult<Record<string, unknown>>;
+  payable: QueryResult<Record<string, unknown>>;
+  payableCounterparty: QueryResult<Record<string, unknown>>;
+  saleRegister: QueryResult<Record<string, unknown>>;
+  saleVoucherCredits: QueryResult<Record<string, unknown>>;
+  statements: QueryResult<Record<string, unknown>>;
+  statementCounterparty: QueryResult<Record<string, unknown>>;
+  profit: QueryResult<Record<string, unknown>>;
+  saleVoucherHeaders: QueryResult<Record<string, unknown>>;
+  splits: QueryResult<Record<string, unknown>>;
+  openings: QueryResult<Record<string, unknown>>;
+  openingVouchers: QueryResult<Record<string, unknown>>;
+  containers: QueryResult<Record<string, unknown>>;
+  offloadCosts: QueryResult<Record<string, unknown>>;
+  prepaid: QueryResult<Record<string, unknown>>;
+  prepaidPosted: QueryResult<Record<string, unknown>>;
+  parentAgent: QueryResult<Record<string, unknown>>;
+  parentAgentPosted: QueryResult<Record<string, unknown>>;
+};

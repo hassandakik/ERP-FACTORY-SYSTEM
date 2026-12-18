@@ -67,7 +67,7 @@ export async function reverseMirroredPayment(input: MirroredReversalInput, actor
   if (!original) rejectEdit("Mirrored payment not found", "IC_PAYMENT_NOT_FOUND", 404);
   const pair = await accessiblePaymentPair(original.relationshipId, actor, false);
   return withTradeScope(actor, [pair.sourceCompanyId, pair.destinationCompanyId], () =>
-    db.transaction((tx) => reversePaymentTx(tx, input, actor, pair, reversalFingerprint, false))
+    db.transaction((tx) => reversePaymentTx(tx, { input, actor, pair, reversalFingerprint, historical: false }))
   );
 }
 
@@ -94,16 +94,12 @@ export async function rehearseHistoricalPaymentReversalTx(
     .from(intercompanyRelationshipPolicies)
     .where(eq(intercompanyRelationshipPolicies.id, payment.relationshipId));
   if (!pair) rejectEdit("Original relationship not found");
-  return reversePaymentTx(tx, input, actor, pair, fingerprint, true);
+  return reversePaymentTx(tx, { input, actor, pair, reversalFingerprint: fingerprint, historical: true });
 }
 
 async function reversePaymentTx(
   tx: DbTransaction,
-  input: MirroredReversalInput,
-  actor: EditIdentity,
-  pair: typeof intercompanyRelationshipPolicies.$inferSelect,
-  reversalFingerprint: string,
-  historical: boolean
+  { input, actor, pair, reversalFingerprint, historical }: PaymentReversalContext
 ) {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${INTERCOMPANY_PAYMENT_LOCK_NAMESPACE}, ${pair.sourceCompanyId})`);
   const [payment] = await tx
@@ -246,3 +242,11 @@ async function reversePaymentTx(
     destinationReversalVoucherId: dst.voucher.id,
   };
 }
+
+type PaymentReversalContext = {
+  input: MirroredReversalInput;
+  actor: EditIdentity;
+  pair: typeof intercompanyRelationshipPolicies.$inferSelect;
+  reversalFingerprint: string;
+  historical: boolean;
+};

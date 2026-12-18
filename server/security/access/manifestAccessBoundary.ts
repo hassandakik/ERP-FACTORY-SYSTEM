@@ -244,7 +244,8 @@ export function createManifestAccessBoundary(options: ManifestAccessBoundaryOpti
       // role checks first, so a role that is refused a whole URL family
       // (settings for ERP Tester, writes for View Only) keeps getting that
       // refusal rather than learning which URLs exist. Then it is 404.
-      void establishCompanyScope(req, res, UNDECLARED_ROUTE_ACCESS, notFound, fail, notFound).catch(fail);
+      const callbacks = { proceed: notFound, fail, onCompanyUnavailable: notFound };
+      void establishCompanyScope(req, res, UNDECLARED_ROUTE_ACCESS, callbacks).catch(fail);
       return;
     }
     req.routeAccess = access;
@@ -260,11 +261,8 @@ export function createManifestAccessBoundary(options: ManifestAccessBoundaryOpti
       return;
     }
 
-    void establishCompanyScope(
-      req,
-      res,
-      access,
-      async (context) => {
+    void establishCompanyScope(req, res, access, {
+      proceed: async (context) => {
         try {
           if (!(await runPolicies(req, res, access, (name) => POLICIES_BEFORE_MODULE_PERMISSIONS.has(name)))) return;
           if (!(await enforcePermissions(req, res, access, context, true))) return;
@@ -290,7 +288,7 @@ export function createManifestAccessBoundary(options: ManifestAccessBoundaryOpti
           fail(error);
         }
       },
-      fail
-    ).catch(fail);
+      fail,
+    }).catch(fail);
   };
 }

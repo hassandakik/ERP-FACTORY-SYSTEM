@@ -161,7 +161,7 @@ export function registerBalanceRepairApplyRoutes(app: Express) {
             }
           }
 
-          await repairOrphanedTransferSides({ contracts }, tx, companyId, snapshot, deletedTransferRows, req);
+          await repairOrphanedTransferSides({ contracts }, { tx, companyId, snapshot, deletedTransferRows, req });
           voucherEntriesFixed = seenVouchers.size;
 
           // One stored record per run, in the same transaction: undo rebuilds

@@ -18,11 +18,7 @@ import type { repairMissingVoucherEntries } from "./repairMissingVoucherEntries"
 
 export async function repairOrphanedTransferSides(
   { contracts }: Pick<Awaited<ReturnType<typeof repairMissingVoucherEntries>>, "contracts">,
-  tx: DbTransaction,
-  companyId: number,
-  snapshot: ApplySnapshot,
-  deletedTransferRows: StoredTransferRow[],
-  req: Request
+  { tx, companyId, snapshot, deletedTransferRows, req }: OrphanedTransferRepair
 ) {
   // ── 3. Fix orphaned transfer sides ────────────────────────────────────
   // Delete the orphaned voucher (and its entries) and the transfer link.
@@ -217,3 +213,11 @@ function findTransferVoucher(tx: DbTransaction, companyId: number) {
             WHERE ict.from_company_id = ${companyId} OR ict.to_company_id = ${companyId}
           `);
 }
+
+type OrphanedTransferRepair = {
+  tx: DbTransaction;
+  companyId: number;
+  snapshot: ApplySnapshot;
+  deletedTransferRows: StoredTransferRow[];
+  req: Request;
+};

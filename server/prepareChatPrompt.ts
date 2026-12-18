@@ -15,7 +15,10 @@ import { type ChatAccess } from "./chat/chatAccess";
 import { redactCostFields } from "./chat/chatRedaction";
 import { buildRestrictedSystemPrompt } from "./chat/promptsBuildRestrictedSystemPrompt";
 import type { runChatWithProviders } from "./runChatWithProviders";
-function withCurrentPageContext(systemPrompt: string, pageContext: Parameters<typeof runChatWithProviders>[1]) {
+function withCurrentPageContext(
+  systemPrompt: string,
+  pageContext: Parameters<typeof runChatWithProviders>[0]["pageContext"]
+) {
   // Inject page context into full-context prompt
   if (pageContext?.currentRoute) {
     const pageLines: string[] = [`\n## CURRENT PAGE CONTEXT:`];
@@ -35,7 +38,7 @@ async function loadToolPrompt(
   intent: Parameters<typeof loadToolData>[0],
   companyId: number,
   userMessage: string,
-  pageContext: Parameters<typeof runChatWithProviders>[1],
+  pageContext: Parameters<typeof runChatWithProviders>[0]["pageContext"],
   access: ChatAccess
 ) {
   // Tool intents: targeted DB queries, no full ERP context
@@ -59,7 +62,7 @@ export async function prepareChatPrompt(input: {
   isActionIntent: boolean;
   companyId: number;
   userMessage: string;
-  pageContext: Parameters<typeof runChatWithProviders>[1];
+  pageContext: Parameters<typeof runChatWithProviders>[0]["pageContext"];
   sessionReadFiles: string[] | undefined;
   access: ChatAccess;
   userPreferences: UserPreferences | undefined;

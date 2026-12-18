@@ -97,9 +97,7 @@ async function captureEntry(
   req: Request,
   res: Response,
   next: () => void,
-  kind: string | null,
-  connect: Connect,
-  connectTransaction?: () => Promise<PoolClient>
+  { kind, connect, connectTransaction }: CaptureTarget
 ) {
   const userId = req.session?.userId == null ? "" : String(req.session.userId);
   const companyId = Number(req.session?.currentCompanyId);
@@ -260,7 +258,7 @@ export function makePcLocalReadOnlyGuard(
     } else {
       return refuse(res, "OFFLINE_PC_LOCAL_READ_ONLY");
     }
-    captureEntry(req, res, next, kind, connect, connectTransaction).catch((error: unknown) => {
+    captureEntry(req, res, next, { kind, connect, connectTransaction }).catch((error: unknown) => {
       logger.error("[pc-local] could not record an offline entry", { error: String(error) });
       if (!res.headersSent) res.status(503).json({ code: "OFFLINE_PC_LOCAL_CAPTURE_FAILED" });
     });
@@ -276,3 +274,9 @@ function allowedVoucherTypes(suffix: string | undefined) {
         ? PAYMENT_VOUCHER_TYPES
         : DELETE_VOUCHER_TYPES;
 }
+
+type CaptureTarget = {
+  kind: string | null;
+  connect: Connect;
+  connectTransaction?: () => Promise<PoolClient>;
+};

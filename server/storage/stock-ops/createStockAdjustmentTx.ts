@@ -25,13 +25,7 @@ import type { StockAdjustmentInputItem, StockAdjustmentType } from "./createStoc
 
 export async function createStockAdjustmentTx(
   tx: DbTransaction,
-  voucherId: number,
-  locationId: number,
-  adjustmentType: StockAdjustmentType,
-  notes: string,
-  items: StockAdjustmentInputItem[],
-  voucherHeader?: { currency?: string; voucherDate?: string; description?: string },
-  storedAdjustmentType?: string
+  { voucherId, locationId, adjustmentType, notes, items, voucherHeader, storedAdjustmentType }: StockAdjustmentInput
 ) {
   {
     // Locking the voucher row serialises everyone who wants to adjust it, so the
@@ -203,3 +197,13 @@ function getIncomingRate(isProduction: boolean, rate: Decimal) {
 function getValueMoved(valueMoved: Decimal | null) {
   return valueMoved === null ? null : inventoryMoney(valueMoved);
 }
+
+type StockAdjustmentInput = {
+  voucherId: number;
+  locationId: number;
+  adjustmentType: StockAdjustmentType;
+  notes: string;
+  items: StockAdjustmentInputItem[];
+  voucherHeader?: { currency?: string; voucherDate?: string; description?: string };
+  storedAdjustmentType?: string;
+};

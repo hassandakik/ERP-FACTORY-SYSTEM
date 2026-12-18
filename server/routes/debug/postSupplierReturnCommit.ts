@@ -66,14 +66,7 @@ function supplierReturnVoucherLines(input: {
   ];
 }
 
-export async function postSupplierReturnCommit(
-  { companyId, body }: Pick<Awaited<ReturnType<typeof readSupplierReturnCommitRequest>>, "companyId" | "body">,
-  tx: DbTransaction,
-  req: Request,
-  matched: Array<{ source: Candidate; qty: Decimal }>,
-  parsedReturnDay: Date,
-  requestedTotal: string | null
-) {
+export async function postSupplierReturnCommit({ companyId, body, tx, req, matched, parsedReturnDay, requestedTotal }: ReturnCommitContext) {
   const returnDate = defined(body.returnDate, "validated return date");
   const [batch] = resultRows<{ id: number }>(
     await tx.execute(sql`
@@ -263,3 +256,11 @@ export async function postSupplierReturnCommit(
     inventoryReductionUsd: totalInventory.toFixed(2),
   };
 }
+
+type ReturnCommitContext = Pick<Awaited<ReturnType<typeof readSupplierReturnCommitRequest>>, "companyId" | "body"> & {
+  tx: DbTransaction;
+  req: Request;
+  matched: Array<{ source: Candidate; qty: Decimal }>;
+  parsedReturnDay: Date;
+  requestedTotal: string | null;
+};

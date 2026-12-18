@@ -118,48 +118,9 @@ export function buildMixMonitorSnapshot(
     }
     if (findings.size > MAX_FINDINGS) throw new Error("Too many Factory mix findings for safe monitoring");
   }
-  for (const batch of history.batches) {
-    if (batch.deleted) continue;
-    for (const issue of batch.issues) {
-      if (suppressHistoricalRateChange.has(issue.code)) continue;
-      const id = issue.sourceId ?? batch.batchId;
-      const metric = historicalIssueMetric(batch, issue);
-      add(
-        issue.sourceId != null ? "source" : "mix",
-        id,
-        issue.code,
-        codeIsCritical.has(issue.code) || issue.severity === "error" ? "critical" : "warning",
-        batch.batchCode + " — " + issue.code,
-        issue.detail +
-          " Saved USD/kg: " +
-          batch.recordedBlendedUsdPerKg +
-          ". Current supplier price is NOT an authorized repair value.",
-        issue.sourceId != null ? "mix_source" : "mix_batch",
-        id,
-        metric
-      );
-    }
-  }
+  reportHistoricalIssues(history, add);
   reportStockIssues(stock, add);
-  for (const batch of downstream.batches) {
-    if (batch.deleted) continue;
-    // Missing old links are a visibility/repair blocker, not a proved new
-    // cost error. The Phase 5 audit and replay gate continue to report it.
-    if (batch.classification === "LINKED_BALE_COST_MISMATCH" && batch.mismatchedLinkedBales > 0) {
-      add(
-        "bale",
-        batch.batchId,
-        "LINKED_BALE_COST_MISMATCH",
-        "critical",
-        batch.batchCode + " — verified linked bale rate mismatch",
-        String(batch.mismatchedLinkedBales) +
-          " linked bales have saved cost/rate differences; review sales and GL exposure before recost.",
-        "mix_batch",
-        batch.batchId,
-        { value: String(batch.mismatchedLinkedBales), unit: "count" }
-      );
-    }
-  }
+  reportDownstreamIssues(downstream, add);
   reportLifecycleIssues(lifecycle, add);
   const result = [...findings.values()].sort(
     (a, b) => severityLevel[b.severity] - severityLevel[a.severity] || a.key.localeCompare(b.key)
@@ -271,4 +232,51 @@ function sourceValueDifference(
       .minus(new Decimal(source.weightKg).times(source.recordedRateUsdPerKg))
       .abs();
   return null;
+}
+
+function reportHistoricalIssues(history: HistoricalMixAuditReport, add: AddFinding) {
+  for (const batch of history.batches) {
+    if (batch.deleted) continue;
+    for (const issue of batch.issues) {
+      if (suppressHistoricalRateChange.has(issue.code)) continue;
+      const id = issue.sourceId ?? batch.batchId;
+      const metric = historicalIssueMetric(batch, issue);
+      add(
+        issue.sourceId != null ? "source" : "mix",
+        id,
+        issue.code,
+        codeIsCritical.has(issue.code) || issue.severity === "error" ? "critical" : "warning",
+        batch.batchCode + " — " + issue.code,
+        issue.detail +
+          " Saved USD/kg: " +
+          batch.recordedBlendedUsdPerKg +
+          ". Current supplier price is NOT an authorized repair value.",
+        issue.sourceId != null ? "mix_source" : "mix_batch",
+        id,
+        metric
+      );
+    }
+  }
+}
+
+function reportDownstreamIssues(downstream: Phase5DownstreamReconciliation, add: AddFinding) {
+  for (const batch of downstream.batches) {
+    if (batch.deleted) continue;
+    // Missing old links are a visibility/repair blocker, not a proved new
+    // cost error. The Phase 5 audit and replay gate continue to report it.
+    if (batch.classification === "LINKED_BALE_COST_MISMATCH" && batch.mismatchedLinkedBales > 0) {
+      add(
+        "bale",
+        batch.batchId,
+        "LINKED_BALE_COST_MISMATCH",
+        "critical",
+        batch.batchCode + " — verified linked bale rate mismatch",
+        String(batch.mismatchedLinkedBales) +
+          " linked bales have saved cost/rate differences; review sales and GL exposure before recost.",
+        "mix_batch",
+        batch.batchId,
+        { value: String(batch.mismatchedLinkedBales), unit: "count" }
+      );
+    }
+  }
 }

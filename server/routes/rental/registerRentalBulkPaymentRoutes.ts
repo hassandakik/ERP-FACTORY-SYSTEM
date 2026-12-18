@@ -19,11 +19,7 @@ import {
 
 export function registerRentalBulkPaymentRoutes(
   { tag }: Pick<Awaited<ReturnType<typeof registerRentalPaymentRoutes>>, "tag">,
-  app: Express,
-  module: RentalModule,
-  urlPrefix: string,
-  incomeAccountName: string,
-  shopExpenseAccountName: string = "Rent Expense - Shops"
+  { app, module, urlPrefix, incomeAccountName, shopExpenseAccountName = "Rent Expense - Shops" }: RentalBulkPaymentConfig
 ) {
   // ── BULK PAYMENTS ──
   app.post(
@@ -113,3 +109,11 @@ export function registerRentalBulkPaymentRoutes(
   );
   return {};
 }
+
+type RentalBulkPaymentConfig = {
+  app: Express;
+  module: RentalModule;
+  urlPrefix: string;
+  incomeAccountName: string;
+  shopExpenseAccountName?: string;
+};

@@ -27,11 +27,7 @@ export async function recordPressingConfirmationTx(
     Extract<Awaited<ReturnType<typeof lockPressingConfirmationTx>>, { done: false }>,
     "machine" | "assignment" | "bale" | "operator"
   >,
-  parsed: ConfirmInput,
-  tx: DbTransaction,
-  companyId: number,
-  userId: string,
-  reference: string
+  { parsed, tx, companyId, userId, reference }: PressingConfirmationInput
 ) {
   // The logged-in user is the production operator. No configured
   // shifts, machine downtime or performance targets participate.
@@ -210,3 +206,11 @@ export async function recordPressingConfirmationTx(
   }
   return { done: false as const, created };
 }
+
+type PressingConfirmationInput = {
+  parsed: ConfirmInput;
+  tx: DbTransaction;
+  companyId: number;
+  userId: string;
+  reference: string;
+};

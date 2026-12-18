@@ -8,14 +8,14 @@ import { logAndConfirmEta, logEtaResolution, resolveEtaFromProvider } from "./et
 import { saveDirectEvents, saveTrackingCheck } from "./persistence";
 import { CMA_PREFIXES, ep } from "./validation-progress";
 
-export async function trackViaCmaCgmApiFallback(
-  containerId: number,
-  containerNumber: string,
-  detectedCarrier: string | null,
-  fallbackReason: string | null,
-  now: Date,
-  currentEta: string | null
-) {
+export async function trackViaCmaCgmApiFallback({
+  containerId,
+  containerNumber,
+  detectedCarrier,
+  fallbackReason,
+  now,
+  currentEta,
+}: CmaFallbackContext) {
   // ── CMA CGM API — leasing / unknown-carrier containers ───────────────────────
   // Leasing containers (TCNU, TIIU, UETU, ECNU…) may be shipped by CMA CGM.
   // The official DCSA API looks up by equipmentReference (container number) and
@@ -91,3 +91,12 @@ export async function trackViaCmaCgmApiFallback(
   }
   return { done: false as const };
 }
+
+type CmaFallbackContext = {
+  containerId: number;
+  containerNumber: string;
+  detectedCarrier: string | null;
+  fallbackReason: string | null;
+  now: Date;
+  currentEta: string | null;
+};

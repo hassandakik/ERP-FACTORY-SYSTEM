@@ -16,19 +16,7 @@ import type { lockStockAdjustmentVoucher } from "./lockStockAdjustmentVoucher";
 
 export async function replaceStockAdjustmentItems(
   { voucher }: Pick<Awaited<ReturnType<typeof lockStockAdjustmentVoucher>>, "voucher">,
-  tx: DbTransaction,
-  id: number,
-  existingAdjustment: {
-    id: number;
-    voucherId: number;
-    locationId: number;
-    adjustmentType: string;
-    notes: string | null;
-    createdAt: Date;
-  },
-  locationId: number,
-  adjustmentType: string,
-  notes: string
+  { tx, id, existingAdjustment, locationId, adjustmentType, notes }: ReplacementContext
 ) {
   const isOptional = voucher.optional;
 
@@ -223,3 +211,19 @@ export async function replaceStockAdjustmentItems(
     productionAccountId,
   };
 }
+
+type ReplacementContext = {
+  tx: DbTransaction;
+  id: number;
+  existingAdjustment: {
+    id: number;
+    voucherId: number;
+    locationId: number;
+    adjustmentType: string;
+    notes: string | null;
+    createdAt: Date;
+  };
+  locationId: number;
+  adjustmentType: string;
+  notes: string;
+};

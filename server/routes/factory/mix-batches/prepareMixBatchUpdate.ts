@@ -48,8 +48,15 @@ export async function prepareMixBatchUpdate(req: Request, res: Response) {
     const prior = await db.select().from(factoryMixBatchSources).where(eq(factoryMixBatchSources.mixBatchId, id));
     identicalSources = sameMixEditSources(prior, parsedSources);
     if (req.body.sourceEditPreview === true) {
-      const preview = await prepareMixSourceEditReview(db, companyId, existing, prior, parsedSources, reason, {
-        proposedBatchDate: batchDate,
+      const preview = await prepareMixSourceEditReview(db, {
+        companyId,
+        batch: existing,
+        oldSources: prior,
+        proposed: parsedSources,
+        reason,
+        opts: {
+          proposedBatchDate: batchDate,
+        },
       });
       res.set("Cache-Control", "private, no-store");
       return { done: true as const, value: res.json({ ...preview, previewOnly: true, batchCode: existing.batchCode }) };

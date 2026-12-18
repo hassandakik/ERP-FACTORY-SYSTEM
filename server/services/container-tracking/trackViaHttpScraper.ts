@@ -11,15 +11,15 @@ import { ep, initTrackingProgress } from "./validation-progress";
 
 // ─── ParcelsApp API — shared final step for all carriers ──────────────────────
 
-export async function trackViaHttpScraper(
-  containerId: number,
-  containerNumber: string,
-  detectedCarrier: string | null,
-  fallbackReason: string | null,
-  now: Date,
-  currentEta: string | null,
-  lastCheckedAt: Date | null
-) {
+export async function trackViaHttpScraper({
+  containerId,
+  containerNumber,
+  detectedCarrier,
+  fallbackReason,
+  now,
+  currentEta,
+  lastCheckedAt,
+}: ScraperContext) {
   // Reset progress for this tracking run
   initTrackingProgress(containerId);
 
@@ -130,3 +130,13 @@ export async function trackViaHttpScraper(
   }
   return { done: false as const, MAERSK_PREFIXES };
 }
+
+type ScraperContext = {
+  containerId: number;
+  containerNumber: string;
+  detectedCarrier: string | null;
+  fallbackReason: string | null;
+  now: Date;
+  currentEta: string | null;
+  lastCheckedAt: Date | null;
+};

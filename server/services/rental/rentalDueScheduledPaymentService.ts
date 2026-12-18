@@ -44,14 +44,14 @@ export async function postDueScheduledRentalPayments(
   shopExpenseAccountName: string = "Rent Expense - Shops",
   incomeAccountName: string = "Rental Income"
 ): Promise<number> {
-  const result = await postDueScheduledRentalPaymentsDetailed(
+  const result = await postDueScheduledRentalPaymentsDetailed({
     companyId,
     module,
     asOfDate,
     shopExpenseAccountName,
     incomeAccountName,
-    { trigger: "route" }
-  );
+    options: { trigger: "route" },
+  });
   return result.posted;
 }
 
@@ -61,14 +61,14 @@ export async function postDueScheduledRentalPayments(
  * closed-period rejection from the database guard is reported the same way.
  * Each posted group has an audit row in its posting transaction.
  */
-export async function postDueScheduledRentalPaymentsDetailed(
-  companyId: number,
-  module: RentalModule,
-  asOfDate: string,
-  shopExpenseAccountName: string,
-  incomeAccountName: string,
-  options: DueScheduledPaymentOptions
-): Promise<DueScheduledPaymentResult> {
+export async function postDueScheduledRentalPaymentsDetailed({
+  companyId,
+  module,
+  asOfDate,
+  shopExpenseAccountName,
+  incomeAccountName,
+  options,
+}: DueRentalPostingOptions): Promise<DueScheduledPaymentResult> {
   const { rows } = await pool.query<{
     payment_group_id: string;
     payment_date: string;
@@ -170,3 +170,12 @@ export async function postDueScheduledRentalPaymentsDetailed(
   }
   return { posted, skipped, failed };
 }
+
+type DueRentalPostingOptions = {
+  companyId: number;
+  module: RentalModule;
+  asOfDate: string;
+  shopExpenseAccountName: string;
+  incomeAccountName: string;
+  options: DueScheduledPaymentOptions;
+};

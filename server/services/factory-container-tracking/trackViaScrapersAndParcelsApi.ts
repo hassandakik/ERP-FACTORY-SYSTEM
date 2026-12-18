@@ -107,6 +107,68 @@ export async function trackViaScrapersAndParcelsApi(
   }
 
   // ── 17track API ───────────────────────────────────────────────────────────
+  const direct = await tryFactorySeventeenTrack(containerId, containerNumber, detectedCarrier, now, currentEta);
+  if (direct) return direct;
+
+  // ── ParcelsApp API ────────────────────────────────────────────────────────
+  if (!process.env.PARCELSAPP_API_KEY) {
+    const noProviderError = "No tracking provider configured";
+    await db
+      .update(factoryContainers)
+      .set({ trackingLastCheckedAt: now, trackingError: noProviderError })
+      .where(eq(factoryContainers.id, containerId));
+    return {
+      done: true as const,
+      value: {
+        success: false,
+        lastStatus: null,
+        lastLocation: null,
+        lastDescription: null,
+        lastCheckedAt: now,
+        error: noProviderError,
+      },
+    };
+  }
+
+  ep(containerId, "ParcelsApp API", "running");
+  const effectiveHintMain = selectCarrierHint(manualCarrierHint, detectedCarrier, containerNumber, destinationCountry);
+  const result = await trackParcelsWithRetry(containerId, containerNumber, destinationCountry, effectiveHintMain);
+
+  if (!result.success || !result.shipment) {
+    const errMsg = logParcelsFailure(containerId, result, destinationCountry);
+    await db
+      .update(factoryContainers)
+      .set({ trackingLastCheckedAt: now, trackingError: errMsg, trackingProvider: "parcelsapp" })
+      .where(eq(factoryContainers.id, containerId));
+    return {
+      done: true as const,
+      value: {
+        success: false,
+        lastStatus: null,
+        lastLocation: null,
+        lastDescription: null,
+        lastCheckedAt: now,
+        error: errMsg,
+      },
+    };
+  }
+
+  const shipment = result.shipment;
+  const lastStatus = deriveLastStatus(shipment);
+  const lastLocation = deriveLastLocation(shipment);
+  const { lastEventDate, lastDescription } = summarizeParcelsEvent(shipment);
+  const { eta: finalEta } = resolveEtaFromShipment(shipment, currentEta);
+  await saveParcelsAppEvents(containerId, shipment);
+  return { done: false as const, finalEta, lastDescription, lastEventDate, lastLocation, lastStatus };
+}
+
+async function tryFactorySeventeenTrack(
+  containerId: number,
+  containerNumber: string,
+  detectedCarrier: string | null,
+  now: Date,
+  currentEta: string | null
+) {
   if (seventeenTrack.isConfigured()) {
     const quotaOk17 = await check17trackQuota();
     if (quotaOk17) {
@@ -136,29 +198,15 @@ export async function trackViaScrapersAndParcelsApi(
       ep(containerId, "17track API", "skip", "quota exhausted");
     }
   }
+  return null;
+}
 
-  // ── ParcelsApp API ────────────────────────────────────────────────────────
-  if (!process.env.PARCELSAPP_API_KEY) {
-    const noProviderError = "No tracking provider configured";
-    await db
-      .update(factoryContainers)
-      .set({ trackingLastCheckedAt: now, trackingError: noProviderError })
-      .where(eq(factoryContainers.id, containerId));
-    return {
-      done: true as const,
-      value: {
-        success: false,
-        lastStatus: null,
-        lastLocation: null,
-        lastDescription: null,
-        lastCheckedAt: now,
-        error: noProviderError,
-      },
-    };
-  }
-
-  ep(containerId, "ParcelsApp API", "running");
-  const effectiveHintMain = selectCarrierHint(manualCarrierHint, detectedCarrier, containerNumber, destinationCountry);
+async function trackParcelsWithRetry(
+  containerId: number,
+  containerNumber: string,
+  destinationCountry: string,
+  effectiveHintMain: ReturnType<typeof selectCarrierHint>
+) {
   let result = await trackContainer(containerNumber, destinationCountry, effectiveHintMain ?? undefined);
 
   await saveParcelsCheck(containerId, result);
@@ -177,31 +225,5 @@ export async function trackViaScrapersAndParcelsApi(
       ep(containerId, "ParcelsApp API (retry no hint)", "fail", retryResult.error ?? "no data");
     }
   }
-
-  if (!result.success || !result.shipment) {
-    const errMsg = logParcelsFailure(containerId, result, destinationCountry);
-    await db
-      .update(factoryContainers)
-      .set({ trackingLastCheckedAt: now, trackingError: errMsg, trackingProvider: "parcelsapp" })
-      .where(eq(factoryContainers.id, containerId));
-    return {
-      done: true as const,
-      value: {
-        success: false,
-        lastStatus: null,
-        lastLocation: null,
-        lastDescription: null,
-        lastCheckedAt: now,
-        error: errMsg,
-      },
-    };
-  }
-
-  const shipment = result.shipment;
-  const lastStatus = deriveLastStatus(shipment);
-  const lastLocation = deriveLastLocation(shipment);
-  const { lastEventDate, lastDescription } = summarizeParcelsEvent(shipment);
-  const { eta: finalEta } = resolveEtaFromShipment(shipment, currentEta);
-  await saveParcelsAppEvents(containerId, shipment);
-  return { done: false as const, finalEta, lastDescription, lastEventDate, lastLocation, lastStatus };
+  return result;
 }

@@ -9,6 +9,8 @@ export type {
 } from "./netProfitExcelSheetsComputeStats";
 export { writeSheet } from "./netProfitExcelSheetsWriteSheet";
 
+const numFmt = excelNumberFormat("money", { currencyCode: "USD" });
+
 export function writeSummarySheet(
   ctx: NetProfitSheetContext,
   ws: ExcelJS.Worksheet,
@@ -49,21 +51,8 @@ export function writeSummarySheet(
   ws.getRow(2).height = 22;
 
   // Helper: write a data row
-  const numFmt = excelNumberFormat("money", { currencyCode: "USD" });
 
-  const writeRow = (
-    label: string,
-    monthVals: number[],
-    totalVal: number,
-    opts: {
-      bold?: boolean;
-      highlight?: boolean;
-      colorize?: boolean;
-      pct?: boolean;
-      labelColor?: string;
-      indent?: boolean;
-    } = {}
-  ) => {
+  const writeRow = (label: string, monthVals: number[], totalVal: number, opts: SummaryRowOptions = {}) => {
     const rowData: (string | number)[] = [opts.indent ? "  " + label : label];
     for (const v of monthVals) rowData.push(opts.pct ? v / 100 : fmt(v));
     rowData.push(opts.pct ? fmt(totalVal) / 100 : fmt(totalVal));
@@ -71,15 +60,7 @@ export function writeSummarySheet(
     if (opts.bold) row.getCell(1).font = { bold: true };
     if (opts.labelColor) row.getCell(1).font = { bold: opts.bold, color: { argb: opts.labelColor } };
 
-    for (let c = 2; c <= totalCol; c++) {
-      const cell = row.getCell(c);
-      const val = c === totalCol ? totalVal : monthVals[c - 2];
-      cell.numFmt = opts.pct ? "0.00%" : numFmt;
-      if (opts.bold) cell.font = { bold: true };
-      if (opts.colorize) cell.font = { bold: opts.bold, color: { argb: val >= 0 ? "FF16A34A" : "FFDC2626" } };
-      if (opts.highlight)
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: val >= 0 ? "FFD1FAE5" : "FFFEE2E2" } };
-    }
+    styleSummaryCells(row, monthVals, totalVal, totalCol, opts);
     return row;
   };
 
@@ -222,4 +203,31 @@ export function fmtMonthLabel(mk: string) {
   const [yr, mo] = mk.split("-");
   const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   return `${names[parseInt(mo) - 1]} ${yr}`;
+}
+
+type SummaryRowOptions = {
+  bold?: boolean;
+  highlight?: boolean;
+  colorize?: boolean;
+  pct?: boolean;
+  labelColor?: string;
+  indent?: boolean;
+};
+
+function styleSummaryCells(
+  row: ExcelJS.Row,
+  monthVals: number[],
+  totalVal: number,
+  totalCol: number,
+  opts: SummaryRowOptions
+) {
+  for (let c = 2; c <= totalCol; c++) {
+    const cell = row.getCell(c);
+    const val = c === totalCol ? totalVal : monthVals[c - 2];
+    cell.numFmt = opts.pct ? "0.00%" : numFmt;
+    if (opts.bold) cell.font = { bold: true };
+    if (opts.colorize) cell.font = { bold: opts.bold, color: { argb: val >= 0 ? "FF16A34A" : "FFDC2626" } };
+    if (opts.highlight)
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: val >= 0 ? "FFD1FAE5" : "FFFEE2E2" } };
+  }
 }

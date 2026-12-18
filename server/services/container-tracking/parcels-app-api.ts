@@ -87,13 +87,7 @@ export async function trackViaParcelsAppApi(
 
   const result = await trackContainer(containerNumber, effectiveDestination, hintCarrier);
 
-  await saveTrackingCheck(
-    containerId,
-    "parcelsapp",
-    result.success ? "success" : result.timedOut ? "timeout" : "error",
-    result.error ?? null,
-    result.rawResponse
-  );
+  await recordParcelsResult(containerId, result);
 
   if (!result.success || !result.shipment) {
     ep(containerId, "ParcelsApp API", "fail", result.error ?? "no data");
@@ -154,7 +148,7 @@ export async function trackViaParcelsAppApi(
     finalEta,
     etaSrc,
     "parcelsapp",
-    !finalEta ? "no explicit ETA field found — existing ETA preserved" : undefined
+    missingEtaReason(finalEta)
   );
 
   ep(containerId, "ParcelsApp API", "success", lastStatus ?? "got data");
@@ -162,15 +156,15 @@ export async function trackViaParcelsAppApi(
   return { success: true, lastStatus, lastLocation, lastDescription, lastCheckedAt: now, error: null };
 }
 
-// ─── ETA backfill from stored events ──────────────────────────────────────────
-
-/**
- * If the container's ETA column is still NULL after a tracking run (e.g. all
- * providers failed or returned no explicit ETA), fill it in from the most
- * recent event we have stored in containerTrackingEvents.  Never overwrites
- * an ETA that already exists.
- */
-
 function getHintCarrier(detectedCarrier: string | null) {
   return detectedCarrier && detectedCarrier !== "OTHER" ? detectedCarrier : undefined;
+}
+
+async function recordParcelsResult(containerId: number, result: Awaited<ReturnType<typeof trackContainer>>) {
+  const status = result.success ? "success" : result.timedOut ? "timeout" : "error";
+  await saveTrackingCheck(containerId, "parcelsapp", status, result.error ?? null, result.rawResponse);
+}
+
+function missingEtaReason(eta: string | null | undefined) {
+  return !eta ? "no explicit ETA field found — existing ETA preserved" : undefined;
 }

@@ -38,38 +38,31 @@ export function drawInvoicePdfItemRows(
     MARGIN_X,
     USABLE_W,
   }: Pick<ReturnType<typeof drawInvoicePdfHeader>, "y"> &
-    Pick<
-      Awaited<ReturnType<typeof resolveInvoicePdfLayout>>,
-      | "doc"
-      | "FONT_ROW"
-      | "MAX_DESC_LINES"
-      | "ROW_H"
-      | "LINE_H_PT"
-      | "PDFKIT_LINE_SAFETY"
-      | "MARGIN_Y"
-      | "MARGIN_X"
-      | "USABLE_W"
+    Pick<Awaited<ReturnType<typeof resolveInvoicePdfLayout>>,
+      "doc" | "FONT_ROW" | "MAX_DESC_LINES" | "ROW_H" | "LINE_H_PT" | "PDFKIT_LINE_SAFETY" | "MARGIN_Y" | "MARGIN_X" | "USABLE_W"
     >,
-  drawTableHeader: (atY: number) => number,
-  d: InvoiceData,
-  COL_DESC_W: number,
-  pageCount: number,
-  innerDividers: number[],
-  X_DESC: number,
-  X_QTY: number,
-  COL_QTY_W: number,
-  X_RATE: number,
-  COL_RATE_W: number,
-  X_AMT: number,
-  COL_AMT_W: number,
-  hideProfitCols: boolean,
-  X_CFG: number,
-  COL_CFG_W: number,
-  X_PLB: number,
-  COL_PLB_W: number,
-  X_TPL: number,
-  COL_TPL_W: number,
-  isZmwInvoice: boolean
+  {
+    drawTableHeader,
+    d,
+    COL_DESC_W,
+    pageCount,
+    innerDividers,
+    X_DESC,
+    X_QTY,
+    COL_QTY_W,
+    X_RATE,
+    COL_RATE_W,
+    X_AMT,
+    COL_AMT_W,
+    hideProfitCols,
+    X_CFG,
+    COL_CFG_W,
+    X_PLB,
+    COL_PLB_W,
+    X_TPL,
+    COL_TPL_W,
+    isZmwInvoice,
+  }: InvoiceRowLayout
 ) {
   y = drawTableHeader(y);
 
@@ -279,3 +272,26 @@ function rowBackground(rowIndex: number) {
 function rowHeight(ROW_H: number, descLines: string[], LINE_H_PT: number, d: InvoiceData) {
   return Math.max(ROW_H, descLines.length * LINE_H_PT + (d.compactMode ? 4 : 6));
 }
+
+type InvoiceRowLayout = {
+  drawTableHeader: (atY: number) => number;
+  d: InvoiceData;
+  COL_DESC_W: number;
+  pageCount: number;
+  innerDividers: number[];
+  X_DESC: number;
+  X_QTY: number;
+  COL_QTY_W: number;
+  X_RATE: number;
+  COL_RATE_W: number;
+  X_AMT: number;
+  COL_AMT_W: number;
+  hideProfitCols: boolean;
+  X_CFG: number;
+  COL_CFG_W: number;
+  X_PLB: number;
+  COL_PLB_W: number;
+  X_TPL: number;
+  COL_TPL_W: number;
+  isZmwInvoice: boolean;
+};

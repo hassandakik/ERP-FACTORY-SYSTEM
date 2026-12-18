@@ -22,29 +22,13 @@ import {
 export { FiscalPeriodCloseError, reopenFiscalPeriod, getFiscalPeriodClosures } from "./fiscal-periods-helpers";
 
 /**
- * Closes a fiscal period: one journal moves every Income/Expense balance at
- * the period end (opening plus every entry dated, by effective date else
- * voucher date, on or before periodEndDate, earlier closing journals included)
- * to retained earnings, so each account is exactly zero after the close and
- * retained earnings move by exactly the net profit closed. Openings are left
- * in place (wave 12; earlier closes also zeroed them, which closed an opening
- * twice). The closed-period guard then locks the books through periodEndDate,
- * and the opening-balance lock freezes every master opening.
- *
- * Periods must be contiguous: after a close, the next starts the following
- * day; the first close must start no later than the earliest posted
- * Income/Expense entry, or entries before it would be locked without ever
- * being closed. All amounts are exact decimals.
- *
- * Deleted Income/Expense accounts (wave 17 A): one with a zero balance at the
- * period end is skipped (a closing line on it would be refused as
- * LEDGER_ACCOUNT_DELETED); one that still carries a balance refuses the close
- * (409, listing each account and its balance), since closing only the live
- * accounts would leave that balance in a closed year. Restore the account (or
- * move its balance with a journal in the open period) and close again.
- *
- * The close writes its audit row (fiscal_period_closures, action "create") in
- * the same transaction, so a closure never exists without its audit.
+ * Close every income and expense balance through periodEndDate, including
+ * earlier closing journals. Leave master openings intact to avoid closing
+ * them twice. The books and master openings are locked after the close.
+ * Periods must be contiguous and include the first posted P&L entry.
+ * Deleted accounts with nonzero balances block the close until restored
+ * or cleared by a journal in an open period. The exact-decimal journal,
+ * closure and audit record commit together.
  */
 export async function closeFiscalPeriod(
   companyId: number,
@@ -89,65 +73,13 @@ export async function closeFiscalPeriod(
     // even where legacy close remains permitted for compatibility.
     if (reviewedClose) await reviewedClose.beforeClose(tx);
 
-    const existingClosures = await tx
-      .select()
-      .from(schema.fiscalPeriodClosures)
-      .where(eq(schema.fiscalPeriodClosures.companyId, companyId))
-      .orderBy(desc(schema.fiscalPeriodClosures.periodEndDate));
-    if (existingClosures.some((closure) => closure.periodEndDate === periodEndDate)) {
-      throw new FiscalPeriodCloseError(`Fiscal period ending ${periodEndDate} has already been closed`, 409);
-    }
-    const latest = existingClosures[0];
-    if (latest) {
-      const expectedStart = nextIsoDay(String(latest.periodEndDate));
-      if (periodStartDate !== expectedStart) {
-        throw new FiscalPeriodCloseError(
-          `The books are closed through ${latest.periodEndDate}; the next period must start on ${expectedStart}`
-        );
-      }
-    } else {
-      const earlier = await tx.execute(sql`
-        SELECT MIN(${ACCOUNTING_DATE})::text AS earliest
-        FROM voucher_entries ve
-        JOIN vouchers v ON v.id = ve.voucher_id
-        JOIN ledger_accounts la ON la.id = ve.ledger_account_id
-        WHERE v.company_id = ${companyId}
-          AND v.optional = false
-          AND v.deleted_at IS NULL
-          AND ${ACCOUNTING_DATE} < ${periodStartDate}
-          AND LOWER(TRIM(la.account_type)) IN (${profitAndLossTypesSql()})
-      `);
-      const earliest = (earlier.rows[0] as { earliest: string | null } | undefined)?.earliest;
-      if (earliest) {
-        throw new FiscalPeriodCloseError(
-          `Income or expense entries exist from ${earliest}, before the period start. Start the first closed period on or before ${earliest}.`
-        );
-      }
-    }
+    await assertPeriodContinuity(tx, companyId, periodStartDate, periodEndDate);
 
     const allAccounts = await incomeExpenseBalanceThroughTx(tx, companyId, periodEndDate);
     const { accounts, balanceOf } = prepareClosingAccounts(allAccounts, periodEndDate);
     if (accounts.length === 0) throw new FiscalPeriodCloseError("No Income or Expense accounts found for this company");
 
-    const lines: ClosingLine[] = [];
-    let totalIncome = new Decimal(0);
-    let totalExpense = new Decimal(0);
-    let netDebitBalance = new Decimal(0);
-
-    for (const account of accounts) {
-      // Debit-positive balance; the closing line posts its opposite.
-      const balance = balanceOf(account);
-      if (classifyAccountType(account.account_type) === "income") totalIncome = totalIncome.minus(balance);
-      else totalExpense = totalExpense.plus(balance);
-      netDebitBalance = netDebitBalance.plus(balance);
-      if (balance.isZero()) continue;
-      lines.push({
-        accountId: account.id,
-        accountName: account.name,
-        debit: balance.isNegative() ? balance.negated() : new Decimal(0),
-        credit: balance.isPositive() ? balance : new Decimal(0),
-      });
-    }
+    const { lines, totalIncome, totalExpense, netDebitBalance } = closingLines({ accounts, balanceOf });
     const netIncome = calculateNetIncome(totalIncome, totalExpense, netDebitBalance, lines, retainedEarningsAccountId);
     const voucherTotal = lines.reduce((sum, line) => sum.plus(line.debit), new Decimal(0));
 
@@ -247,10 +179,6 @@ export async function closeFiscalPeriod(
   });
 }
 
-// ---------------------------------------------------------------------------
-// Exchange Rates
-// ---------------------------------------------------------------------------
-
 function prepareClosingAccounts(allAccounts: IncomeExpenseBalanceRow[], periodEndDate: string) {
   const balanceOf = (account: IncomeExpenseBalanceRow) =>
     signedOpening(account.account_type, account.opening_balance, account.opening_balance_side).plus(account.activity);
@@ -297,4 +225,70 @@ interface ClosingLine {
   accountName: string;
   debit: Decimal;
   credit: Decimal;
+}
+
+async function assertPeriodContinuity(
+  tx: DbTransaction,
+  companyId: number,
+  periodStartDate: string,
+  periodEndDate: string
+) {
+  const existingClosures = await tx
+    .select()
+    .from(schema.fiscalPeriodClosures)
+    .where(eq(schema.fiscalPeriodClosures.companyId, companyId))
+    .orderBy(desc(schema.fiscalPeriodClosures.periodEndDate));
+  if (existingClosures.some((closure) => closure.periodEndDate === periodEndDate)) {
+    throw new FiscalPeriodCloseError(`Fiscal period ending ${periodEndDate} has already been closed`, 409);
+  }
+  const latest = existingClosures[0];
+  if (latest) {
+    const expectedStart = nextIsoDay(String(latest.periodEndDate));
+    if (periodStartDate !== expectedStart) {
+      throw new FiscalPeriodCloseError(
+        `The books are closed through ${latest.periodEndDate}; the next period must start on ${expectedStart}`
+      );
+    }
+  } else {
+    const earlier = await tx.execute(sql`
+      SELECT MIN(${ACCOUNTING_DATE})::text AS earliest
+      FROM voucher_entries ve
+      JOIN vouchers v ON v.id = ve.voucher_id
+      JOIN ledger_accounts la ON la.id = ve.ledger_account_id
+      WHERE v.company_id = ${companyId}
+        AND v.optional = false
+        AND v.deleted_at IS NULL
+        AND ${ACCOUNTING_DATE} < ${periodStartDate}
+        AND LOWER(TRIM(la.account_type)) IN (${profitAndLossTypesSql()})
+    `);
+    const earliest = (earlier.rows[0] as { earliest: string | null } | undefined)?.earliest;
+    if (earliest) {
+      throw new FiscalPeriodCloseError(
+        `Income or expense entries exist from ${earliest}, before the period start. Start the first closed period on or before ${earliest}.`
+      );
+    }
+  }
+}
+
+function closingLines({ accounts, balanceOf }: ReturnType<typeof prepareClosingAccounts>) {
+  const lines: ClosingLine[] = [];
+  let totalIncome = new Decimal(0);
+  let totalExpense = new Decimal(0);
+  let netDebitBalance = new Decimal(0);
+
+  for (const account of accounts) {
+    // Debit-positive balance; the closing line posts its opposite.
+    const balance = balanceOf(account);
+    if (classifyAccountType(account.account_type) === "income") totalIncome = totalIncome.minus(balance);
+    else totalExpense = totalExpense.plus(balance);
+    netDebitBalance = netDebitBalance.plus(balance);
+    if (balance.isZero()) continue;
+    lines.push({
+      accountId: account.id,
+      accountName: account.name,
+      debit: balance.isNegative() ? balance.negated() : new Decimal(0),
+      credit: balance.isPositive() ? balance : new Decimal(0),
+    });
+  }
+  return { lines, totalIncome, totalExpense, netDebitBalance };
 }

@@ -136,34 +136,7 @@ export async function reconcileConvergenceTx<
 
     const voucherDebit = checkVoucherLedger(row, identity, discrepancies);
 
-    if (row.expectsDaybook) {
-      if (row.daybookBaseAmount == null) {
-        discrepancies.push({
-          domain: "accounting",
-          identity,
-          code: "DAYBOOK_MISSING",
-          expected: voucherDebit.toFixed(),
-          actual: "missing",
-        });
-      } else {
-        compare(
-          discrepancies,
-          "accounting",
-          identity,
-          "DAYBOOK_AMOUNT_MISMATCH",
-          voucherDebit,
-          decimal(row.daybookBaseAmount, "daybookBaseAmount")
-        );
-      }
-    } else if (row.daybookBaseAmount != null) {
-      discrepancies.push({
-        domain: "accounting",
-        identity,
-        code: "DAYBOOK_UNEXPECTED",
-        expected: "missing",
-        actual: decimal(row.daybookBaseAmount, "daybookBaseAmount").toFixed(),
-      });
-    }
+    checkDaybook(row, identity, voucherDebit, discrepancies);
   }
 
   checkStockSnapshots(stock, companyId, discrepancies);
@@ -290,5 +263,38 @@ function checkStockSnapshots(
       decimal(row.documentValue, "documentValue"),
       decimal(row.movementValue, "movementValue")
     );
+  }
+}
+
+function checkDaybook(
+  row: AccountingConvergenceSnapshot, identity: string, voucherDebit: Decimal, discrepancies: ConvergenceDiscrepancy[]
+) {
+  if (row.expectsDaybook) {
+    if (row.daybookBaseAmount == null) {
+      discrepancies.push({
+        domain: "accounting",
+        identity,
+        code: "DAYBOOK_MISSING",
+        expected: voucherDebit.toFixed(),
+        actual: "missing",
+      });
+    } else {
+      compare(
+        discrepancies,
+        "accounting",
+        identity,
+        "DAYBOOK_AMOUNT_MISMATCH",
+        voucherDebit,
+        decimal(row.daybookBaseAmount, "daybookBaseAmount")
+      );
+    }
+  } else if (row.daybookBaseAmount != null) {
+    discrepancies.push({
+      domain: "accounting",
+      identity,
+      code: "DAYBOOK_UNEXPECTED",
+      expected: "missing",
+      actual: decimal(row.daybookBaseAmount, "daybookBaseAmount").toFixed(),
+    });
   }
 }

@@ -138,7 +138,7 @@ export async function buildStockTransferSuggestionContext(
 
   const suggestions: StockTransferSuggestionItem[] = [];
 
-  for (const item of items) {
+  const suggestItem = (item: (typeof items)[number]) => {
     const { sourceQty, destQty, sourceSalesQty, destSalesQty } = resolveQuantities(
       invMap,
       fromLocationId,
@@ -150,36 +150,24 @@ export async function buildStockTransferSuggestionContext(
     const sourceRate = sourceSalesQty / days;
     const destRate = destSalesQty / days;
 
-    if (sourceQty <= 0) continue;
+    if (sourceQty <= 0) return;
 
     const sourceSurplus = calculateSourceSurplus(sourceRate, sourceProtectionDays, sourceSalesQty, sourceQty);
-    if (sourceSurplus <= 0) continue;
+    if (sourceSurplus <= 0) return;
 
-    const destTargetStock = destRate * destDays;
     const otwQty: number = otwQtyByItem.get(item.id) || 0;
     const otwDetails = otwDetailsByItem.get(item.id);
-    const destNeed = destTargetStock - (destQty + otwQty);
-
-    const destDemandHigher = destRate > sourceRate;
-    const destStockoutRisk = destRate > 0 && destQty / Math.max(destRate, 0.0001) < destDays;
-
-    if (!destDemandHigher && !destStockoutRisk) continue;
-    // OTW already fully/partially covers the destination's projected need —
-    // skip the item entirely if it's already covered, or reduce the suggested
-    // qty below (destNeed already has otwQty subtracted out above).
-    if (destNeed <= 0) continue;
-
-    let suggestedQty = Math.floor(Math.min(sourceSurplus, destNeed));
-    if (suggestedQty <= 0) continue;
-    if (suggestedQty > sourceQty) suggestedQty = Math.floor(sourceQty);
-    if (suggestedQty <= 0) continue;
+    const proposal = suggestedTransfer(
+      { qty: sourceQty, rate: sourceRate, surplus: sourceSurplus },
+      { qty: destQty, rate: destRate, days: destDays, incoming: otwQty }
+    );
+    if (!proposal) return;
+    const { destDemandHigher, destStockoutRisk } = proposal;
 
     const oldTransfer = oldTransferByItem.get(item.id);
     const { confidence, oldTransferSummary, etaSoon } = scoreTransfer(oldTransfer, destSalesQty, otwQty, otwDetails);
-    if (etaSoon) {
-      suggestedQty = Math.floor(suggestedQty * 0.8);
-      if (suggestedQty <= 0) continue;
-    }
+    const suggestedQty = etaSoon ? Math.floor(proposal.quantity * 0.8) : proposal.quantity;
+    if (suggestedQty <= 0) return;
 
     const otwSummary = buildOtwSummary(otwDetails, destLoc[0].name);
 
@@ -214,7 +202,8 @@ export async function buildStockTransferSuggestionContext(
       lastTransferDate: oldTransfer?.lastDate || null,
       oldTransferSummary,
     });
-  }
+  };
+  items.forEach(suggestItem);
 
   suggestions.sort((a, b) => b.confidence - a.confidence || b.suggestedQty - a.suggestedQty);
 
@@ -241,4 +230,20 @@ export async function buildStockTransferSuggestionContext(
     otwSkippedReason,
     oldTransferSummary: oldTransferSummaryOverall,
   };
+}
+
+function suggestedTransfer(
+  source: { qty: number; rate: number; surplus: number },
+  destination: { qty: number; rate: number; days: number; incoming: number }
+) {
+  const destDemandHigher = destination.rate > source.rate;
+  const destStockoutRisk =
+    destination.rate > 0 && destination.qty / Math.max(destination.rate, 0.0001) < destination.days;
+  if (!destDemandHigher && !destStockoutRisk) return null;
+  // Already dispatched stock counts toward the target before another transfer is proposed.
+  const need = destination.rate * destination.days - (destination.qty + destination.incoming);
+  if (need <= 0) return null;
+  const quantity = Math.floor(Math.min(source.surplus, need, source.qty));
+  if (quantity <= 0) return null;
+  return { destDemandHigher, destStockoutRisk, quantity };
 }

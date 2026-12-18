@@ -3,7 +3,10 @@ import { logger } from "../../lib/logger";
 import { vouchers, voucherEntries, intercompanyPosConfigs } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import type { DatabaseOrTransaction, DbTransaction } from "../../db";
-import { postFactoryVoucherTx, usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  postFactoryVoucherTx,
+  usdLineAmounts,
+} from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { VoucherCorrectionError, editPostedFactoryVoucherTx } from "../../services/factory/factoryVoucherCorrection";
 import type Decimal from "decimal.js";
 import { toMoney, type MoneyInput } from "../../lib/money";
@@ -36,19 +39,19 @@ export type IntercoFreightOpts = {
   subsidiaryCompanyId?: number; // needed for fallback freight journal when no INTERCO-PARENT exists
 };
 
-export async function resolveIntercoParentVoucher(
-  verifiedParentCompanyId: number | undefined,
-  amountStr: string,
-  poNumbers: string | string[],
-  containerNumber: string | undefined,
-  dbOrTx: DatabaseOrTransaction,
-  verifiedSubsidiaryCompanyId: number | undefined,
-  legacyPoMatch: LegacyPoJournalMatch | undefined,
-  tx: DbTransaction,
-  freightOpts: IntercoFreightOpts | undefined,
-  hasFreight: boolean,
-  freight: Decimal
-) {
+export async function resolveIntercoParentVoucher({
+  verifiedParentCompanyId,
+  amountStr,
+  poNumbers,
+  containerNumber,
+  dbOrTx,
+  verifiedSubsidiaryCompanyId,
+  legacyPoMatch,
+  tx,
+  freightOpts,
+  hasFreight,
+  freight,
+}: ParentVoucherLookup) {
   const chl1 = await containerHelpersStep({
     verifiedParentCompanyId,
     amountStr,
@@ -213,3 +216,17 @@ export async function resolveIntercoParentVoucher(
   }
   return { done: false as const, parentVoucher, nums, parentCompanyId, recoveredUnnamedLegacy };
 }
+
+type ParentVoucherLookup = {
+  verifiedParentCompanyId: number | undefined;
+  amountStr: string;
+  poNumbers: string | string[];
+  containerNumber: string | undefined;
+  dbOrTx: DatabaseOrTransaction;
+  verifiedSubsidiaryCompanyId: number | undefined;
+  legacyPoMatch: LegacyPoJournalMatch | undefined;
+  tx: DbTransaction;
+  freightOpts: IntercoFreightOpts | undefined;
+  hasFreight: boolean;
+  freight: Decimal;
+};

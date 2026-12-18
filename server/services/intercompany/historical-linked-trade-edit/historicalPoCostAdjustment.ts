@@ -92,11 +92,7 @@ export function planHistoricalCostSplit(input: {
 
 export async function prepareHistoricalCostAdjustment(
   tx: DbTransaction,
-  data: TradeData,
-  goodsAfter: string,
-  requested: HistoricalChargeAmounts | undefined,
-  postingDate: string,
-  payerChange?: HistoricalFreightPayerChange
+  { data, goodsAfter, requested, postingDate, payerChange }: AdjustmentContext
 ) {
   validateHistoricalOrigin(data);
   const source = data.source[0].po,
@@ -267,3 +263,11 @@ function validateHistoricalOrigin(data: TradeData) {
   if (data.originKind !== "historical-po" || data.source.length !== 1 || !data.historicalReceiptBasis)
     throw new Error("Historical single-PO cost evidence required");
 }
+
+type AdjustmentContext = {
+  data: TradeData;
+  goodsAfter: string;
+  requested: HistoricalChargeAmounts | undefined;
+  postingDate: string;
+  payerChange?: HistoricalFreightPayerChange;
+};

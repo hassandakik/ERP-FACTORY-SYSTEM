@@ -65,12 +65,7 @@ export async function updateStockAdjustment(
     existingAdjustment = lockedAdjustment;
     const replaceStockAdjustmentItemsResult = await replaceStockAdjustmentItems(
       { voucher },
-      tx,
-      id,
-      existingAdjustment,
-      locationId,
-      adjustmentType,
-      notes
+      { tx, id, existingAdjustment, locationId, adjustmentType, notes }
     );
     const {
       isOptional,
@@ -89,6 +84,30 @@ export async function updateStockAdjustment(
     let productionDelta = toInventoryDecimal(0);
     let consumptionDelta = toInventoryDecimal(0);
 
+    const recordMovement = async (entry: Pick<StockAdjustmentItem, "id" | "stockItemId">, qty: Decimal, rate: Decimal, production: boolean) => {
+      if (!isOptional && !qty.isZero()) {
+        await postStockMovementTx(
+          tx,
+          {
+            companyId: newLocation.companyId,
+            stockItemId: entry.stockItemId,
+            kind: "adjustment",
+            quantity: inventoryQuantity(qty),
+            unitCost: inventoryUnitCost(rate),
+            fromLocationId: production ? undefined : locationId,
+            toLocationId: production ? locationId : undefined,
+            occurredAt: new Date().toISOString(),
+            source: {
+              sourceType: "stock_adjustment_edit_apply",
+              sourceId: String(existingAdjustment.voucherId),
+              idempotencyKey: `stock-adjustment-edit:apply:${newLocation.companyId}:${id}:${entry.id}`,
+            },
+            allowNegativeStock: true,
+          },
+          canonicalStockMovementAdapter
+        );
+      }
+    };
     const sortedUpdAdjItems = [...items].sort((a, b) => a.stockItemId - b.stockItemId);
     const adjustmentItems: StockAdjustmentItem[] = [];
     for (const item of sortedUpdAdjItems) {
@@ -97,28 +116,18 @@ export async function updateStockAdjustment(
       const requestedRate = toInventoryDecimal(item.rate);
       const isProduction = isProductionAdjustment(adjustmentType, quantity);
 
-      let historicalMatch: (typeof existingItems)[number] | undefined;
-      if (existingAdjustment.locationId === locationId) {
-        historicalMatch = existingItems.find((oldItem) => {
-          if (usedHistoricalItemIds.has(oldItem.id) || oldItem.stockItemId !== item.stockItemId) return false;
-          const oldQuantity = toInventoryDecimal(oldItem.quantity);
-          return isProductionAdjustment(existingAdjustment.adjustmentType, oldQuantity) === isProduction;
-        });
-      }
-      if (historicalMatch) usedHistoricalItemIds.add(historicalMatch.id);
+      const historicalMatch = takeHistoricalMatch(existingItems, usedHistoricalItemIds, {
+        sameLocation: existingAdjustment.locationId === locationId, stockItemId: item.stockItemId,
+        adjustmentType: existingAdjustment.adjustmentType, isProduction,
+      });
 
       let actualRate = requestedRate;
       let actualTotalAmount = multiplyInventoryValues(absoluteQuantity, requestedRate);
       let valueMoved: Decimal | null = null;
 
       if (!isOptional) {
-        // Wave 17 B: reapplied through the value-exact path the create uses
-        // (adjustInventory / reverseInventoryByExactValue), on the negative-stock
-        // model: the line records the exact value it moved (value_moved), a
-        // consumption may take the row short (a negative layer at the cost
-        // memory, like the create), and nothing is clamped at zero. The hand
-        // arithmetic here used to clamp the value at 0, leave value on a
-        // zero-quantity row, and refuse a consumption with no stock row.
+        // Reapply exact value as on creation. Consumption may create a negative
+        // layer at the remembered cost. Never clamp inventory or leave value at zero quantity.
         const currentInventory = await lockInventoryRow(tx, locationId, item.stockItemId);
         if (isProduction) {
           ({ actualRate, actualTotalAmount } = productionReceiptCost(
@@ -169,29 +178,7 @@ export async function updateStockAdjustment(
         if (isProduction) productionDelta = addInventoryValues(productionDelta, valueMoved);
         else consumptionDelta = addInventoryValues(consumptionDelta, valueMoved);
       }
-
-      if (!isOptional && !absoluteQuantity.isZero()) {
-        await postStockMovementTx(
-          tx,
-          {
-            companyId: newLocation.companyId,
-            stockItemId: item.stockItemId,
-            kind: "adjustment",
-            quantity: inventoryQuantity(absoluteQuantity),
-            unitCost: inventoryUnitCost(actualRate),
-            fromLocationId: isProduction ? undefined : locationId,
-            toLocationId: isProduction ? locationId : undefined,
-            occurredAt: new Date().toISOString(),
-            source: {
-              sourceType: "stock_adjustment_edit_apply",
-              sourceId: String(existingAdjustment.voucherId),
-              idempotencyKey: `stock-adjustment-edit:apply:${newLocation.companyId}:${id}:${adjustmentItem.id}`,
-            },
-            allowNegativeStock: true,
-          },
-          canonicalStockMovementAdapter
-        );
-      }
+      await recordMovement({ id: adjustmentItem.id, stockItemId: item.stockItemId }, absoluteQuantity, actualRate, isProduction);
     }
 
     return await postStockAdjustmentLedgerUpdate(
@@ -295,4 +282,16 @@ async function reapplyConsumptionTx(
   );
   const actualRate = absoluteQuantity.gt(0) ? actualTotalAmount.dividedBy(absoluteQuantity) : requestedRate;
   return { actualRate, actualTotalAmount, valueMoved: moved.abs() };
+}
+
+function takeHistoricalMatch(
+  items: Awaited<ReturnType<typeof replaceStockAdjustmentItems>>["existingItems"],
+  used: Set<number>,
+  match: { sameLocation: boolean; stockItemId: number; adjustmentType: Parameters<typeof isProductionAdjustment>[0]; isProduction: boolean }
+) {
+  if (!match.sameLocation) return;
+  const entry = items.find((item) => !used.has(item.id) && item.stockItemId === match.stockItemId &&
+    isProductionAdjustment(match.adjustmentType, toInventoryDecimal(item.quantity)) === match.isProduction);
+  if (entry) used.add(entry.id);
+  return entry;
 }

@@ -114,37 +114,13 @@ export default function Accounts() {
         )}
       </PageHeader>
 
-      {showViewAccounts && activeAccountTab === "view" && !selectedAccount && !phoneStatementOpen && (
-        <section
-          className="grid gap-3 sm:grid-cols-2"
-          aria-label="Accounts overview figures"
-          data-testid="accounts-summary"
-        >
-          <div className="flex items-center gap-4 rounded-2xl border border-emerald-200/70 bg-white p-4 shadow-sm dark:border-emerald-500/20 dark:bg-card ">
-            <span className="rounded-xl bg-success-soft p-3 text-success-soft-foreground">
-              <Layers className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-sm text-muted-foreground">Total Accounts</p>
-              <p className="text-2xl font-bold tabular-nums" data-testid="accounts-total-count">
-                {countsAvailable ? totalAccounts.toLocaleString() : "—"}
-              </p>
-            </div>
-          </div>
-          {!model.hideBalances && (
-            <div className="flex items-center gap-4 rounded-2xl border border-blue-200/70 bg-white p-4 shadow-sm dark:border-blue-500/20 dark:bg-card ">
-              <span className="rounded-xl bg-blue-500/15 p-3 text-blue-600 dark:text-sky-300">
-                <Wallet className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-sm text-muted-foreground">Accounts with Balance</p>
-                <p className="text-2xl font-bold tabular-nums" data-testid="accounts-with-balance-count">
-                  {countsAvailable ? accountsWithBalance.toLocaleString() : "—"}
-                </p>
-              </div>
-            </div>
-          )}
-        </section>
+      {showAccountActions && activeAccountTab === "view" && !selectedAccount && (
+        <AccountFigures
+          countsAvailable={countsAvailable}
+          totalAccounts={totalAccounts}
+          accountsWithBalance={accountsWithBalance}
+          hideBalances={model.hideBalances}
+        />
       )}
 
       {showViewAccounts && (
@@ -219,4 +195,49 @@ export default function Accounts() {
 
 function canDisplayCounts(model: ReturnType<typeof useAccountsState>["model"]) {
   return !model.accountsLoading && !model.accountsError && Boolean(model.selectedCompany);
+}
+
+function AccountFigures({
+  countsAvailable,
+  totalAccounts,
+  accountsWithBalance,
+  hideBalances,
+}: {
+  countsAvailable: boolean;
+  totalAccounts: number;
+  accountsWithBalance: number;
+  hideBalances: boolean;
+}) {
+  return (
+    <section
+      className="grid gap-3 sm:grid-cols-2"
+      aria-label="Accounts overview figures"
+      data-testid="accounts-summary"
+    >
+      <div className="flex items-center gap-4 rounded-2xl border border-emerald-200/70 bg-white p-4 shadow-sm dark:border-emerald-500/20 dark:bg-card ">
+        <span className="rounded-xl bg-success-soft p-3 text-success-soft-foreground">
+          <Layers className="h-6 w-6" aria-hidden="true" />
+        </span>
+        <div>
+          <p className="text-sm text-muted-foreground">Total Accounts</p>
+          <p className="text-2xl font-bold tabular-nums" data-testid="accounts-total-count">
+            {countsAvailable ? totalAccounts.toLocaleString() : "—"}
+          </p>
+        </div>
+      </div>
+      {!hideBalances && (
+        <div className="flex items-center gap-4 rounded-2xl border border-blue-200/70 bg-white p-4 shadow-sm dark:border-blue-500/20 dark:bg-card ">
+          <span className="rounded-xl bg-blue-500/15 p-3 text-blue-600 dark:text-sky-300">
+            <Wallet className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-sm text-muted-foreground">Accounts with Balance</p>
+            <p className="text-2xl font-bold tabular-nums" data-testid="accounts-with-balance-count">
+              {countsAvailable ? accountsWithBalance.toLocaleString() : "—"}
+            </p>
+          </div>
+        </div>
+      )}
+    </section>
+  );
 }

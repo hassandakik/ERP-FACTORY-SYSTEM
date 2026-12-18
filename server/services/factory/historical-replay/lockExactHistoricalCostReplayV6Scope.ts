@@ -33,22 +33,21 @@ export function assertSameIds(expected: number[], actual: number[], label: strin
 
 export async function lockExactHistoricalCostReplayV6Scope(
   client: PoolClient,
-  companyId: number,
-  supplierIds: number[],
-  includeCompletedBatches: boolean,
-  includeFinalizedBales: boolean,
-  executor: ReplayQueryExecutor,
-  expectedScope: ReplayWriteScope,
-  expectedFingerprint: string,
-  result: ReplayApplyResult,
-  tokenHash: string,
-  issuedByUserId: string,
-  algorithmVersion: "HISTORICAL_COST_REPLAY_V7_INVENTORY_OWNERSHIP_FINAL"
+  {
+    companyId,
+    supplierIds,
+    includeCompletedBatches,
+    includeFinalizedBales,
+    executor,
+    expectedScope,
+    expectedFingerprint,
+    result,
+    tokenHash,
+    issuedByUserId,
+    algorithmVersion,
+  }: ReplayLockScope
 ) {
-  await client.query("BEGIN");
-  await client.query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
-  await client.query("SELECT set_config('app.current_company_id', $1, true)", [String(companyId)]);
-  await client.query(`SELECT pg_advisory_xact_lock(9003, $1)`, [companyId]);
+  await beginReplayTransaction(client, companyId);
 
   const scope = await buildExactHistoricalReplayScopeInternal({
     companyId,
@@ -189,4 +188,25 @@ export async function lockExactHistoricalCostReplayV6Scope(
     assertOne(update.rowCount, `container ${containerId}`);
   }
   return { scope, publicScope, approvedSupplierIds, approvedSourceIds, approvedBatchIds, approvedBaleIds, before };
+}
+
+type ReplayLockScope = {
+  companyId: number;
+  supplierIds: number[];
+  includeCompletedBatches: boolean;
+  includeFinalizedBales: boolean;
+  executor: ReplayQueryExecutor;
+  expectedScope: ReplayWriteScope;
+  expectedFingerprint: string;
+  result: ReplayApplyResult;
+  tokenHash: string;
+  issuedByUserId: string;
+  algorithmVersion: "HISTORICAL_COST_REPLAY_V7_INVENTORY_OWNERSHIP_FINAL";
+};
+
+async function beginReplayTransaction(client: PoolClient, companyId: number) {
+  await client.query("BEGIN");
+  await client.query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+  await client.query("SELECT set_config('app.current_company_id', $1, true)", [String(companyId)]);
+  await client.query(`SELECT pg_advisory_xact_lock(9003, $1)`, [companyId]);
 }

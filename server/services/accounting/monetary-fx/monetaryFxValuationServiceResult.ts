@@ -20,15 +20,15 @@ function decimal(input: string | number | null | undefined): Decimal {
 }
 
 /** Values every master from its movements and the resolved rates (the read model's result). */
-export function buildMonetaryFxValuationResult(
-  companyId: number,
-  policy: MonetaryFxEligibilityOptions,
-  businessDate: string,
-  baseCurrency: string,
-  masters: MonetaryMasterRow[],
-  movements: NativeMovementRow[],
-  rateResolution: { rates: MonetaryFxRateMap; errors: Record<string, string> }
-): MonetaryFxValuationResult {
+export function buildMonetaryFxValuationResult({
+  companyId,
+  policy,
+  businessDate,
+  baseCurrency,
+  masters,
+  movements,
+  rateResolution,
+}: ValuationInput): MonetaryFxValuationResult {
   const rates = rateResolution.rates;
   const movementsByKey = groupMovements(movements);
 
@@ -182,3 +182,13 @@ function groupMovements(movements: NativeMovementRow[]) {
   }
   return movementsByKey;
 }
+
+type ValuationInput = {
+  companyId: number;
+  policy: MonetaryFxEligibilityOptions;
+  businessDate: string;
+  baseCurrency: string;
+  masters: MonetaryMasterRow[];
+  movements: NativeMovementRow[];
+  rateResolution: { rates: MonetaryFxRateMap; errors: Record<string, string> };
+};

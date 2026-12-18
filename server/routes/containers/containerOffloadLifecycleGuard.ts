@@ -85,15 +85,15 @@ async function guardContainerOffload(req: Request, res: Response, next: NextFunc
     await client.query("BEGIN");
     transactionOpen = true;
 
-    const containerOffloadRequestResult = await validateContainerOffloadRequest(
+    const containerOffloadRequestResult = await validateContainerOffloadRequest({
       res,
       release,
       client,
       containerId,
       companyId,
       locationId,
-      req
-    );
+      req,
+    });
     if (containerOffloadRequestResult.done) return containerOffloadRequestResult.value;
     const { purchaseOrders } = containerOffloadRequestResult;
 

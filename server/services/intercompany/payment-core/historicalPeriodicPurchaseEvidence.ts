@@ -58,21 +58,7 @@ export function verifyLegacyPeriodicPurchase(d: Evidence, po: Po & { poNumber: s
   );
   if (purchases.length !== 1) throw new Error("Unique original Purchases account required");
   const purchaseId = purchases[0].id;
-  let freight = 0n;
-  let freightId: number | null = null;
-  if (po.freightPaidBy === "parent") {
-    freight = cents(po.freight);
-    freightId = po.freightParentAccountId;
-    if (
-      invalidFreightBasis(freight, gross, po) ||
-      !freightId ||
-      freightId === purchaseId ||
-      !d.ledgerMasters.some((a) => a.id === freightId && a.companyId === po.companyId && a.active && !a.deletedAt)
-    )
-      throw new Error("Original parent freight credit requires exact same-company account proof");
-  } else if (po.freightPaidBy !== "supplier" || po.freightOwnAccountId || po.freightParentAccountId) {
-    throw new Error("Unsupported freight payer or account");
-  }
+  const { freight, freightId } = purchaseFreight(d, po, gross, purchaseId);
   const lines = d.entries.filter((e) => e.voucherId === v.id);
   checkCompanyScope(lines, po, freightId);
   const amounts = lines.map((line) => ({ line, amount: signed(line) }));
@@ -113,13 +99,7 @@ export function verifyLegacySubsidiaryPurchase(
   const gross = cents(landed);
   if (gross <= 0n) throw new Error("Positive exact original landed amount required");
   const { purchaseId, childCreditId } = childPurchaseAccounts(d, po);
-  const single = resolveCorrectionVoucher(approved);
-  const corrected =
-    single && approved
-      ? verifySingleSubsidiaryTransfer(d, po, gross, purchaseId, childCreditId, asOf, approved)
-      : approved?.localCorrectionVoucherIds?.length
-        ? verifyCorrectedSubsidiaryLocal(d, po, { gross, purchaseId, childCreditId, asOf }, approved)
-        : null;
+  const { single, corrected } = findCorrection(d, po, approved, { gross, purchaseId, childCreditId, asOf });
   const local = corrected?.local ?? originalVoucher(d, po.voucherId, po.companyId, "Purchase", gross, asOf);
   if (d.pos.filter((p) => p.voucherId === local.id).length !== 1) throw new Error("Shared original purchase voucher");
   if (!corrected) assertOriginalChildLegs(d, po, local, { purchaseId, childCreditId, gross });
@@ -182,7 +162,7 @@ export function verifyLegacySubsidiaryPurchase(
   }
 
   checkReviewedCandidate();
-  const needsExplicitParentProof = (!markers.length || !pairLinks.length || samePoKey.length !== 1) && !approved;
+  const needsExplicitParentProof = needsParentProof(markers.length, pairLinks.length, samePoKey.length, approved);
   return {
     mode: "legacy-subsidiary-periodic" as const,
     purchaseVoucherId: local.id,
@@ -269,4 +249,44 @@ function validateCutover(d: Evidence, po: Po & { poNumber: string }) {
     d.parentMarkers.some((m) => m.sourceId === po.companyId + ":" + po.poNumber + ":parent-intercompany")
   )
     throw new Error("Foreign supplier, FX or legacy parent journal requires separate review");
+}
+
+function purchaseFreight(d: Evidence, po: Po & { poNumber: string }, gross: bigint, purchaseId: number) {
+  let freight = 0n;
+  let freightId: number | null = null;
+  if (po.freightPaidBy === "parent") {
+    freight = cents(po.freight);
+    freightId = po.freightParentAccountId;
+    if (
+      invalidFreightBasis(freight, gross, po) ||
+      !freightId ||
+      freightId === purchaseId ||
+      !d.ledgerMasters.some((a) => a.id === freightId && a.companyId === po.companyId && a.active && !a.deletedAt)
+    )
+      throw new Error("Original parent freight credit requires exact same-company account proof");
+  } else if (po.freightPaidBy !== "supplier" || po.freightOwnAccountId || po.freightParentAccountId) {
+    throw new Error("Unsupported freight payer or account");
+  }
+  return { freight, freightId };
+}
+
+function findCorrection(
+  d: SubsidiaryEvidence,
+  po: Po & { poNumber: string },
+  approved: HistoricalParentProof | undefined,
+  context: { gross: bigint; purchaseId: number; childCreditId: number; asOf: string }
+) {
+  const { gross, purchaseId, childCreditId, asOf } = context;
+  const single = resolveCorrectionVoucher(approved);
+  const corrected =
+    single && approved
+      ? verifySingleSubsidiaryTransfer(d, po, gross, purchaseId, childCreditId, asOf, approved)
+      : approved?.localCorrectionVoucherIds?.length
+        ? verifyCorrectedSubsidiaryLocal(d, po, { gross, purchaseId, childCreditId, asOf }, approved)
+        : null;
+  return { single, corrected };
+}
+
+function needsParentProof(markerCount: number, pairCount: number, poCount: number, approved?: HistoricalParentProof) {
+  return (!markerCount || !pairCount || poCount !== 1) && !approved;
 }

@@ -12,27 +12,7 @@ import { changeFactoryRawStockUsedKgTx } from "../../../services/factory/factory
 
 export async function reverseMixBatchSourcesTx(
   tx: DbTransaction,
-  id: Pick<
-    Extract<Awaited<ReturnType<typeof prepareMixBatchUpdate>>, { done: false }>,
-    "ZERO" | "batchDate" | "companyId" | "id" | "name" | "notes" | "reason" | "sourceInputs" | "weightOf"
-  >["id"],
-  companyId: Pick<
-    Extract<Awaited<ReturnType<typeof prepareMixBatchUpdate>>, { done: false }>,
-    "ZERO" | "batchDate" | "companyId" | "id" | "name" | "notes" | "reason" | "sourceInputs" | "weightOf"
-  >["companyId"],
-  sourceInputs: Pick<
-    Extract<Awaited<ReturnType<typeof prepareMixBatchUpdate>>, { done: false }>,
-    "ZERO" | "batchDate" | "companyId" | "id" | "name" | "notes" | "reason" | "sourceInputs" | "weightOf"
-  >["sourceInputs"],
-  reason: Pick<
-    Extract<Awaited<ReturnType<typeof prepareMixBatchUpdate>>, { done: false }>,
-    "ZERO" | "batchDate" | "companyId" | "id" | "name" | "notes" | "reason" | "sourceInputs" | "weightOf"
-  >["reason"],
-  batchDate: Pick<
-    Extract<Awaited<ReturnType<typeof prepareMixBatchUpdate>>, { done: false }>,
-    "ZERO" | "batchDate" | "companyId" | "id" | "name" | "notes" | "reason" | "sourceInputs" | "weightOf"
-  >["batchDate"],
-  req: Request
+  { id, companyId, sourceInputs, reason, batchDate, req }: BatchReversalInput
 ) {
   const [batch] = await tx
     .select()
@@ -55,9 +35,16 @@ export async function reverseMixBatchSourcesTx(
     throw new MixEditRequestError("No material changes remain to review.", "MIX_EDIT_ALREADY_UNCHANGED", 409);
   }
   const batchBefore = batch;
-  const review = await prepareMixSourceEditReview(tx, companyId, batch, oldSources, sourceInputs, reason, {
-    forUpdate: true,
-    proposedBatchDate: batchDate,
+  const review = await prepareMixSourceEditReview(tx, {
+    companyId,
+    batch,
+    oldSources,
+    proposed: sourceInputs,
+    reason,
+    opts: {
+      forUpdate: true,
+      proposedBatchDate: batchDate,
+    },
   });
   if (!review.allowed) {
     throw new MixEditRequestError(review.warnings.join(" "), "MIX_EDIT_REVIEW_BLOCKED", 409);
@@ -146,3 +133,27 @@ async function restoreBatchConsumptionTx(
     })
     .where(and(eq(factoryMixBatches.id, sourceBatchId), eq(factoryMixBatches.companyId, companyId)));
 }
+
+type BatchReversalInput = {
+  id: Pick<
+    Extract<Awaited<ReturnType<typeof prepareMixBatchUpdate>>, { done: false }>,
+    "ZERO" | "batchDate" | "companyId" | "id" | "name" | "notes" | "reason" | "sourceInputs" | "weightOf"
+  >["id"];
+  companyId: Pick<
+    Extract<Awaited<ReturnType<typeof prepareMixBatchUpdate>>, { done: false }>,
+    "ZERO" | "batchDate" | "companyId" | "id" | "name" | "notes" | "reason" | "sourceInputs" | "weightOf"
+  >["companyId"];
+  sourceInputs: Pick<
+    Extract<Awaited<ReturnType<typeof prepareMixBatchUpdate>>, { done: false }>,
+    "ZERO" | "batchDate" | "companyId" | "id" | "name" | "notes" | "reason" | "sourceInputs" | "weightOf"
+  >["sourceInputs"];
+  reason: Pick<
+    Extract<Awaited<ReturnType<typeof prepareMixBatchUpdate>>, { done: false }>,
+    "ZERO" | "batchDate" | "companyId" | "id" | "name" | "notes" | "reason" | "sourceInputs" | "weightOf"
+  >["reason"];
+  batchDate: Pick<
+    Extract<Awaited<ReturnType<typeof prepareMixBatchUpdate>>, { done: false }>,
+    "ZERO" | "batchDate" | "companyId" | "id" | "name" | "notes" | "reason" | "sourceInputs" | "weightOf"
+  >["batchDate"];
+  req: Request;
+};

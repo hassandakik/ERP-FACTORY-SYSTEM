@@ -41,26 +41,7 @@ export async function trackViaParcelsAppFallback(
   }
   ep(containerId, "ParcelsApp API", "running");
   const effectiveHint = resolveEffectiveHint(manualCarrierHint, detectedCarrier);
-  let result = await retryTracking(containerNumber, destinationCountry, effectiveHint);
-  await saveTrackingCheck(
-    containerId,
-    "parcelsapp",
-    result.success ? "success" : result.timedOut ? "timeout" : "error",
-    result.error ?? null,
-    result.rawResponse
-  );
-  if (result.timedOut && effectiveHint) {
-    ep(containerId, "ParcelsApp API (retry no hint)", "running");
-    const retryResult = await trackContainer(containerNumber, destinationCountry, undefined);
-    await saveTrackingCheck(
-      containerId,
-      "parcelsapp_retry_no_hint",
-      retryResult.success ? "success" : retryResult.timedOut ? "timeout" : "error",
-      retryResult.error ?? null,
-      retryResult.rawResponse
-    );
-    if (retryResult.success && retryResult.shipment) result = { ...retryResult, rawResponse: retryResult.rawResponse };
-  }
+  const result = await trackWithHintFallback(containerId, containerNumber, destinationCountry, effectiveHint);
   if (!result.success || !result.shipment) {
     const resolveTrackingError = () =>
       result.timedOut ? `Carrier timed out (dest=${destinationCountry})` : (result.error ?? "Tracking failed");
@@ -116,4 +97,33 @@ function resolveEffectiveHint(manualCarrierHint: string | null, detectedCarrier:
 
 function retryTracking(containerNumber: string, destinationCountry: string, effectiveHint: string | null) {
   return trackContainer(containerNumber, destinationCountry, effectiveHint ?? undefined);
+}
+
+async function trackWithHintFallback(
+  containerId: number,
+  containerNumber: string,
+  destinationCountry: string,
+  effectiveHint: string | null
+) {
+  let result = await retryTracking(containerNumber, destinationCountry, effectiveHint);
+  await saveTrackingCheck(
+    containerId,
+    "parcelsapp",
+    result.success ? "success" : result.timedOut ? "timeout" : "error",
+    result.error ?? null,
+    result.rawResponse
+  );
+  if (result.timedOut && effectiveHint) {
+    ep(containerId, "ParcelsApp API (retry no hint)", "running");
+    const retryResult = await trackContainer(containerNumber, destinationCountry, undefined);
+    await saveTrackingCheck(
+      containerId,
+      "parcelsapp_retry_no_hint",
+      retryResult.success ? "success" : retryResult.timedOut ? "timeout" : "error",
+      retryResult.error ?? null,
+      retryResult.rawResponse
+    );
+    if (retryResult.success && retryResult.shipment) result = { ...retryResult, rawResponse: retryResult.rawResponse };
+  }
+  return result;
 }
