@@ -15,8 +15,8 @@ export function isCanonicalWorkspaceRoute(group, route) {
     group.parameterized.some((pattern) => matchesPattern(pattern, pathname));
 }
 
-export function outermostTableRegions(elements) {
-  return elements.filter((element) => !element.parentElement?.closest(TABLE_REGION_SELECTOR));
+export function outermostTableRegions(elements, selector = TABLE_REGION_SELECTOR) {
+  return elements.filter((element) => !element.parentElement?.closest(selector));
 }
 
 const desktopProfiles = [
@@ -87,7 +87,7 @@ export async function recordDesktopBrowser(settings, browser) {
 }
 
 export async function readDesktopSurface(page) {
-  return page.evaluate(() => {
+  return page.evaluate((tableRegionSelector) => {
     const main = document.getElementById("main-content");
     const boundary = main?.querySelector('[data-ux-consistency-boundary="true"]');
     const region = main?.getBoundingClientRect();
@@ -99,9 +99,9 @@ export async function readDesktopSurface(page) {
       const rect = el.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== "hidden";
     };
-    const tableRegions = outermostTableRegions(
-      Array.from(main?.querySelectorAll(TABLE_REGION_SELECTOR) || []).filter(visible)
-    );
+    const tableRegions = Array.from(main?.querySelectorAll(tableRegionSelector) || [])
+      .filter(visible)
+      .filter((element) => !element.parentElement?.closest(tableRegionSelector));
     // Measure the outermost scroll owner only; nested inner content is not a
     // separate workspace region when its parent already owns scrolling.
     const tables = tableRegions.map((el) => {
@@ -128,7 +128,7 @@ export async function readDesktopSurface(page) {
       tables,
       mainHasContent: Boolean(main && main.innerText.trim()),
     };
-  });
+  }, TABLE_REGION_SELECTOR);
 }
 
 export function assertDesktopSurface(surface, label) {

@@ -269,7 +269,7 @@ async function resolveInPage({ seeds, createMissing, companyId }) {
       notes: "Blue stripe",
     });
   }
-  return out;
+  return { ...out, diagnostics };
 }
 
 /**

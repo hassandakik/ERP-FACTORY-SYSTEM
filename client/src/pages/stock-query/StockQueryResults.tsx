@@ -1,3 +1,5 @@
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { stockDirectoryCatalog } from "@/i18n/catalog/stock-directory";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/page-state";
@@ -21,6 +23,7 @@ export function StockQueryResults({
   renderHeader?: (field: "code" | "name" | "status") => ReactNode;
   onItemClick?: (item: StockQueryItem) => void;
 }) {
+  const { t } = useModuleTranslation(stockDirectoryCatalog);
   return (
     <>
       {/* Desktop table */}
@@ -28,21 +31,27 @@ export function StockQueryResults({
         pageKey="stock-query"
         companyId={companyId}
         showDensityControl={showDensityControl}
-        scrollLabel="Stock query results"
+        scrollLabel={t("stockDirectory.queryResults")}
         wrapperClassName="hidden md:block phone-land:hidden rounded-xl"
       >
         <TableHeader className="sticky top-0 z-30 bg-muted">
           <TableRow className="h-11 bg-muted/40 border-b">
-            <TableHead className="text-start px-4 font-medium w-32">{renderHeader?.("code") ?? "Code"}</TableHead>
-            <TableHead className="text-start px-4 font-medium">{renderHeader?.("name") ?? "Name"}</TableHead>
-            <TableHead className="text-start px-4 font-medium w-24">{renderHeader?.("status") ?? "Status"}</TableHead>
+            <TableHead className="text-start px-4 font-medium w-32">
+              {renderHeader?.("code") ?? t("stockDirectory.code")}
+            </TableHead>
+            <TableHead className="text-start px-4 font-medium">
+              {renderHeader?.("name") ?? t("stockDirectory.name")}
+            </TableHead>
+            <TableHead className="text-start px-4 font-medium w-24">
+              {renderHeader?.("status") ?? t("stockDirectory.status")}
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {items.length === 0 && (
             <TableRow>
               <TableCell colSpan={3} className="py-10 text-center text-muted-foreground">
-                No items match the column filters.
+                {t("stockDirectory.noMatch")}.
               </TableCell>
             </TableRow>
           )}
@@ -64,7 +73,7 @@ export function StockQueryResults({
               </TableCell>
               <TableCell className="px-4 py-3" data-testid={`status-${item.id}`}>
                 <Badge variant={item.active ? "default" : "secondary"} className="text-xs">
-                  {item.active ? "Active" : "Inactive"}
+                  {item.active ? t("stockDirectory.active") : t("stockDirectory.inactive")}
                 </Badge>
               </TableCell>
             </TableRow>
@@ -74,7 +83,7 @@ export function StockQueryResults({
 
       {/* Mobile list */}
       <div className="md:hidden phone-land:block space-y-1.5">
-        {items.length === 0 && <EmptyState title="No items match the column filters" />}
+        {items.length === 0 && <EmptyState title={t("stockDirectory.noMatch")} />}
         {items.map((item) => (
           <div
             key={item.id}
@@ -93,7 +102,7 @@ export function StockQueryResults({
               <div className="text-xs text-muted-foreground font-mono mt-0.5">{item.code}</div>
             </div>
             <Badge variant={item.active ? "default" : "secondary"} className="text-xs shrink-0">
-              {item.active ? "Active" : "Inactive"}
+              {item.active ? t("stockDirectory.active") : t("stockDirectory.inactive")}
             </Badge>
           </div>
         ))}

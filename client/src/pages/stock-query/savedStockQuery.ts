@@ -32,6 +32,27 @@ function isStockQueryItem(value: unknown): value is StockQueryItem {
   );
 }
 
+function validStockQueryPage(payload: Record<string, unknown>, page: number, pageSize: number): boolean {
+  return (
+    Number.isSafeInteger(page) &&
+    page > 0 &&
+    Number.isSafeInteger(pageSize) &&
+    pageSize > 0 &&
+    payload.page === page &&
+    payload.pageSize === pageSize &&
+    typeof payload.total === "number" &&
+    Number.isSafeInteger(payload.total) &&
+    payload.total >= 0 &&
+    typeof payload.totalPages === "number" &&
+    Number.isSafeInteger(payload.totalPages) &&
+    payload.totalPages >= 0 &&
+    page <= Math.max(1, payload.totalPages) &&
+    Array.isArray(payload.data) &&
+    payload.data.length <= Math.min(pageSize, payload.total) &&
+    payload.data.every(isStockQueryItem)
+  );
+}
+
 export function parseSavedStockQuery(read: SavedStockQueryRead, now: number) {
   if (
     (read.page !== "/stock" && read.page !== "/stock-query") ||
@@ -51,23 +72,7 @@ export function parseSavedStockQuery(read: SavedStockQueryRead, now: number) {
     const payload = JSON.parse(read.body);
     const page = Number(url.searchParams.get("page"));
     const pageSize = Number(url.searchParams.get("pageSize"));
-    if (
-      !Number.isSafeInteger(page) ||
-      page <= 0 ||
-      !Number.isSafeInteger(pageSize) ||
-      pageSize <= 0 ||
-      payload.page !== page ||
-      payload.pageSize !== pageSize ||
-      !Number.isSafeInteger(payload.total) ||
-      payload.total < 0 ||
-      !Number.isSafeInteger(payload.totalPages) ||
-      payload.totalPages < 0 ||
-      page > Math.max(1, payload.totalPages) ||
-      !Array.isArray(payload.data) ||
-      payload.data.length > Math.min(pageSize, payload.total) ||
-      !payload.data.every(isStockQueryItem)
-    )
-      return null;
+    if (!validStockQueryPage(payload, page, pageSize)) return null;
     return {
       page,
       pageSize,

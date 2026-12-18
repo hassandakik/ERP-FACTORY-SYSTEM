@@ -84,6 +84,7 @@ const report = {
   browserEnvironments: [],
   transitions: [],
   seededRouteEvidence: [],
+  factorySeedDiagnostics: [],
   cases: [],
   failures: [],
 };
@@ -752,11 +753,9 @@ if (REQUIRE_AUTHENTICATED && !AUTHENTICATED) {
 }
 
 report.finishedAt = new Date().toISOString();
-const successfulSeeded = report.seededRouteEvidence
-  .filter((entry) => !entry.failures.length)
-  .map((entry) => entry.route);
+const successfulSeeded = report.seededRouteEvidence.filter((entry) => !entry.failures.length);
 report.unresolvedParameterizedRoutes = report.unresolvedParameterizedRoutes.filter(
-  (item) => !successfulSeeded.some((route) => matchesPattern(item.route, route))
+  (item) => !successfulSeeded.some((entry) => entry.workspace === item.workspace && matchesPattern(item.route, entry.route))
 );
 report.coverage = {
   staticDeclared: WORKSPACE_ROUTE_GROUPS.reduce((n, group) => n + group.routes.length, 0),
