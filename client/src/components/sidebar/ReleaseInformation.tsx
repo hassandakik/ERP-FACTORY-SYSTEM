@@ -35,7 +35,7 @@ export function ReleaseInformation() {
           data-testid="button-release-information"
           aria-label={t("release.versionLabel", { version: currentVersion })}
         >
-          v{currentVersion}{build?.commit ? ` · ${build.commit.slice(0, 7)}` : ""}
+          v{currentVersion}
         </button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">

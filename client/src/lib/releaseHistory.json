@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.20.1",
+    "date": "2026-12-18",
+    "changes": [
+      "Keep the sidebar release label compact and show the Git commit only inside release information."
+    ]
+  },
+  {
     "version": "3.20.0",
     "date": "2026-12-18",
     "changes": [
