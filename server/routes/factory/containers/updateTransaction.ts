@@ -35,7 +35,7 @@ export async function applyFactoryContainerUpdateTx({
   plan: Extract<PlanFactoryContainerUpdateSyncResult, { done: false }>;
   req: Request;
 }) {
-  const { goodsNeedsSync, existingFV, freightNeedsSync, commissionNeedsSync } = plan;
+  const { goodsNeedsSync, commissionNeedsSync } = plan;
   const { updateData, id, companyId } = input;
   const [updated] = await tx
     .update(factoryContainers)
@@ -45,6 +45,77 @@ export async function applyFactoryContainerUpdateTx({
   if (!updated) return null;
 
   if (goodsNeedsSync) await syncGoods(tx, req, updated, plan);
+  await syncFreight(tx, req, updated, input, plan);
+  if (commissionNeedsSync) await syncContainerCommissionJournalTx(tx, companyId, id);
+  return updated;
+}
+
+function freightTerms(updated: typeof factoryContainers.$inferSelect) {
+  const newFreightAmt = toMoney(updated.freight);
+  const newFreightAcctId = updated.freightAccountId ?? null;
+  const newFreightPaidBy = updated.freightPaidBy || "supplier";
+  const newFreightOwnAcctId = updated.freightOwnAccountId ?? null;
+  const freightCcy = updated.freightCurrencyCode || updated.currencyCode || "USD";
+  return { newFreightAmt, newFreightAcctId, newFreightPaidBy, newFreightOwnAcctId, freightCcy };
+}
+async function createFreight(
+  tx: DbTransaction,
+  req: Request,
+  updated: typeof factoryContainers.$inferSelect,
+  newFreightAcctId: number
+) {
+  const { id, companyId } = updated;
+  const { newFreightAmt, newFreightPaidBy, newFreightOwnAcctId, freightCcy } = freightTerms(updated);
+  // Create new freight voucher — only when freight fields were explicitly set.
+  // A date-only PATCH should never create a freight voucher from scratch.
+  // Use arrivalDate if set, else fall back to the container's own createdAt
+  // (NOT today) so an edit made months later doesn't stamp a new voucher
+  // with the current date. Phase 22 (C): through the engine, same posting
+  // identity as the create route's freight journal.
+  const today = getClientDate(req);
+  const containerCreatedDate = updated.createdAt ? new Date(updated.createdAt).toISOString().slice(0, 10) : today;
+  const lines: FactoryVoucherLine[] = [
+    {
+      ledgerAccountId: newFreightAcctId,
+      debit: newFreightAmt,
+      narration: `Freight expense - container ${updated.containerNumber}`,
+    },
+  ];
+  if (newFreightPaidBy === "own" && newFreightOwnAcctId) {
+    lines.push({
+      ledgerAccountId: newFreightOwnAcctId,
+      credit: newFreightAmt,
+      narration: `Freight paid via own account - container ${updated.containerNumber}`,
+    });
+  } else if (newFreightPaidBy === "supplier" && updated.freightSupplierId) {
+    lines.push({
+      factorySupplierId: updated.freightSupplierId,
+      credit: newFreightAmt,
+      narration: `Freight payable to supplier - container ${updated.containerNumber}`,
+    });
+  }
+  await postFactoryVoucherTx(tx, {
+    companyId: companyId,
+    voucherType: newFreightPaidBy === "own" ? "Payment" : "Journal",
+    voucherNumber: `FACTORY-FREIGHT-${id}`,
+    voucherDate: updated.arrivalDate || containerCreatedDate,
+    description: `Freight on container ${updated.containerNumber}`,
+    currency: freightCcy,
+    fxRateToUsd: String(containerFreightFxRateToUsd(updated)),
+    source: { sourceType: "factory-container-freight", sourceId: id, phase: "freight" },
+    lines,
+  });
+}
+
+async function syncFreight(
+  tx: DbTransaction,
+  req: Request,
+  updated: typeof factoryContainers.$inferSelect,
+  input: Extract<PrepareFactoryContainerUpdateResult, { done: false }>,
+  plan: Extract<PlanFactoryContainerUpdateSyncResult, { done: false }>
+) {
+  const { existingFV, freightNeedsSync } = plan;
+  const { companyId, updateData } = input;
   const { newFreightAmt, newFreightAcctId, newFreightPaidBy, newFreightOwnAcctId, freightCcy } = freightTerms(updated);
 
   if (newFreightAmt.greaterThan(0) && newFreightAcctId) {
@@ -139,64 +210,4 @@ export async function applyFactoryContainerUpdateTx({
       actor: sessionRetirementActor(req),
     });
   }
-
-  if (commissionNeedsSync) await syncContainerCommissionJournalTx(tx, companyId, id);
-  return updated;
-}
-
-function freightTerms(updated: typeof factoryContainers.$inferSelect) {
-  const newFreightAmt = toMoney(updated.freight);
-  const newFreightAcctId = updated.freightAccountId ?? null;
-  const newFreightPaidBy = updated.freightPaidBy || "supplier";
-  const newFreightOwnAcctId = updated.freightOwnAccountId ?? null;
-  const freightCcy = updated.freightCurrencyCode || updated.currencyCode || "USD";
-  return { newFreightAmt, newFreightAcctId, newFreightPaidBy, newFreightOwnAcctId, freightCcy };
-}
-async function createFreight(
-  tx: DbTransaction,
-  req: Request,
-  updated: typeof factoryContainers.$inferSelect,
-  newFreightAcctId: number
-) {
-  const { id, companyId } = updated;
-  const { newFreightAmt, newFreightPaidBy, newFreightOwnAcctId, freightCcy } = freightTerms(updated);
-  // Create new freight voucher — only when freight fields were explicitly set.
-  // A date-only PATCH should never create a freight voucher from scratch.
-  // Use arrivalDate if set, else fall back to the container's own createdAt
-  // (NOT today) so an edit made months later doesn't stamp a new voucher
-  // with the current date. Phase 22 (C): through the engine, same posting
-  // identity as the create route's freight journal.
-  const today = getClientDate(req);
-  const containerCreatedDate = updated.createdAt ? new Date(updated.createdAt).toISOString().slice(0, 10) : today;
-  const lines: FactoryVoucherLine[] = [
-    {
-      ledgerAccountId: newFreightAcctId,
-      debit: newFreightAmt,
-      narration: `Freight expense - container ${updated.containerNumber}`,
-    },
-  ];
-  if (newFreightPaidBy === "own" && newFreightOwnAcctId) {
-    lines.push({
-      ledgerAccountId: newFreightOwnAcctId,
-      credit: newFreightAmt,
-      narration: `Freight paid via own account - container ${updated.containerNumber}`,
-    });
-  } else if (newFreightPaidBy === "supplier" && updated.freightSupplierId) {
-    lines.push({
-      factorySupplierId: updated.freightSupplierId,
-      credit: newFreightAmt,
-      narration: `Freight payable to supplier - container ${updated.containerNumber}`,
-    });
-  }
-  await postFactoryVoucherTx(tx, {
-    companyId: companyId,
-    voucherType: newFreightPaidBy === "own" ? "Payment" : "Journal",
-    voucherNumber: `FACTORY-FREIGHT-${id}`,
-    voucherDate: updated.arrivalDate || containerCreatedDate,
-    description: `Freight on container ${updated.containerNumber}`,
-    currency: freightCcy,
-    fxRateToUsd: String(containerFreightFxRateToUsd(updated)),
-    source: { sourceType: "factory-container-freight", sourceId: id, phase: "freight" },
-    lines,
-  });
 }

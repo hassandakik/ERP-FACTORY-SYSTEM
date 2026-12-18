@@ -4,19 +4,19 @@
 
 ## Phase 4 after synchronizing with main
 
-**Phase 4 is still open.** The [current worklist](architecture-phase-four-remaining.csv) contains 279 files scoring 13. The December 18 inventory covers 9,805 application files after synchronizing with main at `9334083e`. No application file exceeded 300 lines or scored above 13.
+**Phase 4 is still open.** The [current worklist](architecture-phase-four-remaining.csv) contains 275 files scoring 13. The December 18 inventory covers 9,805 application files after synchronizing with main at `9334083e`. No application file exceeded 300 lines or scored above 13.
 
 | Remaining work | Files |
 | --- | ---: |
 | Client | 23 |
-| Server | 256 |
-| Total | 279 |
+| Server | 252 |
+| Total | 275 |
 
-127 files need financial or inventory review. The other 152 need general review. The earlier cohort below is a historical comparison. Use the current worklist for planning, since main changed the set of files.
+124 files need financial or inventory review. The other 151 need general review. The earlier cohort below is a historical comparison. Use the current worklist for planning, since main changed the set of files.
 
 Nine additional modules fell below 13 after the 38-file pass at `b52b4981`. Five overlapping edits were reconciled separately to reduce function length. Those five are counted once. A separate pass at `62e85c29` moved nested helpers out of 28 previously reviewed modules and passed 135 focused tests.
 
-The repository census covered 14,024 source files with no skips or parse errors. The previous comparison at `88ddd2f2` was clean. Later edits increased function lengths in previously reviewed files. Recheck those separately before closing Phase 4. The offline downloader now imports the pack builder directly, and the preparation views use type-only imports for state. This removes the new runtime dependency cycles from the module split.
+The census at `eeb41feb` covered 14,026 source files with no skips or parse errors. The previous comparison at `88ddd2f2` was clean. Later edits increased function lengths in previously reviewed files. Recheck those separately before closing Phase 4. The offline downloader now imports the pack builder directly, and the preparation views use type-only imports for state. This removes the new runtime dependency cycles from the module split.
 
 Three Properties suites passed 21 tests after the route groups were separated. Four intercompany voucher and offline suites passed 21 tests. On the isolated PostgreSQL instance, browser sync and rental reads passed 20 tests, weekly bonus decisions passed four, and dispatch, FX and historical cost checks passed 63. The SQL register and all three version checks passed. Both full TypeScript projects hit memory limits. Targeted TypeScript batches passed, and full-project verification remains open.
 
