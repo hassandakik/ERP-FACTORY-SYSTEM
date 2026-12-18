@@ -50,8 +50,8 @@ export function PermissionChangeAudit() {
     );
   }, [audit.data, companyId, search]);
   return (
-    <Card>
-      <CardHeader className="space-y-2">
+    <Card className="min-w-0">
+      <CardHeader className="space-y-2 px-3 sm:px-6">
         <CardTitle className="flex items-center gap-2 text-lg">
           <ClipboardList className="h-5 w-5" aria-hidden="true" /> Permission change audit
         </CardTitle>
@@ -60,17 +60,18 @@ export function PermissionChangeAudit() {
           authorization.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="min-w-0 space-y-3 px-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <SearchField
             aria-label="Filter permission audit"
             placeholder="Filter by actor, role, user, revision or reason"
             value={search}
             onValueChange={setSearch}
-            wrapperClassName="min-w-[180px] flex-1"
+            wrapperClassName="min-w-0 flex-1 basis-full sm:basis-48"
           />
           <Button
             size="sm"
+            className="min-h-11"
             variant="outline"
             disabled={audit.isFetching || !companyId}
             onClick={() => void audit.refetch()}
@@ -105,9 +106,9 @@ export function PermissionChangeAudit() {
             const changes = permissionAuditDiff(record.beforeRules, record.afterRules);
             const open = expanded === key;
             return (
-              <div key={key} className="rounded-lg border p-3">
+              <div key={key} className="min-w-0 rounded-xl border p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0 text-sm">
+                  <div className="min-w-0 [overflow-wrap:anywhere] text-sm">
                     <span className="font-semibold">Revision {record.revision}</span>
                     <span className="ms-2 text-muted-foreground">
                       {record.subjectType}: {record.subjectKey}
@@ -118,6 +119,7 @@ export function PermissionChangeAudit() {
                   </div>
                   <Button
                     size="sm"
+                    className="min-h-11"
                     variant="outline"
                     aria-expanded={open}
                     onClick={() => setExpanded(open ? null : key)}
@@ -125,9 +127,9 @@ export function PermissionChangeAudit() {
                     {open ? "Hide changes" : `View ${changes.length} changes`}
                   </Button>
                 </div>
-                <p className="mt-1 text-sm">{record.reason}</p>
+                <p className="mt-2 [overflow-wrap:anywhere] text-sm">{record.reason}</p>
                 {open && (
-                  <div className="mt-2 max-h-60 overflow-y-auto rounded-md bg-muted/40 p-2 text-xs">
+                  <div className="mt-2 max-h-60 min-w-0 overflow-y-auto rounded-lg bg-muted/40 p-3 text-sm [overflow-wrap:anywhere]">
                     {changes.length === 0 ? (
                       <p>No rule delta recorded.</p>
                     ) : (

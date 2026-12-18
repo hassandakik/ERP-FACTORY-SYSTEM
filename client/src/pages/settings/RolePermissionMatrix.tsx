@@ -1,5 +1,7 @@
 import { AlertTriangle, Check, RotateCcw, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { LoadingState } from "@/components/ui/page-state";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -74,21 +76,19 @@ export function RolePermissionMatrix() {
   const { setCell, bulkSet } = cellEditing;
 
   return (
-    <Card className="border-border shadow-sm">
-      <CardHeader className="space-y-2">
+    <Card className="min-w-0 border-border shadow-sm">
+      <CardHeader className="space-y-2 px-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
           <CardTitle className="text-lg">Role Templates — Permission Control Center</CardTitle>
-          <span className="rounded-full border px-2 py-0.5 text-xs font-semibold text-warning-soft-foreground">
-            Shadow mode
-          </span>
+          <Badge variant="warning">Shadow mode</Badge>
         </div>
         <CardDescription>
           Stage role permissions for this company. These rules do not grant or revoke live ERP or Factory access.
           Current company: {selectedCompany?.name ?? "None selected"}.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="min-w-0 space-y-4 px-3 sm:px-6">
         {!companyId && (
           <p role="alert" className="text-sm text-destructive">
             Select a company before editing permissions.
@@ -115,6 +115,7 @@ export function RolePermissionMatrix() {
             {notice}
           </p>
         )}
+        {companyId && (catalog.isLoading || roles.isLoading) && <LoadingState title="Loading role permissions…" />}
         <RolePermissionMatrixFilters
           role={role}
           setRole={setRole}
@@ -126,17 +127,26 @@ export function RolePermissionMatrix() {
         />
         {roles.data && companyMatches && (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 p-3 text-sm">
-              <span>
-                Company policy revision <strong>{roles.data.revision}</strong> · {roles.data.impactCounts?.[role] ?? 0}{" "}
-                assigned users · {changes.length} unsaved changes · maximum {MAX_BATCH} per save
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 space-y-3 rounded-xl border bg-muted/20 p-3 text-sm">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  ["Policy revision", roles.data.revision],
+                  ["Assigned users", roles.data.impactCounts?.[role] ?? 0],
+                  ["Unsaved changes", changes.length],
+                  ["Maximum per save", MAX_BATCH],
+                ].map(([label, value]) => (
+                  <div key={label} className="min-w-0 rounded-lg border bg-card p-2.5">
+                    <span className="block text-xs text-muted-foreground">{label}</span>
+                    <strong className="block break-words text-lg tabular-nums">{value}</strong>
+                  </div>
+                ))}
+              </div>
+              <div className="flex min-w-0 flex-wrap items-center gap-2 border-t pt-3 [&_button]:min-h-11">
                 <Select
                   value={bulkAction}
                   onValueChange={(value) => setBulkAction(value as AccessControlAction | "all")}
                 >
-                  <SelectTrigger className="w-full sm:w-[180px]" aria-label="Bulk action column">
+                  <SelectTrigger className="h-11 w-full sm:w-[180px]" aria-label="Bulk action column">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -209,14 +219,18 @@ export function RolePermissionMatrix() {
                   Too many changes: save at most 100 per batch.
                 </p>
               )}
-              <Button disabled={!canSave || mutation.isPending} onClick={() => setShowReview(true)}>
+              <Button
+                className="min-h-11 w-full sm:w-auto"
+                disabled={!canSave || mutation.isPending}
+                onClick={() => setShowReview(true)}
+              >
                 Review {changes.length} changes
               </Button>
             </div>
           </>
         )}
         <Dialog open={showReview} onOpenChange={setShowReview}>
-          <DialogContent className="max-w-xl">
+          <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Review shadow permission changes</DialogTitle>
               <DialogDescription>
@@ -224,9 +238,9 @@ export function RolePermissionMatrix() {
                 activates live permissions.
               </DialogDescription>
             </DialogHeader>
-            <div className="max-h-56 overflow-auto rounded-md border p-3 text-sm">
+            <div className="max-h-56 min-w-0 overflow-auto rounded-lg border p-3 text-sm [overflow-wrap:anywhere]">
               {changes.map((change) => (
-                <div key={ruleKey(change.resource, change.action)} className="border-b py-1 last:border-0">
+                <div key={ruleKey(change.resource, change.action)} className="border-b py-2 last:border-0">
                   {change.resource} / {describeAction(change.action)}:{" "}
                   <strong>
                     {saved.get(ruleKey(change.resource, change.action)) ?? "inherit"} → {change.decision}
@@ -238,7 +252,7 @@ export function RolePermissionMatrix() {
               {roles.data?.impactCounts?.[role] ?? 0} company users are currently assigned this role. This is a role
               impact estimate, not a calculation of effective access or production authorization.
             </p>
-            <p className="text-xs text-muted-foreground">Reason: {reason}</p>
+            <p className="break-words text-sm text-muted-foreground">Reason: {reason}</p>
             <DialogFooter>
               <Button variant="outline" onClick={() => setShowReview(false)} disabled={mutation.isPending}>
                 Cancel

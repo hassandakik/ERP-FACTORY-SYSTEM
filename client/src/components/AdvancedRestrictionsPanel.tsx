@@ -64,16 +64,16 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
   }
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       {/* Header / helper text */}
       <div className="space-y-1">
         {isNormal ? (
-          <p className="text-xs text-muted-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
+          <p className="text-sm text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
             <strong>Normal User</strong> has no access by default. Select what this user is allowed to access. Checked
             items are visible/accessible.
           </p>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Checked items are hidden or restricted from users with the <strong>{role}</strong> role
             {companyName ? ` at ${companyName}` : ""}.
           </p>
@@ -90,7 +90,8 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
         value={search}
         onValueChange={setSearch}
         placeholder="Search permissions…"
-        className="text-xs"
+        className="text-sm"
+        aria-label="Search permissions"
         data-testid="input-permission-search"
       />
 
@@ -106,18 +107,19 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
 
         return (
           <Collapsible key={type} open={isOpen} onOpenChange={() => toggleSection(sectionKey)}>
-            <CollapsibleTrigger asChild>
-              <div
-                className="flex items-center justify-between cursor-pointer select-none rounded-md px-3 py-2 bg-muted/30 hover-elevate"
-                data-testid={`section-${type}`}
-              >
-                <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/20 p-2">
+              <CollapsibleTrigger asChild>
+                <button
+                  type="button"
+                  className="flex min-h-11 min-w-0 flex-1 basis-40 items-center gap-2 rounded-md px-2 text-start hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                  data-testid={`section-${type}`}
+                >
                   {isOpen ? (
                     <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                   ) : (
                     <ChevronRight className="h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
                   )}
-                  <span className="text-xs font-semibold">{typeLabel}</span>
+                  <span className="min-w-0 break-words text-sm font-semibold">{typeLabel}</span>
                   {someChecked && !isNormal && (
                     <Badge variant="secondary" className="text-xs">
                       restricted
@@ -128,34 +130,34 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                       granted
                     </Badge>
                   )}
-                </div>
-                <StopRowActivation className="flex gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 text-xs px-2"
-                    onClick={() => checkAllInGroup(allEntriesInType, true)}
-                    disabled={updateMutation.isPending}
-                    data-testid={`button-check-all-${type}`}
-                  >
-                    {isNormal ? "Allow all" : "Restrict all"}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 text-xs px-2"
-                    onClick={() => checkAllInGroup(allEntriesInType, false)}
-                    disabled={updateMutation.isPending}
-                    data-testid={`button-uncheck-all-${type}`}
-                  >
-                    {isNormal ? "Deny all" : "Allow all"}
-                  </Button>
-                </StopRowActivation>
-              </div>
-            </CollapsibleTrigger>
+                </button>
+              </CollapsibleTrigger>
+              <StopRowActivation className="flex flex-wrap gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-11 px-3 text-sm"
+                  onClick={() => checkAllInGroup(allEntriesInType, true)}
+                  disabled={updateMutation.isPending}
+                  data-testid={`button-check-all-${type}`}
+                >
+                  {isNormal ? "Allow all" : "Restrict all"}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-11 px-3 text-sm"
+                  onClick={() => checkAllInGroup(allEntriesInType, false)}
+                  disabled={updateMutation.isPending}
+                  data-testid={`button-uncheck-all-${type}`}
+                >
+                  {isNormal ? "Deny all" : "Allow all"}
+                </Button>
+              </StopRowActivation>
+            </div>
 
             <CollapsibleContent>
-              <div className="space-y-3 mt-1 ps-2">
+              <div className="mt-2 min-w-0 space-y-4 ps-2">
                 {allGroupNames.map((groupName) => {
                   const entries = byType[type][groupName];
                   const allChecked = groupAllChecked(entries);
@@ -165,16 +167,15 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                     <div key={groupName} className="space-y-1.5">
                       {/* Group header */}
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
                           <Checkbox
                             checked={allChecked}
+                            aria-label={groupName + " permissions"}
                             onCheckedChange={(v) => checkAllInGroup(entries, !!v)}
                             disabled={updateMutation.isPending}
                             data-testid={`checkbox-group-${groupName.toLowerCase().replace(/\s+/g, "-")}`}
                           />
-                          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                            {groupName}
-                          </span>
+                          <span className="text-sm font-semibold text-muted-foreground">{groupName}</span>
                           {someGroupChecked && !allChecked && (
                             <Badge variant="secondary" className="text-xs">
                               partial
@@ -184,13 +185,17 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                       </div>
 
                       {/* Items */}
-                      <div className="ms-6 grid grid-cols-1 gap-1">
+                      <div className="ms-3 grid min-w-0 grid-cols-1 gap-2 sm:ms-6">
                         {entries.map((entry) => {
                           const checked = getChecked(entry.key);
                           return (
-                            <div key={entry.key} className="flex items-start gap-2">
+                            <div
+                              key={entry.key}
+                              className="flex min-w-0 items-start gap-2 rounded-md border bg-card p-2.5"
+                            >
                               <Checkbox
                                 checked={checked}
+                                aria-label={entry.label}
                                 onCheckedChange={() => toggleKey(entry.key, checked)}
                                 disabled={updateMutation.isPending}
                                 data-testid={`checkbox-perm-${entry.key}`}
@@ -232,6 +237,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                 <div key={entry.key} className="flex items-center gap-2">
                   <Checkbox
                     checked={checked}
+                    aria-label={entry.label}
                     onCheckedChange={() => toggleKey(entry.key, checked)}
                     disabled={updateMutation.isPending}
                     data-testid={`checkbox-perm-${entry.key}`}

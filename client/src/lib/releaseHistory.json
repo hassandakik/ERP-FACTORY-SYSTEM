@@ -4,7 +4,8 @@
     "date": "2026-12-18",
     "changes": [
       "Refresh Retail sales history, sack profitability and sack location inventory layouts, filters and report states.",
-      "Improve the Factory production bonus sheet and pressing hourly targets with readable progress, warnings and touch-friendly controls."
+      "Improve the Factory production bonus sheet and pressing hourly targets with readable progress, warnings and touch-friendly controls.",
+      "Refresh Settings role and permission editors, including mobile resource cards, readable visibility controls and audit history."
     ]
   },
   {

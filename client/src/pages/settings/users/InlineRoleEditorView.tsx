@@ -51,16 +51,17 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
   } = useInlineRoleEditorState({ userId, companies, editingRole, onSaved });
 
   return (
-    <div className="rounded-md border border-primary/30 bg-accent/20 p-4 space-y-4" data-testid="inline-role-editor">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {isEditing ? "Edit Role" : "Add Role"}
-      </p>
+    <div
+      className="min-w-0 space-y-4 rounded-xl border border-primary/30 bg-card p-3 sm:p-4"
+      data-testid="inline-role-editor"
+    >
+      <p className="text-base font-semibold">{isEditing ? "Edit Role" : "Add Role"}</p>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label className="text-xs">Company</Label>
+        <div className="min-w-0 space-y-1.5">
+          <Label className="text-sm">Company</Label>
           <Select value={companyId.toString()} onValueChange={(v) => setCompanyId(parseInt(v))} disabled={isEditing}>
-            <SelectTrigger className="h-8 text-xs" data-testid="select-role-company">
+            <SelectTrigger className="h-11 text-base sm:text-sm" data-testid="select-role-company">
               <SelectValue placeholder="Select company" />
             </SelectTrigger>
             <SelectContent>
@@ -73,8 +74,8 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
           </Select>
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs">Role</Label>
+        <div className="min-w-0 space-y-1.5">
+          <Label className="text-sm">Role</Label>
           <Select
             value={role}
             onValueChange={(v) => {
@@ -88,7 +89,7 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
               setLocationCashAccounts({});
             }}
           >
-            <SelectTrigger className="h-8 text-xs" data-testid="select-role-type">
+            <SelectTrigger className="h-11 text-base sm:text-sm" data-testid="select-role-type">
               <SelectValue placeholder="Select role" />
             </SelectTrigger>
             <SelectContent>
@@ -103,7 +104,7 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
       </div>
 
       {hasRolePermission(role, "restricted.view_only") && (
-        <p className="text-xs text-muted-foreground" data-testid="view-only-erp-factory-description">
+        <p className="text-sm text-muted-foreground" data-testid="view-only-erp-factory-description">
           Read-only access for this company in both ERP and Factory (when app access is enabled). All ERP business-data
           pages are browseable except Dashboard, Settings, and Create Voucher. Factory access remains subject to its
           page permissions. Creating, editing, importing, deleting, and posting are blocked.
@@ -111,21 +112,25 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
       )}
 
       {isCreateOnly && (
-        <p className="text-xs text-muted-foreground" data-testid="create-only-role-description">
+        <p className="text-sm text-muted-foreground" data-testid="create-only-role-description">
           Can browse company data and add approved new records. Cannot edit, delete, approve, void, reverse or import
           any existing record, including records this user created.
         </p>
       )}
 
       {outsideActiveCompany && (
-        <p className="text-xs text-destructive" role="alert" data-testid="role-company-scope-warning">
+        <p
+          className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+          role="alert"
+          data-testid="role-company-scope-warning"
+        >
           Switch to this company before assigning its role. Only Developer accounts can manage another company from the
           current workspace.
         </p>
       )}
 
       {isTester && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           ERP Tester can be assigned to any company. This user can enter operational data in assigned companies but has
           no access to Settings or user administration.
         </p>
@@ -157,17 +162,17 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
         (hasRolePermission(role, "company.manager") ||
           hasRolePermission(role, "company.owner") ||
           hasRolePermission(role, "company.normal_user")) && (
-          <div className="space-y-1.5">
-            <Label className="text-xs">Daybook Edit Days</Label>
+          <div className="min-w-0 space-y-1.5">
+            <Label className="text-sm">Daybook Edit Days</Label>
             <NumericInput
               min={0}
               placeholder="0 = today only"
               value={daybookEditDays}
               onChange={(e) => setDaybookEditDays(parseInt(e.target.value) || 0)}
-              className="h-8 text-xs"
+              className="h-11 text-base sm:text-sm"
               data-testid="input-daybook-edit-days"
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {hasRolePermission(role, "company.owner")
                 ? "How many past days this Owner can edit records. 0 = today only."
                 : "How many past days this user can edit records. 0 = today only."}
@@ -176,15 +181,15 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
         )}
 
       {(hasRolePermission(role, "company.manager") || isTester) && (
-        <div className="flex items-center gap-3 rounded-md border border-border/60 bg-background px-3 py-2">
+        <div className="flex min-w-0 items-start gap-3 rounded-lg border border-border/60 bg-background p-3">
           <Switch
             checked={canDeleteRecords}
             onCheckedChange={setCanDeleteRecords}
             data-testid="switch-can-delete-records"
           />
-          <div className="space-y-0.5">
-            <Label className="text-xs cursor-pointer">Allow Delete / Void / Archive</Label>
-            <p className="text-xs text-muted-foreground">
+          <div className="min-w-0 space-y-1">
+            <Label className="cursor-pointer text-sm">Allow Delete / Void / Archive</Label>
+            <p className="text-sm text-muted-foreground">
               When enabled, this user can delete, void, and archive records within their assigned company.
             </p>
           </div>
@@ -192,8 +197,8 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
       )}
 
       {activePresets.length > 0 && (
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <Zap className="h-3 w-3" />
             <span className="font-semibold uppercase tracking-wide">Quick presets</span>
           </div>
@@ -204,7 +209,7 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-7 text-xs px-2.5"
+                className="min-h-11 px-3 text-sm"
                 onClick={() => applyPreset(preset.values)}
                 data-testid={`button-preset-${preset.label.toLowerCase().replace(/\s+/g, "-")}`}
               >
@@ -223,7 +228,7 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
         daybookEditDays={daybookEditDays}
       />
 
-      <div className="flex items-center justify-end gap-2 border-t pt-3">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3 [&_button]:min-h-11">
         <Button
           type="button"
           variant="outline"
