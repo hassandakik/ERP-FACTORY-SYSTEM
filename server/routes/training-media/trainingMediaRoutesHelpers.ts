@@ -1,3 +1,4 @@
+import { fixedRenderIntegrationValue } from "../../config/fixedRenderIntegrationDefaults";
 // Extracted from ./trainingMediaRoutes.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request } from "express";
@@ -119,7 +120,7 @@ export async function authenticatedVercelTrainingObjectRequest(
   // grant instead of a gateway round trip (about a second) for every one.
   const cached = key === TRAINING_MANIFEST_KEY ? undefined : grantCache.get(key);
   if (cached && Date.now() < cached.expiresAt) return { url: cached.url, headers: range ? { range } : {} };
-  const gatewayUrl = process.env.TRAINING_MEDIA_GATEWAY_URL || "";
+  const gatewayUrl = fixedRenderIntegrationValue("TRAINING_MEDIA_GATEWAY_URL") || "";
   const secret = process.env.TRAINING_GATEWAY_READ_SECRET || "";
   const approvedGateway = "https://erp-training-storage-access.vercel.app";
   if (

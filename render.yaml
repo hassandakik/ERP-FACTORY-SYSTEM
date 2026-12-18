@@ -24,7 +24,7 @@ services:
     runtime: node
     plan: standard
     region: oregon
-    buildCommand: npm ci && node build.mjs
+    buildCommand: npm ci --include=dev && node build.mjs
     buildEnvVars:
       - key: NODE_OPTIONS
         value: "--max-old-space-size=4096"
