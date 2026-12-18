@@ -235,8 +235,8 @@ export function StockItemDetailCardSection({
               <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 bg-background">
                   <TableRow>
-                    <TableHead>Location {locations.render("location", "desktop")}</TableHead>
-                    <TableHead className="text-end">Quantity {locations.render("quantity", "desktop")}</TableHead>
+                    <TableHead>Location {locations.render("location", "desktop", true)}</TableHead>
+                    <TableHead className="text-end">Quantity {locations.render("quantity", "desktop", true)}</TableHead>
                     <TableHead className="text-end">Avg Rate</TableHead>
                     <TableHead className="text-end">Total Value</TableHead>
                   </TableRow>

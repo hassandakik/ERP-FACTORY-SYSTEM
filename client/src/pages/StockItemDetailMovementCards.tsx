@@ -74,10 +74,10 @@ export function StockItemDetailMovementCards({
                 <Table mobileLayout="cards">
                   <TableHeader className="sticky top-0 bg-background">
                     <TableRow>
-                      <TableHead>Date {sales.render("date", "desktop")}</TableHead>
-                      <TableHead>Location {sales.render("location", "desktop")}</TableHead>
-                      <TableHead className="text-end">Qty {sales.render("quantity", "desktop")}</TableHead>
-                      <TableHead className="text-end">Rate {sales.render("rate", "desktop")}</TableHead>
+                      <TableHead>Date {sales.render("date", "desktop", true)}</TableHead>
+                      <TableHead>Location {sales.render("location", "desktop", true)}</TableHead>
+                      <TableHead className="text-end">Qty {sales.render("quantity", "desktop", true)}</TableHead>
+                      <TableHead className="text-end">Rate {sales.render("rate", "desktop", true)}</TableHead>
                     </TableRow>
                   </TableHeader>
                   {renderRowStockDetailSale(saleRows, handleSaleClick, formatDisplayDate, formatAmount)}
@@ -196,8 +196,8 @@ function PurchaseHistoryCard({
               <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 bg-background">
                   <TableRow>
-                    <TableHead>Container {purchases.render("container", "desktop")}</TableHead>
-                    <TableHead className="text-end">Qty {purchases.render("quantity", "desktop")}</TableHead>
+                    <TableHead>Container {purchases.render("container", "desktop", true)}</TableHead>
+                    <TableHead className="text-end">Qty {purchases.render("quantity", "desktop", true)}</TableHead>
                     <TableHead className="text-end">Rate</TableHead>
                   </TableRow>
                 </TableHeader>
