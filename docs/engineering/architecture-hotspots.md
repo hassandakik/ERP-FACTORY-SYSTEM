@@ -2,6 +2,23 @@
 
 18 December 2026 · [PR #4021](https://github.com/hassandakik/ERP-FACTORY-SYSTEM/pull/4021) · `refactor/phase1-architecture-hotspots`
 
+## Phase 4 after synchronizing with main
+
+The [remaining file list](architecture-phase-four-remaining.csv) covers all 9,761 application files at the December 18 sync with `f06a38ec` and subsequent access changes. The scan used the repository’s source measurements, import counts and ranking thresholds. It omitted clone grouping and history to fit memory. No application parse errors were found.
+
+| Remaining work | Files |
+| --- | ---: |
+| Score above 13 | 19 |
+| Score exactly 13 | 521 |
+| Score below 13 but over 300 lines | 21 |
+| Distinct files | 561 |
+
+The list includes 262 files flagged for financial or inventory review and 299 for general review. Of the 38 files over 300 lines, 17 also score at least 13. New and modified modules from main are included. Keep the historical cohort below for comparison.
+
+Factory permission checks follow their original first-match order. Company selection and role denials run before the tenant database scope is established. Supplier Partner confirmation and request key reservation are separate checks. The authenticated shell handles access decisions before mounting a workspace. Five backend suites passed 107 tests and three UI suites passed 13 tests. The full TypeScript run and larger client and server batches exceeded memory. The branch still requires further refactoring and verification.
+
+## Historical measurements before synchronization
+
 **Phase 4 in progress · 907 of 1,421 targeted files now score below 13.** The [file comparison](architecture-phase-four.csv) tracks the original cohort at `910f3c9e`. Filter the last column to 4 for the remaining work.
 
 | Review area | Starting files | Still scoring 13 |
@@ -19,7 +36,7 @@ The intercompany stock planner now separates company-scoped lookup, historical p
 
 All seven authorization files moved below 13. Focused checks covered login, access updates, audit logs, POS restrictions and the permission matrix. The original ledger test mock lacked the non-POS middleware export. The updated mock allows the existing assertions to run.
 
-These results cover the audited base only. A repository-wide TypeScript run exceeded available memory, so changed sources were checked in batches. The newer main history requires conflict resolution and a fresh comparison before release.
+These results cover the audited base only. A repository-wide TypeScript run exceeded available memory, so changed sources were checked in batches. The synchronized inventory above supersedes these counts.
 
 ## Phase 3 results
 
