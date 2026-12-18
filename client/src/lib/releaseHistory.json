@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.18.5",
+    "date": "2026-12-18",
+    "changes": [
+      "Inventory sales previews now show average low and high prices without a separate Avg column."
+    ]
+  },
+  {
     "version": "3.18.4",
     "date": "2026-12-18",
     "changes": [
