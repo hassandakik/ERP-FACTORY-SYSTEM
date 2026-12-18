@@ -75,18 +75,7 @@ export function useContainerFilters(allContainers: Container[], soldContainers: 
     if (excludesTruck(otwTruckFilter, c)) {
       return false;
     }
-    // Doc Received filter
-    if (otwDocReceivedFilter !== "ALL") {
-      const docValue = c.docReceived === true;
-      if (otwDocReceivedFilter === "YES" && !docValue) return false;
-      if (otwDocReceivedFilter === "NO" && docValue) return false;
-    }
-    // Freight status filter
-    if (otwFreightStatusFilter !== "ALL") {
-      const fs = resolveFreightStatus(c);
-      if (otwFreightStatusFilter === "NONE" && fs !== "") return false;
-      if (otwFreightStatusFilter !== "NONE" && fs !== otwFreightStatusFilter) return false;
-    }
+    if (!matchesDocuments(otwDocReceivedFilter, c) || !matchesFreight(otwFreightStatusFilter, c)) return false;
     // Notes filter
     return matchesNotesFilter(otwNotesFilter, c);
   });
@@ -205,4 +194,15 @@ function excludesTruck(otwTruckFilter: string, c: { numberPlate: string | null }
 
 function excludesAgent(otwAgentFilter: string, c: { agent: string | null }) {
   return otwAgentFilter !== "ALL" && (c.agent || "") !== otwAgentFilter;
+}
+
+function matchesDocuments(filter: string, container: Container) {
+  if (filter === "YES") return container.docReceived === true;
+  if (filter === "NO") return container.docReceived !== true;
+  return true;
+}
+
+function matchesFreight(filter: string, container: Container) {
+  if (filter === "ALL") return true;
+  return resolveFreightStatus(container) === (filter === "NONE" ? "" : filter);
 }

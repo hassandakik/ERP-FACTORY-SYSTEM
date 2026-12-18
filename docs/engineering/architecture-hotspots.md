@@ -4,15 +4,15 @@
 
 ## Phase 4 after synchronizing with main
 
-**Phase 4 is still open.** The [current worklist](architecture-phase-four-remaining.csv) contains 294 files scoring 13. The December 18 inventory covers 9,805 application files after synchronizing with main at `9334083e`. No application file exceeded 300 lines or scored above 13.
+**Phase 4 is still open.** The [current worklist](architecture-phase-four-remaining.csv) contains 291 files scoring 13. The December 18 inventory covers 9,805 application files after synchronizing with main at `9334083e`. No application file exceeded 300 lines or scored above 13.
 
 | Remaining work | Files |
 | --- | ---: |
-| Client | 27 |
+| Client | 24 |
 | Server | 267 |
-| Total | 294 |
+| Total | 291 |
 
-132 files need financial or inventory review. The other 162 need general review. The earlier cohort below is a historical comparison. Use the current worklist for planning, since main changed the set of files.
+132 files need financial or inventory review. The other 159 need general review. The earlier cohort below is a historical comparison. Use the current worklist for planning, since main changed the set of files.
 
 The repository census covered 14,024 source files with no skips or parse errors. The previous comparison at `88ddd2f2` was clean. Later edits increased function lengths in previously reviewed files. Recheck those separately before closing Phase 4. The offline downloader now imports the pack builder directly, and the preparation views use type-only imports for state. This removes the new runtime dependency cycles from the module split.
 

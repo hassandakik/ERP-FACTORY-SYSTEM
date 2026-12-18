@@ -73,11 +73,37 @@ const V_ALIGN: Record<string, number> = {
   distributed: 0,
 };
 
-// ─── Fortune Sheet conditional format helpers ────────────────────────────────
+function readCellValue(cell: ExcelJS.Cell): FortuneCellValue {
+  const val = cell.value;
+  if (val == null) return {};
+  if (typeof val === "object" && "formula" in val) {
+    return { f: val.formula, v: val.result ?? null, m: val.result == null ? "" : String(val.result) };
+  }
+  if (typeof val === "object" && "sharedFormula" in val) {
+    const v: FortuneCellValue = {};
+    applySharedFormula(val, v);
+    return v;
+  }
+  if (val instanceof Date) {
+    return { v: val.getTime(), m: cell.text ?? val.toLocaleDateString(), ct: { fa: cell.numFmt || "General", t: "d" } };
+  }
+  return { v: val, m: cell.text ?? String(val) };
+}
 
-// ─── AutoFilter decoder ──────────────────────────────────────────────────────
-
-// ─── Main export ─────────────────────────────────────────────────────────────
+function applyMergedRanges(ws: ExcelJS.Worksheet, config: FortuneConfig) {
+  const merges = ws._merges;
+  if (merges && Object.keys(merges).length > 0) {
+    config.merge = {};
+    for (const entry of Object.values(merges)) {
+      const m = entry.model;
+      const r = m.top - 1;
+      const c = m.left - 1;
+      const rs = m.bottom - m.top + 1;
+      const cs = m.right - m.left + 1;
+      config.merge[`${r}_${c}`] = { r, c, rs, cs };
+    }
+  }
+}
 
 export async function excelToFortune(buf: ArrayBuffer): Promise<FortuneSheet[]> {
   const excelJsModule = await import("exceljs");
@@ -102,28 +128,7 @@ export async function excelToFortune(buf: ArrayBuffer): Promise<FortuneSheet[]> 
         const r = Number(cell.row) - 1;
         const c = Number(cell.col) - 1;
 
-        const v: FortuneCellValue = {};
-
-        // Value / formula
-        const val = cell.value;
-        if (val !== null && val !== undefined) {
-          if (typeof val === "object" && "formula" in (val as object)) {
-            const fv = val as { formula: string; result?: ExcelJS.CellValue };
-            v.f = fv.formula;
-            v.v = fv.result ?? null;
-            v.m = fv.result !== undefined && fv.result !== null ? String(fv.result) : "";
-          } else if (typeof val === "object" && "sharedFormula" in (val as object)) {
-            applySharedFormula(val, v);
-          } else if (val instanceof Date) {
-            v.v = val.getTime();
-            v.m = cell.text ?? val.toLocaleDateString();
-            v.ct = { fa: cell.numFmt || "General", t: "d" };
-          } else {
-            v.v = val;
-            v.m = cell.text ?? String(val);
-          }
-        }
-
+        const v = readCellValue(cell);
         // Number format
         applyNumberFormat(v, cell);
 
@@ -150,18 +155,7 @@ export async function excelToFortune(buf: ArrayBuffer): Promise<FortuneSheet[]> 
     });
 
     // ── Merged cells ────────────────────────────────────────────────────
-    const merges = ws._merges;
-    if (merges && Object.keys(merges).length > 0) {
-      config.merge = {};
-      for (const entry of Object.values(merges)) {
-        const m = entry.model;
-        const r = m.top - 1;
-        const c = m.left - 1;
-        const rs = m.bottom - m.top + 1;
-        const cs = m.right - m.left + 1;
-        config.merge[`${r}_${c}`] = { r, c, rs, cs };
-      }
-    }
+    applyMergedRanges(ws, config);
 
     // ── Column widths / hidden ───────────────────────────────────────────
     const columnlen: Record<string, number> = {};

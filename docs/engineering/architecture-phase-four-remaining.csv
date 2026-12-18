@@ -1,11 +1,8 @@
 Application file,Score,Lines,Review area,Longest function,Peak cyclomatic,Peak cognitive estimate,Signals
 client/src/components/PushNotificationControl.tsx,13,255,standard-review,216,20,25,large-function | cyclomatic | cognitive-estimate
 client/src/components/vouchers/useVoucherEntriesTableState.tsx,13,285,financial-or-inventory-review,277,19,33,large-function | cyclomatic | cognitive-estimate
-client/src/lib/excelImport.ts,13,298,standard-review,154,18,27,large-function | cyclomatic | cognitive-estimate
 client/src/pages/accounts/AccountTransactionRowsTableBody.tsx,13,282,financial-or-inventory-review,257,27,36,large-function | cyclomatic | cognitive-estimate
 client/src/pages/baleproducts/useBaleProductsMutations.ts,13,285,standard-review,275,17,34,large-function | cyclomatic | cognitive-estimate
-client/src/pages/containers/useContainerFilters.ts,13,208,standard-review,171,19,23,large-function | cyclomatic | cognitive-estimate
-client/src/pages/containers/useContainerImportExport.ts,13,238,standard-review,220,17,16,large-function | cyclomatic | cognitive-estimate
 client/src/pages/factory/dailyproductionreport/FactoryShippingContainersTable.tsx,13,289,standard-review,158,18,17,large-function | cyclomatic | cognitive-estimate
 client/src/pages/factory/employees/FactoryEmployeesTable.tsx,13,232,standard-review,131,18,27,large-function | cyclomatic | cognitive-estimate
 client/src/pages/factory/factory-containers/ContainerDetailDialog.tsx,13,290,standard-review,186,32,31,large-function | cyclomatic | cognitive-estimate
