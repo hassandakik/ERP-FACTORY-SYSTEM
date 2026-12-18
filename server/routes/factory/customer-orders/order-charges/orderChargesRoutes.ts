@@ -6,7 +6,10 @@ import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { customerOrderCharges, customerOrders, customers, vouchers } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { moneyString, parseMoneyInput, toMoney } from "../../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   finalizedChargeVoucherNumber,
   postOrderChargeVoucherTx,
@@ -105,26 +108,32 @@ export function registerOrderChargesRoutes(app: Express) {
               .select()
               .from(customerOrderCharges)
               .where(eq(customerOrderCharges.id, chargeId));
-            const chargeAmt = updatedCharge?.amount
-              ? toMoney(updatedCharge.amount)
-              : (parseMoneyInput(String(amount)) ?? toMoney(0));
+            const chargeAmt = resolveChargeAmount();
             const customerAccountId = chargeAmt.greaterThan(0)
               ? await existingCustomerLedgerAccountId(order.customerId)
               : null;
             if (customerAccountId) {
-              await postOrderChargeVoucherTx(tx, {
-                companyId,
-                chargeId,
-                voucherNumber: finalizedChargeVoucherNumber(order.invoiceNumber || `ORD-${orderId}`, chargeId),
-                voucherDate: order.orderDate || getClientDate(req),
-                description: order.containerNumber
-                  ? `${updatedCharge?.name || "Charge"} for container - ${order.containerNumber}`
-                  : `${updatedCharge?.name || "Charge"} - Order #${orderId}`,
-                customerId: order.customerId,
-                customerLedgerAccountId: customerAccountId,
-                chargeLedgerAccountId: newLedgerAccountId,
-                amount: chargeAmt,
-              });
+              const postRevisedCharge = () =>
+                postOrderChargeVoucherTx(tx, {
+                  companyId,
+                  chargeId,
+                  voucherNumber: finalizedChargeVoucherNumber(order.invoiceNumber || `ORD-${orderId}`, chargeId),
+                  voucherDate: order.orderDate || getClientDate(req),
+                  description: order.containerNumber
+                    ? `${updatedCharge?.name || "Charge"} for container - ${order.containerNumber}`
+                    : `${updatedCharge?.name || "Charge"} - Order #${orderId}`,
+                  customerId: order.customerId,
+                  customerLedgerAccountId: customerAccountId,
+                  chargeLedgerAccountId: newLedgerAccountId,
+                  amount: chargeAmt,
+                });
+              await postRevisedCharge();
+            }
+
+            function resolveChargeAmount() {
+              return updatedCharge?.amount
+                ? toMoney(updatedCharge.amount)
+                : (parseMoneyInput(String(amount)) ?? toMoney(0));
             }
           }
 

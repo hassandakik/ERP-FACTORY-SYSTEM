@@ -137,21 +137,25 @@ export function consolidateContainerCharges(
     const bucket = periodBucket(row.transactionDate, window);
     const key = `${orderId}|${row.transactionDate.slice(0, 10)}|${row.currency.toUpperCase()}|${bucket}`;
     const existingIndex = standaloneByKey.get(key);
-    if (existingIndex !== undefined) {
-      const previous = result[existingIndex];
-      previous.combinedEffect = previous.combinedEffect.plus(row.combinedEffect);
-      previous.ledgerEffect = previous.ledgerEffect.plus(row.ledgerEffect);
-      previous.debitAmount = previous.combinedEffect.toFixed(2);
-      removed.add(index);
-    } else {
-      result[index] = {
-        ...result[index],
-        transactionType: "CONTAINER_COST",
-        referenceType: "INVOICE",
-        referenceId: orderId,
-        description: `Container costs — ${order.containerNumber}`,
-      };
-      standaloneByKey.set(key, index);
+    mergeContainerCharge(order.containerNumber);
+
+    function mergeContainerCharge(containerNumber: string) {
+      if (existingIndex !== undefined) {
+        const previous = result[existingIndex];
+        previous.combinedEffect = previous.combinedEffect.plus(row.combinedEffect);
+        previous.ledgerEffect = previous.ledgerEffect.plus(row.ledgerEffect);
+        previous.debitAmount = previous.combinedEffect.toFixed(2);
+        removed.add(index);
+      } else {
+        result[index] = {
+          ...result[index],
+          transactionType: "CONTAINER_COST",
+          referenceType: "INVOICE",
+          referenceId: orderId,
+          description: `Container costs — ${containerNumber}`,
+        };
+        standaloneByKey.set(key, index);
+      }
     }
   });
   return result.filter((_, index) => !removed.has(index));

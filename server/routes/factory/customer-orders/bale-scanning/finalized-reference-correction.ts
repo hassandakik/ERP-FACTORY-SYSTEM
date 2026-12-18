@@ -137,35 +137,29 @@ export async function applyFinalizedReferenceCorrection(req: Request) {
     await syncLoadingStartedDaybookTotal(tx, oid);
     await syncOrderTotalsTx(tx, cid, oid);
     const document = await freezeCanonicalInvoiceDocument(oid, cid, true, tx);
-    if (
-      !document ||
-      document.dispatchTrips ||
-      document.totalQtyBales !== newQty ||
-      !toMoney(document.subtotalBales).eq(subtotal) ||
-      !toMoney(document.grandTotal).eq(original.minus(toMoney(line?.totalPrice)).plus(value))
-    ) {
-      refuse("Invoice export could not be reconciled; no changes were saved.");
-    }
-    await writeAuditEvent(
-      {
-        userId: req.session.userId ?? undefined,
-        username: req.session.username ?? undefined,
-        companyId: cid,
-        action: "update",
-        tableName: "customer_orders",
-        recordId: oid,
-        recordIdentifier: "Invoice " + order.invoiceNumber,
-        changes: {
-          reference: {
-            old: correction.action === "remove" ? bale.referenceNumber : null,
-            new: correction.action === "add" ? bale.referenceNumber : null,
+    validateDispatchDocument();
+    const auditReferenceCorrection = () =>
+      writeAuditEvent(
+        {
+          userId: req.session.userId ?? undefined,
+          username: req.session.username ?? undefined,
+          companyId: cid,
+          action: "update",
+          tableName: "customer_orders",
+          recordId: oid,
+          recordIdentifier: "Invoice " + order.invoiceNumber,
+          changes: {
+            reference: {
+              old: correction.action === "remove" ? bale.referenceNumber : null,
+              new: correction.action === "add" ? bale.referenceNumber : null,
+            },
+            reason: { old: null, new: reason },
+            total: { old: original.toFixed(2), new: toMoney(document.grandTotal).toFixed(2) },
           },
-          reason: { old: null, new: reason },
-          total: { old: original.toFixed(2), new: toMoney(document.grandTotal).toFixed(2) },
         },
-      },
-      tx
-    );
+        tx
+      );
+    await auditReferenceCorrection();
     return {
       invoiceNumber: order.invoiceNumber,
       reference: bale.referenceNumber,
@@ -174,5 +168,17 @@ export async function applyFinalizedReferenceCorrection(req: Request) {
       revisedTotal: toMoney(document.grandTotal).toFixed(2),
       snapshotUpdated: true,
     };
+
+    function validateDispatchDocument() {
+      if (
+        !document ||
+        document.dispatchTrips ||
+        document.totalQtyBales !== newQty ||
+        !toMoney(document.subtotalBales).eq(subtotal) ||
+        !toMoney(document.grandTotal).eq(original.minus(toMoney(line?.totalPrice)).plus(value))
+      ) {
+        refuse("Invoice export could not be reconciled; no changes were saved.");
+      }
+    }
   });
 }

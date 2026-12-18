@@ -122,25 +122,25 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
   // edited rates from creating another supplier liability for this truck.
   // A failed downstream legacy import leaves a PENDING_REVIEW receipt;
   // never auto-retry a possibly partially posted purchase.
-  const factoryTripReceiptId = factoryTripCheck.identity
-    ? await reserveFactoryTripPoReceipt(
-        {
-          companyId: currentCompanyId,
-          supplierId,
-          supplierCode: defined(supplier, "validated PO supplier").code,
-          identity: factoryTripCheck.identity,
-          fileHash,
-          fileName,
-          amount: defined(factoryTripCheck.supplierTotal, "validated factory trip supplier total"),
-          userId: req.session.userId || String(req.session.username || "system"),
-        },
-        canonicalFactoryTripPayloadFingerprint(
-          factoryTripCheck.identity,
-          containerPreview,
-          defined(supplier, "validated PO supplier").code
-        )
+  const reserveTripReceipt = () =>
+    reserveFactoryTripPoReceipt(
+      {
+        companyId: currentCompanyId,
+        supplierId,
+        supplierCode: defined(supplier, "validated PO supplier").code,
+        identity: factoryTripCheck.identity,
+        fileHash,
+        fileName,
+        amount: defined(factoryTripCheck.supplierTotal, "validated factory trip supplier total"),
+        userId: req.session.userId || String(req.session.username || "system"),
+      },
+      canonicalFactoryTripPayloadFingerprint(
+        factoryTripCheck.identity,
+        containerPreview,
+        defined(supplier, "validated PO supplier").code
       )
-    : null;
+    );
+  const factoryTripReceiptId = factoryTripCheck.identity ? await reserveTripReceipt() : null;
   let container: Container;
   if (existingContainerCheck) {
     const blocked = await rejectOccupiedContainer(existingContainerCheck, companyId, containerNumber, res);

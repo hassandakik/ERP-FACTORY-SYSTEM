@@ -221,8 +221,12 @@ export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe }
         setSelectedRowIndex((prev) => Math.max(-1, prev - 1));
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
-        if (selectedRowIndex === -1) setSelectedRowIndex(0);
-        else if (selectedRowIndex < tableRows.length - 1) setSelectedRowIndex((prev) => prev + 1);
+        moveRowSelection();
+
+        function moveRowSelection() {
+          if (selectedRowIndex === -1) setSelectedRowIndex(0);
+          else if (selectedRowIndex < tableRows.length - 1) setSelectedRowIndex((prev) => prev + 1);
+        }
       } else if (e.key === "Enter") {
         e.preventDefault();
         if (!isAllLocationsMode && selectedRowIndex >= 0) {

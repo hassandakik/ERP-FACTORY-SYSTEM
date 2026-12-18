@@ -100,12 +100,20 @@ export async function findOrCreateLedger(
         active: true,
         isHidden: false,
       };
-      if (opts?.parentId) insertVals.parentId = opts.parentId;
-      if (opts?.subType) insertVals.subType = opts.subType;
+      applyParentAccount();
+      applyAccountSubtype();
       const [created] = await db.insert(ledgerAccounts).values(insertVals).returning({ id: ledgerAccounts.id });
       return created;
+
+      function applyAccountSubtype() {
+        if (opts?.subType) insertVals.subType = opts.subType;
+      }
+
+      function applyParentAccount() {
+        if (opts?.parentId) insertVals.parentId = opts.parentId;
+      }
     } catch (err: unknown) {
-      if ((err as { code?: string }).code === "23505" || getErrorMessage(err)?.includes("unique")) {
+      if (isDuplicateLedger()) {
         const [nowFound] = await db
           .select({ id: ledgerAccounts.id })
           .from(ledgerAccounts)
@@ -120,6 +128,10 @@ export async function findOrCreateLedger(
         continue;
       }
       throw err;
+
+      function isDuplicateLedger() {
+        return (err as { code?: string }).code === "23505" || getErrorMessage(err)?.includes("unique");
+      }
     }
   }
   throw new Error(`Unable to create ledger account "${name}" after multiple attempts`);

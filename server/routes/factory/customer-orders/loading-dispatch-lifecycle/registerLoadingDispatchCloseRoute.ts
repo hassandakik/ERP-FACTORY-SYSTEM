@@ -92,13 +92,7 @@ export function registerLoadingDispatchCloseRoute(
             "A supervisor must review and approve these discrepancies before this dispatch can end"
           );
         }
-        if (evaluation.needsApproval && !approvalReason) {
-          refusal(
-            400,
-            "REASON_REQUIRED",
-            "Describe the discrepancy approval in at least 10 characters (maximum 1,000)"
-          );
-        }
+        validateApprovalReason();
 
         const revisionRows = rows(
           await tx.execute(sql`
@@ -171,8 +165,8 @@ export function registerLoadingDispatchCloseRoute(
         const issuesJson = JSON.stringify(evaluation.issues);
         const manifestJson = JSON.stringify(manifest);
         const truckJson = JSON.stringify(truckAtClosure);
-        const history = rows(
-          await tx.execute(sql`
+        const recordLoadingClose = () =>
+          tx.execute(sql`
           INSERT INTO factory_loading_dispatch_closure_history
             (company_id, order_id, dispatch_id, revision, close_fingerprint,
              comparison_snapshot, summary_snapshot, issues_snapshot,
@@ -186,11 +180,12 @@ export function registerLoadingDispatchCloseRoute(
                   ${evaluation.needsApproval}, ${evaluation.needsApproval ? approvalReason : null},
                   ${scope.userId}, ${scope.username})
           RETURNING id, closed_at AS "closedAt"
-        `)
-        )[0];
+        `);
+        const history = rows(await recordLoadingClose())[0];
         if (!history) throw Error("No closure history returned");
 
-        await tx.execute(sql`
+        const recordLoadingEvent = () =>
+          tx.execute(sql`
           INSERT INTO factory_loading_dispatch_events
             (company_id, order_id, dispatch_id, event_type,
              actor_user_id, actor_username, event_data)
@@ -206,6 +201,7 @@ export function registerLoadingDispatchCloseRoute(
                     issues: evaluation.issues,
                   })}::jsonb)
         `);
+        await recordLoadingEvent();
         return {
           id: closed.id,
           dispatchNumber: closed.dispatchNumber,
@@ -217,6 +213,16 @@ export function registerLoadingDispatchCloseRoute(
           issues: evaluation.issues,
           approvedWithDiscrepancies: evaluation.needsApproval,
         };
+
+        function validateApprovalReason() {
+          if (evaluation.needsApproval && !approvalReason) {
+            refusal(
+              400,
+              "REASON_REQUIRED",
+              "Describe the discrepancy approval in at least 10 characters (maximum 1,000)"
+            );
+          }
+        }
       });
       notifyFactoryCommitted({
         eventType: "FACTORY_DISPATCH_TRIP_CLOSED",

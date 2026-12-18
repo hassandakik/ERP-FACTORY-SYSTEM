@@ -95,19 +95,21 @@ function registerBaleNameBulkEditRoutes(app: Express) {
             updated++;
           }
 
-          await logAudit(
-            {
-              userId: getSessionUserId(req),
-              username: req.session.username || getSessionUserId(req),
-              companyId,
-              action: "update",
-              tableName: "factory_bales",
-              recordId: null,
-              recordIdentifier: `bulk-rename: ${updated} bale(s) updated, ${skipped} skipped`,
-              changes: null,
-            },
-            tx
-          );
+          const auditReimport = () =>
+            logAudit(
+              {
+                userId: getSessionUserId(req),
+                username: req.session.username || getSessionUserId(req),
+                companyId,
+                action: "update",
+                tableName: "factory_bales",
+                recordId: null,
+                recordIdentifier: `bulk-rename: ${updated} bale(s) updated, ${skipped} skipped`,
+                changes: null,
+              },
+              tx
+            );
+          await auditReimport();
         });
 
         res.json({ updated, skipped, errors });

@@ -154,7 +154,7 @@ export function registerAiAgentTaskRoutes(app: Express) {
           return res.status(409).json({ message: "Task is waiting for an approval" });
         }
 
-        const plan = (task.planJson ?? { steps: [] }) as TaskPlan;
+        const plan = readTaskPlan();
         if (!Array.isArray(plan.steps) || plan.steps.length === 0) {
           await db
             .update(aiAgentTasks)
@@ -198,30 +198,45 @@ export function registerAiAgentTaskRoutes(app: Express) {
           ["completed", "failed", "skipped", "waiting_approval"].includes(s.status)
         );
 
-        let newStatus: string;
-        if (failedStep) {
-          newStatus = "failed";
-        } else if (waitingForApproval) {
-          newStatus = "waiting_for_approval";
-        } else if (allDone) {
-          newStatus = "completed";
-        } else {
-          newStatus = "running";
-        }
+        const newStatus = deriveTaskStatus();
 
-        await db
-          .update(aiAgentTasks)
-          .set({
-            status: newStatus,
-            planJson: plan,
-            updatedAt: new Date(),
-            errorMessage: failedStep ? (plan.steps.find((s) => s.status === "failed")?.error ?? "A step failed") : null,
-          })
-          .where(eq(aiAgentTasks.id, taskId));
+        const saveTaskProgress = () =>
+          db
+            .update(aiAgentTasks)
+            .set({
+              status: newStatus,
+              planJson: plan,
+              updatedAt: new Date(),
+              errorMessage: failedStep
+                ? (plan.steps.find((s) => s.status === "failed")?.error ?? "A step failed")
+                : null,
+            })
+            .where(eq(aiAgentTasks.id, taskId));
+        await saveTaskProgress();
 
         res.json({ status: newStatus, plan, approvalId });
+
+        function readTaskPlan() {
+          return (task.planJson ?? { steps: [] }) as TaskPlan;
+        }
+
+        function deriveTaskStatus() {
+          if (failedStep) {
+            return "failed";
+          } else if (waitingForApproval) {
+            return "waiting_for_approval";
+          } else if (allDone) {
+            return "completed";
+          } else {
+            return "running";
+          }
+        }
       } catch (err: unknown) {
-        res.status((err as { status?: number }).status ?? 500).json({ message: getMessage(err) });
+        sendTaskError();
+
+        function sendTaskError() {
+          res.status((err as { status?: number }).status ?? 500).json({ message: getMessage(err) });
+        }
       }
     }
   );

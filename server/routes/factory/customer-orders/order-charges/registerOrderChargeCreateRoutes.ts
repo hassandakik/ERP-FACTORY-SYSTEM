@@ -152,19 +152,21 @@ export function registerOrderChargeCreateRoutes(app: Express) {
             // an amount > 0; the invoice number falls back to ORD-{id} for old orders.
             if (newCharge && resolvedLedgerAccountId && chargeAmt.greaterThan(0) && customerAccountId) {
               const voucherRef = order.invoiceNumber || `ORD-${orderId}`;
-              await postOrderChargeVoucherTx(tx, {
-                companyId,
-                chargeId: newCharge.id,
-                voucherNumber: finalizedChargeVoucherNumber(voucherRef, newCharge.id),
-                voucherDate: order.orderDate || getClientDate(req),
-                description: order.containerNumber
-                  ? `${name} for offloaded container - ${order.containerNumber}`
-                  : `${name} - ${voucherRef}`,
-                customerId: order.customerId,
-                customerLedgerAccountId: customerAccountId,
-                chargeLedgerAccountId: resolvedLedgerAccountId,
-                amount: chargeAmt,
-              });
+              const postFinalizedCharge = () =>
+                postOrderChargeVoucherTx(tx, {
+                  companyId,
+                  chargeId: newCharge.id,
+                  voucherNumber: finalizedChargeVoucherNumber(voucherRef, newCharge.id),
+                  voucherDate: order.orderDate || getClientDate(req),
+                  description: order.containerNumber
+                    ? `${name} for offloaded container - ${order.containerNumber}`
+                    : `${name} - ${voucherRef}`,
+                  customerId: order.customerId,
+                  customerLedgerAccountId: customerAccountId,
+                  chargeLedgerAccountId: resolvedLedgerAccountId,
+                  amount: chargeAmt,
+                });
+              await postFinalizedCharge();
             } else if (newCharge && !resolvedLedgerAccountId && chargeAmt.greaterThan(0)) {
               chargeWarning =
                 "Charge saved but no ledger entry was created — no ledger account was linked to this charge.";
@@ -253,19 +255,21 @@ export function registerOrderChargeCreateRoutes(app: Express) {
               skipped.push(charge.name || `#${charge.id}`);
               continue;
             }
-            await postOrderChargeVoucherTx(tx, {
-              companyId,
-              chargeId: charge.id,
-              voucherNumber: finalizedChargeVoucherNumber(voucherRef, charge.id),
-              voucherDate: order.orderDate || getClientDate(req),
-              description: order.containerNumber
-                ? `${charge.name} for offloaded container - ${order.containerNumber}`
-                : `${charge.name} - ${voucherRef}`,
-              customerId: order.customerId,
-              customerLedgerAccountId: customerAccountId,
-              chargeLedgerAccountId: resolvedId,
-              amount: charge.amount,
-            });
+            const postUnlinkedCharge = () =>
+              postOrderChargeVoucherTx(tx, {
+                companyId,
+                chargeId: charge.id,
+                voucherNumber: finalizedChargeVoucherNumber(voucherRef, charge.id),
+                voucherDate: order.orderDate || getClientDate(req),
+                description: order.containerNumber
+                  ? `${charge.name} for offloaded container - ${order.containerNumber}`
+                  : `${charge.name} - ${voucherRef}`,
+                customerId: order.customerId,
+                customerLedgerAccountId: customerAccountId,
+                chargeLedgerAccountId: resolvedId,
+                amount: charge.amount,
+              });
+            await postUnlinkedCharge();
             linked++;
           }
           if (linked > 0) await syncOrderTotalsTx(tx, companyId, orderId);

@@ -83,30 +83,9 @@ export function registerFactoryWorkerCrudRoutes(app: Express, requireAuth: Reque
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const rawData = { ...req.body, companyId };
-        for (const f of [
-          "dateOfBirth",
-          "dateJoined",
-          "contractStartDate",
-          "contractEndDate",
-          "visaExpiry",
-          "workPermitExpiry",
-          "residentialPermitExpiry",
-        ]) {
-          if (rawData[f] === "" || rawData[f] === undefined) rawData[f] = null;
-        }
-        for (const f of [
-          "baseSalary",
-          "perBaleRate",
-          "perKgRate",
-          "overtimeRate",
-          "hourlyRate",
-          "weeklySalary",
-          "biWeeklySalary",
-        ]) {
-          if (rawData[f] === "" || rawData[f] === undefined) rawData[f] = "0";
-        }
-        if (rawData.transportAllowance === "" || rawData.transportAllowance === undefined)
-          rawData.transportAllowance = null;
+        normalizeWorkerDates();
+        normalizeWorkerRates();
+        normalizeTransportAllowance();
         if (rawData.numberOfChildren === "" || rawData.numberOfChildren === undefined) rawData.numberOfChildren = 0;
         const parsed = insertFactoryWorkerSchema.parse(rawData);
         const [worker] = await db.insert(factoryWorkers).values(parsed).returning();
@@ -174,6 +153,39 @@ export function registerFactoryWorkerCrudRoutes(app: Express, requireAuth: Reque
         }
 
         res.json(worker);
+
+        function normalizeTransportAllowance() {
+          if (rawData.transportAllowance === "" || rawData.transportAllowance === undefined)
+            rawData.transportAllowance = null;
+        }
+
+        function normalizeWorkerRates() {
+          for (const f of [
+            "baseSalary",
+            "perBaleRate",
+            "perKgRate",
+            "overtimeRate",
+            "hourlyRate",
+            "weeklySalary",
+            "biWeeklySalary",
+          ]) {
+            if (rawData[f] === "" || rawData[f] === undefined) rawData[f] = "0";
+          }
+        }
+
+        function normalizeWorkerDates() {
+          for (const f of [
+            "dateOfBirth",
+            "dateJoined",
+            "contractStartDate",
+            "contractEndDate",
+            "visaExpiry",
+            "workPermitExpiry",
+            "residentialPermitExpiry",
+          ]) {
+            if (rawData[f] === "" || rawData[f] === undefined) rawData[f] = null;
+          }
+        }
       } catch (error: unknown) {
         logger.error("Error creating factory worker:", { error: error });
         res.status(400).json({ message: getErrorMessage(error) });

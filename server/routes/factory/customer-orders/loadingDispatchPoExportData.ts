@@ -79,9 +79,10 @@ export async function loadPostedTripPoSourceTx(
   if (!trip || trip.status !== "CLOSED") {
     throw new TripPoExportError("PO_TRIP_NOT_CLOSED", "Only a physically closed Factory truck can produce a PO file");
   }
-  const [f] = await query(
-    tx,
-    sql`
+  const loadPostingHistory = () =>
+    query(
+      tx,
+      sql`
     SELECT id, status, posting_revision AS "revision", snapshot_revision AS "snapshotRevision",
            source_fingerprint AS "sourceFingerprint", currency,
            goods_subtotal::text AS "goodsSubtotal",
@@ -93,7 +94,8 @@ export async function loadPostedTripPoSourceTx(
        AND dispatch_id=${scope.dispatchId}
      ${lock ? sql`FOR UPDATE` : sql``}
   `
-  );
+    );
+  const [f] = await loadPostingHistory();
   if (!f || (f.status !== "POSTED" && f.status !== "CONSOLIDATED")) {
     throw new TripPoExportError(
       "PO_TRIP_NOT_FINANCIALLY_POSTED",

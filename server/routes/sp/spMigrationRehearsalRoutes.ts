@@ -17,7 +17,7 @@ import {
 async function rollbackMigrationRun(req: Request, res: Response): Promise<unknown> {
   const runId = String(req.body?.runId ?? "");
   if (!runId) return res.status(400).json({ message: "runId is required" });
-  if (req.body?.confirmation && req.body.confirmation !== "ROLLBACK") {
+  if (isInvalidConfirmation()) {
     return res.status(400).json({ message: "Invalid rollback confirmation" });
   }
 
@@ -45,9 +45,7 @@ async function rollbackMigrationRun(req: Request, res: Response): Promise<unknow
     ORDER BY id DESC
   `);
   const grouped = new Map<string, number[]>();
-  for (const row of resultRows<{ table_name: string; row_id: number }>(trackedResult)) {
-    grouped.set(row.table_name, [...(grouped.get(row.table_name) ?? []), pn(row.row_id)]);
-  }
+  collectRehearsalTables();
 
   const tableOrder = [
     "sales_items",
@@ -142,6 +140,16 @@ async function rollbackMigrationRun(req: Request, res: Response): Promise<unknow
   `);
 
   return res.json({ success: true, runId, rowsDeleted: deleted });
+
+  function isInvalidConfirmation() {
+    return req.body?.confirmation && req.body.confirmation !== "ROLLBACK";
+  }
+
+  function collectRehearsalTables() {
+    for (const row of resultRows<{ table_name: string; row_id: number }>(trackedResult)) {
+      grouped.set(row.table_name, [...(grouped.get(row.table_name) ?? []), pn(row.row_id)]);
+    }
+  }
 }
 
 export function registerSpMigrationPhase2Routes(app: Express): void {

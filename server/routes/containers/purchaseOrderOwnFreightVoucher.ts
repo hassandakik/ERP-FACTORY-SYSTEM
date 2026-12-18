@@ -13,7 +13,10 @@ import type { Container, PurchaseOrder } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { moneyString, toMoney } from "../../lib/money";
 import { retireVouchersForRequestTx } from "../../services/accounting/voucher-retirement/voucherRetirement";
-import { postFactoryVoucherTx, usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  postFactoryVoucherTx,
+  usdLineAmounts,
+} from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../services/factory/factoryVoucherCorrection";
 
 export interface PurchaseOrderOwnFreightSyncInput {
@@ -39,8 +42,8 @@ export async function syncPurchaseOrderOwnFreightVoucherTx(
     freightVoucherNeedsUpdate,
   }: PurchaseOrderOwnFreightSyncInput
 ): Promise<void> {
-  const freightVoucherNum = `FREIGHT-${container?.containerNumber ?? existingPO.containerId}-${existingPO.poNumber}`;
-  if (freightVoucherNeedsUpdate && newFreight.gt(0) && newFreightOwnAccountId) {
+  const freightVoucherNum = buildFreightVoucherNumber();
+  if (shouldRepostFreight()) {
     // Find the Purchases account used as debit in the supplier voucher
     let purchasesAcctId: number | null = null;
     if (existingPO.voucherId) {
@@ -48,7 +51,11 @@ export async function syncPurchaseOrderOwnFreightVoucherTx(
         .select()
         .from(voucherEntries)
         .where(eq(voucherEntries.voucherId, existingPO.voucherId));
-      purchasesAcctId = svEntries.find((e) => toMoney(e.debitAmount).gt(0))?.ledgerAccountId ?? null;
+      purchasesAcctId = resolvePurchasesAccount();
+
+      function resolvePurchasesAccount() {
+        return svEntries.find((e) => toMoney(e.debitAmount).gt(0))?.ledgerAccountId ?? null;
+      }
     }
     const [existingFV] = await tx
       .select()
@@ -125,5 +132,13 @@ export async function syncPurchaseOrderOwnFreightVoucherTx(
     // Wave 16 (A): retired (soft delete with its lines, audited), not hard-deleted.
     const fvIds = existingFV ? [existingFV.id] : [];
     await retireVouchersForRequestTx(tx, req, existingPO.companyId, fvIds, "po-freight-voucher-removed");
+  }
+
+  function shouldRepostFreight() {
+    return freightVoucherNeedsUpdate && newFreight.gt(0) && newFreightOwnAccountId;
+  }
+
+  function buildFreightVoucherNumber() {
+    return `FREIGHT-${container?.containerNumber ?? existingPO.containerId}-${existingPO.poNumber}`;
   }
 }
