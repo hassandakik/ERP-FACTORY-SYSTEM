@@ -99,6 +99,10 @@ export function registerFactorySettingsRoutes(app: Express, requireAuth: AuthMid
     async (req: Request, res: Response) => {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const prefix = req.body?.baleArticlePrefix;
+        if (prefix !== undefined && prefix !== "HMD" && prefix !== "H&M") {
+          return res.status(400).json({ message: "Choose HMD or H&M for bale article codes." });
+        }
         if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "automaticPriorityPrintingEnabled")) {
           return res.status(403).json({ message: "Use the protected Automatic Priority Mode endpoint." });
         }

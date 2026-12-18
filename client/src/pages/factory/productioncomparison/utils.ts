@@ -1,3 +1,4 @@
+import { allBaleGrades } from "@shared/baleArticleCodes";
 /**
  * Pure helpers and lookup tables for the ProductionComparison page.
  *
@@ -49,14 +50,7 @@ export function fmtDateRange(from: string, to: string) {
 
 // ── Grade derivation ─────────────────────────────────────────────────────────
 
-export const GRADE_PREFIXES: [string, string][] = [
-  ["HMD10", "CREAM"],
-  ["HMD11", "#1"],
-  ["HMD12", "#2"],
-  ["HMD13", "#3"],
-  ["HMD14", "#4"],
-  ["HMD16", "Garbage"],
-];
+export const GRADE_PREFIXES: [string, string][] = allBaleGrades.map(({ prefix, value }) => [prefix, value]);
 
 export function deriveGrade(articleCode: string): string {
   const code = (articleCode || "").toUpperCase();

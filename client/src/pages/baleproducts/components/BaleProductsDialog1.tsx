@@ -11,18 +11,8 @@ import { type ProductEditPayload } from "./ProductEditPayload";
 
 type Model = ReturnType<typeof useBaleProductsModel>;
 
-const GRADE_OPTIONS = [
-  { value: "CREAM", label: "CREAM", prefix: "HMD10" },
-  { value: "#1", label: "#1", prefix: "HMD11" },
-  { value: "#2", label: "#2", prefix: "HMD12" },
-  { value: "#3", label: "#3", prefix: "HMD13" },
-  { value: "#4", label: "#4", prefix: "HMD14" },
-  { value: "Garbage", label: "Garbage", prefix: "HMD16" },
-] as const;
-
-function inferGradeFromArticleCode(articleCode: string): string {
-  return GRADE_OPTIONS.find((option) => articleCode.startsWith(option.prefix))?.value ?? "";
-}
+import { inferBaleGrade } from "@shared/baleArticleCodes";
+import { BaleGradeOptions } from "@/components/BaleGradeOptions";
 
 export function BaleProductsDialog1({ model }: { model: Model }) {
   const {
@@ -40,7 +30,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
     deleteProductMutation,
   } = model;
 
-  const selectedGrade = editForm.grade || inferGradeFromArticleCode(editForm.articleCode);
+  const selectedGrade = editForm.grade || inferBaleGrade(editForm.articleCode) || "";
 
   const handleSave = () => {
     if (!editingProduct || !editForm.name.trim()) return;
@@ -196,11 +186,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
                 <SelectValue placeholder="Select grade" />
               </SelectTrigger>
               <SelectContent>
-                {GRADE_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
+                <BaleGradeOptions />
               </SelectContent>
             </Select>
           </div>
