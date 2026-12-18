@@ -368,6 +368,14 @@
     {
       "id": "0092_periodic_linked_receipt_negative_stock_reversal",
       "checksum": "7095c5b8e236936bef6cda1ddcd1f01bcb1072b0c01a1394eef70a1c57a46f3c"
+    },
+    {
+      "id": "0093_factory_attendance_devices",
+      "checksum": "7c308cc9fe0edccb1b0c0b6bfac1a9e7ef90e96c4b2a3355a366d92e746ba12b"
+    },
+    {
+      "id": "0094_factory_attendance_shift_days",
+      "checksum": "56e32081f7aa23d5a63d891ead13484c344dda03199a8e90a883e5b5ee39ff7e"
     }
   ]
 }

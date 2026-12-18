@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.19.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Add Factory attendance device setup and reviewed machine punches for SpeedFace terminals."
+    ]
+  },
+  {
     "version": "3.18.8",
     "date": "2026-12-18",
     "changes": [

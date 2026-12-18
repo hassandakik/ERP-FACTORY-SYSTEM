@@ -220,7 +220,7 @@ function collectFileFacts(ast) {
   return { consts, mutable, written, numericCounters, plusAssigned, forOf, functions, pushes, nonPushWrites };
 }
 
-export function createProver(ast, facts) {
+export function createProver(ast, facts, pgAliases = new Set()) {
   const text = (n) => n.getText(ast);
   const resolving = new Set();
   const assumed = []; // stack of Sets: parameter names proven at the current call site
@@ -379,6 +379,13 @@ export function createProver(ast, facts) {
       if (ts.isPropertyAccessExpression(callee)) {
         const m = callee.name.text;
         const recv = unwrap(callee.expression);
+        if (
+          m === "escapeIdentifier" &&
+          ts.isIdentifier(recv) &&
+          pgAliases.has(recv.text) &&
+          node.arguments.length === 1
+        )
+          return true;
         if (m === "join" && (node.arguments.length === 0 || isStatic(node.arguments[0]))) {
           if (ts.isArrayLiteralExpression(recv)) return recv.elements.every((e) => !ts.isSpreadElement(e) && isProven(e));
           if (containerIdentifier(recv)) return true;
@@ -539,6 +546,24 @@ function sqlAliases(ast) {
   return names;
 }
 
+/** Namespace/default imports whose escapeIdentifier implementation comes from node-postgres. */
+function nodePostgresAliases(ast) {
+  const names = new Set();
+  for (const stmt of ast.statements) {
+    if (
+      ts.isImportDeclaration(stmt) &&
+      ts.isStringLiteral(stmt.moduleSpecifier) &&
+      stmt.moduleSpecifier.text === "pg" &&
+      stmt.importClause
+    ) {
+      if (stmt.importClause.name) names.add(stmt.importClause.name.text);
+      if (stmt.importClause.namedBindings && ts.isNamespaceImport(stmt.importClause.namedBindings))
+        names.add(stmt.importClause.namedBindings.name.text);
+    }
+  }
+  return names;
+}
+
 const PLPGSQL_EXECUTE = /\bEXECUTE\s+(?!FUNCTION\b|PROCEDURE\b|ON\b)((?:format\s*\(|'|[a-z_][\w.]*\s*(?:;|\|\||\bUSING\b|\bINTO\b))[\s\S]*?)(?:;|$)/gi;
 
 /** Classify one PL/pgSQL EXECUTE statement text. Returns null when it is provably quoted/static. */
@@ -579,7 +604,7 @@ export function scanSource(path, source) {
   const ast = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true,
     path.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const facts = collectFileFacts(ast);
-  const prover = createProver(ast, facts);
+  const prover = createProver(ast, facts, nodePostgresAliases(ast));
   const aliases = sqlAliases(ast);
   const findings = [];
   const allocate = makeIdAllocator(path);
