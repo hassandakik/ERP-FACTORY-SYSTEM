@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./OptionalVouchers.tsx
 import { ErpListTable, ErpRecordAction } from "@/erp-core";
 import { TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -41,11 +42,11 @@ export function OptionalVouchersContent({
       >
         <TableHeader className="sticky top-0 z-30 bg-muted">
           <TableRow className="h-11 bg-muted/40 border-b">
-            <TableHead className="text-start px-4 font-medium">Date</TableHead>
-            <TableHead className="text-start px-4 font-medium">Type</TableHead>
-            <TableHead className="text-start px-4 font-medium">Description</TableHead>
-            <TableHead className="text-end px-4 font-medium">Total</TableHead>
-            <TableHead className="text-end px-4 font-medium">Actions</TableHead>
+            <TableHead className="text-start px-4 font-medium">{uiLabel("date")}</TableHead>
+            <TableHead className="text-start px-4 font-medium">{uiLabel("type")}</TableHead>
+            <TableHead className="text-start px-4 font-medium">{uiLabel("description")}</TableHead>
+            <TableHead className="text-end px-4 font-medium">{uiLabel("total")}</TableHead>
+            <TableHead className="text-end px-4 font-medium">{uiLabel("actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <OptionalVouchersTableBodySection

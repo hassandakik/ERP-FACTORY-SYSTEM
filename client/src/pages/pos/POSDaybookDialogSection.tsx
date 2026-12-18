@@ -10,16 +10,14 @@ import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatNumber } from "@/lib/formatNumber";
 import { usePOSDaybookState } from "./usePOSDaybookState";
 import { usePrintPosReceipt } from "./utils/usePrintPosReceipt";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatPostedSaleDisplay } from "@/lib/postedSalesDisplay";
-import { saleLineDisplayFormatters } from "./posdaybook/saleLineDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { type PosDaybookDetails, PosDaybookReceiptLines } from "./PosDaybookReceiptLines";
 
 /** A POS user may resend only their own sales. */
 function isOwnVoucher(voucher: { userId?: unknown } | null | undefined, user: { id?: unknown } | null | undefined) {
@@ -194,8 +192,6 @@ export function POSDaybookDialogSection({
     </Dialog>
   );
 }
-
-type PosDaybookDetails = NonNullable<ReturnType<typeof usePOSDaybookState>["voucherDetails"]>;
 function PosDaybookSaleDetails({
   voucherDetails,
   canSeeProfitCost,
@@ -253,52 +249,6 @@ function PosDaybookReceiptHeader({ voucherDetails }: { voucherDetails: PosDayboo
           {voucherDetails.description}
         </div>
       )}
-    </div>
-  );
-}
-
-function PosDaybookReceiptLines({
-  voucherDetails,
-  canSeeProfitCost,
-}: {
-  voucherDetails: PosDaybookDetails;
-  canSeeProfitCost: boolean;
-}) {
-  const { t } = useModuleTranslation(posCatalog);
-  const currency = useCurrencyContext();
-  const lineDisplay = saleLineDisplayFormatters(voucherDetails, voucherDetails.salesItems ?? [], currency);
-  return (
-    <div className="table-responsive">
-      <Table mobileLayout="cards">
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("pos.pOSDaybookDialogSection.item")}</TableHead>
-            <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.qty")}</TableHead>
-            <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.price")}</TableHead>
-            <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.total")}</TableHead>
-            {canSeeProfitCost && <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.cost")}</TableHead>}
-            {canSeeProfitCost && <TableHead className="text-end">{t("pos.pOSDaybookDialogSection.profit")}</TableHead>}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {(voucherDetails.salesItems || []).map((item, index) => (
-            <TableRow key={item.id}>
-              <TableCell>{item.stockItemName || `Item ${item.stockItemId}`}</TableCell>
-              <TableCell className="text-end font-mono">{formatNumber(Number(item.quantity || 0), 0)}</TableCell>
-              <TableCell className="text-end font-mono">{lineDisplay.unit(item, index)}</TableCell>
-              <TableCell className="text-end font-mono font-semibold">{lineDisplay.total(item, index)}</TableCell>
-              {canSeeProfitCost && (
-                <TableCell className="text-end font-mono">
-                  {currency.formatAmount(Number(item.costPrice || 0))}
-                </TableCell>
-              )}
-              {canSeeProfitCost && (
-                <TableCell className="text-end font-mono">{currency.formatAmount(Number(item.profit || 0))}</TableCell>
-              )}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { FxAgentEurStatementTableHeader } from "./FxAgentEurStatementTableHeader
 import { FxAgentEurOpeningBalanceRow } from "./FxAgentEurOpeningBalanceRow";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { EurOperation } from "./fxEurStatementUrlTypes";
+import { MobileEurOperations } from "./MobileEurOperations";
 export { fxEurStatementUrl } from "./fxEurStatementUrl";
 
 const eurStatementColumns = defineLoadedTableColumns(
@@ -142,7 +143,7 @@ export function FxAgentEurStatement(props: {
       )}
 
       <div
-        className="rounded-xl border overflow-auto max-h-[70vh] hidden md:block"
+        className="rounded-xl border overflow-auto max-h-(--workspace-table-max-height) hidden md:block"
         data-testid="fx-agent-eur-scroll-region"
       >
         <Table mobileLayout="cards">
@@ -159,7 +160,7 @@ export function FxAgentEurStatement(props: {
             {operations.map((op) => {
               const canDelete =
                 recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null;
-              const canReverse = recordChanges.allowed && op.kind === "USD_TO_EUR" && !op.deleted;
+              const canReverse = recordChanges.allowed && op.kind === "USD_TO_EUR" && !op.voucherId && !op.deleted;
               return (
                 <TableRow
                   key={op.id}
@@ -178,9 +179,7 @@ export function FxAgentEurStatement(props: {
                   <TableCell className="whitespace-nowrap font-mono text-xs">{op.date}</TableCell>
                   <TableCell className={"font-medium text-sm " + (op.deleted ? "line-through" : "")}>
                     {op.description}
-                    <p className="text-xs text-muted-foreground">
-                      {op.kind === "EUR_SETTLEMENT" ? "Payment" : op.kind === "USD_TO_EUR" ? "Conversion" : "Reversal"}
-                    </p>
+                    <p className="text-xs text-muted-foreground">{operationKindLabel(op.kind)}</p>
                     {canReverse && (
                       <Button
                         size="sm"
@@ -244,59 +243,7 @@ export function FxAgentEurStatement(props: {
         </Table>
       </div>
 
-      <div className="space-y-2 md:hidden" data-testid="fx-agent-eur-mobile-rows">
-        <div className="rounded-lg border bg-muted/20 p-3 flex items-center justify-between text-sm">
-          <span>Opening Balance</span>
-          <span className="font-mono font-semibold">{format(data.openingEur)}</span>
-        </div>
-        {operations.map((op) => {
-          const canDelete =
-            recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null;
-          return (
-            <div key={op.id} className={"rounded-lg border p-3 space-y-2 text-sm " + (op.deleted ? "opacity-55" : "")}>
-              <div className="flex items-start gap-2">
-                {canDelete && (
-                  <Checkbox
-                    checked={selectedIds.has(op.id)}
-                    onCheckedChange={() => toggle(op.id)}
-                    aria-label={"Select EUR payment " + op.id}
-                  />
-                )}
-                <div className="flex-1">
-                  <p className="text-xs text-muted-foreground">
-                    {op.date} ·{" "}
-                    {op.kind === "EUR_SETTLEMENT" ? "Payment" : op.kind === "USD_TO_EUR" ? "Conversion" : "Reversal"}
-                  </p>
-                  <p className="font-medium">{op.description}</p>
-                </div>
-                <MobileReverseButton
-                  op={op}
-                  allowed={recordChanges.allowed}
-                  onReverse={() => {
-                    setReverseReason("");
-                    setReverseId(op.id);
-                  }}
-                />
-              </div>
-              {op.detail && <p className="text-xs text-muted-foreground">{op.detail}</p>}
-              <p className="text-xs text-muted-foreground">
-                USD/EUR {Number(op.rateUsdPerEur).toFixed(4)}
-                {op.voucherId ? " · Voucher #" + op.voucherId : ""}
-              </p>
-              {op.deleted && <p className="text-xs font-semibold">Deleted · Excluded from balances</p>}
-              {!hideBalances && (
-                <div className="flex justify-between font-mono text-xs">
-                  <span>{Number(op.eurIn) > 0 ? "+ " + format(op.eurIn) : "− " + format(op.eurOut)}</span>
-                  <span className="font-semibold">{op.deleted ? "—" : format(op.balance)}</span>
-                </div>
-              )}
-            </div>
-          );
-        })}
-        {operations.length === 0 && (
-          <p className="py-4 text-center text-sm text-muted-foreground">No EUR transactions in this period.</p>
-        )}
-      </div>
+      <MobileEurOperations state={statementState} operations={operations} format={format} opening={data.openingEur} />
       <p className="text-xs text-muted-foreground">
         Native EUR is not additional USD cash. Deleted payments are retained in the audit log and excluded from
         balances.
@@ -320,16 +267,6 @@ export function FxAgentEurStatement(props: {
   );
 }
 
-/** The mobile card's reverse action, offered only on live USD→EUR conversions the user may change. */
-function MobileReverseButton(props: {
-  op: { kind: string; deleted?: boolean };
-  allowed: boolean;
-  onReverse: () => void;
-}) {
-  if (!props.allowed || props.op.kind !== "USD_TO_EUR" || props.op.deleted) return null;
-  return (
-    <Button size="sm" variant="outline" aria-label="Reverse conversion" onClick={props.onReverse}>
-      <RotateCcw className="w-4 h-4" />
-    </Button>
-  );
+function operationKindLabel(kind: string) {
+  return kind === "EUR_SETTLEMENT" ? "Payment" : kind === "USD_TO_EUR" ? "Conversion" : "Reversal";
 }

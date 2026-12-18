@@ -5,6 +5,7 @@ import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { classifyAccountType } from "../../accounting/account/accountClassification";
 import { TradingImportError } from "../container-trading-workbook/containerTradingWorkbook";
 import {
+  matchesTradingSupplierIdentity,
   normalizedTradingName,
   tradingAccountSpecs,
   type TradingAccountKey,
@@ -49,7 +50,7 @@ export function supplierForPolicy(suppliers: SupplierRow[], policy: Policy, sour
     !supplier ||
     !supplier.active ||
     supplier.deletedAt ||
-    normalizedTradingName(supplier.legalName) !== normalizedTradingName(sourceName)
+    !matchesTradingSupplierIdentity(supplier, sourceName, policy)
   ) {
     throw invalid("Existing destination Properties supplier is missing, inactive, or has a different name");
   }

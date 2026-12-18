@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useId } from "react";
 import { Clock, Pencil, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -62,7 +63,7 @@ export function FactoryCustomerFormDialogs({
           <div className="space-y-4">
             <div>
               <label htmlFor={`${createFormId}-name`} className="text-sm font-medium mb-1 block">
-                Name
+                {uiLabel("name")}
               </label>
               <Input
                 value={formData.legalName}
@@ -87,7 +88,7 @@ export function FactoryCustomerFormDialogs({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor={`${createFormId}-balance`} className="text-sm font-medium mb-1 block">
-                  Opening Balance
+                  {uiLabel("openingBalance")}
                 </label>
                 <MoneyInput
                   step="0.01"
@@ -100,7 +101,7 @@ export function FactoryCustomerFormDialogs({
               </div>
               <div>
                 <label htmlFor={`${createFormId}-side`} className="text-sm font-medium mb-1 block">
-                  Side
+                  {uiLabel("side")}
                 </label>
                 <Select
                   value={formData.openingBalanceSide}
@@ -110,8 +111,8 @@ export function FactoryCustomerFormDialogs({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Dr">Debit</SelectItem>
-                    <SelectItem value="Cr">Credit</SelectItem>
+                    <SelectItem value="Dr">{uiLabel("debit")}</SelectItem>
+                    <SelectItem value="Cr">{uiLabel("credit")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -164,7 +165,7 @@ export function FactoryCustomerFormDialogs({
                 }}
                 data-testid="button-cancel-create"
               >
-                Cancel
+                {uiLabel("cancel")}
               </Button>
               <FormSubmitButton
                 type="button"
@@ -201,7 +202,7 @@ export function FactoryCustomerFormDialogs({
           <div className="space-y-4">
             <div>
               <label htmlFor={`${editFormId}-name`} className="text-sm font-medium mb-1 block">
-                Name
+                {uiLabel("name")}
               </label>
               <Input
                 value={formData.legalName}
@@ -277,7 +278,7 @@ export function FactoryCustomerFormDialogs({
                 }}
                 data-testid="button-cancel-edit"
               >
-                Cancel
+                {uiLabel("cancel")}
               </Button>
               <FormSubmitButton
                 type="button"
@@ -287,7 +288,7 @@ export function FactoryCustomerFormDialogs({
                 disabled={!formData.legalName.trim()}
                 data-testid="button-submit-edit-customer"
               >
-                Save
+                {uiLabel("save")}
               </FormSubmitButton>
             </div>
           </div>

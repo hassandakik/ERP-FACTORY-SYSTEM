@@ -36,12 +36,14 @@ interface BuildContext {
 }
 
 export interface BrowserOperationKind {
-  stream: "payments" | "stock" | "pos";
+  stream: "payments" | "stock" | "pos" | "receiving";
   /** The live route whose body this operation carries. */
   route: { method: "POST"; path: string };
   build(input: Body, context: BuildContext): object;
   /** Only a PC may deliver it (POST /api/offline/pc-sync/operations), never a browser. */
   pcOnly?: boolean;
+  /** Raw input is only accepted on browser delivery; existing PC envelopes are unchanged. */
+  browserOnly?: boolean;
   /**
    * When the route also serves requests the cloud cannot replay, which ones a
    * PC may record; the PC refuses the others before the route runs.

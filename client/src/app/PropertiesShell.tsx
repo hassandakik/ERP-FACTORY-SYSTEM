@@ -11,7 +11,7 @@ import { AppModeProvider } from "@/contexts/AppModeContext";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { PropertiesSidebar } from "@/components/PropertiesSidebar";
 import { AppTopBar } from "@/components/AppTopBar";
-import { OfflineBanner } from "@/components/OfflineBanner";
+import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 // Loaded on the first More tap, like the ERP phone page menu.
 const PropertiesMobileNavSheet = lazy(() =>
@@ -70,10 +70,10 @@ export function PropertiesShell({ user, currentLocation, handleLogout, leaveConf
           <div
             ref={propertiesContainerRef}
             data-properties-shell=""
-            className="flex h-full w-full min-w-0 overflow-hidden"
+            className="flex h-full min-h-0 w-full min-w-0 overflow-hidden"
           >
             <PropertiesSidebar user={user} onLogout={handleLogout} />
-            <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               <OfflineBanner />
               <RealtimeStatusIndicator />
               <AppTopBar
@@ -87,7 +87,7 @@ export function PropertiesShell({ user, currentLocation, handleLogout, leaveConf
                 id="main-content"
                 tabIndex={-1}
                 aria-label="Properties workspace"
-                className="flex-1 overflow-y-auto overscroll-y-contain outline-none"
+                className="flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-y-contain outline-none"
               >
                 <WorkspaceRouteBoundary
                   resetKey={currentLocation}

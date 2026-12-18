@@ -7,7 +7,7 @@ import { readCompleteHistory } from "@/lib/readCompleteHistory";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { getFinalizedSaleReturnCopy, finalizedSaleReturnCopy } from "@/i18n/factoryFinalizedSaleReturnTranslations";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { queryClient } from "@/lib/queryClient";
+import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
 
@@ -169,7 +169,7 @@ export function useFactoryFinalizedSaleReturnsState() {
       void queryClient.invalidateQueries({ queryKey: [api + "/orders"] });
       void queryClient.invalidateQueries({ queryKey: [api + "/history"] });
       void queryClient.invalidateQueries({ queryKey: [api + "/orders/" + orderId] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
       toast({ title: copy.postedToast, description: response.quantity + " " + copy.postedToastDetail });
     },

@@ -5,18 +5,18 @@
  * per-product matrix; plus loading, error and empty states.
  */
 import { defined } from "@shared/defined";
-import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { screen,waitFor,within } from "@testing-library/react";
+import { describe,expect,it } from "vitest";
 import { respond } from "../../pageHarness";
-import { A_FROM, A_TO, B_FROM, B_TO, REPORT_URL, emptyReport } from "./productionComparisonFixtures";
+import { A_FROM,A_TO,B_FROM,B_TO,REPORT_URL,emptyReport } from "./productionComparisonFixtures";
 import {
-  cellsOf,
-  chooseNovemberVsOctober,
-  mountComparison,
-  productRow,
-  reportQueries,
-  statSub,
-  statValue,
+cellsOf,
+chooseNovemberVsOctober,
+mountComparison,
+productRow,
+reportQueries,
+statSub,
+statValue,
 } from "./productionComparisonPage";
 
 describe("Production Comparison", () => {
@@ -24,8 +24,8 @@ describe("Production Comparison", () => {
     const page = mountComparison();
     await chooseNovemberVsOctober(page);
     const queries = reportQueries(page);
-    expect(queries).toContain(`from=${A_FROM}&to=${A_TO}&view=production-comparison`);
-    expect(queries).toContain(`from=${B_FROM}&to=${B_TO}&view=production-comparison`);
+    expect(queries).toContain(`from=${A_FROM}&to=${A_TO}&view=production-comparison&valuationMode=selling`);
+    expect(queries).toContain(`from=${B_FROM}&to=${B_TO}&view=production-comparison&valuationMode=selling`);
     expect(page.writes()).toEqual([]);
   });
 
@@ -149,7 +149,9 @@ describe("Production Comparison", () => {
     await page.user.click(within(presets).getByRole("button", { name: "This Year vs Last Year" }));
     const year = new Date().getFullYear();
     await waitFor(() =>
-      expect(reportQueries(page)).toContain(`from=${year - 1}-01-01&to=${year - 1}-12-31&view=production-comparison`)
+      expect(reportQueries(page)).toContain(
+        `from=${year - 1}-01-01&to=${year - 1}-12-31&view=production-comparison&valuationMode=selling`
+      )
     );
     expect(await screen.findByRole("heading", { name: "Last Year" })).toBeInTheDocument();
     await page.user.click(within(presets).getByRole("button", { name: "Today vs Yesterday" }));

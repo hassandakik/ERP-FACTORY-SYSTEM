@@ -1,15 +1,14 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { containers, intercompanyTrades, locations, poLineItems, stockItems, userCompanyRoles } from "@shared/schema";
+import { containers, locations, poLineItems, stockItems, userCompanyRoles } from "@shared/schema";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { ACTIVE_STATUSES, fetchActiveContainers, type RawContainerRow } from "../../lib/gitHelpers";
-import { storage } from "../../storage";
-import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
+import { activeContainerScope, fetchActiveContainers, type RawContainerRow } from "../../lib/gitHelpers";
 import { parseMoneyInput } from "../../lib/money";
 import { z } from "zod";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
+import { resolvePosContainerPoIds } from "../../services/pos/resolvePosContainerPoIds";
 
 // The departure-date editor sends exactly { portDepartureDate } (a YYYY-MM-DD string or null).
 const departureDateInput = {
@@ -114,37 +113,6 @@ async function resolvePosTrackingContext(req: Request, res: Response): Promise<P
   return { companyId, location };
 }
 
-/** Mirror the ERP container-detail/export PO scope: a linked trade is one physical shipment. */
-async function resolvePosContainerPoIds(container: RawContainerRow, companyId: number, res: Response) {
-  const companyPOs = await storage.getPurchaseOrdersByContainerForCompany(container.id, companyId);
-  if (container.companyId === companyId) return companyPOs.map((po) => po.id);
-
-  const linked = (await hasIntercompanyTradesTable())
-    ? await db
-        .select({ destinationPoId: intercompanyTrades.destinationPoId })
-        .from(intercompanyTrades)
-        .where(
-          and(
-            eq(intercompanyTrades.physicalContainerId, container.id),
-            eq(intercompanyTrades.sourceCompanyId, container.companyId),
-            eq(intercompanyTrades.destinationCompanyId, companyId),
-            eq(intercompanyTrades.state, "active")
-          )
-        )
-        .limit(2)
-    : [];
-  if (linked.length > 1) {
-    res.status(409).json({ message: "Container has ambiguous active linked purchase orders" });
-    return null;
-  }
-  const poIds = companyPOs.filter((po) => po.id === linked[0]?.destinationPoId).map((po) => po.id);
-  if (poIds.length !== 1) {
-    res.status(404).json({ message: "Container not found" });
-    return null;
-  }
-  return poIds;
-}
-
 export function registerPosContainerTrackingRoutes(app: Express): void {
   app.get("/api/pos/containers-otw", requireAuth, requireRole("POS"), async (req, res) => {
     try {
@@ -215,17 +183,17 @@ export function registerPosContainerTrackingRoutes(app: Express): void {
           return res.status(404).json({ message: "Container not found for your location" });
         }
 
-        // Check company, original shop and active status in the UPDATE itself, to
-        // protect against another user moving/offloading the container after the read.
+        // Pin the physical owner and shop while rechecking POS company access at write time.
+        const scope = await activeContainerScope(context.companyId, containerId);
         const [updated] = await db
           .update(containers)
           .set({ portDepartureDate })
           .where(
             and(
               eq(containers.id, containerId),
-              eq(containers.companyId, context.companyId),
+              eq(containers.companyId, container.companyId),
               container.shopName === null ? isNull(containers.shopName) : eq(containers.shopName, container.shopName),
-              inArray(containers.status, [...ACTIVE_STATUSES])
+              scope
             )
           )
           .returning({ id: containers.id, portDepartureDate: containers.portDepartureDate });

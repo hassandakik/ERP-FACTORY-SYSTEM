@@ -34,7 +34,7 @@ export function Router({ user, posImportEnabled }: RouterProps) {
 
   useEffect(() => {
     if (isPOS && !OFFLINE_POS_CASH_ENABLED && window.location.pathname === "/pos") {
-      navigate("/");
+      navigate("/", { replace: true });
     }
   }, [isPOS, navigate]);
 

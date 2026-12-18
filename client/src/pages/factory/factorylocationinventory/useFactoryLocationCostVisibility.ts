@@ -52,6 +52,6 @@ export function useFactoryLocationCostVisibility(companyId: number | undefined) 
       return res.ok ? res.json() : {};
     },
   });
-  const { hideSellingPrice, hideAvgCost } = resolveLocationCostVisibility(myAccess, companyId, factorySettingsData);
-  return { myAccess, hideSellingPrice, hideAvgCost };
+  const { hideSellingPrice } = resolveLocationCostVisibility(myAccess, companyId, factorySettingsData);
+  return { myAccess, hideSellingPrice, hideAvgCost: true };
 }

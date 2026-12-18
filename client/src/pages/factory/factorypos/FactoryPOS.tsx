@@ -37,8 +37,6 @@ export default function FactoryPOS() {
 
 function FactoryPOSScreen() {
   const model = useFactoryPosModel();
-  const { editSaleId, saleMutation, editMutation } = model;
-  const isSaving = saleMutation.isPending || editMutation.isPending;
 
   return (
     <div className="space-y-4 pb-6" data-testid="factory-pos-page">
@@ -49,58 +47,7 @@ function FactoryPOSScreen() {
           aria-hidden="true"
         />
         <div className="relative">
-          <PageHeader
-            title={editSaleId ? `Editing ${model.editSaleData?.saleNumber || "Sale"}` : "Factory POS"}
-            subtitle="Quick sales for factory operations"
-            icon={<ShoppingCart className="h-5 w-5 text-warning-soft-foreground" />}
-          >
-            <div className="flex w-full flex-wrap gap-2 sm:w-auto *:flex-1 sm:*:flex-none">
-              {editSaleId ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => model.navigate("/factory/pos")}
-                  data-testid="button-new-sale"
-                >
-                  <Plus className="me-1 h-4 w-4" />
-                  <span>New Sale</span>
-                </Button>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => model.setShowHistory((h) => !h)}
-                  data-testid="button-toggle-history"
-                >
-                  <History className="me-1 h-4 w-4" />
-                  <span>History</span>
-                </Button>
-              )}
-              <Button
-                size="sm"
-                onClick={model.handleSubmit}
-                disabled={
-                  model.validRows.length === 0 || isSaving || model.refSacScanning || !!model.editSaleData?.hasRefSacs
-                }
-                className={COMPLETE_SALE_CLASSES}
-                data-testid="button-complete-sale"
-              >
-                {isSaving ? (
-                  "..."
-                ) : editSaleId ? (
-                  <>
-                    <span>Update</span>
-                    <Pencil className="h-4 w-4" />
-                  </>
-                ) : (
-                  <>
-                    <span>Save</span>
-                    <Check className="h-4 w-4" />
-                  </>
-                )}
-              </Button>
-            </div>
-          </PageHeader>
+          <FactoryPosHeader model={model} />
         </div>
       </section>
 
@@ -178,5 +125,64 @@ function FactoryPOSScreen() {
       {/* ── Print + void dialogs ── */}
       <FactoryPosDialogs model={model} />
     </div>
+  );
+}
+
+function FactoryPosHeader({ model }: { model: ReturnType<typeof useFactoryPosModel> }) {
+  const { editSaleId, saleMutation, editMutation } = model;
+  const isSaving = saleMutation.isPending || editMutation.isPending;
+  return (
+    <PageHeader
+      title={editSaleId ? `Editing ${model.editSaleData?.saleNumber || "Sale"}` : "Factory POS"}
+      subtitle="Quick sales for factory operations"
+      icon={<ShoppingCart className="h-5 w-5 text-warning-soft-foreground" />}
+    >
+      <div className="flex w-full flex-wrap gap-2 sm:w-auto *:flex-1 sm:*:flex-none">
+        {editSaleId ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => model.navigate("/factory/pos")}
+            data-testid="button-new-sale"
+          >
+            <Plus className="me-1 h-4 w-4" />
+            <span>New Sale</span>
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => model.setShowHistory((h) => !h)}
+            data-testid="button-toggle-history"
+          >
+            <History className="me-1 h-4 w-4" />
+            <span>History</span>
+          </Button>
+        )}
+        <Button
+          size="sm"
+          onClick={model.handleSubmit}
+          disabled={
+            model.validRows.length === 0 || isSaving || model.refSacScanning || !!model.editSaleData?.hasRefSacs
+          }
+          className={COMPLETE_SALE_CLASSES}
+          data-testid="button-complete-sale"
+        >
+          {isSaving ? (
+            "..."
+          ) : editSaleId ? (
+            <>
+              <span>Update</span>
+              <Pencil className="h-4 w-4" />
+            </>
+          ) : (
+            <>
+              <span>Save</span>
+              <Check className="h-4 w-4" />
+            </>
+          )}
+        </Button>
+      </div>
+    </PageHeader>
   );
 }

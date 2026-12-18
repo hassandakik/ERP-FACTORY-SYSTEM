@@ -12,7 +12,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { TabsList, PillTabButton } from "@/components/ui/tabs";
-import FactoryDispatchOrderFinancialReview from "./FactoryDispatchOrderFinancialReview";
 import { printNumber, tripLabel, comparePath, Metric, Findings } from "./FactoryLoadingDispatchCompareParts";
 import { FactoryLoadingDispatchCompareCardSection } from "./FactoryLoadingDispatchCompareCardSection";
 import {
@@ -32,6 +31,7 @@ import type { Summary } from "@/pages/factory/loading-dispatch-compare/FactoryLo
 import type { DispatchOrderReconciliation } from "@/pages/factory/loading-dispatch-compare/FactoryDispatchOrderFinancialReview";
 import type { BaleFinding } from "@/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchComparePartsTypes";
 import type { ArticleComparison } from "@/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchComparePartsTypes";
+import { buildSelectedId } from "./selectedDispatch";
 
 export function FactoryLoadingDispatchCompareContent({
   comparison,
@@ -178,23 +178,14 @@ export function FactoryLoadingDispatchCompareContent({
             />
           </div>
 
-          {!selectedId && (
-            <FactoryDispatchOrderFinancialReview
-              value={financialReconciliation.data ?? null}
-              loading={financialReconciliation.isPending}
-              error={
-                financialReconciliation.isError
-                  ? financialReconciliation.error instanceof Error
-                    ? financialReconciliation.error.message
-                    : "Financial reconciliation unavailable"
-                  : null
-              }
-              orderId={orderId}
-              companyId={companyId}
-              isSupervisor={isSupervisor}
-              onRefresh={refreshAllReconciliation}
-            />
-          )}
+          {buildSelectedId({
+            selectedId,
+            financialReconciliation,
+            orderId,
+            companyId,
+            isSupervisor,
+            refreshAllReconciliation,
+          })}
 
           {!selectedId && (
             <FactoryLoadingDispatchComparePendingLoadingFinalReconciliation
@@ -242,8 +233,8 @@ export function FactoryLoadingDispatchCompareContent({
               subtitle="Scanned bales that are no longer in Pending Loading"
               items={result.unexpectedBales}
               kind="unexpected"
-                filterScope={JSON.stringify([companyId, selectedCompany?.role, orderId, selectedId])}
-                canFilter={!comparison.isError && !comparison.isPlaceholderData}
+              filterScope={JSON.stringify([companyId, selectedCompany?.role, orderId, selectedId])}
+              canFilter={!comparison.isError && !comparison.isPlaceholderData}
               orderId={orderId}
             />
 

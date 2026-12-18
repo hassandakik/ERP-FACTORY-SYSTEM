@@ -1,20 +1,14 @@
 // Extracted from ./ProductionTabPanel.tsx to keep that module under the source-size cap.
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Filter, FlaskConical, Minus, PackageCheck, Scale, Trash2, TrendingDown, TrendingUp } from "lucide-react";
+import { Filter, FlaskConical, Minus, Scale, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 import { fmtKg } from "../utils";
 import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { StatRow } from "./StatRow";
 import { BalanceOnTableCostRows } from "./BalanceOnTableCostRows";
 import { SkeletonBox } from "./SkeletonBox";
-import { ProductionExperimentalRate } from "./ProductionExperimentalRate";
-import { useProductionTabPanelState } from "./useProductionTabPanelState";
+import { type ProductionPanelProps, BalesProducedCard } from "./BalesProducedCard";
 export { useProductionTabPanelState } from "./useProductionTabPanelState";
-
-type ProductionPanelProps = Pick<
-  ReturnType<typeof useProductionTabPanelState>,
-  "costsHidden" | "data" | "isLoading" | "isOwner" | "valuationMode"
->;
 
 export function ProductionTabPanelSection(props: ProductionPanelProps) {
   return (
@@ -63,76 +57,6 @@ function OriginalBatchesCard({
               <>
                 <StatRow label="Batch Rate" value={fmtRate(data?.rawMaterial.blendedCostPerKg ?? 0)} sub="per kg" />
                 <StatRow label="Value" value={fmtMoney(data?.rawMaterial.totalCost ?? 0)} />
-              </>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function ProductionRateDisplay({ data, valuationMode }: Pick<ProductionPanelProps, "data" | "valuationMode">) {
-  const fmtMoney = useCompactDisplayUsdFormatter();
-  const fmtRate = (value: number) => fmtMoney(value, 3, 4);
-  // Match the "Productions" KG shown in the weight breakdown (bales + wipers/garbage).
-  // Only the displayed per-KG rate changes; the value and weight totals stay untouched.
-  const kg = (data?.production.totalWeightKg ?? 0) + (data?.wipersGarbage.totalWeightKg ?? 0);
-  const val = data?.production.totalValue ?? 0;
-  const rate = kg > 0 ? val / kg : 0;
-  return (
-    <div className="flex flex-col items-center justify-center py-3 mt-1 border-t border-blue-200 dark:border-blue-800/40">
-      <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
-        {valuationMode === "selling" ? "Selling / kg" : "Cost / kg"}
-      </span>
-      <span className="text-3xl font-extrabold text-blue-600 dark:text-blue-400 tabular-nums">{fmtRate(rate)}</span>
-    </div>
-  );
-}
-
-function BalesProducedCard({
-  costsHidden,
-  data,
-  isLoading,
-  isOwner,
-  valuationMode,
-}: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading" | "isOwner" | "valuationMode">) {
-  const fmtMoney = useCompactDisplayUsdFormatter();
-  return (
-    <Card
-      className="border-blue-200 dark:border-blue-800/50 bg-blue-50/60 dark:bg-blue-950/20"
-      data-testid="card-bales-produced"
-    >
-      <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-        <CardTitle className="text-xs font-bold uppercase tracking-wide text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
-          <PackageCheck className="h-3.5 w-3.5" />
-          Bales Produced
-        </CardTitle>
-        {!isLoading && data && (
-          <Badge variant="info" className="text-xs no-default-active-elevate">
-            QTY
-          </Badge>
-        )}
-      </CardHeader>
-      <CardContent className="pt-0 space-y-0.5">
-        {isLoading ? (
-          <SkeletonBox />
-        ) : (
-          <>
-            <div className="flex items-center justify-between py-1">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"># Bales</span>
-              <span className="text-sm font-bold">{data?.production.totalBales ?? 0}</span>
-            </div>
-            <StatRow label="Weight" value={fmtKg(data?.production.totalWeightKg ?? 0)} />
-            {!costsHidden && (!isOwner || valuationMode === "cost") && (
-              <>
-                <StatRow
-                  label={valuationMode === "selling" ? "Selling Value" : "Cost Value"}
-                  value={fmtMoney(data?.production.totalValue ?? 0)}
-                />
-                {/* Big rate display */}
-                <ProductionRateDisplay data={data} valuationMode={valuationMode} />
-                {data && data.valuationMode === valuationMode && <ProductionExperimentalRate data={data} />}
               </>
             )}
           </>
@@ -239,9 +163,7 @@ function BalanceOnTableCard({
           <>
             <div className="space-y-0.5" data-testid="section-overall-balance-on-table">
               <StatRow label="Weight" value={fmtKg(data?.balanceOnTable.weightKg ?? 0)} />
-              {!costsHidden && (
-                <BalanceOnTableCostRows balance={data?.balanceOnTable} running={data?.runningTableBalance} />
-              )}
+              {!costsHidden && <BalanceOnTableCostRows balance={data?.balanceOnTable} />}
             </div>
             <FilteredTableBalance costsHidden={costsHidden} data={data} />
           </>

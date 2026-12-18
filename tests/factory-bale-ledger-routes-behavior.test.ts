@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach,describe,expect,it,vi } from "vitest";
 
 const harness = vi.hoisted(() => {
   const executeResults: unknown[] = [];
@@ -58,7 +58,7 @@ vi.mock("@shared/schema", () => ({
     name: "products.name",
     articleCode: "products.articleCode",
     categoryId: "products.categoryId",
-    productionPrice: "products.productionPrice",
+    sellingPrice: "products.sellingPrice",
     companyId: "products.companyId",
   },
   factoryBales: { id: "bales.id" },
@@ -68,9 +68,9 @@ vi.mock("@shared/schema", () => ({
   factoryBaleWasteDispatches: { id: "waste.id", companyId: "waste.companyId", dispatchNumber: "waste.dispatchNumber" },
 }));
 
-import type { Request, Response } from "express";
+import type { Request,Response } from "express";
 import { registerEmployeeLedgerWasteRoutes } from "../server/routes/factory/employee-pos/employeeLedgerWasteRoutes";
-import { appWithRoutes, routeHandler } from "./helpers/routeCapture";
+import { appWithRoutes,routeHandler } from "./helpers/routeCapture";
 
 /** The JSON a route answered with; the ledger sections are read by name. */
 interface ResponseBody {
@@ -175,8 +175,8 @@ describe("factory bale ledger route behavior", () => {
     );
     harness.selectResults.push(
       [
-        { id: 1, name: "Shirts", articleCode: "SH-1", categoryId: 10, productionPrice: "10" },
-        { id: 2, name: "Wipers", articleCode: "WP-1", categoryId: 20, productionPrice: "5" },
+        { id: 1, name: "Shirts", articleCode: "SH-1", categoryId: 10, productionPrice: "999", sellingPrice: "10" },
+        { id: 2, name: "Wipers", articleCode: "WP-1", categoryId: 20, productionPrice: "999", sellingPrice: "5" },
       ],
       [
         { id: 10, name: "Clothing" },
@@ -251,8 +251,8 @@ describe("factory bale ledger route behavior", () => {
     );
     harness.selectResults.push(
       [
-        { id: 1, categoryId: 10, productionPrice: "12.50" },
-        { id: 2, categoryId: 20, productionPrice: "4.25" },
+        { id: 1, categoryId: 10, productionPrice: "999", sellingPrice: "12.50" },
+        { id: 2, categoryId: 20, productionPrice: "999", sellingPrice: "4.25" },
       ],
       [
         { id: 10, name: "Clothing" },

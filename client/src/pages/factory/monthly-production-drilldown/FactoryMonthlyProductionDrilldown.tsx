@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Package } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,6 @@ export function FactoryMonthlyProductionBales() {
     months,
     name,
     page,
-    refetch,
     setPage,
     totalPages,
     view,
@@ -38,13 +38,7 @@ export function FactoryMonthlyProductionBales() {
       ) : isLoading ? (
         <p className="rounded-lg border p-8 text-muted-foreground">Loading bale details…</p>
       ) : error ? (
-        <div className="rounded-lg border p-8 text-destructive">
-          {error instanceof Error ? error.message : "Unable to load bales."}
-          <Button variant="outline" size="sm" className="ms-3" onClick={() => void refetch()}>
-            Retry
-          </Button>
-          {state.headerFilters && <Button variant="ghost" size="sm" onClick={() => state.setHeaderFilters("")}>Clear column filters</Button>}
-        </div>
+        <MonthlyProductionError state={state} />
       ) : (
         data && (
           <>
@@ -145,7 +139,9 @@ export function FactoryMonthlyProductionBales() {
                     </article>
                   ))}
               {data.totalRows === 0 && (
-                <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">{state.headerFilters ? "No bales match the column filters." : dt("noBales")}</p>
+                <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
+                  {state.headerFilters ? "No bales match the column filters." : dt("noBales")}
+                </p>
               )}
             </section>
             <div className="hidden overflow-x-auto rounded-xl border bg-card md:block phone-land:hidden">
@@ -157,10 +153,10 @@ export function FactoryMonthlyProductionBales() {
                 >
                   <thead className="bg-muted">
                     <tr>
-                      <th className="p-2.5 text-start">Date</th>
+                      <th className="p-2.5 text-start">{uiLabel("date")}</th>
                       <th className="p-2.5 text-start">Product name</th>
-                      <th className="p-2.5 text-end">Qty</th>
-                      <th className="p-2.5 text-end">Weight (kg)</th>
+                      <th className="p-2.5 text-end">{uiLabel("qty")}</th>
+                      <th className="p-2.5 text-end">{uiLabel("weightKg")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -186,11 +182,11 @@ export function FactoryMonthlyProductionBales() {
                       <th className="p-3 text-start">Bale code</th>
                       <th className="p-3 text-start">Stock entry date</th>
                       <th className="p-3 text-start">Product / article</th>
-                      <th className="p-3 text-end">Weight (kg)</th>
+                      <th className="p-3 text-end">{uiLabel("weightKg")}</th>
                       <th className="p-3 text-end">Qty on bale</th>
                       <th className="p-3 text-start">Category / grade</th>
-                      <th className="p-3 text-start">Location</th>
-                      <th className="p-3 text-start">Status</th>
+                      <th className="p-3 text-start">{uiLabel("location")}</th>
+                      <th className="p-3 text-start">{uiLabel("status")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -217,7 +213,9 @@ export function FactoryMonthlyProductionBales() {
               )}
               {data.totalRows === 0 && (
                 <p className="p-6 text-center text-muted-foreground">
-                  {state.headerFilters ? "No bales match the column filters." : "No bales for this worker in the selected months."}
+                  {state.headerFilters
+                    ? "No bales match the column filters."
+                    : "No bales for this worker in the selected months."}
                 </p>
               )}
             </div>
@@ -233,5 +231,22 @@ export function FactoryMonthlyProductionBales() {
         )
       )}
     </main>
+  );
+}
+
+function MonthlyProductionError({ state }: { state: ReturnType<typeof useFactoryMonthlyProductionBalesState> }) {
+  const { error, refetch } = state;
+  return (
+    <div className="rounded-lg border p-8 text-destructive">
+      {error instanceof Error ? error.message : "Unable to load bales."}
+      <Button variant="outline" size="sm" className="ms-3" onClick={() => void refetch()}>
+        {uiLabel("retry")}
+      </Button>
+      {state.headerFilters && (
+        <Button variant="ghost" size="sm" onClick={() => state.setHeaderFilters("")}>
+          {uiLabel("clearColumnFilters")}
+        </Button>
+      )}
+    </div>
   );
 }

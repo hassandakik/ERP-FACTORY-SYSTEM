@@ -3,11 +3,11 @@
  * agreed prices for the customer, and which product rows stay in view.
  */
 import { defined } from "@shared/defined";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen,waitFor,within } from "@testing-library/react";
 import { respond } from "../../pageHarness";
 import type { FakeApi } from "../../fakeApi";
 import { chooseOption } from "./factoryProformasPage";
-import { openEdit, tile } from "./v5ProformaPage";
+import { openEdit,tile } from "./v5ProformaPage";
 
 const PROFORMA = {
   id: 41,
@@ -99,11 +99,10 @@ describe("V5 Edit Proforma pricing and filters", () => {
     );
   });
 
-  it("fills catalogue selling and production prices", async () => {
+  it("fills catalogue selling prices", async () => {
     const page = await openOld();
     await page.user.click(screen.getByTestId("button-edit-v5-mode-bale-A1"));
-    await page.user.click(screen.getByTestId("button-edit-v5-apply-prod-price"));
-    expect(screen.getByTestId("input-edit-v5-price-A1")).toHaveValue("30");
+    expect(screen.queryByTestId("button-edit-v5-apply-prod-price")).toBeNull();
     await page.user.click(screen.getByTestId("button-edit-v5-apply-sell-price"));
     expect(screen.getByTestId("input-edit-v5-price-A1")).toHaveValue("40");
     expect(screen.getByTestId("input-edit-v5-price-B2")).toHaveValue("55");

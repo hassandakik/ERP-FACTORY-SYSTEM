@@ -1,4 +1,5 @@
 // Extracted from ./OfflinePrepPanelContent.tsx
+import { defined } from "@shared/defined";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Shield, WifiOff, XCircle } from "lucide-react";
@@ -18,6 +19,18 @@ import {
 import { getScopedOfflineReadiness, runScopedOfflinePrep } from "@/lib/offline/scopedOfflinePrep";
 import { voidAsync } from "@/lib/voidAsync";
 
+import { prepareSavedWorkspaceAssets } from "@/lib/offline/prepareSavedWorkspaceAssets";
+import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
+import { readOfflinePreparationLedger, type OfflinePreparationLedger } from "@/lib/offline/offlinePreparationLedger";
+import { prepareSelectedInventoryPages } from "@/lib/offline/prepareSelectedInventoryPages";
+import { prepareSelectedDaybookPages } from "@/lib/offline/prepareSelectedDaybookPages";
+import { prepareSelectedStockItemPages } from "@/lib/offline/prepareSelectedStockItemPages";
+import { prepareSelectedSalesDetailPages } from "@/lib/offline/prepareSelectedSalesDetailPages";
+import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
+
+/** The verified read scope a completed preparation has just established. */
+const verifiedScope = () => defined(getVerifiedOfflineReadScope(), "verified offline read scope");
+
 export function useOfflinePrepPanelState() {
   const { isOnline } = useConnectivity();
   const language = useOptionalApplicationLanguage();
@@ -34,6 +47,8 @@ export function useOfflinePrepPanelState() {
   const [vaultPassphrase, setVaultPassphrase] = useState("");
   const [protectedSnapshot, setProtectedSnapshot] = useState(false);
   const [vaultUnlocked, setVaultUnlocked] = useState(false);
+  const [prepController, setPrepController] = useState<AbortController | null>(null);
+  const [preparationLedger, setPreparationLedger] = useState<OfflinePreparationLedger | null>(null);
 
   useEffect(() => {
     setVaultPassphrase("");
@@ -47,10 +62,16 @@ export function useOfflinePrepPanelState() {
       setReadiness(null);
       setProtectedSnapshot(false);
       setVaultUnlocked(false);
+      setPreparationLedger(null);
       return;
     }
-    const [r, grant] = await Promise.all([getScopedOfflineReadiness(actor), getOfflineReadGrant(actor)]);
+    const [r, grant, ledger] = await Promise.all([
+      getScopedOfflineReadiness(actor),
+      getOfflineReadGrant(actor),
+      readOfflinePreparationLedger(actor),
+    ]);
     setReadiness(r);
+    setPreparationLedger(ledger);
     setProtectedSnapshot(grant?.protection === "erp-offline-aes-gcm-v1");
     setVaultUnlocked(isVerifiedOfflineReadVaultUnlocked(actor));
   }, [companyId]);
@@ -59,7 +80,13 @@ export function useOfflinePrepPanelState() {
     void loadReadiness();
     const onScopeVerified = voidAsync(loadReadiness);
     window.addEventListener("erp:offline-read-scope-verified", onScopeVerified);
-    return () => window.removeEventListener("erp:offline-read-scope-verified", onScopeVerified);
+    window.addEventListener("erp:offline-core-refreshed", onScopeVerified);
+    window.addEventListener("erp:offline-vault-state-changed", onScopeVerified);
+    return () => {
+      window.removeEventListener("erp:offline-read-scope-verified", onScopeVerified);
+      window.removeEventListener("erp:offline-core-refreshed", onScopeVerified);
+      window.removeEventListener("erp:offline-vault-state-changed", onScopeVerified);
+    };
   }, [loadReadiness]);
 
   const handlePrepare = async () => {
@@ -80,27 +107,26 @@ export function useOfflinePrepPanelState() {
       return;
     }
     setRunning(true);
+    const controller = new AbortController();
+    setPrepController(controller);
     setDetailsOpen(true);
-    setProgress({
-      phase: "sw",
-      currentLabel: "Initialising…",
-      totalDatasets: 0,
-      completedDatasets: 0,
-      failedDatasets: 0,
-      percent: 0,
-      results: [],
-      errors: [],
-    });
-
+    setProgress(initialProgress());
     try {
       const outcome = await runScopedOfflinePrep(
         companyId,
         (p) => setProgress({ ...p }),
         selectedCompany?.companyType ?? "properties",
-        vaultPassphrase
+        vaultPassphrase,
+        controller.signal
       );
       await loadReadiness();
       if (outcome.phase === "done") {
+        await prepareSelectedDaybookPages(verifiedScope(), controller.signal);
+        await prepareSelectedInventoryPages(verifiedScope(), controller.signal);
+        await prepareSelectedStockItemPages(verifiedScope(), controller.signal);
+        await prepareSelectedSalesDetailPages(verifiedScope(), controller.signal);
+        await prepareSelectedSingleCaptures(verifiedScope(), controller.signal);
+        if (OFFLINE_PAGE_READS_ENABLED) await prepareSavedWorkspaceAssets();
         toast({ title: t("offlineReads.preparedTitle"), description: t("offlineReads.preparedDetail") });
       } else {
         toast({
@@ -117,6 +143,7 @@ export function useOfflinePrepPanelState() {
       });
     } finally {
       setVaultPassphrase("");
+      setPrepController(null);
       setRunning(false);
     }
   };
@@ -125,6 +152,7 @@ export function useOfflinePrepPanelState() {
     const unlocked = await unlockVerifiedOfflineReadVault(vaultPassphrase);
     setVaultPassphrase("");
     setVaultUnlocked(unlocked);
+    if (unlocked) await loadReadiness();
     toast({
       title: unlocked ? "Offline snapshots unlocked" : "Unlock failed",
       description: unlocked
@@ -136,47 +164,8 @@ export function useOfflinePrepPanelState() {
 
   // Summarise readiness
   const statusBadge = () => {
-    if (running)
-      return (
-        <Badge variant="outline" className="gap-1">
-          <Loader2 className="h-3 w-3 animate-spin" />
-          Preparing…
-        </Badge>
-      );
-    if (!readiness || readiness.preparedAt === null)
-      return (
-        <Badge variant="outline" className="gap-1 text-muted-foreground">
-          <WifiOff className="h-3 w-3" />
-          Not prepared
-        </Badge>
-      );
-    if (readiness.ready && protectedSnapshot && !vaultUnlocked)
-      return (
-        <Badge variant="outline" className="gap-1">
-          <Shield className="h-3 w-3" />
-          Prepared · Locked
-        </Badge>
-      );
-    if (readiness.ready)
-      return (
-        <Badge variant="success" className="gap-1">
-          <CheckCircle2 className="h-3 w-3" />
-          {t("offlineReads.readyLabel")}
-        </Badge>
-      );
-    if (readiness.partial)
-      return (
-        <Badge variant="warning" className="gap-1">
-          <AlertCircle className="h-3 w-3" />
-          Partially Ready
-        </Badge>
-      );
-    return (
-      <Badge variant="destructive" className="gap-1">
-        <XCircle className="h-3 w-3" />
-        Not Ready
-      </Badge>
-    );
+    if (running) return renderBadge();
+    return readinessBadge(readiness, protectedSnapshot, vaultUnlocked, t("offlineReads.readyLabel"));
   };
   return {
     isOnline,
@@ -194,6 +183,72 @@ export function useOfflinePrepPanelState() {
     setVaultUnlocked,
     handlePrepare,
     handleUnlock,
+    cancelPreparation: () => prepController?.abort(),
+    preparationLedger,
     statusBadge,
   };
+}
+
+function renderBadge() {
+  return (
+    <Badge variant="outline" className="gap-1">
+      <Loader2 className="h-3 w-3 animate-spin" />
+      Preparing…
+    </Badge>
+  );
+}
+
+function initialProgress(): PrepProgress {
+  return {
+    phase: "sw",
+    currentLabel: "Initialising…",
+    totalDatasets: 0,
+    completedDatasets: 0,
+    failedDatasets: 0,
+    percent: 0,
+    results: [],
+    errors: [],
+  };
+}
+
+function readinessBadge(
+  readiness: OfflineReadiness | null,
+  protectedSnapshot: boolean,
+  vaultUnlocked: boolean,
+  readyLabel: string
+) {
+  if (!readiness || readiness.preparedAt === null)
+    return (
+      <Badge variant="outline" className="gap-1 text-muted-foreground">
+        <WifiOff className="h-3 w-3" />
+        Not prepared
+      </Badge>
+    );
+  if (readiness.ready && protectedSnapshot && !vaultUnlocked)
+    return (
+      <Badge variant="outline" className="gap-1">
+        <Shield className="h-3 w-3" />
+        Prepared · Locked
+      </Badge>
+    );
+  if (readiness.ready)
+    return (
+      <Badge variant="success" className="gap-1">
+        <CheckCircle2 className="h-3 w-3" />
+        {readyLabel}
+      </Badge>
+    );
+  if (readiness.partial)
+    return (
+      <Badge variant="warning" className="gap-1">
+        <AlertCircle className="h-3 w-3" />
+        Partially Ready
+      </Badge>
+    );
+  return (
+    <Badge variant="destructive" className="gap-1">
+      <XCircle className="h-3 w-3" />
+      Not Ready
+    </Badge>
+  );
 }

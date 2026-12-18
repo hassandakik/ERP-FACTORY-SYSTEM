@@ -1,6 +1,9 @@
 // Extracted from ./CreateMixBatchDialog.tsx to keep that module under the source-size cap.
 import { formatNumber } from "@/lib/formatNumber";
-import { Layers, Package, Plus } from "lucide-react";
+import { Check, ChevronsUpDown, Layers, Package, Plus } from "lucide-react";
+import { useState } from "react";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -36,6 +39,10 @@ export function CreateMixBatchDialogSection({
   | "setWeightInput"
   | "weightInput"
 >) {
+  const [supplierOpen, setSupplierOpen] = useState(false);
+  const stockedSuppliers =
+    availableSuppliers?.filter(hasSupplierId).filter((stock) => parseFloat(stock.remainingKg) > 0) ?? [];
+  const selectedSupplier = stockedSuppliers.find((stock) => stock.supplierId.toString() === selectedSourceId);
   return (
     <div className="space-y-4">
       <h3 className="font-medium">Add Sources</h3>
@@ -73,25 +80,14 @@ export function CreateMixBatchDialogSection({
 
       <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
         {addSourceType === "supplier" ? (
-          <Select value={selectedSourceId} onValueChange={handleSourceIdChange}>
-            <SelectTrigger aria-label="Supplier source" data-testid="select-supplier-source">
-              <SelectValue placeholder="Select supplier" />
-            </SelectTrigger>
-            <SelectContent>
-              {availableSuppliers?.filter(hasSupplierId).map((stock) => (
-                <SelectItem key={stock.supplierId} value={stock.supplierId.toString()}>
-                  {stock.supplierName} ({formatNumber(parseFloat(stock.remainingKg))} kg @{" "}
-                  <ViewUsd value={getSupplierRate(stock)} precision={4} />
-                  /kg)
-                </SelectItem>
-              ))}
-              {(!availableSuppliers || availableSuppliers.length === 0) && (
-                <SelectItem value="__none__" disabled>
-                  No supplier stock available
-                </SelectItem>
-              )}
-            </SelectContent>
-          </Select>
+          renderSupplierSource({
+            supplierOpen,
+            setSupplierOpen,
+            selectedSupplier,
+            stockedSuppliers,
+            handleSourceIdChange,
+            selectedSourceId,
+          })
         ) : (
           <Select value={selectedSourceId} onValueChange={handleSourceIdChange}>
             <SelectTrigger data-testid="select-batch-source">
@@ -128,7 +124,12 @@ export function CreateMixBatchDialogSection({
         <Button
           type="button"
           onClick={handleAddSource}
-          disabled={!selectedSourceId || !weightInput || selectedSourceId === "__none__"}
+          disabled={
+            !selectedSourceId ||
+            !weightInput ||
+            selectedSourceId === "__none__" ||
+            (addSourceType === "supplier" && !selectedSupplier)
+          }
           data-testid="button-add-source"
         >
           <Plus className="h-4 w-4 me-2" />
@@ -138,3 +139,82 @@ export function CreateMixBatchDialogSection({
     </div>
   );
 }
+
+function renderSupplierSource({
+  supplierOpen,
+  setSupplierOpen,
+  selectedSupplier,
+  stockedSuppliers,
+  handleSourceIdChange,
+  selectedSourceId,
+}: SupplierSourceProps) {
+  return (
+    <Popover open={supplierOpen} onOpenChange={setSupplierOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          role="combobox"
+          aria-label="Supplier source"
+          aria-expanded={supplierOpen}
+          className="w-full min-w-0 justify-between"
+          data-testid="select-supplier-source"
+        >
+          <span className="truncate">
+            {selectedSupplier ? (
+              <>
+                {selectedSupplier.supplierName} ({formatNumber(parseFloat(selectedSupplier.remainingKg), 3)} kg @{" "}
+                <ViewUsd value={getSupplierRate(selectedSupplier)} precision={4} />
+                /kg)
+              </>
+            ) : (
+              "Select supplier"
+            )}
+          </span>
+          <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-[min(24rem,calc(100vw-2rem))] p-0">
+        <Command>
+          <CommandInput placeholder="Search suppliers..." aria-label="Search suppliers" />
+          <CommandList>
+            <CommandEmpty>
+              {stockedSuppliers.length === 0 ? "No supplier stock available" : "No matching suppliers"}
+            </CommandEmpty>
+            <CommandGroup>
+              {stockedSuppliers.map((stock) => (
+                <CommandItem
+                  key={stock.supplierId}
+                  value={stock.supplierId.toString()}
+                  keywords={[stock.supplierName]}
+                  onSelect={() => {
+                    handleSourceIdChange(stock.supplierId.toString());
+                    setSupplierOpen(false);
+                  }}
+                >
+                  <Check
+                    className={`me-2 h-4 w-4 shrink-0 ${stock.supplierId.toString() === selectedSourceId ? "opacity-100" : "opacity-0"}`}
+                  />
+                  <span className="min-w-0">
+                    {stock.supplierName} ({formatNumber(parseFloat(stock.remainingKg), 3)} kg @{" "}
+                    <ViewUsd value={getSupplierRate(stock)} precision={4} />
+                    /kg)
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+type SupplierSourceProps = {
+  supplierOpen: boolean;
+  setSupplierOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  selectedSupplier: (SupplierRawStock & { supplierId: number }) | undefined;
+  stockedSuppliers: (SupplierRawStock & { supplierId: number })[];
+  handleSourceIdChange: (id: string) => void;
+  selectedSourceId: string;
+};

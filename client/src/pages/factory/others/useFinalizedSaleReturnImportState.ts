@@ -6,7 +6,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useToast } from "@/hooks/use-toast";
 import { getFinalizedSaleReturnCopy } from "@/i18n/factoryFinalizedSaleReturnTranslations";
-import { queryClient } from "@/lib/queryClient";
+import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { readFinalizedReturnImport } from "./finalizedSaleReturnImportFile";
 import { buildFinalizedReturnMatchWorkbook } from "./finalizedSaleReturnMatchWorkbook";
 import { exportFileName } from "@/lib/exportFile";
@@ -216,7 +216,7 @@ export function useFinalizedSaleReturnImportState() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: [endpoint + "/orders"] }),
       queryClient.invalidateQueries({ queryKey: [endpoint + "/history"] }),
-      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] }),
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) }),
       queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] }),
       queryClient.invalidateQueries({ queryKey: ["/api/factory/stock"] }),
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-balances"] }),

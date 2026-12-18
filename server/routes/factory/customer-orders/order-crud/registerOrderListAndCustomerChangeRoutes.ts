@@ -13,7 +13,7 @@ import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { customerOrders, customerProformas, customers } from "@shared/schema";
 import { and, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
-import { parseListPagination, setListPaginationHeaders } from "../../../../lib/listPagination";
+import { setListPaginationHeaders } from "../../../../lib/listPagination";
 import { canViewBookingInfo } from "../bookingInfo";
 import { z } from "zod";
 import {
@@ -24,6 +24,7 @@ import {
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
 import { getSessionUserId } from "../../../../lib/requestContext";
+import { loadTripColumns } from "../../../../services/factory/customer-orders/order-crud/loadTripColumns";
 
 // The handler's parseId keeps its own "Valid order and customer IDs required" check.
 const changeCustomerInput = {
@@ -146,24 +147,7 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
       if (req.query.showHidden !== "1") conditions.push(eq(customerOrders.isHidden, false));
       if (req.query.dateFrom) conditions.push(gte(customerOrders.orderDate, String(req.query.dateFrom)));
       if (req.query.dateTo) conditions.push(lte(customerOrders.orderDate, String(req.query.dateTo)));
-      const pagination = parseListPagination(req.query, {
-        defaultPageSize: 100,
-        maxPageSize: 250,
-        force: req.query.profile === "summary",
-      });
-
-      const liveMasterPlan = sql`(
-        ${customerOrders.status} IN ('LOADING', 'PENDING_VERIFICATION')
-        AND EXISTS (
-          SELECT 1 FROM factory_daybook_entries e
-          WHERE e.company_id = ${customerOrders.companyId}
-            AND e.reference_table = 'customer_orders'
-            AND e.reference_id = ${customerOrders.id}
-            AND e.tx_type = 'LOADING_CREATED'
-            AND e.description LIKE 'Loading started for customer:%'
-        )
-      )`;
-
+      const { tripColumns, liveMasterPlan, pagination } = await loadTripColumns(req, companyId);
       const ordersQuery = db
         .select({
           id: customerOrders.id,
@@ -175,6 +159,7 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
           proformaName: customerProformas.name,
           status: customerOrders.status,
           subtotalBales: customerOrders.subtotalBales,
+          ...tripColumns,
           freightAmount: customerOrders.freightAmount,
           otherChargesTotal: customerOrders.otherChargesTotal,
           isHidden: customerOrders.isHidden,

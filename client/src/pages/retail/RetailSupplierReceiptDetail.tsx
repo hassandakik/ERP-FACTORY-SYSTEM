@@ -38,7 +38,9 @@ export function RetailSupplierReceiptDetail({
               baseTotal: receipt.baseTotal,
             })}
           </p>
-          {equivalent && <p className="text-xs text-muted-foreground">Display equivalent: {equivalent}</p>}
+          {equivalent && (
+            <p className="text-xs text-muted-foreground">{tNode("retail.receipt.displayEquivalent", { equivalent })}</p>
+          )}
           {receipt.partialReceipt && (
             <p className="text-xs">
               {tNode("retail.retailSupplierImportHistory.partialDeliveryReference", {

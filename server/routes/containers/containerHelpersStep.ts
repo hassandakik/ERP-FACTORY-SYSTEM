@@ -118,23 +118,7 @@ export async function containerHelpersStep({
       .limit(1);
     if (subsidiary) {
       const parentCreditName = `${subsidiary.name} Credit`;
-      const matchingLegacy = await dbOrTx
-        .select({ id: vouchers.id, totalAmount: vouchers.totalAmount })
-        .from(vouchers)
-        .innerJoin(voucherEntries, eq(voucherEntries.voucherId, vouchers.id))
-        .innerJoin(ledgerAccounts, eq(voucherEntries.ledgerAccountId, ledgerAccounts.id))
-        .where(
-          and(
-            eq(vouchers.companyId, parentCompanyId),
-            isNull(vouchers.deletedAt),
-            like(vouchers.voucherNumber, "JOURNAL-%"),
-            like(vouchers.description, `%${containerNumber}%`),
-            eq(ledgerAccounts.companyId, parentCompanyId),
-            ilike(ledgerAccounts.name, parentCreditName),
-            sql`${voucherEntries.debitAmount} > 0`
-          )
-        )
-        .limit(2);
+      const matchingLegacy = await loadMatchingLegacy(dbOrTx, parentCompanyId, containerNumber, parentCreditName);
       if (matchingLegacy.length > 1) {
         throw new Error(
           `Multiple legacy parent journals match container ${containerNumber}; reconcile them before editing.`
@@ -250,4 +234,29 @@ export async function containerHelpersStep({
   }
 
   return { done: false as const, parentCompanyId, nums, parentVoucher, recoveredUnnamedLegacy };
+}
+
+async function loadMatchingLegacy(
+  dbOrTx: DatabaseOrTransaction,
+  parentCompanyId: number,
+  containerNumber: string,
+  parentCreditName: string
+) {
+  return await dbOrTx
+    .select({ id: vouchers.id, totalAmount: vouchers.totalAmount })
+    .from(vouchers)
+    .innerJoin(voucherEntries, eq(voucherEntries.voucherId, vouchers.id))
+    .innerJoin(ledgerAccounts, eq(voucherEntries.ledgerAccountId, ledgerAccounts.id))
+    .where(
+      and(
+        eq(vouchers.companyId, parentCompanyId),
+        isNull(vouchers.deletedAt),
+        like(vouchers.voucherNumber, "JOURNAL-%"),
+        like(vouchers.description, `%${containerNumber}%`),
+        eq(ledgerAccounts.companyId, parentCompanyId),
+        ilike(ledgerAccounts.name, parentCreditName),
+        sql`${voucherEntries.debitAmount} > 0`
+      )
+    )
+    .limit(2);
 }

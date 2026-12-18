@@ -12,6 +12,8 @@ import type { LocationStock } from "./useLocationStock";
 import type { LocationItemFilters } from "./AllItemsView";
 import { SearchField } from "@/components/ui/search-field";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
 interface StockGroupItemsViewProps {
   stockQueryEnabled?: boolean;
@@ -51,6 +53,8 @@ export function StockGroupItemsView({
   categoriesList,
   navigate,
 }: StockGroupItemsViewProps) {
+  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
+
   const { canViewCost, filteredStockItems, showMovement, openingInventoryMap, inventory } = stock;
   const { itemSearchTerm, setItemSearchTerm, itemCategoryFilter, setItemCategoryFilter } = filters;
   const { selectedRowIndex, setSelectedRowIndex } = filters;
@@ -63,7 +67,7 @@ export function StockGroupItemsView({
       {/* Group identity and restricted actions */}
       <section
         className="relative isolate overflow-hidden rounded-2xl border border-violet-200/70 bg-blue-50 px-4 py-4 shadow-sm dark:border-violet-400/20 dark:bg-blue-950/40 sm:px-5"
-        aria-label="Selected stock group"
+        aria-label={t("location-inventory.selectedStockGroup")}
       >
         <div
           aria-hidden="true"
@@ -75,14 +79,16 @@ export function StockGroupItemsView({
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-700/80 dark:text-violet-300/80">
-              Stock group
+              {t("location-inventory.stockGroup")}
             </p>
             <SectionHeading className="truncate" data-testid="stock-group-title">
               {selectedGroup.groupName}
             </SectionHeading>
             <p className="text-xs text-muted-foreground">
-              {selectedGroup.itemCount.toLocaleString()} items ·{" "}
-              {Math.floor(selectedGroup.totalQuantity).toLocaleString()} BL total
+              {tNode("location-inventory.itemsBlTotal", {
+                itemCount: selectedGroup.itemCount.toLocaleString(),
+                floor: Math.floor(selectedGroup.totalQuantity).toLocaleString(),
+              })}
             </p>
           </div>
           {!posUser && canChangeExistingRecords && (
@@ -93,74 +99,19 @@ export function StockGroupItemsView({
               onClick={() => setArchiveDialogOpen(true)}
               data-testid="button-archive-group"
             >
-              <Trash2 className="h-4 w-4" /> Archive Group
+              <Trash2 className="h-4 w-4" /> {t("location-inventory.archiveGroup")}
             </Button>
           )}
         </div>
       </section>
 
       {/* KPI tiles respect the same cost visibility capability as the table */}
-      <div
-        className={canViewCost ? "grid grid-cols-2 gap-3 xl:grid-cols-4" : "grid grid-cols-2 gap-3"}
-        aria-label="Group inventory summary"
-      >
-        <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-blue-200/70 bg-blue-50 p-3 shadow-sm dark:border-blue-400/25 dark:bg-blue-950/60 sm:p-4">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-700 dark:text-blue-300">
-            <Package className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">Items</p>
-            <p className="truncate text-xl font-bold tabular-nums sm:text-2xl">
-              {selectedGroup.itemCount.toLocaleString()}
-            </p>
-          </div>
-        </div>
-        <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-violet-200/70 bg-blue-50 p-3 shadow-sm dark:border-violet-400/25 dark:bg-blue-950/60 sm:p-4">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-700 dark:text-violet-300">
-            <Boxes className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">Total BL</p>
-            <p className="truncate text-xl font-bold tabular-nums sm:text-2xl">
-              {Math.floor(selectedGroup.totalQuantity).toLocaleString()} <span className="text-sm font-medium">BL</span>
-            </p>
-          </div>
-        </div>
-        {canViewCost && (
-          <>
-            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-emerald-200/70 bg-emerald-50 p-3 shadow-sm dark:border-emerald-400/25 dark:bg-emerald-950/60 sm:p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground">
-                <DollarSign className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground">Total Value</p>
-                <p
-                  className="truncate text-lg font-bold tabular-nums sm:text-xl"
-                  title={formatAmount(selectedGroup.totalValue)}
-                >
-                  {formatAmount(selectedGroup.totalValue)}
-                </p>
-              </div>
-            </div>
-            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-amber-200/70 bg-amber-50 p-3 shadow-sm dark:border-amber-400/25 dark:bg-amber-950/50 sm:p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
-                <Gauge className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground">Avg Rate / BL</p>
-                <p className="truncate text-lg font-bold tabular-nums sm:text-xl">
-                  {formatAmount(selectedGroup.averageRate)}
-                </p>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
+      <StockGroupSummaryTiles selectedGroup={selectedGroup} canViewCost={canViewCost} formatAmount={formatAmount} />
 
       {/* Search + category */}
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border/70 bg-card/80 p-3 shadow-sm sm:p-3.5">
         <SearchField
-          placeholder="Search items by name..."
+          placeholder={t("location-inventory.searchItemsByName")}
           value={itemSearchTerm}
           onValueChange={(value) => {
             setItemSearchTerm(value);
@@ -177,12 +128,12 @@ export function StockGroupItemsView({
             resetSelection();
           }}
         >
-          <SelectTrigger aria-label="Category" className={CATEGORY_TRIGGER_CLASS}>
-            <SelectValue placeholder="All Categories" />
+          <SelectTrigger aria-label={t("location-inventory.category")} className={CATEGORY_TRIGGER_CLASS}>
+            <SelectValue placeholder={t("location-inventory.allCategories")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            <SelectItem value="none">Uncategorized</SelectItem>
+            <SelectItem value="all">{t("location-inventory.allCategories")}</SelectItem>
+            <SelectItem value="none">{t("location-inventory.uncategorized")}</SelectItem>
             {categoriesList.map((cat) => (
               <SelectItem key={cat.id} value={String(cat.id)}>
                 {cat.name}
@@ -192,12 +143,15 @@ export function StockGroupItemsView({
         </Select>
         {!showMovement && headers.active && (
           <Button type="button" variant="outline" size="sm" onClick={headers.reset}>
-            Clear column filters
+            {t("location-inventory.clearColumnFilters")}
           </Button>
         )}
         {!showMovement && !posUser && (
           <RowsExportMenu
-            title={`${locationName} - ${selectedGroup.groupName} displayed inventory (no cost)`}
+            title={t("location-inventory.stockGroupItemsView.displayedInventoryNoCost", {
+              locationName: String(locationName),
+              groupName: String(selectedGroup.groupName),
+            })}
             resource="erp.inventory"
             {...exportSheet}
             disabled={visibleItems.length === 0}
@@ -223,5 +177,79 @@ export function StockGroupItemsView({
         selectedGroup={selectedGroup}
       />
     </>
+  );
+}
+
+function StockGroupSummaryTiles({
+  selectedGroup,
+  canViewCost,
+  formatAmount,
+}: {
+  selectedGroup: StockGroupSummary;
+  canViewCost: boolean;
+  formatAmount: StockGroupItemsViewProps["formatAmount"];
+}) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  return (
+    <div
+      className={canViewCost ? "grid grid-cols-2 gap-3 xl:grid-cols-4" : "grid grid-cols-2 gap-3"}
+      aria-label={t("location-inventory.groupInventorySummary")}
+    >
+      <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-blue-200/70 bg-blue-50 p-3 shadow-sm dark:border-blue-400/25 dark:bg-blue-950/60 sm:p-4">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-700 dark:text-blue-300">
+          <Package className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-muted-foreground">
+            {t("location-inventory.stockGroupItemsView.items")}
+          </p>
+          <p className="truncate text-xl font-bold tabular-nums sm:text-2xl">
+            {selectedGroup.itemCount.toLocaleString()}
+          </p>
+        </div>
+      </div>
+      <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-violet-200/70 bg-blue-50 p-3 shadow-sm dark:border-violet-400/25 dark:bg-blue-950/60 sm:p-4">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-700 dark:text-violet-300">
+          <Boxes className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-muted-foreground">{t("location-inventory.totalBl")}</p>
+          <p className="truncate text-xl font-bold tabular-nums sm:text-2xl">
+            {Math.floor(selectedGroup.totalQuantity).toLocaleString()} <span className="text-sm font-medium">BL</span>
+          </p>
+        </div>
+      </div>
+      {canViewCost && (
+        <>
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-emerald-200/70 bg-emerald-50 p-3 shadow-sm dark:border-emerald-400/25 dark:bg-emerald-950/60 sm:p-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground">
+              <DollarSign className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-muted-foreground">
+                {t("location-inventory.stockGroupItemsView.totalValue")}
+              </p>
+              <p
+                className="truncate text-lg font-bold tabular-nums sm:text-xl"
+                title={formatAmount(selectedGroup.totalValue)}
+              >
+                {formatAmount(selectedGroup.totalValue)}
+              </p>
+            </div>
+          </div>
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-amber-200/70 bg-amber-50 p-3 shadow-sm dark:border-amber-400/25 dark:bg-amber-950/50 sm:p-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
+              <Gauge className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-muted-foreground">{t("location-inventory.avgRateBl")}</p>
+              <p className="truncate text-lg font-bold tabular-nums sm:text-xl">
+                {formatAmount(selectedGroup.averageRate)}
+              </p>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
   );
 }

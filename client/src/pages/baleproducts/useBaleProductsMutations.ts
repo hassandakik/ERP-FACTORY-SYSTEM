@@ -2,7 +2,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { FactoryBaleProduct } from "@shared/schema";
-import { downloadNoPriceBaleOrderSheet, downloadPricedBaleOrderSheet } from "./baleOrderSheetExport";
+import { downloadNoPriceBaleOrderSheet,downloadPricedBaleOrderSheet } from "./baleOrderSheetExport";
 import { useBaleProductsState } from "./useBaleProductsState";
 import { API } from "@/lib/api/endpoints";
 import { clientLog } from "@/lib/clientLog";
@@ -62,14 +62,13 @@ export function useBaleProductsMutations({
       const cols = result.detectedColumns || {};
       const detectedInfo = [
         cols.articleCode ? `Article Code: "${cols.articleCode}"` : null,
-        cols.productionPrice ? `Cost Price: "${cols.productionPrice}"` : null,
         cols.sellingPrice ? `Sell Price: "${cols.sellingPrice}"` : null,
         cols.source ? `Source: "${cols.source}"` : null,
       ]
         .filter(Boolean)
         .join(", ");
 
-      const noPriceColsFound = !cols.productionPrice && !cols.sellingPrice;
+      const noPriceColsFound = !cols.sellingPrice;
       const allSkipped = result.skippedNoArticleCode > 0 && result.created + result.updated === 0;
 
       if (allSkipped || !cols.articleCode) {
@@ -92,7 +91,7 @@ export function useBaleProductsMutations({
       } else if (noPriceColsFound) {
         toast({
           title: "Import Complete — No Prices Updated",
-          description: `${result.updated || 0} updated, ${result.created || 0} created. Column detected: ${detectedInfo}. No price columns found — add "Production Price" and/or "Selling Price" columns to your file.`,
+          description: `${result.updated || 0} updated, ${result.created || 0} created. Column detected: ${detectedInfo}. No price columns found — add "Selling Price" columns to your file.`,
           variant: "destructive",
         });
       } else {
@@ -238,7 +237,6 @@ export function useBaleProductsMutations({
       categoryId: editForm.categoryId ? parseInt(editForm.categoryId) : null,
       source: editForm.source.trim() || null,
       description: editForm.description.trim(),
-      productionPrice: editForm.productionPrice,
       sellingPrice: editForm.sellingPrice,
       labelDesignColor: editForm.labelDesignColor || null,
     });

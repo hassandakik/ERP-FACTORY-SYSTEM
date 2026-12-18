@@ -10,6 +10,7 @@ export * from "./retailPos";
 export * from "./retailSelling";
 export * from "./retailFashion";
 export * from "./retailStockCount";
+export * from "./retailOnlineOrders";
 export * from "./erp";
 export * from "./containers";
 export * from "./intercompanyTrading";

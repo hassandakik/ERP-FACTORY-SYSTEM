@@ -33,7 +33,7 @@ export default function StockItemHistory() {
 
   if (isLoading) {
     return (
-      <CoreErpPage className="container mx-auto space-y-6 p-0 sm:p-4">
+      <CoreErpPage className="w-full min-w-0 max-w-full space-y-6 p-0 sm:p-4">
         <Skeleton className="h-8 w-64 max-w-full" />
         <Skeleton className="h-[400px] w-full" />
       </CoreErpPage>
@@ -42,14 +42,14 @@ export default function StockItemHistory() {
 
   if (isError && !data) {
     return (
-      <CoreErpPage className="container mx-auto p-0 sm:p-4">
+      <CoreErpPage className="w-full min-w-0 max-w-full p-0 sm:p-4">
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
       </CoreErpPage>
     );
   }
 
   return (
-    <CoreErpPage className="container mx-auto p-0 sm:p-4">
+    <CoreErpPage className="w-full min-w-0 max-w-full p-0 sm:p-4">
       <PageHeader
         title="Stock Item Monthly Summary"
         onBack={handleBack}
@@ -98,18 +98,7 @@ export default function StockItemHistory() {
           />
           <div className="flex min-w-0 items-center gap-2">
             <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <Select value={selectedYear} onValueChange={setSelectedYear}>
-              <SelectTrigger className="w-full sm:w-[120px]" data-testid="select-year" aria-label="Year">
-                <SelectValue placeholder="Year" />
-              </SelectTrigger>
-              <SelectContent>
-                {years.map((y) => (
-                  <SelectItem key={y} value={y.toString()}>
-                    {y}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {renderSelectYear(selectedYear, setSelectedYear, years)}
           </div>
         </CoreErpHeaderActions>
       </PageHeader>
@@ -145,13 +134,7 @@ export default function StockItemHistory() {
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                 <XAxis dataKey="name" className="text-xs" />
                 <YAxis className="text-xs" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "hsl(var(--card))",
-                    borderColor: "hsl(var(--border))",
-                    borderRadius: "var(--radius)",
-                  }}
-                />
+                {renderTooltip()}
                 <Legend />
                 <Bar dataKey="Inwards" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="Outwards" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
@@ -161,5 +144,38 @@ export default function StockItemHistory() {
         </CardContent>
       </Card>
     </CoreErpPage>
+  );
+}
+
+function renderSelectYear(
+  selectedYear: string,
+  setSelectedYear: React.Dispatch<React.SetStateAction<string>>,
+  years: number[]
+) {
+  return (
+    <Select value={selectedYear} onValueChange={setSelectedYear}>
+      <SelectTrigger className="w-full sm:w-[120px]" data-testid="select-year" aria-label="Year">
+        <SelectValue placeholder="Year" />
+      </SelectTrigger>
+      <SelectContent>
+        {years.map((y) => (
+          <SelectItem key={y} value={y.toString()}>
+            {y}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function renderTooltip() {
+  return (
+    <Tooltip
+      contentStyle={{
+        backgroundColor: "hsl(var(--card))",
+        borderColor: "hsl(var(--border))",
+        borderRadius: "var(--radius)",
+      }}
+    />
   );
 }

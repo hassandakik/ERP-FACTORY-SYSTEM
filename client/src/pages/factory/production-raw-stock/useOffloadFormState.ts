@@ -226,21 +226,7 @@ export function useOffloadFormState(
         ? factorySuppliers.find((s) => s.id === container.commissionSupplierId)
         : null;
       setCommissionPersonName(broker?.name || "Commission");
-      // Initialize commission FX: prefer the container's stored commission-specific rate,
-      // then fall back to container material FX (valid only when same currency).
-      const storedCommFx = parseFloat(container.commissionFxRateToUsd || "");
-      const storedCommFxConfirmed = container.commissionFxRateConfirmed === true;
-      if (commCcy === "USD") {
-        setCommissionFxRate("1");
-      } else if (Number.isFinite(storedCommFx) && storedCommFx > 0 && storedCommFxConfirmed) {
-        setCommissionFxRate(String(storedCommFx));
-      } else if (commCcy === ccy.toUpperCase()) {
-        // Same currency as container — container FX applies
-        setCommissionFxRate(container.fxRateToUsd || "1");
-      } else {
-        // Different non-USD currency: will be fetched by the useEffect below
-        setCommissionFxRate("");
-      }
+      setCommissionFxRate(initialCommissionFxRate(container, commCcy, ccy));
     }
   };
 
@@ -272,4 +258,14 @@ export function useOffloadFormState(
     handleRemoveAdditionalCharge,
     handleUpdateAdditionalCharge,
   };
+}
+
+function initialCommissionFxRate(container: OffloadContainer, commCcy: string, ccy: string) {
+  // Initialize commission FX: prefer the container's stored commission-specific rate,
+  // then fall back to container material FX (valid only when same currency).
+  const storedCommFx = parseFloat(container.commissionFxRateToUsd || "");
+  const storedCommFxConfirmed = container.commissionFxRateConfirmed === true;
+  if (commCcy === "USD") return "1";
+  if (Number.isFinite(storedCommFx) && storedCommFx > 0 && storedCommFxConfirmed) return String(storedCommFx);
+  return commCcy === ccy.toUpperCase() ? container.fxRateToUsd || "1" : "";
 }

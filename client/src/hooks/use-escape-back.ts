@@ -1,5 +1,5 @@
 import { registerBackLayer, topBackLayer } from "@/lib/workspace-back";
-import { hasAnyOpenDialog, ignoredEscape } from "@/lib/escape-overlays";
+import { hasAnyOpenDialog, ignoredEscapeKey } from "@/lib/escape-overlays";
 import { hasUnsavedEdits } from "@/lib/escape-guards";
 import { useCallback, useLayoutEffect, useRef } from "react";
 import {
@@ -57,7 +57,9 @@ function resolveLayerOrGuard(event: KeyboardEvent, app: RegisteredHandler | unde
 
 function handleDocumentEscape(event: KeyboardEvent) {
   // The control that owns an open overlay must receive Escape first.
-  if (ignoredEscape(event)) return;
+  if (ignoredEscapeKey(event)) return;
+  // Swallow held-key repeats here, so they cannot reach an overlay's own Escape handler
+  // and dismiss a second layer for one physical press.
   if (event.repeat) {
     consumeEscape(event);
     return;

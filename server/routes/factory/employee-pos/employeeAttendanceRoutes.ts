@@ -24,6 +24,7 @@ function registerPayrollBreakdownRoute(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
+      res.setHeader("Cache-Control", "private, no-store");
       const scope = await resolveFactoryNetPositionAsOf(Number(companyId), req.query.asOf);
       const rows = await loadFactoryNetPositionEmployees(Number(companyId), scope);
       const result = rows

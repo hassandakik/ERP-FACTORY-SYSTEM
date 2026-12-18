@@ -6,7 +6,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -35,19 +34,6 @@ function AutosaveStatusText({ status }: { status: Model["autosaveStatus"] }) {
 
 export function StockTransferOrderPanel({ model }: { model: Model }) {
   const {
-    mobileSheetOpen,
-    setMobileSheetOpen,
-    mobileSearchTerm,
-    setMobileSearchTerm,
-    stockItems,
-    mobileSelectedItemId,
-    setMobileSelectedItemId,
-    selectedLocations,
-    mobileSourceLocationId,
-    setMobileSourceLocationId,
-    mobileQty,
-    setMobileQty,
-    handleMobileAddItem,
     destinationLocationId,
     locations,
     orderItems,
@@ -61,103 +47,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
 
   return (
     <div className="min-w-0 flex-1 flex flex-col gap-4">
-      <div className="lg:hidden">
-        <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
-          <Button className="w-full" onClick={() => setMobileSheetOpen(true)} data-testid="button-mobile-add-item">
-            <Plus className="h-4 w-4 me-2" />
-            Add Item
-          </Button>
-          <SheetContent side="bottom" className="h-[85vh] flex flex-col">
-            <SheetHeader className="border-b pb-3 shrink-0">
-              <SheetTitle>Add Item to Order</SheetTitle>
-            </SheetHeader>
-            <div className="flex-1 overflow-y-auto py-4 space-y-4">
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Stock Item</Label>
-                <SearchField
-                  placeholder="Search stock items..."
-                  value={mobileSearchTerm}
-                  onValueChange={setMobileSearchTerm}
-                  data-testid="input-mobile-search"
-                />
-                <ScrollArea className="h-48 border rounded-md">
-                  <div className="p-1 space-y-0.5">
-                    {stockItems
-                      .filter(
-                        (item) => mobileSearchTerm.trim() === "" || searchAny(mobileSearchTerm, item.name, item.code)
-                      )
-                      .map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className={cn(
-                            "w-full text-start px-3 py-2 rounded-md text-sm transition-colors",
-                            mobileSelectedItemId === item.id ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                          )}
-                          onClick={() => setMobileSelectedItemId(item.id)}
-                          data-testid={`mobile-item-option-${item.id}`}
-                        >
-                          <span className="font-medium">{item.name}</span>
-                          <span className="ms-2 text-xs opacity-70">{item.code}</span>
-                        </button>
-                      ))}
-                  </div>
-                </ScrollArea>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="sto-mobile-source" className="text-sm font-medium">
-                  Source Location
-                </Label>
-                {selectedLocations.length === 0 ? (
-                  <div className="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
-                    No source locations selected. Close this sheet and tap "Source Locations" to add some.
-                  </div>
-                ) : (
-                  <Select
-                    value={mobileSourceLocationId?.toString() || ""}
-                    onValueChange={(value) => setMobileSourceLocationId(parseInt(value))}
-                  >
-                    <SelectTrigger id="sto-mobile-source" data-testid="select-mobile-source">
-                      <SelectValue placeholder="Pick source location" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {selectedLocations.map((location) => (
-                        <SelectItem
-                          key={location.id}
-                          value={location.id.toString()}
-                          data-testid={`mobile-source-option-${location.id}`}
-                        >
-                          {location.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Quantity</Label>
-                <NumericInput
-                  step="0.001"
-                  min="0"
-                  placeholder="0"
-                  value={mobileQty}
-                  onChange={(event) => setMobileQty(event.target.value)}
-                  className="font-mono"
-                  data-testid="input-mobile-qty"
-                />
-              </div>
-            </div>
-            <SheetFooter className="border-t pt-3 shrink-0">
-              <Button className="w-full" onClick={handleMobileAddItem} data-testid="button-mobile-confirm-add">
-                <Plus className="h-4 w-4 me-2" />
-                Add to Order
-              </Button>
-            </SheetFooter>
-          </SheetContent>
-        </Sheet>
-      </div>
+      <MobileAddTransferItem model={model} />
 
       {destinationLocationId && (
         <Card className="bg-primary/5 border-primary/20">
@@ -175,9 +65,9 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
 
       <Card>
         <CardHeader className="pb-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-base">Transfer Order</CardTitle>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Badge variant="secondary">{orderItems.length} items</Badge>
               <Badge variant="default" className="font-mono">
                 {formatNumber(totalBales, 0)} bales
@@ -201,12 +91,14 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
           {orderItems.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
-              <p className="text-sm hidden lg:block">Click on quantities or use arrow keys + spacebar to add items</p>
-              <p className="text-sm lg:hidden">Tap "Add Item" above to add items to the order</p>
+              <p className="text-sm hidden md:block phone-land:hidden">
+                Click on quantities or use arrow keys + spacebar to add items
+              </p>
+              <p className="text-sm md:hidden phone-land:block">Tap "Add Item" above to add items to the order</p>
             </div>
           ) : (
             <>
-              <ScrollArea className="h-[300px] max-sm:h-auto">
+              <div className="max-h-(--workspace-side-list-max-height) overflow-y-auto overscroll-y-contain max-sm:max-h-none">
                 <div className="space-y-2">
                   {orderItems.map((item, index) => (
                     <div
@@ -232,7 +124,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
                     </div>
                   ))}
                 </div>
-              </ScrollArea>
+              </div>
 
               <div className="pt-2 border-t space-y-3">
                 <div className="flex justify-between text-sm font-medium">
@@ -246,6 +138,121 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
           )}
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function MobileAddTransferItem({ model }: { model: Model }) {
+  const { mobileSheetOpen, setMobileSheetOpen, mobileQty, setMobileQty, handleMobileAddItem } = model;
+  return (
+    <div className="lg:hidden phone-land:block">
+      <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
+        <Button className="w-full" onClick={() => setMobileSheetOpen(true)} data-testid="button-mobile-add-item">
+          <Plus className="h-4 w-4 me-2" />
+          Add Item
+        </Button>
+        <SheetContent side="bottom" className="h-[85vh] flex flex-col">
+          <SheetHeader className="border-b pb-3 shrink-0">
+            <SheetTitle>Add Item to Order</SheetTitle>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto py-4 space-y-4">
+            <MobileStockItemPicker model={model} />
+
+            <MobileSourcePicker model={model} />
+
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Quantity</Label>
+              <NumericInput
+                step="0.001"
+                min="0"
+                placeholder="0"
+                value={mobileQty}
+                onChange={(event) => setMobileQty(event.target.value)}
+                className="font-mono"
+                data-testid="input-mobile-qty"
+              />
+            </div>
+          </div>
+          <SheetFooter className="border-t pt-3 shrink-0">
+            <Button className="w-full" onClick={handleMobileAddItem} data-testid="button-mobile-confirm-add">
+              <Plus className="h-4 w-4 me-2" />
+              Add to Order
+            </Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
+
+function MobileStockItemPicker({ model }: { model: Model }) {
+  const { mobileSearchTerm, setMobileSearchTerm, stockItems, mobileSelectedItemId, setMobileSelectedItemId } = model;
+  return (
+    <div className="space-y-2">
+      <Label className="text-sm font-medium">Stock Item</Label>
+      <SearchField
+        placeholder="Search stock items..."
+        value={mobileSearchTerm}
+        onValueChange={setMobileSearchTerm}
+        data-testid="input-mobile-search"
+      />
+      <div className="max-h-48 overflow-y-auto border rounded-md">
+        <div className="p-1 space-y-0.5">
+          {stockItems
+            .filter((item) => mobileSearchTerm.trim() === "" || searchAny(mobileSearchTerm, item.name, item.code))
+            .map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={cn(
+                  "w-full text-start px-3 py-2 rounded-md text-sm transition-colors",
+                  mobileSelectedItemId === item.id ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                )}
+                onClick={() => setMobileSelectedItemId(item.id)}
+                data-testid={`mobile-item-option-${item.id}`}
+              >
+                <span className="font-medium">{item.name}</span>
+                <span className="ms-2 text-xs opacity-70">{item.code}</span>
+              </button>
+            ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MobileSourcePicker({ model }: { model: Model }) {
+  const { selectedLocations, mobileSourceLocationId, setMobileSourceLocationId } = model;
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="sto-mobile-source" className="text-sm font-medium">
+        Source Location
+      </Label>
+      {selectedLocations.length === 0 ? (
+        <div className="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
+          No source locations selected. Close this sheet and tap "Source Locations" to add some.
+        </div>
+      ) : (
+        <Select
+          value={mobileSourceLocationId?.toString() || ""}
+          onValueChange={(value) => setMobileSourceLocationId(parseInt(value))}
+        >
+          <SelectTrigger id="sto-mobile-source" data-testid="select-mobile-source">
+            <SelectValue placeholder="Pick source location" />
+          </SelectTrigger>
+          <SelectContent>
+            {selectedLocations.map((location) => (
+              <SelectItem
+                key={location.id}
+                value={location.id.toString()}
+                data-testid={`mobile-source-option-${location.id}`}
+              >
+                {location.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
     </div>
   );
 }

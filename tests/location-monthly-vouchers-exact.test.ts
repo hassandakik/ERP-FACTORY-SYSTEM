@@ -8,13 +8,20 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Request, Response } from "express";
 
-const harness = vi.hoisted(() => ({ rows: {} as Record<string, unknown[]> }));
+const harness = vi.hoisted(() => ({
+  rows: {} as Record<string, unknown[]>,
+  stockCompanyId: 7,
+  locationCompanyId: 7,
+}));
 
-vi.mock("../server/auth", () => ({ requireAuth: (_q: unknown, _s: unknown, next: () => void) => next() }));
+vi.mock("../server/auth", () => ({
+  requireAuth: (_q: unknown, _s: unknown, next: () => void) => next(),
+  requireNonPOS: (_q: unknown, _s: unknown, next: () => void) => next(),
+}));
 vi.mock("../server/storage", () => ({
   storage: {
-    getStockItemById: async (id: number) => ({ id, name: "Sacks" }),
-    getLocationById: async (id: number) => ({ id, name: `Location ${id}` }),
+    getStockItemById: async (id: number) => ({ id, name: "Sacks", companyId: harness.stockCompanyId }),
+    getLocationById: async (id: number) => ({ id, name: `Location ${id}`, companyId: harness.locationCompanyId }),
   },
 }));
 vi.mock("../server/routes/helpers/inventoryHistoryHelpers", () => ({
@@ -71,6 +78,28 @@ async function ledger() {
   return defined(body, "body").transactions;
 }
 
+async function requestStatus() {
+  const handler = routeHandler(
+    appWithRoutes(registerLocationMonthlyVoucherRoutes),
+    "GET /api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month"
+  );
+  let status = 200;
+  const answered: JsonResponse = { status: () => answered, json: () => answered };
+  const res: JsonResponse = {
+    status: (value) => {
+      status = value;
+      return answered;
+    },
+    json: () => res,
+  };
+  const req: RequestDouble = {
+    params: { locationId: "1", stockItemId: "2", year: "2026", month: "3" },
+    session: { currentCompanyId: 7 },
+  };
+  await handler(req as Request, res as Response, () => undefined);
+  return status;
+}
+
 const transfer = (day: string, quantity: string, totalAmount: string, inward: boolean) => ({
   voucherDate: `2026-03-${day}`,
   voucherId: Number(day),
@@ -100,5 +129,14 @@ describe("location monthly voucher ledger", () => {
     expect(rows[2]).toMatchObject({ closingQty: 0, closingRate: 0 });
     expect(rows[2].closingValue).toBe(0.01);
     expect(rows[1].closingQty).toBe(0.3);
+  });
+
+  it("rejects stock items and locations owned by another company", async () => {
+    harness.stockCompanyId = 8;
+    expect(await requestStatus()).toBe(404);
+    harness.stockCompanyId = 7;
+    harness.locationCompanyId = 8;
+    expect(await requestStatus()).toBe(404);
+    harness.locationCompanyId = 7;
   });
 });

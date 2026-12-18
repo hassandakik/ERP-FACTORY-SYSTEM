@@ -1,20 +1,20 @@
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useState, useMemo } from "react";
 import { formatNumber } from "@/lib/formatNumber";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { SupplierMixBatchHistoryDialog } from "./SupplierMixBatchHistoryDialog";
 import { RawStockTableHeader, type RawStockRow } from "./RawStockTableHeader";
-export type { RawStockRow } from "./RawStockTableHeader";
 import { RawStockMobileCategoryHeader } from "./RawStockMobileCategoryHeader";
 import { RawStockMobileRowSummary } from "./RawStockMobileRowSummary";
 import { RawStockMobileRowActions } from "./RawStockMobileRowActions";
 import { RawStockDesktopCategoryRow } from "./RawStockDesktopCategoryRow";
 import { RawStockDesktopRowActions } from "./RawStockDesktopRowActions";
-import { ActionsTableHead } from "../shared/ActionsTableHead";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { rawStockColumns } from "./rawStockColumns";
+import { renderTableHeader } from "./rawStockTableHeadings";
+export type { RawStockRow } from "./RawStockTableHeader";
 
 interface RawStockTableProps {
   rawStock: RawStockRow[];
@@ -170,24 +170,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
 
         <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm md:block phone-land:hidden">
           <Table mobileLayout="cards" stickyFirstColumn>
-            <TableHeader className="bg-slate-100 dark:bg-slate-800  ">
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="w-[300px] py-3 text-[11px] font-bold uppercase tracking-wide">
-                  Source / Supplier
-                </TableHead>
-                <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide">
-                  Total Received
-                </TableHead>
-                <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide">
-                  Total Used
-                </TableHead>
-                <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide text-foreground">
-                  Available (Free)
-                </TableHead>
-                <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide">Value</TableHead>
-                <ActionsTableHead className="w-[120px] py-3" />
-              </TableRow>
-            </TableHeader>
+            {renderTableHeader()}
             <TableBody>
               {categories.length === 0 ? (
                 <TableRow>

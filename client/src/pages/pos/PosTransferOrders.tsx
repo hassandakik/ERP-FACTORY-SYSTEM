@@ -1,3 +1,4 @@
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { CheckCircle2, X, Clock, Package2, CalendarIcon, Plus, ClipboardList, ShoppingCart } from "lucide-react";
@@ -38,6 +39,7 @@ const transferColumns = defineLoadedTableColumns(
 
 export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
   const { t, tNode } = useModuleTranslation(posCatalog);
+  const isPhone = useErpPhoneLayout();
 
   const {
     editVoucherId,
@@ -224,16 +226,11 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
             </div>
           )}
           <div
-            className="flex flex-wrap gap-1 sm:hidden"
+            className="flex min-w-0 flex-wrap gap-2"
+            role="region"
             aria-label={t("pos.posTransferOrders.transferOrderColumnFilters")}
           >
-            {transferColumns.fields.map((field) => transferHeaders.render(field, "mobile"))}
-          </div>
-          <div
-            className="hidden flex-wrap gap-1 sm:flex"
-            aria-label={t("pos.posTransferOrders.transferOrderColumnFilters")}
-          >
-            {transferColumns.fields.map((field) => transferHeaders.render(field, "desktop"))}
+            {transferColumns.fields.map((field) => transferHeaders.render(field, isPhone ? "mobile" : "desktop"))}
           </div>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./NetProfitDetails.tsx
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -28,19 +29,7 @@ export function NetProfitFormulaCard({
       <CardContent className="p-0">
         {/* Three stat blocks */}
         <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border">
-          {/* What We Have */}
-          <div className="p-5 flex items-center gap-4">
-            <div className="p-2.5 rounded-xl bg-success-soft shrink-0">
-              <Wallet className="h-5 w-5 text-success-soft-foreground" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-0.5">What We Have</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-success-soft-foreground truncate">
-                {formatAmount(forUsTotal)}
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">{data?.forUs.accounts?.length || 0} asset accounts</p>
-            </div>
-          </div>
+          <NetPositionAssets {...{ formatAmount, forUsTotal, data }} />
 
           {/* What We Owe */}
           <div className="p-5 flex items-center gap-4">
@@ -48,7 +37,9 @@ export function NetProfitFormulaCard({
               <Scale className="h-5 w-5 text-destructive-soft-foreground" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-0.5">What We Owe</p>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-0.5">
+                {uiLabel("whatWeOwe")}
+              </p>
               <p className="text-2xl font-bold font-mono tabular-nums text-destructive-soft-foreground truncate">
                 {formatAmount(onUsTotal)}
               </p>
@@ -62,9 +53,7 @@ export function NetProfitFormulaCard({
           <div
             className={`p-5 flex items-center gap-4 ${isPositive ? "bg-emerald-50/40 dark:bg-emerald-950/20" : "bg-rose-50/40 dark:bg-rose-950/20"}`}
           >
-            <div
-              className={`p-2.5 rounded-xl shrink-0 ${isPositive ? "bg-success-soft" : "bg-destructive-soft"}`}
-            >
+            <div className={`p-2.5 rounded-xl shrink-0 ${isPositive ? "bg-success-soft" : "bg-destructive-soft"}`}>
               {isPositive ? (
                 <TrendingUp className="h-5 w-5 text-success-soft-foreground" />
               ) : (
@@ -72,7 +61,9 @@ export function NetProfitFormulaCard({
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-0.5">Net Position</p>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-0.5">
+                {uiLabel("netPosition")}
+              </p>
               <p
                 className={`text-2xl font-bold font-mono tabular-nums truncate ${isPositive ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
               >
@@ -94,7 +85,8 @@ export function NetProfitFormulaCard({
             </span>
             <span className="mt-1 block font-mono tabular-nums">
               {formatAmount(forUsTotal)} − {onUsTotal < 0 ? `(${formatAmount(onUsTotal)})` : formatAmount(onUsTotal)}
-              {" = "}{formatAmount(netPos)}
+              {" = "}
+              {formatAmount(netPos)}
             </span>
           </p>
         )}
@@ -116,6 +108,29 @@ function NetPositionRatioBar({ assetPct }: { assetPct: number }) {
           className="h-full rounded-full bg-emerald-500 dark:bg-emerald-500 transition-all duration-500"
           style={{ width: `${Math.min(100, Math.max(0, assetPct))}%` }}
         />
+      </div>
+    </div>
+  );
+}
+
+function NetPositionAssets({
+  formatAmount,
+  forUsTotal,
+  data,
+}: Pick<Parameters<typeof NetProfitFormulaCard>[0], "formatAmount" | "forUsTotal" | "data">) {
+  return (
+    <div className="p-5 flex items-center gap-4">
+      <div className="p-2.5 rounded-xl bg-success-soft shrink-0">
+        <Wallet className="h-5 w-5 text-success-soft-foreground" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-0.5">
+          {uiLabel("whatWeHave")}
+        </p>
+        <p className="text-2xl font-bold font-mono tabular-nums text-success-soft-foreground truncate">
+          {formatAmount(forUsTotal)}
+        </p>
+        <p className="text-xs text-muted-foreground mt-0.5">{data?.forUs.accounts?.length || 0} asset accounts</p>
       </div>
     </div>
   );

@@ -144,6 +144,8 @@ describe("Mobile responsiveness Phase 4 forms and dialogs", () => {
     expect(dialog().className).toContain("-translate-x-1/2");
     expect(dialog().className).toContain("zoom-in-95");
     expect(screen.getByTestId("footer").className).not.toContain("sticky");
+    expect(screen.getByTestId("footer").className).toContain("workspace-dialog-footer");
+    expect(screen.getByTestId("footer").className).toContain("sm:flex-wrap");
   });
 
   it("makes confirmation dialogs phone safe", () => {
@@ -185,6 +187,7 @@ describe("Mobile responsiveness Phase 4 forms and dialogs", () => {
     expect(sheet).toHaveAttribute("data-sheet-side", "bottom");
     expect(sheet.className).toContain("bottom-[var(--erp-keyboard-inset,0px)]");
     expect(sheet.className).toContain("overflow-y-auto");
+    expect(sheet.className).toContain("var(--erp-visual-viewport-height");
     const close = screen.getByRole("button", { name: "Close panel" });
     expect(close.className).toMatch(/\bmin-h-11\b/);
     expect(close.className).toMatch(/\bmin-w-11\b/);
@@ -212,6 +215,40 @@ describe("Mobile responsiveness Phase 4 forms and dialogs", () => {
     const region = screen.getByRole("region", { name: "Scrollable data table" });
     expect(region).toHaveAttribute("data-scroll-mode", "parent");
     expect(region.className).not.toContain("max-h-[70vh]");
+  });
+
+  it("lets a constrained desktop scroll owner size ordinary tables but preserves explicit caps", () => {
+    render(
+      <div id="main-content">
+        <div style={{ maxHeight: "400px", overflowY: "auto" }}>
+          <Table scrollLabel="Automatic">
+            <TableBody>
+              <TableRow>
+                <TableCell>row</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+          <Table scrollLabel="Explicit" maxHeight="200px">
+            <TableBody>
+              <TableRow>
+                <TableCell>row</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+        <Table scrollLabel="Workspace">
+          <TableBody>
+            <TableRow>
+              <TableCell>row</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
+    );
+    expect(screen.getByRole("region", { name: "Automatic" })).toHaveAttribute("data-scroll-mode", "parent");
+    expect(screen.getByRole("region", { name: "Explicit" })).toHaveAttribute("data-scroll-mode", "capped");
+    expect(screen.getByRole("region", { name: "Explicit" })).toHaveStyle({ maxHeight: "200px" });
+    expect(screen.getByRole("region", { name: "Workspace" })).toHaveAttribute("data-scroll-mode", "page");
   });
 
   it("provides responsive form layouts and touch-sized select controls", () => {

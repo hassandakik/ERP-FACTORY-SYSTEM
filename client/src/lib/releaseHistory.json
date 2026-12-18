@@ -1,5 +1,434 @@
 [
   {
+    "version": "3.18.8",
+    "date": "2026-12-18",
+    "changes": [
+      "Bring the codebase back to zero type errors, lint findings and type escapes after the browser offline mode merge, with no new allowances.",
+      "Fix offline issues found on the way: the Stock in Sales location check, cold-start refusals that now report their status, and listener and identity guards covered by tests.",
+      "Use the app confirm dialog and standard tables in offline mode screens, and register their API paths centrally.",
+      "Translate new offline, online-order and wallet text, use the app's date, number and money formats in offline screens, and restore right-to-left layout, role, schema and documentation checks.",
+      "Restore backend verification of Factory Net Position, historical stock receipts and account-only receipt corrections without changing posted amounts.",
+      "Restore intercompany receipt holds at their exact carrying value without removing unrelated negative-stock layers.",
+      "Repair responsive browser measurements and voucher focus checks; translate saved stock directory screens and simplify their validation.",
+      "Simplify offline preparation, report and posting workflows, move interface labels into English, Arabic and French catalogs, and expand desktop audit fixtures for all workspaces."
+    ]
+  },
+  {
+    "version": "3.18.7",
+    "date": "2026-12-18",
+    "changes": [
+      "Refresh Retail sales history, sack profitability and sack location inventory layouts, filters and report states.",
+      "Improve the Factory production bonus sheet and pressing hourly targets with readable progress, warnings and touch-friendly controls.",
+      "Refresh Settings role and permission editors, including mobile resource cards, readable visibility controls and audit history.",
+      "Refresh transporter statements, POS transfer orders, historical OTW previews and centralized supplier history with responsive controls and more readable mobile records."
+    ]
+  },
+  {
+    "version": "3.18.6",
+    "date": "2026-12-18",
+    "changes": [
+      "Stock Query, stock item history, stock vouchers and monthly ledgers now show each filter heading once."
+    ]
+  },
+  {
+    "version": "3.18.5",
+    "date": "2026-12-18",
+    "changes": [
+      "Inventory sales previews now show average low and high prices without a separate Avg column."
+    ]
+  },
+  {
+    "version": "3.18.4",
+    "date": "2026-12-18",
+    "changes": [
+      "You can now save company edits while keeping an existing Properties parent."
+    ]
+  },
+  {
+    "version": "3.18.3",
+    "date": "2026-12-18",
+    "changes": [
+      "Paid rental guarantees now follow the selected display currency in the shop table and mobile cards."
+    ]
+  },
+  {
+    "version": "3.18.2",
+    "date": "2026-12-18",
+    "changes": [
+      "Use the original USD journals for Mali prepaid rent in Net Position and look up missing CFA rates for other rental balances."
+    ]
+  },
+  {
+    "version": "3.18.1",
+    "date": "2026-12-18",
+    "changes": [
+      "Show settled rent and paid guarantees in Rentals and preserve foreign-currency deposits during balance repair."
+    ]
+  },
+  {
+    "version": "3.18.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Allocate the reviewed Mali rental vouchers at original USD cost and prorate mid-month rentals by actual days at each calendar month-end without another cash entry.",
+      "Show ERP shop rent as outgoing payments, warn about existing vouchers and explain how the ERP selects a dated exchange rate."
+    ]
+  },
+  {
+    "version": "3.17.1",
+    "date": "2026-12-17",
+    "changes": [
+      "ERP, Factory, Retail and Properties workspaces fill available browser space, with responsive tables, panels, dialogs and action controls."
+    ]
+  },
+  {
+    "version": "3.17.0",
+    "date": "2026-12-17",
+    "changes": [
+      "Schedule automatic month-end payroll for every active ERP company using its own timezone; dynamically include newly created ERP companies and retry held or missed payroll through the first seven local days of the next month.",
+      "Calculate contractual monthly ERP Employee salaries without attendance, using company employee groups and approved historical ZMW rates; exclude Factory Worker records and skip employees whose salary is missing, blank or zero without blocking colleagues.",
+      "Add idempotent monthly Journal posting that debits salary expense and credits each salaried employee balance, with transactional balance synchronization and no cash/bank movement; preserve valid direct or indirect expense account classifications and keep posting disabled by default until Phase 5."
+    ]
+  },
+  {
+    "version": "3.16.6",
+    "date": "2026-12-17",
+    "changes": [
+      "Qualify memory-bounded page eviction with restoration of filters, pagination, selected rows and expanded details after a page is rebuilt.",
+      "Verify hidden retained pages pause their effects and resume them on return, and that logout clears retained browsing state."
+    ]
+  },
+  {
+    "version": "3.16.5",
+    "date": "2026-12-17",
+    "changes": [
+      "Ignore repeated Escape keydown events while the key is held so one physical press cannot dismiss multiple layers."
+    ]
+  },
+  {
+    "version": "3.16.4",
+    "date": "2026-12-17",
+    "changes": [
+      "Preserve one-layer-at-a-time Escape dismissal when a nested menu or popover is inside a native dialog.",
+      "Order open overlay candidates by document nesting and support browsers without the Popover API."
+    ]
+  },
+  {
+    "version": "3.16.3",
+    "date": "2026-12-17",
+    "changes": [
+      "Fail closed when an editor dirty checker throws so an unknown edit state cannot bypass the leave confirmation.",
+      "Guard native popover dismissal for browsers that do not support the Popover API."
+    ]
+  },
+  {
+    "version": "3.16.2",
+    "date": "2026-12-17",
+    "changes": [
+      "Dismiss the topmost visible dialog, popover or menu before browser Back, including native dialogs when focus is outside them.",
+      "Keep shared form, settings, purchase-order, voucher, POS and Retail edits registered safely across rerenders and save operations.",
+      "Defer optional global overlays until browser idle time and load the Factory command palette only when requested."
+    ]
+  },
+  {
+    "version": "3.16.1",
+    "date": "2026-12-17",
+    "changes": [
+      "Simplify Settings refresh controls and target Admin/Owner accounts separately from regular users."
+    ]
+  },
+  {
+    "version": "3.16.0",
+    "date": "2026-12-17",
+    "changes": [
+      "Format financially finalized Factory trip invoices like the commercial invoice and offer downloads with or without costs and charges."
+    ]
+  },
+  {
+    "version": "3.15.6",
+    "date": "2026-12-17",
+    "changes": [
+      "Add a simple Article Code, Item Name and verified Qty worksheet to Factory dispatch Excel exports.",
+      "Fix Esc and Back loops after opening shortcuts or clicking the same page twice. Open stock reports, invoices and journal links without reloading the app.",
+      "Restore the same visible stock row and nested table position when returning with Esc or Back.",
+      "Ask before leaving an edited POS sale with Esc or browser Back.",
+      "Open Factory Bale Ledger directly in Product Comparison and report read-only errors consistently in the offline workspace.",
+      "Keep saved voucher and transfer lists readable on phones and show the ledger basis for offline customer balances."
+    ]
+  },
+  {
+    "version": "3.15.5",
+    "date": "2026-12-17",
+    "changes": [
+      "Restore Sessions & Users, Scheduled Messages, Recurring Journals and POS Setup in Settings for admins."
+    ]
+  },
+  {
+    "version": "3.15.4",
+    "date": "2026-12-17",
+    "changes": [
+      "Show separate Transport and Duty totals on Containers OTW."
+    ]
+  },
+  {
+    "version": "3.15.3",
+    "date": "2026-12-17",
+    "changes": [
+      "Register EUR wallet funding in the route access manifest and accept pasted amounts with thousands separators."
+    ]
+  },
+  {
+    "version": "3.15.2",
+    "date": "2026-12-17",
+    "changes": [
+      "Allow exact posted USD payments to reconcile against fractional-cent historical FX book differences."
+    ]
+  },
+  {
+    "version": "3.15.1",
+    "date": "2026-12-17",
+    "changes": [
+      "Synchronize the database schema manifest with the EUR wallet funding migration."
+    ]
+  },
+  {
+    "version": "3.15.0",
+    "date": "2026-12-17",
+    "changes": [
+      "Fund an FX agent EUR wallet from a USD Payment or link an existing unmatched payment without reposting it."
+    ]
+  },
+  {
+    "version": "3.14.6",
+    "date": "2026-12-17",
+    "changes": [
+      "Show posted USD amounts and the current system rate on Factory supplier payment references, and count each USD debit once."
+    ]
+  },
+  {
+    "version": "3.14.5",
+    "date": "2026-12-17",
+    "changes": [
+      "Save a linked receivable in Properties without recording a cash payment in the other company."
+    ]
+  },
+  {
+    "version": "3.14.4",
+    "date": "2026-12-17",
+    "changes": [
+      "Recognize ordinary engine-posted receipts without a source-module marker when correcting the linked receivable."
+    ]
+  },
+  {
+    "version": "3.14.3",
+    "date": "2026-12-17",
+    "changes": [
+      "Correct an already recorded independent receipt to its linked intercompany receivable without creating another cash movement."
+    ]
+  },
+  {
+    "version": "3.14.2",
+    "date": "2026-12-17",
+    "changes": [
+      "Show the actual linked-company voucher verification error, including missing finance permissions, instead of a misleading offline message."
+    ]
+  },
+  {
+    "version": "3.14.1",
+    "date": "2026-12-17",
+    "changes": [
+      "Refresh the linked-company account check when editing a receipt or payment entry, including on mobile."
+    ]
+  },
+  {
+    "version": "3.14.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Browse 50 products per catalog page and zoom into photos on mobile or desktop."
+    ]
+  },
+  {
+    "version": "3.13.1",
+    "date": "2026-12-16",
+    "changes": [
+      "Zambia Net Position uses posted sales and includes customer returns for all-time and selected periods."
+    ]
+  },
+  {
+    "version": "3.13.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Online Retail adds 24-hour stock holds, a catalog cart and customer checkout; unapproved items are released automatically. Staff WhatsApp notifications are queued for review, and customers verify their phone before reserving stock. Staff can review and approve or release online orders and fulfill approved reservations through linked POS sales."
+    ]
+  },
+  {
+    "version": "3.12.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Reconcile Lubumbashi profit with Net Position for current balances or selected dates and see the December 9 management opening separately.",
+      "Record current-day freight corrections on eligible locked Lubumbashi orders while preserving the original charges and vouchers."
+    ]
+  },
+  {
+    "version": "3.11.9",
+    "date": "2026-12-16",
+    "changes": [
+      "Reorganized the code for financial vouchers, container offloading and finalized invoice corrections.",
+      "Separated retail ledger views, catalog queries and sack transfers to simplify maintenance.",
+      "Separated Net Position reconciliation and FX history views while keeping report totals and date filters unchanged.",
+      "Separated Master Bale editing and prevented stale workbook reviews in Properties PO import.",
+      "Split large application files and complex reporting, inventory and posting routines into smaller functions and reduced memory use during type checks."
+    ]
+  },
+  {
+    "version": "3.11.8",
+    "date": "2026-12-16",
+    "changes": [
+      "Factory pricing uses selling prices across production reports, product catalogues, price lists, inventory, the bale ledger, proformas and invoice actions. Existing accounting costs are retained."
+    ]
+  },
+  {
+    "version": "3.11.7",
+    "date": "2026-12-16",
+    "changes": [
+      "Daybook groups the receiving journal under its linked Offload without changing the posted accounts."
+    ]
+  },
+  {
+    "version": "3.11.6",
+    "date": "2026-12-16",
+    "changes": [
+      "Use the registered JNAHGO supplier code when linking Hassan Trading purchases to JNAH GOODS CREDIT."
+    ]
+  },
+  {
+    "version": "3.11.5",
+    "date": "2026-12-16",
+    "changes": [
+      "Hassan Trading purchases sent to Jnah can credit the existing JNAH GOODS CREDIT supplier without creating a second supplier."
+    ]
+  },
+  {
+    "version": "3.11.4",
+    "date": "2026-12-16",
+    "changes": [
+      "Factory trip previews and finalization now use the current selling price for unpriced bales and preserve existing positive loading prices."
+    ]
+  },
+  {
+    "version": "3.11.3",
+    "date": "2026-12-16",
+    "changes": [
+      "Allow all authorized Factory loading users to turn on Ignore Proforma directly without requesting approval, including scan and Excel import."
+    ]
+  },
+  {
+    "version": "3.11.2",
+    "date": "2026-12-16",
+    "changes": [
+      "Review and export MHD proformas with just item code, item name and quantity. Set prices later in Factory."
+    ]
+  },
+  {
+    "version": "3.11.1",
+    "date": "2026-12-16",
+    "changes": [
+      "MHD View shows all filtered items automatically. Use the up and down arrow keys to move between proforma quantities."
+    ]
+  },
+  {
+    "version": "3.11.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Compare net sales, selling prices and current stock by company in Location Inventory’s MHD View. Hover or tap an item to see details and prepare named proforma drafts with automatic saving in this browser.",
+      "Review Factory articles and destination prices, apply optional suggestions after incoming stock, and export a proforma workbook."
+    ]
+  },
+  {
+    "version": "3.10.13",
+    "date": "2026-12-16",
+    "changes": [
+      "Restore the HMD connector compatibility check on main by pinning connector evidence that matches the current code. No application behaviour changes.",
+      "Keep the offline status panel listener-cleanup test within the test-layering rules by running it without module mocks."
+    ]
+  },
+  {
+    "version": "3.10.12",
+    "date": "2026-12-16",
+    "changes": [
+      "Open the selected account’s monthly ledger from Properties Analytics instead of redirecting to Daybook."
+    ]
+  },
+  {
+    "version": "3.10.11",
+    "date": "2026-12-16",
+    "changes": [
+      "Restore the optional Show 0-stock filter in Create Proforma, keeping actual in-stock items as the default."
+    ]
+  },
+  {
+    "version": "3.10.10",
+    "date": "2026-12-16",
+    "changes": [
+      "Use the same physical stock-in-hand counts as Location Inventory in Create Proforma, excluding bales tied to current customer orders."
+    ]
+  },
+  {
+    "version": "3.10.9",
+    "date": "2026-12-16",
+    "changes": [
+      "Restrict Create Proforma to products with positive on-hand stock in every filter mode and remove the zero-stock toggle."
+    ]
+  },
+  {
+    "version": "3.10.8",
+    "date": "2026-12-16",
+    "changes": [
+      "Show Qty in Stock before Location for each item in Sales Report Detail’s By Sale view."
+    ]
+  },
+  {
+    "version": "3.10.7",
+    "date": "2026-12-16",
+    "changes": [
+      "Show Current Stock before Available Balance when creating a proforma in Stock Allocation."
+    ]
+  },
+  {
+    "version": "3.10.6",
+    "date": "2026-12-16",
+    "changes": [
+      "Show only in-stock variants in shared retail catalog links and remove the stock filter checkbox."
+    ]
+  },
+  {
+    "version": "3.10.5",
+    "date": "2026-12-16",
+    "changes": [
+      "Show posted trip charges, including duties, in Factory invoice Extras totals and exports."
+    ]
+  },
+  {
+    "version": "3.10.4",
+    "date": "2026-12-16",
+    "changes": [
+      "Hide suppliers with zero or negative remaining raw stock in Create Mix Batch and search available suppliers by name."
+    ]
+  },
+  {
+    "version": "3.10.3",
+    "date": "2026-12-16",
+    "changes": [
+      "Use Save in Factory Sheets at any time to save pending edits or confirm that autosave has already saved them."
+    ]
+  },
+  {
+    "version": "3.10.2",
+    "date": "2026-12-16",
+    "changes": [
+      "Show GC–LSHI only under Inter-company Credit Accounts in Net Position. Totals remain unchanged."
+    ]
+  },
+  {
     "version": "3.10.1",
     "date": "2026-12-16",
     "changes": [

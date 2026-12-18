@@ -43,6 +43,16 @@ const dependencies = {
     "shared/schema/accounting.ts",
     "migrations/0069_runtime_app_role.sql",
   ],
+  "desktop-responsive": [
+    "scripts/lib/desktop-responsive-audit.mjs",
+    "scripts/lib/duo-desktop-fixtures.mjs",
+    "scripts/lib/iphone-duo-route-inventory.mjs",
+    "scripts/lib/factory-mobile-fixture.mjs",
+    "scripts/lib/factory-mobile-routes.mjs",
+    "scripts/prepare-browser-smoke-fixture.mjs",
+    "tests/ci-desktop-responsive-audit.node.test.mjs",
+    "scripts/verify-iphone-duo-browser.mjs",
+  ],
 };
 
 for (const [domain, files] of Object.entries(dependencies)) {
@@ -60,6 +70,7 @@ test("ordinary documentation selects no domain; unknown changes select all", () 
     intercompany: false,
     engineering: false,
     "posting-postgres": false,
+    "desktop-responsive": false,
   });
   assert.deepEqual(evaluate(filters, null), {
     offline: true,
@@ -67,5 +78,6 @@ test("ordinary documentation selects no domain; unknown changes select all", () 
     intercompany: true,
     engineering: true,
     "posting-postgres": true,
+    "desktop-responsive": true,
   });
 });

@@ -47,7 +47,7 @@ export function FactoryBaleProductMonthDetail() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto p-3 sm:p-6 space-y-6">
+      <div className="w-full min-w-0 max-w-full p-3 sm:p-6 space-y-6">
         <Skeleton className="h-8 w-64" data-testid="skeleton-title" />
         <Skeleton className="h-[400px] w-full" data-testid="skeleton-table" />
       </div>
@@ -56,14 +56,14 @@ export function FactoryBaleProductMonthDetail() {
 
   if (isError && !responseData) {
     return (
-      <div className="container mx-auto p-3 sm:p-6">
+      <div className="w-full min-w-0 max-w-full p-3 sm:p-6">
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto p-3 sm:p-6 space-y-4 sm:space-y-6">
+    <div className="w-full min-w-0 max-w-full p-3 sm:p-6 space-y-4 sm:space-y-6">
       <BaleWeightEditDialog
         bale={weightEditBale}
         onClose={() => setWeightEditBale(null)}
@@ -119,16 +119,7 @@ export function FactoryBaleProductMonthDetail() {
               <SelectTrigger {...MONTH_STATUS_FILTER}>
                 <SelectValue placeholder="All Status" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="IN_STOCK">In Stock</SelectItem>
-                <SelectItem value="LOST">Lost</SelectItem>
-                <SelectItem value="LOADING">Loading</SelectItem>
-                <SelectItem value="SOLD">Sold</SelectItem>
-                <SelectItem value="RESERVED_FOR_ORDER">Reserved for Order</SelectItem>
-                <SelectItem value="DISPATCHED">Dispatched</SelectItem>
-                <SelectItem value="DELETED">Deleted</SelectItem>
-              </SelectContent>
+              {renderSelectContent()}
             </Select>
             {(searchTerm || statusFilter !== "all") && (
               <Button
@@ -203,18 +194,7 @@ export function FactoryBaleProductMonthDetail() {
                     </div>
                     <div className="font-mono">{formatNumber(Number(bale.weightKg))} KG</div>
                   </div>
-                  {!hiddenCost.includes("bale_history_cost_per_kg") && (
-                    <div>
-                      <div className="text-muted-foreground">Cost/KG</div>
-                      <div className="font-mono">{formatAmount(bale.costPerKg)}</div>
-                    </div>
-                  )}
-                  {!hiddenCost.includes("bale_history_total_cost") && (
-                    <div>
-                      <div className="text-muted-foreground">Cost Price</div>
-                      <div className="font-mono">{formatAmount(bale.totalCost)}</div>
-                    </div>
-                  )}
+
                   {!hiddenCost.includes("bale_history_total_cost") && (
                     <div>
                       <div className="text-muted-foreground">Sell Price</div>
@@ -232,5 +212,20 @@ export function FactoryBaleProductMonthDetail() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function renderSelectContent() {
+  return (
+    <SelectContent>
+      <SelectItem value="all">All Status</SelectItem>
+      <SelectItem value="IN_STOCK">In Stock</SelectItem>
+      <SelectItem value="LOST">Lost</SelectItem>
+      <SelectItem value="LOADING">Loading</SelectItem>
+      <SelectItem value="SOLD">Sold</SelectItem>
+      <SelectItem value="RESERVED_FOR_ORDER">Reserved for Order</SelectItem>
+      <SelectItem value="DISPATCHED">Dispatched</SelectItem>
+      <SelectItem value="DELETED">Deleted</SelectItem>
+    </SelectContent>
   );
 }

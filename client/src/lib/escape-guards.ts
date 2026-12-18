@@ -10,9 +10,23 @@ export function registerEditCheck(check: Check) {
 }
 
 export function hasUnsavedEdits(): boolean {
-  for (const check of edits) if (check()) return true;
-  if (document.querySelector('#main-content [data-dirty="true"]')) return true;
-  return window.__escBackGuard?.() === true;
+  for (const check of edits) {
+    try {
+      if (check()) return true;
+    } catch {
+      // Fail closed: a broken editor guard must never silently permit data loss.
+      return true;
+    }
+  }
+  if (typeof document !== "undefined" && document.querySelector('#main-content [data-dirty="true"]')) return true;
+  if (typeof window !== "undefined") {
+    try {
+      return window.__escBackGuard?.() === true;
+    } catch {
+      return true;
+    }
+  }
+  return false;
 }
 
 export const REQUEST_LEAVE = "workspace:request-leave";

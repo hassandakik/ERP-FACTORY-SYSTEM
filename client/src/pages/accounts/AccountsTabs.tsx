@@ -52,18 +52,7 @@ export function AccountsTabs({
       onValueChange={(value) => setRequestedAccountTab(value as "view" | "find")}
       className="space-y-5"
     >
-      <TabsList className={phoneStatementOpen ? "hidden" : undefined} aria-label="Accounts sections">
-        {showViewAccounts && (
-          <TabsTrigger value="view">
-            <Layers className="h-4 w-4" /> View Accounts
-          </TabsTrigger>
-        )}
-        {showFindVoucher && (
-          <TabsTrigger value="find">
-            <FileSearch className="h-4 w-4" /> Find Voucher
-          </TabsTrigger>
-        )}
-      </TabsList>
+      {renderAccountsSections(phoneStatementOpen, showViewAccounts, showFindVoucher)}
 
       {showViewAccounts && (
         <TabsContent value="view" className="space-y-4">
@@ -173,5 +162,22 @@ export function AccountsTabs({
         </TabsContent>
       )}
     </Tabs>
+  );
+}
+
+function renderAccountsSections(phoneStatementOpen: boolean, showViewAccounts: boolean, showFindVoucher: boolean) {
+  return (
+    <TabsList className={phoneStatementOpen ? "hidden" : undefined} aria-label="Accounts sections">
+      {showViewAccounts && (
+        <TabsTrigger value="view">
+          <Layers className="h-4 w-4" /> View Accounts
+        </TabsTrigger>
+      )}
+      {showFindVoucher && (
+        <TabsTrigger value="find">
+          <FileSearch className="h-4 w-4" /> Find Voucher
+        </TabsTrigger>
+      )}
+    </TabsList>
   );
 }

@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./BarcodeReferenceResults.tsx to keep that module under the source-size cap.
 import { Container, FileText, FlaskConical, Layers, Package, Ship, Truck, User2 } from "lucide-react";
@@ -121,7 +122,7 @@ export function SourceContainersCard({ model }: { model: BarcodeLookupModel }) {
                 <InfoRow label="Arrival Date" value={model.formatDateOnly(container.arrivalDate)} />
               )}
               <div>
-                <p className="text-sm text-muted-foreground">Status</p>
+                <p className="text-sm text-muted-foreground">{uiLabel("status")}</p>
                 <Badge variant="outline" className="text-xs">
                   {container.status}
                 </Badge>
@@ -158,7 +159,7 @@ export function MixBatchCard({ model }: { model: BarcodeLookupModel }) {
         <InfoRow label="Total Weight" value={`${model.smartNum(batch.totalWeightKg)} KG`} />
         {model.isAdmin && <InfoRow label="Cost / KG" value={displayAmount(batch.costPerKg, 4)} />}
         <div>
-          <p className="text-sm text-muted-foreground">Status</p>
+          <p className="text-sm text-muted-foreground">{uiLabel("status")}</p>
           <Badge variant="outline" className="text-xs">
             {batch.status}
           </Badge>
@@ -181,7 +182,7 @@ export function PressingBatchCard({ model }: { model: BarcodeLookupModel }) {
       <div className="px-4 py-4 grid grid-cols-2 md:grid-cols-3 gap-4">
         <InfoRow label="Batch ID" value={<span className="font-mono font-semibold">#{batch.id}</span>} />
         <div>
-          <p className="text-sm text-muted-foreground">Status</p>
+          <p className="text-sm text-muted-foreground">{uiLabel("status")}</p>
           <Badge variant="outline" className="text-xs">
             {batch.status}
           </Badge>
@@ -214,7 +215,7 @@ export function LinkedProductCard({ model }: { model: BarcodeLookupModel }) {
         />
         <InfoRow label="Product Name" value={product.name} />
         <div>
-          <p className="text-sm text-muted-foreground">Status</p>
+          <p className="text-sm text-muted-foreground">{uiLabel("status")}</p>
           <Badge variant={product.active ? "default" : "secondary"} className="text-xs">
             {product.active ? "Active" : "Inactive"}
           </Badge>

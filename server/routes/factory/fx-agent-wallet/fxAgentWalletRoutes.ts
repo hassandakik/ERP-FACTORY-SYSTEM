@@ -1,3 +1,4 @@
+import { registerFxAgentWalletFundingRoutes } from "./fxAgentWalletFundingRoutes";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../../db";
@@ -17,6 +18,7 @@ import { registerFxAgentWalletListAndCreateRoutes } from "./registerFxAgentWalle
 
 export function registerFactoryFxAgentWalletRoutes(app: Express) {
   registerFxAgentWalletListAndCreateRoutes(app);
+  registerFxAgentWalletFundingRoutes(app);
   // An unused wallet is just a snapshot. If the USD ledger changed after
   // activation, explicitly restart its baseline rather than mislabeling the
   // difference as EUR or silently ignoring posted vouchers.
@@ -132,6 +134,31 @@ export function registerFactoryFxAgentWalletRoutes(app: Express) {
       }
     }
   );
+  registerWalletConversionRoute(app);
+}
+
+/** A repeated request key replays its own conversion and refuses any other. */
+async function replayedConversionIdTx(
+  tx: DbTransaction,
+  { cid, walletId, key, usd, fx }: { cid: number; walletId: number; key: string; usd: string; fx: string }
+): Promise<number | null> {
+  const already = await tx.execute(sql`
+  SELECT id, wallet_id AS "walletId", source_amount::text AS usd,
+         rate_usd_per_eur::text AS rate, kind
+  FROM factory_fx_agent_wallet_operations WHERE company_id = ${cid} AND request_key = ${key}`);
+  if (!already.rows.length) return null;
+  const row = already.rows[0];
+  if (
+    Number(row.walletId) !== walletId ||
+    row.kind !== "USD_TO_EUR" ||
+    !toMoney(String(row.usd)).eq(usd) ||
+    !toMoney(String(row.rate)).eq(fx)
+  )
+    throw new Error("This request key already belongs to a different conversion");
+  return Number(row.id);
+}
+
+function registerWalletConversionRoute(app: Express) {
   app.post(
     "/api/factory/fx-agent-wallets/:id/convert",
     requireAuth,
@@ -179,25 +206,4 @@ export function registerFactoryFxAgentWalletRoutes(app: Express) {
       }
     }
   );
-}
-
-/** A repeated request key replays its own conversion and refuses any other. */
-async function replayedConversionIdTx(
-  tx: DbTransaction,
-  { cid, walletId, key, usd, fx }: { cid: number; walletId: number; key: string; usd: string; fx: string }
-): Promise<number | null> {
-  const already = await tx.execute(sql`
-  SELECT id, wallet_id AS "walletId", source_amount::text AS usd,
-         rate_usd_per_eur::text AS rate, kind
-  FROM factory_fx_agent_wallet_operations WHERE company_id = ${cid} AND request_key = ${key}`);
-  if (!already.rows.length) return null;
-  const row = already.rows[0];
-  if (
-    Number(row.walletId) !== walletId ||
-    row.kind !== "USD_TO_EUR" ||
-    !toMoney(String(row.usd)).eq(usd) ||
-    !toMoney(String(row.rate)).eq(fx)
-  )
-    throw new Error("This request key already belongs to a different conversion");
-  return Number(row.id);
 }

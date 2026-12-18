@@ -110,7 +110,7 @@ export default function StockInSalesReportDetail() {
 
   if (!m.startDate || !m.endDate) {
     return (
-      <div className="container mx-auto p-0 sm:p-6">
+      <div className="w-full min-w-0 max-w-full p-0 sm:p-6">
         <PageHeader title="Stock Flow Details" />
         <p className="mt-3 text-sm text-muted-foreground">A valid report period is required.</p>
         <Button className="mt-4" variant="outline" onClick={back}>
@@ -120,8 +120,76 @@ export default function StockInSalesReportDetail() {
     );
   }
 
+  const renderStockFlow = () => {
+    if (m.isError) return stockFlowError(m);
+    return (
+      <>
+        <StockInSalesReportStockInTable m={m} />
+
+        <section className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <PackagePlus className="h-5 w-5" />
+            <h2 className="text-lg font-semibold">Stock Adjustments</h2>
+            <span className="text-xs text-muted-foreground">
+              {formatNumber(m.adjustmentRows.length, 0)} lines · In {formatNumber(m.adjustmentTotals.inQty, 0)} · Out{" "}
+              {formatNumber(m.adjustmentTotals.outQty, 0)}
+            </span>
+          </div>
+          {adjustmentsComplete ? (
+            <StockReportColumnControls menus={adjustmentMenus} />
+          ) : (
+            !m.isLoading && (
+              <p className="text-xs text-muted-foreground">Column filters require the complete adjustment report.</p>
+            )
+          )}
+          <div className="overflow-hidden rounded-xl border">
+            <div className="max-h-[420px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
+              <Table className="min-w-[1050px]" mobileLayout="cards">
+                {renderAdjustmentHeader(adjustmentsComplete, adjustmentMenus)}
+                <TableBody>
+                  {m.isLoading ? (
+                    Array.from({ length: 3 }).map((_, i) => (
+                      <TableRow key={i}>
+                        <TableCell colSpan={9}>
+                          <Skeleton className="h-5 w-full" />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : visibleAdjustments.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">
+                        {adjustmentMenus.active
+                          ? "No adjustments match the column filters."
+                          : "No stock adjustments found."}
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    visibleAdjustments.map((row) => (
+                      <TableRow key={row.id}>
+                        <TableCell>{m.displayDate(row.activityDate)}</TableCell>
+                        <TableCell className="font-mono">{row.voucherNumber}</TableCell>
+                        <TableCell>{row.adjustmentType}</TableCell>
+                        {renderTableCell(row)}
+                        <TableCell>{row.locationName}</TableCell>
+                        <TableCell className="font-medium">{row.stockItemName}</TableCell>
+                        <TableCell className="text-end font-mono">{formatNumber(row.quantity, 0)}</TableCell>
+                        <TableCell className="text-end font-mono">{m.rate(row.unitRate)}</TableCell>
+                        <TableCell className="text-end font-mono">{m.formatAmount(row.totalValue)}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </section>
+
+        <StockInSalesReportSalesTable m={m} />
+      </>
+    );
+  };
   return (
-    <div className="container mx-auto space-y-6 p-0 sm:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-6 p-0 sm:p-6">
       <PageHeader
         title="Stock Flow Details"
         meta={
@@ -151,106 +219,7 @@ export default function StockInSalesReportDetail() {
         </div>
       )}
 
-      {m.isError ? (
-        <div className="rounded-xl border border-destructive/30 p-8 text-center">
-          <TrendingDown className="mx-auto h-6 w-6 text-destructive" />
-          <p className="mt-3 text-sm font-medium">Unable to load details</p>
-          <p className="mt-1 text-xs text-muted-foreground">{m.error?.message}</p>
-          <Button variant="outline" size="sm" className="mt-4" onClick={voidAsync(() => m.refetch())}>
-            Retry
-          </Button>
-        </div>
-      ) : (
-        <>
-          <StockInSalesReportStockInTable m={m} />
-
-          <section className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <PackagePlus className="h-5 w-5" />
-              <h2 className="text-lg font-semibold">Stock Adjustments</h2>
-              <span className="text-xs text-muted-foreground">
-                {formatNumber(m.adjustmentRows.length, 0)} lines · In {formatNumber(m.adjustmentTotals.inQty, 0)} · Out{" "}
-                {formatNumber(m.adjustmentTotals.outQty, 0)}
-              </span>
-            </div>
-            {adjustmentsComplete ? (
-              <StockReportColumnControls menus={adjustmentMenus} />
-            ) : (
-              !m.isLoading && (
-                <p className="text-xs text-muted-foreground">Column filters require the complete adjustment report.</p>
-              )
-            )}
-            <div className="overflow-hidden rounded-xl border">
-              <div className="max-h-[420px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
-                <Table className="min-w-[1050px]" mobileLayout="cards">
-                  <TableHeader>
-                    <TableRow className="bg-muted/40 hover:bg-muted/40">
-                      <TableHead>{adjustmentsComplete ? adjustmentMenus.render("date", "desktop") : "Date"}</TableHead>
-                      <TableHead>
-                        {adjustmentsComplete ? adjustmentMenus.render("voucher", "desktop") : "Voucher"}
-                      </TableHead>
-                      <TableHead>{adjustmentsComplete ? adjustmentMenus.render("type", "desktop") : "Type"}</TableHead>
-                      <TableHead>
-                        {adjustmentsComplete ? adjustmentMenus.render("direction", "desktop") : "Direction"}
-                      </TableHead>
-                      <TableHead>
-                        {adjustmentsComplete ? adjustmentMenus.render("location", "desktop") : "Location"}
-                      </TableHead>
-                      <TableHead>{adjustmentsComplete ? adjustmentMenus.render("item", "desktop") : "Item"}</TableHead>
-                      <TableHead className="text-end">
-                        {adjustmentsComplete ? adjustmentMenus.render("qty", "desktop") : "Qty"}
-                      </TableHead>
-                      <TableHead className="text-end">
-                        {adjustmentsComplete ? adjustmentMenus.render("rate", "desktop") : "Rate"}
-                      </TableHead>
-                      <TableHead className="text-end">
-                        {adjustmentsComplete ? adjustmentMenus.render("value", "desktop") : "Value"}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {m.isLoading ? (
-                      Array.from({ length: 3 }).map((_, i) => (
-                        <TableRow key={i}>
-                          <TableCell colSpan={9}>
-                            <Skeleton className="h-5 w-full" />
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : visibleAdjustments.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">
-                          {adjustmentMenus.active
-                            ? "No adjustments match the column filters."
-                            : "No stock adjustments found."}
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      visibleAdjustments.map((row) => (
-                        <TableRow key={row.id}>
-                          <TableCell>{m.displayDate(row.activityDate)}</TableCell>
-                          <TableCell className="font-mono">{row.voucherNumber}</TableCell>
-                          <TableCell>{row.adjustmentType}</TableCell>
-                          <TableCell className="font-medium">
-                            {row.direction === "In" ? "Stock In" : "Stock Out"}
-                          </TableCell>
-                          <TableCell>{row.locationName}</TableCell>
-                          <TableCell className="font-medium">{row.stockItemName}</TableCell>
-                          <TableCell className="text-end font-mono">{formatNumber(row.quantity, 0)}</TableCell>
-                          <TableCell className="text-end font-mono">{m.rate(row.unitRate)}</TableCell>
-                          <TableCell className="text-end font-mono">{m.formatAmount(row.totalValue)}</TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </div>
-          </section>
-
-          <StockInSalesReportSalesTable m={m} />
-        </>
-      )}
+      {renderStockFlow()}
 
       {(m.data?.stockIn.truncated || m.data?.stockOut.truncated || m.data?.adjustments?.truncated) && (
         <p className="text-xs text-warning-soft-foreground">
@@ -265,5 +234,47 @@ export default function StockInSalesReportDetail() {
         toDate={m.endDate}
       />
     </div>
+  );
+}
+
+function renderTableCell(row: StockAdjustmentRow) {
+  return <TableCell className="font-medium">{row.direction === "In" ? "Stock In" : "Stock Out"}</TableCell>;
+}
+function stockFlowError(m: ReturnType<typeof useStockInSalesReportDetailModel>) {
+  return (
+    <div className="rounded-xl border border-destructive/30 p-8 text-center">
+      <TrendingDown className="mx-auto h-6 w-6 text-destructive" />
+      <p className="mt-3 text-sm font-medium">Unable to load details</p>
+      <p className="mt-1 text-xs text-muted-foreground">{m.error?.message}</p>
+      <Button variant="outline" size="sm" className="mt-4" onClick={voidAsync(() => m.refetch())}>
+        Retry
+      </Button>
+    </div>
+  );
+}
+function renderAdjustmentHeader(
+  adjustmentsComplete: boolean,
+  adjustmentMenus: Pick<ReturnType<typeof useStockReportColumnMenus>, "render">
+) {
+  return (
+    <TableHeader>
+      <TableRow className="bg-muted/40 hover:bg-muted/40">
+        <TableHead>{adjustmentsComplete ? adjustmentMenus.render("date", "desktop") : "Date"}</TableHead>
+        <TableHead>{adjustmentsComplete ? adjustmentMenus.render("voucher", "desktop") : "Voucher"}</TableHead>
+        <TableHead>{adjustmentsComplete ? adjustmentMenus.render("type", "desktop") : "Type"}</TableHead>
+        <TableHead>{adjustmentsComplete ? adjustmentMenus.render("direction", "desktop") : "Direction"}</TableHead>
+        <TableHead>{adjustmentsComplete ? adjustmentMenus.render("location", "desktop") : "Location"}</TableHead>
+        <TableHead>{adjustmentsComplete ? adjustmentMenus.render("item", "desktop") : "Item"}</TableHead>
+        <TableHead className="text-end">
+          {adjustmentsComplete ? adjustmentMenus.render("qty", "desktop") : "Qty"}
+        </TableHead>
+        <TableHead className="text-end">
+          {adjustmentsComplete ? adjustmentMenus.render("rate", "desktop") : "Rate"}
+        </TableHead>
+        <TableHead className="text-end">
+          {adjustmentsComplete ? adjustmentMenus.render("value", "desktop") : "Value"}
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

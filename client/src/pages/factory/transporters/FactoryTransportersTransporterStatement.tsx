@@ -9,13 +9,14 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useReactToPrint } from "react-to-print";
 import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
 import { API, ChargeDialog, PaymentDialog, fmtUsd, type TransporterDetail } from "./FactoryTransportersPaymentDialog";
+import { TransporterStatementSummary } from "./TransporterStatementSummary";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -72,101 +73,46 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
   if (!data) return <div className="p-8 text-center text-muted-foreground">Transporter not found.</div>;
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <div className="flex items-center gap-3">
-          <Button aria-label="Back" variant="ghost" size="icon" onClick={onBack} data-testid="button-back-transporters">
-            <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-          </Button>
-          <div>
-            <h2 className="text-xl font-bold">{data.name}</h2>
-            {data.phone && <p className="text-sm text-muted-foreground">{data.phone}</p>}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <ExportButton
-            kind="print"
-            variant="outline"
-            size="sm"
-            onClick={() => handlePrint()}
-            data-testid="button-print-statement"
-          />
-          {recordChanges.allowed && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPaymentOpen(true)}
-                data-testid="button-record-payment"
-              >
-                Record Payment
-              </Button>
-              <Button size="sm" onClick={() => setChargeOpen(true)} data-testid="button-record-charge">
-                <Plus className="h-4 w-4 me-1" /> Record Charge
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
+      {renderBack({ onBack, data, handlePrint, recordChanges, setPaymentOpen, setChargeOpen })}
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL CHARGED</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{fmtUsd(data.totalCharged)}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL PAID</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className={`text-2xl font-bold ${data.totalPaid > 0 ? "text-success-soft-foreground" : ""}`}>
-              {fmtUsd(data.totalPaid)}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs text-muted-foreground font-normal">OUTSTANDING</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div
-              className={`text-2xl font-bold ${data.outstanding > 0 ? "text-destructive-soft-foreground" : data.outstanding < 0 ? "text-success-soft-foreground" : ""}`}
-            >
-              {fmtUsd(data.outstanding)}
-            </div>
-            <p className="text-[11px] text-muted-foreground mt-1">positive = you owe them</p>
-          </CardContent>
-        </Card>
-      </div>
+      <TransporterStatementSummary data={data} />
 
       {/* Statement table */}
       <Card>
         {statementRules.controls && <div className="px-4 pt-4 print:hidden">{statementRules.controls}</div>}
-        <div ref={printRef} className="p-4">
+        <div ref={printRef} className="min-w-0 p-2 sm:p-4">
           <div className="hidden print:block mb-4">
             <h2 className="text-lg font-bold">Transporter Statement — {data.name}</h2>
             {data.phone && <p className="text-sm">{data.phone}</p>}
           </div>
-          <div className="table-responsive">
+          <div className="min-w-0 overflow-x-auto" role="region" aria-label="Transporter transactions" tabIndex={0}>
             {data.transactions.length === 0 ? (
               <EmptyState title="No transactions yet. Record a charge to get started." className="border-0" />
             ) : (
               <MobileCardsTable className="w-full text-sm">
                 <thead className="sticky top-0 z-30 bg-muted">
                   <tr className="border-b text-start text-muted-foreground">
-                    <th className="px-3 py-2 font-medium">Date</th>
-                    <th className="px-3 py-2 font-medium">Type</th>
-                    <th className="px-3 py-2 font-medium">Description</th>
-                    <th className="px-3 py-2 text-end font-medium">Charge</th>
-                    <th className="px-3 py-2 text-end font-medium">Payment</th>
-                    <th className="px-3 py-2 text-end font-medium">Balance</th>
-                    <th className="px-3 py-2 print:hidden">
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      Date
+                    </th>
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      Type
+                    </th>
+                    <th scope="col" className="px-3 py-2 font-medium">
+                      Description
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-end font-medium">
+                      Charge
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-end font-medium">
+                      Payment
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-end font-medium">
+                      Balance
+                    </th>
+                    <th scope="col" className="px-3 py-2 print:hidden">
                       <span className="sr-only">Actions</span>
                     </th>
                   </tr>
@@ -191,7 +137,9 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                           {tx.txType === "charge" ? "Charge" : "Payment"}
                         </Badge>
                       </td>
-                      <td className="px-3 py-2 text-muted-foreground">{tx.description || "—"}</td>
+                      <td data-mobile-cell="wide" className="px-3 py-2 text-muted-foreground [overflow-wrap:anywhere]">
+                        {tx.description || "—"}
+                      </td>
                       <td className="px-3 py-2 text-end tabular-nums">
                         {tx.txType === "charge" ? <span>{fmtUsd(Number(tx.amount))}</span> : "—"}
                       </td>
@@ -207,12 +155,13 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                       >
                         {fmtUsd(tx.runningBalance)}
                       </td>
-                      <td className="px-3 py-2 print:hidden">
+                      <td data-mobile-cell="actions" className="px-3 py-2 print:hidden">
                         {recordChanges.allowed && (
                           <Button
                             aria-label="Delete"
                             variant="ghost"
                             size="icon"
+                            className="min-h-11 min-w-11"
                             onClick={() =>
                               wrapAdminAction(
                                 () => setPendingDelete(() => () => deleteTx.mutate(tx.id)),
@@ -265,6 +214,66 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
         }}
       />
       {AdminDialog}
+    </div>
+  );
+}
+
+function renderBack({
+  onBack,
+  data,
+  handlePrint,
+  recordChanges,
+  setPaymentOpen,
+  setChargeOpen,
+}: {
+  onBack: () => void;
+  data: TransporterDetail;
+  handlePrint: import("react-to-print").UseReactToPrintFn;
+  recordChanges: import("@/hooks/useExistingRecordChangeAccess").ExistingRecordChangeAccess;
+  setPaymentOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setChargeOpen: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <Button aria-label="Back" variant="ghost" size="icon" onClick={onBack} data-testid="button-back-transporters">
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
+        </Button>
+        <div>
+          <h2 className="break-words text-xl font-semibold [overflow-wrap:anywhere]">{data.name}</h2>
+          {data.phone && <p className="text-sm text-muted-foreground">{data.phone}</p>}
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <ExportButton
+          kind="print"
+          variant="outline"
+          size="sm"
+          onClick={() => handlePrint()}
+          data-testid="button-print-statement"
+        />
+        {recordChanges.allowed && (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-11"
+              onClick={() => setPaymentOpen(true)}
+              data-testid="button-record-payment"
+            >
+              Record Payment
+            </Button>
+            <Button
+              size="sm"
+              className="min-h-11"
+              onClick={() => setChargeOpen(true)}
+              data-testid="button-record-charge"
+            >
+              <Plus className="h-4 w-4 me-1" /> Record Charge
+            </Button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

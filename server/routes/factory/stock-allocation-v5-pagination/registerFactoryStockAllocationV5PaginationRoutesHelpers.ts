@@ -1,6 +1,8 @@
 // Extracted from ./registerFactoryStockAllocationV5PaginationRoutes.ts
 import type { Request, Response } from "express";
 import { pool } from "../../../db";
+import { getAuthoritativeAvailableStockSnapshot } from "../../../services/factory/authoritativeAvailableStock";
+import { buildArticleCodeStockCountRecord } from "../../../services/factory/authoritativeStockPatch";
 import {
   ACTIVE_ORDER_STATUSES,
   parsePagination,
@@ -37,6 +39,7 @@ export function stockAllocationV5RequestStep1(req: Request, res: Response) {
     fromDate,
     toDate,
     hideZero,
+    includeCurrentStock: req.query.includeCurrentStock === "1",
     page,
     limit,
     offset,
@@ -168,7 +171,7 @@ async function attachProformaDetails(
 export async function sendStockAllocationV5Page(
   res: Response,
   aggregate: Record<string, unknown>,
-  request: { companyId: number; fromDate: string; toDate: string; page: number; limit: number }
+  request: { companyId: number; fromDate: string; toDate: string; page: number; limit: number; includeCurrentStock?: boolean }
 ) {
   const { page, limit } = request;
   const pageRows: PageRow[] = (Array.isArray(aggregate.rows) ? aggregate.rows : []).map(
@@ -186,6 +189,14 @@ export async function sendStockAllocationV5Page(
     })
   );
 
+  // Proforma creation needs physical availability, independently of the
+  // historical allocation balance (which already accounts for loading).
+  if (request.includeCurrentStock) {
+    const snapshot = await getAuthoritativeAvailableStockSnapshot(request.companyId, null);
+    const counts = buildArticleCodeStockCountRecord(pageRows.map((row) => row.articleCode), snapshot);
+    for (const row of pageRows) row.currentStock = counts[row.articleCode] ?? 0;
+  }
+
   await attachProformaDetails(pageRows, request);
 
   const total = Number(aggregate.total || 0);
@@ -200,7 +211,7 @@ export async function sendStockAllocationV5Page(
     shortageCount: Number(aggregate.shortageCount || 0),
   };
 
-  res.setHeader("Cache-Control", "private, max-age=60");
+  res.setHeader("Cache-Control", request.includeCurrentStock ? "private, no-store" : "private, max-age=60");
   res.setHeader("X-Total-Count", String(total));
   res.setHeader("X-Page", String(page));
   res.setHeader("X-Page-Size", String(limit));

@@ -60,7 +60,8 @@ assert.match(reportAccess, /financial && !reportFinancialFieldsAllowed/, "each c
 assert.match(routes, /authorizedWholeCompanyAnalyticsIds\(req, true\)/, "company selection must require financial analytics access");
 assert.match(routes, /\.filter\(\(company\) => accessibleSet\.has\(company\.id\)\)/, "company options must be limited to authorized IDs");
 for (const endpoint of ["/api/dashboard/sales-report-all/summary", "/api/dashboard/sales-report-comparison"]) {
-  const start = routes.indexOf('app.get("' + endpoint + '"');
+  // Formatting may wrap the path onto the line after `app.get(`.
+  const start = routes.search(new RegExp("app\\.get\\(\\s*\"" + endpoint.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&") + "\""));
   assert.ok(start >= 0, "missing " + endpoint);
   const next = routes.indexOf("\n  app.get(", start + 1);
   const handler = routes.slice(start, next < 0 ? routes.length : next);

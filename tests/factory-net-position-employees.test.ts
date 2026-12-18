@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const fake = vi.hoisted(() => ({
   rows: [] as Record<string, unknown>[],
+  currentRows: [] as Array<{ id: number; firstName: string; lastName: string; code: string; currentBalance?: string }>,
+  ledgerAmounts: new Map<number, { currentBalance: string; totalDeposits: string; totalWithdrawals: string }>(),
   querySql: "",
   params: [] as unknown[],
 }));
@@ -17,10 +19,18 @@ vi.mock("../server/db", async () => {
         fake.params = compiled.params;
         return { rows: fake.rows };
       }),
+      select: vi.fn(() => ({
+        from: vi.fn(() => ({
+          where: vi.fn(() => ({
+            orderBy: vi.fn(async () => fake.currentRows),
+          })),
+        })),
+      })),
     },
   };
 });
 
+import * as employeeLedgerAmounts from "../server/services/accounting/employeeLedgerAmounts";
 import { loadFactoryNetPositionEmployees } from "../server/services/factory/netPositionEmployees";
 import type { FactoryNetPositionAsOf } from "../shared/factoryNetPositionAsOf";
 
@@ -32,11 +42,39 @@ const historic: FactoryNetPositionAsOf = {
   historyBasis: "known-at-cutoff",
 };
 
+const current: FactoryNetPositionAsOf = {
+  asOf: "2026-12-17",
+  businessToday: "2026-12-17",
+  isHistorical: false,
+  timeZone: "Asia/Beirut",
+  historyBasis: "known-at-cutoff",
+};
+
 describe("Factory Net Position dated employees", () => {
   beforeEach(() => {
     fake.rows = [];
+    fake.currentRows = [];
+    fake.ledgerAmounts = new Map();
+    vi.spyOn(employeeLedgerAmounts, "loadEmployeeLedgerAmounts").mockImplementation(async () => fake.ledgerAmounts);
     fake.querySql = "";
     fake.params = [];
+  });
+
+  it("uses the accounting ledger for current balances instead of stale employee cache", async () => {
+    fake.currentRows = [
+      { id: 1, firstName: "Hassan", lastName: "Dakik", code: "HASDAK", currentBalance: "10000.00" },
+      { id: 2, firstName: "Hadi", lastName: "Dakik", code: "HADDAK", currentBalance: "10000.00" },
+    ];
+    fake.ledgerAmounts = new Map([
+      [1, { currentBalance: "0.00", totalDeposits: "0.00", totalWithdrawals: "0.00" }],
+      [2, { currentBalance: "0.00", totalDeposits: "0.00", totalWithdrawals: "0.00" }],
+    ]);
+
+    const result = await loadFactoryNetPositionEmployees(12, current);
+    expect(result).toEqual([
+      { id: 1, name: "Hassan Dakik", code: "HASDAK", balance: 0 },
+      { id: 2, name: "Hadi Dakik", code: "HADDAK", balance: 0 },
+    ]);
   });
 
   it("reconstructs signed balances from opening + period movement, independently of current cache", async () => {

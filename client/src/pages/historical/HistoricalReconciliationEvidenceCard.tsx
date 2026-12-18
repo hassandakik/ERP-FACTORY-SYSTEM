@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./HistoricalAccounting.tsx
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import type { Workpaper } from "@/pages/historical/useHistoricalAccountingStateTypes";
@@ -19,8 +20,8 @@ export function HistoricalReconciliationEvidenceCard({ selected }: { selected: W
           <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="border-b text-start">
-                <th className="p-2">Source</th>
-                <th className="p-2 text-end">Count</th>
+                <th className="p-2">{uiLabel("source")}</th>
+                <th className="p-2 text-end">{uiLabel("count")}</th>
                 <th className="p-2 text-end">Recorded afterward</th>
                 <th className="p-2 text-end">Currently voided</th>
                 <th className="p-2 text-end">Voided afterward</th>

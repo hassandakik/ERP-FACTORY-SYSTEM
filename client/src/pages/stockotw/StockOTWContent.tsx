@@ -83,16 +83,7 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
           disabled={!columnFiltersReady || filteredItems.length === 0}
           data-testid="button-export-excel"
         />
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onToggleCombined}
-          data-testid="button-toggle-combined"
-          className="gap-2"
-        >
-          <Layers className="h-4 w-4" />
-          Combined
-        </Button>
+        {renderCombinedViewToggle(onToggleCombined)}
       </PageHeader>
 
       {isLoading && <LoadingState title="Loading stock on the way…" />}
@@ -201,5 +192,20 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
             />
           )}
     </div>
+  );
+}
+
+function renderCombinedViewToggle(onToggleCombined: () => void) {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={onToggleCombined}
+      data-testid="button-toggle-combined"
+      className="gap-2"
+    >
+      <Layers className="h-4 w-4" />
+      Combined
+    </Button>
   );
 }

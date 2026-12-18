@@ -107,9 +107,11 @@ describe("Factory Invoices Excel export", () => {
     expect(sheet.columns.map((column: { header: string }) => column.header)).toEqual([
       "Customer",
       "Date",
+      "Extras total (USD)",
+      "Billable trip charges (USD)",
       "Freight (USD)",
       "Other charges (USD)",
     ]);
-    expect(sheet.rows[0]).toEqual({ c0: "Dune", c1: "d:2026-11-05", c2: 300, c3: null });
+    expect(sheet.rows[0]).toEqual({ c0: "Dune", c1: "d:2026-11-05", c2: 300, c3: null, c4: 300, c5: null });
   });
 });

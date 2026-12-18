@@ -58,69 +58,7 @@ export default function FactoryStockAllocationV5() {
   return (
     <div className="flex min-w-0 flex-col pb-6" data-testid="factory-stock-allocation-v5-page">
       <section className="px-3 pb-3 pt-5 sm:px-5">
-        <PageHeader
-          title="Stock Allocation"
-          icon={<Package className="h-5 w-5" />}
-          subtitle="Monitor product stock, expected loading and available balances."
-          meta={
-            model.totals && model.totals.shortageCount > 0 ? (
-              <Badge variant="destructive" className="gap-1 text-xs">
-                <AlertTriangle className="h-3 w-3" />
-                {model.totals.shortageCount} shortages
-              </Badge>
-            ) : undefined
-          }
-        >
-          <Button
-            size="icon"
-            variant="outline"
-            className="h-9 w-9 rounded-lg"
-            onClick={model.handleRefresh}
-            disabled={model.query.isFetching}
-            aria-label="Refresh stock allocation"
-            data-testid="button-v5-refresh"
-          >
-            {model.refreshFlash ? (
-              <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
-            ) : (
-              <RefreshCw className={cn("h-4 w-4", model.query.isFetching && "animate-spin")} />
-            )}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-9 gap-1.5 rounded-lg"
-            onClick={() => model.setExportDialogOpen(true)}
-            disabled={model.rows.length === 0}
-            data-testid="button-v5-export-excel"
-          >
-            <FileDown className="h-4 w-4" />
-            Export
-          </Button>
-          {recordChanges.allowed && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 gap-1.5 rounded-lg"
-              onClick={() => model.setRestoreDialogOpen(true)}
-              data-testid="button-v5-restore-cancelled"
-            >
-              <RotateCcw className="h-4 w-4" />
-              Restore Cancelled
-            </Button>
-          )}
-          {!recordChanges.isCreateOnly && (
-            <Button
-              size="sm"
-              className="h-9 gap-1.5 rounded-lg bg-violet-600 text-white shadow-md shadow-violet-500/20 hover:bg-violet-700"
-              onClick={() => setLocation("/factory/stock-allocation-v5/proformas/new")}
-              data-testid="button-v5-open-create-proforma"
-            >
-              <Plus className="h-4 w-4" />
-              Create Proforma
-            </Button>
-          )}
-        </PageHeader>
+        <AllocationHeader model={model} recordChanges={recordChanges} setLocation={setLocation} />
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 xl:grid-cols-5">
           <div className="flex min-w-0 items-center gap-3 rounded-xl border border-violet-500/25 bg-violet-500/[0.08] p-3.5 shadow-sm">
             <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 text-violet-500 sm:flex">
@@ -231,5 +169,81 @@ export default function FactoryStockAllocationV5() {
       {/* Export Excel dialog */}
       <FactoryStockAllocationV5Dialog8 model={model} />
     </div>
+  );
+}
+
+function AllocationHeader({
+  model,
+  recordChanges,
+  setLocation,
+}: {
+  model: ReturnType<typeof useFactoryStockAllocationV5Model>;
+  recordChanges: ReturnType<typeof useExistingRecordChangeAccess>;
+  setLocation: ReturnType<typeof useLocation>[1];
+}) {
+  return (
+    <PageHeader
+      title="Stock Allocation"
+      icon={<Package className="h-5 w-5" />}
+      subtitle="Monitor product stock, expected loading and available balances."
+      meta={
+        model.totals && model.totals.shortageCount > 0 ? (
+          <Badge variant="destructive" className="gap-1 text-xs">
+            <AlertTriangle className="h-3 w-3" />
+            {model.totals.shortageCount} shortages
+          </Badge>
+        ) : undefined
+      }
+    >
+      <Button
+        size="icon"
+        variant="outline"
+        className="h-9 w-9 rounded-lg"
+        onClick={model.handleRefresh}
+        disabled={model.query.isFetching}
+        aria-label="Refresh stock allocation"
+        data-testid="button-v5-refresh"
+      >
+        {model.refreshFlash ? (
+          <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
+        ) : (
+          <RefreshCw className={cn("h-4 w-4", model.query.isFetching && "animate-spin")} />
+        )}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        className="h-9 gap-1.5 rounded-lg"
+        onClick={() => model.setExportDialogOpen(true)}
+        disabled={model.rows.length === 0}
+        data-testid="button-v5-export-excel"
+      >
+        <FileDown className="h-4 w-4" />
+        Export
+      </Button>
+      {recordChanges.allowed && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5 rounded-lg"
+          onClick={() => model.setRestoreDialogOpen(true)}
+          data-testid="button-v5-restore-cancelled"
+        >
+          <RotateCcw className="h-4 w-4" />
+          Restore Cancelled
+        </Button>
+      )}
+      {!recordChanges.isCreateOnly && (
+        <Button
+          size="sm"
+          className="h-9 gap-1.5 rounded-lg bg-violet-600 text-white shadow-md shadow-violet-500/20 hover:bg-violet-700"
+          onClick={() => setLocation("/factory/stock-allocation-v5/proformas/new")}
+          data-testid="button-v5-open-create-proforma"
+        >
+          <Plus className="h-4 w-4" />
+          Create Proforma
+        </Button>
+      )}
+    </PageHeader>
   );
 }

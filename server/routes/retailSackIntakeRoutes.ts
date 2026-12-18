@@ -1,32 +1,11 @@
+import { registerSackReversal } from "./registerSackReversal";
 import { writeWorkbookToResponse } from "../excelHelper";
 import { buildRetailSackLocationWorkbook } from "../services/retail/retailSackLocationWorkbook";
 import { registerRetailSackProfitabilityRoutes } from "./retailSackProfitabilityRoutes";
-import type { Express, Request, Response } from "express";
+import type { Express } from "express";
 import { z } from "zod";
-import { saveSackInvoiceBatch } from "../services/retail/saveSackInvoiceBatch";
 import { requireAuth, requireNonPOS } from "../auth";
-import { SackCompanyAccessError } from "../services/retail/sackCompanyPermissions";
-import { hasCompanyFeaturePermissions } from "../lib/permissionMiddleware";
-import {
-  ActiveCompanyPermissionContextError,
-  getActiveCompanyPermissionContext,
-} from "../services/security/activeCompanyPermissionContext";
-import { requireRetailCompany } from "./retailCompanyGuard";
 import { emptyQuery, validateRequest } from "../lib/validateRequest";
-import { getErrorMessage } from "../lib/httpHandlers";
-import {
-  getSackIntake,
-  listFactorySackReservations,
-  listSackIntakes,
-  saveSackIntakeDraft,
-  discardSackIntakeDraft,
-} from "../services/retail/retailSackIntakeDraft";
-
-import {
-  findFactorySackCandidates,
-  findFactorySackSchema,
-  linkFactorySackForIntake,
-} from "../services/retail/factorySackIntakeLink";
 
 import { confirmSackIntake, sackConfirmationEnabled } from "../services/retail/confirm-sack-intake/confirmSackIntake";
 
@@ -47,10 +26,6 @@ import {
 import { offloadSubmittedSacks, sackOffloadEnabled } from "../services/retail/offloadSubmittedSack";
 import { previewSackOffload, listSackOffloadHistory } from "../services/retail/readSackOffload";
 
-import {
-  reverseExternalPendingSack,
-  sackReversalEnabled,
-} from "../services/retail/reverse-external-pending-sack/reverseExternalPendingSack";
 import { readFactorySackTripForIntake } from "../services/retail/readFactorySackTripReconciliation";
 
 import { confirmFactorySackPayment, reverseFactorySackPayment } from "../services/retail/factorySackSettlement";
@@ -64,146 +39,12 @@ import {
   paymentReversalInput,
   correctionReviewInput,
   correctionInput,
-  reverseSackInput,
   offloadInput,
   submissionInput,
   contentsInput,
   confirmInput,
-  factoryLinkInput,
-  createInput,
-  discardInput,
 } from "./retailSackIntakeRouteSchemas";
-async function intakeCompany(req: Request, res: Response) {
-  const companyId = await requireRetailCompany(req, res);
-  if (!companyId) return null;
-  const context = await getActiveCompanyPermissionContext(req);
-  if (
-    context.companyId !== companyId ||
-    !["Owner", "Admin", "Developer"].includes(context.role) ||
-    context.assignedLocationId !== null
-  ) {
-    res.status(403).json({ message: "Unrestricted Retail administrator access is required for sack intake" });
-    return null;
-  }
-  return companyId;
-}
-function errorResponse(res: Response, error: unknown) {
-  if (error instanceof ActiveCompanyPermissionContextError) {
-    return res.status(error.status).json({ code: error.code, message: error.message });
-  }
-  if (error instanceof SackCompanyAccessError) return res.status(403).json({ message: error.message });
-  const message = getErrorMessage(error);
-  return res.status(/already|changed|conflict/i.test(message) ? 409 : 400).json({ message });
-}
-
-type SackHandler = (req: Request, res: Response, companyId: number) => Promise<unknown>;
-function sackRoute(handler: SackHandler) {
-  return async (req: Request, res: Response) => {
-    try {
-      const companyId = await intakeCompany(req, res);
-      if (companyId) await handler(req, res, companyId);
-    } catch (error) {
-      if (!res.headersSent && !res.destroyed) errorResponse(res, error);
-    }
-  };
-}
-
-function registerSackSourceLookup(app: Express) {
-  app.get(
-    "/api/retail/sack-intake",
-    requireAuth,
-    requireNonPOS,
-    sackRoute(async (req, res, companyId) => {
-      res.set("Cache-Control", "private, no-store");
-      return res.json(await listSackIntakes(companyId, req.query));
-    })
-  );
-  app.get(
-    "/api/retail/sack-intake/reservations",
-    requireAuth,
-    requireNonPOS,
-    sackRoute(async (req, res, companyId) => {
-      res.set("Cache-Control", "private, no-store");
-      return res.json(await listFactorySackReservations(companyId));
-    })
-  );
-  app.get(
-    "/api/retail/sack-intake/factory-candidates",
-    requireAuth,
-    requireNonPOS,
-    sackRoute(async (req, res, companyId) => {
-      res.set("Cache-Control", "private, no-store");
-      return res.json(await findFactorySackCandidates(companyId, findFactorySackSchema.parse(req.query)));
-    })
-  );
-  app.post(
-    "/api/retail/sack-intake/factory-link",
-    requireAuth,
-    requireNonPOS,
-    validateRequest(factoryLinkInput),
-    sackRoute(async (req, res, companyId) => {
-      return res.json(await linkFactorySackForIntake(companyId, req.body));
-    })
-  );
-}
-function registerSackDraftRoutes(app: Express) {
-  app.get(
-    "/api/retail/sack-intake/:id",
-    requireAuth,
-    requireNonPOS,
-    sackRoute(async (req, res, companyId) => {
-      const id = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER).parse(req.params.id);
-      const record = await getSackIntake(companyId, id);
-      if (!record) return res.status(404).json({ message: "Sack intake not found" });
-      res.set("Cache-Control", "private, no-store");
-      const context = await getActiveCompanyPermissionContext(req);
-      const canPost = await hasCompanyFeaturePermissions(req, ["mod_accounting", "act_create_voucher"]);
-      return res.json({
-        ...record,
-        confirmationAvailable: canPost && sackConfirmationEnabled(),
-        submissionAvailable: canPost && sackSubmissionEnabled(),
-        reversalAvailable: canPost && ["Owner", "Developer"].includes(context.role) && sackReversalEnabled(),
-      });
-    })
-  );
-  app.post(
-    "/api/retail/sack-intake",
-    requireAuth,
-    requireNonPOS,
-    validateRequest(createInput),
-    sackRoute(async (req, res, companyId) => {
-      if (req.body.sourceType === "external_invoice") {
-        if (!sackConfirmationEnabled()) {
-          return res.status(409).json({ message: "Financial sack confirmation is disabled" });
-        }
-        if (!(await hasCompanyFeaturePermissions(req, ["mod_accounting", "act_create_voucher"]))) {
-          return res.status(403).json({ message: "Voucher posting permission is required for invoice sack imports" });
-        }
-      }
-      const result =
-        req.body.sourceType === "external_invoice"
-          ? await saveSackInvoiceBatch(companyId, defined(req.user, "authenticated user").id, req.body)
-          : await saveSackIntakeDraft(companyId, defined(req.user, "authenticated user").id, req.body);
-      return res.status(result.replayed ? 200 : 201).json(result);
-    })
-  );
-  app.post(
-    "/api/retail/sack-intake/:id/discard",
-    requireAuth,
-    requireNonPOS,
-    validateRequest(discardInput),
-    sackRoute(async (req, res, companyId) => {
-      return res.json(
-        await discardSackIntakeDraft(
-          companyId,
-          Number(req.params.id),
-          defined(req.user, "authenticated user").id,
-          req.body
-        )
-      );
-    })
-  );
-}
+import { sackRoute, registerSackSourceLookup, registerSackDraftRoutes } from "./registerSackDraftRoutes";
 function registerSackReceiptRoutes(app: Express) {
   app.post(
     "/api/retail/sack-intake/:id/confirm",
@@ -423,29 +264,6 @@ function registerSackMovementRoutes(app: Express) {
     })
   );
 }
-function registerSackReversal(app: Express) {
-  app.post(
-    "/api/retail/sack-intake/:id/reverse",
-    requireAuth,
-    requireNonPOS,
-    validateRequest(reverseSackInput),
-    sackRoute(async (req, res, companyId) => {
-      if (!sackReversalEnabled())
-        return res
-          .status(409)
-          .json({ message: "Sack reversal is disabled pending accounting integration verification" });
-      const context = await getActiveCompanyPermissionContext(req);
-      if (!["Owner", "Developer"].includes(context.role))
-        return res.status(403).json({ message: "Owner approval is required for financial sack reversal" });
-      const result = await reverseExternalPendingSack(companyId, Number(req.params.id), req.body, {
-        userId: context.userId,
-        username: req.user?.username,
-      });
-      return res.status(result.replayed ? 200 : 201).json(result);
-    })
-  );
-}
-
 export function registerRetailSackIntakeRoutes(app: Express) {
   registerSackSourceLookup(app);
   registerSackDraftRoutes(app);

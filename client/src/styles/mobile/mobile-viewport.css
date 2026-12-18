@@ -1,0 +1,146 @@
+/* Extracted from ./mobile-browser-compat.css */
+
+@layer utilities {
+  :root {
+    --app-viewport-height: 100vh;
+    --app-workspace-height: var(--app-viewport-height);
+    --workspace-table-max-height: max(12rem, calc(var(--app-workspace-height) - 14rem));
+    --workspace-editor-max-height: max(12rem, calc(var(--app-workspace-height) - 22rem));
+    --workspace-side-list-max-height: max(10rem, calc(var(--app-workspace-height) - 24rem));
+    --safe-area-top: env(safe-area-inset-top, 0px);
+    --safe-area-right: env(safe-area-inset-right, 0px);
+    --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-area-left: env(safe-area-inset-left, 0px);
+    --mobile-control-min-height: 2.75rem;
+  }
+
+  @supports (height: 100svh) {
+    :root {
+      --app-viewport-height: 100svh;
+    }
+  }
+
+  @supports (height: 100dvh) {
+    :root {
+      --app-viewport-height: 100dvh;
+    }
+  }
+
+  html {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: var(--app-viewport-height);
+  }
+
+  body {
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+  }
+
+  /* #root reserves vertical safe areas on phones. The workspace must fit its
+     remaining content box while the fixed desktop sidebar uses the full viewport. */
+  @media (max-width: 767px) {
+    :root {
+      --app-workspace-height: calc(var(--app-viewport-height) - var(--safe-area-top) - var(--safe-area-bottom));
+    }
+  }
+
+  [data-slot="sidebar-wrapper"] {
+    height: var(--app-workspace-height);
+    max-height: var(--app-workspace-height);
+    min-height: 0;
+  }
+
+  [data-slot="sidebar-container"] {
+    height: var(--app-viewport-height);
+    max-height: var(--app-viewport-height);
+  }
+
+  [data-slot="sidebar-wrapper"],
+  #main-content,
+  #main-content > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #main-content {
+    min-height: 0;
+    -webkit-overflow-scrolling: touch;
+    scroll-padding-block: 1rem;
+    scrollbar-gutter: stable;
+  }
+
+  #main-content[data-voucher-sticky-actions-present] {
+    scroll-padding-block-end: clamp(4rem, 18vh, 8rem);
+  }
+
+  #main-content :where(form, fieldset, [role="group"], [role="search"]) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #main-content :where(img, video) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  #main-content :where(svg) {
+    max-width: 100%;
+  }
+
+  #main-content :where(.overflow-x-auto, .table-responsive, [data-horizontal-scroll]) {
+    max-width: 100%;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #main-content :where(input, select, textarea) {
+    max-width: 100%;
+  }
+
+  #main-content
+    :where(
+      [data-core-erp-page],
+      [data-core-erp-header],
+      [data-core-erp-actions],
+      [data-core-erp-filters],
+      [data-core-erp-summary],
+      [data-core-erp-content]
+    ) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Compact desktop dialogs keep their action row reachable as fields scroll. */
+  @media (max-height: 700px) {
+    .workspace-dialog-footer {
+      position: sticky;
+      bottom: 0;
+      z-index: 20;
+      background: hsl(var(--background));
+      padding-block: 0.5rem;
+    }
+  }
+
+  @media print {
+    [data-table-scroll-region] {
+      max-height: none !important;
+      overflow: visible !important;
+    }
+  }
+
+  [data-responsive-tabs="true"] {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+}

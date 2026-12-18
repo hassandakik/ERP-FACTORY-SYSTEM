@@ -104,16 +104,13 @@ export function useItemMarketAnalysisModel() {
   const visibleGroupedRows = groupedRows.slice(0, visibleRowCount);
   const totalVisibleSourceRows = multiCompany ? groupedRows.length : rows.length;
 
+  const reportFilters = { period, setPeriod, search, setSearch, debouncedSearch };
   return {
     columnRules,
     selectedCompany,
     formatAmount,
     isExporting,
-    period,
-    setPeriod,
-    search,
-    setSearch,
-    debouncedSearch,
+    ...reportFilters,
     selectedStockGroupNames,
     setSelectedStockGroupNames,
     stockGroupPopoverOpen,

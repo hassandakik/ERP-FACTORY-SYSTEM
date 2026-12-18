@@ -1,4 +1,4 @@
-import { Suspense, useState, useRef } from "react";
+import { Suspense, useEffect, useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { useMainContentFocus } from "@/hooks/use-main-content-focus";
 import { useScrollOverflowProbe } from "@/hooks/use-scroll-overflow-probe";
@@ -14,7 +14,7 @@ import { FactoryRoutes } from "@/components/FactoryRoutes";
 import { FactoryCatalogLanguageSwitch } from "@/components/FactoryCatalogLanguageSwitch";
 import { FactoryMhdViewToggle } from "@/components/FactoryMhdViewToggle";
 import { AppTopBar } from "@/components/AppTopBar";
-import { OfflineBanner } from "@/components/OfflineBanner";
+import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -98,6 +98,7 @@ export function FactoryShell({
   leaveConfirmDialog,
 }: FactoryShellProps) {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteLoaded, setPaletteLoaded] = useState(false);
   const [currentLocation] = useLocation();
   const { selectedCompany } = useCompany();
   const { language, t } = useApplicationLanguage();
@@ -115,29 +116,48 @@ export function FactoryShell({
   useVisualViewportMetrics();
   const hasAdminSearch = canUseAdminSearch(user);
 
+  // The command palette is optional. Load its route catalogue only after the
+  // operator asks for it, while preserving Ctrl+/ and Cmd+/ from first paint.
+  useEffect(() => {
+    if (!hasAdminSearch) return;
+    const openFromShortcut = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.key !== "/") return;
+      event.preventDefault();
+      setPaletteLoaded(true);
+      setPaletteOpen((open) => !open);
+    };
+    window.addEventListener("keydown", openFromShortcut);
+    return () => window.removeEventListener("keydown", openFromShortcut);
+  }, [hasAdminSearch]);
+
+  const openPalette = () => {
+    setPaletteLoaded(true);
+    setPaletteOpen(true);
+  };
+
   return (
     <PhoneSheetDialogs>
       <AppModeProvider mode="factory">
         <SkipLink>{t("accessibility.skipToMainContent")}</SkipLink>
         <SidebarProvider style={style as React.CSSProperties}>
-          <div ref={factoryContainerRef} className="flex h-full w-full min-w-0 overflow-hidden">
+          <div ref={factoryContainerRef} className="flex h-full min-h-0 w-full min-w-0 overflow-hidden">
             {selectedCompany?.id && <DailyRateModal companyId={selectedCompany.id} />}
             <FactorySidebar user={user} onLogout={handleLogout} />
-            <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               <OfflineBanner />
               <RealtimeStatusIndicator />
               <AppTopBar
                 accentColor={MODULE_ACCENT.factory}
                 user={{ username: user.username, role: user.role ?? "" }}
                 onLogout={handleLogout}
-                onSearchOpen={() => setPaletteOpen(true)}
+                onSearchOpen={openPalette}
               />
               <main
                 id="main-content"
                 tabIndex={-1}
                 aria-label="Factory and inventory workspace"
                 data-factory-workspace="true"
-                className={`flex-1 overflow-y-auto overscroll-y-contain outline-none ${factoryWorkspaceClasses}`}
+                className={`flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-y-contain outline-none ${factoryWorkspaceClasses}`}
               >
                 <WorkspaceRouteBoundary
                   resetKey={currentLocation}
@@ -168,16 +188,19 @@ export function FactoryShell({
             </div>
           </div>
         </SidebarProvider>
-        <Suspense fallback={null}>
-          <CommandPalette
-            open={paletteOpen}
-            onOpenChange={setPaletteOpen}
-            hasErpAccess={false}
-            hasFactoryAccess={true}
-            isAdminOwner={hasAdminSearch}
-            user={user}
-          />
-        </Suspense>
+        {paletteLoaded && (
+          <Suspense fallback={null}>
+            <CommandPalette
+              open={paletteOpen}
+              onOpenChange={setPaletteOpen}
+              hasErpAccess={false}
+              hasFactoryAccess={true}
+              isAdminOwner={hasAdminSearch}
+              hotkeyEnabled={false}
+              user={user}
+            />
+          </Suspense>
+        )}
         {leaveConfirmDialog}
       </AppModeProvider>
     </PhoneSheetDialogs>

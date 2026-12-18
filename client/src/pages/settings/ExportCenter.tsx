@@ -1,8 +1,7 @@
 import { visibleTabInterval } from "@/lib/queryPolicies";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -32,6 +31,7 @@ import { StockTransferExportWhatsAppSection } from "./StockTransferExportWhatsAp
 import { AgentDutyWhatsAppSection } from "./AgentDutyWhatsAppSection";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { voidAsync } from "@/lib/voidAsync";
+import { useSendViaWhatsApp } from "./useSendViaWhatsApp";
 
 const EXPORT_CENTER_TABS = ["daily", "stock-containers", "wa-groups"] as const;
 type ExportCenterTab = (typeof EXPORT_CENTER_TABS)[number];
@@ -44,24 +44,6 @@ function runMatchesHistoryFilter(status: string, historyFilter: string): boolean
   return true;
 }
 
-/** Only the date bounds the operator filled in. */
-function exportDateRange(fromDate: string, toDate: string) {
-  const body: { fromDate?: string; toDate?: string } = {};
-  if (fromDate) body.fromDate = fromDate;
-  if (toDate) body.toDate = toDate;
-  return body;
-}
-
-/** A WhatsApp export runs in the background; poll its backup status a few times while it finishes. */
-function scheduleBackupStatusRefreshes(refetchBackup: () => Promise<unknown>) {
-  [5, 20, 45, 75, 120].forEach((s) =>
-    setTimeout(
-      voidAsync(() => refetchBackup()),
-      s * 1000
-    )
-  );
-}
-
 export function ExportCenter() {
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -69,11 +51,7 @@ export function ExportCenter() {
   const canSendWa = canSendAllCompanyExportToWhatsApp(currentUser?.role);
 
   // Shared UI state
-  const [tab, setTab] = useHubQueryState<ExportCenterTab>({
-    key: "tab",
-    allowedValues: EXPORT_CENTER_TABS,
-    defaultValue: "daily",
-  });
+  const [tab, setTab] = useExportTab();
   const [progressOpen, setProgressOpen] = useState(false);
   const [activeJobId, setActiveJobId] = useState("");
   const [activeMode, setActiveMode] = useState<"download" | "email">("download");
@@ -133,36 +111,15 @@ export function ExportCenter() {
   const filteredRuns = (backupStatus?.recentRuns ?? []).filter((r) => runMatchesHistoryFilter(r.status, historyFilter));
 
   // Handlers
-  const startExport = async (mode: "download" | "email") => {
-    try {
-      const body: { mode: "download" | "email"; fromDate?: string; toDate?: string } = {
-        mode,
-        ...exportDateRange(fromDate, toDate),
-      };
-      const result = await (await apiRequest("POST", "/api/export/start", body)).json();
-      setActiveJobId(result.jobId);
-      setActiveMode(mode);
-      setProgressOpen(true);
-    } catch (e) {
-      toast({ variant: "destructive", title: "Could not start export", description: getErrorDetails(e).message });
-    }
-  };
-
-  const sendViaWaMutation = useMutation({
-    mutationFn: async () => {
-      const body = exportDateRange(fromDate, toDate);
-      return (await apiRequest("POST", "/api/daily-export/trigger-whatsapp", body)).json();
-    },
-    onSuccess: (data) => {
-      toast({ title: "WhatsApp export started", description: data.message });
-      scheduleBackupStatusRefreshes(() => refetchBackup());
-    },
-    onError: (e: ClientErrorLike) => {
-      toast({ variant: "destructive", title: "WhatsApp send failed", description: e.message });
-    },
+  const { startExport, sendViaWaMutation, sendViaWhatsApp } = useSendViaWhatsApp({
+    fromDate,
+    toDate,
+    setActiveJobId,
+    setActiveMode,
+    setProgressOpen,
+    toast,
+    refetchBackup,
   });
-
-  const sendViaWhatsApp = () => sendViaWaMutation.mutate();
 
   const saveGmailSettings = async () => {
     setSavingGmail(true);
@@ -185,7 +142,7 @@ export function ExportCenter() {
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto pb-20">
+    <div className="p-4 sm:p-6 space-y-6 w-full min-w-0 max-w-full pb-20">
       <div className="flex flex-col gap-1">
         <SectionHeading>
           <Zap className="h-6 w-6 text-blue-500" /> Export Center
@@ -302,4 +259,12 @@ export function ExportCenter() {
       )}
     </div>
   );
+}
+
+function useExportTab() {
+  return useHubQueryState<ExportCenterTab>({
+    key: "tab",
+    allowedValues: EXPORT_CENTER_TABS,
+    defaultValue: "daily",
+  });
 }

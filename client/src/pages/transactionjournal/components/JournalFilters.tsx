@@ -92,22 +92,18 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
           Voucher Type
         </Label>
         <Select value={model.voucherType} onValueChange={model.applyVoucherType}>
-          <SelectTrigger
-            id="voucher-type-tj"
-            className="h-9 w-full rounded-lg border-border bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04] sm:w-[150px]"
-            data-testid="select-voucher-type"
-          >
-            <SelectValue placeholder="All Types" />
-          </SelectTrigger>
+          {renderVoucherTypeSelector()}
           <SelectContent>
             <SelectItem value="all">All Types</SelectItem>
             <SelectItem value="Offload">Offload</SelectItem>
             <SelectItem value="Import PO">Import PO</SelectItem>
-            {(model.voucherTypes || []).filter((t) => t !== "Offload" && t !== "Import PO").map((t) => (
-              <SelectItem key={t} value={t}>
-                {t}
-              </SelectItem>
-            ))}
+            {(model.voucherTypes || [])
+              .filter((t) => t !== "Offload" && t !== "Import PO")
+              .map((t) => (
+                <SelectItem key={t} value={t}>
+                  {t}
+                </SelectItem>
+              ))}
           </SelectContent>
         </Select>
       </div>
@@ -258,5 +254,17 @@ export function JournalFilters({ model }: { model: TransactionJournalModel }) {
         )
       }
     </ErpMobileFilters>
+  );
+}
+
+function renderVoucherTypeSelector() {
+  return (
+    <SelectTrigger
+      id="voucher-type-tj"
+      className="h-9 w-full rounded-lg border-border bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04] sm:w-[150px]"
+      data-testid="select-voucher-type"
+    >
+      <SelectValue placeholder="All Types" />
+    </SelectTrigger>
   );
 }

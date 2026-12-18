@@ -2,26 +2,25 @@
 import { Button } from "@/components/ui/button";
 import { FinalizedContainerReferenceDialog } from "./FinalizedContainerReferenceDialog";
 import {
-  FileSpreadsheet,
-  FileText,
-  Trash2,
-  ClipboardCheck,
-  CheckCircle,
-  RefreshCw,
-  RotateCcw,
-  Hammer,
-  ChevronDown,
-  GitCompare,
-  DollarSign,
-  ScanLine,
+FileSpreadsheet,
+FileText,
+Trash2,
+ClipboardCheck,
+CheckCircle,
+RefreshCw,
+RotateCcw,
+ChevronDown,
+GitCompare,
+DollarSign,
+ScanLine,
 } from "lucide-react";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  DropdownMenuLabel,
+DropdownMenu,
+DropdownMenuContent,
+DropdownMenuItem,
+DropdownMenuSeparator,
+DropdownMenuTrigger,
+DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { FactoryInvoiceDetailDialog1 } from "../factoryinvoicedetail/components/FactoryInvoiceDetailDialog1";
 import { FactoryInvoiceDetailDialog2 } from "../factoryinvoicedetail/components/FactoryInvoiceDetailDialog2";
@@ -147,16 +146,6 @@ export function FactoryInvoiceDetailHeader({
             {m.isAdmin && m.canChange && (
               <>
                 <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Pricing</DropdownMenuLabel>
-                {order.status !== "CANCELLED" && (
-                  <DropdownMenuItem
-                    onClick={() => m.repriceProductionMutation.mutate()}
-                    disabled={m.repriceProductionMutation.isPending}
-                    data-testid="button-apply-production-prices"
-                  >
-                    <Hammer className={`h-4 w-4 ${m.repriceProductionMutation.isPending ? "animate-spin" : ""}`} />
-                    Apply Production Prices
-                  </DropdownMenuItem>
-                )}
                 {(v.isVerifiedStatus || v.isFinalized) && (
                   <DropdownMenuItem
                     onClick={() => m.repriceMutation.mutate()}

@@ -13,8 +13,6 @@ import { and, eq } from "drizzle-orm";
 import { customers } from "@shared/schema";
 import { db, type DbTransaction } from "../../../db";
 import { captureEdgeVoucherTx } from "../../../edge/edgeVoucherOutbox";
-import { getErrorMessage } from "../../../lib/httpHandlers";
-import { toMoney } from "../../../lib/money";
 // Upward imports kept from the original route step; relocating server/routes/helpers
 // into services is a separate audit item (A6).
 import { logAudit } from "../../../routes/helpers/auditWriteAdapter";
@@ -22,13 +20,12 @@ import { buildVoucherChangesForCreate, snapshotVoucherEntries } from "../../../r
 import { syncEmployeeBalancesFromEntries } from "../../../routes/helpers/employeeHelpers";
 import { getCurrentExchangeRate } from "../../../routes/helpers/exchangeRateHelpers";
 import type { VoucherEntryInsertFields } from "../account/accountingTypes";
-import { PostingValidationError, type PostingActor } from "../centralPostingEngine";
-import { normalizeVoucherEntryAmounts } from "../currencyAmounts";
+import { type PostingActor } from "../centralPostingEngine";
 import { postManualVoucherTx } from "../erp-voucher-posting/erpVoucherPosting";
-import type { ManualVoucherEntryAmountInput, ValidatedManualVoucherTotals } from "../manualVoucherEntryValidation";
+import type { ValidatedManualVoucherTotals } from "../manualVoucherEntryValidation";
 import { assertApprovedZmwVoucherRate } from "../zambia/zambiaVoucherRatePolicy";
-
-type RequestValue = number | string | null | undefined;
+import { type RequestValue, type VoucherWithEntriesLine, dualCurrencyFields } from "./dualCurrencyFields";
+export { type VoucherWithEntriesLine } from "./dualCurrencyFields";
 
 /** The voucher header as received (validated by the route's schema). */
 export interface VoucherWithEntriesHeader {
@@ -40,27 +37,6 @@ export interface VoucherWithEntriesHeader {
   currency?: string | null;
   exchangeRate?: RequestValue;
   locationId?: RequestValue;
-}
-
-/** One line as received (validated by the route's schema). */
-export interface VoucherWithEntriesLine extends ManualVoucherEntryAmountInput {
-  ledgerAccountId?: RequestValue;
-  bankAccountId?: RequestValue;
-  fixedAssetId?: RequestValue;
-  supplierId?: RequestValue;
-  employeeId?: RequestValue;
-  customerId?: RequestValue;
-  factorySupplierId?: RequestValue;
-  debitAmount?: RequestValue;
-  creditAmount?: RequestValue;
-  narration?: string | null;
-  transactionCurrency?: string | null;
-  transactionDebitAmount?: RequestValue;
-  transactionCreditAmount?: RequestValue;
-  baseDebitAmount?: RequestValue;
-  baseCreditAmount?: RequestValue;
-  historicalExchangeRate?: RequestValue;
-  rateConvention?: string | null;
 }
 
 export interface VoucherWithEntriesCreateInput {
@@ -240,90 +216,4 @@ async function recordCreatedVoucherTx(
     voucher: txVoucher,
     entries: txEntries,
   });
-}
-
-/**
- * Normalize the dual-currency fields of one line. A caller that already provides
- * transactionCurrency (new multi-currency frontend) is used as-is; otherwise the
- * fields derive from the voucher's currency and rate.
- */
-function dualCurrencyFields(
-  entry: VoucherWithEntriesLine,
-  voucherCurrency: string,
-  voucherHistoricalRate: string | null
-): Record<string, unknown> {
-  if (voucherCurrency === "ZMW") {
-    // ZMW voucher lines are supplied in native Kwacha. Rebuild every
-    // historical USD/base field on the server; never trust caller
-    // supplied base fields, rate conventions, or a currency mismatch.
-    if (entry.transactionCurrency && String(entry.transactionCurrency).toUpperCase() !== "ZMW") {
-      throw new PostingValidationError(
-        "POSTING_CURRENCY_INVALID",
-        "A ZMW voucher cannot contain an unconverted non-ZMW line."
-      );
-    }
-    const norm = normalizeVoucherEntryAmounts({
-      transactionCurrency: "ZMW",
-      baseCurrency: "USD",
-      transactionDebitAmount: String(entry.transactionDebitAmount ?? entry.debitAmount ?? "0"),
-      transactionCreditAmount: String(entry.transactionCreditAmount ?? entry.creditAmount ?? "0"),
-      historicalRate: voucherHistoricalRate,
-    });
-    return {
-      transactionCurrency: norm.transactionCurrency,
-      transactionDebitAmount: norm.transactionDebitAmount,
-      transactionCreditAmount: norm.transactionCreditAmount,
-      baseDebitAmount: norm.baseDebitAmount,
-      baseCreditAmount: norm.baseCreditAmount,
-      historicalExchangeRate: norm.historicalExchangeRate,
-      rateConvention: norm.rateConvention,
-      debitAmount: norm.debitAmount,
-      creditAmount: norm.creditAmount,
-    };
-  }
-  if (!entry.transactionCurrency) {
-    try {
-      const debitAmt = String(entry.debitAmount || "0");
-      const creditAmt = String(entry.creditAmount || "0");
-      if (toMoney(debitAmt).plus(toMoney(creditAmt)).gt(0)) {
-        const norm = normalizeVoucherEntryAmounts({
-          transactionCurrency: voucherCurrency,
-          baseCurrency: "USD",
-          transactionDebitAmount: debitAmt,
-          transactionCreditAmount: creditAmt,
-          historicalRate: voucherHistoricalRate,
-        });
-        return {
-          transactionCurrency: norm.transactionCurrency,
-          transactionDebitAmount: norm.transactionDebitAmount,
-          transactionCreditAmount: norm.transactionCreditAmount,
-          baseDebitAmount: norm.baseDebitAmount,
-          baseCreditAmount: norm.baseCreditAmount,
-          historicalExchangeRate: norm.historicalExchangeRate,
-          rateConvention: norm.rateConvention,
-        };
-      }
-    } catch (normErr: unknown) {
-      // A USD entry without a company rate can still post its amounts
-      // as-is. A foreign-currency entry cannot: without a rate its
-      // amount would be stored as if it were USD.
-      if (voucherCurrency.toUpperCase() !== "USD") {
-        throw new PostingValidationError(
-          "POSTING_EXCHANGE_RATE_REQUIRED",
-          `Cannot post a ${voucherCurrency} voucher without a valid exchange rate: ${getErrorMessage(normErr)}`
-        );
-      }
-    }
-    return {};
-  }
-  // Caller provided full dual-currency data (new frontend)
-  return {
-    transactionCurrency: entry.transactionCurrency,
-    transactionDebitAmount: entry.transactionDebitAmount ?? null,
-    transactionCreditAmount: entry.transactionCreditAmount ?? null,
-    baseDebitAmount: entry.baseDebitAmount ?? null,
-    baseCreditAmount: entry.baseCreditAmount ?? null,
-    historicalExchangeRate: entry.historicalExchangeRate ?? null,
-    rateConvention: entry.rateConvention ?? null,
-  };
 }

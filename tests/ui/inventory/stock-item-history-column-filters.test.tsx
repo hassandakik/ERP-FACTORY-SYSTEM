@@ -226,3 +226,28 @@ describe("Stock item month voucher column filters", () => {
     expect(lastWorkbookRows()).toHaveLength(3);
   });
 });
+
+it.each(["months", "vouchers"])("shows one label per %s heading and keeps full mobile names", async (section) => {
+  const monthly = section === "months";
+  if (monthly) openHistory();
+  else openVouchers();
+  await screen.findByTestId("text-item-name");
+  const check = (field: string, label: string, fullName = label) => {
+    const prefix = `stock-history-${section}`;
+    const button = screen.getByTestId(`${prefix}-desktop-${field}`);
+    expect(button.closest("th")?.textContent?.trim()).toBe(label);
+    expect(button).toHaveAccessibleName(`Filter ${fullName}`);
+    expect(screen.getByTestId(`${prefix}-mobile-${field}`)).toHaveTextContent(fullName);
+  };
+  if (monthly) check("month", "Month");
+  else {
+    check("date", "Date");
+    check("particulars", "Particulars");
+    check("vchType", "Vch Type");
+  }
+  for (const [field, group] of Object.entries({ inward: "Inwards", outward: "Outwards", closing: "Closing" })) {
+    for (const metric of monthly ? ["Qty", "Value"] : ["Qty", "Rate", "Value"]) {
+      check(field + metric, metric, `${group} ${metric}`);
+    }
+  }
+});

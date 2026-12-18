@@ -2,8 +2,10 @@
  * Payment / Receipt voucher save mutation of pages/Vouchers.tsx (split out of
  * the page): posts or edits the voucher, or settles an FX wallet payment, then
  * refreshes the dependent queries, the WhatsApp statement prompt and the form
- * draft. An offline-queued save shows a synthetic PENDING voucher row instead.
+ * draft. Local entries appear only in the offline queue until the server posts them.
  */
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { isKnownOffline } from "@/lib/offline/connectivityState";
 import type { Dispatch, SetStateAction } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -29,6 +31,7 @@ type WalletPaymentContext = Parameters<FxWalletPayment["postWalletPayment"]>[1];
 type VoucherSubmission = VoucherFormData & {
   intercompanyMirror?: IntercompanyVoucherMirror;
   localSupplierVoucher?: true;
+  localReceiptId?: number;
 };
 
 function invalidateVoucherSaveQueries(
@@ -103,25 +106,16 @@ export function useVoucherSaveMutation({
   const language = useOptionalApplicationLanguage();
   const staleEditText = language?.t("document.staleEdit") ?? applicationEnglishTranslations["document.staleEdit"];
   return useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: VoucherSubmission) => {
+      assertVoucherConnection(formData, voucherIdToEdit, isWalletPayment);
       const isFxEurDraft = isWalletPayment && formData.optional;
       if (isWalletPayment && !formData.optional) {
         return postWalletPayment(formData, { selectedCurrency, voucherEffectiveDate, modeApiRequest });
       }
       // An Optional EUR FX payment is an off-ledger draft. Save no wallet operation
       // until the dedicated atomic draft-finalize endpoint runs.
-      let draftRate: string | undefined;
-      if (isFxEurDraft) {
-        if (fxWalletDraft?.payoutCurrency !== "EUR") {
-          throw new Error("Only direct EUR supplier FX payments can be saved as Optional");
-        }
-        const eur = new Decimal(fxWalletDraft.eurBalance);
-        const bookUsd = new Decimal(fxWalletDraft.bookUsd);
-        if (!eur.isFinite() || !bookUsd.isFinite() || eur.lte(0) || bookUsd.lte(0)) {
-          throw new Error("FX agent wallet book basis is unavailable for the Optional draft");
-        }
-        draftRate = eur.div(bookUsd).toDecimalPlaces(10).toFixed(10);
-      }
+      const draftRate = optionalWalletDraftRate(fxWalletDraft, isFxEurDraft);
       const voucherType = activeTab === "payment" ? "Payment" : "Receipt";
       const isEditMode = !!voucherIdToEdit;
       const autoDesc = formData.notes?.trim()
@@ -143,7 +137,7 @@ export function useVoucherSaveMutation({
         exchangeRate: isFxEurDraft ? draftRate : paymentPostingRate ? paymentPostingRate.toString() : undefined,
         effectiveDate: voucherEffectiveDate || null,
       };
-      if (formData.intercompanyMirror) {
+      if (formData.intercompanyMirror || formData.localReceiptId) {
         if (isEditMode)
           throw new Error("Paired vouchers must be reversed together; they cannot be edited individually.");
         // Do not queue the two-company bank/cash movement offline. Preserve a
@@ -152,6 +146,7 @@ export function useVoucherSaveMutation({
         const endpoint = "/api/vouchers/payment-receipt";
         const mirroredPayload = attachAccountingRequestIdentity("POST", endpoint, {
           ...payload,
+          ...(formData.localReceiptId ? { localReceiptId: formData.localReceiptId } : {}),
           intercompanyMirror: formData.intercompanyMirror,
         });
         const res = await apiRequestPrivileged("POST", endpoint, mirroredPayload);
@@ -217,25 +212,9 @@ export function useVoucherSaveMutation({
         });
       }
     },
-    onError: (error: ClientErrorLike, formData: VoucherFormData) => {
+    onError: (error: ClientErrorLike) => {
       if (error.name === "OfflineQueued") {
-        const voucherType = activeTab === "payment" ? "Payment" : "Receipt";
-        const syntheticVoucher = {
-          id: -Date.now(),
-          voucherNumber: "PENDING",
-          voucherType,
-          voucherDate: format(formData.voucherDate, "yyyy-MM-dd"),
-          description: formData.notes || `${voucherType} (pending sync)`,
-          totalAmount: formData.entries
-            .filter((e) => parseFloat(e.amount || "0") > 0)
-            .reduce((sum: number, e) => sum + parseFloat(e.amount || "0"), 0)
-            .toFixed(2),
-          optional: formData.optional || false,
-          createdAt: new Date().toISOString(),
-        };
-        queryClient.setQueriesData({ queryKey: [API.vouchers.root.path] }, (old) =>
-          Array.isArray(old) ? [syntheticVoucher, ...old] : old
-        );
+        // A local reference must never enter a posted voucher query or its totals.
         discardPaymentDraft();
         form.reset({
           paymentAccountType: "ledger",
@@ -259,4 +238,41 @@ export function useVoucherSaveMutation({
       });
     },
   });
+}
+
+function optionalWalletDraftRate(
+  fxWalletDraft: { eurBalance: string; bookUsd: string; payoutCurrency: "EUR" | "USD" } | null,
+  isFxEurDraft: boolean
+) {
+  let draftRate: string | undefined;
+  if (isFxEurDraft) {
+    if (fxWalletDraft?.payoutCurrency !== "EUR") {
+      throw new Error("Only direct EUR supplier FX payments can be saved as Optional");
+    }
+    const eur = new Decimal(fxWalletDraft.eurBalance);
+    const bookUsd = new Decimal(fxWalletDraft.bookUsd);
+    if (!eur.isFinite() || !bookUsd.isFinite() || eur.lte(0) || bookUsd.lte(0)) {
+      throw new Error("FX agent wallet book basis is unavailable for the Optional draft");
+    }
+    draftRate = eur.div(bookUsd).toDecimalPlaces(10).toFixed(10);
+  }
+  return draftRate;
+}
+
+function assertVoucherConnection(
+  formData: VoucherSubmission,
+  voucherIdToEdit: number | null,
+  isWalletPayment: boolean
+) {
+  if (
+    OFFLINE_MODE_ENABLED &&
+    isKnownOffline() &&
+    (voucherIdToEdit ||
+      isWalletPayment ||
+      formData.intercompanyMirror ||
+      formData.localReceiptId ||
+      formData.localSupplierVoucher)
+  ) {
+    throw new Error("Reconnect to edit a voucher or save a linked payment.");
+  }
 }

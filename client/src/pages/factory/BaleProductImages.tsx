@@ -16,6 +16,7 @@ import { labelled } from "./shared/factoryA11yProps";
 import { activationProps } from "@/lib/keyboardActivation";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
+import { type BaleProduct } from "./BaleProduct";
 
 const IMAGE_FILE_INPUT = {
   type: "file",
@@ -24,16 +25,6 @@ const IMAGE_FILE_INPUT = {
   className: "hidden",
   ...labelled("Upload Images", "input-file-upload"),
 };
-
-interface BaleProduct {
-  id: number;
-  code: string;
-  articleCode: string;
-  name: string;
-  nameAr?: string | null;
-  categoryId?: number;
-  active?: boolean;
-}
 
 export default function BaleProductImages() {
   const { toast } = useToast();

@@ -129,8 +129,8 @@ describe("post-offload charges", () => {
           historicalReplaySafe: false,
           historicalReplayBlockedReasons: ["open stock count", "pending transfer"],
         },
-        { completedBatches: 2, finalizedBalesExcluded: 5 }
-      )
+        { completedBatches: 2, finalizedBalesExcluded: 5 },
+      ),
     );
     api.post(CHARGES, respond(201, {}));
     confirm.mockResolvedValue(true);
@@ -172,6 +172,19 @@ describe("post-offload charges", () => {
       ["/api/factory/net-position"],
     ]);
     invalidate.mockRestore();
+  });
+
+  it("does not assume a successful charge removal returned reconciliation JSON", async () => {
+    const api = installFakeApi();
+    api.delete(`${CHARGES}/:id`, respond(204));
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    try {
+      const response = await factoryApiRequest("DELETE", `${CHARGES}/4`);
+      expect(response.status).toBe(204);
+      expect(invalidate).not.toHaveBeenCalled();
+    } finally {
+      invalidate.mockRestore();
+    }
   });
 
   it("refetches nothing after a failed charge update", async () => {
@@ -247,6 +260,15 @@ describe("compact bale scans", () => {
     await expect(response.json()).resolves.toMatchObject({ id: 55, status: "LOADING", grandTotal: "300.00" });
   });
 
+  it("does not rehydrate a scan response without a JSON patch", async () => {
+    const api = installFakeApi();
+    api.post("/api/factory/customer-orders/:id/bales", respond(204));
+    const response = await factoryApiRequest("POST", "/api/factory/customer-orders/55/bales", {});
+    expect(response.status).toBe(204);
+    expect(queryClient.getQueryData(ORDER_KEY)).toBeUndefined();
+    expect(api.callsTo("GET", "/api/factory/customer-orders/:id")).toHaveLength(0);
+  });
+
   it("passes a full-order response through untouched", async () => {
     const api = installFakeApi();
     api.post("/api/factory/customer-orders/:id/bales", { id: 55, bales: [{ id: 1 }] });
@@ -277,6 +299,14 @@ describe("Factory endpoint guard", () => {
     await factoryApiRequest("GET", "/api/ledger-accounts");
 
     expect(api.calls.map((call) => call.path)).toEqual(["/api/factory/customers", "/api/ledger-accounts"]);
+  });
+
+  it("selects the guarded Factory delegate in Factory mode", async () => {
+    const api = installFakeApi();
+    api.get("/api/factory/customers", []);
+    expect(getApiRequest("factory")).toBe(factoryApiRequest);
+    await getApiRequest("factory")("GET", "/api/factory/customers");
+    expect(api.callsTo("GET", "/api/factory/customers")).toHaveLength(1);
   });
 
   it("does not apply the Factory guard to ERP mode", async () => {

@@ -39,39 +39,33 @@ const valueToneStyles: Record<StatValueTone, string> = {
   destructive: "text-destructive",
 };
 
+const legacyTones = new Map<string, StatTone>([
+  ["emerald", "success"],
+  ["green", "success"],
+  ["good", "success"],
+  ["success", "success"],
+  ["amber", "warning"],
+  ["orange", "warning"],
+  ["yellow", "warning"],
+  ["warn", "warning"],
+  ["warning", "warning"],
+  ["rose", "destructive"],
+  ["red", "destructive"],
+  ["bad", "destructive"],
+  ["danger", "destructive"],
+  ["destructive", "destructive"],
+  ["cyan", "info"],
+  ["teal", "info"],
+  ["sky", "info"],
+  ["info", "info"],
+  ["slate", "default"],
+  ["gray", "default"],
+  ["neutral", "default"],
+  ["muted", "default"],
+]);
 /** Maps the colour names older page cards used to the shared tones. */
 export function statToneFromColor(color: string | undefined): StatTone {
-  switch (color) {
-    case "emerald":
-    case "green":
-    case "good":
-    case "success":
-      return "success";
-    case "amber":
-    case "orange":
-    case "yellow":
-    case "warn":
-    case "warning":
-      return "warning";
-    case "rose":
-    case "red":
-    case "bad":
-    case "danger":
-    case "destructive":
-      return "destructive";
-    case "cyan":
-    case "teal":
-    case "sky":
-    case "info":
-      return "info";
-    case "slate":
-    case "gray":
-    case "neutral":
-    case "muted":
-      return "default";
-    default:
-      return "primary";
-  }
+  return legacyTones.get(color ?? "") ?? "primary";
 }
 
 /** Reads the colour family (emerald, rose …) out of an old Tailwind text, bg, border or from class string. */
@@ -189,41 +183,60 @@ function StatCardComponent({
               {unit ? <span className="ms-1 text-xs font-normal text-muted-foreground">{unit}</span> : null}
             </span>
           )}
-          {!loading && change && (
-            <span
-              className={cn(
-                "inline-flex min-w-0 items-start gap-0.5 wrap-break-word text-xs font-medium tabular-nums",
-                changeType === "positive"
-                  ? "text-success"
-                  : changeType === "negative"
-                    ? "text-destructive"
-                    : "text-muted-foreground"
-              )}
-              data-testid={`text-stat-delta-${slug}`}
-            >
-              <ChangeIcon className="mt-0.5 h-3 w-3 shrink-0" />
-              <span className="min-w-0 wrap-break-word">{change}</span>
-            </span>
-          )}
+          {buildLoading(loading, change, changeType, slug, ChangeIcon)}
           {!loading && hint && <span className="min-w-0 wrap-break-word text-xs text-muted-foreground">{hint}</span>}
           {!loading && footer ? <div className="mt-1 min-w-0 border-t pt-2 text-xs">{footer}</div> : null}
         </div>
-        {iconNode && (
-          <div
-            className={cn(
-              "flex shrink-0 items-center justify-center rounded-lg [&_svg]:h-4.5 [&_svg]:w-4.5",
-              compact ? "h-9 w-9" : "h-9 w-9 sm:h-11 sm:w-11 sm:[&_svg]:h-5 sm:[&_svg]:w-5",
-              t.bg,
-              t.fg
-            )}
-            aria-hidden="true"
-          >
-            {iconNode}
-          </div>
-        )}
+        {buildIconNode(iconNode, compact, t)}
       </div>
     </Card>
   );
 }
 
 export const StatCard = memo(StatCardComponent);
+
+function buildLoading(
+  loading: StatCardProps["loading"],
+  change: StatCardProps["change"],
+  changeType: "positive" | "negative" | "neutral",
+  slug: string,
+  ChangeIcon: LucideIcon
+) {
+  return (
+    !loading &&
+    change && (
+      <span
+        className={cn(
+          "inline-flex min-w-0 items-start gap-0.5 wrap-break-word text-xs font-medium tabular-nums",
+          changeType === "positive"
+            ? "text-success"
+            : changeType === "negative"
+              ? "text-destructive"
+              : "text-muted-foreground"
+        )}
+        data-testid={`text-stat-delta-${slug}`}
+      >
+        <ChangeIcon className="mt-0.5 h-3 w-3 shrink-0" />
+        <span className="min-w-0 wrap-break-word">{change}</span>
+      </span>
+    )
+  );
+}
+
+function buildIconNode(iconNode: React.ReactNode, compact: boolean, t: { bg: string; fg: string }) {
+  return (
+    iconNode && (
+      <div
+        className={cn(
+          "flex shrink-0 items-center justify-center rounded-lg [&_svg]:h-4.5 [&_svg]:w-4.5",
+          compact ? "h-9 w-9" : "h-9 w-9 sm:h-11 sm:w-11 sm:[&_svg]:h-5 sm:[&_svg]:w-5",
+          t.bg,
+          t.fg
+        )}
+        aria-hidden="true"
+      >
+        {iconNode}
+      </div>
+    )
+  );
+}

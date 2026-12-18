@@ -1,3 +1,4 @@
+import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { Filter, X, ChevronDown, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
@@ -114,7 +115,7 @@ export function ContainerFilters({
                     onSupplierFilterChange([]);
                   }}
                 >
-                  Clear selection
+                  {uiLabel("clearSelection")}
                 </DropdownMenuItem>
               </>
             )}
@@ -171,7 +172,7 @@ export function ContainerFilters({
                     onDestinationFilterChange([]);
                   }}
                 >
-                  Clear selection
+                  {uiLabel("clearSelection")}
                 </DropdownMenuItem>
               </>
             )}

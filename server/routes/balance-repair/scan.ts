@@ -1,3 +1,4 @@
+import { guaranteeVoucherAmounts } from "./guaranteeVoucherAmounts";
 /**
  * balanceRepairRoutes: BalanceRepairScan endpoints.
  *
@@ -101,10 +102,7 @@ export function registerBalanceRepairScanRoutes(app: Express) {
       }
 
       // ── 4. Deposit flag mismatches ────────────────────────────────────────
-      const guarRows = await db.execute(sql`
-          SELECT voucher_number, total_amount FROM vouchers
-          WHERE company_id = ${companyId} AND deleted_at IS NULL AND voucher_number LIKE 'GUAR-%'
-        `);
+      const guarRows = await db.execute(guaranteeVoucherAmounts(companyId));
       const guarContractIds = new Set<number>();
       const guarAmountMap = new Map<number, number>(); // contractId → voucher total_amount
       for (const row of resultRows(guarRows)) {

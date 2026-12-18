@@ -52,7 +52,8 @@ export async function reverseInventoryByExactValue(
   valueToReverse: Decimal.Value,
   companyId?: number,
   sourceVoucherType?: string,
-  sourceVoucherId?: number
+  sourceVoucherId?: number,
+  negativeLayerRateOverride?: Decimal.Value
 ): Promise<ExactReversalResult | null> {
   const lockResult = await tx.execute(sql`
     SELECT id, company_id, quantity, average_rate, total_value
@@ -90,11 +91,14 @@ export async function reverseInventoryByExactValue(
   const shortageQty = incrementalShortage(currentQty, newQty);
   const layerCompanyId = companyId ?? existing.company_id;
   if (shortageQty.gt(QTY_EPSILON) && layerCompanyId) {
-    const provisionalRate = newRate.gt(ZERO)
-      ? newRate
-      : reverseQty.gt(ZERO)
-        ? reverseValue.dividedBy(reverseQty).abs()
-        : ZERO;
+    const provisionalRate =
+      negativeLayerRateOverride !== undefined
+        ? toDecimal(negativeLayerRateOverride).abs()
+        : newRate.gt(ZERO)
+          ? newRate
+          : reverseQty.gt(ZERO)
+            ? reverseValue.dividedBy(reverseQty).abs()
+            : ZERO;
     await createNegativeLayer(
       tx,
       layerCompanyId,

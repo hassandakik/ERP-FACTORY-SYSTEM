@@ -1,3 +1,5 @@
+import { productionOtwTarget } from "../historical-receipt/propertiesProductionCutoverApproval";
+import { assertLockedFreightRevision } from "./lockedFreightRevision";
 import { db } from "../../../db";
 import {
   withCommittedHistoricalLifecycleTx,
@@ -43,9 +45,7 @@ import {
 
 export type { HistoricalLineAdjustmentInput };
 
-/** Only a new documented supplier goods adjustment. No old invoice rewrite,
- * cash transfer, freight correction or inventory/COGS modification. */
-export async function rehearseHistoricalLinkedTradeEditTx(
+async function historicalEditScope(
   tx: DbTransaction,
   input: HistoricalLineAdjustmentInput,
   identity: EditIdentity,
@@ -57,10 +57,61 @@ export async function rehearseHistoricalLinkedTradeEditTx(
   // A disposable rehearsal authorizes the same verified company pair that the
   // committed lifecycle grant sets, so paired article and freight evidence
   // (stored in both companies) is checked under the same database scope.
-  if (!hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "goods-adjustment"))
+  const freightOnly = hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "locked-freight");
+  if (
+    freightOnly &&
+    (!input.charges || input.freightPayerChange || input.lines.some((l) => l.replacementStockItemId !== undefined))
+  )
+    rejectEdit("Locked freight cannot replace articles or reassign a creditor");
+  if (!freightOnly && !hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "goods-adjustment"))
     await tx.execute(
       sql`SELECT set_config('app.authorized_company_ids',${[trade.sourceCompanyId, trade.destinationCompanyId].sort((a, b) => a - b).join(",")},true)`
     );
+  return freightOnly;
+}
+
+async function prepareRevision(
+  tx: DbTransaction,
+  input: HistoricalLineAdjustmentInput,
+  identity: EditIdentity,
+  trade: TradeData["trade"],
+  freightOnly: boolean
+) {
+  const data = await loadTradeTx(tx, input.tradeId, true, true);
+  requireUnreceived(data);
+  assertUnchangedHistoricalTrade(data, input.expectedVersion, trade);
+  await assertHistoricalAdjustmentOpenTx(tx, data, input.postingDate, input.supplierAdjustmentReference.trim());
+  assertEachLinkOnce(input.lines, data.links);
+  const { changed, articleCorrections, updates } = await buildHistoricalLineUpdatesTx(tx, data, identity, input.lines);
+  const goods = sumMoney(updates.map((l) => cents(l.lineTotal))),
+    delta = goods.minus(cents(data.source[0].po.itemsTotal ?? "0"));
+  const prepared = await prepareHistoricalEditCostTx(tx, data, input, goods.toFixed(2), trade.id);
+  if (freightOnly) {
+    assertLockedFreightRevision(
+      prepared?.plan,
+      changed,
+      !!prepared?.payerChanged,
+      input.postingDate,
+      await companyBusinessDate(trade.destinationCompanyId, tx)
+    );
+    await tx.execute(sql`SELECT public.erp_assert_management_date_open(${trade.destinationCompanyId},${input.postingDate}::date),
+      public.erp_assert_management_date_open(${trade.sourceCompanyId},${input.postingDate}::date)`);
+  }
+  if (!changed && !prepared?.plan.changed.length && !prepared?.payerChanged)
+    rejectEdit("No historical article, quantity, rate, charge or freight creditor changed");
+  const next = prepared ? cents(prepared.plan.landed) : fullPoCost(data.destination.po).plus(delta);
+  if (!goods.gt(0) || !next.gt(0)) rejectEdit("Revised goods and landed cost must remain positive");
+  return { data, next, articleCorrections, updates, delta, prepared };
+}
+
+/** Production accepts only a validated locked freight revision here. */
+export async function rehearseHistoricalLinkedTradeEditTx(
+  tx: DbTransaction,
+  input: HistoricalLineAdjustmentInput,
+  identity: EditIdentity,
+  trade: TradeData["trade"]
+) {
+  const freightOnly = await historicalEditScope(tx, input, identity, trade);
   const reference = input.supplierAdjustmentReference.trim(),
     documentEvidence = input.documentEvidence.trim();
   assertFreightPayerChange(input.freightPayerChange);
@@ -71,19 +122,13 @@ export async function rehearseHistoricalLinkedTradeEditTx(
     .from(intercompanyTradeRevisions)
     .where(eq(intercompanyTradeRevisions.requestKey, input.requestKey));
   if (duplicate) return replayedHistoricalEdit(duplicate, input, fingerprint);
-  const data = await loadTradeTx(tx, input.tradeId, true, true);
-  requireUnreceived(data);
-  assertUnchangedHistoricalTrade(data, input.expectedVersion, trade);
-  await assertHistoricalAdjustmentOpenTx(tx, data, input.postingDate, reference);
-  assertEachLinkOnce(input.lines, data.links);
-  const { changed, articleCorrections, updates } = await buildHistoricalLineUpdatesTx(tx, data, identity, input.lines);
-  const goods = sumMoney(updates.map((l) => cents(l.lineTotal))),
-    delta = goods.minus(cents(data.source[0].po.itemsTotal ?? "0"));
-  const prepared = await prepareHistoricalEditCostTx(tx, data, input, goods.toFixed(2), trade.id);
-  if (!changed && !prepared?.plan.changed.length && !prepared?.payerChanged)
-    rejectEdit("No historical article, quantity, rate, charge or freight creditor changed");
-  const next = prepared ? cents(prepared.plan.landed) : fullPoCost(data.destination.po).plus(delta);
-  if (!goods.gt(0) || !next.gt(0)) rejectEdit("Revised goods and landed cost must remain positive");
+  const { data, next, articleCorrections, updates, delta, prepared } = await prepareRevision(
+    tx,
+    input,
+    identity,
+    trade,
+    freightOnly
+  );
   const revision = await beginRevisionTx(tx, data, {
     expectedVersion: input.expectedVersion,
     requestKey: input.requestKey,
@@ -103,7 +148,7 @@ export async function rehearseHistoricalLinkedTradeEditTx(
       ...(prepared ? { costAdjustment: prepared.evidence } : {}),
     },
   });
-  await writeHistoricalLineUpdatesTx(tx, data, updates);
+  if (!freightOnly) await writeHistoricalLineUpdatesTx(tx, data, updates);
   const result = await applyHistoricalEditCostsTx(tx, data, prepared, {
     revisionId: revision.id,
     postingDate: input.postingDate,
@@ -130,7 +175,7 @@ export async function rehearseHistoricalLinkedTradeEditTx(
       historicalAdjustment: true,
       requestFingerprint: fingerprint,
       supplierAdjustmentReference: reference,
-      changedLines: updates.length,
+      changedLines: freightOnly ? 0 : updates.length,
       releasedCredit,
       ...(articleCorrections.length ? { articleCorrections } : {}),
       ...(prepared ? { costAdjustment: prepared.evidence } : {}),
@@ -141,16 +186,17 @@ export async function rehearseHistoricalLinkedTradeEditTx(
   return { tradeId: input.tradeId, revisionId: revision.id, version, landedCost: result.amountAfter, replayed: false };
 }
 
-/** HTTP entry: exact trade authorization and a transaction-bound demo grant.
+/** HTTP entry: use the verified original database and a transaction-bound operation.
  * The original purchase and adjustment chain is checked again inside the lock. */
 export async function editCommittedHistoricalLinkedTrade(
   input: Omit<HistoricalLineAdjustmentInput, "postingDate"> & { postingDate?: string },
   identity: EditIdentity
 ) {
   const trade = await assertTradeAccess(input.tradeId, identity);
+  const operation = productionOtwTarget() ? "locked-freight" : "goods-adjustment";
   return withTradeScope(identity, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
     db.transaction((tx) =>
-      withCommittedHistoricalLifecycleTx(tx, trade, identity, "goods-adjustment", async () => {
+      withCommittedHistoricalLifecycleTx(tx, trade, identity, operation, async () => {
         const [previous] = await tx
           .select({ postingDate: intercompanyTradeRevisions.postingDate })
           .from(intercompanyTradeRevisions)
@@ -162,7 +208,12 @@ export async function editCommittedHistoricalLinkedTrade(
           )
           .limit(1);
         const postingDate =
-          input.postingDate ?? previous?.postingDate ?? (await companyBusinessDate(trade.sourceCompanyId, tx));
+          input.postingDate ??
+          previous?.postingDate ??
+          (await companyBusinessDate(
+            operation === "locked-freight" ? trade.destinationCompanyId : trade.sourceCompanyId,
+            tx
+          ));
         return rehearseHistoricalLinkedTradeEditTx(tx, { ...input, postingDate }, identity, trade);
       })
     )

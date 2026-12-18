@@ -60,7 +60,7 @@ export function RetailStockByColorSizeCard({
   const { t } = useModuleTranslation(retailCatalog);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 p-4 pb-24 md:p-6 md:pb-24">
+    <div className="w-full min-w-0 max-w-full space-y-5 p-4 pb-24 md:p-6 md:pb-24">
       <PageHeader
         title={detailProduct.name}
         meta={

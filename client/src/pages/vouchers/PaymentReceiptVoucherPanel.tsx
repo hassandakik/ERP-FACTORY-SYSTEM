@@ -1,3 +1,4 @@
+import { FxWalletFundingPanel } from "./FxWalletFundingPanel";
 // One panel for the Payment and Receipt tabs: the draft/rate bar and the shared
 // Payment/Receipt form, fed from the editor's groups.
 import { PaymentReceiptTab, type PaymentReceiptTabProps } from "@/components/vouchers/PaymentReceiptTab";
@@ -69,6 +70,7 @@ export function PaymentReceiptVoucherPanel({
   return (
     <div className="space-y-4">
       {editor.intercompanyDetails}
+      {kind === "payment" && isFactoryCompany && <FxWalletFundingPanel accounts={editor.accounts.all} editId={editor.editVoucherId} requestPickers={editor.accounts.requestPickers} />}
       <PaymentDraftAndRateBar
         draftAge={editor.draft.age}
         draftLabel={kind === "payment" ? "Unsaved payment draft found" : "Unsaved receipt draft found"}

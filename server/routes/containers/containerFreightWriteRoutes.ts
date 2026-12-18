@@ -10,7 +10,7 @@ import { logAudit } from "../helpers/_helpers";
 import { containers, purchaseOrders } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { differsByMoreThanTolerance as differs, syncIntercoParentVoucher } from "./containerHelpers";
-import { moneyString, sumMoney, toMoney } from "../../lib/money";
+import { moneyString, sumMoney } from "../../lib/money";
 import { sendVoucherCorrectionRefusal } from "../../services/factory/factoryVoucherCorrection";
 
 import { syncContainerCharges } from "./containerChargeSync";
@@ -23,6 +23,7 @@ import { containerFreightWriteRoutesStep } from "./containerFreightWriteRoutesSt
 import { updateLockedPurchaseOrder } from "./updateLockedPurchaseOrder";
 import { resyncPurchaseOrderVoucher } from "./containerFreightWriteRoutesVoucherResync";
 import { getSessionUserId } from "../../lib/requestContext";
+import { totalFreightCharges } from "./totalFreightCharges";
 
 export function registerContainerFreightWriteRoutes(app: Express) {
   app.patch("/api/purchase-orders/:id", requireAuth, validateRequest(updatePurchaseOrderInput), async (req, res) => {
@@ -135,16 +136,7 @@ export function registerContainerFreightWriteRoutes(app: Express) {
                     : po
                 );
                 const totalItemsCost = sumMoney(poAmounts.map((po) => po.itemsTotal));
-                const totalCharges = sumMoney(
-                  poAmounts.flatMap((po) => [
-                    po.freight,
-                    po.surcharge,
-                    po.fumigation,
-                    po.documentCharges,
-                    toMoney(po.discount).negated(),
-                    po.otherCharges,
-                  ])
-                );
+                const totalCharges = totalFreightCharges(poAmounts);
 
                 // Update container totals
                 await tx

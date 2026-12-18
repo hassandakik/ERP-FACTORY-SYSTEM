@@ -7,7 +7,7 @@
  * production surface.
  */
 import React, { type ComponentType, type ReactNode } from "react";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { renderWithProviders, stubFetch } from "./helpers";
 
@@ -132,7 +132,7 @@ describe("Wave H zero-coverage production surfaces", () => {
     expect(await screen.findByTestId("button-v5-open-create-proforma")).toBeInTheDocument();
   });
 
-  it("mounts the V5 create-proforma drawer with a real allocation row", async () => {
+  it("hides zero-stock V5 create-proforma products by default and reveals them on demand", async () => {
     const { default: CreateProformaV5Drawer } =
       await import("@/pages/factory/stock-allocation-v5-proforma/CreateProformaV5Drawer");
     const articleRows = [
@@ -140,9 +140,46 @@ describe("Wave H zero-coverage production surfaces", () => {
         articleCode: "BAL-101",
         productName: "Test Bale",
         stockAvailable: 12,
+        currentStock: 9,
         expectedToLoad: 2,
         totalLoaded: 3,
         freeToPromise: 7,
+      },
+      {
+        articleCode: "BAL-102",
+        productName: "Expected Only",
+        stockAvailable: 0,
+        currentStock: 0,
+        expectedToLoad: 5,
+        totalLoaded: 0,
+        freeToPromise: -5,
+      },
+      {
+        articleCode: "BAL-103",
+        productName: "Loading Only",
+        stockAvailable: 3,
+        currentStock: 0,
+        expectedToLoad: 0,
+        totalLoaded: 3,
+        freeToPromise: 0,
+      },
+      {
+        articleCode: "BAL-105",
+        productName: "Pending Verification Only",
+        stockAvailable: 21,
+        currentStock: 0,
+        expectedToLoad: 0,
+        totalLoaded: 0,
+        freeToPromise: 21,
+      },
+      {
+        articleCode: "BAL-104",
+        productName: "In Stock With Shortage",
+        stockAvailable: 2,
+        currentStock: 2,
+        expectedToLoad: 5,
+        totalLoaded: 0,
+        freeToPromise: -3,
       },
     ];
 
@@ -155,6 +192,35 @@ describe("Wave H zero-coverage production surfaces", () => {
     expect(screen.getByTestId("select-v5-proforma-customer")).toBeInTheDocument();
     // The drawer renders mobile cards and the desktop table together; CSS shows one.
     expect(screen.getAllByText("BAL-101").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("BAL-104").length).toBeGreaterThan(0);
+    expect(screen.queryAllByText("BAL-102")).toHaveLength(0);
+    expect(screen.queryAllByText("BAL-103")).toHaveLength(0);
+    expect(screen.queryAllByText("BAL-105")).toHaveLength(0);
+    const toggleZero = screen.getByTestId("button-v5-toggle-zero");
+    expect(toggleZero).toHaveTextContent("Show 0-stock (3)");
+    fireEvent.click(toggleZero);
+    expect(toggleZero).toHaveTextContent("Hide 0-stock (3)");
+    expect(screen.getAllByText("BAL-102").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("BAL-103").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("BAL-105").length).toBeGreaterThan(0);
+    fireEvent.click(toggleZero);
+    expect(screen.queryAllByText("BAL-102")).toHaveLength(0);
+    expect(screen.queryAllByText("BAL-103")).toHaveLength(0);
+    expect(screen.queryAllByText("BAL-105")).toHaveLength(0);
+
+    fireEvent.click(screen.getByTestId("button-v5-show-negative-only"));
+    expect(screen.queryAllByText("BAL-101")).toHaveLength(0);
+    expect(screen.getAllByText("BAL-104").length).toBeGreaterThan(0);
+    expect(screen.queryAllByText("BAL-102")).toHaveLength(0);
+    expect(screen.queryAllByText("BAL-103")).toHaveLength(0);
+    expect(screen.queryAllByText("BAL-105")).toHaveLength(0);
+
+    fireEvent.click(screen.getByTestId("button-v5-hide-non-positive"));
+    expect(screen.getAllByText("BAL-101").length).toBeGreaterThan(0);
+    expect(screen.queryAllByText("BAL-104")).toHaveLength(0);
+    expect(screen.queryAllByText("BAL-102")).toHaveLength(0);
+    expect(screen.queryAllByText("BAL-103")).toHaveLength(0);
+    expect(screen.queryAllByText("BAL-105")).toHaveLength(0);
 
     // Radix FocusScope dispatches its unmount autofocus event from a zero-delay
     // timer. Flush it while this file's jsdom Event realm is still active; if

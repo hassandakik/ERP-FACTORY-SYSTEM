@@ -18,33 +18,7 @@ export async function report(ctx: QueryCtx, filters: PressingReportFilters, comp
   const currentStatus = statusPredicate(filters.status);
   if (currentStatus) where.push(currentStatus);
   const from = " FROM factory_pressing_confirmations c WHERE " + where.join(" AND ");
-  const detail = [
-    "c.id",
-    'c.reference_number AS "referenceNumber"',
-    'c.article_code AS "articleCode"',
-    'c.product_name AS "productName"',
-    'c.weight_kg AS "weightKg"',
-    'c.machine_id AS "machineId"',
-    'c.machine_name_snapshot AS "machineName"',
-    'c.user_id AS "operatorUserId"',
-    'c.user_name_snapshot AS "operatorName"',
-    'c.shift_id AS "shiftId"',
-    PRESSING_LOCAL_DATE_SQL + '::text AS "productionDate"',
-    'c.confirmed_at AS "confirmedAt"',
-    'c.device_captured_at AS "deviceCapturedAt"',
-    'c.voided_at AS "voidedAt"',
-    "'" + PRESSING_TIME_ZONE + '\' AS "timezoneName"',
-    "(c.voided_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM factory_pressing_confirmations active " +
-      "WHERE active.company_id = c.company_id AND active.bale_id = c.bale_id " +
-      'AND active.voided_at IS NULL)) AS "canReturn"',
-    // Previous accepted bale on the same machine is independent of current
-    // date/employee/article filters; voided confirmations are excluded.
-    "(SELECT FLOOR(EXTRACT(EPOCH FROM (c.confirmed_at - p.confirmed_at)))::bigint " +
-      "FROM factory_pressing_confirmations p WHERE p.company_id = c.company_id " +
-      "AND p.machine_id = c.machine_id AND p.voided_at IS NULL " +
-      "AND (p.confirmed_at,p.id) < (c.confirmed_at,c.id) " +
-      'ORDER BY p.confirmed_at DESC,p.id DESC LIMIT 1) AS "secondsSincePrevious"',
-  ].join(", ");
+  const detail = buildDetail();
   const condensed = [
     PRESSING_LOCAL_DATE_SQL + '::text AS "productionDate"',
     'c.machine_id AS "machineId"',
@@ -80,7 +54,11 @@ export async function report(ctx: QueryCtx, filters: PressingReportFilters, comp
   const countSql = detailed
     ? "SELECT COUNT(*)::integer AS total" + from
     : "SELECT COUNT(*)::integer AS total FROM (SELECT 1" + from + group + ") t";
-  const pageArgs = [...args, complete ? COMPLETE_HISTORY_ROW_LIMIT + 1 : filters.limit, complete ? 0 : (filters.page - 1) * filters.limit];
+  const pageArgs = [
+    ...args,
+    complete ? COMPLETE_HISTORY_ROW_LIMIT + 1 : filters.limit,
+    complete ? 0 : (filters.page - 1) * filters.limit,
+  ];
   const sqlPage = selectSql + " LIMIT $" + (args.length + 1) + " OFFSET $" + (args.length + 2);
 
   // Production KPIs count only non-voided records even when the history
@@ -176,4 +154,34 @@ export async function report(ctx: QueryCtx, filters: PressingReportFilters, comp
     mode: filters.mode,
     asOf,
   };
+}
+
+function buildDetail() {
+  return [
+    "c.id",
+    'c.reference_number AS "referenceNumber"',
+    'c.article_code AS "articleCode"',
+    'c.product_name AS "productName"',
+    'c.weight_kg AS "weightKg"',
+    'c.machine_id AS "machineId"',
+    'c.machine_name_snapshot AS "machineName"',
+    'c.user_id AS "operatorUserId"',
+    'c.user_name_snapshot AS "operatorName"',
+    'c.shift_id AS "shiftId"',
+    PRESSING_LOCAL_DATE_SQL + '::text AS "productionDate"',
+    'c.confirmed_at AS "confirmedAt"',
+    'c.device_captured_at AS "deviceCapturedAt"',
+    'c.voided_at AS "voidedAt"',
+    "'" + PRESSING_TIME_ZONE + '\' AS "timezoneName"',
+    "(c.voided_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM factory_pressing_confirmations active " +
+      "WHERE active.company_id = c.company_id AND active.bale_id = c.bale_id " +
+      'AND active.voided_at IS NULL)) AS "canReturn"',
+    // Previous accepted bale on the same machine is independent of current
+    // date/employee/article filters; voided confirmations are excluded.
+    "(SELECT FLOOR(EXTRACT(EPOCH FROM (c.confirmed_at - p.confirmed_at)))::bigint " +
+      "FROM factory_pressing_confirmations p WHERE p.company_id = c.company_id " +
+      "AND p.machine_id = c.machine_id AND p.voided_at IS NULL " +
+      "AND (p.confirmed_at,p.id) < (c.confirmed_at,c.id) " +
+      'ORDER BY p.confirmed_at DESC,p.id DESC LIMIT 1) AS "secondsSincePrevious"',
+  ].join(", ");
 }

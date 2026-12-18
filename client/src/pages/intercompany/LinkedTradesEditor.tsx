@@ -9,7 +9,7 @@ export function LinkedTradesEditorContent(props: { physicalContainerId?: number;
 
   return (
     <div
-      className={embedded ? "space-y-4" : "mx-auto max-w-6xl space-y-6 pb-12"}
+      className={embedded ? "space-y-4" : "w-full min-w-0 max-w-full space-y-6 pb-12"}
       data-testid="intercompany-linked-editor"
     >
       {!embedded && (
