@@ -42,6 +42,8 @@ export interface GitListingSummary {
   delayed: number;
   overdue: number;
   totalCost: number;
+  totalTransport: number;
+  totalDuty: number;
   totalTransportDuty: number;
 }
 
@@ -184,6 +186,8 @@ export function buildGitTableSummary(rows: EnrichedContainer[]): GitListingSumma
     delayed: rows.filter((row) => row.daysDelayed !== null && row.daysDelayed > 0).length,
     overdue: rows.filter((row) => row.isOverdue).length,
     totalCost: rows.reduce((sum, row) => sum + amount(row.grandTotal), 0),
+    totalTransport: rows.reduce((sum, row) => sum + amount(row.transportFee), 0),
+    totalDuty: rows.reduce((sum, row) => sum + amount(row.dutyFee), 0),
     totalTransportDuty: rows.reduce((sum, row) => sum + amount(row.transportFee) + amount(row.dutyFee), 0),
   };
 }

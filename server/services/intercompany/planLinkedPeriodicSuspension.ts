@@ -132,16 +132,12 @@ function calculateSuspension(row: Row, receivedValue: string, variance: string, 
   const currentQty = new MoneyDecimal(row.current.quantity);
   const qty = currentQty.minus(row.quantity);
   const value = new MoneyDecimal(row.current.totalValue).minus(receivedValue);
-  verifyResultingBalance(qty, value);
-  const unchangedSinceReceipt =
-    row.current.quantity === rebuilt.after.quantity &&
-    row.current.totalValue === rebuilt.after.totalValue &&
-    row.current.costMemory === rebuilt.after.costMemory;
-  const rate = unchangedSinceReceipt
-    ? rebuilt.before.costMemory
-    : qty.isZero() || value.isZero()
-      ? row.current.costMemory
-      : value.div(qty).toFixed(7);
+  // Removing the original receipt must not rewind later sales, transfers or
+  // adjustments. If that leaves negative on-hand, retain the pre-receipt cost
+  // memory while the incremental shortage is recorded in negative layers.
+  // For positive remaining stock, calculate its rate from the surviving value.
+  const rate =
+    qty.isZero() || qty.lt(0) || value.isZero() || value.lt(0) ? rebuilt.before.costMemory : value.div(qty).toFixed(7);
   return {
     stockItemId: row.stockItemId,
     movementId: row.movementId,
@@ -153,10 +149,4 @@ function calculateSuspension(row: Row, receivedValue: string, variance: string, 
     after: { quantity: qty.toFixed(3), totalValue: value.toFixed(2), costMemory: rate },
     shortageAdded: MoneyDecimal.max(0, qty.negated()).minus(MoneyDecimal.max(0, currentQty.negated())).toFixed(3),
   };
-}
-
-function verifyResultingBalance(qty: InstanceType<typeof MoneyDecimal>, value: InstanceType<typeof MoneyDecimal>) {
-  if ((qty.isZero() && !value.isZero()) || (qty.gt(0) && value.lt(0)) || (qty.lt(0) && !value.lt(0))) {
-    throw new Error("The resulting stock quantity and value need separate reconciliation");
-  }
 }

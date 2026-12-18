@@ -44,7 +44,7 @@ export default function BalanceRepair() {
   const total = scan?.totalDiscrepancies ?? 0;
 
   return (
-    <div className="p-4 md:p-6 max-w-6xl mx-auto space-y-6">
+    <div className="p-4 md:p-6 w-full min-w-0 max-w-full space-y-6">
       <PageHeader
         title="Balance Repair Tool"
         subtitle="Scans rent ledger amounts, voucher entries, inter-company transfer integrity, and deposit flags. Fixes drift with full undo support."

@@ -46,6 +46,12 @@ vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
       downloadExcel: () => undefined,
       error: null,
       formatAmount: (value: number) => String(value),
+      period: {
+        fromDate: state.fromDate ?? "",
+        toDate: state.toDate ?? "",
+        preset: state.fromDate || state.toDate ? "custom" : "all_time",
+      },
+      setPeriod: vi.fn(),
       fromDate: state.fromDate,
       fxHistorySide: null,
       isFiltered: false,
@@ -190,28 +196,26 @@ describe("Net Position details visibility", () => {
     );
   });
 
-  it("shows today’s Sales Report profit separately from the current balance for any ERP company", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date(2026, 11, 9, 12, 0, 0));
-    const fetch = vi.fn().mockResolvedValue(
-      Response.json({
-        totals: { totalSales: 16910, totalCost: 14933.68, costProfit: 1976.32 },
-      })
+  it("loads the all-time Lubumbashi comparison only after opening it", async () => {
+    const fetch = vi.fn(async (url: string) =>
+      Response.json(
+        String(url).includes("indirect-expenses")
+          ? { accounts: [], total: 0 }
+          : { totals: { totalSales: 16910, totalCost: 14933.68, costProfit: 1976.32 } }
+      )
     );
     vi.stubGlobal("fetch", fetch);
-    try {
-      show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
-      const sales = await screen.findByTestId("erp-net-position-sales-profit");
-      expect(sales).toHaveTextContent("1976.32");
-      expect(sales).toHaveTextContent("Net Position shows balance-sheet balances");
-      const request = fetch.mock.calls.find(([url]) => String(url).includes("/api/sales-report/summary"));
-      const url = new URL(String(request?.[0]), "https://erp.test");
-      expect(url.pathname).toBe("/api/sales-report/summary");
-      expect(url.searchParams.get("startDate")).toBe("2026-12-09");
-      expect(url.searchParams.get("endDate")).toBe("2026-12-09");
-    } finally {
-      vi.useRealTimers();
-    }
+    show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
+    expect(screen.queryByTestId("erp-net-position-sales-profit")).toBeNull();
+    fireEvent.click(screen.getByText("Reconcile profit to Net Position"));
+    const sales = await screen.findByTestId("erp-net-position-sales-profit");
+    expect(sales).toHaveTextContent("1976.32");
+    expect(sales).toHaveTextContent("All-Time Sales Cost Profit");
+    const request = fetch.mock.calls.find(([url]) => String(url).includes("/api/sales-report/summary"));
+    const url = new URL(String(request?.[0]), "https://erp.test");
+    expect(url.pathname).toBe("/api/sales-report/summary");
+    expect(url.searchParams.has("startDate")).toBe(false);
+    expect(url.searchParams.has("endDate")).toBe(false);
   });
 
   it("reads the selected period for another ERP company, including zero profit", async () => {
@@ -336,13 +340,15 @@ describe("GC–LSHI movement in Net Position", () => {
     vi.stubGlobal("fetch", fetch);
     show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
     const panel = within(screen.getByTestId("card-liabilities"));
+    const group = await panel.findByTestId("button-category-intercompany");
+    expect(group).toHaveTextContent("300");
+    expect(screen.queryByTestId("gc-lshi-movement")).toBeNull();
+    expect(fetch.mock.calls.some(([url]) => String(url).includes("gc-lshi-movement"))).toBe(false);
     expect(panel.getByText("Total Liabilities").parentElement).toHaveTextContent("340");
     expect(screen.getByTestId("custom-net-position-liabilities-total")).toHaveTextContent("340");
     expect(screen.getByTestId("custom-net-position-total")).toHaveTextContent("-240");
-    fireEvent.click(panel.getByTestId("button-category-intercompany"));
-    expect(await panel.findAllByText("GC–LSHI Movement")).toHaveLength(1);
-    expect(screen.queryByTestId("gc-lshi-movement")).toBeNull();
-    expect(fetch.mock.calls.some(([url]) => String(url).includes("gc-lshi-movement"))).toBe(false);
+    if (!panel.queryByText("GC–LSHI Movement")) fireEvent.click(group);
+    expect(panel.getAllByText("GC–LSHI Movement")).toHaveLength(1);
   });
 
   it("does not request the Lubumbashi movement in another company", async () => {

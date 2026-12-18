@@ -118,7 +118,8 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   // translates them with the active company’s rate without modifying postings.
   const summaryFormat = formatDisplayUsd;
   const totalCost = summaryFormat(data?.summary?.totalCost ?? localSummary.totalCostUsd, 0);
-  const totalTransportDuty = summaryFormat(data?.summary?.totalTransportDuty ?? localSummary.totalTransportDutyUsd, 0);
+  const totalTransport = summaryFormat(data?.summary?.totalTransport ?? localSummary.totalTransportUsd, 0);
+  const totalDuty = summaryFormat(data?.summary?.totalDuty ?? localSummary.totalDutyUsd, 0);
 
   const { companies, containerNumbers, suppliers, transporters } = readCompanyFacets(data, allContainers);
   const { agents, trucks, locations, allEtaDates } = readTransportFacets(data, allContainers);
@@ -220,7 +221,8 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     toast,
     toggleOtwCol,
     totalCost,
-    totalTransportDuty,
+    totalTransport,
+    totalDuty,
     transporterFilters,
     transporters,
     truckFilters,

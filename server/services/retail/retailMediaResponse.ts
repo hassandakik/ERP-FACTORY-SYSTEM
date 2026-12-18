@@ -37,7 +37,7 @@ const MAX_PIXELS = 16_000_000;
 
 // Inspect raster headers before invoking the native decoder. Never decode SVG,
 // GIF, unknown formats, or images with unbounded declared dimensions here.
-function rasterSize(bytes: Buffer, type: string): [number, number] | undefined {
+export function rasterSize(bytes: Buffer, type: string): [number, number] | undefined {
   if (hasPngHeader(type, bytes)) {
     return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
   }
@@ -90,7 +90,8 @@ function releaseThumbnailSlot() {
 
 export async function retailMediaThumbnail(
   bytes: Buffer,
-  type: string
+  type: string,
+  edge = THUMB_EDGE
 ): Promise<{
   bytes: Buffer;
   type: string;
@@ -99,7 +100,7 @@ export async function retailMediaThumbnail(
   const original = { bytes, type, cacheable: true };
   if (bytes.length > MAX_INPUT_BYTES) return original;
   const size = rasterSize(bytes, type);
-  if (!size || size[0] <= 0 || size[1] <= 0 || size[0] * size[1] > MAX_PIXELS || Math.max(...size) <= THUMB_EDGE)
+  if (!size || size[0] <= 0 || size[1] <= 0 || size[0] * size[1] > MAX_PIXELS || Math.max(...size) <= edge)
     return original;
   // Cap queued native jobs; overload falls back to the original without caching
   // that fallback as a permanent thumbnail.
@@ -109,7 +110,7 @@ export async function retailMediaThumbnail(
     const { createCanvas, loadImage } = await import("@napi-rs/canvas");
     const image = await loadImage(bytes);
     if (!image.width || !image.height || image.width * image.height > MAX_PIXELS) return original;
-    const scale = Math.min(1, THUMB_EDGE / Math.max(image.width, image.height));
+    const scale = Math.min(1, edge / Math.max(image.width, image.height));
     const canvas = createCanvas(
       Math.max(1, Math.round(image.width * scale)),
       Math.max(1, Math.round(image.height * scale))

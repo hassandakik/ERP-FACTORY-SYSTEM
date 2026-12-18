@@ -6,6 +6,7 @@ import { emptyQuery, type RequestSchemas } from "../../lib/validateRequest";
 export const voucherPreviewInput = {
   query: emptyQuery,
   body: z.strictObject({
+    propertiesReceiptOnly: z.literal(true).optional(),
     voucherType: z.enum(["Payment", "Receipt"]),
     // The posting body's date may come along with a preview; the match ignores it.
     voucherDate: z.string().optional(),

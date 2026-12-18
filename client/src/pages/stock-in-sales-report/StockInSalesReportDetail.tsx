@@ -110,7 +110,7 @@ export default function StockInSalesReportDetail() {
 
   if (!m.startDate || !m.endDate) {
     return (
-      <div className="container mx-auto p-0 sm:p-6">
+      <div className="w-full min-w-0 max-w-full p-0 sm:p-6">
         <PageHeader title="Stock Flow Details" />
         <p className="mt-3 text-sm text-muted-foreground">A valid report period is required.</p>
         <Button className="mt-4" variant="outline" onClick={back}>
@@ -189,7 +189,7 @@ export default function StockInSalesReportDetail() {
     );
   };
   return (
-    <div className="container mx-auto space-y-6 p-0 sm:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-6 p-0 sm:p-6">
       <PageHeader
         title="Stock Flow Details"
         meta={

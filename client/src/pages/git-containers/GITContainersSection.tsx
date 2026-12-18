@@ -69,7 +69,8 @@ export function GITContainersSection({
   leftDar,
   offloadOverdue,
   totalCost,
-  totalTransportDuty,
+  totalTransport,
+  totalDuty,
 }: Pick<
   ReturnType<typeof useGITContainersState>,
   | "arrived"
@@ -82,7 +83,8 @@ export function GITContainersSection({
   | "leftDar"
   | "offloadOverdue"
   | "totalCost"
-  | "totalTransportDuty"
+  | "totalTransport"
+  | "totalDuty"
 >) {
   return (
     <div className="grid shrink-0 grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-5">
@@ -155,8 +157,13 @@ export function GITContainersSection({
         accent="bg-success-soft"
       />
       <SummaryCard
-        label="Transport + Duty"
-        value={totalTransportDuty}
+        label="Transport"
+        value={totalTransport}
+        icon={<Truck className="h-4 w-4 text-muted-foreground" />}
+      />
+      <SummaryCard
+        label="Duty"
+        value={totalDuty}
         icon={<DollarSign className="h-4 w-4 text-muted-foreground" />}
       />
     </div>

@@ -45,6 +45,7 @@ export const PC_LOCAL_ALLOWED_WRITES: ReadonlySet<string> = new Set([
 export const PC_LOCAL_ENTRY_ROUTES: ReadonlyMap<string, readonly string[]> = Object.entries(
   BROWSER_OPERATION_KINDS
 ).reduce((routes, [kind, def]) => {
+  if (def.browserOnly) return routes;
   const key = `${def.route.method} ${def.route.path}`;
   return routes.set(key, [...(routes.get(key) ?? []), kind]);
 }, new Map<string, string[]>());

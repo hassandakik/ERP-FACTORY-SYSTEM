@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
+import { mayManageOnlineOrders } from "../../services/retail/onlineOrderStaffInbox";
+import { fulfillOnlineOrderTx } from "../../services/retail/onlineOrderFulfillment";
 import type { z } from "zod";
 // Extracted from ./registerRetailSaleReturnRoutes.ts
 import { requireRetailLocationScope } from "./retailLocationAccess";
@@ -45,6 +49,8 @@ export function registerRetailSaleCreateRoutes(app: Express) {
       const scope = await requireRetailLocationScope(req, res, companyId, body.locationId);
       if (!scope) return;
       await ensureCompanyLocation(companyId, body.locationId);
+      if (body.onlineOrderId && !mayManageOnlineOrders(await getActiveCompanyPermissionContext(req), companyId))
+        return res.status(403).json({ message: "Online order fulfillment requires company-wide Owner/Admin access" });
       // Retail checkout is stock-limited for every role, including administrators.
       const canSellNegativeStock = false;
 
@@ -156,24 +162,32 @@ export function registerRetailSaleCreateRoutes(app: Express) {
       if ("status" in resolved) return res.status(resolved.status).json(resolved.body);
       const { customer } = resolved;
 
+      const input: RetailSaleInput = {
+        companyId,
+        locationId: body.locationId,
+        idempotencyKey: body.idempotencyKey,
+        notes: body.notes ?? null,
+        items: requestedLines,
+        userId,
+        username: req.user?.username ?? null,
+        canSellNegativeStock,
+        shiftId: body.shiftId ?? null,
+        payments: body.payments,
+        customer,
+        orderDiscount,
+        settings,
+        promotions,
+        approval,
+      };
       const result = await db.transaction((tx) =>
-        createRetailSaleInTx(tx, {
-          companyId,
-          locationId: body.locationId,
-          idempotencyKey: body.idempotencyKey,
-          notes: body.notes ?? null,
-          items: requestedLines,
-          userId,
-          username: req.user?.username ?? null,
-          canSellNegativeStock,
-          shiftId: body.shiftId ?? null,
-          payments: body.payments,
-          customer,
-          orderDiscount,
-          settings,
-          promotions,
-          approval,
-        })
+        body.onlineOrderId
+          ? fulfillOnlineOrderTx(
+              tx,
+              body.onlineOrderId,
+              createHash("sha256").update(JSON.stringify(body)).digest("hex"),
+              input
+            )
+          : createRetailSaleInTx(tx, input)
       );
 
       const sale = await loadSaleResponse(companyId, result.saleId);
@@ -232,5 +246,5 @@ function expiredApproval(expired: boolean) {
 }
 
 function insufficientStock(message: string) {
-  return message.includes("Insufficient stock") ? 409 : 400;
+  return message.includes("Insufficient stock") || message.startsWith("Online order") ? 409 : 400;
 }

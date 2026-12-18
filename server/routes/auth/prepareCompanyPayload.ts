@@ -48,7 +48,11 @@ async function assertNoParentCycle(companyId: number, parentCompanyId: number): 
   }
 }
 
-async function normalizeParentCompanyId(rawValue: unknown, companyId?: number): Promise<number | null | undefined> {
+async function normalizeParentCompanyId(
+  rawValue: unknown,
+  companyId?: number,
+  currentParentId?: number | null
+): Promise<number | null | undefined> {
   if (rawValue === undefined) return undefined;
   if (rawValue === null || rawValue === "" || rawValue === "none") return null;
 
@@ -73,7 +77,8 @@ async function normalizeParentCompanyId(rawValue: unknown, companyId?: number): 
   if (!parentCompany.active) {
     throw new CompanyParentValidationError("The selected parent company is inactive.");
   }
-  if (parentCompany.companyType === "properties") {
+  // Settings resubmits the saved parent even when only the company name changes.
+  if (parentCompany.companyType === "properties" && parentCompanyId !== currentParentId) {
     throw new CompanyParentValidationError("A Properties company cannot be used as an accounting parent company.");
   }
 
@@ -102,15 +107,22 @@ export async function prepareCompanyPayload(
     );
   }
 
+  const hasCurrency = payload.baseCurrency !== undefined || payload.displayCurrency !== undefined;
+  const current =
+    companyId !== undefined && (hasParentDecision || hasCurrency) ? await storage.getCompanyById(companyId) : null;
+
   if (hasParentDecision) {
-    payload.parentCompanyId = await normalizeParentCompanyId(payload.parentCompanyId, companyId);
+    payload.parentCompanyId = await normalizeParentCompanyId(
+      payload.parentCompanyId,
+      companyId,
+      current?.parentCompanyId
+    );
   }
 
   // ZMW in this ERP uses a USD functional/accounting base. Validate the
   // resulting company configuration, including partial PATCH requests, before
   // saving it. Do not alter other companies or rewrite existing currency data.
-  if (payload.baseCurrency !== undefined || payload.displayCurrency !== undefined) {
-    const current = companyId === undefined ? null : await storage.getCompanyById(companyId);
+  if (hasCurrency) {
     const base = payload.baseCurrency === undefined ? (current?.baseCurrency ?? "USD") : payload.baseCurrency;
     const display = payload.displayCurrency === undefined ? current?.displayCurrency : payload.displayCurrency;
     if (!isSupportedZmwCompanyPair(String(base ?? ""), display == null ? null : String(display))) {

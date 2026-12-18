@@ -47,7 +47,7 @@ export default function FactoryBaleRelabeling() {
   } = useFactoryBaleRelabelingState2();
 
   if (!showRelabeling && showWipersReEntry) {
-    return <Redirect to="/factory/bale-relabeling/wipers-re-entry" />;
+    return <Redirect replace to="/factory/bale-relabeling/wipers-re-entry" />;
   }
   if (!showRelabeling) {
     return (

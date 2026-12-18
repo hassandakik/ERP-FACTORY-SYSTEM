@@ -1,3 +1,5 @@
+import { isVoucherPayment, voucherValue, paymentDisplay } from "./supplierPaymentDisplay";
+import { useSupplierSystemRates } from "./useSupplierSystemRates";
 import { Badge } from "@/components/ui/badge";
 import { SupplierStatement } from "./SupplierStatement";
 import { FactorySuppliersMoveContainerDialog } from "./FactorySuppliersMoveContainerDialog";
@@ -6,23 +8,6 @@ import type { StatementDisplayRow } from "./factorySupplierTypes";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
-
-interface VoucherPayment {
-  id: number;
-  currency?: string | null;
-  debitAmount?: string | number | null;
-  exchangeRate?: string | number | null;
-  voucherDate: string;
-  voucherNumber: string;
-  description?: string | null;
-  optional?: boolean | null;
-}
-
-function isVoucherPayment(value: unknown): value is VoucherPayment {
-  return (
-    typeof value === "object" && value !== null && "id" in value && "voucherDate" in value && "voucherNumber" in value
-  );
-}
 
 function typeBadge(type: string) {
   return (
@@ -33,118 +18,116 @@ function typeBadge(type: string) {
 }
 
 export function FactorySupplierStatementBranch({ model }: { model: SuppliersModel }) {
+  const rows = model.statementData?.statement || [];
+  const payments = model.statementData?.payments || [];
+  const voucherPayments = (model.statementData?.voucherPayments || []).filter(isVoucherPayment);
+  const vouchers = voucherPayments.map(voucherValue);
+  const rates = useSupplierSystemRates(model.statementData?.supplier.companyId, [
+    ...payments.map((p) => p.currencyCode),
+    ...vouchers.map((v) => v.currency),
+  ]);
   if (!model.statementSupplierId) return null;
   function buildStatementRows() {
-    const rows = model.statementData?.statement || [];
-    const payments = model.statementData?.payments || [];
-    const voucherPayments = (model.statementData?.voucherPayments || []).filter(isVoucherPayment);
     const fxTransfers = model.statementData?.fxTransfers || [];
-    return { rows, payments, voucherPayments, fxTransfers };
+    const openingCommissions = model.statementData?.obCommissions || [];
+    const allRows: StatementDisplayRow[] = [];
+
+    for (const row of rows) {
+      allRows.push({
+        key: `c-${row.id}`,
+        date: row.date,
+        type: "purchase",
+        ref: row.containerNumber,
+        amount: model.formatNum(row.value),
+        amountVal: parseFloat(row.value),
+        rowCc: "USD",
+        status: row.status,
+        onMove: model.canChangeExistingRecords
+          ? () => model.setMoveContainerDialog({ open: true, containerId: row.id, containerRef: row.containerNumber })
+          : undefined,
+      });
+    }
+
+    for (const payment of payments) {
+      allRows.push({
+        key: `p-${payment.id}`,
+        date: payment.date,
+        type: "payment",
+        ...paymentDisplay(
+          `Payment #${payment.id}`,
+          payment.currencyCode,
+          Number(payment.amountUsd),
+          rates,
+          model.formatNum
+        ),
+        detail: payment.notes || undefined,
+        amountVal: parseFloat(payment.amountUsd),
+        rowCc: "USD",
+        onDelete: model.canChangeExistingRecords
+          ? () => model.wrapAdminAction(() => model.deletePaymentMutation.mutate(payment.id), "Delete Payment")
+          : undefined,
+      });
+    }
+
+    for (const { payment, currency, usdAmount } of vouchers) {
+      allRows.push({
+        key: `vp-${payment.id}`,
+        date: payment.voucherDate,
+        type: "payment",
+        ...paymentDisplay(payment.voucherNumber, currency, usdAmount, rates, model.formatNum),
+        detail: payment.description || undefined,
+        amountVal: payment.optional ? 0 : (usdAmount ?? 0),
+        rowCc: "USD",
+        optional: !!payment.optional,
+      });
+    }
+
+    for (const transfer of fxTransfers) {
+      allRows.push({
+        key: `f-${transfer.id}`,
+        date: transfer.date,
+        type: "fx",
+        ref: "FX Settlement",
+        detail: transfer.notes || undefined,
+        amount: model.formatNum(transfer.toAmountUsd),
+        amountVal: parseFloat(transfer.toAmountUsd),
+        rowCc: "USD",
+      });
+    }
+
+    for (const commission of openingCommissions) {
+      allRows.push({
+        key: `o-${commission.rawStockId}`,
+        date: commission.date,
+        type: "commission",
+        ref: `OB: ${commission.containerNumber}`,
+        amount: model.formatNum(commission.amount),
+        amountVal: parseFloat(commission.amountUsd),
+        rowCc: "USD",
+        onEdit: !model.canChangeExistingRecords
+          ? undefined
+          : () =>
+              model.setEditObComm({
+                rawStockId: commission.rawStockId,
+                amount: commission.amount,
+                currencyCode: commission.currencyCode,
+                personName: commission.personName,
+                notes: "",
+              }),
+        onDelete: !model.canChangeExistingRecords
+          ? undefined
+          : () =>
+              model.wrapAdminAction(
+                () => model.deleteObCommissionMutation.mutate(commission.rawStockId),
+                "Delete OB Commission"
+              ),
+      });
+    }
+
+    return allRows;
   }
-
-  const { rows, payments, voucherPayments, fxTransfers } = buildStatementRows();
-  const openingCommissions = model.statementData?.obCommissions || [];
-  const allRows: StatementDisplayRow[] = [];
-
-  for (const row of rows) {
-    allRows.push({
-      key: `c-${row.id}`,
-      date: row.date,
-      type: "purchase",
-      ref: row.containerNumber,
-      amount: model.formatNum(row.value),
-      amountVal: parseFloat(row.value),
-      rowCc: "USD",
-      status: row.status,
-      onMove: model.canChangeExistingRecords
-        ? () => model.setMoveContainerDialog({ open: true, containerId: row.id, containerRef: row.containerNumber })
-        : undefined,
-    });
-  }
-
-  for (const payment of payments) {
-    allRows.push({
-      key: `p-${payment.id}`,
-      date: payment.date,
-      type: "payment",
-      ref:
-        payment.currencyCode !== "USD"
-          ? `Payment #${payment.id} (${payment.currencyCode} ${model.formatNum(payment.amount)} @ ${parseFloat(payment.fxRateToUsd).toFixed(4)})`
-          : `Payment #${payment.id}`,
-      filterRef: `Payment #${payment.id}`,
-      detail: payment.notes || undefined,
-      amount: model.formatNum(payment.amount),
-      amountVal: parseFloat(payment.amountUsd),
-      rowCc: "USD",
-      onDelete: model.canChangeExistingRecords
-        ? () => model.wrapAdminAction(() => model.deletePaymentMutation.mutate(payment.id), "Delete Payment")
-        : undefined,
-    });
-  }
-
-  for (const payment of voucherPayments) {
-    const { currency, debitAmount, exchangeRate, usdAmount } = paymentValues(payment);
-    allRows.push({
-      key: `vp-${payment.id}`,
-      date: payment.voucherDate,
-      type: "payment",
-      ref:
-        currency !== "USD"
-          ? `${payment.voucherNumber} (${currency} ${model.formatNum(String(debitAmount))} @ ${exchangeRate.toFixed(4)})`
-          : payment.voucherNumber,
-      filterRef: payment.voucherNumber,
-      detail: payment.description || undefined,
-      amount: model.formatNum(String(debitAmount)),
-      amountVal: payment.optional ? 0 : usdAmount,
-      rowCc: "USD",
-      optional: !!payment.optional,
-    });
-  }
-
-  for (const transfer of fxTransfers) {
-    allRows.push({
-      key: `f-${transfer.id}`,
-      date: transfer.date,
-      type: "fx",
-      ref: "FX Settlement",
-      detail: transfer.notes || undefined,
-      amount: model.formatNum(transfer.toAmountUsd),
-      amountVal: parseFloat(transfer.toAmountUsd),
-      rowCc: "USD",
-    });
-  }
-
-  for (const commission of openingCommissions) {
-    allRows.push({
-      key: `o-${commission.rawStockId}`,
-      date: commission.date,
-      type: "commission",
-      ref: `OB: ${commission.containerNumber}`,
-      amount: model.formatNum(commission.amount),
-      amountVal: parseFloat(commission.amountUsd),
-      rowCc: "USD",
-      onEdit: !model.canChangeExistingRecords
-        ? undefined
-        : () =>
-            model.setEditObComm({
-              rawStockId: commission.rawStockId,
-              amount: commission.amount,
-              currencyCode: commission.currencyCode,
-              personName: commission.personName,
-              notes: "",
-            }),
-      onDelete: !model.canChangeExistingRecords
-        ? undefined
-        : () =>
-            model.wrapAdminAction(
-              () => model.deleteObCommissionMutation.mutate(commission.rawStockId),
-              "Delete OB Commission"
-            ),
-    });
-  }
-
+  const allRows = buildStatementRows();
   const { runningBalance, balanceByKey } = calculateRunningBalances(allRows);
-
   const totalPurchases = allRows.filter((row) => row.type === "purchase").reduce((sum, row) => sum + row.amountVal, 0);
   const totalPayments = allRows.filter((row) => row.type === "payment").reduce((sum, row) => sum + row.amountVal, 0);
   const purchaseCount = allRows.filter((row) => row.type === "purchase").length;
@@ -260,12 +243,4 @@ function calculateRunningBalances(allRows: StatementDisplayRow[]) {
     balanceByKey[row.key] = { bal: runningBalance, cc: "USD" };
   }
   return { runningBalance, balanceByKey };
-}
-
-function paymentValues(payment: VoucherPayment) {
-  const currency = payment.currency || "USD";
-  const debitAmount = parseFloat(String(payment.debitAmount || "0"));
-  const exchangeRate = parseFloat(String(payment.exchangeRate || "1")) || 1;
-  const usdAmount = currency === "USD" ? debitAmount : debitAmount / exchangeRate;
-  return { currency, debitAmount, exchangeRate, usdAmount };
 }

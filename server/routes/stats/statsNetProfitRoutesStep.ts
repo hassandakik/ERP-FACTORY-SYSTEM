@@ -27,7 +27,20 @@ function loadNetProfitPartiesAndSettings(
   ]);
 }
 
-export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res: Response }) {
+type CachedResultProjector = (
+  result: Record<string, unknown>,
+  meta: { companyId: number; asOf: string }
+) => Record<string, unknown>;
+
+export async function statsNetProfitRoutesStep({
+  req,
+  res,
+  projectCachedResult,
+}: {
+  req: Request;
+  res: Response;
+  projectCachedResult?: CachedResultProjector;
+}) {
   const companyId = req.session.currentCompanyId;
   if (!companyId) {
     return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
@@ -39,7 +52,18 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   const { toDate, businessToday, round2 } = resolveReportPeriod(req);
   const { _cached, freshStockRead, _cacheKey } = resolveProfitCache(req, companyId, toDate, businessToday);
   const cachedProfitResult = () => {
-    if (_cached) return { done: true as const, value: res.json(_cached) };
+    if (_cached) {
+      const cachedResult = _cached as Record<string, unknown>;
+      return {
+        done: true as const,
+        value: res.json(
+          projectCachedResult
+            ? projectCachedResult(cachedResult, { companyId, asOf: toDate || businessToday })
+            : cachedResult
+        ),
+      };
+    }
+
     if (!toDate || freshStockRead) res.setHeader?.("Cache-Control", "private, no-store");
   };
   const cachedProfitResultResult = cachedProfitResult();

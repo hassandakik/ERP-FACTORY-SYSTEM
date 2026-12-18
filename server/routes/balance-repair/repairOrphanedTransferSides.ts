@@ -1,3 +1,4 @@
+import { guaranteeVoucherAmounts } from "./guaranteeVoucherAmounts";
 // Extracted from ./apply.ts
 import type { Request } from "express";
 import { propertyContracts, vouchers, voucherEntries, interCompanyTransfers } from "../../../shared/schema";
@@ -129,10 +130,7 @@ export async function repairOrphanedTransferSides(
   }
 
   // ── 4. Fix deposit flags ──────────────────────────────────────────────
-  const guarRows2 = await tx.execute(sql`
-            SELECT voucher_number, total_amount FROM vouchers
-            WHERE company_id = ${companyId} AND deleted_at IS NULL AND voucher_number LIKE 'GUAR-%'
-          `);
+  const guarRows2 = await tx.execute(guaranteeVoucherAmounts(companyId));
   const guarContractIds2 = new Set<number>();
   const guarAmountMap2 = new Map<number, Decimal>();
   for (const row of resultRows(guarRows2)) {

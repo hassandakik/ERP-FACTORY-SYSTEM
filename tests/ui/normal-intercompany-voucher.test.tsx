@@ -146,6 +146,30 @@ describe("local ERP supplier settlement", () => {
 });
 
 describe("linked-account check on a normal voucher", () => {
+  it("rechecks a mobile receipt when an existing form row is filled in place", async () => {
+    mocks.privileged.mockResolvedValue(json({ matched: true,
+      match: { relationshipId: 44, sourceCompanyId: 10, destinationCompanyId: 20, role: "source-receipt" },
+      counterpartCashAccounts: [{ id: 6, companyId: 20, type: "bank", name: "Jnah Bank" }],
+      purchaseOrders: [], creditTotal: [],
+    }));
+    const entries: VoucherFormData["entries"] = [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }];
+    const queryClient = client();
+    const { result, rerender } = renderHook(() => useNormalIntercompanyVoucher({
+      companyId: 10, enabled: true, voucherType: "Receipt", paymentAccountType: "bank",
+      paymentAccountId: 8, entries,
+    }), { wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider> });
+    expect(result.current.buildMirror()).toBeUndefined();
+    entries[0] = { accountType: "ledger", accountId: 303, accountName: "Intercompany Receivable - JNAH", amount: "6000" };
+    rerender();
+    expect(() => result.current.buildMirror()).toThrow(/Checking the linked company account/);
+    await waitFor(() => expect(result.current.previewQuery.isSuccess).toBe(true));
+    expect(mocks.privileged).toHaveBeenCalledWith("POST", PREVIEW, {
+      voucherType: "Receipt", paymentAccountType: "bank", paymentAccountId: 8,
+      entries: [{ accountType: "ledger", accountId: 303 }],
+    }, 12_000);
+    expect(() => result.current.buildMirror()).toThrow(/confirm both movements/);
+  });
+
   it("asks once with a bounded, non-queued request and shows nothing for an unrelated voucher", async () => {
     mocks.privileged.mockResolvedValue(json({ matched: false }));
     const api = mountHarness();
@@ -171,10 +195,18 @@ describe("linked-account check on a normal voucher", () => {
     const api = mountHarness();
     const alert = await screen.findByTestId("ic-normal-error");
     expect(alert).toHaveTextContent("503: offline");
-    expect(() => api().buildMirror()).toThrow(/Verify the linked intercompany account before posting/);
+    expect(() => api().buildMirror()).toThrow("503: offline");
     fireEvent.click(screen.getByRole("button", { name: /retry|try again/i }));
     await waitFor(() => expect(mocks.privileged).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByTestId("ic-normal-error")).not.toBeInTheDocument());
+  });
+
+  it("reports the actual finance-permission refusal rather than claiming both companies are offline", async () => {
+    const message = "Actual intercompany money transfers require verified finance permissions in both Properties and destination ERP";
+    mocks.privileged.mockRejectedValue(Object.assign(new Error(message), { status: 403, code: "IC_PAYMENT_PAIR_MEMBERSHIP" }));
+    const api = mountHarness();
+    await screen.findByTestId("ic-normal-error");
+    expect(() => api().buildMirror()).toThrow(message);
   });
 
   it("builds the mirror only with the counterpart account, transfer proof and both confirmations", async () => {

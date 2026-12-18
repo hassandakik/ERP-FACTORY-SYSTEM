@@ -13,15 +13,22 @@ import { notFiscalClosingVoucherSql } from "../../services/accounting/balances/p
 import type { Request } from "express";
 import { HttpError } from "../../lib/httpError";
 
-/** The workbook figures for the request's company; throws HttpError(400) when no company is selected. */
-export async function computeNetProfitExcelFigures(req: Request) {
-  const companyId = resolveCompanyId(req);
+export type FixedNetProfitScope = {
+  companyId: number;
+  startDate: Date | null;
+  endDate: Date | null;
+  periodLabel: string;
+};
+
+/** Reuse the workbook loader with a company and period already verified by a caller. */
+export async function computeNetProfitExcelFigures(req: Request, fixedScope?: FixedNetProfitScope) {
+  const companyId = resolveCompanyId(req, fixedScope);
 
   const allCompanies = await storage.getAllCompanies();
   const company = allCompanies.find((c) => c.id === companyId);
   const companyName = company?.name || "Company";
 
-  const { endDate, startDate, periodLabel } = reportPeriod(req);
+  const { endDate, startDate, periodLabel } = fixedScope ?? reportPeriod(req);
   // Perpetual inventory (wave 8.5): when the ledger carries the stock as of the
   // period end, cost of sales is in the ledger (COGS) and the periodic opening
   // and closing stock terms, and the computed stock in net position, drop out.
@@ -172,11 +179,12 @@ export async function computeNetProfitExcelFigures(req: Request) {
   };
 }
 
-function resolveCompanyId(req: Request) {
+function resolveCompanyId(req: Request, fixedScope?: FixedNetProfitScope) {
   const role = req.user?.role;
   const isAdminOrDev = hasRolePermission(role, "system.admin");
   const requestedCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : null;
-  const companyId = isAdminOrDev && requestedCompanyId ? requestedCompanyId : req.session.currentCompanyId;
+  const companyId =
+    fixedScope?.companyId ?? (isAdminOrDev && requestedCompanyId ? requestedCompanyId : req.session.currentCompanyId);
   if (!companyId) throw new HttpError(400, "No company selected");
   return companyId;
 }

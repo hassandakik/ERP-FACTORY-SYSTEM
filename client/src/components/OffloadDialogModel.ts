@@ -66,8 +66,8 @@ export function useOffloadDialogModel({
     receivingOptions,
     canSubmitLinkedReceipt,
   } = linked;
-  const { handleSubmit, offloadMutation, spPrepaidExpAcct } = useOffloadSubmission(
-    { containerId, containerNumber, onOpenChange },
+  const { handleSubmit, offloadMutation, spPrepaidExpAcct, reviewDraft, offline, canQueueOffload } = useOffloadSubmission(
+    { containerId, containerNumber, onOpenChange, open },
     offloadDialogFormState,
     linked
   );
@@ -90,20 +90,8 @@ export function useOffloadDialogModel({
 
   // ── Mutation ──────────────────────────────────────────────────────────────
   return {
-    linkedTrade,
-    correcting,
-    correctionAction,
-    setCorrectionAction,
-    correctionReason,
-    setCorrectionReason,
-    localChargeEvidence,
-    setLocalChargeEvidence,
-    confirmedLocalChargeCorrection,
-    setConfirmedLocalChargeCorrection,
-    localChargesAllowed,
-    receivingOptions,
-    canSubmitLinkedReceipt,
-    recordChanges,
+    linkedTrade, correcting, correctionAction, setCorrectionAction, correctionReason, setCorrectionReason, localChargeEvidence, setLocalChargeEvidence, confirmedLocalChargeCorrection, setConfirmedLocalChargeCorrection, localChargesAllowed, receivingOptions, canSubmitLinkedReceipt,
+    reviewDraft, offline, canQueueOffload, recordChanges,
     isSpCompany,
     locationId,
     setLocationId,

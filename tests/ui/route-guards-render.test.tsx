@@ -144,6 +144,26 @@ describe("ErpRoutes access guard", () => {
     expect(await screen.findByTestId("page-Analytics")).toBeInTheDocument();
   });
 
+  it("admits the normal Net Profit page only when Analytics is granted", async () => {
+    const { ErpRoutes } = await import("@/routes/ErpRoutes");
+    mountAt("/net-profit-report", <ErpRoutes user={{ role: "Owner" }} />, [
+      [["/api/my-erp-pages", 7], { fullAccess: false, pageKeys: ["analytics"] }],
+    ]);
+
+    expect(await screen.findByTestId("page-NetProfitReport")).toBeInTheDocument();
+  });
+
+  it("rejects the normal Net Profit page without Analytics access", async () => {
+    const { ErpRoutes } = await import("@/routes/ErpRoutes");
+    const { memory } = mountAt("/net-profit-report", <ErpRoutes user={{ role: "Owner" }} />, [
+      [["/api/my-erp-pages", 7], { fullAccess: false, pageKeys: ["accounts"] }],
+    ]);
+
+    expect(await screen.findByTestId("page-TrackingHub")).toBeInTheDocument();
+    expect(memory.history.at(-1)).toBe("/tracking");
+    expect(screen.queryByTestId("page-NetProfitReport")).not.toBeInTheDocument();
+  });
+
   it("admits an Owner to Properties Analytics", async () => {
     const { PropertiesRoutes } = await import("@/app/PropertiesRoutes");
     mountAt("/properties/analytics", <PropertiesRoutes user={{ role: "Owner" }} />);

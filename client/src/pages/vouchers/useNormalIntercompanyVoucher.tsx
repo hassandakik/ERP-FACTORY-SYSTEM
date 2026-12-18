@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequestPrivileged } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ type VoucherMirrorMatch = {
   role: "source-receipt" | "destination-payment";
 };
 type Preview =
-  | { matched: false }
+  | { matched: false; localReceiptId?: number }
   | {
       matched: true;
       match: VoucherMirrorMatch;
@@ -42,6 +42,8 @@ export type IntercompanyVoucherMirror = {
 export function useNormalIntercompanyVoucher(options: {
   companyId: number;
   enabled: boolean;
+  propertiesReceipt?: boolean;
+  allowPairedReceipt?: boolean;
   allowLocalSupplierVouchers?: boolean;
   voucherType: "Payment" | "Receipt";
   paymentAccountType: string;
@@ -58,10 +60,9 @@ export function useNormalIntercompanyVoucher(options: {
   const [allocations, setAllocations] = useState<Record<number, string>>({});
   const [pairSupplierTransfer, setPairSupplierTransfer] = useState(false);
   useEffect(() => setPairSupplierTransfer(false), [companyId, voucherType]);
-  const accountKeys = useMemo(
-    () => entries.map((row) => ({ accountType: row.accountType, accountId: row.accountId })),
-    [entries]
-  );
+  // React Hook Form may mutate an existing entries array when a mobile row
+  // is filled. Recompute account values so the preview never uses stale IDs.
+  const accountKeys = entries.map((row) => ({ accountType: row.accountType, accountId: row.accountId }));
   const signature = JSON.stringify(accountKeys);
   const selectedKeys = accountKeys.filter((row) => row.accountId > 0);
   const localSupplierEligible =
@@ -76,8 +77,13 @@ export function useNormalIntercompanyVoucher(options: {
   useEffect(() => setPairSupplierTransfer(false), [signature, paymentAccountType, paymentAccountId]);
   const localSupplierVoucher = localSupplierEligible && !(canChoosePairedTransfer && pairSupplierTransfer);
   const shouldCheck = getShouldCheck(enabled, localSupplierVoucher, companyId, paymentAccountId, accountKeys);
+  const receiptKey = JSON.stringify([companyId, voucherType, paymentAccountType, paymentAccountId, signature]);
+  const [pairedKey, setPairedKey] = useState("");
+  useEffect(() => setPairedKey(""), [receiptKey, enabled]);
+  const paired = options.allowPairedReceipt && pairedKey === receiptKey;
+  const localPreview = !!options.propertiesReceipt && !paired;
   const previewQuery = useQuery<Preview>({
-    queryKey: [PREVIEW, companyId, voucherType, paymentAccountType, paymentAccountId, signature],
+    queryKey: [PREVIEW, companyId, voucherType, paymentAccountType, paymentAccountId, signature, localPreview],
     enabled: shouldCheck,
     retry: false,
     queryFn: async () => {
@@ -88,6 +94,7 @@ export function useNormalIntercompanyVoucher(options: {
           voucherType,
           paymentAccountType,
           paymentAccountId,
+          ...(localPreview ? { propertiesReceiptOnly: true } : {}),
           entries: accountKeys.filter((row) => row.accountId > 0),
         },
         PREVIEW_TIMEOUT_MS
@@ -97,6 +104,8 @@ export function useNormalIntercompanyVoucher(options: {
     // A verified match is rechecked on posting by the server; avoid needless UI refetch churn.
     staleTime: 15_000,
   });
+  const localReceiptId =
+    localPreview && shouldCheck && previewQuery.data?.matched === false ? previewQuery.data.localReceiptId : undefined;
   const match = previewQuery.data?.matched ? previewQuery.data : null;
   const pairKey = match?.match.relationshipId ?? null;
   useEffect(() => {
@@ -120,8 +129,12 @@ export function useNormalIntercompanyVoucher(options: {
 
   const buildMirror = (): IntercompanyVoucherMirror | undefined => {
     if (!enabled || localSupplierVoucher) return undefined;
-    if (shouldCheck && (!previewQuery.data || previewQuery.isError || previewQuery.isFetching)) {
-      throw new Error("Verify the linked intercompany account before posting. Both companies must be online.");
+    if (shouldCheck && previewQuery.isError) {
+      // Preserve the server's actual reason (for example missing finance access).
+      throw new Error(previewQuery.error.message || copy.linkedCheckFailed);
+    }
+    if (shouldCheck && (!previewQuery.data || previewQuery.isFetching)) {
+      throw new Error(copy.linkedChecking);
     }
     if (!match) {
       if (localSupplierEligible && pairSupplierTransfer)
@@ -260,9 +273,20 @@ export function useNormalIntercompanyVoucher(options: {
     previewQuery,
     buildMirror,
     localSupplierVoucher,
+    localReceiptId,
     details: (
       <>
         {localSupplierChoice}
+        {options.propertiesReceipt && (localReceiptId || paired) && (
+          <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="properties-receipt-scope">
+            {paired ? "Paired transfer" : "Properties only. No payment will be posted in the other company."}
+            {options.allowPairedReceipt && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setPairedKey(paired ? "" : receiptKey)}>
+                {paired ? "Use Properties only" : "Record paired transfer instead"}
+              </Button>
+            )}
+          </div>
+        )}
         {Details()}
       </>
     ),

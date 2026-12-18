@@ -43,7 +43,7 @@ export default function BarcodeManager() {
 
   if (!selectedCompany) {
     return (
-      <div className="container mx-auto p-6">
+      <div className="w-full min-w-0 max-w-full p-6">
         <Card className="p-8 text-center">
           <p className="text-muted-foreground">Please select a company to manage barcodes</p>
         </Card>
@@ -52,7 +52,7 @@ export default function BarcodeManager() {
   }
 
   return (
-    <div className="container mx-auto space-y-4 p-0 sm:p-4 md:space-y-6 md:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:p-4 md:space-y-6 md:p-6">
       <input
         ref={fileInputRef}
         type="file"

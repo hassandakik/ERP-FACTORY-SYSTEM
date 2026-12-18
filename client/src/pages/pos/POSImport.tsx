@@ -24,7 +24,7 @@ export default function POSImport() {
   const { isCreditSale } = model;
 
   return (
-    <div className="container mx-auto space-y-4 p-0 sm:p-4 md:space-y-6 md:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:p-4 md:space-y-6 md:p-6">
       <PageHeader
         title={isCreditSale ? "Credit Sales Import" : "POS Import"}
         subtitle={`Import ${isCreditSale ? "credit" : "cash"} sales transactions from Excel (Barcode, Quantity, Selling Rate)`}

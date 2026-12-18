@@ -6,7 +6,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -61,7 +60,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
 
   return (
     <div className="min-w-0 flex-1 flex flex-col gap-4">
-      <div className="lg:hidden">
+      <div className="lg:hidden phone-land:block">
         <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
           <Button className="w-full" onClick={() => setMobileSheetOpen(true)} data-testid="button-mobile-add-item">
             <Plus className="h-4 w-4 me-2" />
@@ -80,7 +79,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
                   onValueChange={setMobileSearchTerm}
                   data-testid="input-mobile-search"
                 />
-                <ScrollArea className="h-48 border rounded-md">
+                <div className="max-h-48 overflow-y-auto border rounded-md">
                   <div className="p-1 space-y-0.5">
                     {stockItems
                       .filter(
@@ -102,7 +101,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
                         </button>
                       ))}
                   </div>
-                </ScrollArea>
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -175,9 +174,9 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
 
       <Card>
         <CardHeader className="pb-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-base">Transfer Order</CardTitle>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Badge variant="secondary">{orderItems.length} items</Badge>
               <Badge variant="default" className="font-mono">
                 {formatNumber(totalBales, 0)} bales
@@ -201,12 +200,14 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
           {orderItems.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
-              <p className="text-sm hidden lg:block">Click on quantities or use arrow keys + spacebar to add items</p>
-              <p className="text-sm lg:hidden">Tap "Add Item" above to add items to the order</p>
+              <p className="text-sm hidden md:block phone-land:hidden">
+                Click on quantities or use arrow keys + spacebar to add items
+              </p>
+              <p className="text-sm md:hidden phone-land:block">Tap "Add Item" above to add items to the order</p>
             </div>
           ) : (
             <>
-              <ScrollArea className="h-[300px] max-sm:h-auto">
+              <div className="max-h-(--workspace-side-list-max-height) overflow-y-auto overscroll-y-contain max-sm:max-h-none">
                 <div className="space-y-2">
                   {orderItems.map((item, index) => (
                     <div
@@ -232,7 +233,7 @@ export function StockTransferOrderPanel({ model }: { model: Model }) {
                     </div>
                   ))}
                 </div>
-              </ScrollArea>
+              </div>
 
               <div className="pt-2 border-t space-y-3">
                 <div className="flex justify-between text-sm font-medium">

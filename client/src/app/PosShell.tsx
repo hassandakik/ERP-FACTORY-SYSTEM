@@ -9,7 +9,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { PhoneSheetDialogs } from "@/components/ui/phone-sheet";
 import { AppTopBar } from "@/components/AppTopBar";
 import { DailyRateModal } from "@/components/DailyRateModal";
-import { OfflineBanner } from "@/components/OfflineBanner";
+import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ModuleIdentity } from "@/components/navigation/module-identity";
@@ -33,7 +33,7 @@ import "@/styles/pos-shell.css";
 // Phones lay full-height pages out as one scrolling column (the containers card list), so the
 // workspace scrolls there; the desktop canvases manage their own panes.
 const FULL_HEIGHT_WORKSPACE_CLASSES =
-  "flex-1 min-w-0 overflow-hidden overscroll-contain max-md:overflow-y-auto phone-land:overflow-y-auto";
+  "flex-1 min-h-0 min-w-0 overflow-hidden overscroll-contain max-md:overflow-y-auto phone-land:overflow-y-auto";
 
 interface PosShellProps {
   user: ShellUser;
@@ -147,7 +147,7 @@ export function PosShell({
         <div
           ref={posContainerRef}
           data-pos-shell="true"
-          className="flex h-full w-full min-w-0 overflow-hidden bg-background"
+          className="flex h-full min-h-0 w-full min-w-0 overflow-hidden bg-background"
         >
           {selectedCompany?.id && <DailyRateModal companyId={selectedCompany.id} />}
           <PosSidebar
@@ -178,7 +178,7 @@ export function PosShell({
               </>
             }
           />
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             <OfflineBanner allowPosCashPilot />
             <RealtimeStatusIndicator />
             <AppTopBar
@@ -228,7 +228,7 @@ export function PosShell({
               className={`${posWorkspaceClasses} outline-hidden ${
                 isFullHeightRoute
                   ? FULL_HEIGHT_WORKSPACE_CLASSES
-                  : "flex-1 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-6"
+                  : "flex-1 min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-6"
               }`}
             >
               <WorkspaceRouteBoundary

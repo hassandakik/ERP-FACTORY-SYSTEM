@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { AlertCircle, Check, GitBranch } from "lucide-react";
 import { VoucherActionBar } from "@/pages/vouchers/VoucherActionBar";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,7 @@ function ValidationErrorsCard({ errors }: { errors: string[] }) {
 }
 
 export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTransferOrderViewProps) {
+  const [orderPanelCollapsed, setOrderPanelCollapsed] = useState(false);
   const orderSummary = `${model.orderItems.length} items · ${model.totalBales} bales`;
   const {
     hasDraft,
@@ -127,9 +129,34 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
 
       {validationErrors.length > 0 && <ValidationErrorsCard errors={validationErrors} />}
 
-      <div className="min-w-0 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(300px,1fr)]">
-        <StockTransferOrderMatrix model={model} />
-        <StockTransferOrderPanel model={model} />
+      <div className="@container min-w-0">
+        <div className="mb-2 hidden justify-end md:flex phone-land:hidden">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-expanded={!orderPanelCollapsed}
+            aria-controls="transfer-order-panel"
+            onClick={() => setOrderPanelCollapsed((collapsed) => !collapsed)}
+          >
+            {orderPanelCollapsed ? `Show order (${orderSummary})` : "Expand inventory matrix"}
+          </Button>
+        </div>
+        <div
+          className={
+            orderPanelCollapsed
+              ? "flex min-w-0 flex-col gap-4"
+              : "flex min-w-0 flex-col gap-4 @min-[60rem]:grid @min-[60rem]:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]"
+          }
+        >
+          <StockTransferOrderMatrix model={model} />
+          <div
+            id="transfer-order-panel"
+            className={orderPanelCollapsed ? "min-w-0 md:hidden phone-land:block" : "min-w-0"}
+          >
+            <StockTransferOrderPanel model={model} />
+          </div>
+        </div>
       </div>
 
       <VoucherActionBar

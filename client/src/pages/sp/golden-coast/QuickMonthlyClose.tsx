@@ -1,3 +1,4 @@
+import { Link } from "wouter";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 /**
  * Compact Phase 11 action for the SP Reports page.
@@ -267,7 +268,7 @@ function getPostedVoucherPhase(
   phase11: Phase11Readiness | undefined
 ) {
   return postedVoucher?.id || phase11?.voucher?.id ? (
-    <a
+    <Link
       href={`/voucher-detail/${postedVoucher?.id || phase11?.voucher?.id}`}
       className="text-sm font-medium underline underline-offset-2"
       data-testid="link-sp-monthly-close-journal"
@@ -276,6 +277,6 @@ function getPostedVoucherPhase(
       {postedVoucher?.voucherNumber ||
         phase11?.voucher?.voucherNumber ||
         `#${postedVoucher?.id || phase11?.voucher?.id}`}
-    </a>
+    </Link>
   ) : null;
 }

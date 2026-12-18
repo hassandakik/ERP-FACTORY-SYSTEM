@@ -1,4 +1,5 @@
 const openOverlays = [
+  '[data-pos-product-search="true"] input:focus',
   "dialog[open]",
   '[role="dialog"]:not([data-state="closed"])',
   '[role="alertdialog"]:not([data-state="closed"])',
@@ -13,9 +14,13 @@ const openOverlays = [
 ].join(",");
 
 function visibleOverlay(element: Element) {
-  if (
-    element.closest('[hidden], [inert], [aria-hidden="true"], [data-state="closed"][role="dialog"], dialog:not([open])')
-  )
+  // Desktop POS keeps the inventory list mounted beside the sale grid.
+  // Only an active product search owns Escape to clear its query.
+  if (element.matches('[data-pos-product-list="true"]')) return false;
+  if (element.closest('[data-pos-product-search="true"]') && element instanceof HTMLInputElement) {
+    return element === document.activeElement && Boolean(element.value);
+  }
+  if (element.closest('[hidden], [inert], [aria-hidden="true"], [data-state="closed"], dialog:not([open])'))
     return false;
   for (let node: Element | null = element; node; node = node.parentElement) {
     const style = getComputedStyle(node);
@@ -24,21 +29,33 @@ function visibleOverlay(element: Element) {
   return true;
 }
 
+/** Returns the topmost visible control that currently owns Escape. */
+export function topOpenOverlay(): Element | null {
+  if (typeof document === "undefined") return null;
+  const matches = new Set(Array.from(document.querySelectorAll(openOverlays)).filter(visibleOverlay));
+  if (typeof CSS !== "undefined" && CSS.supports?.("selector(:popover-open)")) {
+    for (const element of Array.from(document.querySelectorAll(":popover-open"))) {
+      if (visibleOverlay(element)) matches.add(element);
+    }
+  }
+  const ordered = Array.from(matches).sort((left, right) => {
+    const relation = left.compareDocumentPosition(right);
+    if (relation & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+    if (relation & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+    return 0;
+  });
+  return ordered.at(-1) ?? null;
+}
+
 /** Let the top control's own Escape handler run, including Radix portals and native dialogs. */
 export function hasAnyOpenDialog(): boolean {
-  if (typeof document === "undefined") return false;
-  if (
-    typeof CSS !== "undefined" &&
-    CSS.supports?.("selector(:popover-open)") &&
-    document.querySelector(":popover-open")
-  )
-    return true;
-  return Array.from(document.querySelectorAll(openOverlays)).some(visibleOverlay);
+  return topOpenOverlay() !== null;
 }
 
 export function ignoredEscape(event: KeyboardEvent) {
   return (
     event.key !== "Escape" ||
+    event.repeat ||
     event.defaultPrevented ||
     event.isComposing ||
     event.keyCode === 229 ||

@@ -109,15 +109,17 @@ function ProfitTable({
       footer: "Filtered total",
       footerClassName: "whitespace-nowrap font-semibold",
     },
-    ...measures.map(([label, key]): DataTableColumn<DataRow> => ({
-      id: key,
-      header: label,
-      numeric: true,
-      className: (row) => (key === "grossProfit" ? profitColour(row.metrics.grossProfit) : undefined),
-      cell: (row) => measureText(row.metrics, key, formatDisplayUsd),
-      footer: measureText(totals, key, formatDisplayUsd),
-      footerClassName: cn("font-semibold", key === "grossProfit" && profitColour(totals.grossProfit)),
-    })),
+    ...measures.map(
+      ([label, key]): DataTableColumn<DataRow> => ({
+        id: key,
+        header: label,
+        numeric: true,
+        className: (row) => (key === "grossProfit" ? profitColour(row.metrics.grossProfit) : undefined),
+        cell: (row) => measureText(row.metrics, key, formatDisplayUsd),
+        footer: measureText(totals, key, formatDisplayUsd),
+        footerClassName: cn("font-semibold", key === "grossProfit" && profitColour(totals.grossProfit)),
+      })
+    ),
   ];
   return (
     <DataTable
@@ -125,7 +127,7 @@ function ProfitTable({
       columns={columns}
       rows={rows}
       rowKey={(row) => row.key}
-      maxHeight="62vh"
+      maxHeight="var(--workspace-table-max-height)"
       stickyFirstColumn
     />
   );

@@ -8,12 +8,12 @@ import {
 } from "./factoryBackendAccessBoundaryRules";
 export function walletAndLayoutAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
   // FX activation, conversion and reversal belong to Accounts. Reading the
-  // wallet for Pay From and posting a USD-beneficiary settlement are also
+  // wallet for Pay From and posting a USD-beneficiary settlement or EUR funding are also
   // available to users permitted on Vouchers > Payment, not every FX write.
   if (hasPrefix(path, "/fx-agent-wallets")) {
     if (
       (req.method === "GET" && path === "/fx-agent-wallets") ||
-      (req.method === "POST" && /^\/fx-agent-wallets\/\d+\/settle$/.test(path))
+      (req.method === "POST" && /^\/fx-agent-wallets\/\d+\/(?:settle|fund-eur)$/.test(path))
     ) {
       return anyOf(requirement("factory/accounts"), requirement("factory/vouchers", ["hide_tab_vouchers_payment"]));
     }

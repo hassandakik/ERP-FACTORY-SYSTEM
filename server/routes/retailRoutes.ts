@@ -4,6 +4,7 @@ import { requireAuth, requireNonPOS } from "../auth";
 import { db } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { requireRetailCompany } from "./retailCompanyGuard";
+import { registerRetailOnlineOrderStaffRoutes } from "./retailOnlineOrderStaffRoutes";
 import { registerRetailProductEditRoutes } from "./registerRetailProductEditRoutes";
 import { runRetailImport, type RetailImportContext } from "./retailImportBatch";
 import { normalize } from "./retailRoutesLoadProducts";
@@ -47,6 +48,7 @@ function assertUniqueImportRows(rows: z.infer<typeof retailImportRowSchema>[]) {
 export function registerRetailRoutes(app: Express) {
   registerRetailProductEditRoutes(app);
   registerRetailProductCatalogRoutes(app);
+  registerRetailOnlineOrderStaffRoutes(app);
 }
 
 function registerRetailProductCatalogRoutes(app: Express) {

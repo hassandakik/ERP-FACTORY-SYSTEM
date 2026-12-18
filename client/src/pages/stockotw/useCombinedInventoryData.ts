@@ -14,6 +14,7 @@ import type {
   ViewMode,
 } from "./CombinedInventoryTypes";
 import { API } from "@/lib/api/endpoints";
+import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 import { loadCombinedInventoryPreview, loadCompleteCombinedInventory } from "./loadCompleteCombinedInventory";
 import { idKey, nameKey, addContainerItems, isContainerDetailComplete, addInHandToRow } from "./addContainerItems";
 
@@ -28,13 +29,17 @@ export function useCombinedInventoryData() {
   if (fullScope !== null && fullScope !== scope) setFullScope(null);
   const fullRequested = fullScope === scope;
 
-  const {
-    data: containers = [],
-    isLoading: loadingContainers,
-    isSuccess: containersReady,
-    isError: containersError,
-    isFetching: containersFetching,
-  } = useQuery<Container[]>({
+  // Capture the complete, quantity-only snapshot for the disconnected workspace.
+  // Wait for the company session to be verified before requesting it.
+  useQuery({
+    queryKey: ["/api/offline-reports/combined-inventory", selectedCompany?.id],
+    enabled: OFFLINE_PAGE_READS_ENABLED && scopeReady,
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+
+  const { data: containers = [], isLoading: loadingContainers, isSuccess: containersReady, isError: containersError, isFetching: containersFetching } = useQuery<Container[]>({
     queryKey: [API.containers.list.path, selectedCompany?.id, selectedCompany?.role],
     enabled: scopeReady,
   });

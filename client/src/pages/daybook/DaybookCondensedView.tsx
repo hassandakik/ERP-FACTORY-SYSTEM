@@ -55,7 +55,7 @@ export function renderDaybookCondensedView({
 
   return (
     // prettier-ignore
-    <ErpListTable pageKey="daybook-condensed" scrollLabel="Condensed daybook" scrollRef={daybookDesktopWindow.scrollRef} wrapperClassName="max-h-[calc(100dvh-220px)]">
+    <ErpListTable pageKey="daybook-condensed" scrollLabel="Condensed daybook" scrollRef={daybookDesktopWindow.scrollRef} wrapperClassName="max-h-(--workspace-table-max-height)">
         <TableHeader className="sticky top-0 z-20 bg-muted [&_th]:bg-muted [&_th]:text-foreground/90">
           <TableRow>
             <TableHead className="sticky start-0 bg-muted z-10 ps-4">

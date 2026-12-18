@@ -106,13 +106,15 @@ export default function Settings() {
             </div>
           )}
           {activeSection === "users-permissions" && <UsersPermissionsHub userRole={effectiveRole} appMode={appMode} />}
-          {renderSessions(activeSection, isDeveloperMode)}
+          {renderSessions(activeSection, canAccessSystemTools, isDeveloperMode)}
           {renderSupplierTracking(activeSection, isDeveloperMode, showSupplierTrackingDefaults)}
-          {activeSection === "recurring-journals" && isDeveloperMode && <RecurringJournalsTab />}
-          {renderScheduledMessages(activeSection, isDeveloperMode)}
+          {activeSection === "recurring-journals" && canAccessSystemTools && <RecurringJournalsTab />}
+          {renderScheduledMessages(activeSection, canAccessSystemTools)}
           {activeSection === "edit-log" && <EditLogTab selectedCompany={selectedCompany} />}
           {activeSection === "data-tools" && isDeveloperMode && <DataToolsTab />}
-          {activeSection === "pos-setup" && isDeveloperMode && <PosSetupHub userRole={effectiveRole} />}
+          {activeSection === "pos-setup" && canAccessSystemTools && appMode !== "factory" && (
+            <PosSetupHub userRole={effectiveRole} />
+          )}
           <FactorySettingsSections {...{ activeSection, canAccessAdminSections, appMode, canManageCompanyTimezone }} />
           {activeSection === "files-export" && <FileStorageAndExport />}
           {activeSection === "export-center" && <ExportCenter />}
@@ -146,12 +148,14 @@ function renderSupplierTracking(
   );
 }
 
-function renderSessions(activeSection: string, isDeveloperMode: boolean) {
-  return activeSection === "sessions-hub" && isDeveloperMode && <SessionsHub isAdmin={true} isDev={isDeveloperMode} />;
+function renderSessions(activeSection: string, canAccessSystemTools: boolean, isDeveloperMode: boolean) {
+  return (
+    activeSection === "sessions-hub" && canAccessSystemTools && <SessionsHub isAdmin={true} isDev={isDeveloperMode} />
+  );
 }
 
-function renderScheduledMessages(activeSection: string, isDeveloperMode: boolean) {
-  return activeSection === "scheduled-whatsapp-messages" && isDeveloperMode && <ScheduledWhatsAppMessagesTab />;
+function renderScheduledMessages(activeSection: string, canAccessSystemTools: boolean) {
+  return activeSection === "scheduled-whatsapp-messages" && canAccessSystemTools && <ScheduledWhatsAppMessagesTab />;
 }
 
 function renderAppearance(activeSection: string, isDeveloperMode: boolean) {

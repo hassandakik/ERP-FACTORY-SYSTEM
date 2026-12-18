@@ -7,8 +7,34 @@ import { logger } from "../../lib/logger";
 import { getInventoryPage } from "./inventoryQueryService";
 import { getActiveInventoryCompanyId, parseInventoryListFilters } from "./inventoryRequestContext";
 import { apiError } from "@shared/i18n/serverMessages";
+import { requireNonPOS } from "../../authWriteGuards";
+import { readOfflineInventoryPages } from "../../services/reports/readOfflineInventoryPages";
+import { requirePermission } from "../../lib/permissionMiddleware";
 
 export function registerInventoryListRoutes(app: Express) {
+  app.get(
+    "/api/offline-reports/inventory-pages",
+    requireAuth,
+    requireNonPOS,
+    requirePermission("mod_inventory"),
+    async (req, res) => {
+      try {
+        const companyId = getActiveInventoryCompanyId(req);
+        const filters = parseInventoryListFilters(req);
+        if (req.query.page !== undefined || filters.profile)
+          return res.status(400).json({ message: "Unsupported scope" });
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(await readOfflineInventoryPages(companyId, filters));
+      } catch (error: unknown) {
+        const message = getErrorMessage(error);
+        if (message === "OFFLINE_INVENTORY_SCOPE_INVALID") return res.status(400).json({ message });
+        if (message === "OFFLINE_INVENTORY_SCOPE_TOO_LARGE") return res.status(413).json({ message });
+        logger.error("Offline inventory projection failed", { module: "inventory", error });
+        return res.status(500).json({ message: "Failed to prepare inventory" });
+      }
+    }
+  );
+
   app.get("/api/inventory", requireAuth, async (req, res) => {
     try {
       // POS inventory access must stay location-scoped via

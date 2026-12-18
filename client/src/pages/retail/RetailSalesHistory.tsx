@@ -65,7 +65,7 @@ export default function RetailSalesHistory() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 p-3 pb-24 md:p-5 xl:pb-5">
+    <div className="flex w-full min-w-0 max-w-full flex-col gap-4 p-3 pb-24 md:p-5 xl:pb-5">
       <RetailNav />
       <PageHeader
         title={t("retail.retailSalesHistory.salesCustomerHistory")}

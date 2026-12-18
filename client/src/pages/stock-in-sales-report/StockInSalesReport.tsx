@@ -1,3 +1,4 @@
+import { useSearch } from "wouter";
 import { Coins, GitCompare, PackageMinus, PackagePlus, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
@@ -16,7 +17,7 @@ import { useStockInSalesReportSummaryModel } from "./StockInSalesReportSummaryMo
 import { StockInSalesReportPeriodTable } from "./StockInSalesReportPeriodTable";
 
 export default function StockInSalesReport() {
-  const view = new URLSearchParams(window.location.search).get("view");
+  const view = new URLSearchParams(useSearch()).get("view");
   if (view === "detail") return <StockInSalesReportDetail />;
   if (view === "comparison") return <StockInSalesReportComparison />;
   return <StockInSalesReportSummary />;
@@ -26,7 +27,7 @@ function StockInSalesReportSummary() {
   const m = useStockInSalesReportSummaryModel();
 
   return (
-    <div className="container mx-auto space-y-5 p-0 sm:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-5 p-0 sm:p-6">
       <PageHeader
         title="Stock & Sales Report"
         onBack={() => m.navigate("/sales-report")}

@@ -1,10 +1,10 @@
 /**
  * Read-only Employee balance projection for Factory Net Position.
  *
- * Current-date rows deliberately preserve employees.current_balance (the
- * payroll page's source). Historic rows are reconstructed from the employee
- * opening and voucher entries, using the SAME credit-minus-debit sign rule as
- * employeeBalancePosting.ts. Never reverse today's cache to infer yesterday.
+ * Current-date rows use the canonical accounting employee ledger, never the
+ * employees.current_balance write-side cache. Historic rows are reconstructed
+ * from the employee opening and voucher entries at the requested cutoff.
+ * Both paths use the same credit-minus-debit sign convention.
  *
  * Legacy EMP-<code> voucher entries were historically applied to the employee
  * cache by code when employee_id was absent. Count those once as well; the
@@ -17,6 +17,7 @@ import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
 import { db } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
+import { loadEmployeeLedgerAmounts } from "../accounting/employeeLedgerAmounts";
 import {
   netPositionKnownTransactionThrough,
   netPositionRecordedThrough,
@@ -35,29 +36,33 @@ export async function loadFactoryNetPositionEmployees(
   scope: FactoryNetPositionAsOf
 ): Promise<FactoryNetPositionEmployee[]> {
   if (!scope.isHistorical) {
-    const rows = await db
-      .select({
-        id: employees.id,
-        firstName: employees.firstName,
-        lastName: employees.lastName,
-        code: employees.code,
-        currentBalance: employees.currentBalance,
-      })
-      .from(employees)
-      .where(
-        and(
-          eq(employees.companyId, companyId),
-          eq(employees.employeeType, "Employee"),
-          eq(employees.active, true),
-          isNull(employees.deletedAt)
+    const [rows, ledgerAmounts] = await Promise.all([
+      db
+        .select({
+          id: employees.id,
+          firstName: employees.firstName,
+          lastName: employees.lastName,
+          code: employees.code,
+        })
+        .from(employees)
+        .where(
+          and(
+            eq(employees.companyId, companyId),
+            eq(employees.employeeType, "Employee"),
+            eq(employees.active, true),
+            isNull(employees.deletedAt)
+          )
         )
-      )
-      .orderBy(employees.firstName, employees.lastName, employees.id);
+        .orderBy(employees.firstName, employees.lastName, employees.id),
+      loadEmployeeLedgerAmounts(companyId),
+    ]);
     return rows.map((e) => ({
       id: e.id,
       name: [e.firstName, e.lastName].filter(Boolean).join(" ").trim(),
       code: e.code,
-      balance: toMoney(e.currentBalance).toDecimalPlaces(2).toNumber(),
+      // This ledger projection includes valid employee openings and surviving
+      // posted voucher lines, while excluding deleted vouchers and stale cache.
+      balance: toMoney(ledgerAmounts.get(e.id)?.currentBalance ?? "0.00").toDecimalPlaces(2).toNumber(),
     }));
   }
 

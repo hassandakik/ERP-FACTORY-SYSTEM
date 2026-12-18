@@ -55,7 +55,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto p-6 space-y-6">
+      <div className="w-full min-w-0 max-w-full p-6 space-y-6">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-[400px] w-full" />
       </div>
@@ -64,7 +64,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
 
   if (isError && !data) {
     return (
-      <div className="container mx-auto p-0 sm:p-6">
+      <div className="w-full min-w-0 max-w-full p-0 sm:p-6">
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
       </div>
     );
@@ -87,7 +87,7 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
       </div>
     );
   return (
-    <div className="container mx-auto space-y-4 p-0 sm:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:p-6">
       <PageHeader
         title="Location Vouchers"
         onBack={() => navigate(`/locations/${locationId}/stock-items/${stockItemId}/history`)}

@@ -28,6 +28,7 @@ export function usePosSaleCheckout(input: {
   /** Puts the cursor on a line the save refused. */
   focusLine: (row: number) => void;
   onSaved: (saved: PosSaleSaved) => void;
+  onQueued?: () => void;
 }): PosSaleCheckout {
   const { session, cart, settlement, currency } = input;
   const { posUser, editVoucherId, editVoucher, isSpCompany, goldenCoast, toast } = session;
@@ -49,7 +50,7 @@ export function usePosSaleCheckout(input: {
     writesDisabled: session.writesDisabled,
     toast,
     onSaved: input.onSaved,
-    onQueued: cart.reset,
+    onQueued: input.onQueued ?? cart.reset,
     onCorrectionSaved: closedPosSaleCorrectionSaved(cart.reset, session),
   });
 

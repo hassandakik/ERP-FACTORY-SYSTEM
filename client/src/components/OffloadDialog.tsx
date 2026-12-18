@@ -1,4 +1,4 @@
-import {receiptStatus, submissionDisabled, submitLabel} from "./offloadReceiptStatus";
+import { receiptStatus, submissionDisabled, submitLabel } from "./offloadReceiptStatus";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +17,7 @@ import { OffloadCalculationSummary } from "./OffloadCalculationSummary";
 import { AccountCombobox, LocationCombobox } from "./OffloadDialogComboboxes";
 import { useOffloadDialogModel } from "./OffloadDialogModel";
 import { OffloadDialogSpChargeFields } from "./OffloadDialogSpChargeFields";
+import { OfflineReviewDraftControls } from "./OfflineReviewDraftControls";
 import type { LinkedContainerTrade } from "@/pages/containers/types";
 
 export interface OffloadDialogProps {
@@ -224,6 +225,14 @@ export function OffloadDialog({
 
             <OffloadCalculationSummary m={m} totalBales={totalBales} />
           </fieldset>
+          {m.offline && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {m.canQueueOffload
+                ? "This offload will be saved on this device and posted only after the server verifies the original purchase orders and charges."
+                : "This receipt needs a connection. Save a review draft where available."}
+            </p>
+          )}
+          <OfflineReviewDraftControls {...m.reviewDraft} disabled={m.offloadMutation.isPending} />
           <DialogFooter className="gap-2 pt-1">
             <Button
               type="button"
@@ -235,12 +244,8 @@ export function OffloadDialog({
               Cancel
             </Button>
             {m.recordChanges.allowed && (
-              <Button
-                type="submit"
-              disabled={submissionDisabled(m)}
-                data-testid="button-offload"
-              >
-              {submitLabel(m)}
+              <Button type="submit" disabled={submissionDisabled(m)} data-testid="button-offload">
+                {submitLabel(m)}
               </Button>
             )}
           </DialogFooter>

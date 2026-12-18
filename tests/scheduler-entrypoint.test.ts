@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   schedules: [] as Array<{ expression: string; tick: () => Promise<void>; options?: unknown }>,
   core: vi.fn(),
+  expire: vi.fn(),
+  onlineWhatsApp: vi.fn(),
   locationStock: vi.fn(),
   customMessages: vi.fn(),
   propertiesStatements: vi.fn(),
@@ -12,6 +14,13 @@ const h = vi.hoisted(() => ({
   manual: vi.fn(),
 }));
 
+vi.mock("../server/services/retail/onlineOrderPhoneVerification", () => ({ purgeOldPhoneChallenges: vi.fn() }));
+vi.mock("../server/services/retail/onlineOrders", () => ({
+  expireOnlineOrders: () => h.expire(),
+}));
+vi.mock("../server/services/retail/onlineOrderWhatsAppWorker", () => ({
+  runOrderNotificationTick: () => h.onlineWhatsApp(),
+}));
 vi.mock("node-cron", () => ({
   default: {
     schedule: (expression: string, tick: () => Promise<void>, options?: unknown) => {
@@ -51,6 +60,8 @@ beforeEach(() => {
   h.schedules = [];
   for (const fn of [
     h.core,
+    h.expire,
+    h.onlineWhatsApp,
     h.locationStock,
     h.customMessages,
     h.propertiesStatements,
@@ -70,6 +81,7 @@ afterEach(() => {
   else process.env.ENABLE_SCHEDULERS = original;
   if (originalMixMonitor === undefined) delete process.env.FACTORY_MIX_INTEGRITY_MONITOR_ENABLED;
   else process.env.FACTORY_MIX_INTEGRITY_MONITOR_ENABLED = originalMixMonitor;
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -97,13 +109,14 @@ describe("scheduler entrypoint", () => {
     });
   });
 
-  it("registers the core jobs and six lazy ticks once", async () => {
+  it("registers the core jobs and seven lazy ticks once", async () => {
     delete process.env.ENABLE_SCHEDULERS;
     const { startScheduler } = await load();
     startScheduler();
     startScheduler();
     expect(h.core).toHaveBeenCalledTimes(2);
     expect(h.schedules.map((s) => [s.expression, s.options])).toEqual([
+      ["* * * * *", undefined],
       ["* * * * *", undefined],
       ["* * * * *", undefined],
       ["* * * * *", undefined],
@@ -122,8 +135,23 @@ describe("scheduler entrypoint", () => {
     expect(h.locationStock).toHaveBeenCalledTimes(1);
     expect(h.customMessages).toHaveBeenCalledTimes(1);
     expect(h.propertiesStatements).toHaveBeenCalledTimes(1);
+    expect(h.expire).toHaveBeenCalledTimes(1);
     expect(h.factoryStock).toHaveBeenCalledTimes(1);
     expect(h.mixIntegrity).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs the lazy retail WhatsApp tick only when enabled and respects scheduler disable", async () => {
+    vi.stubEnv("RETAIL_ONLINE_WHATSAPP_ENABLED", "true");
+    vi.stubEnv("ENABLE_SCHEDULERS", "true");
+    vi.resetModules();
+    const { startScheduler } = await load();
+    startScheduler();
+    expect(h.schedules).toHaveLength(8);
+    await h.schedules[1].tick();
+    expect(h.onlineWhatsApp).toHaveBeenCalledTimes(1);
+    vi.stubEnv("ENABLE_SCHEDULERS", "false");
+    await h.schedules[1].tick();
+    expect(h.onlineWhatsApp).toHaveBeenCalledTimes(1);
   });
 
   it("supports disabling the nightly mix monitor independently", async () => {
@@ -137,10 +165,12 @@ describe("scheduler entrypoint", () => {
       "* * * * *",
       "* * * * *",
       "* * * * *",
+      "* * * * *",
       "45 23 * * *",
       REAPER,
     ]);
     for (const schedule of h.schedules.filter((s) => s.expression !== REAPER)) await schedule.tick();
+    expect(h.expire).toHaveBeenCalledTimes(1);
     expect(h.factoryStock).toHaveBeenCalledTimes(1);
     expect(h.mixIntegrity).not.toHaveBeenCalled();
   });

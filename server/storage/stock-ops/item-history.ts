@@ -11,7 +11,38 @@ export async function getAllPurchasesForItem(
   const conditions = [
     eq(schema.poLineItems.stockItemId, stockItemId),
     eq(schema.purchaseOrders.companyId, companyId),
-    sql`(${schema.purchaseOrders.containerId} IS NULL OR ${schema.containers.status} NOT IN ('OFFLOADED', 'SOLD'))`,
+    // Treat the persisted offload record as authoritative as well as the
+    // container status. This prevents an offloaded PO reappearing in purchase
+    // history if a status value is stale or was not synchronized correctly.
+    sql`(
+      ${schema.purchaseOrders.containerId} IS NULL
+      OR (
+        ${schema.containers.status} NOT IN ('OFFLOADED', 'SOLD')
+        AND NOT EXISTS (
+          SELECT 1
+          FROM container_offloads active_offload
+          WHERE active_offload.container_id = ${schema.containers.id}
+        )
+      )
+    )`,
+    // Intercompany receipts are stored against the destination company while
+    // the physical container deliberately remains OTW in its source company.
+    // Exclude the purchase in either company once that linked receipt is active;
+    // a genuine receipt reversal makes ic_linked_receipt_is_active false.
+    sql`NOT EXISTS (
+      SELECT 1
+      FROM intercompany_trades linked_trade
+      INNER JOIN intercompany_destination_receipts linked_receipt
+        ON linked_receipt.trade_id = linked_trade.id
+        AND linked_receipt.destination_company_id = linked_trade.destination_company_id
+      WHERE linked_trade.physical_container_id = ${schema.containers.id}
+        AND linked_trade.state = 'active'
+        AND (
+          linked_trade.source_company_id = ${companyId}
+          OR linked_trade.destination_company_id = ${companyId}
+        )
+        AND public.ic_linked_receipt_is_active(linked_receipt.id)
+    )`,
   ];
   if (fromDate) conditions.push(sql`${schema.purchaseOrders.createdAt}::date >= ${fromDate}::date`);
   if (toDate) conditions.push(sql`${schema.purchaseOrders.createdAt}::date <= ${toDate}::date`);

@@ -17,6 +17,8 @@ export function receiptStatus(m: Model) {
 export function submissionDisabled(m: Model) {
   return (
     m.offloadMutation.isPending ||
+    m.reviewDraft.busy ||
+    (m.offline && !m.canQueueOffload) ||
     (!m.locationId && !(m.correcting && m.correctionAction === "reverse")) ||
     (!!m.linkedTrade && !m.canSubmitLinkedReceipt)
   );
@@ -24,11 +26,13 @@ export function submissionDisabled(m: Model) {
 export function submitLabel(m: Model) {
   return m.offloadMutation.isPending
     ? "Saving..."
-    : m.correcting
-      ? m.correctionAction === "reverse"
-        ? "Reverse Linked Offload"
-        : "Save Corrected Offload"
-      : "Offload Container";
+    : m.offline
+      ? "Queue offload"
+      : m.correcting
+        ? m.correctionAction === "reverse"
+          ? "Reverse Linked Offload"
+          : "Save Corrected Offload"
+        : "Offload Container";
 }
 
 function hasAccountNotice(m: Model) {

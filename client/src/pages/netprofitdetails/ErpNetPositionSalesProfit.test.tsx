@@ -159,9 +159,10 @@ it("shows Zambia's verified income, FX and posted sales bridge without a balanci
     </ReportTestProviders>
   );
 
-  expect(await screen.findByLabelText("Zambia Net Position comparison")).toHaveTextContent("100.00 − 30.00 = 70.00");
-  expect(screen.getByText("Posted sales compared with Sales Report").nextElementSibling).toHaveTextContent("0.02");
-  expect(screen.queryByText("Remaining difference")).not.toBeInTheDocument();
+  expect(await screen.findByLabelText("Zambia Net Position comparison")).toHaveTextContent("100.02 − 30.02 = 70.00");
+  expect(screen.getByText("Posted sales").nextElementSibling).toHaveTextContent("130.02");
+  expect(screen.queryByText("Posted sales compared with Sales Report")).toBeNull();
+  expect(screen.getByText("Remaining difference").nextElementSibling).toHaveTextContent("0.00");
 });
 
 it.each([
@@ -297,3 +298,21 @@ it.each([
     }
   }
 );
+
+it("requests today's sales separately when the card has no balance comparison", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 16, 12));
+  try {
+    render(
+      <ReportTestProviders>
+        <ErpNetPositionSalesProfit companyId={1} />
+      </ReportTestProviders>
+    );
+    const card = await screen.findByTestId("erp-net-position-sales-profit");
+    expect(card).toHaveTextContent("Today’s Sales Cost Profit");
+    expect(card).toHaveTextContent("Net Position shows balance-sheet balances");
+    expect(getReport).toHaveBeenCalledWith(expect.stringContaining("summary?startDate=2026-12-16&endDate=2026-12-16"));
+  } finally {
+    vi.useRealTimers();
+  }
+});

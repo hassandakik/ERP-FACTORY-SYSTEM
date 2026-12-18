@@ -101,13 +101,23 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
             </div>
           )}
           {["POSTED", "CONSOLIDATED"].includes(financialStatus) && (
-            <ExportButton
-              className="w-full"
-              busy={exportingInvoice}
-              label="Export trip Excel"
-              onClick={() => void exportTripInvoice()}
-              data-testid="dispatch-export-trip-invoice"
-            />
+            <div className="grid gap-2">
+              <ExportButton
+                className="w-full"
+                busy={exportingInvoice}
+                label="Invoice with costs & charges"
+                onClick={() => void exportTripInvoice(true)}
+                data-testid="dispatch-export-trip-invoice-with-costs"
+              />
+              <ExportButton
+                className="w-full"
+                busy={exportingInvoice}
+                variant="outline"
+                label="Invoice without costs & charges"
+                onClick={() => void exportTripInvoice(false)}
+                data-testid="dispatch-export-trip-invoice-without-costs"
+              />
+            </div>
           )}
           {financialStatus === "CONSOLIDATED" && (
             <p className="text-xs text-muted-foreground">

@@ -23,7 +23,7 @@ export default function TicketAdminDashboard({
   const { filters, setFilters, setApplied, exportError, employees, report, submit, set, download, s, cards } =
     useTicketAdminDashboardState();
   return (
-    <section className="mx-auto max-w-7xl space-y-5">
+    <section className="w-full min-w-0 max-w-full space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <SectionHeading>{mt("tickets.ticketAdminDashboard.ticketAdminDashboard")}</SectionHeading>

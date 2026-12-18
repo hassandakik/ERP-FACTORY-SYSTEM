@@ -11,6 +11,7 @@ import { CheckCircle, XCircle, Download, RefreshCw } from "lucide-react";
 import { formatCurrency, type POImportItem, type POImportContainer } from "./poImportShared";
 import { ErpPOImportSection, useErpPOImportState } from "./useErpPOImportState";
 import { ErpPOImportCardSection } from "./ErpPOImportCardSection";
+import { OfflineReviewDraftControls } from "@/components/OfflineReviewDraftControls";
 
 function ErpPOImport() {
   const {
@@ -33,6 +34,7 @@ function ErpPOImport() {
     parentFreightAccounts,
     parseMutation,
     preview,
+    reviewDraft,
     priceSymbol,
     rateLoading,
     refreshStockItems,
@@ -65,6 +67,8 @@ function ErpPOImport() {
           </a>
         </Button>
       </PageHeader>
+
+      <OfflineReviewDraftControls {...reviewDraft} disabled={parseMutation.isPending || validateMutation.isPending || importMutation.isPending || refreshStockItemsMutation.isPending} />
 
       <ErpPOImportCardSection
         containerNumber={containerNumber}

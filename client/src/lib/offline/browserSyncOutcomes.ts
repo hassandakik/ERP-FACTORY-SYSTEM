@@ -1,60 +1,67 @@
-import { type BrowserActor, updateBrowserOperation } from "./browserOutbox";
 import type { BrowserOperationRecord } from "../db";
-import { backoff, type BrowserSyncSummary, type readJson } from "./browserSyncHelpers";
-function isRejectedSyncResponse(res: Response) {
-  return res.status === 403 || res.status === 422 || res.status === 400;
-}
+import { backoff, type BrowserSyncSummary } from "./browserSyncHelpers";
+import { receiptPatch, responseCode } from "./browserSyncProtocol";
+export type Decision = {
+  patch: Partial<BrowserOperationRecord>;
+  counter?: Exclude<keyof BrowserSyncSummary, "stopped">;
+  stop?: BrowserSyncSummary["stopped"];
+};
 
-export async function handleUncommittedResponse(
-  actor: BrowserActor,
-  record: BrowserOperationRecord,
-  res: Response,
-  code: string,
-  {
-    summary,
-    blocked,
-    body,
-  }: { summary: BrowserSyncSummary; blocked: Set<string>; body: Awaited<ReturnType<typeof readJson>> }
-): Promise<BrowserSyncSummary | undefined> {
-  if (res.status === 202) {
-    await updateBrowserOperation(actor, record.id, { ...backoff(record, code), state: "waiting" });
-    summary.waiting += 1;
-    return;
+export function decide(candidate: BrowserOperationRecord, status: number, body: Record<string, unknown>): Decision {
+  const code = responseCode(status, body);
+  const attempts = candidate.attempts + 1;
+  const held = { attempts, overrideCode: null, conflictCode: null, conflictOverridable: false };
+  const review = (lastError: string): Decision => ({
+    patch: { ...held, state: "needs_review", lastError },
+    counter: "rejected",
+  });
+  if (status === 200) {
+    const patch = receiptPatch(candidate, body);
+    if (!patch) return review("OFFLINE_RECEIPT_UNVERIFIED");
+    return patch.state === "synced" ? { patch, counter: "synced" } : { patch };
   }
-  if (res.status === 409) {
-    const diverged = code === "OFFLINE_BROWSER_DIVERGENT_REPLAY";
-    await updateBrowserOperation(actor, record.id, {
-      state: diverged ? "needs_review" : "conflict",
-      conflictCode: diverged ? null : code,
-      conflictOverridable: body.overridable === true,
-      overrideCode: null,
-      lastError: code,
-      attempts: record.attempts + 1,
-    });
-    summary.conflicts += 1;
-    blocked.add(record.stream);
-    return;
+  if (status === 202 && (code === "PHASE9_STOCK_ITEM_NOT_YET_SYNCED" || code === "PHASE9_PC_RECORD_NOT_YET_SYNCED")) {
+    return { patch: { ...backoff(candidate, code), state: "waiting" }, counter: "waiting" };
   }
-  if (res.status === 401) {
-    await updateBrowserOperation(actor, record.id, { state: "pending", lastError: "OFFLINE_SIGN_IN_REQUIRED" });
-    return { ...summary, stopped: "signed-out" };
+  if (status >= 200 && status < 300) return review("OFFLINE_RECEIPT_UNVERIFIED");
+  if (
+    status === 401 ||
+    [
+      "OFFLINE_SCOPE_MISMATCH",
+      "OFFLINE_BROWSER_COMPANY_REQUIRED",
+      "COMPANY_SCOPE_INVALID",
+      "COMPANY_SESSION_CHANGED",
+      "CSRF_TOKEN_REQUIRED",
+      "CSRF_TOKEN_MISMATCH",
+    ].includes(code)
+  ) {
+    return { patch: { state: "pending", attempts, lastError: "OFFLINE_SIGN_IN_REQUIRED" }, stop: "signed-out" };
   }
-  if (res.status === 404 && code === "OFFLINE_BROWSER_SYNC_DISABLED") {
-    await updateBrowserOperation(actor, record.id, { state: "pending", lastError: code });
-    return { ...summary, stopped: "disabled" };
+  if (status === 404 && code === "OFFLINE_BROWSER_SYNC_DISABLED") {
+    return { patch: { state: "pending", attempts, lastError: code }, stop: "disabled" };
   }
-  if (isRejectedSyncResponse(res)) {
-    await updateBrowserOperation(actor, record.id, {
-      state: code === "OFFLINE_BROWSER_DEVICE_BOUND" ? "needs_review" : "rejected",
-      lastError: code,
-      attempts: record.attempts + 1,
-    });
-    summary.rejected += 1;
-    blocked.add(record.stream);
-    return;
+  if (status === 409) {
+    // A replay mismatch or a company fence failure is not an editable conflict.
+    if (!code.startsWith("PHASE9_") || code.endsWith("_DIVERGED") || typeof body.overridable !== "boolean") {
+      return review(code);
+    }
+    return {
+      patch: {
+        state: "conflict",
+        attempts,
+        conflictCode: code,
+        conflictOverridable: body.overridable,
+        overrideCode: null,
+        lastError: code,
+      },
+      counter: "conflicts",
+    };
   }
-  // 408, 429, 5xx: the server could not decide now; try again later.
-  await updateBrowserOperation(actor, record.id, backoff(record, code));
-  summary.retried += 1;
-  blocked.add(record.stream);
+  if (status === 403 || status === 422 || status === 400) {
+    if (code === "OFFLINE_BROWSER_DEVICE_BOUND") return review(code);
+    // A later permission or request failure cannot disprove a previous commit.
+    if (candidate.state === "pending" || candidate.state === "sending") return review("OFFLINE_DELIVERY_UNCERTAIN");
+    return { patch: { ...held, state: "rejected", lastError: code }, counter: "rejected" };
+  }
+  return { patch: backoff(candidate, code), counter: "retried" };
 }
