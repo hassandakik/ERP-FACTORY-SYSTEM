@@ -1,9 +1,19 @@
 [
   {
-    "version": "3.19.0",
+    "version": "3.18.7",
     "date": "2026-12-18",
     "changes": [
-      "Prepare the HMD connector for ERP lookups, approval-based report downloads, scheduled read and alert support, multi-order purchase imports, Factory operations, Retail and POS sales, and Properties rent payments. Sensitive actions require separate approval. Live access remains disabled."
+      "Refresh Retail sales history, sack profitability and sack location inventory layouts, filters and report states.",
+      "Improve the Factory production bonus sheet and pressing hourly targets with readable progress, warnings and touch-friendly controls.",
+      "Refresh Settings role and permission editors, including mobile resource cards, readable visibility controls and audit history.",
+      "Refresh transporter statements, POS transfer orders, historical OTW previews and centralized supplier history with responsive controls and more readable mobile records."
+    ]
+  },
+  {
+    "version": "3.18.6",
+    "date": "2026-12-18",
+    "changes": [
+      "Stock Query, stock item history, stock vouchers and monthly ledgers now show each filter heading once."
     ]
   },
   {
