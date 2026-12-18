@@ -4,15 +4,15 @@
 
 ## Phase 4 after synchronizing with main
 
-**Phase 4 is still open.** The [current worklist](architecture-phase-four-remaining.csv) contains 282 files scoring 13. The December 18 inventory covers 9,805 application files after synchronizing with main at `9334083e`. No application file exceeded 300 lines or scored above 13.
+**Phase 4 is still open.** The [current worklist](architecture-phase-four-remaining.csv) contains 279 files scoring 13. The December 18 inventory covers 9,805 application files after synchronizing with main at `9334083e`. No application file exceeded 300 lines or scored above 13.
 
 | Remaining work | Files |
 | --- | ---: |
 | Client | 23 |
-| Server | 259 |
-| Total | 282 |
+| Server | 256 |
+| Total | 279 |
 
-128 files need financial or inventory review. The other 154 need general review. The earlier cohort below is a historical comparison. Use the current worklist for planning, since main changed the set of files.
+127 files need financial or inventory review. The other 152 need general review. The earlier cohort below is a historical comparison. Use the current worklist for planning, since main changed the set of files.
 
 Nine additional modules fell below 13 after the 38-file pass at `b52b4981`. Five overlapping edits were reconciled separately to reduce function length. Those five are counted once. A separate pass at `62e85c29` moved nested helpers out of 28 previously reviewed modules and passed 135 focused tests.
 
