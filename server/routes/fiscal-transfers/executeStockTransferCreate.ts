@@ -25,8 +25,8 @@ import {
   applyChargedTransferPostingTx,
   assertChargedTransferBalesTx,
   publicStockTransferCreateHeader,
-  readAuthorizedStockTransferCharges,
-} from "./stockTransferChargeRequest";
+} from "../../services/inventory/stock-transfer-charges/chargedTransferCreation";
+import { readAuthorizedStockTransferCharges } from "./stockTransferChargeRequest";
 
 export async function resolvePosTransferRecipientLocationId(req: Request): Promise<number | null> {
   const context = await getActiveCompanyPermissionContext(req);

@@ -1,17 +1,16 @@
 import { createHash } from "node:crypto";
 import type { Request, Response } from "express";
 import type { z } from "zod";
-import { and, eq } from "drizzle-orm";
-import { stockTransferVouchers } from "@shared/schema";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
-import { db } from "../../db";
 import { getClientDate } from "../../lib/dateUtils";
 import { HttpError } from "../../lib/httpError";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
 import { loadErpReportHiddenFields } from "../../services/security/filterReportReadAccess";
-import { stockChargeState } from "../../services/inventory/stockTransferChargeLifecycleState";
-import { changeStockTransferChargeLifecycleTx } from "../../services/inventory/stock-transfer-charges/stockTransferChargeLifecycle";
+import {
+  changeStockTransferChargeLifecycle,
+  readStockTransferChargeLifecycle,
+} from "../../services/inventory/stock-transfer-charges/chargeLifecyclePersistence";
 import { requireChargedStockTransferActor } from "./stockTransferChargeRequest";
 import type { createStockTransferInput } from "./createSchemas";
 
@@ -30,15 +29,13 @@ export async function handleChargeLifecycleRequest(req: Request, res: Response, 
   const actor = await requireChargedStockTransferActor(req, companyId);
   const date = getClientDate(req);
   const digest = createHash("sha256").update(JSON.stringify(operation)).digest("hex");
-  const result = await db.transaction((tx) =>
-    changeStockTransferChargeLifecycleTx(tx, {
-      ...operation,
-      companyId,
-      userId: actor.userId,
-      date,
-      digest,
-    })
-  );
+  const result = await changeStockTransferChargeLifecycle({
+    ...operation,
+    companyId,
+    userId: actor.userId,
+    date,
+    digest,
+  });
   res.json(result);
   return true;
 }
@@ -51,12 +48,7 @@ export async function readChargeLifecycleDetail(
   role: string,
   userId: string
 ) {
-  const [row] = await db
-    .select({ lifecycle: stockTransferVouchers.chargeLifecycle })
-    .from(stockTransferVouchers)
-    .where(and(eq(stockTransferVouchers.id, transferId), eq(stockTransferVouchers.voucherId, vouchedId)))
-    .limit(1);
-  const state = stockChargeState(row?.lifecycle);
+  const state = await readStockTransferChargeLifecycle(transferId, vouchedId);
   if (!state) return {};
   const common = { chargeLifecycleStatus: state.status };
   if (

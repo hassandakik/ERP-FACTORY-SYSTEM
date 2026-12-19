@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "../server/db";
 import { createStockTransferTx } from "../server/services/inventory/createStockTransfer";
 import { changeStockTransferChargeLifecycleTx } from "../server/services/inventory/stock-transfer-charges/stockTransferChargeLifecycle";
-import { applyChargedTransferPostingTx } from "../server/routes/fiscal-transfers/stockTransferChargeRequest";
+import { applyChargedTransferPostingTx } from "../server/services/inventory/stock-transfer-charges/chargedTransferCreation";
 import { normalizeStockTransferCharges } from "../server/services/inventory/stockTransferChargePosting";
 import { postPaymentReceiptVoucherTx } from "../server/services/accounting/payment-receipt-voucher-posting/paymentReceiptVoucherPosting";
 import { calculateHistoricalLocationInventory } from "../server/routes/helpers/calculateHistoricalLocationInventory";
