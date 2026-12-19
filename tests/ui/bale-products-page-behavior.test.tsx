@@ -16,6 +16,7 @@ type MutationConfig = {
 
 const harness = vi.hoisted(() => ({
   currentRole: "Admin",
+  companyName: "Factory Co",
   apiRequest: vi.fn(),
   toast: vi.fn(),
   invalidateQueries: vi.fn(),
@@ -87,7 +88,12 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
     if (root === "/api/factory/my-access")
       return { data: { companyId: 1, hasFactoryAccess: true, hiddenCostFields: [] } };
     if (root === "/api/factory/settings") return { data: { hideAvgCost: false, hideSellingPrice: false } };
-    if (root === "/api/factory/bale-products") return { data: products, isLoading: false };
+    if (root === "/api/factory/bale-products") {
+      const data = harness.companyName === "German Goods"
+        ? products.map((product) => product.id === 1 ? { ...product, articleCode: "H&M11003", labelDesignColor: null } : product)
+        : products;
+      return { data, isLoading: false };
+    }
     if (root === "/api/factory/categories") {
       return {
         data: [
@@ -121,8 +127,8 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
 }));
 
 vi.mock("@/contexts/CompanyContext", () => ({
-  useCompany: () => ({ selectedCompany: { id: 1, name: "Factory Co" }, companies: [], isLoading: false }),
-  useOptionalCompany: () => ({ selectedCompany: { id: 1, name: "Factory Co" }, companies: [], isLoading: false }),
+  useCompany: () => ({ selectedCompany: { id: 1, name: harness.companyName }, companies: [], isLoading: false }),
+  useOptionalCompany: () => ({ selectedCompany: { id: 1, name: harness.companyName }, companies: [], isLoading: false }),
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
 vi.mock("@/contexts/AppModeContext", () => ({ useAppMode: () => "factory" }));
@@ -204,6 +210,7 @@ describe("bale products page behavior", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     harness.currentRole = "Admin";
+    harness.companyName = "Factory Co";
     harness.apiRequest.mockImplementation(async (method: string, path: string, body?: unknown) => ({
       ok: true,
       json: async () => {
@@ -261,6 +268,24 @@ describe("bale products page behavior", () => {
     expect(screen.getByTestId("quick-label-color-none-1")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("menu-toggle-product-colors"));
     expect(screen.queryByTestId("quick-label-color-none-1")).not.toBeInTheDocument();
+  });
+
+  it("shows a German Goods product’s automatic banner and excludes it from No Color", () => {
+    harness.companyName = "German Goods";
+    render(<BaleProducts />);
+    fireEvent.click(screen.getByTestId("menu-toggle-product-colors"));
+    expect(screen.getByTestId("automatic-label-color-1")).toHaveTextContent("Purple · Auto");
+    expect(screen.queryByTestId("quick-label-color-none-1")).not.toBeInTheDocument();
+    expect(screen.getByTestId("quick-label-color-none-2")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("button-edit-product-1"));
+    expect(screen.getByTestId("automatic-edit-label-color")).toHaveTextContent("Purple · Auto");
+    expect(screen.queryByTestId("button-label-color-none")).not.toBeInTheDocument();
+    expect(harness.apiRequest).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("menu-filter-no-color"));
+    expect(screen.queryByTestId("row-product-1")).not.toBeInTheDocument();
+    expect(screen.getByTestId("row-product-2")).toBeInTheDocument();
   });
 
   it("shows and filters sources and edits source without changing category", async () => {

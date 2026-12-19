@@ -24,6 +24,9 @@ import { PropertiesSidebar, PROPERTIES_PINNED_DEFAULTS } from "@/components/Prop
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { PROPERTIES_LEGACY_RENTAL_REDIRECTS } from "@/properties/config/propertiesNavigation";
 import { renderPage } from "./pageHarness";
+import { journalApi, jv } from "./daybook/journalFixtures";
+import { entry, voucher } from "./daybook/daybookFixtures";
+import { canNavigateProperties, getPropertiesParentRoute } from "@/properties/config/propertiesNavigation";
 
 const propertiesCompany = { id: 4, code: "PC", name: "Properties Co", companyType: "properties" } as const;
 
@@ -60,6 +63,67 @@ describe("Properties route redirects", () => {
   );
 });
 
+describe("Properties All Daybook", () => {
+  const route = "/properties/transaction-journal";
+  const payment = jv(101, "Payment", "250");
+  const offload = jv(-20, "Offload", "0", 4, { entryType: "offload", offloadId: 20, containerId: 22 });
+
+  function openJournal() {
+    sessionStorage.clear();
+    return renderPage(<PropertiesRoutes user={{ role: "Admin" }} />, {
+      route,
+      appMode: "properties",
+      company: propertiesCompany,
+      api: journalApi(
+        {
+          vouchers: [payment, offload],
+          total: 2,
+          page: 1,
+          totalPages: 1,
+          companies: [propertiesCompany],
+          summary: [],
+        },
+        (api) => {
+          api.get("/api/vouchers/:id", voucher(101, "Payment", "250", { companyId: 4 }));
+          api.get("/api/vouchers/:id/view-entries", { entries: [entry(11, "Properties rent", "250", "0")] });
+          api.get("/api/ledger-accounts", []);
+          api.get("/api/bank-accounts", []);
+          api.get("/api/employees", []);
+        }
+      ),
+    });
+  }
+
+  it("begins with the active Properties company and previews its voucher without switching", async () => {
+    const page = openJournal();
+    await screen.findByTestId("transaction-journal-page");
+    expect(page.api.callsTo("GET", "/api/global/transactions")[0]?.query.get("companyIds")).toBe("4");
+    await page.user.click((await screen.findAllByTitle("View detail"))[0]);
+    expect(await screen.findByRole("dialog", { name: "Voucher Details" })).toBeInTheDocument();
+    expect(page.path()).toBe(route);
+    expect(page.writes()).toEqual([]);
+  });
+
+  it.each([
+    ["View offload", "/properties/offloads/20"],
+    ["Open container", "/properties/containers/22"],
+    ["Open in Daybook", "/properties/daybook?viewVoucherId=101&companyId=4"],
+  ])("opens %s inside Properties", async (title, href) => {
+    const page = openJournal();
+    await page.user.click((await screen.findAllByTitle(title))[0]);
+    await waitFor(() => expect(page.path()).toBe(href));
+    expect(page.writes()).toEqual([]);
+  });
+
+  it("blocks restricted and unassigned roles and gives the link a Properties parent", () => {
+    expect(canNavigateProperties(route, null, { ...propertiesCompany, role: "ERP Tester" })).toBe(false);
+    expect(canNavigateProperties(route, null, { ...propertiesCompany, role: "POS" })).toBe(false);
+    expect(canNavigateProperties(route, null, { ...propertiesCompany, role: undefined })).toBe(false);
+    expect(canNavigateProperties(route, null, { ...propertiesCompany, role: "Admin" })).toBe(true);
+    expect(getPropertiesParentRoute(route)).toBe("/properties/daybook");
+  });
+});
+
 describe("Properties pinned sidebar icons", () => {
   // Same pinned links, order and icons as the ERP sidebar.
   const expectedIcon: Record<string, string> = {
@@ -68,6 +132,7 @@ describe("Properties pinned sidebar icons", () => {
     agents: "lucide-user-round",
     "global-ledger": "lucide-user-round",
     daybook: "lucide-book",
+    "transaction-journal": "lucide-scroll-text",
     vouchers: "lucide-receipt",
   };
 

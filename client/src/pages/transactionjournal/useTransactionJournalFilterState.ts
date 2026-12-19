@@ -6,7 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
 import { createTransactionJournalFilters, type TransactionJournalFilters } from "./filterState";
 
-export function useTransactionJournalFilterState() {
+export function useTransactionJournalFilterState(defaultCompanyId?: number) {
   const [, setLocation] = useLocation();
   const { selectCompany, selectedCompany, companies: contextCompanies } = useCompany();
   const { toast } = useToast();
@@ -23,8 +23,11 @@ export function useTransactionJournalFilterState() {
     resetFilters,
     hasActiveFilters,
   } = usePaginatedFilterState<TransactionJournalFilters>({
-    createInitialFilters: createTransactionJournalFilters,
-    storageKey: `erp-transaction-journal-filters-v3:${selectedCompany?.id ?? "pending"}`,
+    createInitialFilters: () => ({
+      ...createTransactionJournalFilters(),
+      selectedCos: defaultCompanyId == null ? [] : [defaultCompanyId],
+    }),
+    storageKey: `${defaultCompanyId == null ? "erp" : "properties"}-transaction-journal-filters-v3:${selectedCompany?.id ?? "pending"}`,
   });
   const { periodFilter, selectedCos, voucherType, currency, optionalFilter, includeFactory, searchInput, search } =
     journalFilters;

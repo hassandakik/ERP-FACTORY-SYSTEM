@@ -15,6 +15,8 @@ export type LabelData = {
   productName: string;
   designColor?: A4DesignColor | null;
   customerLogoUrl?: string;
+  /** Company wordmark, supplied by the print entry point rather than the article code. */
+  defaultLogo?: "H&M";
   barcodeDataUrl?: string;
   /** Immutable assigned Priority Scan color; omitted for ordinary labels. */
   priorityColor?: string | null;
@@ -97,20 +99,24 @@ export function escapePriorityText(value: string | number | null | undefined): s
  * Ordinary labels retain their original HMD logo instead.
  */
 export function renderPriorityColorBox(
-  label: Pick<LabelData, "referenceNumber" | "priorityColor">,
+  label: Pick<LabelData, "referenceNumber" | "priorityColor" | "defaultLogo">,
   cssClass = "priority-color-box",
-  showPaperLetter = false
+  showPaperLetter = false,
+  showDefaultWordmark = true
 ): string {
   const color = validatePriorityLabelColor(label as LabelData);
   if (!color) return "";
   // The fixed letter belongs to the exact saved color, not a priority position.
-  // Legacy colors without an M-W assignment retain the original HMD text.
+  // Legacy colors without an M-W assignment retain the company wordmark.
+  const wordmark = escapePriorityText(label.defaultLogo ?? (showDefaultWordmark ? "HMD" : ""));
   const letter = showPaperLetter ? getPriorityScanLetter(color) : null;
   const ink = letter ? getPriorityScanLetterInk(color) : "#000000";
   const content = letter
     ? `<span class="priority-color-box-letter" data-priority-letter="${letter}" style="color: ${ink} !important; -webkit-text-fill-color: ${ink} !important;">${letter}</span>`
-    : '<span class="priority-color-box-text">HMD</span>';
-  return `<div class="${cssClass}" style="background-color: ${color} !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;" data-priority-color="${color}" role="img" aria-label="${letter ? `Priority letter ${letter}, color ${color}` : `HMD priority color ${color}`}">${content}</div>`;
+    : wordmark
+      ? `<span class="priority-color-box-text">${wordmark}</span>`
+      : "";
+  return `<div class="${cssClass}" style="background-color: ${color} !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;" data-priority-color="${color}" role="img" aria-label="${letter ? `Priority letter ${letter}, color ${color}` : `${wordmark ? `${wordmark} ` : ""}priority color ${color}`}">${content}</div>`;
 }
 
 /**
@@ -138,7 +144,6 @@ export const detailBlockCss = `
     .label-top { display: flex; justify-content: space-between; align-items: center; }
     .logo-section { flex-shrink: 0; }
     .logo-img { height: 14mm; width: auto; object-fit: contain; display: block; }
-    .hmd-default-logo { background: #fff !important; filter: contrast(3) !important; }
     ${priorityColorBoxCss(25, 14)}
     .info-section { text-align: right; font-size: 8pt; line-height: 1.4; }
     .info-key { font-weight: 900; }
