@@ -1,4 +1,5 @@
 // Extracted from ./useStockTransferOrderModel.tsx to keep that module under the source-size cap.
+import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -102,7 +103,7 @@ export function useStockTransferOrderProcessing({
 
   const processOrderMutation = useMutation({
     mutationFn: async (data: ChargeOrderForm) => {
-      if (hasDraft) throw new Error("Restore or discard the local draft before posting.");
+      if (hasDraft) throw new Error(stockTransferChargeText("restoreDraftFirst"));
       if (existingTransfer && (existingTransfer.chargeLifecycleStatus || existingTransfer.chargeVoucherId)) {
         const response = await apiRequest(
           "POST",
@@ -111,8 +112,7 @@ export function useStockTransferOrderProcessing({
         );
         return response.json();
       }
-      if (editVoucherId && charges.length)
-        throw new Error("Use a new Stock Transfer Order to add charges to uncharged stock.");
+      if (editVoucherId && charges.length) throw new Error(stockTransferChargeText("newOrderOnly"));
       const chargeRequest = newTransferChargeRequest(charges, data.orderItems, draftKey);
       if (editVoucherId && existingTransfer?.id) {
         const wasOptional = existingVoucher?.optional === true;
@@ -303,10 +303,9 @@ export function useStockTransferOrderSubmission({
       return;
     if (
       !(await confirmAction({
-        title: "Reverse this charged transfer?",
-        description:
-          "This returns the bales at original cost and reverses the charge liability. Previous payment vouchers stay unchanged.",
-        confirmText: "Reverse transfer",
+        title: stockTransferChargeText("confirmReverse"),
+        description: stockTransferChargeText("reverseEffects"),
+        confirmText: stockTransferChargeText("reverseConfirm"),
         tone: "destructive",
       }))
     )

@@ -16,6 +16,8 @@ import {
   type StockChargeSnapshot,
 } from "../stockTransferChargeLifecycleState";
 
+import { stockChargeJournalDescription } from "./chargeJournalDescriptions";
+
 const ZERO = new MoneyDecimal(0);
 type Dec = ReturnType<typeof toMoney>;
 export type ChargedTransferItem = {
@@ -69,7 +71,7 @@ export async function postChargeCorrectionJournal(
     currency: "USD",
     exchangeRate: "1",
     lines,
-    description: `Stock Transfer Order charge ${ctx.action === "reverse" ? "reversal" : "revision"} - ${ctx.reference}`,
+    description: stockChargeJournalDescription(ctx.reference, ctx.action),
     source: { type: "stock-transfer-order-charge-correction", id: ctx.transferId, revision: ctx.revision },
     actor: { userId: ctx.userId, username: ctx.userId },
   });

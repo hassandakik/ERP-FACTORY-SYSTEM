@@ -9,6 +9,7 @@ import { lockInventoryRow } from "../../storage/inventoryRowLock";
 import { classifyAccountType } from "../accounting/account/accountClassification";
 import { postErpVoucherTx, type ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { writeStockChargeValueMovementTx } from "./stock-transfer-charges/chargeCorrectionEffects";
+import { stockChargeJournalDescription } from "./stock-transfer-charges/chargeJournalDescriptions";
 import { readChargeSnapshot } from "./stockTransferChargeLifecycleState";
 import { getOrCreateInventoryControlAccount } from "../accounting/inventoryControlAccount";
 
@@ -140,7 +141,7 @@ export async function postStockTransferChargesTx(tx: DbTransaction, input: Charg
     locationId,
     currency: "USD",
     exchangeRate: "1",
-    description: `Stock Transfer Order charges - ${input.transferVoucherNumber}`,
+    description: stockChargeJournalDescription(input.transferVoucherNumber),
     sourceModule: "STOCK_TRANSFER_ORDER_CHARGES",
     source: { type: "stock-transfer-order-charges", id: transferId },
     actor: { userId: input.actorUserId, username: input.actorUserId },

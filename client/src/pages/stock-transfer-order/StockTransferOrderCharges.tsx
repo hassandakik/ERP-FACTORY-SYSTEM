@@ -1,3 +1,4 @@
+import { useStockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { voidAsync } from "@/lib/voidAsync";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -33,6 +34,7 @@ const usd = (value: number | null, digits = 2) =>
       });
 
 export function StockTransferOrderCharges({ model }: { model: Model }) {
+  const t = useStockTransferChargeText();
   const [expanded, setExpanded] = useState(model.charges.length > 0);
   const { charges, setCharges, totalBales, isProcessing, hasDraft, selectedCompany } = model;
   const accounts = useQuery<Account[]>({
@@ -100,7 +102,7 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
               <Plus className="me-1 h-4 w-4" /> Transportation
             </Button>
             <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => add("")}>
-              <Plus className="me-1 h-4 w-4" /> Add Charge
+              <Plus className="me-1 h-4 w-4" /> {t("addCharge")}
             </Button>
           </div>
           {mayReverse && (
@@ -111,23 +113,14 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
               disabled={disabled}
               onClick={voidAsync(model.reverseChargedOrder)}
             >
-              Reverse charged order
+              {t("reverseOrder")}
             </Button>
           )}
-          {lifecycle === "draft" && (
-            <p className="text-sm text-muted-foreground">
-              Leave Optional on to save without posting. Turn it off and save to post stock and charges on the original
-              order date. If that accounting period is closed, the order stays a draft.
-            </p>
-          )}
-          {lifecycle === "posted" && (
-            <p className="text-sm text-muted-foreground">
-              Saving posts only the charge difference. The original items, locations and voucher date stay unchanged.
-            </p>
-          )}
+          {lifecycle === "draft" && <p className="text-sm text-muted-foreground">{t("draftTiming")}</p>}
+          {lifecycle === "posted" && <p className="text-sm text-muted-foreground">{t("deltaOnly")}</p>}
           {accounts.isError && (
             <p role="alert" className="text-sm text-destructive">
-              Unable to load accounts.{" "}
+              {t("accountsError")}{" "}
               <Button
                 type="button"
                 variant="ghost"
@@ -139,7 +132,7 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
               </Button>
             </p>
           )}
-          {accounts.isFetching && <p className="text-sm text-muted-foreground">Loading accounts…</p>}
+          {accounts.isFetching && <p className="text-sm text-muted-foreground">{t("accountsLoading")}</p>}
           {charges.map((charge, index) => (
             <fieldset key={charge.id} disabled={disabled} className="min-w-0 space-y-2 rounded-md border p-3">
               <div className="flex items-center gap-2">
@@ -223,7 +216,7 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
                       id={`${charge.id}-fx`}
                       min="0"
                       step="any"
-                      placeholder="Enter exchange rate"
+                      placeholder={t("exchangeRate")}
                       value={charge.fxRateToUsd}
                       onChange={(event) => update(charge.id, { fxRateToUsd: event.target.value })}
                     />
@@ -236,23 +229,21 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
                 !payableOptions.some((a) => a.value === charge.creditAccountId) ||
                 charge.debitAccountId === charge.creditAccountId ||
                 chargeAmountUsd(charge) === null) && (
-                <p className="text-xs text-muted-foreground">
-                  Complete the description, two different accounts and a positive amount and exchange rate.
-                </p>
+                <p className="text-xs text-muted-foreground">{t("completeFields")}</p>
               )}
             </fieldset>
           ))}
           <dl className="grid gap-2 rounded-md bg-muted/40 p-3 text-sm sm:grid-cols-3">
             <div>
-              <dt className="text-muted-foreground">Total bales</dt>
+              <dt className="text-muted-foreground">{t("totalBales")}</dt>
               <dd className="font-semibold tabular-nums">{balesOnly ? totalBales : "—"}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Total charges (USD)</dt>
+              <dt className="text-muted-foreground">{t("totalCharges")}</dt>
               <dd className="font-semibold tabular-nums">{usd(preview.totalUsd)}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Extra cost per bale</dt>
+              <dt className="text-muted-foreground">{t("extraCost")}</dt>
               <dd className="font-semibold tabular-nums">{usd(preview.perBale, 6)}</dd>
             </div>
           </dl>

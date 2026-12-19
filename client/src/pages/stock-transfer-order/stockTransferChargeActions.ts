@@ -1,3 +1,4 @@
+import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import type { ExistingStockTransfer, ExistingVoucherHeader, OrderItem } from "../stocktransferorder/types";
 import { chargeAmountUsd, isTransferBaleUnit, type StockTransferCharge } from "./stockTransferCharges";
 
@@ -20,9 +21,7 @@ export function transferChargeRows(charges: readonly StockTransferCharge[]) {
         chargeAmountUsd(charges[index]) === null
     )
   ) {
-    throw new Error(
-      "Complete each charge with Inventory, a liability account, a positive amount and any required exchange rate."
-    );
+    throw new Error(stockTransferChargeText("requiredCharge"));
   }
   return rows;
 }
@@ -46,10 +45,9 @@ export function newTransferChargeRequest(
       return {};
     }
   }
-  if (!navigator.onLine) throw new Error("Go online before saving or posting a charged order.");
-  if (!orderItems.every((item) => isTransferBaleUnit(item.uom)))
-    throw new Error("Charges can only be allocated to bale items.");
-  if (!draftKey) throw new Error("Unable to store a safe retry ID for this order.");
+  if (!navigator.onLine) throw new Error(stockTransferChargeText("onlineSave"));
+  if (!orderItems.every((item) => isTransferBaleUnit(item.uom))) throw new Error(stockTransferChargeText("baleItems"));
+  if (!draftKey) throw new Error(stockTransferChargeText("retryId"));
   return { charges: transferChargeRows(charges), clientRequestId: storedChargeRequestId(`${draftKey}:charge-request`) };
 }
 
@@ -76,9 +74,9 @@ export function transferChargeLifecycleRequest(
   draftKey: string | null
 ) {
   const { chargeRevision, chargeLifecycleStatus } = transfer;
-  if (!navigator.onLine) throw new Error("Go online before changing a charged order.");
+  if (!navigator.onLine) throw new Error(stockTransferChargeText("onlineChange"));
   if (!chargeRevision || !chargeLifecycleStatus || chargeLifecycleStatus === "reversed" || !draftKey) {
-    throw new Error("This charged order is read-only or has already been reversed.");
+    throw new Error(stockTransferChargeText("readOnly"));
   }
   if (
     !data.reverseCharges &&
@@ -86,9 +84,7 @@ export function transferChargeLifecycleRequest(
       orderShape(data.orderItems) !== orderShape(transfer.items ?? []) ||
       data.voucherDate !== originalVoucher?.voucherDate?.slice(0, 10))
   ) {
-    throw new Error(
-      "This action edits charges only. Reload the order to restore its existing items, locations and date."
-    );
+    throw new Error(stockTransferChargeText("chargesOnly"));
   }
   const action = data.reverseCharges
     ? "reverse"
@@ -98,7 +94,7 @@ export function transferChargeLifecycleRequest(
         ? "save-draft"
         : "finalize";
   if (action === "reverse" && chargeLifecycleStatus !== "posted")
-    throw new Error("Only posted charged orders can be reversed.");
+    throw new Error(stockTransferChargeText("postedOnly"));
   const key = `${draftKey}:charge-request:${chargeRevision}:${action}`;
   return {
     chargeLifecycle: {

@@ -1,3 +1,4 @@
+import { useStockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { useState } from "react";
 import { AlertCircle, Check, GitBranch } from "lucide-react";
 import { VoucherActionBar } from "@/pages/vouchers/VoucherActionBar";
@@ -265,6 +266,7 @@ function TransferDraftBanner({
 }
 
 function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSummary: string }) {
+  const t = useStockTransferChargeText();
   const { editVoucherId, existingTransfer, isSavingRevision } = model;
   return (
     <VoucherActionBar
@@ -283,7 +285,7 @@ function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSu
       phoneSummary={orderSummary}
       status={
         model.chargedSaveBlocked
-          ? { ok: false, label: "Resolve charged order or local draft" }
+          ? { ok: false, label: t("resolveOrder") }
           : model.orderItems.length === 0
             ? { ok: false, label: "Add an item" }
             : !model.destinationLocationId

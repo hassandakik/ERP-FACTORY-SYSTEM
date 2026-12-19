@@ -1,3 +1,4 @@
+import { useStockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { useQuery } from "@tanstack/react-query";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { allocateTransferChargeCosts, estimateTransferIssueValue } from "@shared/stockTransferChargeAllocation";
@@ -42,6 +43,7 @@ const usd = (value: string, precision = 2) =>
   });
 
 export function StockTransferChargeCostPreview({ model, totalUsd }: { model: Model; totalUsd: number | null }) {
+  const t = useStockTransferChargeText();
   const { selectedCompany, orderItems, destinationLocationId, editVoucherId } = model;
   const fields = useErpCostFields();
   const maySeeCost =
@@ -77,21 +79,17 @@ export function StockTransferChargeCostPreview({ model, totalUsd }: { model: Mod
   });
   if (!maySeeCost || editVoucherId || model.hasDraft) return null;
   if (!balesOnly) {
-    return <p className="text-sm text-muted-foreground">Per-bale charges cannot be allocated to non-bale items.</p>;
+    return <p className="text-sm text-muted-foreground">{t("balesOnly")}</p>;
   }
   if (!canCalculate || totalUsd === null) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Add valid charges and select items and a destination to preview costs.
-      </p>
-    );
+    return <p className="text-sm text-muted-foreground">{t("needInputs")}</p>;
   }
-  if (snapshot.isFetching || snapshot.isPending) return <p role="status">Loading current stock costs…</p>;
+  if (snapshot.isFetching || snapshot.isPending) return <p role="status">{t("loadingCosts")}</p>;
   const plan = snapshot.isSuccess && !snapshot.isPlaceholderData ? buildPreview(snapshot.data, model, totalUsd) : null;
   if (!plan)
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        Cost preview unavailable. Verify the source stock, quantities and destination before continuing.
+        {t("previewUnavailable")}
       </p>
     );
 
@@ -102,11 +100,11 @@ export function StockTransferChargeCostPreview({ model, totalUsd }: { model: Mod
   const destinations = new Map(plan.destinations.map((row) => [row.itemId, row]));
   return (
     <section
-      aria-label="Destination cost preview"
+      aria-label={t("preview")}
       data-testid="stock-transfer-destination-cost-preview"
       className="space-y-2 text-sm"
     >
-      <h3 className="font-semibold">Destination cost preview</h3>
+      <h3 className="font-semibold">{t("preview")}</h3>
       <p className="text-muted-foreground">
         Current stock estimate. Source value {usd(plan.sourceValue)} + charges {usd(plan.chargeTotal)} = receipt value{" "}
         {usd(plan.receivedValue)}.
@@ -122,19 +120,19 @@ export function StockTransferChargeCostPreview({ model, totalUsd }: { model: Mod
               </p>
               <dl className="grid gap-2 tabular-nums sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                  <dt>Source per unit</dt>
+                  <dt>{t("sourceUnit")}</dt>
                   <dd>{usd(row.sourceRate, 7)}</dd>
                 </div>
                 <div>
-                  <dt>Allocated charge</dt>
+                  <dt>{t("chargeUnit")}</dt>
                   <dd>{usd(row.chargeValue)}</dd>
                 </div>
                 <div>
-                  <dt>Receipt per unit</dt>
+                  <dt>{t("receiptUnit")}</dt>
                   <dd>{usd(row.receivedRate, 7)}</dd>
                 </div>
                 <div>
-                  <dt>Destination average after receipt</dt>
+                  <dt>{t("destinationAverage")}</dt>
                   <dd>{weightedRate ? usd(weightedRate, 7) : "Needs stock review"}</dd>
                 </div>
               </dl>

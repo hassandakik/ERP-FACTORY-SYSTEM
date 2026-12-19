@@ -1,4 +1,5 @@
 // Extracted from ./useStockTransferOrderModel.tsx to keep that module under the source-size cap.
+import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { useCallback, useEffect } from "react";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import type { OrderItem, StockItemData } from "../stocktransferorder/types";
@@ -153,7 +154,7 @@ export function useStockTransferOrderSelection({
       }
       setHasDraft(false);
     } catch {
-      toast({ title: "Could not discard draft", variant: "destructive" });
+      toast({ title: stockTransferChargeText("discardFailed"), variant: "destructive" });
     }
   };
 

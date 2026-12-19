@@ -1,3 +1,4 @@
+import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 import { useStockTransferOrderSelection } from "./useStockTransferOrderSelection";
 import { useStockTransferOrderProcessing, useStockTransferOrderSubmission } from "./useStockTransferOrderProcessing";
@@ -207,8 +208,8 @@ export function useStockTransferOrderModel() {
   const guardDraft = (action: () => Promise<void>) => async () => {
     if (pendingCharges) {
       toast({
-        title: "Resolve the local draft before posting",
-        description: "Charged drafts and posted charged orders cannot use the ordinary revision workflow.",
+        title: stockTransferChargeText("resolveDraft"),
+        description: stockTransferChargeText("noRevision"),
         variant: "destructive",
       });
       return;
