@@ -5,7 +5,6 @@ import path from "path";
 import { execFileSync } from "node:child_process";
 import releaseHistory from "./client/src/lib/releaseHistory.json";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
-import { labelAssetExtractionPlugin } from "./build/viteLabelAssetExtractionPlugin.ts";
 import { offlineWorkspacePlugin } from "./build/viteOfflineWorkspacePlugin.ts";
 import { cssColorMixPlugin } from "./build/viteCssColorMixPlugin.ts";
 import { initialChunkAuditPlugin } from "./build/viteInitialChunkAuditPlugin.ts";
@@ -55,7 +54,6 @@ export default defineConfig({
   },
   plugins: [
     productionNodeEnvPlugin,
-    labelAssetExtractionPlugin(),
     cssColorMixPlugin(),
     offlineWorkspacePlugin(),
     fortuneSheetNoEvalPlugin(),
