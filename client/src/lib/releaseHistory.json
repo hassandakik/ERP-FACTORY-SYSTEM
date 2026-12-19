@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.22.8",
+    "date": "2026-12-19",
+    "changes": [
+      "Tidy phone layouts: page headers group extra actions under More, card tables hide empty fields, lone tabs and KPI tiles fit the screen, and long buttons, dates and POS panels no longer spill off narrow screens."
+    ]
+  },
+  {
     "version": "3.22.7",
     "date": "2026-12-19",
     "changes": ["Show eligible German Goods and other Factory ledger accounts when choosing raw-material offload charges."]
