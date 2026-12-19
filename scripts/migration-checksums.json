@@ -368,6 +368,14 @@
     {
       "id": "0092_periodic_linked_receipt_negative_stock_reversal",
       "checksum": "7095c5b8e236936bef6cda1ddcd1f01bcb1072b0c01a1394eef70a1c57a46f3c"
+    },
+    {
+      "id": "0093_stock_transfer_charge_posting",
+      "checksum": "6752f2ad0203f131782fbebe01c3e594f2fd8116cbde9ccc96b2131f9c7d1b5e"
+    },
+    {
+      "id": "0094_stock_transfer_charge_lifecycle",
+      "checksum": "02f6f83d34270292b835d506071dcea047e6bfee3692e5b1678849c438860662"
     }
   ]
 }

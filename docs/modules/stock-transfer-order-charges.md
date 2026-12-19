@@ -41,3 +41,35 @@ The new request field is interactive ERP-only. It is not granted to the HMD
 Connector, offline replay, POS or WhatsApp approvals. The existing connector
 audit pin is unchanged: a future binding would need an independent finance
 permission, approved request identity, and cross-company and rollback tests.
+
+## Migration release order
+
+Stock Transfer Orders PR #4096 uses `0093_stock_transfer_charge_posting`
+and `0094_stock_transfer_charge_lifecycle`. The release base ends at `0092`.
+Factory Attendance PR #3880 independently uses the same two numbers. Do not
+put both pairs on main under those numbers or deploy either branch's conflicting
+migration chain to a shared database.
+
+Use this order if Stock Transfer Orders merges first:
+
+1. Keep the registered stock-transfer migrations at `0093` and `0094`.
+2. Synchronize Attendance with the actual main head. Only if its original
+   migrations have not been applied to the target, give its two pending
+   migrations the next free numbers (rehearsed as `0095` and `0096`).
+3. Register the final pending IDs and checksums, regenerate the combined schema
+   manifest on a disposable database, and verify fresh installation and upgrade
+   from the actual main chain before merging Attendance.
+
+If Attendance merges first, preserve its applied IDs and instead move the
+still-pending Stock Transfer pair to the next two free numbers after main. Check
+the target migration history before making any numbering decision. Never edit or
+renumber an applied migration, modify its stored checksum, or bypass the registry.
+
+Disposable PostgreSQL 18.7 verification against main `b0ed1a07` and Attendance
+head `11978ca8`: the fresh 94-migration Stock Transfer schema matched the checked-in
+manifest, and upgrading from main's 92 migrations had zero missing, changed, or
+extra catalog objects. A fresh combined install and both sequential upgrade
+orders, using temporary renumbering of the second pair only, all recorded 96
+migrations and produced the same 12,343-object catalog. Reapplying the
+Stock-first combined history was a no-op. No Attendance branch, shared database,
+or production migration history was changed during these rehearsals.
