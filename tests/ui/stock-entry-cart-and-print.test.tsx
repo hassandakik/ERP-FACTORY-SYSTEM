@@ -150,11 +150,8 @@ describe("Factory stock entry", () => {
       expect(output[1]).toContain("Sticker Labels");
       if (paper === "A4") {
         const paperDoc = new DOMParser().parseFromString(output[0], "text/html");
-        if (isGermanGoods) {
-          expect(paperDoc.querySelector(".a4-company-wordmark")?.textContent).toBe("H&M");
-        } else {
-          expect(paperDoc.querySelector(".a4-banner-img")?.getAttribute("src")).toContain("/labels/hmd-purple.jpg");
-        }
+        expect(paperDoc.querySelector(".a4-banner-img")?.getAttribute("src")).toContain("/labels/hmd-purple.jpg");
+        expect(Boolean(paperDoc.querySelector(".a4-company-banner"))).toBe(isGermanGoods);
       }
       for (const html of output) {
         const doc = new DOMParser().parseFromString(html, "text/html");
@@ -162,7 +159,7 @@ describe("Factory stock entry", () => {
         expect(Boolean(doc.querySelector(".logo-section img.hmd-default-logo"))).toBe(!isGermanGoods);
         expect(doc.body.textContent).toContain(articleCode);
         expect(doc.querySelector('img[src="/api/barcode/REF300000"]')).not.toBeNull();
-        if (isGermanGoods) expect(doc.querySelector(".a4-banner-img")).toBeNull();
+        if (html === output[1] || paper === "A5") expect(doc.querySelector(".a4-banner-img")).toBeNull();
       }
       // The scanner stays usable while the print tabs are open.
       expect(screen.getByTestId("input-scan-product")).toBeEnabled();

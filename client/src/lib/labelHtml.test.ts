@@ -7,6 +7,7 @@
  * reference number under a barcode is worse than one that fails to print, and
  * nothing here was covered beyond the number formatter.
  */
+import { allHaveGermanGoodsBaleBanners, withGermanGoodsBaleBrand } from "./germanGoodsBaleLabels";
 import { defined } from "@shared/defined";
 import { describe, expect, it } from "vitest";
 import { getPriorityScanLetter, getPriorityScanLetterInk, PRIORITY_SCAN_COLORS } from "@shared/priorityScanColors";
@@ -418,5 +419,38 @@ describe("Pressing/Production priority logo replacement", () => {
     expect(renderLegacyPriorityLogo({ referenceNumber: "R1", priorityColor: color })).toContain(
       `data-priority-color="${color.toLowerCase()}"`
     );
+  });
+});
+
+describe("German Goods artwork", () => {
+  it("keeps other companies and unmatched codes out of the automatic assignment", () => {
+    const cream = label({ articleCode: "H&M10014" });
+    const other = label({ articleCode: "H&M14014", designColor: "red" });
+    const beirut = withGermanGoodsBaleBrand([cream], "Beirut Factory");
+    const german = withGermanGoodsBaleBrand([cream, other], "German Goods");
+    expect(beirut[0].defaultLogo).toBeUndefined();
+    expect(german[1]).toBe(other);
+    expect(allHaveGermanGoodsBaleBanners(beirut)).toBe(false);
+    expect(allHaveGermanGoodsBaleBanners(german)).toBe(false);
+    expect(allHaveGermanGoodsBaleBanners(german.slice(0, 1))).toBe(true);
+    expect(generateCombinedLabelsHtml(beirut)).not.toContain("/labels/hmd-white.jpg");
+  });
+
+  it.each([
+    ["H&M10014", "white"],
+    ["H&M11014", "purple"],
+    ["H&M1204", "green"],
+    ["H&M1304", "gold"],
+  ])("prints %s with the uploaded %s banner, not a saved or manual override", (articleCode, slug) => {
+    const markup = generateCombinedLabelsHtml(
+      [label({ articleCode, defaultLogo: "H&M", designColor: "red" })],
+      "purple"
+    );
+    const doc = new DOMParser().parseFromString(markup, "text/html");
+    expect(Array.from(doc.querySelectorAll(".a4-banner-img"), (img) => img.getAttribute("src"))).toEqual([
+      `/labels/hmd-${slug}.jpg?banner=v3`,
+      `/labels/hmd-${slug}.jpg?banner=v3`,
+    ]);
+    expect(doc.querySelector(".logo-section")?.textContent?.trim()).toBe("H&M");
   });
 });

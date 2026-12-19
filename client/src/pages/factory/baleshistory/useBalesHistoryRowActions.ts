@@ -1,3 +1,5 @@
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { allHaveGermanGoodsBaleBanners, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useBalesHistoryModel.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
@@ -215,10 +217,12 @@ export function useBalesHistoryRowActions({
     }
   };
 
-  const openBrowserReprint = (labels: LabelData[], designColor?: A4DesignColor) => {
+  const companyName = useOptionalCompany()?.selectedCompany?.name;
+  const openBrowserReprint = (entries: LabelData[], designColor?: A4DesignColor) => {
+    const labels = withGermanGoodsBaleBrand(entries, companyName);
     prefetchBannersForPrint();
     const fmt = getPaperFormat();
-    if (fmt === "A4" && !designColor) {
+    if (fmt === "A4" && !designColor && !allHaveGermanGoodsBaleBanners(labels)) {
       setPendingReprintLabels(labels);
       setDesignPickerOpen(true);
       return;
