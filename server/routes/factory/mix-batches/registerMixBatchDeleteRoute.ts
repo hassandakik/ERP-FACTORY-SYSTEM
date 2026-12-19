@@ -15,11 +15,13 @@ import {
   factoryBales,
   factoryPressingBatches,
   factoryDailyUsages,
+  factoryWasteEntries,
 } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { withFactoryValuationEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { toMoney } from "../../../lib/money";
 import { MixLifecycleRefusal, requireMixDeletionSafe } from "../../../services/factory/mixLifecycle";
+import { proveUnconsumedPlannerMix } from "./proveUnconsumedPlannerMix";
 import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerMixBatchDeleteRoute(app: Express) {
@@ -58,7 +60,8 @@ export function registerMixBatchDeleteRoute(app: Express) {
             )
             .for("update");
           if (!batch) return null;
-          const [children, downstreamSources, bales, pressing, usages] = await Promise.all([
+          const plannerCandidate = batch.status === "COMPLETED";
+          const [children, downstreamSources, bales, pressing, usages, waste] = await Promise.all([
             tx
               .select({ id: factoryMixBatches.id })
               .from(factoryMixBatches)
@@ -66,7 +69,7 @@ export function registerMixBatchDeleteRoute(app: Express) {
                 and(
                   eq(factoryMixBatches.companyId, companyId),
                   eq(factoryMixBatches.carryForwardFromId, id),
-                  isNull(factoryMixBatches.deletedAt)
+                  plannerCandidate ? undefined : isNull(factoryMixBatches.deletedAt)
                 )
               )
               .limit(1),
@@ -76,7 +79,13 @@ export function registerMixBatchDeleteRoute(app: Express) {
               .select({ id: factoryMixBatchSources.id })
               .from(factoryMixBatchSources)
               .innerJoin(factoryMixBatches, eq(factoryMixBatches.id, factoryMixBatchSources.mixBatchId))
-              .where(and(eq(factoryMixBatchSources.sourceBatchId, id), isNull(factoryMixBatches.deletedAt)))
+              .where(
+                and(
+                  eq(factoryMixBatchSources.sourceBatchId, id),
+                  eq(factoryMixBatches.companyId, companyId),
+                  plannerCandidate ? undefined : isNull(factoryMixBatches.deletedAt)
+                )
+              )
               .limit(1),
             tx
               .select({ id: factoryBales.id })
@@ -85,7 +94,7 @@ export function registerMixBatchDeleteRoute(app: Express) {
                 and(
                   eq(factoryBales.companyId, companyId),
                   eq(factoryBales.mixBatchId, id),
-                  isNull(factoryBales.deletedAt)
+                  plannerCandidate ? undefined : isNull(factoryBales.deletedAt)
                 )
               )
               .limit(1),
@@ -99,11 +108,23 @@ export function registerMixBatchDeleteRoute(app: Express) {
               .from(factoryDailyUsages)
               .where(and(eq(factoryDailyUsages.companyId, companyId), eq(factoryDailyUsages.mixBatchId, id)))
               .limit(1),
+            tx
+              .select({ id: factoryWasteEntries.id })
+              .from(factoryWasteEntries)
+              .where(and(eq(factoryWasteEntries.companyId, companyId), eq(factoryWasteEntries.mixBatchId, id)))
+              .limit(1),
           ]);
-          requireMixDeletionSafe(
-            batch,
-            [children, downstreamSources, bales, pressing, usages].some((rows) => rows.length > 0)
+          const linkedDownstream = [children, downstreamSources, bales, pressing, usages, waste].some(
+            (rows) => rows.length > 0
           );
+          const batchSourceRows = await tx
+            .select()
+            .from(factoryMixBatchSources)
+            .where(eq(factoryMixBatchSources.mixBatchId, id))
+            .for("update");
+          const plannerProof =
+            plannerCandidate && !linkedDownstream ? await proveUnconsumedPlannerMix(tx, batch, batchSourceRows) : null;
+          if (!plannerProof) requireMixDeletionSafe(batch, linkedDownstream);
           return withFactoryValuationEventTx(
             tx,
             companyId,
@@ -123,15 +144,6 @@ export function registerMixBatchDeleteRoute(app: Express) {
                 .returning({ id: factoryMixBatches.id });
 
               if (!updated) return null;
-
-              const batchSourceRows = await tx
-                .select({
-                  containerId: factoryMixBatchSources.containerId,
-                  sourceBatchId: factoryMixBatchSources.sourceBatchId,
-                  weightKg: factoryMixBatchSources.weightKg,
-                })
-                .from(factoryMixBatchSources)
-                .where(eq(factoryMixBatchSources.mixBatchId, id));
 
               for (const src of batchSourceRows) {
                 const weight = toMoney(src.weightKg);
@@ -228,7 +240,12 @@ export function registerMixBatchDeleteRoute(app: Express) {
                   tableName: "factory_mix_batches",
                   recordId: id,
                   recordIdentifier: `Mix Batch #${id}`,
-                  changes: null,
+                  changes: plannerProof
+                    ? {
+                        reversal: { old: null, new: plannerProof },
+                        restoredKg: { old: null, new: batch.totalWeightKg },
+                      }
+                    : null,
                 },
                 tx
               );

@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.22.3",
+    "date": "2026-12-19",
+    "changes": ["Return the raw material from an unused Fixed Production Planner mix batch when it is deleted, without reversing production."]
+  },
+  {
     "version": "3.22.2",
     "date": "2026-12-19",
     "changes": ["Remove the Fixed Production Planner’s 7-ton preset and use visible columns in PNG and WhatsApp images."]

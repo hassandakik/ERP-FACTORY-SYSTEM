@@ -56,6 +56,7 @@ export function registerFactoryMixBatchCreateRoutes(app: Express) {
           return await consumeMixBatchSourcesTx(
             {
               sources,
+              onHandOnly,
               companyId,
               weightOf,
               batchSources,

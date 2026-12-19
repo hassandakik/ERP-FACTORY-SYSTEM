@@ -244,3 +244,118 @@ describe("mix batch create", () => {
     });
   });
 });
+
+describe("delete an untouched fixed-planner mix", () => {
+  async function planner(w: FactoryWorld, withMarker = true) {
+    const supplierId = await supplier(w, "0.5");
+    const first = await container(w, supplierId, "3000");
+    const second = await container(w, supplierId, "2000");
+    const res = await w.agent.post(URL).send({
+      name: "Production plan (5 t)",
+      onHandOnly: withMarker ? true : undefined,
+      supplierSources: [{ supplierId, weightKg: "5000" }],
+    });
+    expect(res.status, res.text).toBe(200);
+    expect(res.body.status).toBe("COMPLETED");
+    expect(await usedKg(w, first.rawStockId)).toBe(3000);
+    expect(await usedKg(w, second.rawStockId)).toBe(2000);
+    return { id: res.body.id as number, first, second };
+  }
+
+  it("restores every physical source exactly once and retains original lineage and cost", async () => {
+    await withFactoryWorld(async (w) => {
+      const { id, first, second } = await planner(w);
+      const balances = await w.q("SELECT total_cost, cost_per_kg FROM factory_mix_batches WHERE id = $1", [id]);
+      const sourceSnapshot = await sourcesOf(w, id);
+      const deleted = await w.agent.delete(`${URL}/${id}`);
+      expect(deleted.status, deleted.text).toBe(200);
+      expect(await usedKg(w, first.rawStockId)).toBe(0);
+      expect(await usedKg(w, second.rawStockId)).toBe(0);
+      expect(await sourcesOf(w, id)).toEqual(sourceSnapshot);
+      expect(await w.q("SELECT total_cost, cost_per_kg FROM factory_mix_batches WHERE id = $1", [id])).toEqual(
+        balances
+      );
+      const audit = await w.q(
+        "SELECT action, changes->'reversal'->>'new' AS proof FROM audit_log WHERE company_id = $1 AND table_name = 'factory_mix_batches' AND record_id = $2 ORDER BY id",
+        [w.companyId, id]
+      );
+      expect(audit).toEqual([
+        { action: "create", proof: null },
+        { action: "delete", proof: "ON_HAND_PLANNER" },
+      ]);
+      expect((await w.agent.delete(`${URL}/${id}`)).status).toBe(404);
+      expect(await usedKg(w, first.rawStockId)).toBe(0);
+    });
+  });
+
+  it("uses unchanged source and creation evidence for historical planner batches without the marker", async () => {
+    await withFactoryWorld(async (w) => {
+      const supplierId = await supplier(w, "0.5");
+      const source = await container(w, supplierId, "5000");
+      await w.q("UPDATE factory_raw_stock SET used_kg = 5000 WHERE id = $1", [source.rawStockId]);
+      const id = await w.one(
+        `INSERT INTO factory_mix_batches
+           (company_id, batch_code, batch_number, name, status, total_weight_kg, used_kg, cost_per_kg, total_cost)
+         VALUES ($1, $2::varchar, $2::varchar, 'Production plan (5 t)', 'COMPLETED', 5000, 5000, 0.5, 2500)
+         RETURNING id`,
+        [w.companyId, `${w.tag}-LEGACY`]
+      );
+      await w.q(
+        `INSERT INTO factory_mix_batch_sources
+           (mix_batch_id, container_id, supplier_id, inventory_supplier_id, source_type, source_id, weight_kg, quantity_kg, cost_per_kg, total_cost)
+         VALUES ($1, $2, $3, $3, 'SUPPLIER_FIFO', $3, 5000, 5000, 0.5, 2500)`,
+        [id, source.containerId, supplierId]
+      );
+      expect((await w.agent.delete(`${URL}/${id}`)).status).toBe(409);
+      await w.q(
+        `INSERT INTO audit_log (company_id, user_id, username, action, table_name, record_id, record_identifier, changes)
+         VALUES ($1, $2, $3, 'create', 'factory_mix_batches', $4, $5, $6)`,
+        [
+          w.companyId,
+          w.userId,
+          w.username,
+          id,
+          `${w.tag}-LEGACY – Production plan (5 t)`,
+          JSON.stringify({ totalWeightKg: { old: null, new: "5000.000" }, totalCost: { old: null, new: "2500.00" } }),
+        ]
+      );
+      const res = await w.agent.delete(`${URL}/${id}`);
+      expect(res.status, res.text).toBe(200);
+      expect(await usedKg(w, source.rawStockId)).toBe(0);
+    });
+  });
+
+  it("refuses normal completed mixes even when they use a planner name", async () => {
+    await withFactoryWorld(async (w) => {
+      const { id, first } = await planner(w, false);
+      expect((await w.agent.delete(`${URL}/${id}`)).status).toBe(409);
+      expect(await usedKg(w, first.rawStockId)).toBe(3000);
+    });
+  });
+
+  it("refuses drafts with actual waste and leaves every source unchanged", async () => {
+    await withFactoryWorld(async (w) => {
+      const { id, first, second } = await planner(w);
+      await w.q(
+        "INSERT INTO factory_waste_entries (company_id, date, mix_batch_id, kg_waste) VALUES ($1, CURRENT_DATE, $2, 1)",
+        [w.companyId, id]
+      );
+      expect((await w.agent.delete(`${URL}/${id}`)).status).toBe(409);
+      expect(await usedKg(w, first.rawStockId)).toBe(3000);
+      expect(await usedKg(w, second.rawStockId)).toBe(2000);
+    });
+  });
+
+  it("rolls back the soft-delete and every restoration if an exact source cannot be restored", async () => {
+    await withFactoryWorld(async (w) => {
+      const { id, first, second } = await planner(w);
+      await w.q("UPDATE factory_raw_stock SET used_kg = used_kg - 1 WHERE id = $1", [second.rawStockId]);
+      expect((await w.agent.delete(`${URL}/${id}`)).status).toBe(409);
+      expect(await usedKg(w, first.rawStockId)).toBe(3000);
+      expect(await usedKg(w, second.rawStockId)).toBe(1999);
+      expect(await w.q("SELECT deleted_at FROM factory_mix_batches WHERE id = $1", [id])).toEqual([
+        { deleted_at: null },
+      ]);
+    });
+  });
+});
