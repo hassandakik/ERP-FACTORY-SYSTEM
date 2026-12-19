@@ -8,6 +8,7 @@ export function parseMixBatchCreateRequest(req: Request, res: Response) {
 
   const {
     supplierSources = [],
+    onHandOnly = false,
     openingBatchId,
     name,
     notes,
@@ -52,6 +53,7 @@ export function parseMixBatchCreateRequest(req: Request, res: Response) {
     companyId,
     supplierSources,
     openingBatchId,
+    onHandOnly: onHandOnly === true,
     name,
     notes,
     sources,

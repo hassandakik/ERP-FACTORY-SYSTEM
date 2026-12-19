@@ -1,5 +1,7 @@
 import { usePlannerColumns, PlannerColumns } from "./PlannerColumns";
 import { PlannerToolbar } from "./PlannerToolbar";
+import { PlannerMixBatchAction } from "./PlannerMixBatchAction";
+import { API } from "@/lib/api/endpoints";
 import { PlannerTonnages, usePlannerTonnages } from "./PlannerTonnages";
 import { allocationForTons, projectPlan, sumFixedProductionRows } from "./fixedProductionPlannerCalculations";
 import { Calculator } from "lucide-react";
@@ -22,7 +24,7 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
 
   const tonnages = usePlannerTonnages();
   const visibility = usePlannerColumns();
-  const visibleTons = tonnages.tons.filter(tons => !visibility.hidden.includes(`allocation-${tons}`));
+  const visibleTons = tonnages.tons.filter((tons) => !visibility.hidden.includes(`allocation-${tons}`));
   const coverageTonnage = tonnages.selected;
   const rows = model.rows.map((row) => projectPlan(row, coverageTonnage));
   const totals = sumFixedProductionRows(rows);
@@ -49,6 +51,20 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
             <PlannerTonnages tr={model.tr} state={tonnages} />
             <PlannerColumns tr={model.tr} tons={tonnages.tons} state={visibility} />
           </div>
+          {model.open && (
+            <PlannerMixBatchAction
+              tons={coverageTonnage}
+              rows={rows}
+              rawStock={props.rawStock}
+              suppliers={props.suppliers}
+              onOpenChange={props.onOpenChange}
+              tr={model.tr}
+              ready={
+                model.ready && !model.pending && !props.rawStockLoading && !props.rawStockError && !props.suppliersError
+              }
+              canCreate={model.recordChanges.canCreate("POST", API.factory.mixBatches.path)}
+            />
+          )}
           {model.planQuery.isError || model.otwQuery.isError || model.categoryQuery.isError || model.snapshotError ? (
             <div role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">
               {model.tr("loadError")}
@@ -63,88 +79,92 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
           ) : (
             <DataTable
               className="tabular-nums"
-              minimumWidth={`${180 + visibleTons.length * 124 + ["inHand", "otw", "total", "withOtw", "withoutOtw", "containers"].filter(id => !visibility.hidden.includes(id)).length * 130}px`}
+              minimumWidth={`${180 + visibleTons.length * 124 + ["inHand", "otw", "total", "withOtw", "withoutOtw", "containers"].filter((id) => !visibility.hidden.includes(id)).length * 130}px`}
               wrapperClassName="min-h-0"
               emptyMessage={model.tr("noSuppliers")}
-              columns={([
-                {
-                  id: "origin",
-                  header: model.tr("origin"),
-                  className: "font-medium",
-                  cell: (row) => row.name,
-                  footer: model.tr("planFor"),
-                },
-                kgColumn("inHand", model.tr("inHand"), (row) => row.inHand, displayKg(model.totals.inHand)),
-                kgColumn("otw", model.tr("otw"), (row) => row.otw, displayKg(model.totals.otw)),
-                {
-                  ...kgColumn("total", model.tr("total"), (row) => row.total, displayKg(model.totals.total)),
-                  className: "font-semibold",
-                },
-                ...tonnages.tons.map((tons) => tinted(
+              columns={(
+                [
                   {
-                    id: `allocation-${tons}`,
-                    header: model.tr("tonColumn", { tons }),
-                    numeric: true,
-                    footer: displayKg(allocationForTons(totals.allocation20, tons)),
-                    cell: (row) => {
-                      const kg = allocationForTons(row.allocation20, tons);
-                      if (model.locked || !model.recordChanges.allowed) return displayKg(kg);
-                      const edit = model.edits[row.id];
-                      return (
-                        <NumericInput
-                          inputMode="decimal"
-                          min="0"
-                          step="0.001"
-                          aria-label={model.tr("allocationLabel", { name: row.name, tons })}
-                          data-testid={`fixed-production-${tons}t-${row.id}`}
-                          className="ms-auto h-8 w-24 text-end font-mono"
-                          value={edit?.tons === tons ? edit.raw : String(Math.round(kg * 1000) / 1000)}
-                          placeholder="0"
-                          onChange={(event) => model.editAllocation(row.id, tons, event.target.value)}
-                          disabled={model.pending}
-                        />
-                      );
+                    id: "origin",
+                    header: model.tr("origin"),
+                    className: "font-medium",
+                    cell: (row) => row.name,
+                    footer: model.tr("planFor"),
+                  },
+                  kgColumn("inHand", model.tr("inHand"), (row) => row.inHand, displayKg(model.totals.inHand)),
+                  kgColumn("otw", model.tr("otw"), (row) => row.otw, displayKg(model.totals.otw)),
+                  {
+                    ...kgColumn("total", model.tr("total"), (row) => row.total, displayKg(model.totals.total)),
+                    className: "font-semibold",
+                  },
+                  ...tonnages.tons.map((tons) =>
+                    tinted(
+                      {
+                        id: `allocation-${tons}`,
+                        header: model.tr("tonColumn", { tons }),
+                        numeric: true,
+                        footer: displayKg(allocationForTons(totals.allocation20, tons)),
+                        cell: (row) => {
+                          const kg = allocationForTons(row.allocation20, tons);
+                          if (model.locked || !model.recordChanges.allowed) return displayKg(kg);
+                          const edit = model.edits[row.id];
+                          return (
+                            <NumericInput
+                              inputMode="decimal"
+                              min="0"
+                              step="0.001"
+                              aria-label={model.tr("allocationLabel", { name: row.name, tons })}
+                              data-testid={`fixed-production-${tons}t-${row.id}`}
+                              className="ms-auto h-8 w-24 text-end font-mono"
+                              value={edit?.tons === tons ? edit.raw : String(Math.round(kg * 1000) / 1000)}
+                              placeholder="0"
+                              onChange={(event) => model.editAllocation(row.id, tons, event.target.value)}
+                              disabled={model.pending}
+                            />
+                          );
+                        },
+                      },
+                      tons === coverageTonnage ? "amber" : tons === 20 ? "blue" : "sky"
+                    )
+                  ),
+                  tinted(
+                    {
+                      id: "withOtw",
+                      header: model
+                        .tr("withOtw")
+                        .replace("17.5", String(coverageTonnage))
+                        .replace("17,5", String(coverageTonnage).replace(".", ",")),
+                      numeric: true,
+                      cell: (row) => row.withOtwDays.toFixed(2),
+                      footer: totals.withOtwDays.toFixed(2),
                     },
-                  },
-                  tons === coverageTonnage ? "amber" : tons === 20 ? "blue" : "sky"
-                )),
-                tinted(
-                  {
-                    id: "withOtw",
-                    header: model
-                      .tr("withOtw")
-                      .replace("17.5", String(coverageTonnage))
-                      .replace("17,5", String(coverageTonnage).replace(".", ",")),
-                    numeric: true,
-                    cell: (row) => row.withOtwDays.toFixed(2),
-                    footer: totals.withOtwDays.toFixed(2),
-                  },
-                  "emerald"
-                ),
-                tinted(
-                  {
-                    id: "withoutOtw",
-                    header: model
-                      .tr("withoutOtw")
-                      .replace("17.5", String(coverageTonnage))
-                      .replace("17,5", String(coverageTonnage).replace(".", ",")),
-                    numeric: true,
-                    cell: (row) => row.withoutOtwDays.toFixed(2),
-                    footer: totals.withoutOtwDays.toFixed(2),
-                  },
-                  "slate"
-                ),
-                tinted(
-                  {
-                    id: "containers",
-                    header: model.tr("containersToOrder"),
-                    numeric: true,
-                    cell: (row) => row.containersToOrder.toFixed(2),
-                    footer: totals.containersToOrder.toFixed(2),
-                  },
-                  "lime"
-                ),
-              ] satisfies PlannerColumn[]).filter(column => !visibility.hidden.includes(column.id))}
+                    "emerald"
+                  ),
+                  tinted(
+                    {
+                      id: "withoutOtw",
+                      header: model
+                        .tr("withoutOtw")
+                        .replace("17.5", String(coverageTonnage))
+                        .replace("17,5", String(coverageTonnage).replace(".", ",")),
+                      numeric: true,
+                      cell: (row) => row.withoutOtwDays.toFixed(2),
+                      footer: totals.withoutOtwDays.toFixed(2),
+                    },
+                    "slate"
+                  ),
+                  tinted(
+                    {
+                      id: "containers",
+                      header: model.tr("containersToOrder"),
+                      numeric: true,
+                      cell: (row) => row.containersToOrder.toFixed(2),
+                      footer: totals.containersToOrder.toFixed(2),
+                    },
+                    "lime"
+                  ),
+                ] satisfies PlannerColumn[]
+              ).filter((column) => !visibility.hidden.includes(column.id))}
               rows={rows}
               rowKey={(row) => row.id}
             />

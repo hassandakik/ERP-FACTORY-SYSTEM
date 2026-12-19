@@ -139,6 +139,48 @@ describe("mix batch create refusals", () => {
 });
 
 describe("mix batch create", () => {
+  it("rolls back every supplier deduction when a planned batch would require an advance", async () => {
+    await withFactoryWorld(async (w) => {
+      const first = await supplier(w, "0.3");
+      const second = await supplier(w, "0.6");
+      const enough = await container(w, first, "10");
+      const short = await container(w, second, "4");
+      const before = await mixCount(w);
+      const res = await w.agent.post(URL).send({
+        onHandOnly: true,
+        supplierSources: [
+          { supplierId: first, weightKg: "5" },
+          { supplierId: second, weightKg: "6" },
+        ],
+      });
+      expect(res.status).toBe(409);
+      expect(res.body.code).toBe("MIX_RAW_STOCK_SHORTAGE");
+      expect(await usedKg(w, enough.rawStockId)).toBe(0);
+      expect(await usedKg(w, short.rawStockId)).toBe(0);
+      expect(await mixCount(w)).toBe(before);
+    });
+  });
+
+  it("uses recorded ADD stock and locked FX costing without taking a supplier advance", async () => {
+    await withFactoryWorld(async (w) => {
+      const id = await supplier(w, "0.3");
+      const source = await container(w, id, "4");
+      await addAdjustment(w, id, "1");
+      const res = await w.agent.post(URL).send({
+        onHandOnly: true,
+        batchDate: "2026-02-01",
+        supplierSources: [{ supplierId: id, weightKg: "5", costPerKg: "99" }],
+      });
+      expect(res.status).toBe(200);
+      expect(Number(res.body.totalCost)).toBe(1.5);
+      expect((await sourcesOf(w, res.body.id)).map((row) => row.source_type)).toEqual([
+        "SUPPLIER_FIFO",
+        "SUPPLIER_ADJUSTMENT_BACKED",
+      ]);
+      expect(await usedKg(w, source.rawStockId)).toBe(5);
+    });
+  });
+
   it("carries forward an opening batch and draws batch and container sources", async () => {
     await withFactoryWorld(async (w) => {
       const opening = await batch(w, "OPEN", "10", "4", "0.5");
