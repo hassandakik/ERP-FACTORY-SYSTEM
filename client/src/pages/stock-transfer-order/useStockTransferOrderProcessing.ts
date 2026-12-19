@@ -1,7 +1,7 @@
 // Extracted from ./useStockTransferOrderModel.tsx to keep that module under the source-size cap.
 import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { useMutation } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { toIsoLocalDate } from "@/lib/format/dates";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useStockTransferOrderWorkflows } from "./useStockTransferOrderWorkflows";
 import { isGloballyHandledError, useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
@@ -107,7 +107,7 @@ export function useStockTransferOrderProcessing({
       if (existingTransfer && (existingTransfer.chargeLifecycleStatus || existingTransfer.chargeVoucherId)) {
         const response = await apiRequest(
           "POST",
-          "/api/stock-transfer-orders",
+          API.stockTransferOrder.root.path,
           transferChargeLifecycleRequest(existingTransfer, existingVoucher, data, charges, draftKey)
         );
         return response.json();
@@ -143,7 +143,7 @@ export function useStockTransferOrderProcessing({
         return response.json();
       }
 
-      const response = await apiRequest("POST", "/api/stock-transfer-orders", {
+      const response = await apiRequest("POST", API.stockTransferOrder.root.path, {
         destinationLocationId: data.destinationLocationId,
         notes: `Stock Transfer Order - ${data.orderItems.length} items`,
         voucherDate: data.voucherDate,
@@ -185,7 +185,7 @@ export function useStockTransferOrderProcessing({
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, editVoucherId] });
       void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
+      void queryClient.invalidateQueries({ queryKey: [API.locations.summary.path] });
       if (editVoucherId) navigate("/daybook");
       else if (result.transfer?.chargeLifecycleStatus === "draft" && result.voucher?.id) {
         navigate(`/stock-transfer-order?edit=${result.voucher.id}`);
@@ -283,7 +283,7 @@ export function useStockTransferOrderSubmission({
     setIsProcessing(true);
     // A failed save is reported by the mutation's onError and keeps the order for another try.
     processOrderMutation.mutate(
-      { orderItems, destinationLocationId, voucherDate: format(transferDate, "yyyy-MM-dd"), optional: isOptional },
+      { orderItems, destinationLocationId, voucherDate: toIsoLocalDate(transferDate), optional: isOptional },
       {
         onSuccess: () => {
           if (!editVoucherId) setOrderItems([]);
@@ -315,7 +315,7 @@ export function useStockTransferOrderSubmission({
       {
         orderItems,
         destinationLocationId,
-        voucherDate: format(transferDate, "yyyy-MM-dd"),
+        voucherDate: toIsoLocalDate(transferDate),
         optional: false,
         reverseCharges: true,
       },

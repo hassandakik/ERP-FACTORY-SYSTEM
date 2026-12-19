@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { allocateTransferChargeCosts, estimateTransferIssueValue } from "@shared/stockTransferChargeAllocation";
 import { useErpCostFields } from "@/hooks/useErpCostFields";
+import { formatUsd } from "@/lib/moneyDisplay";
+import { API } from "@/lib/api/endpoints";
 import { apiGet } from "@/lib/api/request";
 import { companyDataKey } from "@/lib/frontendDataArchitecture";
 import type { LocationData, LocationSummaryResponse } from "../stocktransferorder/types";
@@ -14,7 +16,7 @@ type Model = Pick<
   ReturnType<typeof useStockTransferOrderModel>,
   "selectedCompany" | "orderItems" | "destinationLocationId" | "editVoucherId" | "locations" | "hasDraft"
 >;
-const summaryPath = "/api/location-summary";
+const summaryPath = API.locations.summary.path;
 
 function buildPreview(snapshot: LocationSummaryResponse, model: Model, totalUsd: number) {
   const destinationId = model.destinationLocationId;
@@ -33,14 +35,6 @@ function buildPreview(snapshot: LocationSummaryResponse, model: Model, totalUsd:
   }
   return allocateTransferChargeCosts(lines, totalUsd.toFixed(2), destination);
 }
-
-const usd = (value: string, precision = 2) =>
-  Number(value).toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: precision,
-  });
 
 export function StockTransferChargeCostPreview({ model, totalUsd }: { model: Model; totalUsd: number | null }) {
   const t = useStockTransferChargeText();
@@ -115,8 +109,8 @@ function TransferCostBreakdown({
     >
       <h3 className="font-semibold">{t("preview")}</h3>
       <p className="text-muted-foreground">
-        Current stock estimate. Source value {usd(plan.sourceValue)} + charges {usd(plan.chargeTotal)} = receipt value{" "}
-        {usd(plan.receivedValue)}.
+        Current stock estimate. Source value {formatUsd(plan.sourceValue)} + charges {formatUsd(plan.chargeTotal)} =
+        receipt value {formatUsd(plan.receivedValue)}.
       </p>
       <ul className="divide-y rounded-md border">
         {plan.lines.map((row) => {
@@ -130,19 +124,19 @@ function TransferCostBreakdown({
               <dl className="grid gap-2 tabular-nums sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <dt>{t("sourceUnit")}</dt>
-                  <dd>{usd(row.sourceRate, 7)}</dd>
+                  <dd>{formatUsd(row.sourceRate, 2, 7)}</dd>
                 </div>
                 <div>
                   <dt>{t("chargeUnit")}</dt>
-                  <dd>{usd(row.chargeValue)}</dd>
+                  <dd>{formatUsd(row.chargeValue)}</dd>
                 </div>
                 <div>
                   <dt>{t("receiptUnit")}</dt>
-                  <dd>{usd(row.receivedRate, 7)}</dd>
+                  <dd>{formatUsd(row.receivedRate, 2, 7)}</dd>
                 </div>
                 <div>
                   <dt>{t("destinationAverage")}</dt>
-                  <dd>{weightedRate ? usd(weightedRate, 7) : "Needs stock review"}</dd>
+                  <dd>{weightedRate ? formatUsd(weightedRate, 2, 7) : "Needs stock review"}</dd>
                 </div>
               </dl>
             </li>

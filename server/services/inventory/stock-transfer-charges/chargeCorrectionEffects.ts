@@ -1,11 +1,12 @@
-import { and, eq, sql } from "drizzle-orm";
-import { inventory, inventoryValueMovements, vouchers } from "@shared/schema";
+import { and, eq } from "drizzle-orm";
+import { inventoryValueMovements, vouchers } from "@shared/schema";
 import { allocateTransferChargeCosts } from "@shared/stockTransferChargeAllocation";
 import type { DbTransaction } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { lockInventoryRow } from "../../../storage/inventoryRowLock";
 import { canonicalStockMovementAdapter } from "../../../storage/stock-ops/applyStockTransferInventoryTx";
 import { postErpVoucherTx } from "../../accounting/erp-voucher-posting/erpVoucherPosting";
+import { updateLockedInventoryValueTx } from "../inventory-balance-writes/inventoryBalanceWrites";
 import { postStockMovementTx } from "../stockMovementIntegrityService";
 import { restoreIssuedValueTx, reverseReceivedValueTx } from "../value-exact-reversal/valueExactReversal";
 import type { NormalizedStockTransferCharges } from "../stockTransferChargePosting";
@@ -118,15 +119,12 @@ export async function writeStockChargeValueMovementTx(
   const next = toMoney(row.value).plus(delta);
   if (next.lt(0) || !toMoney(row.quantity).gt(0))
     throw stockChargeConflict("The charge would leave invalid stock value.");
-  const [updated] = await tx
-    .update(inventory)
-    .set({
-      totalValue: next.toFixed(2),
-      averageRate: next.div(row.quantity).toFixed(7),
-      lastUpdated: sql`clock_timestamp()`,
-    })
-    .where(and(eq(inventory.id, row.rowId), eq(inventory.companyId, evidence.companyId)))
-    .returning({ id: inventory.id });
+  const updated = await updateLockedInventoryValueTx(tx, {
+    companyId: evidence.companyId,
+    rowId: row.rowId,
+    totalValue: next.toFixed(2),
+    averageRate: next.div(row.quantity).toFixed(7),
+  });
   if (!updated) throw stockChargeConflict("Could not update the matching stock row for the charge.");
   await tx.insert(inventoryValueMovements).values({ ...evidence, quantityDelta: "0", valueDelta: delta.toFixed(2) });
 }

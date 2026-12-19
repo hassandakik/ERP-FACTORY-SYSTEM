@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { API } from "@/lib/api/endpoints";
 import {
   chargeAmountUsd,
@@ -23,16 +24,6 @@ import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 type Account = { id: number; code: string; name: string; accountType: string; active?: boolean };
 const payableTypes = /^(liability|current liability|loans?|duty agent|transporter agent|accounts payable)$/i;
-const usd = (value: number | null, digits = 2) =>
-  value === null
-    ? "—"
-    : value.toLocaleString("en-US", {
-        style: "currency",
-        currency: "USD",
-        minimumFractionDigits: 2,
-        maximumFractionDigits: digits,
-      });
-
 export function StockTransferOrderCharges({ model }: { model: Model }) {
   const t = useStockTransferChargeText();
   const [expanded, setExpanded] = useState(model.charges.length > 0);
@@ -92,7 +83,7 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
           Additional Charges ({charges.length}){lifecycle ? ` · ${lifecycle}` : ""}
         </span>
         <span className="flex items-center gap-2 tabular-nums">
-          {usd(preview.totalUsd)} <ChevronDown className={expanded ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
+          {formatUsd(preview.totalUsd)} <ChevronDown className={expanded ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
         </span>
       </Button>
       {expanded && (
@@ -223,7 +214,7 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
                   </div>
                 )}
               </div>
-              <p className="text-sm text-muted-foreground">Converted charge: {usd(chargeAmountUsd(charge))}</p>
+              <p className="text-sm text-muted-foreground">Converted charge: {formatUsd(chargeAmountUsd(charge))}</p>
               {(!charge.description.trim() ||
                 !inventoryOptions.some((a) => a.value === charge.debitAccountId) ||
                 !payableOptions.some((a) => a.value === charge.creditAccountId) ||
@@ -240,11 +231,11 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
             </div>
             <div>
               <dt className="text-muted-foreground">{t("totalCharges")}</dt>
-              <dd className="font-semibold tabular-nums">{usd(preview.totalUsd)}</dd>
+              <dd className="font-semibold tabular-nums">{formatUsd(preview.totalUsd)}</dd>
             </div>
             <div>
               <dt className="text-muted-foreground">{t("extraCost")}</dt>
-              <dd className="font-semibold tabular-nums">{usd(preview.perBale, 6)}</dd>
+              <dd className="font-semibold tabular-nums">{formatUsd(preview.perBale, 2, 6)}</dd>
             </div>
           </dl>
           {charges.length > 0 && <StockTransferChargeCostPreview model={model} totalUsd={preview.totalUsd} />}
