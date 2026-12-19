@@ -1,3 +1,5 @@
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./WipersReEntry.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
@@ -20,7 +22,9 @@ export function useWipersReEntryPrinting({
   Awaited<ReturnType<typeof useWipersReEntryData>>,
   "createdBales" | "entryDate" | "modeApiRequest" | "setDesignPickerOpen" | "setPendingLabels" | "toast"
 >) {
-  const openBrowserPrint = (labels: LabelData[], format: "A4" | "A5" | "sticker", designColor?: A4DesignColor) => {
+  const companyName = useOptionalCompany()?.selectedCompany?.name;
+  const openBrowserPrint = (entries: LabelData[], format: "A4" | "A5" | "sticker", designColor?: A4DesignColor) => {
+    const labels = withGermanGoodsBaleBrand(entries, companyName);
     if (printLabelsInBrowser(labels, format, designColor)) return;
     setPendingLabels(labels);
     setDesignPickerOpen(true);
@@ -54,8 +58,7 @@ export function useWipersReEntryPrinting({
     if (!labels) return;
     const paperFormat = getPaperFormat();
     if (paperFormat === "A4") {
-      setPendingLabels(labels);
-      setDesignPickerOpen(true);
+      openBrowserPrint(labels, "A4");
     } else {
       openBrowserPrint(labels, "sticker");
     }

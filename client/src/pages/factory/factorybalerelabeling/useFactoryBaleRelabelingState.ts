@@ -1,3 +1,4 @@
+import { withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./FactoryBaleRelabeling.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
@@ -159,7 +160,10 @@ export function useFactoryBaleRelabelingState() {
 
     let preparedLabels: LabelData[];
     try {
-      preparedLabels = await preparePriorityPrintLabels(labels, factoryApiRequest);
+      preparedLabels = withGermanGoodsBaleBrand(
+        await preparePriorityPrintLabels(labels, factoryApiRequest),
+        selectedCompany?.name
+      );
     } catch (error) {
       toast({ title: "Priority printing failed", description: getErrorDetails(error).message, variant: "destructive" });
       return;

@@ -9,6 +9,7 @@ import {
   detailBlockCss,
   getDesignBannerUrl,
 } from "./labelHtmlHelpers";
+import { germanGoodsBaleBanner } from "./germanGoodsBaleLabels";
 import type { LabelData, A4DesignColor } from "./labelHtmlHelpers";
 export {
   formatLabelNum,
@@ -102,13 +103,15 @@ export function generateCombinedLabelsHtml(labels: LabelData[], designColor?: A4
   for (const label of labels) {
     // Priority bales use the ordinary layout; only the small logo differs.
     validatePriorityLabelColor(label);
-    const effectiveColor = label.designColor || designColor;
+    const companyBanner = germanGoodsBaleBanner(label);
+    const effectiveColor = companyBanner || label.designColor || designColor;
     const bannerUrl = effectiveColor ? getDesignBannerUrl(effectiveColor) : getHeaderImage(label.articleCode);
-    const banner = !bannerUrl
-      ? ""
-      : label.defaultLogo === "H&M"
-        ? '<div class="a4-company-wordmark">H&amp;M</div>'
-        : `<img class="a4-banner-img" src="${bannerUrl}" alt="" />`;
+    const banner =
+      bannerUrl && (companyBanner || label.defaultLogo !== "H&M")
+        ? `<img class="a4-banner-img${companyBanner ? " a4-company-banner" : ""}" src="${bannerUrl}" alt="" />`
+        : label.defaultLogo === "H&M" && (companyBanner || bannerUrl)
+          ? '<div class="a4-company-wordmark">H&amp;M</div>'
+          : "";
     const gapContent = `<div class="a4-preprint-gap">${banner}</div>`;
 
     labelsHtml += `
@@ -146,6 +149,7 @@ ${companyWordmarkCss}
     .a4-preprint-gap { height: 90mm; flex-shrink: 0; overflow: hidden; }
     .a4-company-wordmark { height: 100%; display: grid; place-items: center; color: #000; font: 900 48pt/1 Arial, Helvetica, sans-serif; }
     .a4-banner-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .a4-company-banner { object-fit: contain; }
     .a4-top-content { height: 58.5mm; flex-shrink: 0; display: flex; flex-direction: row; gap: 6mm; align-items: flex-start; padding: 0 10mm; }
     .a4-detail-left { flex-shrink: 0; width: 76mm; max-height: 58.5mm; overflow: hidden; border: 0.3mm solid #ccc; }
     .a4-name-right { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; height: 58.5mm; }

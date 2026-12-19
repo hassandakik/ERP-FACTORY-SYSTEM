@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.20.4",
+    "date": "2026-12-19",
+    "changes": ["Automatically choose the uploaded Cream, Purple, Green, or Gold A4 bale banner by German Goods article code."]
+  },
+  {
     "version": "3.20.3",
     "date": "2026-12-19",
     "changes": ["Use H&M branding on German Goods Stock Entry stickers and paper labels."]
