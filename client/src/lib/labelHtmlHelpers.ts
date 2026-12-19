@@ -15,6 +15,8 @@ export type LabelData = {
   productName: string;
   designColor?: A4DesignColor | null;
   customerLogoUrl?: string;
+  /** Company wordmark, supplied by the print entry point rather than the article code. */
+  defaultLogo?: "H&M";
   barcodeDataUrl?: string;
   /** Immutable assigned Priority Scan color; omitted for ordinary labels. */
   priorityColor?: string | null;
@@ -97,20 +99,21 @@ export function escapePriorityText(value: string | number | null | undefined): s
  * Ordinary labels retain their original HMD logo instead.
  */
 export function renderPriorityColorBox(
-  label: Pick<LabelData, "referenceNumber" | "priorityColor">,
+  label: Pick<LabelData, "referenceNumber" | "priorityColor" | "defaultLogo">,
   cssClass = "priority-color-box",
   showPaperLetter = false
 ): string {
   const color = validatePriorityLabelColor(label as LabelData);
   if (!color) return "";
   // The fixed letter belongs to the exact saved color, not a priority position.
-  // Legacy colors without an M-W assignment retain the original HMD text.
+  // Legacy colors without an M-W assignment retain the company wordmark.
+  const wordmark = escapePriorityText(label.defaultLogo ?? "HMD");
   const letter = showPaperLetter ? getPriorityScanLetter(color) : null;
   const ink = letter ? getPriorityScanLetterInk(color) : "#000000";
   const content = letter
     ? `<span class="priority-color-box-letter" data-priority-letter="${letter}" style="color: ${ink} !important; -webkit-text-fill-color: ${ink} !important;">${letter}</span>`
-    : '<span class="priority-color-box-text">HMD</span>';
-  return `<div class="${cssClass}" style="background-color: ${color} !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;" data-priority-color="${color}" role="img" aria-label="${letter ? `Priority letter ${letter}, color ${color}` : `HMD priority color ${color}`}">${content}</div>`;
+    : `<span class="priority-color-box-text">${wordmark}</span>`;
+  return `<div class="${cssClass}" style="background-color: ${color} !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;" data-priority-color="${color}" role="img" aria-label="${letter ? `Priority letter ${letter}, color ${color}` : `${wordmark} priority color ${color}`}">${content}</div>`;
 }
 
 /**

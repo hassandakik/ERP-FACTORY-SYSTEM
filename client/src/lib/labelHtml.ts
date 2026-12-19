@@ -40,11 +40,17 @@ function getHeaderImage(code: string): string {
   return "";
 }
 
-/** Preserve customer logos; print the default HMD logo without a gray image filter. */
-function renderSmallHmdLogo(label: LabelData, cssClass = "logo-img", showPriorityColor = true): string {
+const companyWordmarkCss =
+  ".company-label-wordmark { display: flex; align-items: center; color: #000; font: 900 13pt/1 Arial, Helvetica, sans-serif; white-space: nowrap; }";
+
+/** Preserve customer logos and saved priority colors over the default wordmark. */
+function renderSmallLabelLogo(label: LabelData, cssClass = "logo-img", showPriorityColor = true): string {
   // Keep validation for all formats, but only paper labels visualize priority colors.
   const color = validatePriorityLabelColor(label);
   if (!color || !showPriorityColor) {
+    if (label.defaultLogo === "H&M" && !label.customerLogoUrl) {
+      return `<span class="${cssClass} company-label-wordmark">H&amp;M</span>`;
+    }
     const logoClass = label.customerLogoUrl ? cssClass : `${cssClass} hmd-default-logo`;
     return `<img class="${logoClass}" src="${label.customerLogoUrl || HMD_LOGO_BASE64}" alt="Logo" />`;
   }
@@ -55,7 +61,7 @@ function buildDetailBlock(label: LabelData) {
   return `<div class="code-label">
     <div class="label-top">
       <div class="logo-section">
-        ${renderSmallHmdLogo(label)}
+        ${renderSmallLabelLogo(label)}
       </div>
       <div class="info-section">
         <div class="info-row"><span class="info-key">PIECES:</span> <span class="info-val">${formatLabelNum(label.pieces)}</span></div>
@@ -75,7 +81,7 @@ function buildDetailBlockNoBanner(label: LabelData) {
   return `<div class="code-label">
     <div class="label-top">
       <div class="logo-section">
-        ${renderSmallHmdLogo(label)}
+        ${renderSmallLabelLogo(label)}
       </div>
       <div class="info-section">
         <div class="info-row"><span class="info-key">PIECES:</span> <span class="info-val">${formatLabelNum(label.pieces)}</span></div>
@@ -98,10 +104,12 @@ export function generateCombinedLabelsHtml(labels: LabelData[], designColor?: A4
     validatePriorityLabelColor(label);
     const effectiveColor = label.designColor || designColor;
     const bannerUrl = effectiveColor ? getDesignBannerUrl(effectiveColor) : getHeaderImage(label.articleCode);
-    const hasBanner = Boolean(bannerUrl);
-    const gapContent = hasBanner
-      ? `<div class="a4-preprint-gap"><img class="a4-banner-img" src="${bannerUrl}" alt="" /></div>`
-      : `<div class="a4-preprint-gap"></div>`;
+    const banner = !bannerUrl
+      ? ""
+      : label.defaultLogo === "H&M"
+        ? '<div class="a4-company-wordmark">H&amp;M</div>'
+        : `<img class="a4-banner-img" src="${bannerUrl}" alt="" />`;
+    const gapContent = `<div class="a4-preprint-gap">${banner}</div>`;
 
     labelsHtml += `
       <div class="a4-page">
@@ -129,12 +137,14 @@ export function generateCombinedLabelsHtml(labels: LabelData[], designColor?: A4
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 0; }
 ${detailBlockCss}
+${companyWordmarkCss}
 
     .a4-page { width: 210mm; height: 297mm; page-break-after: always; page-break-inside: avoid; break-inside: avoid; overflow: hidden; display: flex; flex-direction: column; background: #fff; }
     .a4-page:last-child { page-break-after: auto; }
 
     .a4-top-half { height: 148.5mm; flex-shrink: 0; overflow: hidden; display: flex; flex-direction: column; }
     .a4-preprint-gap { height: 90mm; flex-shrink: 0; overflow: hidden; }
+    .a4-company-wordmark { height: 100%; display: grid; place-items: center; color: #000; font: 900 48pt/1 Arial, Helvetica, sans-serif; }
     .a4-banner-img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .a4-top-content { height: 58.5mm; flex-shrink: 0; display: flex; flex-direction: row; gap: 6mm; align-items: flex-start; padding: 0 10mm; }
     .a4-detail-left { flex-shrink: 0; width: 76mm; max-height: 58.5mm; overflow: hidden; border: 0.3mm solid #ccc; }
@@ -194,6 +204,7 @@ export function generateA5LabelsHtml(labels: LabelData[]) {
     .logo-section { flex-shrink: 0; }
     .logo-img { height: 12mm; width: auto; object-fit: contain; display: block; }
     .hmd-default-logo { background: #fff !important; filter: contrast(3) !important; }
+    ${companyWordmarkCss}
     ${priorityColorBoxCss(22, 12)}
     .info-section { text-align: right; font-size: 7pt; line-height: 1.4; }
     .info-key { font-weight: 900; }
@@ -240,7 +251,7 @@ export function generateStickerLabelsHtml(labels: LabelData[]) {
         <div class="label">
           <div class="label-content">
             <div class="label-top">
-              <div class="logo-section${priorityLetter ? " sticker-logo-with-letter" : ""}">${renderSmallHmdLogo(label, "sticker-logo", false)}${priorityLetter ? `<span class="sticker-priority-letter" data-priority-letter="${priorityLetter}" aria-label="Priority letter ${priorityLetter}">${priorityLetter}</span>` : ""}</div>
+              <div class="logo-section${priorityLetter ? " sticker-logo-with-letter" : ""}">${renderSmallLabelLogo(label, "sticker-logo", false)}${priorityLetter ? `<span class="sticker-priority-letter" data-priority-letter="${priorityLetter}" aria-label="Priority letter ${priorityLetter}">${priorityLetter}</span>` : ""}</div>
               <div class="info-section">
                 <div><span class="info-label">PIECES:</span> <span class="info-value">${formatLabelNum(label.pieces)}</span></div>
                 <div><span class="info-label">ARTICLE:</span> <span class="info-value">${escapePriorityText(label.articleCode)}</span></div>
@@ -268,7 +279,9 @@ export function generateStickerLabelsHtml(labels: LabelData[]) {
     .label-content { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 0.5mm; height: 100%; }
     .label-top { display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
     .logo-section { flex-shrink: 0; }
+    ${companyWordmarkCss}
     .sticker-logo { height: 10mm; width: auto; object-fit: contain; display: block; }
+    .sticker-logo.company-label-wordmark { display: flex; }
     .sticker-logo-with-letter { display: flex; align-items: center; gap: 2mm; max-width: 37mm; }
     .sticker-logo-with-letter .sticker-logo { max-width: 25mm; min-width: 0; flex-shrink: 1; }
     .sticker-priority-letter { width: 9mm; height: 10mm; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #000 !important; -webkit-text-fill-color: #000 !important; font: 900 24pt/1 Arial, Helvetica, sans-serif; text-align: center; white-space: nowrap; background: transparent !important; }
