@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.22.6",
+    "date": "2026-12-19",
+    "changes": ["Restore eligible ledger accounts in the Factory raw-material offload charge pickers."]
+  },
+  {
     "version": "3.22.5",
     "date": "2026-12-19",
     "changes": ["Preview blended raw material costs for any tonnage in Fixed Production Planner without creating a batch."]

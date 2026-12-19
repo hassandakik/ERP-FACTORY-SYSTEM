@@ -7,6 +7,8 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { queryClient } from "@/lib/queryClient";
+import { useCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { getApiRequest } from "@/lib/factoryApi";
@@ -37,6 +39,7 @@ export function useProductionRawStockData() {
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const appMode = useAppMode();
+  const { selectedCompany } = useCompany();
   const { language } = useApplicationLanguage();
   const modeApiRequest = getApiRequest(appMode);
 
@@ -78,7 +81,8 @@ export function useProductionRawStockData() {
   });
 
   const { data: ledgerAccounts = [] } = useQuery<OffloadLedgerAccount[]>({
-    queryKey: [API.ledgerAccounts.pickerWithHidden.path],
+    queryKey: companyQueryKey(API.ledgerAccounts.picker.path, selectedCompany?.id),
+    enabled: !!selectedCompany?.id && offloadDialogOpen,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
