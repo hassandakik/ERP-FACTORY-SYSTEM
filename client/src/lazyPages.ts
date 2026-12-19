@@ -20,12 +20,20 @@ export const MonetaryFxAccounting = lazy(() => import("@/pages/monetary-fx/Monet
 export const ErpInventoryAccounting = lazy(() => import("@/pages/erp-inventory-accounting/ErpInventoryAccounting"));
 export const FactoryProductionAccounting = lazy(() => import("@/pages/factory-production/FactoryProductionAccounting"));
 export const UnifiedRentalAccounting = lazy(() => import("@/pages/unified-rental/UnifiedRentalAccounting"));
-export const GroupConsolidationAccounting = lazy(() => import("@/pages/group-consolidation/GroupConsolidationAccounting"));
+export const GroupConsolidationAccounting = lazy(
+  () => import("@/pages/group-consolidation/GroupConsolidationAccounting")
+);
 export const HistoricalAccounting = lazy(() => import("@/pages/historical/HistoricalAccounting"));
-export const ProfessionalFinancialStatements = lazy(() => import("@/pages/professional-financial-statements/ProfessionalFinancialStatements"));
+export const ProfessionalFinancialStatements = lazy(
+  () => import("@/pages/professional-financial-statements/ProfessionalFinancialStatements")
+);
 export const FiscalCloseReview = lazy(() => import("@/pages/fiscal-close-review/FiscalCloseReview"));
-export const UnifiedAccountingDashboard = lazy(() => import("@/pages/unified-accounting-dashboard/UnifiedAccountingDashboard"));
-export const UnifiedAccountingRollout = lazy(() => import("@/pages/unified-accounting-rollout/UnifiedAccountingRollout"));
+export const UnifiedAccountingDashboard = lazy(
+  () => import("@/pages/unified-accounting-dashboard/UnifiedAccountingDashboard")
+);
+export const UnifiedAccountingRollout = lazy(
+  () => import("@/pages/unified-accounting-rollout/UnifiedAccountingRollout")
+);
 export const CostCenters = lazy(() => import("@/pages/cost-centers/CostCenters"));
 export const HistoricalOpenings = lazy(() => import("@/pages/accounts/HistoricalOpenings"));
 export const Agents = lazy(() => import("@/pages/agents/Agents"));
@@ -54,7 +62,9 @@ export const PartiesHub = lazy(() => import("@/pages/parties-hub/PartiesHub"));
 export const EditSupplier = lazy(() => import("@/pages/edit-supplier/EditSupplier"));
 export const SupplierProformas = lazy(() => import("@/pages/supplier-proformas/SupplierProformas"));
 export const SupplierProfitCheck = lazy(() => import("@/pages/supplierprofitcheck/SupplierProfitCheck"));
-export const SupplierProfitReconciliation = lazy(() => import("@/pages/supplier-profit-reconciliation/SupplierProfitReconciliation"));
+export const SupplierProfitReconciliation = lazy(
+  () => import("@/pages/supplier-profit-reconciliation/SupplierProfitReconciliation")
+);
 export const ContainerVerification = lazy(() => import("@/pages/containerverification/ContainerVerification"));
 export const BaleProducts = lazy(() => import("@/pages/baleproducts/BaleProducts"));
 export const OrphanedRecords = lazy(() => import("@/pages/orphaned-records/OrphanedRecords"));
@@ -116,10 +126,14 @@ export const RetailPOS = lazy(() => import("@/pages/pos/RetailPOS"));
 export const FactoryAccounts = lazy(() => import("@/pages/factory/FactoryAccounts"));
 export const FactoryVouchers = lazy(() => import("@/pages/factory/ref-stock-transfer/FactoryVouchers"));
 export const FactoryDaybook = lazy(() => import("@/pages/factory/daybook/FactoryDaybook"));
-export const FactoryLocationInventory = lazy(() => import("@/pages/factory/factorylocationinventory/FactoryLocationInventory"));
+export const FactoryLocationInventory = lazy(
+  () => import("@/pages/factory/factorylocationinventory/FactoryLocationInventory")
+);
 export const ProductionRawStock = lazy(() => import("@/pages/factory/production-raw-stock/ProductionRawStock"));
 export const RawStockRecalculate = lazy(() => import("@/pages/factory/production-raw-stock/RawStockRecalculate"));
-export const FactoryOpeningBalanceEdit = lazy(() => import("@/pages/factory/opening-balance-edit/FactoryOpeningBalanceEdit"));
+export const FactoryOpeningBalanceEdit = lazy(
+  () => import("@/pages/factory/opening-balance-edit/FactoryOpeningBalanceEdit")
+);
 export const BaleStockEntry = lazy(() => import("@/pages/factory/bale-stock-entry/BaleStockEntry"));
 export const BalesHistory = lazy(() => import("@/pages/factory/baleshistory/BalesHistory"));
 export const FactoryBaleProductHistory = lazy(() =>
@@ -146,8 +160,12 @@ export const FactoryContainerCreate = lazy(() => import("@/pages/factory/contain
 export const FactoryContainersHub = lazy(() => import("@/pages/factory/FactoryContainersHub"));
 export const FactoryStockItemDetail = lazy(() => import("@/pages/factory/stock-item-detail/FactoryStockItemDetail"));
 export const FactoryStockBaleList = lazy(() => import("@/pages/factory/FactoryStockBaleList"));
-export const FactoryNetPositionDetails = lazy(() => import("@/pages/factory/factorynetposition/FactoryNetPositionDetails"));
-export const FactoryFinancialSnapshot = lazy(() => import("@/pages/factory/factoryfinancialsnapshot/FactoryFinancialSnapshot"));
+export const FactoryNetPositionDetails = lazy(
+  () => import("@/pages/factory/factorynetposition/FactoryNetPositionDetails")
+);
+export const FactoryFinancialSnapshot = lazy(
+  () => import("@/pages/factory/factoryfinancialsnapshot/FactoryFinancialSnapshot")
+);
 export const DailyProductionReport = lazy(() => import("@/pages/factory/dailyproductionreport/DailyProductionReport"));
 export const ProductionComparison = lazy(() => import("@/pages/factory/productioncomparison/ProductionComparison"));
 export const FactoryImport = lazy(() => import("@/pages/factory/factoryimport/FactoryImport"));
@@ -163,28 +181,46 @@ export const FactoryWorkerDetail = lazy(() => import("@/pages/factory/factorywor
 export const FactoryEmployeeDetail = lazy(() => import("@/pages/factory/employee-detail/FactoryEmployeeDetail"));
 export const FactoryPayrollHub = lazy(() => import("@/pages/factory/payroll-hub/FactoryPayrollHub"));
 export const FactorySheetsAndSacks = lazy(() => import("@/pages/factory/factorysheetsandsacks/FactorySheetsAndSacks"));
-export const FactoryBrokerVisualStatement = lazy(() => import("@/pages/factory/broker-visual-statement/FactoryBrokerVisualStatement"));
-export const FactoryCustomerStatement = lazy(() => import("@/pages/factory/factorycustomerstatement/FactoryCustomerStatement"));
+export const FactoryBrokerVisualStatement = lazy(
+  () => import("@/pages/factory/broker-visual-statement/FactoryBrokerVisualStatement")
+);
+export const FactoryCustomerStatement = lazy(
+  () => import("@/pages/factory/factorycustomerstatement/FactoryCustomerStatement")
+);
 export const FactoryInvoicing = lazy(() => import("@/pages/factory/FactoryInvoicing"));
 export const FactoryPOS = lazy(() => import("@/pages/factory/factorypos/FactoryPOS"));
 export const FactoryInvoiceCreate = lazy(() => import("@/pages/factory/invoice-create/FactoryInvoiceCreate"));
 export const FactoryDispatchLoadings = lazy(() => import("@/pages/factory/FactoryDispatchLoadings"));
-export const FactoryDispatchBatchDetail = lazy(() => import("@/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetail"));
-export const FactoryDispatchBatchScan = lazy(() => import("@/pages/factory/dispatch-batch-scan/FactoryDispatchBatchScan"));
+export const FactoryDispatchBatchDetail = lazy(
+  () => import("@/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetail")
+);
+export const FactoryDispatchBatchScan = lazy(
+  () => import("@/pages/factory/dispatch-batch-scan/FactoryDispatchBatchScan")
+);
 export const FactoryBaleTracking = lazy(() => import("@/pages/factory/bale-tracking/FactoryBaleTracking"));
-export const FactoryStockAllocationV5 = lazy(() => import("@/pages/factory/factorystockallocationv5/FactoryStockAllocationV5"));
+export const FactoryStockAllocationV5 = lazy(
+  () => import("@/pages/factory/factorystockallocationv5/FactoryStockAllocationV5")
+);
 export const ProformaAddLine = lazy(() => import("@/pages/factory/proforma-add-line/ProformaAddLine"));
 export const FactoryPriceList = lazy(() => import("@/pages/factory/price-list/FactoryPriceList"));
-export const FactoryPendingInvoiceVerify = lazy(() => import("@/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerify"));
-export const FactoryContainerLoadingScan = lazy(() => import("@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan"));
-export const FactoryInvoiceLoadingScan = lazy(() => import("@/pages/factory/factoryinvoiceloadingscan/FactoryInvoiceLoadingScan"));
+export const FactoryPendingInvoiceVerify = lazy(
+  () => import("@/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerify")
+);
+export const FactoryContainerLoadingScan = lazy(
+  () => import("@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan")
+);
+export const FactoryInvoiceLoadingScan = lazy(
+  () => import("@/pages/factory/factoryinvoiceloadingscan/FactoryInvoiceLoadingScan")
+);
 export const FactoryTransporters = lazy(() => import("@/pages/factory/transporters/FactoryTransporters"));
 export const FactoryDashboardIntel = lazy(() => import("@/pages/factory/dashboard/FactoryDashboard"));
 export const FactoryKpis = lazy(() => import("@/pages/factory/kpis/FactoryKpis"));
 export const FactoryAlerts = lazy(() => import("@/pages/factory/FactoryAlerts"));
 export const FactorySupplierHub = lazy(() => import("@/pages/factory/supplier-hub/FactorySupplierHub"));
 export const FactoryFinancialHub = lazy(() => import("@/pages/factory/FactoryFinancialHub"));
-export const FactoryProductionIntelHub = lazy(() => import("@/pages/factory/production-intel-hub/FactoryProductionIntelHub"));
+export const FactoryProductionIntelHub = lazy(
+  () => import("@/pages/factory/production-intel-hub/FactoryProductionIntelHub")
+);
 export const WasteDispatchPage = lazy(() => import("@/pages/factory/wastedispatch/WasteDispatch"));
 export const FactoryIntelSettings = lazy(() => import("@/pages/factory/factorysettings/FactorySettings"));
 export const FactoryMhdViewManagerPage = lazy(() => import("@/pages/factory/FactoryMhdViewManagerPage"));
