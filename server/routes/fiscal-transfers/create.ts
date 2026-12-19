@@ -25,6 +25,11 @@ import { validateRequest } from "../../lib/validateRequest";
 import { createStockTransferInput } from "./createSchemas";
 import { executeStockTransferCreate, resolvePosTransferRecipientLocationId } from "./executeStockTransferCreate";
 import { voidAsync } from "@shared/voidAsync";
+import { handleChargeLifecycleRequest } from "./stockTransferChargeLifecycleRoute";
+import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
+import { HttpError } from "../../lib/httpError";
+import { PostingValidationError } from "../../services/accounting/postingValidationError";
+import { ActiveCompanyPermissionContextError } from "../../services/security/activeCompanyPermissionContext";
 
 // Built once; mounted after requireAuth on both create paths.
 const validateCreate = validateRequest(createStockTransferInput);
@@ -54,6 +59,7 @@ export function registerStockTransferCreateRoutes(app: Express) {
     const _uid = req.session.userId;
     const _cid = req.session.currentCompanyId;
     try {
+      if (await handleChargeLifecycleRequest(req, res, _cid)) return;
       const stockTransferCreateBodyResult = readStockTransferCreateBody(_uid, _cid, req, res);
       if (stockTransferCreateBodyResult.done) return stockTransferCreateBodyResult.value;
       const {
@@ -213,6 +219,15 @@ export function registerStockTransferCreateRoutes(app: Express) {
           })
         );
     } catch (error: unknown) {
+      const closedPeriod = closedPeriodErrorResponse(error);
+      if (closedPeriod) return res.status(closedPeriod.status).json(closedPeriod.body);
+      if (error instanceof HttpError)
+        return res.status(error.statusCode).json({ message: error.message, code: error.code });
+      if (error instanceof ActiveCompanyPermissionContextError) {
+        return res.status(error.status).json({ message: error.message, code: error.code });
+      }
+      if (error instanceof PostingValidationError)
+        return res.status(409).json({ message: error.message, code: error.code });
       if (sendBaleMirrorMovementRefusal(res, error)) return;
       if (error instanceof StockTransferPolicyError) {
         logger.warn("stock transfer create rejected by inventory policy", {

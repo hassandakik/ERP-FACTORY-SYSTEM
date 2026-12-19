@@ -1,16 +1,24 @@
 // Extracted from ./useStockTransferOrderModel.tsx to keep that module under the source-size cap.
+import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { OrderItem } from "../stocktransferorder/types";
-import { DRAFT_KEY } from "../stocktransferorder/utils";
 import { useStockTransferOrderWorkflows } from "./useStockTransferOrderWorkflows";
 import { isGloballyHandledError, useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 import { useStockTransferOrderSelection } from "./useStockTransferOrderSelection";
 import { useStockTransferOrderItemActions } from "./useStockTransferOrderItemActions";
+import { confirmAction } from "@/components/ConfirmHost";
 import { API } from "@/lib/api/endpoints";
+import {
+  newTransferChargeRequest,
+  transferChargeLifecycleRequest,
+  type ChargeOrderForm,
+} from "./stockTransferChargeActions";
 
 export function useStockTransferOrderProcessing({
+  draftKey,
+  charges,
+  hasDraft,
   destinationLocationId,
   editVoucherId,
   existingTransfer,
@@ -25,6 +33,7 @@ export function useStockTransferOrderProcessing({
   quantityPicker,
   selectedCompany,
   setAutosaveStatus,
+  setCharges,
   setMobileQty,
   setMobileSelectedItemId,
   setMobileSheetOpen,
@@ -38,6 +47,9 @@ export function useStockTransferOrderProcessing({
   transferDate,
 }: Pick<
   Awaited<ReturnType<typeof useStockTransferOrderQueries>> & Awaited<ReturnType<typeof useStockTransferOrderSelection>>,
+  | "draftKey"
+  | "charges"
+  | "hasDraft"
   | "destinationLocationId"
   | "editVoucherId"
   | "existingTransfer"
@@ -52,6 +64,7 @@ export function useStockTransferOrderProcessing({
   | "quantityPicker"
   | "selectedCompany"
   | "setAutosaveStatus"
+  | "setCharges"
   | "setMobileQty"
   | "setMobileSelectedItemId"
   | "setMobileSheetOpen"
@@ -89,12 +102,18 @@ export function useStockTransferOrderProcessing({
     });
 
   const processOrderMutation = useMutation({
-    mutationFn: async (data: {
-      orderItems: OrderItem[];
-      destinationLocationId: number;
-      voucherDate: string;
-      optional: boolean;
-    }) => {
+    mutationFn: async (data: ChargeOrderForm) => {
+      if (hasDraft) throw new Error(stockTransferChargeText("restoreDraftFirst"));
+      if (existingTransfer && (existingTransfer.chargeLifecycleStatus || existingTransfer.chargeVoucherId)) {
+        const response = await apiRequest(
+          "POST",
+          "/api/stock-transfer-orders",
+          transferChargeLifecycleRequest(existingTransfer, existingVoucher, data, charges, draftKey)
+        );
+        return response.json();
+      }
+      if (editVoucherId && charges.length) throw new Error(stockTransferChargeText("newOrderOnly"));
+      const chargeRequest = newTransferChargeRequest(charges, data.orderItems, draftKey);
       if (editVoucherId && existingTransfer?.id) {
         const wasOptional = existingVoucher?.optional === true;
         const wantOptional = data.optional;
@@ -129,6 +148,7 @@ export function useStockTransferOrderProcessing({
         notes: `Stock Transfer Order - ${data.orderItems.length} items`,
         voucherDate: data.voucherDate,
         optional: data.optional,
+        ...chargeRequest,
         items: data.orderItems.map((item) => ({
           stockItemId: item.stockItemId,
           sourceLocationId: item.sourceLocationId,
@@ -137,20 +157,39 @@ export function useStockTransferOrderProcessing({
       });
       return response.json();
     },
-    onSuccess: () => {
-      localStorage.removeItem(DRAFT_KEY);
+    onSuccess: (result: {
+      status?: string;
+      transfer?: { chargeLifecycleStatus?: string };
+      voucher?: { id?: number };
+    }) => {
+      try {
+        if (draftKey) {
+          localStorage.removeItem(draftKey);
+          localStorage.removeItem(`${draftKey}:charge-request`);
+        }
+      } catch {
+        /* The transfer is already saved. */
+      }
       setAutosaveStatus("idle");
+      setCharges([]);
       toast({
         title: editVoucherId ? "Order Updated" : "Order Processed",
         description: editVoucherId
-          ? "Successfully updated stock transfer voucher"
-          : "Successfully created stock transfer voucher",
+          ? result.status === "reversed"
+            ? "Reversed stock and charges; cash was not changed."
+            : "Successfully updated stock transfer voucher"
+          : result.transfer?.chargeLifecycleStatus === "draft"
+            ? "Saved charged draft without moving stock or posting accounts."
+            : "Successfully created stock transfer voucher",
       });
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, editVoucherId] });
       void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
       if (editVoucherId) navigate("/daybook");
+      else if (result.transfer?.chargeLifecycleStatus === "draft" && result.voucher?.id) {
+        navigate(`/stock-transfer-order?edit=${result.voucher.id}`);
+      }
     },
     onError: (error: unknown) => {
       if (isGloballyHandledError(error)) return;
@@ -229,7 +268,7 @@ export function useStockTransferOrderSubmission({
   });
 
   const handleProcessOrder = async () => {
-    const errors = validateOrder();
+    const errors = existingTransfer?.chargeLifecycleStatus ? [] : validateOrder();
     if (errors.length > 0) {
       setValidationErrors(errors);
       toast({
@@ -255,6 +294,35 @@ export function useStockTransferOrderSubmission({
     );
   };
 
+  const reverseChargedOrder = async () => {
+    if (
+      !existingTransfer?.chargeRevision ||
+      existingTransfer.chargeLifecycleStatus !== "posted" ||
+      !destinationLocationId
+    )
+      return;
+    if (
+      !(await confirmAction({
+        title: stockTransferChargeText("confirmReverse"),
+        description: stockTransferChargeText("reverseEffects"),
+        confirmText: stockTransferChargeText("reverseConfirm"),
+        tone: "destructive",
+      }))
+    )
+      return;
+    setIsProcessing(true);
+    processOrderMutation.mutate(
+      {
+        orderItems,
+        destinationLocationId,
+        voucherDate: format(transferDate, "yyyy-MM-dd"),
+        optional: false,
+        reverseCharges: true,
+      },
+      { onSettled: () => setIsProcessing(false) }
+    );
+  };
+
   const totalBales = orderItems.reduce((sum, item) => sum + item.quantity, 0);
-  return { handleProcessOrder, totalBales, workflows };
+  return { handleProcessOrder, reverseChargedOrder, totalBales, workflows };
 }

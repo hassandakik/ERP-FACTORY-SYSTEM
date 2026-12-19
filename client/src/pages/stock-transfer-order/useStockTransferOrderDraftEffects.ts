@@ -1,11 +1,13 @@
 // Extracted from ./useStockTransferOrderSelection.ts
 import { useEffect } from "react";
 import type { OrderItem } from "../stocktransferorder/types";
-import { DRAFT_KEY } from "../stocktransferorder/utils";
 import type { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 
 export function useStockTransferOrderDraftEffects({
-  autosaveTimer,
+  charges,
+  draftKey,
+  hasDraft,
+  selectedLocationIds,
   destinationLocationId,
   editDataLoaded,
   editVoucherId,
@@ -15,16 +17,19 @@ export function useStockTransferOrderDraftEffects({
   locations,
   orderItems,
   setAutosaveStatus,
+  setCharges,
   setDestinationLocationId,
   setEditDataLoaded,
-  setHasDraft,
   setOrderItems,
   setSelectedLocationIds,
   stockItems,
   transferDate,
 }: Pick<
   Awaited<ReturnType<typeof useStockTransferOrderQueries>>,
-  | "autosaveTimer"
+  | "charges"
+  | "draftKey"
+  | "hasDraft"
+  | "selectedLocationIds"
   | "destinationLocationId"
   | "editDataLoaded"
   | "editVoucherId"
@@ -34,9 +39,9 @@ export function useStockTransferOrderDraftEffects({
   | "locations"
   | "orderItems"
   | "setAutosaveStatus"
+  | "setCharges"
   | "setDestinationLocationId"
   | "setEditDataLoaded"
-  | "setHasDraft"
   | "setOrderItems"
   | "setSelectedLocationIds"
   | "stockItems"
@@ -89,6 +94,15 @@ export function useStockTransferOrderDraftEffects({
       setOrderItems(preloaded);
     }
 
+    if (existingTransfer.charges)
+      setCharges(
+        existingTransfer.charges.map((charge, index) => ({
+          ...charge,
+          id: `saved-${existingTransfer.id}-${index}`,
+          debitAccountId: String(charge.debitAccountId),
+          creditAccountId: String(charge.creditAccountId),
+        }))
+      );
     setEditDataLoaded(true);
   }, [
     editVoucherId,
@@ -98,52 +112,47 @@ export function useStockTransferOrderDraftEffects({
     stockItems,
     editDataLoaded,
     setDestinationLocationId,
+    setCharges,
     setEditDataLoaded,
     setOrderItems,
     setSelectedLocationIds,
   ]);
 
   useEffect(() => {
-    if (editVoucherId !== null) return;
+    if (!draftKey || hasDraft || (editVoucherId !== null && !editDataLoaded)) return;
     try {
-      const saved = localStorage.getItem(DRAFT_KEY);
-      if (!saved) return;
-      const draft = JSON.parse(saved) as {
-        orderItems?: OrderItem[];
-        destinationLocationId?: number | null;
-      };
-      if (draft.orderItems?.length || draft.destinationLocationId) setHasDraft(true);
-    } catch {
-      // Draft restoration is best effort only.
-    }
-  }, [editVoucherId, setHasDraft]);
-
-  useEffect(() => {
-    if (editVoucherId !== null) return;
-    if (!destinationLocationId && orderItems.length === 0) return;
-    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-
-    autosaveTimer.current = setTimeout(() => {
-      setAutosaveStatus("saving");
-      try {
-        localStorage.setItem(
-          DRAFT_KEY,
-          JSON.stringify({
-            destinationLocationId,
-            orderItems,
-            transferDate: transferDate.toISOString(),
-            isOptional,
-            savedAt: new Date().toISOString(),
-          })
-        );
-        setAutosaveStatus("saved");
-      } catch {
-        setAutosaveStatus("failed");
+      if ((editVoucherId !== null && charges.length === 0) || (orderItems.length === 0 && charges.length === 0)) {
+        localStorage.removeItem(draftKey);
+        setAutosaveStatus("idle");
+        return;
       }
-    }, 800);
-
-    return () => {
-      if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-    };
-  }, [destinationLocationId, orderItems, transferDate, isOptional, editVoucherId, autosaveTimer, setAutosaveStatus]);
+      localStorage.setItem(
+        draftKey,
+        JSON.stringify({
+          destinationLocationId,
+          orderItems,
+          charges,
+          selectedLocationIds,
+          transferDate: transferDate.toISOString(),
+          isOptional,
+          savedAt: new Date().toISOString(),
+        })
+      );
+      setAutosaveStatus("saved");
+    } catch {
+      setAutosaveStatus("failed");
+    }
+  }, [
+    draftKey,
+    hasDraft,
+    editVoucherId,
+    editDataLoaded,
+    destinationLocationId,
+    orderItems,
+    charges,
+    selectedLocationIds,
+    transferDate,
+    isOptional,
+    setAutosaveStatus,
+  ]);
 }

@@ -1,11 +1,14 @@
+import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
 import { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 import { useStockTransferOrderSelection } from "./useStockTransferOrderSelection";
 import { useStockTransferOrderProcessing, useStockTransferOrderSubmission } from "./useStockTransferOrderProcessing";
 
 export function useStockTransferOrderModel() {
   const {
+    charges,
+    setCharges,
+    draftKey,
     autosaveStatus,
-    autosaveTimer,
     destinationLocationId,
     detailData,
     detailDirection,
@@ -98,7 +101,10 @@ export function useStockTransferOrderModel() {
     toggleGroup,
     toggleLocation,
   } = useStockTransferOrderSelection({
-    autosaveTimer,
+    charges,
+    setCharges,
+    draftKey,
+    hasDraft,
     destinationLocationId,
     editDataLoaded,
     editVoucherId,
@@ -144,6 +150,9 @@ export function useStockTransferOrderModel() {
     removeFromOrder,
     validateOrder,
   } = useStockTransferOrderProcessing({
+    draftKey,
+    charges,
+    hasDraft,
     destinationLocationId,
     editVoucherId,
     existingTransfer,
@@ -158,6 +167,7 @@ export function useStockTransferOrderModel() {
     quantityPicker,
     selectedCompany,
     setAutosaveStatus,
+    setCharges,
     setMobileQty,
     setMobileSelectedItemId,
     setMobileSheetOpen,
@@ -170,7 +180,7 @@ export function useStockTransferOrderModel() {
     toast,
     transferDate,
   });
-  const { handleProcessOrder, totalBales, workflows } = useStockTransferOrderSubmission({
+  const { handleProcessOrder, reverseChargedOrder, totalBales, workflows } = useStockTransferOrderSubmission({
     destinationLocationId,
     editVoucherId,
     existingTransfer,
@@ -190,7 +200,30 @@ export function useStockTransferOrderModel() {
     validateOrder,
   });
 
+  const hasChargedHistory = !!(existingTransfer?.chargeLifecycleStatus || existingTransfer?.chargeVoucherId);
+  const pendingCharges = charges.length > 0 || hasDraft || hasChargedHistory;
+  const chargedSaveBlocked =
+    hasDraft ||
+    (hasChargedHistory && (!existingTransfer?.chargeRevision || existingTransfer.chargeLifecycleStatus === "reversed"));
+  const guardDraft = (action: () => Promise<void>) => async () => {
+    if (pendingCharges) {
+      toast({
+        title: stockTransferChargeText("resolveDraft"),
+        description: stockTransferChargeText("noRevision"),
+        variant: "destructive",
+      });
+      return;
+    }
+    await action();
+  };
+
   return {
+    charges,
+    setCharges,
+    selectedCompany,
+    editDataLoaded,
+    pendingCharges,
+    chargedSaveBlocked,
     navigate,
     editVoucherId,
     selectedLocationIds,
@@ -272,7 +305,10 @@ export function useStockTransferOrderModel() {
     handleValidate,
     handleExportOrder,
     handleProcessOrder,
+    reverseChargedOrder,
     totalBales,
     ...workflows,
+    handleSaveAsRevision: guardDraft(workflows.handleSaveAsRevision),
+    confirmSaveAsRevision: guardDraft(workflows.confirmSaveAsRevision),
   };
 }

@@ -84,11 +84,13 @@ export function useStockTransferOrderQueries() {
     focusedCell,
     setFocusedCell,
     prevDialogOpen,
+    charges,
+    setCharges,
+    draftKey,
     autosaveStatus,
     setAutosaveStatus,
     hasDraft,
     setHasDraft,
-    autosaveTimer,
     revisionsExpanded,
     setRevisionsExpanded,
     mobileSheetOpen,
@@ -176,8 +178,10 @@ export function useStockTransferOrderQueries() {
     setIsOptional(existingVoucher.optional === true);
   }, [editVoucherId, existingVoucher, setTransferDate, setIsOptional]);
   return {
+    charges,
+    setCharges,
+    draftKey,
     autosaveStatus,
-    autosaveTimer,
     destinationLocationId,
     detailData,
     detailDirection,

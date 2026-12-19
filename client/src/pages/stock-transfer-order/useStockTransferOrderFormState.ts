@@ -14,7 +14,14 @@ import type {
   QuantityPickerState,
   StockItemData,
 } from "../stocktransferorder/types";
-import { SESSION_STATE_KEY, STORAGE_KEY } from "../stocktransferorder/utils";
+import type { StockTransferCharge } from "./stockTransferCharges";
+import {
+  DRAFT_KEY,
+  hasRestorableStockTransferDraft,
+  SESSION_STATE_KEY,
+  stockTransferDraftKey,
+  STORAGE_KEY,
+} from "../stocktransferorder/utils";
 import { API } from "@/lib/api/endpoints";
 
 function readEditVoucherId(): number | null {
@@ -52,7 +59,7 @@ function takeSessionSnapshot(editVoucherId: number | null) {
 }
 
 async function fetchExistingTransfer(editVoucherId: number | null) {
-  const response = await fetch(`/api/stock-transfers?voucherId=${editVoucherId}`, {
+  const response = await fetch(`/api/stock-transfers?voucherId=${editVoucherId}&chargeDetails=1`, {
     credentials: "include",
   });
   if (!response.ok) throw new Error("Failed to fetch transfer");
@@ -100,8 +107,18 @@ export function useStockTransferOrderFormState() {
   const prevDialogOpen = useRef(false);
 
   const [autosaveStatus, setAutosaveStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
-  const [hasDraft, setHasDraft] = useState(false);
-  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const draftKey = stockTransferDraftKey(selectedCompany?.id, editVoucherId);
+  const [charges, setCharges] = useState<StockTransferCharge[]>([]);
+  const [hasDraft, setHasDraft] = useState(() => {
+    try {
+      if (!draftKey) return false;
+      const legacy = editVoucherId === null ? localStorage.getItem(DRAFT_KEY) : null;
+      return hasRestorableStockTransferDraft(localStorage.getItem(draftKey) ?? legacy);
+    } catch {
+      return false;
+    }
+  });
+
   const [revisionsExpanded, setRevisionsExpanded] = useState(false);
 
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
@@ -228,11 +245,13 @@ export function useStockTransferOrderFormState() {
     focusedCell,
     setFocusedCell,
     prevDialogOpen,
+    charges,
+    setCharges,
+    draftKey,
     autosaveStatus,
     setAutosaveStatus,
     hasDraft,
     setHasDraft,
-    autosaveTimer,
     revisionsExpanded,
     setRevisionsExpanded,
     mobileSheetOpen,

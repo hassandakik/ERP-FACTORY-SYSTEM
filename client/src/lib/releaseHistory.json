@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.23.0",
+    "date": "2026-12-19",
+    "changes": ["Add and manage freight and other charges on Stock Transfer Orders, with destination cost previews and linked accounting."]
+  },
+  {
     "version": "3.22.5",
     "date": "2026-12-19",
     "changes": ["Preview blended raw material costs for any tonnage in Fixed Production Planner without creating a batch."]

@@ -53,6 +53,7 @@ How each business module and feature behaves today.
 | [automatic-priority-print-loading.md](modules/automatic-priority-print-loading.md) | Automatic Priority Printing & Loading: company switch, automatic loading allocation, priority-colored labels, physical bale deletion and Priority #1 recovery |
 | [christmas-mode-developer-allowlist.md](modules/christmas-mode-developer-allowlist.md) | Christmas Mode: Developer-only access and per-user rollout |
 | [christmas-mode-v2.md](modules/christmas-mode-v2.md) | Christmas Mode 2.0: balanced seasonal experience and per-user opt-out |
+| [Stock Transfer Order charges](modules/stock-transfer-order-charges.md) | Destination cost allocation, linked liabilities, payment and posting safeguards |
 | [containers-flow.md](modules/containers-flow.md) | Import shipments, PO to warehouse receipt |
 | [factory-container-planner.md](modules/factory-container-planner.md) | Stock Allocation V5 container planning, saved drafts, and live reconciliation |
 | [factory-flow.md](modules/factory-flow.md) | Bales, production, payroll, raw materials |
