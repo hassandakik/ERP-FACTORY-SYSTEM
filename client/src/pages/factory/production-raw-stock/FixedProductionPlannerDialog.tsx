@@ -1,6 +1,7 @@
 import { usePlannerColumns, PlannerColumns } from "./PlannerColumns";
 import { PlannerToolbar } from "./PlannerToolbar";
-import { PlannerMixBatchAction } from "./PlannerMixBatchAction";
+import { useId, useState } from "react";
+import { PlannerMixCostPreview } from "./PlannerMixCostPreview";
 import { API } from "@/lib/api/endpoints";
 import { PlannerTonnages, usePlannerTonnages } from "./PlannerTonnages";
 import {
@@ -27,6 +28,17 @@ function displayKg(value: number): string {
 export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialogProps) {
   const model = useFixedProductionPlannerDialogState(props);
 
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const previewId = useId();
+  const canPreview = model.recordChanges.canCreate("POST", API.factory.mixBatches.path);
+  const previewReady =
+    model.ready &&
+    !model.pending &&
+    !model.isManualRefreshing &&
+    !props.rawStockLoading &&
+    !props.rawStockError &&
+    !props.suppliersError;
+  const showPreview = previewOpen && canPreview && previewReady && model.open;
   const tonnages = usePlannerTonnages();
   const visibility = usePlannerColumns();
   const coverageTonnage = tonnages.selected;
@@ -125,7 +137,9 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
       <Dialog
         open={model.open}
         onOpenChange={(next) => {
-          if (!model.pending) model.onOpenChange(next);
+          if (model.pending) return;
+          if (!next) setPreviewOpen(false);
+          model.onOpenChange(next);
         }}
       >
         <DialogContent className="flex max-h-[92vh] w-[98vw] max-w-[98vw] flex-col gap-3 overflow-hidden p-4 sm:p-6">
@@ -136,24 +150,32 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
             <DialogDescription>{model.tr("description")}</DialogDescription>
           </DialogHeader>
 
-          <PlannerToolbar model={model} />
+          <PlannerToolbar
+            model={model}
+            preview={
+              canPreview
+                ? {
+                    id: previewId,
+                    open: showPreview,
+                    ready: previewReady,
+                    toggle: () => setPreviewOpen((open) => !open),
+                  }
+                : undefined
+            }
+          />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <PlannerTonnages tr={model.tr} state={tonnages} />
             <PlannerColumns tr={model.tr} tons={tonnages.tons} state={visibility} />
           </div>
-          {model.open && (
-            <PlannerMixBatchAction
+          {showPreview && (
+            <PlannerMixCostPreview
+              id={previewId}
               tons={coverageTonnage}
               rows={rows}
               rawStock={props.rawStock}
               suppliers={props.suppliers}
-              onOpenChange={props.onOpenChange}
               tr={model.tr}
-              ready={
-                model.ready && !model.pending && !props.rawStockLoading && !props.rawStockError && !props.suppliersError
-              }
-              canCreate={model.recordChanges.canCreate("POST", API.factory.mixBatches.path)}
             />
           )}
           {model.planQuery.isError || model.otwQuery.isError || model.categoryQuery.isError || model.snapshotError ? (

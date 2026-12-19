@@ -1,40 +1,37 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 
 const messages = {
-  createMixBatch: { en: "Create Mix Batch", ar: "إنشاء دفعة خلط", fr: "Créer un lot de mélange" },
-  plannerBatchName: {
-    en: "Production plan ({tons} t)",
-    ar: "خطة الإنتاج ({tons} طن)",
-    fr: "Plan de production ({tons} t)",
+  previewMixCost: { en: "Preview Mix Cost", ar: "معاينة تكلفة الخلط", fr: "Aperçu du coût du mélange" },
+  plannerBatchReview: { en: "Mix Cost Preview", ar: "معاينة تكلفة الخلط", fr: "Aperçu du coût du mélange" },
+  plannerBatchReadOnly: {
+    en: "Read-only estimate from current stock and supplier rates. Change the tonnage above to recalculate.",
+    ar: "تقدير للقراءة فقط من المخزون الحالي وأسعار الموردين. غيّر الحمولة أعلاه لإعادة الحساب.",
+    fr: "Estimation en lecture seule selon le stock actuel et les tarifs fournisseurs. Changez le tonnage ci-dessus pour recalculer.",
   },
-  plannerBatchReview: { en: "Review mix batch", ar: "مراجعة دفعة الخلط", fr: "Vérifier le lot de mélange" },
+  plannerBatchBlended: {
+    en: "Blended cost: USD {rate}/kg",
+    ar: "التكلفة الموزونة: {rate} دولار/كغ",
+    fr: "Coût moyen pondéré : {rate} USD/kg",
+  },
+  plannerBatchEstimated: {
+    en: "Estimated material cost: USD {cost}",
+    ar: "تكلفة المواد المقدّرة: {cost} دولار",
+    fr: "Coût estimé des matières : {cost} USD",
+  },
   plannerBatchTotal: {
     en: "{tons} tons · {kg} kg from stock in hand",
     ar: "{tons} طن · {kg} كغ من المخزون المتاح",
     fr: "{tons} tonnes · {kg} kg du stock disponible",
   },
   plannerBatchAllocation: {
-    en: "The category allocations must add up to the selected tonnage before a batch can be created.",
-    ar: "يجب أن يساوي مجموع الحصص الحمولة المحددة قبل إنشاء الدفعة.",
-    fr: "Le total des catégories doit correspondre au tonnage sélectionné avant de créer le lot.",
+    en: "The category allocations must add up to the selected tonnage to preview the cost.",
+    ar: "يجب أن يساوي مجموع الحصص الحمولة المحددة لمعاينة التكلفة.",
+    fr: "Le total des catégories doit correspondre au tonnage sélectionné pour afficher le coût.",
   },
   plannerBatchShortage: {
     en: "{category} is short by {kg} kg in stock. Incoming stock is not used.",
     ar: "ينقص {category} مقدار {kg} كغ من المخزون المتاح. لا يُستخدم المخزون بالطريق.",
     fr: "Il manque {kg} kg en stock pour {category}. Le stock en transit n’est pas utilisé.",
-  },
-  plannerBatchBack: { en: "Back to plan", ar: "العودة إلى الخطة", fr: "Retour au plan" },
-  plannerBatchChanged: {
-    en: "The tonnage changed. Go back and review the new batch before creating it.",
-    ar: "تم تغيير الحمولة. ارجع وراجع الدفعة الجديدة قبل إنشائها.",
-    fr: "Le tonnage a changé. Revenez au plan et vérifiez le nouveau lot avant sa création.",
-  },
-  plannerBatchConfirm: { en: "Confirm and create", ar: "تأكيد وإنشاء", fr: "Confirmer et créer" },
-  plannerBatchCreated: { en: "Batch created", ar: "تم إنشاء الدفعة", fr: "Lot créé" },
-  plannerBatchSuccess: {
-    en: "{code} created successfully",
-    ar: "تم إنشاء {code} بنجاح",
-    fr: "{code} créé avec succès",
   },
   columns: { en: "Columns", ar: "الأعمدة", fr: "Colonnes" },
   showAllColumns: { en: "Show all columns", ar: "إظهار جميع الأعمدة", fr: "Afficher toutes les colonnes" },

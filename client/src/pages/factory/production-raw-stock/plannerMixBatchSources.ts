@@ -1,4 +1,3 @@
-import { getSupplierRate } from "@/components/CreateMixBatchDialogTypes";
 import { allocationForTons, type FixedProductionPlanRow } from "./fixedProductionPlannerCalculations";
 import type { RawStockRow } from "./RawStockTable";
 import type { OffloadSupplierOption } from "./offloadDialogTypes";
@@ -11,7 +10,7 @@ export interface PlannerMixSource {
 }
 
 export type PlannerMixDraft =
-  | { ok: true; tons: number; totalKg: number; sources: PlannerMixSource[] }
+  | { ok: true; tons: number; totalKg: number; totalCostUsd: number; costPerKgUsd: number; sources: PlannerMixSource[] }
   | { ok: false; reason: "allocation" }
   | { ok: false; reason: "shortage"; category: string; missingKg: number };
 
@@ -53,7 +52,7 @@ function collectStock(raw: RawStockRow[], suppliers: OffloadSupplierOption[]) {
     current.grams += grams;
     // Inconsistent category data must never let a supplier fill both origins.
     current.categoryId = current.categoryId === categoryId ? categoryId : "";
-    current.rate = Math.max(current.rate, getSupplierRate(row) || 0);
+    current.rate = Math.max(current.rate, Number(row.costPerKgUsd) || 0);
     grouped.set(supplier.id, current);
   }
   return [...grouped.values()]
@@ -71,6 +70,7 @@ export function buildPlannerMixDraft(
   if (!plan) return { ok: false, reason: "allocation" };
   const stock = collectStock(raw, suppliers);
   const sources: PlannerMixSource[] = [];
+  let totalCostUsd = 0;
   for (const { row, whole } of plan.targets) {
     let remaining = whole;
     for (const supplier of stock) {
@@ -83,10 +83,12 @@ export function buildPlannerMixDraft(
         category: row.name,
         weightKg: String(take / 1000),
       });
+      totalCostUsd += (take / 1000) * supplier.rate;
       supplier.grams -= take;
       remaining -= take;
     }
     if (remaining > 0) return { ok: false, reason: "shortage", category: row.name, missingKg: remaining / 1000 };
   }
-  return { ok: true, tons, totalKg: plan.total / 1000, sources };
+  const totalKg = plan.total / 1000;
+  return { ok: true, tons, totalKg, totalCostUsd, costPerKgUsd: totalCostUsd / totalKg, sources };
 }
