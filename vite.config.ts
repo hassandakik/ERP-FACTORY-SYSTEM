@@ -149,6 +149,8 @@ export default defineConfig({
               test: /[\\/]client[\\/]src[\\/]i18n[\\/]data[\\/](backendMessagesPhase7Translations|wave8ReleaseTranslations)\.json$/,
               includeDependenciesRecursively: false,
             },
+            // Company switching uses this small state module without loading label printing.
+            { name: "label-banner-company-scope", test: /[\\/]client[\\/]src[\\/]lib[\\/]labelBannerCompanyState\.ts$/, priority: 21, includeDependenciesRecursively: false },
             { name: "label-printing", test: /[\\/]client[\\/]src[\\/]lib[\\/]labelHtml\.ts$/, priority: 20 },
             { name: "fortune-sheet-vendor", test: /node_modules[\\/]@fortune-sheet[\\/]/, priority: 10 },
             { name: "xlsx-vendor", test: /node_modules[\\/](xlsx|xlsx-js-style)[\\/]/, priority: 10 },

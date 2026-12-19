@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.22.4",
+    "date": "2026-12-19",
+    "changes": ["Keep Factory label banner artwork and color settings separate for each company."]
+  },
+  {
     "version": "3.22.3",
     "date": "2026-12-19",
     "changes": ["Return the raw material from an unused Fixed Production Planner mix batch when it is deleted, without reversing production."]

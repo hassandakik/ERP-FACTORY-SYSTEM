@@ -12,6 +12,8 @@ import {
   setBannerTimestamps,
   type LabelData,
 } from "@/lib/labelHtml";
+import { activateCompanyCacheScope, _testOnly_resetCompanyCacheScope } from "@/lib/companyCacheScope";
+import { getDesignBannerUrl, _bannerBase64Cache } from "@/lib/labelHtmlHelpers";
 import { installFakeApi, respond, type FakeApi } from "./fakeApi";
 
 const label = (overrides: Partial<LabelData> = {}): LabelData => ({
@@ -100,6 +102,23 @@ describe("design banner cache", () => {
 
     setBannerTimestamps({ [design]: 99 });
     expect(generateCombinedLabelsHtml([label()], design)).toContain(`/labels/hmd-${design}.jpg?t=99`);
+  });
+
+  it("never prints cached artwork from the previous factory, even if the slug and timestamp match", () => {
+    try {
+      activateCompanyCacheScope(17);
+      setBannerTimestamps({ [design]: 99 });
+      _bannerBase64Cache[design] = "data:image/png;base64,cHJldmlvdXM=";
+      expect(getDesignBannerUrl(design)).toBe("data:image/png;base64,cHJldmlvdXM=");
+      activateCompanyCacheScope(18);
+      expect(getDesignBannerUrl(design)).toContain("&c=18");
+      setBannerTimestamps({ [design]: 99 });
+      expect(getDesignBannerUrl(design)).toContain("?t=99&banner=v3&c=18");
+      expect(getDesignBannerUrl(design)).not.toContain("data:");
+    } finally {
+      _testOnly_resetCompanyCacheScope();
+      setBannerTimestamps({});
+    }
   });
 
   it("keeps the network URL when a banner cannot be fetched", async () => {
