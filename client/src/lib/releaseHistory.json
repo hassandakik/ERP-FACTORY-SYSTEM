@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.20.6",
+    "date": "2026-12-19",
+    "changes": ["Show automatic German Goods A4 banner colors in Bale Explorer and remove the retired label logo build step."]
+  },
+  {
     "version": "3.20.5",
     "date": "2026-12-19",
     "changes": ["Remove the built-in HMD mark from Factory labels, fit both A4 banners, and lower the bottom artwork without moving the barcode."]

@@ -20,6 +20,13 @@ function bannerForArticle(articleCode: string): string | undefined {
   }
 }
 
+export function germanGoodsBaleBannerForCompany(
+  articleCode: string | null | undefined,
+  companyName?: string | null
+): string | undefined {
+  return articleCode && balePrefix(companyName) === "H&M" ? bannerForArticle(articleCode) : undefined;
+}
+
 export function germanGoodsBaleBanner(label: LabelData): string | undefined {
   return label.defaultLogo === "H&M" ? bannerForArticle(label.articleCode) : undefined;
 }
