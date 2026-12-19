@@ -202,13 +202,12 @@
 
 /*
  * KPI rows on phones (round-3 audit X7). A row of stat cards with an odd count left the last card
- * alone at half width (Payroll "Total Remaining", Properties Tracking and 29 other screens). When
- * every child of a grid is a stat card, the last odd one spans the row instead.
+ * alone at half width (Payroll "Total Remaining", Properties Tracking and 29 other screens). The
+ * last stat card of a grid, when it is odd and not alone, spans the row instead.
  */
 @layer utilities {
   @media (max-width: 639px) {
-    .grid:not(:has(> :not([data-responsive-stat-card])))
-      > [data-responsive-stat-card]:last-child:nth-child(odd):not(:first-child) {
+    .grid > [data-responsive-stat-card]:last-child:nth-child(odd):not(:first-child) {
       grid-column: 1 / -1;
     }
   }
@@ -228,17 +227,7 @@
       white-space: normal;
       overflow-wrap: anywhere;
       text-wrap: balance;
-    }
-
-    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
-      button:not(
-        [role="tab"],
-        [role="checkbox"],
-        [role="radio"],
-        [role="switch"],
-        [role="combobox"],
-        .ui-toggle-item
-      ):is([class*=" h-8"], [class*=" h-9"], [class*=" h-10"], [class*=" h-11"]) {
+      /* Fixed heights (h-9, h-11) would clip a wrapped label; the 44px phone minimum still applies. */
       height: auto;
     }
   }
