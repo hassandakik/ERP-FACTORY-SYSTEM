@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.21.0",
+    "date": "2026-12-19",
+    "changes": ["Add All Daybook to Properties with company-safe voucher, offload, and container navigation."]
+  },
+  {
     "version": "3.20.6",
     "date": "2026-12-19",
     "changes": ["Show automatic German Goods A4 banner colors in Bale Explorer and remove the retired label logo build step."]

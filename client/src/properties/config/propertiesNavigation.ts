@@ -1,4 +1,4 @@
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { COMPANY_ROLE_NAMES, hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Company } from "@/contexts/CompanyContext";
 import { PROPERTIES_NAVIGATION, type PropertiesCapability, type NavEntry } from "./propertiesNavigationHelpers";
 export { PROPERTIES_NAVIGATION, type PropertiesCapability } from "./propertiesNavigationHelpers";
@@ -70,6 +70,12 @@ export function canUsePropertiesCapability(
   const role = propertiesEffectiveRole(user, selectedCompany);
   if (role === null) return false;
   if (capability === "workspace") return true;
+  if (capability === "allDaybook")
+    return (
+      COMPANY_ROLE_NAMES.some((knownRole) => knownRole === role) &&
+      !hasRolePermission(role, "restricted.erp_tester") &&
+      !hasRolePermission(role, "pos.terminal")
+    );
   if (capability === "personal") return !hasRolePermission(role, "restricted.erp_tester");
   if (capability === "inventory") return hasRolePermission(role, "company.privileged");
   if (capability === "trading") return hasRolePermission(role, "company.owner_or_developer");
