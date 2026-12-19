@@ -114,17 +114,20 @@ describe("Factory stock entry", () => {
       const fetchMock = await mount(articleCode);
       const output: string[] = [];
       const ignore = (): void => undefined;
-      const open = vi.spyOn(window, "open").mockImplementation(
-        () =>
-          ({
-            closed: false,
-            close: ignore,
-            focus: ignore,
-            print: ignore,
-            location: { replace: (_url: string | URL): void => undefined, href: "" },
-            document: { open: ignore, write: (markup: string) => output.push(markup), close: ignore, images: [] },
-          }) as unknown as Window
-      );
+      // A print popup that records what the page writes. Own properties shadow
+      // the jsdom window it inherits from, so nothing else is reached.
+      const popupBase: Window = Object.create(window);
+      const popup = Object.defineProperties(popupBase, {
+        closed: { value: false },
+        close: { value: ignore },
+        focus: { value: ignore },
+        print: { value: ignore },
+        location: { value: { replace: (_url: string | URL): void => undefined, href: "" } },
+        document: {
+          value: { open: ignore, write: (markup: string) => output.push(markup), close: ignore, images: [] },
+        },
+      });
+      const open = vi.spyOn(window, "open").mockImplementation(() => popup);
       await waitFor(async () => {
         await add("P1");
         expect(lines()).toEqual(["row-cart-1"]);
