@@ -40,10 +40,10 @@ describe("label header images", () => {
     expect(generateCombinedLabelsHtml([label({ articleCode })])).toContain(banner);
   });
 
-  it("prints the built-in logo for other or missing article codes", () => {
+  it("keeps the banner area blank for other or missing article codes", () => {
     for (const articleCode of ["ART-100", ""]) {
       const html = generateCombinedLabelsHtml([label({ articleCode })]);
-      expect(html).toContain("data:image");
+      expect(html).toContain("label-logo-spacer");
       expect(html).not.toContain("/labels/hmd-");
     }
   });

@@ -140,14 +140,11 @@ describe("Automatic Priority Printing labels", () => {
 
   function stripPriorityLogo(html: string): string {
     return html
-      .replace(
-        /<div class="(?:logo-img|sticker-logo) priority-color-box"[^>]*><span class="priority-color-box-text">HMD<\/span><\/div>/g,
-        "<LOGO>"
-      )
-      .replace(/<img class="(?:logo-img|sticker-logo)(?: hmd-default-logo)?"[^>]*\/>/g, "<LOGO>");
+      .replace(/<div class="(?:logo-img|sticker-logo) priority-color-box"[^>]*><\/div>/g, "<LOGO>")
+      .replace(/<span class="(?:logo-img|sticker-logo) label-logo-spacer"[^>]*><\/span>/g, "<LOGO>");
   }
 
-  it("replaces the A4/A5 small logo with a saved priority color block marked HMD", () => {
+  it("retains saved A4/A5 priority colors without a default HMD mark", () => {
     const bale = label({ priorityColor: "#dc2626", priorityOrderId: 123, priorityNumber: 1 });
     for (const print of paperPrinters) {
       const html = print([bale]);
@@ -156,9 +153,8 @@ describe("Automatic Priority Printing labels", () => {
       expect(boxes).toHaveLength(1);
       const box = boxes[0] as HTMLElement;
       expect(box.tagName).toBe("DIV");
-      // Only the small black "HMD" mark sits inside the box (03cf7d27d).
-      expect(box.children).toHaveLength(1);
-      expect(box.querySelector(".priority-color-box-text")?.textContent).toBe("HMD");
+      expect(box.children).toHaveLength(0);
+      expect(box.textContent).toBe("");
       expect(box.dataset.priorityColor).toBe("#dc2626");
       expect(box.style.backgroundColor).toBe("rgb(220, 38, 38)");
       expect(box.style.getPropertyPriority("background-color")).toBe("important");
@@ -185,7 +181,7 @@ describe("Automatic Priority Printing labels", () => {
     expect(printRule).not.toMatch(/width|height/);
   });
 
-  it("keeps the original HMD/customer logo for historical colors with no fixed letter", () => {
+  it("keeps an uploaded customer logo for historical colors with no fixed letter", () => {
     for (const color of ["#dc2626", "Blue", "Navy"]) {
       for (const logoUrl of [undefined, "https://example.test/customer-logo.png"]) {
         const sticker = generateStickerLabelsHtml([
@@ -194,7 +190,8 @@ describe("Automatic Priority Printing labels", () => {
         const ordinary = generateStickerLabelsHtml([label({ customerLogoUrl: logoUrl, referenceNumber: "REF/001 A" })]);
         expect(sticker).toBe(ordinary);
         const doc = new DOMParser().parseFromString(sticker, "text/html");
-        expect(doc.querySelector(".sticker-logo")?.getAttribute("alt")).toBe("Logo");
+        expect(doc.querySelector(".sticker-logo")?.getAttribute("alt")).toBe(logoUrl ? "Logo" : null);
+        expect(Boolean(doc.querySelector(".label-logo-spacer"))).toBe(!logoUrl);
         expect(doc.querySelector(".sticker-priority-letter")).toBeNull();
         expect(doc.querySelector(".priority-color-box")).toBeNull();
       }
@@ -215,13 +212,17 @@ describe("Automatic Priority Printing labels", () => {
         expect(top?.classList.contains("sticker-logo-with-letter")).toBe(true);
         expect(top?.children).toHaveLength(2);
         const logo = top?.querySelector("img.sticker-logo");
-        expect(logo?.getAttribute("alt")).toBe("Logo");
-        if (logoUrl) expect(logo?.getAttribute("src")).toBe(logoUrl);
-        else expect(logo?.classList.contains("hmd-default-logo")).toBe(true);
+        if (logoUrl) {
+          expect(logo?.getAttribute("alt")).toBe("Logo");
+          expect(logo?.getAttribute("src")).toBe(logoUrl);
+        } else {
+          expect(logo).toBeNull();
+          expect(top?.querySelector(".label-logo-spacer")).not.toBeNull();
+        }
         const letter = top?.querySelector(".sticker-priority-letter");
         expect(letter?.textContent).toBe(expectedLetter);
         expect(letter?.getAttribute("data-priority-letter")).toBe(expectedLetter);
-        expect(letter?.previousElementSibling).toBe(logo);
+        expect(letter?.previousElementSibling).toBe(logo ?? top?.querySelector(".label-logo-spacer"));
         expect(html).toContain("font: 900 24pt/1 Arial");
         expect(html).toContain("width: 9mm; height: 10mm");
         expect(html).toContain("max-width: 37mm");
@@ -282,19 +283,31 @@ describe("Automatic Priority Printing labels", () => {
     expect(generateA5LabelsHtml([priority])).toContain("a5-page a5-page1");
   });
 
-  it("keeps the default HMD logo black on white in A4, A5 and sticker print", () => {
+  it("removes only the built-in logo and preserves barcode images, reference text, and customer logos", () => {
     for (const print of printers) {
-      const html = print([label()]);
-      const doc = new DOMParser().parseFromString(html, "text/html");
-      const logo = doc.querySelector('img[alt="Logo"]');
-      expect(logo?.classList.contains("hmd-default-logo")).toBe(true);
-      // The global print brightness(0.9) used to turn white into #e6e6e6.
-      expect(html).toContain(".hmd-default-logo { background: #fff !important; filter: contrast(3) !important; }");
-      const custom = new DOMParser()
-        .parseFromString(print([label({ customerLogoUrl: "https://example.test/customer.png" })]), "text/html")
-        .querySelector('img[alt="Logo"]');
-      expect(custom?.classList.contains("hmd-default-logo")).toBe(false);
+      const plainHtml = print([label()]);
+      const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
+      const plain = parse(plainHtml);
+      expect(plain.querySelector('img[alt="Logo"]')).toBeNull();
+      expect(plain.querySelector(".label-logo-spacer")).not.toBeNull();
+      const custom = parse(print([label({ customerLogoUrl: "https://example.test/customer.png" })]));
+      expect(custom.querySelector('img[alt="Logo"]')?.getAttribute("src")).toBe("https://example.test/customer.png");
+      const barcode = ".barcode-img, .ref-barcode-img";
+      const reference = ".barcode-number, .ref-barcode-number";
+      expect(plain.querySelector(barcode)?.getAttribute("src")).toBe("/api/barcode/REF-001");
+      expect(plain.querySelector(barcode)?.outerHTML).toBe(custom.querySelector(barcode)?.outerHTML);
+      expect(plain.querySelector(reference)?.textContent).toBe("REF-001");
     }
+  });
+
+  it("insets both A4 banners and keeps their slots separate from the barcode area", () => {
+    const html = generateCombinedLabelsHtml([label({ articleCode: "HMD11001" })]);
+    expect(html).toContain("height: 90mm; flex-shrink: 0; overflow: hidden; padding: 6mm 6mm 10mm;");
+    expect(html).toContain(".a4-bottom-half .a4-preprint-gap { padding-top: 12mm; padding-bottom: 4mm; }");
+    expect(html).toContain(".a4-banner-img { width: 100%; height: 100%; object-fit: contain;");
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect(doc.querySelectorAll(".a4-preprint-gap > .a4-banner-img")).toHaveLength(2);
+    expect(doc.querySelectorAll(".a4-top-content .barcode-img")).toHaveLength(1);
   });
 
   it("leaves ordinary labels with their original logo markup", () => {
@@ -329,7 +342,7 @@ describe("Automatic Priority Printing labels", () => {
     const html = generateStickerLabelsHtml([label({ priorityColor: "Blue", priorityNumber: 2 })]);
     expect(html).toContain("@page { size: 3in 1.97in");
     expect(html).not.toContain("data-priority-color");
-    expect(html).toContain('class="sticker-logo hmd-default-logo"');
+    expect(html).toContain('class="sticker-logo label-logo-spacer"');
     expect(html).not.toContain('class="sticker-priority-letter"');
     expect(html).toContain('class="ref-barcode-img"');
     expect(html).toContain("REF-001");
@@ -360,11 +373,11 @@ describe("Automatic Priority Printing labels", () => {
       const normal = defined(normalNumber.closest(".code-label, .label"), "NORMAL-02 label");
       expect(normal).not.toBeNull();
       expect(normal.querySelector(".priority-color-box")).toBeNull();
-      expect(normal.querySelector('img[alt="Logo"]')).not.toBeNull();
+      expect(normal.querySelector(".label-logo-spacer")).not.toBeNull();
     }
     const stickerDoc = new DOMParser().parseFromString(generateStickerLabelsHtml(items), "text/html");
     expect(stickerDoc.querySelectorAll(".priority-color-box")).toHaveLength(0);
-    expect(stickerDoc.querySelectorAll('.sticker-logo[alt="Logo"]')).toHaveLength(items.length);
+    expect(stickerDoc.querySelectorAll(".sticker-logo.label-logo-spacer")).toHaveLength(items.length);
   });
 
   it("renders product text as escaped content", () => {
