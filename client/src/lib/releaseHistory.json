@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.22.0",
+    "date": "2026-12-19",
+    "changes": ["Create a Factory mix batch from a selected Fixed Production Planner tonnage and review the in-stock supplier allocations before saving."]
+  },
+  {
     "version": "3.21.0",
     "date": "2026-12-19",
     "changes": ["Add All Daybook to Properties with company-safe voucher, offload, and container navigation."]
