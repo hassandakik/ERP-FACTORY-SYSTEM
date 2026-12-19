@@ -44,55 +44,64 @@ const usd = (value: string, precision = 2) =>
 
 export function StockTransferChargeCostPreview({ model, totalUsd }: { model: Model; totalUsd: number | null }) {
   const t = useStockTransferChargeText();
-  const { selectedCompany, orderItems, destinationLocationId, editVoucherId } = model;
   const fields = useErpCostFields();
   const maySeeCost =
-    hasRolePermission(selectedCompany?.role, "company.privileged") &&
+    hasRolePermission(model.selectedCompany?.role, "company.privileged") &&
     !!fields &&
     !fields.includes("stock_rates") &&
     !fields.includes("voucher_amounts");
-  const ids = [...new Set([...orderItems.map((row) => row.sourceLocationId), destinationLocationId])]
-    .filter((id): id is number => id !== null)
-    .sort((a, b) => a - b);
-  const allLocationsKnown = ids.every((id) => model.locations.some((location) => location.id === id));
-  const balesOnly = orderItems.every((row) => isTransferBaleUnit(row.uom));
-  const canCalculate =
-    maySeeCost &&
-    !editVoucherId &&
-    totalUsd !== null &&
-    totalUsd > 0 &&
-    !!destinationLocationId &&
-    orderItems.length > 0 &&
-    allLocationsKnown &&
-    balesOnly &&
-    !model.hasDraft;
+  if (!maySeeCost || model.editVoucherId || model.hasDraft) return null;
+  if (!model.orderItems.every((row) => isTransferBaleUnit(row.uom))) {
+    return <p className="text-sm text-muted-foreground">{t("balesOnly")}</p>;
+  }
+  const scope = costPreviewScope(model, totalUsd);
+  if (!scope) return <p className="text-sm text-muted-foreground">{t("needInputs")}</p>;
+  return <LiveTransferCostPreview model={model} scope={scope} />;
+}
+
+type PreviewScope = { totalUsd: number; locationIds: string };
+
+function costPreviewScope(model: Model, totalUsd: number | null): PreviewScope | null {
+  const { destinationLocationId, orderItems, locations } = model;
+  if (!destinationLocationId || !orderItems.length || totalUsd === null || !(totalUsd > 0)) return null;
+  const ids = [...new Set([...orderItems.map((row) => row.sourceLocationId), destinationLocationId])].sort(
+    (a, b) => a - b
+  );
+  if (!ids.every((id) => locations.some((location) => location.id === id))) return null;
+  return { locationIds: ids.join(","), totalUsd };
+}
+
+function LiveTransferCostPreview({ model, scope }: { model: Model; scope: PreviewScope }) {
+  const t = useStockTransferChargeText();
   const snapshot = useQuery({
-    queryKey: companyDataKey(summaryPath, selectedCompany?.id, "charged-order-cost-preview", ids.join(",")),
+    queryKey: companyDataKey(summaryPath, model.selectedCompany?.id, "charged-order-cost-preview", scope.locationIds),
     queryFn: ({ signal }) =>
       apiGet<LocationSummaryResponse>(summaryPath, {
-        query: { locationIds: ids.join(",") },
+        query: { locationIds: scope.locationIds },
         cache: "no-store",
         signal,
       }),
-    enabled: canCalculate,
     staleTime: 0,
   });
-  if (!maySeeCost || editVoucherId || model.hasDraft) return null;
-  if (!balesOnly) {
-    return <p className="text-sm text-muted-foreground">{t("balesOnly")}</p>;
-  }
-  if (!canCalculate || totalUsd === null) {
-    return <p className="text-sm text-muted-foreground">{t("needInputs")}</p>;
-  }
   if (snapshot.isFetching || snapshot.isPending) return <p role="status">{t("loadingCosts")}</p>;
-  const plan = snapshot.isSuccess && !snapshot.isPlaceholderData ? buildPreview(snapshot.data, model, totalUsd) : null;
-  if (!plan)
-    return (
-      <p role="status" className="text-sm text-muted-foreground">
-        {t("previewUnavailable")}
-      </p>
-    );
+  const plan =
+    snapshot.isSuccess && !snapshot.isPlaceholderData ? buildPreview(snapshot.data, model, scope.totalUsd) : null;
+  if (plan) return <TransferCostBreakdown plan={plan} orderItems={model.orderItems} />;
+  return (
+    <p role="status" className="text-sm text-muted-foreground">
+      {t("previewUnavailable")}
+    </p>
+  );
+}
 
+function TransferCostBreakdown({
+  plan,
+  orderItems,
+}: {
+  plan: NonNullable<ReturnType<typeof buildPreview>>;
+  orderItems: Model["orderItems"];
+}) {
+  const t = useStockTransferChargeText();
   const byItem = new Map(orderItems.map((row) => [row.stockItemId, row.stockItemCode]));
   const byLine = new Map(
     orderItems.map((row) => [`${row.sourceLocationId}:${row.stockItemId}`, row.sourceLocationName])

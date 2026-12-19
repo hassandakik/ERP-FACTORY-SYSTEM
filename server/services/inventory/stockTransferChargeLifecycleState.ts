@@ -1,5 +1,5 @@
-import { eq, sql } from "drizzle-orm";
-import { auditLog, stockTransferVouchers } from "@shared/schema";
+import { and, eq, exists, isNull, sql } from "drizzle-orm";
+import { auditLog, stockTransferVouchers, vouchers } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
 import { MoneyDecimal, toMoney } from "../../lib/money";
@@ -117,16 +117,25 @@ export function assertUnchangedChargeSnapshot(saved: StockChargeSnapshot[] | und
 
 export async function writeChargeLifecycleState(
   tx: DbTransaction,
-  companyId: number,
-  transferId: number,
-  userId: string,
-  action: string,
+  { companyId, transferId, userId, action }: { companyId: number; transferId: number; userId: string; action: string },
   state: StockChargeLifecycleState
 ) {
-  await tx
+  const ownsVoucher = tx
+    .select({ id: vouchers.id })
+    .from(vouchers)
+    .where(
+      and(
+        eq(vouchers.id, stockTransferVouchers.voucherId),
+        eq(vouchers.companyId, companyId),
+        isNull(vouchers.deletedAt)
+      )
+    );
+  const [saved] = await tx
     .update(stockTransferVouchers)
     .set({ chargeLifecycle: state })
-    .where(eq(stockTransferVouchers.id, transferId));
+    .where(and(eq(stockTransferVouchers.id, transferId), exists(ownsVoucher)))
+    .returning({ id: stockTransferVouchers.id });
+  if (!saved) throw stockChargeConflict("Stock Transfer Order is not available for this company.");
   await tx.insert(auditLog).values({
     companyId,
     userId,

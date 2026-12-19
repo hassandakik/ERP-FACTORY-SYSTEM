@@ -94,7 +94,7 @@ export async function changeStockTransferChargeLifecycleTx(tx: DbTransaction, in
     await chargeJournalLines(tx, input.companyId, charges);
     if (input.action === "save-draft") {
       const next: StockChargeLifecycleState = { ...previous, status: "draft", revision, charges, lastRequest };
-      await writeChargeLifecycleState(tx, input.companyId, input.transferId, input.userId, input.action, next);
+      await writeChargeLifecycleState(tx, input, next);
       return { status: next.status, revision };
     }
     const rows = await getOrderItems(tx, transfer.id);
@@ -151,7 +151,7 @@ export async function changeStockTransferChargeLifecycleTx(tx: DbTransaction, in
     });
     const next = stockChargeState(posted.chargeLifecycle);
     if (!next) throw stockChargeConflict("The charge posting lacks its stock snapshot.");
-    await writeChargeLifecycleState(tx, input.companyId, input.transferId, input.userId, input.action, {
+    await writeChargeLifecycleState(tx, input, {
       ...next,
       revision,
       lastRequest,
@@ -205,6 +205,6 @@ export async function changeStockTransferChargeLifecycleTx(tx: DbTransaction, in
       items.map((line) => line.stockItemId)
     ),
   };
-  await writeChargeLifecycleState(tx, input.companyId, input.transferId, input.userId, input.action, next);
+  await writeChargeLifecycleState(tx, input, next);
   return { status: next.status, revision, journalId: journal.id };
 }

@@ -119,10 +119,7 @@ export async function applyChargedTransferPostingTx(
     const state = { status: "draft" as const, revision: 1, charges: data.charges, createFingerprint: data.fingerprint };
     await writeChargeLifecycleState(
       tx,
-      data.actor.companyId,
-      created.transfer.id,
-      data.actor.userId,
-      "save-draft",
+      { ...data.actor, transferId: created.transfer.id, action: "save-draft" },
       state
     );
     return { ...created, transfer: { ...created.transfer, chargeLifecycle: state } };

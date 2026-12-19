@@ -1,3 +1,4 @@
+import { writeChargeLifecycleState } from "../server/services/inventory/stockTransferChargeLifecycleState";
 import { defined } from "@shared/defined";
 import { and, eq, sql } from "drizzle-orm";
 import request from "supertest";
@@ -328,6 +329,32 @@ describe("Stock Transfer Order charge posting", () => {
 });
 
 describe("charged transfer lifecycle", () => {
+  it("does not write lifecycle or audit evidence for a voucher outside the input company", async () => {
+    await expect(
+      db.transaction(async (tx) => {
+        const { input, data } = await repopulate(tx);
+        const created = await createStockTransferTx(tx, { ...input, optional: true });
+        const draft = await applyChargedTransferPostingTx(tx, created, { ...data, draft: true }, date, ctx.location2Id);
+        const restriction = {
+          companyId: -1,
+          transferId: draft.transfer.id,
+          userId: ctx.userId,
+          action: "foreign-guard-test",
+        };
+        await expect(
+          writeChargeLifecycleState(tx, restriction, { status: "reversed", revision: 2, charges: [] })
+        ).rejects.toThrow("not available for this company");
+        const [stored] = await tx
+          .select()
+          .from(s.stockTransferVouchers)
+          .where(eq(s.stockTransferVouchers.id, restriction.transferId));
+        expect(stored.chargeLifecycle).toEqual(draft.transfer.chargeLifecycle);
+        expect(await tx.select().from(s.auditLog).where(eq(s.auditLog.action, restriction.action))).toHaveLength(0);
+        throw rolledBack;
+      })
+    ).rejects.toBe(rolledBack);
+  });
+
   it("saves a durable optional order, finalizes it once, revises the charge and reverses stock and accounting", async () => {
     await expect(
       db.transaction(async (tx) => {
