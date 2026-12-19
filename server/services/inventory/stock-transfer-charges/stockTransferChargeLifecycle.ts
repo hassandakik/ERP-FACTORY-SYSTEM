@@ -3,7 +3,6 @@ import { isTransferBaleUnit } from "@shared/stockTransferBaleUnit";
 import { stockItems, stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import { HttpError } from "../../../lib/httpError";
-import { toMoney, MoneyDecimal } from "../../../lib/money";
 import { applyStockTransferInventoryTx } from "../../../storage/stock-ops/applyStockTransferInventoryTx";
 import {
   normalizeStockTransferCharges,
@@ -100,10 +99,17 @@ export async function changeStockTransferChargeLifecycleTx(tx: DbTransaction, in
     }
     const rows = await getOrderItems(tx, transfer.id);
     const itemIds = [...new Set(rows.map((row) => row.stockItemId))];
-    const eligibleItems = await tx.select({ uom: stockItems.uom }).from(stockItems).where(and(
-      eq(stockItems.companyId, input.companyId), inArray(stockItems.id, itemIds), isNull(stockItems.deletedAt)
-    )).for("share");
-    if (eligibleItems.length !== itemIds.length || eligibleItems.some((item) => !item.uom || !isTransferBaleUnit(item.uom))) {
+    const eligibleItems = await tx
+      .select({ uom: stockItems.uom })
+      .from(stockItems)
+      .where(
+        and(eq(stockItems.companyId, input.companyId), inArray(stockItems.id, itemIds), isNull(stockItems.deletedAt))
+      )
+      .for("share");
+    if (
+      eligibleItems.length !== itemIds.length ||
+      eligibleItems.some((item) => !item.uom || !isTransferBaleUnit(item.uom))
+    ) {
       throw stockChargeConflict("Every draft item must still be a bale item in the active company.");
     }
     await tx.execute(

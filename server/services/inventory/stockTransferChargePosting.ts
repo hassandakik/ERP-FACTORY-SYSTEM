@@ -65,7 +65,11 @@ export function normalizeStockTransferCharges(charges: readonly StockTransferCha
 
 export type NormalizedStockTransferCharges = ReturnType<typeof normalizeStockTransferCharges>;
 
-export async function chargeJournalLines(tx: DbTransaction, companyId: number, charges: NormalizedStockTransferCharges) {
+export async function chargeJournalLines(
+  tx: DbTransaction,
+  companyId: number,
+  charges: NormalizedStockTransferCharges
+) {
   const control = await getOrCreateInventoryControlAccount(tx, companyId);
   const ids = [...new Set(charges.map((charge) => charge.creditAccountId))].sort((a, b) => a - b);
   const creditors = await tx
@@ -174,7 +178,12 @@ export async function postStockTransferChargesTx(tx: DbTransaction, input: Charg
   }
 
   const chargePosting = { charges, allocation, fingerprint: input.fingerprint };
-  const snapshot = await readChargeSnapshot(tx, companyId, locationId, input.items.map((item) => item.stockItemId));
+  const snapshot = await readChargeSnapshot(
+    tx,
+    companyId,
+    locationId,
+    input.items.map((item) => item.stockItemId)
+  );
   const [transfer] = await tx
     .update(stockTransferVouchers)
     .set({

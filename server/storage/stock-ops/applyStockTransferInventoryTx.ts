@@ -206,8 +206,12 @@ export async function applyStockTransferInventoryTx(
     lockedRows.set(`${key.locationId}:${key.stockItemId}`, await lockInventoryRow(tx, key.locationId, key.stockItemId));
   }
 
-  if (input.requireNonnegativeDestination && movementItems.some((item) =>
-    toInventoryDecimal(lockedRows.get(`${input.destinationLocationId}:${item.stockItemId}`)?.quantity ?? "0").lt(0))) {
+  if (
+    input.requireNonnegativeDestination &&
+    movementItems.some((item) =>
+      toInventoryDecimal(lockedRows.get(`${input.destinationLocationId}:${item.stockItemId}`)?.quantity ?? "0").lt(0)
+    )
+  ) {
     throw new HttpError(409, "Clear destination stock shortages before posting transfer charges.");
   }
 

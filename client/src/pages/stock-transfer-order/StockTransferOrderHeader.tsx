@@ -122,7 +122,11 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
                 >
                   Export without Cost
                 </DropdownMenuItem>
-                <DropdownMenuItem disabled={model.pendingCharges} onClick={() => setSendWhatsAppOpen(true)} data-testid="send-export-no-cost-whatsapp">
+                <DropdownMenuItem
+                  disabled={model.pendingCharges}
+                  onClick={() => setSendWhatsAppOpen(true)}
+                  data-testid="send-export-no-cost-whatsapp"
+                >
                   <MessageCircle className="me-2 h-4 w-4" /> Send to WhatsApp (without Cost)
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -245,8 +249,10 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
             id="optional-mode"
             checked={isOptional}
             onCheckedChange={setIsOptional}
-            disabled={model.existingTransfer?.chargeLifecycleStatus === "posted" ||
-              model.existingTransfer?.chargeLifecycleStatus === "reversed"}
+            disabled={
+              model.existingTransfer?.chargeLifecycleStatus === "posted" ||
+              model.existingTransfer?.chargeLifecycleStatus === "reversed"
+            }
             data-testid="switch-optional"
           />
           <Label htmlFor="optional-mode" className="text-sm cursor-pointer">

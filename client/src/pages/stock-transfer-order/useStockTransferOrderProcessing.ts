@@ -2,14 +2,17 @@
 import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { OrderItem } from "../stocktransferorder/types";
 import { useStockTransferOrderWorkflows } from "./useStockTransferOrderWorkflows";
 import { isGloballyHandledError, useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 import { useStockTransferOrderSelection } from "./useStockTransferOrderSelection";
 import { useStockTransferOrderItemActions } from "./useStockTransferOrderItemActions";
 import { confirmAction } from "@/components/ConfirmHost";
 import { API } from "@/lib/api/endpoints";
-import { newTransferChargeRequest, transferChargeLifecycleRequest, type ChargeOrderForm } from "./stockTransferChargeActions";
+import {
+  newTransferChargeRequest,
+  transferChargeLifecycleRequest,
+  type ChargeOrderForm,
+} from "./stockTransferChargeActions";
 
 export function useStockTransferOrderProcessing({
   draftKey,
@@ -101,11 +104,15 @@ export function useStockTransferOrderProcessing({
     mutationFn: async (data: ChargeOrderForm) => {
       if (hasDraft) throw new Error("Restore or discard the local draft before posting.");
       if (existingTransfer && (existingTransfer.chargeLifecycleStatus || existingTransfer.chargeVoucherId)) {
-        const response = await apiRequest("POST", "/api/stock-transfer-orders",
-          transferChargeLifecycleRequest(existingTransfer, existingVoucher, data, charges, draftKey));
+        const response = await apiRequest(
+          "POST",
+          "/api/stock-transfer-orders",
+          transferChargeLifecycleRequest(existingTransfer, existingVoucher, data, charges, draftKey)
+        );
         return response.json();
       }
-      if (editVoucherId && charges.length) throw new Error("Use a new Stock Transfer Order to add charges to uncharged stock.");
+      if (editVoucherId && charges.length)
+        throw new Error("Use a new Stock Transfer Order to add charges to uncharged stock.");
       const chargeRequest = newTransferChargeRequest(charges, data.orderItems, draftKey);
       if (editVoucherId && existingTransfer?.id) {
         const wasOptional = existingVoucher?.optional === true;
@@ -150,15 +157,30 @@ export function useStockTransferOrderProcessing({
       });
       return response.json();
     },
-    onSuccess: (result: { status?: string; transfer?: { chargeLifecycleStatus?: string }; voucher?: { id?: number } }) => {
-      try { if (draftKey) { localStorage.removeItem(draftKey); localStorage.removeItem(`${draftKey}:charge-request`); } } catch { /* The transfer is already saved. */ }
+    onSuccess: (result: {
+      status?: string;
+      transfer?: { chargeLifecycleStatus?: string };
+      voucher?: { id?: number };
+    }) => {
+      try {
+        if (draftKey) {
+          localStorage.removeItem(draftKey);
+          localStorage.removeItem(`${draftKey}:charge-request`);
+        }
+      } catch {
+        /* The transfer is already saved. */
+      }
       setAutosaveStatus("idle");
       setCharges([]);
       toast({
         title: editVoucherId ? "Order Updated" : "Order Processed",
         description: editVoucherId
-          ? (result.status === "reversed" ? "Reversed stock and charges; cash was not changed." : "Successfully updated stock transfer voucher")
-          : (result.transfer?.chargeLifecycleStatus === "draft" ? "Saved charged draft without moving stock or posting accounts." : "Successfully created stock transfer voucher"),
+          ? result.status === "reversed"
+            ? "Reversed stock and charges; cash was not changed."
+            : "Successfully updated stock transfer voucher"
+          : result.transfer?.chargeLifecycleStatus === "draft"
+            ? "Saved charged draft without moving stock or posting accounts."
+            : "Successfully created stock transfer voucher",
       });
       void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, editVoucherId] });
@@ -273,16 +295,33 @@ export function useStockTransferOrderSubmission({
   };
 
   const reverseChargedOrder = async () => {
-    if (!existingTransfer?.chargeRevision || existingTransfer.chargeLifecycleStatus !== "posted" || !destinationLocationId) return;
-    if (!(await confirmAction({
-      title: "Reverse this charged transfer?",
-      description: "This returns the bales at original cost and reverses the charge liability. Previous payment vouchers stay unchanged.",
-      confirmText: "Reverse transfer", tone: "destructive",
-    }))) return;
+    if (
+      !existingTransfer?.chargeRevision ||
+      existingTransfer.chargeLifecycleStatus !== "posted" ||
+      !destinationLocationId
+    )
+      return;
+    if (
+      !(await confirmAction({
+        title: "Reverse this charged transfer?",
+        description:
+          "This returns the bales at original cost and reverses the charge liability. Previous payment vouchers stay unchanged.",
+        confirmText: "Reverse transfer",
+        tone: "destructive",
+      }))
+    )
+      return;
     setIsProcessing(true);
-    processOrderMutation.mutate({
-      orderItems, destinationLocationId, voucherDate: format(transferDate, "yyyy-MM-dd"), optional: false, reverseCharges: true,
-    }, { onSettled: () => setIsProcessing(false) });
+    processOrderMutation.mutate(
+      {
+        orderItems,
+        destinationLocationId,
+        voucherDate: format(transferDate, "yyyy-MM-dd"),
+        optional: false,
+        reverseCharges: true,
+      },
+      { onSettled: () => setIsProcessing(false) }
+    );
   };
 
   const totalBales = orderItems.reduce((sum, item) => sum + item.quantity, 0);

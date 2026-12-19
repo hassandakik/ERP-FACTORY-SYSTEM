@@ -22,8 +22,10 @@ import type { readStockTransferCreateBody } from "./readStockTransferCreateBody"
 import { voidAsync } from "@shared/voidAsync";
 import { HttpError } from "../../lib/httpError";
 import {
-  applyChargedTransferPostingTx, assertChargedTransferBalesTx,
-  publicStockTransferCreateHeader, readAuthorizedStockTransferCharges,
+  applyChargedTransferPostingTx,
+  assertChargedTransferBalesTx,
+  publicStockTransferCreateHeader,
+  readAuthorizedStockTransferCharges,
 } from "./stockTransferChargeRequest";
 
 export async function resolvePosTransferRecipientLocationId(req: Request): Promise<number | null> {

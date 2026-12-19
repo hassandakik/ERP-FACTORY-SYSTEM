@@ -94,10 +94,15 @@ export function useStockTransferOrderDraftEffects({
       setOrderItems(preloaded);
     }
 
-    if (existingTransfer.charges) setCharges(existingTransfer.charges.map((charge, index) => ({
-      ...charge, id: `saved-${existingTransfer.id}-${index}`,
-      debitAccountId: String(charge.debitAccountId), creditAccountId: String(charge.creditAccountId),
-    })));
+    if (existingTransfer.charges)
+      setCharges(
+        existingTransfer.charges.map((charge, index) => ({
+          ...charge,
+          id: `saved-${existingTransfer.id}-${index}`,
+          debitAccountId: String(charge.debitAccountId),
+          creditAccountId: String(charge.creditAccountId),
+        }))
+      );
     setEditDataLoaded(true);
   }, [
     editVoucherId,
@@ -116,20 +121,38 @@ export function useStockTransferOrderDraftEffects({
   useEffect(() => {
     if (!draftKey || hasDraft || (editVoucherId !== null && !editDataLoaded)) return;
     try {
-      if ((editVoucherId !== null && charges.length === 0) ||
-          (orderItems.length === 0 && charges.length === 0)) {
+      if ((editVoucherId !== null && charges.length === 0) || (orderItems.length === 0 && charges.length === 0)) {
         localStorage.removeItem(draftKey);
         setAutosaveStatus("idle");
         return;
       }
-      localStorage.setItem(draftKey, JSON.stringify({
-        destinationLocationId, orderItems, charges, selectedLocationIds,
-        transferDate: transferDate.toISOString(), isOptional, savedAt: new Date().toISOString(),
-      }));
+      localStorage.setItem(
+        draftKey,
+        JSON.stringify({
+          destinationLocationId,
+          orderItems,
+          charges,
+          selectedLocationIds,
+          transferDate: transferDate.toISOString(),
+          isOptional,
+          savedAt: new Date().toISOString(),
+        })
+      );
       setAutosaveStatus("saved");
     } catch {
       setAutosaveStatus("failed");
     }
-  }, [draftKey, hasDraft, editVoucherId, editDataLoaded, destinationLocationId, orderItems,
-    charges, selectedLocationIds, transferDate, isOptional, setAutosaveStatus]);
+  }, [
+    draftKey,
+    hasDraft,
+    editVoucherId,
+    editDataLoaded,
+    destinationLocationId,
+    orderItems,
+    charges,
+    selectedLocationIds,
+    transferDate,
+    isOptional,
+    setAutosaveStatus,
+  ]);
 }

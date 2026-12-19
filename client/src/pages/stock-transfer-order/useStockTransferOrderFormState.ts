@@ -15,7 +15,13 @@ import type {
   StockItemData,
 } from "../stocktransferorder/types";
 import type { StockTransferCharge } from "./stockTransferCharges";
-import { DRAFT_KEY, hasRestorableStockTransferDraft, SESSION_STATE_KEY, stockTransferDraftKey, STORAGE_KEY } from "../stocktransferorder/utils";
+import {
+  DRAFT_KEY,
+  hasRestorableStockTransferDraft,
+  SESSION_STATE_KEY,
+  stockTransferDraftKey,
+  STORAGE_KEY,
+} from "../stocktransferorder/utils";
 import { API } from "@/lib/api/endpoints";
 
 function readEditVoucherId(): number | null {
@@ -108,7 +114,9 @@ export function useStockTransferOrderFormState() {
       if (!draftKey) return false;
       const legacy = editVoucherId === null ? localStorage.getItem(DRAFT_KEY) : null;
       return hasRestorableStockTransferDraft(localStorage.getItem(draftKey) ?? legacy);
-    } catch { return false; }
+    } catch {
+      return false;
+    }
   });
 
   const [revisionsExpanded, setRevisionsExpanded] = useState(false);

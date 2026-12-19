@@ -17,7 +17,10 @@ import {
   normalizeStockTransferCharges,
   postStockTransferChargesTx,
 } from "../../services/inventory/stockTransferChargePosting";
-import { stockChargeState, writeChargeLifecycleState } from "../../services/inventory/stockTransferChargeLifecycleState";
+import {
+  stockChargeState,
+  writeChargeLifecycleState,
+} from "../../services/inventory/stockTransferChargeLifecycleState";
 import type { createStockTransferTx } from "../../services/inventory/createStockTransfer";
 
 export async function readAuthorizedStockTransferCharges(req: Request, companyId: number) {
@@ -114,7 +117,14 @@ export async function applyChargedTransferPostingTx(
   if (data.draft) {
     await chargeJournalLines(tx, data.actor.companyId, data.charges);
     const state = { status: "draft" as const, revision: 1, charges: data.charges, createFingerprint: data.fingerprint };
-    await writeChargeLifecycleState(tx, data.actor.companyId, created.transfer.id, data.actor.userId, "save-draft", state);
+    await writeChargeLifecycleState(
+      tx,
+      data.actor.companyId,
+      created.transfer.id,
+      data.actor.userId,
+      "save-draft",
+      state
+    );
     return { ...created, transfer: { ...created.transfer, chargeLifecycle: state } };
   }
 

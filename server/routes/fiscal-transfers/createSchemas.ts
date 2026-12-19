@@ -31,13 +31,15 @@ const transferCharge = z.strictObject({
 export const createStockTransferInput = {
   body: z.strictObject({
     charges: z.array(transferCharge).min(1).max(250).optional(),
-    chargeLifecycle: z.strictObject({
-      transferId: z.number().int().positive(),
-      action: z.enum(["save-draft", "finalize", "revise", "reverse"]),
-      expectedRevision: z.number().int().positive(),
-      requestId: z.string().regex(/^[A-Za-z0-9.:-]{1,120}$/),
-      charges: z.array(transferCharge).max(250).optional(),
-    }).optional(),
+    chargeLifecycle: z
+      .strictObject({
+        transferId: z.number().int().positive(),
+        action: z.enum(["save-draft", "finalize", "revise", "reverse"]),
+        expectedRevision: z.number().int().positive(),
+        requestId: z.string().regex(/^[A-Za-z0-9.:-]{1,120}$/),
+        charges: z.array(transferCharge).max(250).optional(),
+      })
+      .optional(),
     voucherId: idValue.nullable().optional(),
     sourceLocationId: idValue.nullable().optional(),
     destinationLocationId: idValue.nullable().optional(),

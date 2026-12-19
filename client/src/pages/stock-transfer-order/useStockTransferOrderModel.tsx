@@ -201,11 +201,16 @@ export function useStockTransferOrderModel() {
 
   const hasChargedHistory = !!(existingTransfer?.chargeLifecycleStatus || existingTransfer?.chargeVoucherId);
   const pendingCharges = charges.length > 0 || hasDraft || hasChargedHistory;
-  const chargedSaveBlocked = hasDraft || (hasChargedHistory &&
-    (!existingTransfer?.chargeRevision || existingTransfer.chargeLifecycleStatus === "reversed"));
+  const chargedSaveBlocked =
+    hasDraft ||
+    (hasChargedHistory && (!existingTransfer?.chargeRevision || existingTransfer.chargeLifecycleStatus === "reversed"));
   const guardDraft = (action: () => Promise<void>) => async () => {
     if (pendingCharges) {
-      toast({ title: "Resolve the local draft before posting", description: "Charged drafts and posted charged orders cannot use the ordinary revision workflow.", variant: "destructive" });
+      toast({
+        title: "Resolve the local draft before posting",
+        description: "Charged drafts and posted charged orders cannot use the ordinary revision workflow.",
+        variant: "destructive",
+      });
       return;
     }
     await action();

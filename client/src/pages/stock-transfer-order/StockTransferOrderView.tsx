@@ -251,7 +251,12 @@ function TransferDraftBanner({
         <Button size="sm" variant="outline" onClick={voidAsync(discardDraft)} data-testid="button-discard-draft">
           Discard
         </Button>
-        <Button size="sm" disabled={!!editVoucherId && !editDataLoaded} onClick={voidAsync(restoreDraft)} data-testid="button-restore-draft">
+        <Button
+          size="sm"
+          disabled={!!editVoucherId && !editDataLoaded}
+          onClick={voidAsync(restoreDraft)}
+          data-testid="button-restore-draft"
+        >
           Restore Draft
         </Button>
       </div>
@@ -277,11 +282,13 @@ function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSu
       }
       phoneSummary={orderSummary}
       status={
-        model.chargedSaveBlocked ? { ok: false, label: "Resolve charged order or local draft" } : model.orderItems.length === 0
-          ? { ok: false, label: "Add an item" }
-          : !model.destinationLocationId
-            ? { ok: false, label: "Choose destination" }
-            : undefined
+        model.chargedSaveBlocked
+          ? { ok: false, label: "Resolve charged order or local draft" }
+          : model.orderItems.length === 0
+            ? { ok: false, label: "Add an item" }
+            : !model.destinationLocationId
+              ? { ok: false, label: "Choose destination" }
+              : undefined
       }
       secondary={
         <>

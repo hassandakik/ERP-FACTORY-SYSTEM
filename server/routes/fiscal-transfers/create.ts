@@ -221,11 +221,13 @@ export function registerStockTransferCreateRoutes(app: Express) {
     } catch (error: unknown) {
       const closedPeriod = closedPeriodErrorResponse(error);
       if (closedPeriod) return res.status(closedPeriod.status).json(closedPeriod.body);
-      if (error instanceof HttpError) return res.status(error.statusCode).json({ message: error.message, code: error.code });
+      if (error instanceof HttpError)
+        return res.status(error.statusCode).json({ message: error.message, code: error.code });
       if (error instanceof ActiveCompanyPermissionContextError) {
         return res.status(error.status).json({ message: error.message, code: error.code });
       }
-      if (error instanceof PostingValidationError) return res.status(409).json({ message: error.message, code: error.code });
+      if (error instanceof PostingValidationError)
+        return res.status(409).json({ message: error.message, code: error.code });
       if (sendBaleMirrorMovementRefusal(res, error)) return;
       if (error instanceof StockTransferPolicyError) {
         logger.warn("stock transfer create rejected by inventory policy", {

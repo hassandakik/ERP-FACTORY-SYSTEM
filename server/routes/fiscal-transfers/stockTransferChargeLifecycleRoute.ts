@@ -60,7 +60,8 @@ export async function readChargeLifecycleDetail(
   if (!state) return {};
   const common = { chargeLifecycleStatus: state.status };
   if (
-    req.query.chargeDetails !== "1" || !hasRolePermission(role, "company.privileged") ||
+    req.query.chargeDetails !== "1" ||
+    !hasRolePermission(role, "company.privileged") ||
     !(await hasCompanyFeaturePermissions(req, ["mod_accounting", "act_create_voucher", "mod_inventory"]))
   )
     return common;

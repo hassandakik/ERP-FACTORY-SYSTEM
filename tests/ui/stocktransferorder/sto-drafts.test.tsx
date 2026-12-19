@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 /**
  * Unsaved work: the order autosaves as a draft, a draft left from an earlier
  * visit can be restored or discarded, and the Smart Generate wrapper hands an
@@ -38,7 +39,8 @@ vi.mock("@/components/stock-transfer/SmartTransferGeneratorDialog", () => ({
     ) : null,
 }));
 
-const scopedDraftKey = (page: RenderedPage) => stockTransferDraftKey(page.session.company.id)!;
+const scopedDraftKey = (page: RenderedPage) =>
+  defined(stockTransferDraftKey(page.session.company.id), "company draft key");
 const savedDraft = (page: RenderedPage) => JSON.parse(window.localStorage.getItem(scopedDraftKey(page)) ?? "null");
 
 describe("Stock Transfer Order drafts", () => {

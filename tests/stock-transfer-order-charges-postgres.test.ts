@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { and, eq, sql } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -131,8 +132,7 @@ describe("Stock Transfer Order charge posting", () => {
         const { input, data, stockItemId, control, creditor, cash } = await repopulate(tx);
         const created = await createStockTransferTx(tx, input);
         const posted = await applyChargedTransferPostingTx(tx, created, data, date, ctx.location2Id);
-        const journal = posted.transfer.chargeVoucherId;
-        expect(journal).toEqual(expect.any(Number));
+        const journal = defined(posted.transfer.chargeVoucherId, "original charge journal ID");
         const balances = () =>
           tx
             .select({
@@ -148,7 +148,7 @@ describe("Stock Transfer Order charge posting", () => {
           { quantity: "7.000", value: "210.00", rate: "30.0000000" },
           { quantity: "5.000", value: "117.00", rate: "23.4000000" },
         ]);
-        const entries = await tx.select().from(s.voucherEntries).where(eq(s.voucherEntries.voucherId, journal!));
+        const entries = await tx.select().from(s.voucherEntries).where(eq(s.voucherEntries.voucherId, journal));
         expect(
           entries.map((entry) => [entry.ledgerAccountId, Number(entry.debitAmount), Number(entry.creditAmount)])
         ).toEqual([
@@ -206,7 +206,7 @@ describe("Stock Transfer Order charge posting", () => {
           ])
         );
         expect(await balances()).toEqual(before);
-        await expect(assertExactReversalAllowedTx(tx, ctx.companyId, journal!)).rejects.toThrow("together");
+        await expect(assertExactReversalAllowedTx(tx, ctx.companyId, journal)).rejects.toThrow("together");
         await expect(
           tx.transaction(async (nested) =>
             nested.execute(sql`UPDATE vouchers SET description='illicit' WHERE id=${journal}`)
@@ -383,7 +383,7 @@ describe("charged transfer lifecycle", () => {
         const originalJournal = await tx
           .select()
           .from(s.voucherEntries)
-          .where(eq(s.voucherEntries.voucherId, posted.journalId!));
+          .where(eq(s.voucherEntries.voucherId, defined(posted.journalId, "original charge journal ID")));
         expect(
           originalJournal
             .filter((entry) => entry.ledgerAccountId === creditor.id)

@@ -18,5 +18,10 @@ export default function StockTransferOrder(props: StockTransferOrderProps = {}) 
   if (selectedCompany?.companyType === "retail") {
     return <Redirect replace to="/vouchers?tab=transfer" />;
   }
-  return <StockTransferOrderEditor key={`${selectedCompany?.id ?? "none"}:${new URLSearchParams(window.location.search).get("edit") ?? "new"}`} {...props} />;
+  return (
+    <StockTransferOrderEditor
+      key={`${selectedCompany?.id ?? "none"}:${new URLSearchParams(window.location.search).get("edit") ?? "new"}`}
+      {...props}
+    />
+  );
 }
