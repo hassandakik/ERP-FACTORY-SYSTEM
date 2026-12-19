@@ -33,6 +33,7 @@ export const stockTransferVouchers = pgTable("stock_transfer_vouchers", {
   workflowOrigin: text("workflow_origin").notNull().default("stock_transfer"),
   chargeVoucherId: integer("charge_voucher_id").references(() => vouchers.id, { onDelete: "restrict" }),
   chargePosting: jsonb("charge_posting"),
+  chargeLifecycle: jsonb("charge_lifecycle"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -42,6 +43,7 @@ export const insertStockTransferVoucherSchema = createInsertSchema(stockTransfer
     createdAt: true,
     chargeVoucherId: true,
     chargePosting: true,
+    chargeLifecycle: true,
   })
   .extend({
     voucherId: z.number().min(1, "Voucher is required"),

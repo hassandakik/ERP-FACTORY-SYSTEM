@@ -15,7 +15,7 @@ import type {
   StockItemData,
 } from "../stocktransferorder/types";
 import type { StockTransferCharge } from "./stockTransferCharges";
-import { DRAFT_KEY, SESSION_STATE_KEY, STORAGE_KEY } from "../stocktransferorder/utils";
+import { DRAFT_KEY, hasRestorableStockTransferDraft, SESSION_STATE_KEY, stockTransferDraftKey, STORAGE_KEY } from "../stocktransferorder/utils";
 import { API } from "@/lib/api/endpoints";
 
 function readEditVoucherId(): number | null {
@@ -53,7 +53,7 @@ function takeSessionSnapshot(editVoucherId: number | null) {
 }
 
 async function fetchExistingTransfer(editVoucherId: number | null) {
-  const response = await fetch(`/api/stock-transfers?voucherId=${editVoucherId}`, {
+  const response = await fetch(`/api/stock-transfers?voucherId=${editVoucherId}&chargeDetails=1`, {
     credentials: "include",
   });
   if (!response.ok) throw new Error("Failed to fetch transfer");
@@ -101,10 +101,14 @@ export function useStockTransferOrderFormState() {
   const prevDialogOpen = useRef(false);
 
   const [autosaveStatus, setAutosaveStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
-  const draftKey = selectedCompany?.id ? `${DRAFT_KEY}:${selectedCompany.id}:${editVoucherId ?? "new"}` : null;
+  const draftKey = stockTransferDraftKey(selectedCompany?.id, editVoucherId);
   const [charges, setCharges] = useState<StockTransferCharge[]>([]);
   const [hasDraft, setHasDraft] = useState(() => {
-    try { return !!draftKey && (localStorage.getItem(draftKey) !== null || (editVoucherId === null && localStorage.getItem(DRAFT_KEY) !== null)); } catch { return false; }
+    try {
+      if (!draftKey) return false;
+      const legacy = editVoucherId === null ? localStorage.getItem(DRAFT_KEY) : null;
+      return hasRestorableStockTransferDraft(localStorage.getItem(draftKey) ?? legacy);
+    } catch { return false; }
   });
 
   const [revisionsExpanded, setRevisionsExpanded] = useState(false);

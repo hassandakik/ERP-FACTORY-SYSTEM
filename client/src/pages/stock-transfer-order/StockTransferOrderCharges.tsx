@@ -1,3 +1,4 @@
+import { voidAsync } from "@/lib/voidAsync";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
@@ -41,14 +42,17 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
     setCharges((current) => current.map((charge) => charge.id === id ? { ...charge, ...patch } : charge));
   const balesOnly = model.orderItems.every((row) => isTransferBaleUnit(row.uom));
   const preview = previewTransferCharges(charges, balesOnly ? totalBales : 0);
-  const disabled = isProcessing || hasDraft || !selectedCompany?.id || !!model.editVoucherId;
+  const lifecycle = model.existingTransfer?.chargeLifecycleStatus;
+  const mayReverse = lifecycle === "posted" && !!model.existingTransfer?.chargeRevision;
+  const disabled = isProcessing || hasDraft || !selectedCompany?.id ||
+    (!!model.editVoucherId && (!model.existingTransfer?.chargeRevision || lifecycle === "reversed"));
 
   return (
     <section className="min-w-0 rounded-lg border bg-card" data-testid="stock-transfer-additional-charges">
       <Button type="button" variant="ghost" className="w-full justify-between px-4 py-3 h-auto"
         aria-expanded={expanded} aria-controls="stock-transfer-charge-fields"
         onClick={() => setExpanded((value) => !value)}>
-        <span className="text-start">Additional Charges ({charges.length})</span>
+        <span className="text-start">Additional Charges ({charges.length}){lifecycle ? ` · ${lifecycle}` : ""}</span>
         <span className="flex items-center gap-2 tabular-nums">{usd(preview.totalUsd)} <ChevronDown className={expanded ? "h-4 w-4 rotate-180" : "h-4 w-4"} /></span>
       </Button>
       {expanded && (
@@ -61,6 +65,14 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
               <Plus className="me-1 h-4 w-4" /> Add Charge
             </Button>
           </div>
+          {mayReverse && <Button type="button" variant="destructive" size="sm" disabled={disabled}
+            onClick={voidAsync(model.reverseChargedOrder)}>Reverse charged order</Button>}
+          {lifecycle === "draft" && <p className="text-sm text-muted-foreground">
+            Leave Optional on to save charges without posting. Turn it off and save to finalize.
+          </p>}
+          {lifecycle === "posted" && <p className="text-sm text-muted-foreground">
+            Saving posts only the charge difference. The original items, locations and voucher date stay unchanged.
+          </p>}
           {accounts.isError && <p role="alert" className="text-sm text-destructive">Unable to load accounts. <Button type="button" variant="ghost" onClick={() => { void accounts.refetch(); }}>Retry</Button></p>}
           {accounts.isFetching && <p className="text-sm text-muted-foreground">Loading accounts…</p>}
           {charges.map((charge, index) => (
@@ -120,7 +132,7 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
           </dl>
           {charges.length > 0 && <StockTransferChargeCostPreview model={model} totalUsd={preview.totalUsd} />}
           {charges.length > 0 && <p role="status" className="text-sm text-muted-foreground">
-            Charges are saved on this device until a new order is finalized. Finalizing posts the inventory increase and the amount owed together.
+            Save as Optional to keep a charged draft without posting. Finalizing posts inventory and the amount owed together.
             {model.autosaveStatus === "failed" ? " Draft save failed." : model.autosaveStatus === "saved" ? " Draft saved." : ""}
           </p>}
         </div>

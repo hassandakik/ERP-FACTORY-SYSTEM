@@ -43,13 +43,19 @@ it("restores charges, sends them with the order and keeps the same request ID af
   expect(page.sent("POST", "/api/stock-transfer-orders")[1]).toEqual(request);
 });
 
-it("keeps an optional charged order as a local draft", async () => {
+it("saves optional charged orders with charges intact and no implicit finalization", async () => {
   const page = openOrder({
     sources: [YARD.id],
     draft: { destinationLocationId: SHOP.id, orderItems: [orderItem()], charges: [charge], isOptional: true },
+    api: (api) => api.post("/api/stock-transfer-orders", { transfer: { chargeLifecycleStatus: "draft" } }),
   });
   await page.user.click(await screen.findByTestId("button-restore-draft"));
   await waitForOrderRows(1);
-  expect(screen.getByTestId("button-process-order")).toBeDisabled();
-  expect(page.sent("POST", "/api/stock-transfer-orders")).toHaveLength(0);
+  await processOrder(page);
+  await waitFor(() => expect(page.sent("POST", "/api/stock-transfer-orders")).toHaveLength(1));
+  expect(page.sent("POST", "/api/stock-transfer-orders")[0]).toMatchObject({
+    optional: true,
+    charges: [{ description: "Loading", amount: "4.00" }],
+  });
+  expect(await screen.findByText(/without moving stock or posting accounts/)).toBeInTheDocument();
 });

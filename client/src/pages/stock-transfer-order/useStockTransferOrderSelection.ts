@@ -104,6 +104,7 @@ export function useStockTransferOrderSelection({
     locations,
     orderItems,
     setAutosaveStatus,
+    setCharges,
     setDestinationLocationId,
     setEditDataLoaded,
     setOrderItems,

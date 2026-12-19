@@ -6,7 +6,8 @@
 import { screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 import SmartStockTransferOrderPage from "@/pages/stock-transfer-order/StockTransferOrder";
-import { renderPage } from "../pageHarness";
+import { stockTransferDraftKey } from "@/pages/stocktransferorder/utils";
+import { renderPage, type RenderedPage } from "../pageHarness";
 import { LOCATIONS, SHIRTS, SHOP, STOCK_ITEMS, SUMMARY, WAREHOUSE, YARD, orderItem } from "./stoFixtures";
 import {
   DRAFT_KEY,
@@ -37,7 +38,8 @@ vi.mock("@/components/stock-transfer/SmartTransferGeneratorDialog", () => ({
     ) : null,
 }));
 
-const savedDraft = () => JSON.parse(window.localStorage.getItem(DRAFT_KEY) ?? "null");
+const scopedDraftKey = (page: RenderedPage) => stockTransferDraftKey(page.session.company.id)!;
+const savedDraft = (page: RenderedPage) => JSON.parse(window.localStorage.getItem(scopedDraftKey(page)) ?? "null");
 
 describe("Stock Transfer Order drafts", () => {
   it("autosaves the order while it is being built", async () => {
@@ -46,9 +48,11 @@ describe("Stock Transfer Order drafts", () => {
     await addFromMatrix(page, SHIRTS.id, YARD.id, "4");
     await chooseDestination(page, "Shop");
     expect(await screen.findByText("Draft saved")).toBeInTheDocument();
-    expect(savedDraft()).toEqual({
+    expect(savedDraft(page)).toEqual({
       destinationLocationId: SHOP.id,
       orderItems: [orderItem({ quantity: 4, availableQty: 40, rate: 25 })],
+      charges: [],
+      selectedLocationIds: [YARD.id],
       transferDate: expect.any(String),
       isOptional: false,
       savedAt: expect.any(String),
@@ -142,7 +146,7 @@ describe("Smart Generate", () => {
       { destinationLocationId: SHOP.id, sourceLocationIds: [YARD.id, WAREHOUSE.id], items: smart.payload.orderItems },
     ]);
     expect(JSON.parse(window.localStorage.getItem(SOURCES_KEY) ?? "[]")).toEqual([YARD.id, WAREHOUSE.id]);
-    expect(savedDraft()).toEqual({
+    expect(savedDraft(page)).toEqual({
       destinationLocationId: SHOP.id,
       orderItems: smart.payload.orderItems,
       transferDate: expect.any(String),
@@ -158,11 +162,12 @@ describe("Smart Generate", () => {
     await expandGroup(page, "Clothing");
     await addFromMatrix(page, SHIRTS.id, YARD.id, "2");
     await screen.findByText("Draft saved");
-    const before = window.localStorage.getItem(DRAFT_KEY);
+    const before = window.localStorage.getItem(scopedDraftKey(page));
+    expect(before).not.toBeNull();
     await page.user.click(screen.getByRole("button", { name: "Smart Generate" }));
     await page.user.click(await screen.findByRole("button", { name: "Import preview" }));
     // No confirmation host is mounted here, which answers "no".
-    await waitFor(() => expect(window.localStorage.getItem(DRAFT_KEY)).toBe(before));
+    await waitFor(() => expect(window.localStorage.getItem(scopedDraftKey(page))).toBe(before));
     expect(page.sent("POST", "/api/stock-transfers/smart-feedback/import")).toEqual([]);
   });
 

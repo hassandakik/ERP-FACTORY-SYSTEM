@@ -7,9 +7,10 @@ import BaseStockTransferOrder from "./StockTransferOrder.tsx";
 import { confirmAction } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
 import { clientLog } from "@/lib/clientLog";
+import { useCompany } from "@/contexts/CompanyContext";
+import { DRAFT_KEY, hasRestorableStockTransferDraft, stockTransferDraftKey } from "../stocktransferorder/utils";
 
 const SOURCE_STORAGE_KEY = "stockTransferOrder_selectedLocations";
-const DRAFT_KEY = "stockTransferOrder_autosave_draft";
 const AUTO_RESTORE_KEY = "stockTransferOrder_smart_auto_restore";
 
 type SmartPreviewImport = {
@@ -51,6 +52,8 @@ async function recordSmartFeedbackImport(payload: SmartPreviewImport): Promise<s
  */
 export default function SmartStockTransferOrderPage() {
   const [generatorOpen, setGeneratorOpen] = useState(false);
+  const { selectedCompany } = useCompany();
+  const draftKey = stockTransferDraftKey(selectedCompany?.id);
   const isEditingExistingVoucher = new URLSearchParams(window.location.search).has("edit");
 
   useEffect(() => {
@@ -73,8 +76,9 @@ export default function SmartStockTransferOrderPage() {
   }, []);
 
   const importPreview = async (payload: SmartPreviewImport) => {
-    const existingDraft = localStorage.getItem(DRAFT_KEY);
-    if (existingDraft) {
+    if (!draftKey) return;
+    const existingDraft = localStorage.getItem(draftKey) ?? localStorage.getItem(DRAFT_KEY);
+    if (hasRestorableStockTransferDraft(existingDraft)) {
       const replace = await confirmAction({
         title: "Importing this smart preview will replace the current unsaved stock transfer order. Continue?",
       });
@@ -85,7 +89,7 @@ export default function SmartStockTransferOrderPage() {
 
     localStorage.setItem(SOURCE_STORAGE_KEY, JSON.stringify(payload.sourceLocationIds));
     localStorage.setItem(
-      DRAFT_KEY,
+      draftKey,
       JSON.stringify({
         destinationLocationId: payload.destinationLocationId,
         orderItems: payload.orderItems,
@@ -96,6 +100,7 @@ export default function SmartStockTransferOrderPage() {
         smartFeedbackSessionId: feedbackSessionId,
       })
     );
+    localStorage.removeItem(DRAFT_KEY);
     sessionStorage.setItem(AUTO_RESTORE_KEY, "1");
     // Preserve (or inject) tab=transferorder so that if the dialog was opened
     // from the Vouchers page (/vouchers), reloading doesn't fall back to the
@@ -117,6 +122,7 @@ export default function SmartStockTransferOrderPage() {
             size="sm"
             className="fixed bottom-5 end-5 z-40 h-9 rounded-lg border-border/70 bg-background/90 px-3 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-accent hover:text-foreground"
             onClick={() => setGeneratorOpen(true)}
+            disabled={!draftKey}
             data-testid="button-open-smart-transfer-generator"
           >
             <Sparkles className="me-1.5 h-3.5 w-3.5" />

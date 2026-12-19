@@ -11,6 +11,7 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { logger } from "../../lib/logger";
+import { readChargeLifecycleDetail } from "./stockTransferChargeLifecycleRoute";
 import { vouchers } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { registerFinancialSalesRoutes } from "../financialSalesRoutes";
@@ -104,7 +105,10 @@ export function registerStockTransferReadRoutes(app: Express) {
         .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, access.companyId), isNull(vouchers.deletedAt)))
         .limit(1);
       if (!voucher) return res.status(404).json({ message: posDaybookTransferText.notFound });
-      if (!hasRolePermission(access.role, "pos.terminal")) return res.json(transfer);
+      if (!hasRolePermission(access.role, "pos.terminal")) {
+        const detail = await readChargeLifecycleDetail(req, transfer.id, voucherId, access.role, access.userId);
+        return res.json({ ...transfer, ...detail });
+      }
       const scope = await getPosTransferScope(access, voucherId);
       if (!scope) return res.status(404).json({ message: posDaybookTransferText.notFound });
       return res.json({

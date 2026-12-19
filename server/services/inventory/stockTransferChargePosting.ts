@@ -8,6 +8,7 @@ import { MoneyDecimal, toMoney } from "../../lib/money";
 import { lockInventoryRow } from "../../storage/inventoryRowLock";
 import { classifyAccountType } from "../accounting/account/accountClassification";
 import { postErpVoucherTx, type ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { readChargeSnapshot } from "./stockTransferChargeLifecycleState";
 import { getOrCreateInventoryControlAccount } from "../accounting/inventoryControlAccount";
 
 export interface StockTransferChargeInput {
@@ -64,7 +65,7 @@ export function normalizeStockTransferCharges(charges: readonly StockTransferCha
 
 export type NormalizedStockTransferCharges = ReturnType<typeof normalizeStockTransferCharges>;
 
-async function chargeJournalLines(tx: DbTransaction, companyId: number, charges: NormalizedStockTransferCharges) {
+export async function chargeJournalLines(tx: DbTransaction, companyId: number, charges: NormalizedStockTransferCharges) {
   const control = await getOrCreateInventoryControlAccount(tx, companyId);
   const ids = [...new Set(charges.map((charge) => charge.creditAccountId))].sort((a, b) => a - b);
   const creditors = await tx
@@ -173,11 +174,13 @@ export async function postStockTransferChargesTx(tx: DbTransaction, input: Charg
   }
 
   const chargePosting = { charges, allocation, fingerprint: input.fingerprint };
+  const snapshot = await readChargeSnapshot(tx, companyId, locationId, input.items.map((item) => item.stockItemId));
   const [transfer] = await tx
     .update(stockTransferVouchers)
     .set({
       chargeVoucherId: voucher.id,
       chargePosting: { fingerprint: input.fingerprint },
+      chargeLifecycle: { status: "posted", revision: 1, charges, snapshot, lastJournalId: voucher.id },
     })
     .where(eq(stockTransferVouchers.id, transferId))
     .returning();

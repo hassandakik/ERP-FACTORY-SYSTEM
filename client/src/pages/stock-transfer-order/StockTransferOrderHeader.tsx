@@ -245,6 +245,8 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
             id="optional-mode"
             checked={isOptional}
             onCheckedChange={setIsOptional}
+            disabled={model.existingTransfer?.chargeLifecycleStatus === "posted" ||
+              model.existingTransfer?.chargeLifecycleStatus === "reversed"}
             data-testid="switch-optional"
           />
           <Label htmlFor="optional-mode" className="text-sm cursor-pointer">

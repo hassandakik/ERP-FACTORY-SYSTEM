@@ -13,29 +13,21 @@ import { hasCompanyFeaturePermissions } from "../../lib/permissionMiddleware";
 import { toMoney } from "../../lib/money";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import {
+  chargeJournalLines,
   normalizeStockTransferCharges,
   postStockTransferChargesTx,
 } from "../../services/inventory/stockTransferChargePosting";
+import { stockChargeState, writeChargeLifecycleState } from "../../services/inventory/stockTransferChargeLifecycleState";
 import type { createStockTransferTx } from "../../services/inventory/createStockTransfer";
 
 export async function readAuthorizedStockTransferCharges(req: Request, companyId: number) {
   const input = req.body as z.infer<typeof createStockTransferInput.body>;
   const charges = input?.charges;
   if (!charges) return null;
-  if (req.path !== "/api/stock-transfer-orders" || input.voucherId || input.optional === true || isPhase9LanPrimary()) {
-    throw new HttpError(400, "Charges are only supported on new, finalized online Stock Transfer Orders.");
+  if (req.path !== "/api/stock-transfer-orders" || input.voucherId || isPhase9LanPrimary()) {
+    throw new HttpError(400, "Charges are only supported on online Stock Transfer Orders.");
   }
-  const actor = await getActiveCompanyPermissionContext(req);
-  if (
-    actor.companyId !== companyId ||
-    !hasRolePermission(actor.role, "company.privileged") ||
-    !(await hasCompanyFeaturePermissions(req, ["mod_accounting", "act_create_voucher", "mod_inventory"]))
-  ) {
-    throw new HttpError(
-      403,
-      "Posting stock transfer charges requires inventory and accounting authority in the active company."
-    );
-  }
+  const actor = await requireChargedStockTransferActor(req, companyId);
   if (typeof input.clientRequestId !== "string" || !input.clientRequestId.trim()) {
     throw new HttpError(400, "A request ID is required when posting stock transfer charges.");
   }
@@ -67,10 +59,26 @@ export async function readAuthorizedStockTransferCharges(req: Request, companyId
         voucherDate: input.voucherDate ?? null,
         sourceLines,
         charges: normalizedCharges,
+        draft: input.optional === true,
       })
     )
     .digest("hex");
-  return { actor, charges: normalizedCharges, fingerprint, sourceLines };
+  return { actor, charges: normalizedCharges, fingerprint, sourceLines, draft: input.optional === true };
+}
+
+export async function requireChargedStockTransferActor(req: Request, companyId: number) {
+  const actor = await getActiveCompanyPermissionContext(req);
+  if (
+    actor.companyId !== companyId ||
+    !hasRolePermission(actor.role, "company.privileged") ||
+    !(await hasCompanyFeaturePermissions(req, ["mod_accounting", "act_create_voucher", "mod_inventory"]))
+  ) {
+    throw new HttpError(
+      403,
+      "Posting stock transfer charges requires inventory and accounting authority in the active company."
+    );
+  }
+  return actor;
 }
 
 type AuthorizedCharges = NonNullable<Awaited<ReturnType<typeof readAuthorizedStockTransferCharges>>>;
@@ -96,12 +104,19 @@ export async function applyChargedTransferPostingTx(
 ) {
   if (created.replayed) {
     const stored = created.transfer.chargePosting as { fingerprint?: string } | null;
-    if ((stored?.fingerprint ?? null) !== (data?.fingerprint ?? null)) {
+    const lifecycle = stockChargeState(created.transfer.chargeLifecycle);
+    if ((stored?.fingerprint ?? lifecycle?.createFingerprint ?? null) !== (data?.fingerprint ?? null)) {
       throw new HttpError(409, "This transfer request ID was already used for different charge details.");
     }
     return created;
   }
   if (!data) return created;
+  if (data.draft) {
+    await chargeJournalLines(tx, data.actor.companyId, data.charges);
+    const state = { status: "draft" as const, revision: 1, charges: data.charges, createFingerprint: data.fingerprint };
+    await writeChargeLifecycleState(tx, data.actor.companyId, created.transfer.id, data.actor.userId, "save-draft", state);
+    return { ...created, transfer: { ...created.transfer, chargeLifecycle: state } };
+  }
 
   const lines = await tx
     .select()
@@ -134,6 +149,7 @@ export async function applyChargedTransferPostingTx(
 
 /** Do not include charge accounts and amounts in an ordinary transfer response. */
 export function publicStockTransferCreateHeader(transfer: typeof stockTransferVouchers.$inferSelect) {
-  const { chargePosting: _privateDetails, ...header } = transfer;
-  return header;
+  const { chargePosting: _privateDetails, chargeLifecycle, ...header } = transfer;
+  const state = stockChargeState(chargeLifecycle);
+  return { ...header, chargeLifecycleStatus: state?.status ?? null };
 }

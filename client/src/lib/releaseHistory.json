@@ -3,7 +3,7 @@
     "version": "3.21.0",
     "date": "2026-12-19",
     "changes": [
-      "Preview and post Stock Transfer Order charges with destination inventory and the amount owed in one transaction."
+      "Save charged Stock Transfer Orders as drafts, post stock and liabilities together, and audit later charge edits and reversals."
     ]
   },
   {

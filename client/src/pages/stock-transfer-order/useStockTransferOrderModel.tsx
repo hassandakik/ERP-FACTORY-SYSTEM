@@ -179,7 +179,7 @@ export function useStockTransferOrderModel() {
     toast,
     transferDate,
   });
-  const { handleProcessOrder, totalBales, workflows } = useStockTransferOrderSubmission({
+  const { handleProcessOrder, reverseChargedOrder, totalBales, workflows } = useStockTransferOrderSubmission({
     destinationLocationId,
     editVoucherId,
     existingTransfer,
@@ -199,9 +199,10 @@ export function useStockTransferOrderModel() {
     validateOrder,
   });
 
-  const pendingCharges = charges.length > 0 || hasDraft || !!existingTransfer?.chargeVoucherId;
-  const chargedSaveBlocked = hasDraft || !!existingTransfer?.chargeVoucherId ||
-    (charges.length > 0 && (isOptional || !!editVoucherId));
+  const hasChargedHistory = !!(existingTransfer?.chargeLifecycleStatus || existingTransfer?.chargeVoucherId);
+  const pendingCharges = charges.length > 0 || hasDraft || hasChargedHistory;
+  const chargedSaveBlocked = hasDraft || (hasChargedHistory &&
+    (!existingTransfer?.chargeRevision || existingTransfer.chargeLifecycleStatus === "reversed"));
   const guardDraft = (action: () => Promise<void>) => async () => {
     if (pendingCharges) {
       toast({ title: "Resolve the local draft before posting", description: "Charged drafts and posted charged orders cannot use the ordinary revision workflow.", variant: "destructive" });
@@ -298,6 +299,7 @@ export function useStockTransferOrderModel() {
     handleValidate,
     handleExportOrder,
     handleProcessOrder,
+    reverseChargedOrder,
     totalBales,
     ...workflows,
     handleSaveAsRevision: guardDraft(workflows.handleSaveAsRevision),

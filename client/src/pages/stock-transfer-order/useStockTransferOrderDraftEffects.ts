@@ -17,6 +17,7 @@ export function useStockTransferOrderDraftEffects({
   locations,
   orderItems,
   setAutosaveStatus,
+  setCharges,
   setDestinationLocationId,
   setEditDataLoaded,
   setOrderItems,
@@ -38,6 +39,7 @@ export function useStockTransferOrderDraftEffects({
   | "locations"
   | "orderItems"
   | "setAutosaveStatus"
+  | "setCharges"
   | "setDestinationLocationId"
   | "setEditDataLoaded"
   | "setOrderItems"
@@ -92,6 +94,10 @@ export function useStockTransferOrderDraftEffects({
       setOrderItems(preloaded);
     }
 
+    if (existingTransfer.charges) setCharges(existingTransfer.charges.map((charge, index) => ({
+      ...charge, id: `saved-${existingTransfer.id}-${index}`,
+      debitAccountId: String(charge.debitAccountId), creditAccountId: String(charge.creditAccountId),
+    })));
     setEditDataLoaded(true);
   }, [
     editVoucherId,
@@ -101,6 +107,7 @@ export function useStockTransferOrderDraftEffects({
     stockItems,
     editDataLoaded,
     setDestinationLocationId,
+    setCharges,
     setEditDataLoaded,
     setOrderItems,
     setSelectedLocationIds,
