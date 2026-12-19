@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.22.1",
+    "date": "2026-12-19",
+    "changes": ["Open Supplier Partner container items and download the no-cost Excel file from POS Containers OTW."]
+  },
+  {
     "version": "3.22.0",
     "date": "2026-12-19",
     "changes": ["Create a Factory mix batch from a selected Fixed Production Planner tonnage and review the in-stock supplier allocations before saving."]
