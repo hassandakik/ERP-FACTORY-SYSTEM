@@ -63,5 +63,15 @@
       ) {
       grid-template-columns: minmax(0, 1fr);
     }
+
+    /* A child's col-span-2 would otherwise add an implicit second column. */
+    :is([role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      .grid.grid-cols-2:has(
+        > :is(input:not([type="checkbox"], [type="radio"]), textarea, [role="combobox"], select),
+        > * :is(input:not([type="checkbox"], [type="radio"]), textarea, [role="combobox"], select)
+      )
+      > .col-span-2 {
+      grid-column: 1 / -1;
+    }
   }
 }

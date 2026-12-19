@@ -31,7 +31,8 @@ const arg = (name, fallback) => {
   return index >= 0 ? args[index + 1] : fallback;
 };
 const BASE = (process.env.ERP_AUDIT_BASE_URL || "http://127.0.0.1:5000").replace(/\/$/, "");
-if (!["http://127.0.0.1", "http://localhost"].some((origin) => new URL(BASE).origin.startsWith(origin))) {
+const baseUrl = new URL(BASE);
+if (baseUrl.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes(baseUrl.hostname)) {
   throw new Error("The rendered audit signs in with fixture users; run it against a local disposable server only.");
 }
 const OUT = path.resolve(arg("out", "artifacts/mobile-rendered-audit"));
