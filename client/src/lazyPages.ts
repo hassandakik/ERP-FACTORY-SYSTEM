@@ -8,7 +8,6 @@ import { lazyRetry as lazy } from "@/lib/lazyRetry";
 // ── Core ERP pages ────────────────────────────────────────────────────────────
 export const Dashboard = lazy(() => import("@/pages/dashboard/Dashboard"));
 export const ContainersOTW = lazy(() => import("@/pages/git-containers/GITContainers"));
-export const GITMockup = lazy(() => import("@/pages/git-mockup/GITMockup"));
 export const TrackingHub = lazy(() => import("@/pages/hub/TrackingHub"));
 export const ContainersPage = lazy(() => import("@/pages/containers-page/ContainersPage"));
 export const InventoryHub = lazy(() => import("@/pages/InventoryHub"));
@@ -86,10 +85,8 @@ export const NetProfitDetails = lazy(() => import("@/pages/netprofitdetails/NetP
 export const NetProfitReport = lazy(() => import("@/pages/net-profit-report/NetProfitReport"));
 export const CompanyDataReset = lazy(() => import("@/pages/company-data-reset/CompanyDataReset"));
 export const AccountMigration = lazy(() => import("@/pages/account-migration/AccountMigration"));
-export const AccountTransfer = lazy(() => import("@/pages/account-transfer/AccountTransfer"));
 export const StockTransferOrder = lazy(() => import("@/pages/stock-transfer-order/StockTransferOrder"));
 export const OptionalVouchers = lazy(() => import("@/pages/optional-vouchers/OptionalVouchers"));
-export const BaleLedger = lazy(() => import("@/pages/bale-ledger/BaleLedger"));
 export const SalesReportDetail = lazy(() => import("@/pages/salesreportdetail/SalesReportDetail"));
 export const StockInSalesReport = lazy(() => import("@/pages/stock-in-sales-report/StockInSalesReport"));
 export const ItemMarketAnalysis = lazy(() => import("@/pages/item-market-analysis/ItemMarketAnalysis"));

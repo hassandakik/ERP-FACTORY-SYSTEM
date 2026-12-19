@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.22.8",
+    "date": "2026-12-19",
+    "changes": ["Remove the unused ERP Account Transfer and Bale Ledger pages and duplicate GIT/Containers OTW addresses; the C shortcut now opens Containers OTW at the ERP home page."]
+  },
+  {
     "version": "3.22.7",
     "date": "2026-12-19",
     "changes": ["Show eligible German Goods and other Factory ledger accounts when choosing raw-material offload charges."]

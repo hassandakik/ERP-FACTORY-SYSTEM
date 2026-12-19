@@ -548,11 +548,9 @@
       "paths": [
         "/opening-stock",
         "/opening-stock/:groupId",
-        "/closing-stock/:groupId",
-        "/bale-ledger"
+        "/closing-stock/:groupId"
       ],
       "pageFiles": [
-        "client/src/pages/bale-ledger/BaleLedger.tsx",
         "client/src/pages/ClosingStockDetail.tsx",
         "client/src/pages/opening-stock-detail/OpeningStockDetail.tsx",
         "client/src/pages/OpeningStockSummary.tsx"
@@ -704,14 +702,10 @@
       "area": "erp",
       "label": "Goods in transit containers",
       "paths": [
-        "/git",
-        "/mock-git",
-        "/containers-otw",
-        "/mock-containers-otw"
+        "/"
       ],
       "pageFiles": [
-        "client/src/pages/git-containers/GITContainers.tsx",
-        "client/src/pages/git-mockup/GITMockup.tsx"
+        "client/src/pages/git-containers/GITContainers.tsx"
       ],
       "resource": "erp.containers",
       "actions": [
@@ -972,12 +966,10 @@
         "/convergence-reconciliation",
         "/company-data-reset",
         "/account-migration",
-        "/account-transfer",
         "/company-transfer"
       ],
       "pageFiles": [
         "client/src/pages/account-migration/AccountMigration.tsx",
-        "client/src/pages/account-transfer/AccountTransfer.tsx",
         "client/src/pages/balance-repair/BalanceRepair.tsx",
         "client/src/pages/company-data-reset/CompanyDataReset.tsx",
         "client/src/pages/company-transfer/CompanyTransfer.tsx",
