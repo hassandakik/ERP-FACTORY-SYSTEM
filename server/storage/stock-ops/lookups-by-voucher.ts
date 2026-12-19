@@ -12,7 +12,8 @@ export async function getStockTransferByVoucherId(voucherId: number) {
     .select()
     .from(schema.stockTransferItems)
     .where(eq(schema.stockTransferItems.transferId, transfer.id));
-  return { ...transfer, items };
+  const { chargePosting: _chargePosting, ...header } = transfer;
+  return { ...header, items };
 }
 
 export async function getStockAdjustmentByVoucherId(voucherId: number) {

@@ -1,6 +1,7 @@
 import {
   pgTable,
   text,
+  jsonb,
   varchar,
   serial,
   integer,
@@ -30,6 +31,8 @@ export const stockTransferVouchers = pgTable("stock_transfer_vouchers", {
   inventoryApplied: boolean("inventory_applied").default(false),
   // Durable provenance: only orders created through the Stock Transfer Order workflow are eligible for WhatsApp batch approvals.
   workflowOrigin: text("workflow_origin").notNull().default("stock_transfer"),
+  chargeVoucherId: integer("charge_voucher_id").references(() => vouchers.id, { onDelete: "restrict" }),
+  chargePosting: jsonb("charge_posting"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -37,6 +40,8 @@ export const insertStockTransferVoucherSchema = createInsertSchema(stockTransfer
   .omit({
     id: true,
     createdAt: true,
+    chargeVoucherId: true,
+    chargePosting: true,
   })
   .extend({
     voucherId: z.number().min(1, "Voucher is required"),

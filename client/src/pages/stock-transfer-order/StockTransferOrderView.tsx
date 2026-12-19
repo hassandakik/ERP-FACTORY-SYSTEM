@@ -265,7 +265,7 @@ function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSu
     <VoucherActionBar
       isEditing={!!editVoucherId}
       saving={model.isProcessing}
-      disabled={model.pendingCharges || model.orderItems.length === 0 || !model.destinationLocationId}
+      disabled={model.chargedSaveBlocked || model.orderItems.length === 0 || !model.destinationLocationId}
       onSave={voidAsync(model.handleProcessOrder)}
       saveTestId="button-process-order"
       data-testid="transfer-order-actions"
@@ -277,7 +277,7 @@ function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSu
       }
       phoneSummary={orderSummary}
       status={
-        model.pendingCharges ? { ok: false, label: "Resolve local draft" } : model.orderItems.length === 0
+        model.chargedSaveBlocked ? { ok: false, label: "Resolve charged order or local draft" } : model.orderItems.length === 0
           ? { ok: false, label: "Add an item" }
           : !model.destinationLocationId
             ? { ok: false, label: "Choose destination" }

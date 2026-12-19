@@ -25,6 +25,9 @@ import { validateRequest } from "../../lib/validateRequest";
 import { createStockTransferInput } from "./createSchemas";
 import { executeStockTransferCreate, resolvePosTransferRecipientLocationId } from "./executeStockTransferCreate";
 import { voidAsync } from "@shared/voidAsync";
+import { HttpError } from "../../lib/httpError";
+import { PostingValidationError } from "../../services/accounting/postingValidationError";
+import { ActiveCompanyPermissionContextError } from "../../services/security/activeCompanyPermissionContext";
 
 // Built once; mounted after requireAuth on both create paths.
 const validateCreate = validateRequest(createStockTransferInput);
@@ -213,6 +216,11 @@ export function registerStockTransferCreateRoutes(app: Express) {
           })
         );
     } catch (error: unknown) {
+      if (error instanceof HttpError) return res.status(error.statusCode).json({ message: error.message, code: error.code });
+      if (error instanceof ActiveCompanyPermissionContextError) {
+        return res.status(error.status).json({ message: error.message, code: error.code });
+      }
+      if (error instanceof PostingValidationError) return res.status(409).json({ message: error.message, code: error.code });
       if (sendBaleMirrorMovementRefusal(res, error)) return;
       if (error instanceof StockTransferPolicyError) {
         logger.warn("stock transfer create rejected by inventory policy", {

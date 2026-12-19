@@ -3,7 +3,7 @@
     "version": "3.21.0",
     "date": "2026-12-19",
     "changes": [
-      "Preview how Stock Transfer Order charges increase destination receipt costs and weighted average costs before posting."
+      "Preview and post Stock Transfer Order charges with destination inventory and the amount owed in one transaction."
     ]
   },
   {

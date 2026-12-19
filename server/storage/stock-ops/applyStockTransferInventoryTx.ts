@@ -2,6 +2,7 @@
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
+import { HttpError } from "../../lib/httpError";
 import {
   addInventoryValues,
   inventoryQuantity,
@@ -172,6 +173,7 @@ export async function applyStockTransferInventoryTx(
     destinationLocationId: number;
     items: TransferMovementItem[];
     allowNegativeInventory: boolean;
+    requireNonnegativeDestination?: boolean;
   }
 ): Promise<void> {
   const movementItems = groupTransferMovementItems(input.items);
@@ -202,6 +204,11 @@ export async function applyStockTransferInventoryTx(
   );
   for (const key of orderedLocks) {
     lockedRows.set(`${key.locationId}:${key.stockItemId}`, await lockInventoryRow(tx, key.locationId, key.stockItemId));
+  }
+
+  if (input.requireNonnegativeDestination && movementItems.some((item) =>
+    toInventoryDecimal(lockedRows.get(`${input.destinationLocationId}:${item.stockItemId}`)?.quantity ?? "0").lt(0))) {
+    throw new HttpError(409, "Clear destination stock shortages before posting transfer charges.");
   }
 
   if (!input.allowNegativeInventory) {

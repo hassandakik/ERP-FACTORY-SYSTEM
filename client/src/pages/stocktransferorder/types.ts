@@ -87,6 +87,7 @@ export interface ExistingStockTransferItem {
 
 export interface ExistingStockTransfer {
   id: number;
+  chargeVoucherId?: number | null;
   destinationLocationId?: number | null;
   notes?: string | null;
   items?: ExistingStockTransferItem[];

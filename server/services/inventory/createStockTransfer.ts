@@ -33,6 +33,7 @@ export interface CreateStockTransferInput {
   allowNegativeInventory: unknown;
   actorUserId: string | undefined;
   workflowOrigin?: "stock_transfer_order";
+  requireNonnegativeDestination?: boolean;
 }
 
 /** Each line's movement source (line or header), sorted so locks are taken in a stable order. */
@@ -183,6 +184,7 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
       destinationLocationId: Number(destinationLocationId),
       items: inventoryItems,
       allowNegativeInventory: allowNegativeInventory !== false,
+      requireNonnegativeDestination: input.requireNonnegativeDestination,
     });
   }
 

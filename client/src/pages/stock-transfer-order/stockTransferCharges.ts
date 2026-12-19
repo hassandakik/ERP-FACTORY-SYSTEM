@@ -14,9 +14,7 @@ export interface StockTransferCharge {
 export const TRANSFER_CHARGE_CURRENCIES = [...ACCOUNTING_CURRENCY_CODES, "LBP"] as const;
 
 const ChargeDecimal = Decimal.clone({ precision: 40, rounding: Decimal.ROUND_HALF_UP });
-export function isTransferBaleUnit(unit: string) {
-  return /^(BL|BLS|BAL|BALE|BALES)$/i.test(unit.trim());
-}
+export { isTransferBaleUnit } from "@shared/stockTransferBaleUnit";
 
 const acceptedCurrencies: ReadonlySet<string> = new Set(TRANSFER_CHARGE_CURRENCIES);
 

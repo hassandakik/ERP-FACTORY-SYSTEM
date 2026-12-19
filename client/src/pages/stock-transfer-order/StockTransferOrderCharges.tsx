@@ -13,7 +13,8 @@ import { StockTransferChargeCostPreview } from "./StockTransferChargeCostPreview
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
-type Account = { id: number; name: string; accountType: string };
+type Account = { id: number; code: string; name: string; accountType: string; active?: boolean };
+const payableTypes = /^(liability|current liability|loans?|duty agent|transporter agent|accounts payable)$/i;
 const usd = (value: number | null, digits = 2) =>
   value === null ? "—" : value.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: digits });
 
@@ -25,9 +26,13 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
     enabled: !!selectedCompany?.id && expanded,
   });
   useEffect(() => { if (charges.length > 0) setExpanded(true); }, [charges.length]);
-  const available = accounts.isError || accounts.isFetching ? [] : (accounts.data ?? []);
+  const available = accounts.isError || accounts.isFetching ? [] : (accounts.data ?? []).filter((row) => row.active !== false);
   const options = available.map((account) => ({ value: String(account.id), name: account.name }));
-  const inventory = available.filter((account) => /^(inventory|stock in hand)$/i.test(account.name.trim()));
+  const inventory = available.filter((account) => account.code === "INVENTORY");
+  const inventoryOptions = options.filter((option) => inventory.some((row) => String(row.id) === option.value));
+  const payableOptions = options.filter((option) => available.some((row) =>
+    String(row.id) === option.value && payableTypes.test(row.accountType.trim())));
+
   const add = (description: string) => setCharges((current) => [...current, {
     id: crypto.randomUUID(), description, debitAccountId: inventory.length === 1 ? String(inventory[0].id) : "",
     creditAccountId: "", amount: "", currency: "USD", fxRateToUsd: "1",
@@ -36,7 +41,7 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
     setCharges((current) => current.map((charge) => charge.id === id ? { ...charge, ...patch } : charge));
   const balesOnly = model.orderItems.every((row) => isTransferBaleUnit(row.uom));
   const preview = previewTransferCharges(charges, balesOnly ? totalBales : 0);
-  const disabled = isProcessing || hasDraft || !selectedCompany?.id || (!!model.editVoucherId && !model.editDataLoaded);
+  const disabled = isProcessing || hasDraft || !selectedCompany?.id || !!model.editVoucherId;
 
   return (
     <section className="min-w-0 rounded-lg border bg-card" data-testid="stock-transfer-additional-charges">
@@ -73,7 +78,7 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
                   return <div key={field} className="min-w-0 space-y-1">
                     <Label htmlFor={`${charge.id}-${field}`}>{label}</Label>
                     <UnifiedAccountPicker id={`${charge.id}-${field}`} ariaLabel={label}
-                      options={options.filter((option) => option.value !== opposite)}
+                      options={(field === "debitAccountId" ? inventoryOptions : payableOptions).filter((option) => option.value !== opposite)}
                       value={charge[field]} onChange={(value) => update(charge.id, { [field]: value })}
                       placeholder={label} allowClear disabled={disabled || accounts.isFetching || accounts.isError}
                       selectedFallbackName={charge[field] ? "Account unavailable" : undefined} />
@@ -101,8 +106,8 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
                 </div>}
               </div>
               <p className="text-sm text-muted-foreground">Converted charge: {usd(chargeAmountUsd(charge))}</p>
-              {(!charge.description.trim() || !options.some((a) => a.value === charge.debitAccountId) ||
-                !options.some((a) => a.value === charge.creditAccountId) || charge.debitAccountId === charge.creditAccountId ||
+              {(!charge.description.trim() || !inventoryOptions.some((a) => a.value === charge.debitAccountId) ||
+                !payableOptions.some((a) => a.value === charge.creditAccountId) || charge.debitAccountId === charge.creditAccountId ||
                 chargeAmountUsd(charge) === null) && (
                 <p className="text-xs text-muted-foreground">Complete the description, two different accounts and a positive amount and exchange rate.</p>
               )}
@@ -115,7 +120,7 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
           </dl>
           {charges.length > 0 && <StockTransferChargeCostPreview model={model} totalUsd={preview.totalUsd} />}
           {charges.length > 0 && <p role="status" className="text-sm text-muted-foreground">
-            Charges are saved on this device. This preview does not change inventory. Posting transfers with charges remains disabled until linked accounting is implemented.
+            Charges are saved on this device until a new order is finalized. Finalizing posts the inventory increase and the amount owed together.
             {model.autosaveStatus === "failed" ? " Draft save failed." : model.autosaveStatus === "saved" ? " Draft saved." : ""}
           </p>}
         </div>
