@@ -2387,6 +2387,16 @@ column	public.factory_invoice_loading_sessions.started_at	{"type":"timestamp wit
 column	public.factory_invoice_loading_sessions.status	{"type":"text","notNull":true,"default":"'OPEN'::text","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_invoice_loading_sessions.truck_no	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_invoice_loading_sessions.updated_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_label_design_colors.color_hex	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_label_design_colors.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_label_design_colors.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_label_design_colors.id	{"type":"integer","notNull":true,"default":"nextval('factory_label_design_colors_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_label_design_colors.image_data	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_label_design_colors.image_updated_at	{"type":"timestamp without time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_label_design_colors.is_default	{"type":"boolean","notNull":true,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_label_design_colors.label	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_label_design_colors.slug	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_label_design_colors.sort_order	{"type":"integer","notNull":true,"default":"0","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_legacy_bale_cost_repairs.article_code	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_legacy_bale_cost_repairs.bale_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_legacy_bale_cost_repairs.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -7029,6 +7039,9 @@ constraint	public.factory_invoice_loading_sessions.factory_invoice_loading_sessi
 constraint	public.factory_invoice_loading_sessions.factory_invoice_loading_sessions_customer_id_fkey	{"type":"f","def":"FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE RESTRICT","validated":true}
 constraint	public.factory_invoice_loading_sessions.factory_invoice_loading_sessions_location_id_fkey	{"type":"f","def":"FOREIGN KEY (location_id) REFERENCES locations(id) ON DELETE RESTRICT","validated":true}
 constraint	public.factory_invoice_loading_sessions.factory_invoice_loading_sessions_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.factory_label_design_colors.factory_label_design_colors_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id)","validated":true}
+constraint	public.factory_label_design_colors.factory_label_design_colors_company_slug_key	{"type":"u","def":"UNIQUE (company_id, slug)","validated":true}
+constraint	public.factory_label_design_colors.factory_label_design_colors_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.factory_legacy_bale_cost_repairs.factory_legacy_bale_cost_repairs_pkey	{"type":"p","def":"PRIMARY KEY (bale_id)","validated":true}
 constraint	public.factory_loading_agents.factory_loading_agents_name_not_blank	{"type":"c","def":"CHECK (length(btrim(name::text)) > 0)","validated":true}
 constraint	public.factory_loading_agents.factory_loading_agents_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
@@ -9378,6 +9391,8 @@ index	public.factory_invoice_loading_sessions_invoice_idx	{"table":"public.facto
 index	public.factory_invoice_loading_sessions_pkey	{"table":"public.factory_invoice_loading_sessions","def":"CREATE UNIQUE INDEX factory_invoice_loading_sessions_pkey ON public.factory_invoice_loading_sessions USING btree (id)","valid":true,"constraint":true}
 index	public.factory_invoice_loading_sessions_status_idx	{"table":"public.factory_invoice_loading_sessions","def":"CREATE INDEX factory_invoice_loading_sessions_status_idx ON public.factory_invoice_loading_sessions USING btree (status)","valid":true,"constraint":false}
 index	public.factory_kpi_company_date_unique	{"table":"public.factory_daily_kpi_snapshots","def":"CREATE UNIQUE INDEX factory_kpi_company_date_unique ON public.factory_daily_kpi_snapshots USING btree (company_id, date)","valid":true,"constraint":false}
+index	public.factory_label_design_colors_company_slug_key	{"table":"public.factory_label_design_colors","def":"CREATE UNIQUE INDEX factory_label_design_colors_company_slug_key ON public.factory_label_design_colors USING btree (company_id, slug)","valid":true,"constraint":true}
+index	public.factory_label_design_colors_pkey	{"table":"public.factory_label_design_colors","def":"CREATE UNIQUE INDEX factory_label_design_colors_pkey ON public.factory_label_design_colors USING btree (id)","valid":true,"constraint":true}
 index	public.factory_legacy_bale_cost_repairs_pkey	{"table":"public.factory_legacy_bale_cost_repairs","def":"CREATE UNIQUE INDEX factory_legacy_bale_cost_repairs_pkey ON public.factory_legacy_bale_cost_repairs USING btree (bale_id)","valid":true,"constraint":true}
 index	public.factory_loading_agents_company_idx	{"table":"public.factory_loading_agents","def":"CREATE INDEX factory_loading_agents_company_idx ON public.factory_loading_agents USING btree (company_id)","valid":true,"constraint":false}
 index	public.factory_loading_agents_company_name_ci_uniq	{"table":"public.factory_loading_agents","def":"CREATE UNIQUE INDEX factory_loading_agents_company_name_ci_uniq ON public.factory_loading_agents USING btree (company_id, lower((name)::text))","valid":true,"constraint":false}
@@ -10561,6 +10576,7 @@ policy	public.factory_fx_rates.factory_fx_rates_company_scope_policy	{"table":"p
 policy	public.factory_invoice_document_snapshots.factory_invoice_document_snapshots_company_scope_policy	{"table":"public.factory_invoice_document_snapshots","name":"factory_invoice_document_snapshots_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.factory_invoice_loading_bales.factory_invoice_loading_bales_company_scope_policy	{"table":"public.factory_invoice_loading_bales","name":"factory_invoice_loading_bales_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.factory_invoice_loading_sessions.factory_invoice_loading_sessions_company_scope_policy	{"table":"public.factory_invoice_loading_sessions","name":"factory_invoice_loading_sessions_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
+policy	public.factory_label_design_colors.factory_label_design_colors_scope	{"table":"public.factory_label_design_colors","name":"factory_label_design_colors_scope","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.factory_legacy_bale_cost_repairs.factory_legacy_bale_cost_repairs_company_scope_policy	{"table":"public.factory_legacy_bale_cost_repairs","name":"factory_legacy_bale_cost_repairs_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.factory_loading_agents.factory_loading_agents_company_scope_policy	{"table":"public.factory_loading_agents","name":"factory_loading_agents_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.factory_loading_dispatch_closure_history.factory_loading_dispatch_closure_history_company_scope_policy	{"table":"public.factory_loading_dispatch_closure_history","name":"factory_loading_dispatch_closure_history_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
@@ -10976,6 +10992,7 @@ sequence	public.factory_fx_rates_id_seq	{"type":"integer","start":"1","increment
 sequence	public.factory_ground_scan_items_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.factory_ground_scan_items.id"}
 sequence	public.factory_invoice_loading_bales_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.factory_invoice_loading_bales.id"}
 sequence	public.factory_invoice_loading_sessions_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.factory_invoice_loading_sessions.id"}
+sequence	public.factory_label_design_colors_id_seq	{"type":"integer","start":"1","increment":"1","min":"1","max":"2147483647","cache":"1","cycle":false,"ownedBy":"public.factory_label_design_colors.id"}
 sequence	public.factory_loading_agents_id_seq	{"type":"bigint","start":"1","increment":"1","min":"1","max":"9223372036854775807","cache":"1","cycle":false,"ownedBy":"public.factory_loading_agents.id"}
 sequence	public.factory_loading_dispatch_closure_history_id_seq	{"type":"bigint","start":"1","increment":"1","min":"1","max":"9223372036854775807","cache":"1","cycle":false,"ownedBy":"public.factory_loading_dispatch_closure_history.id"}
 sequence	public.factory_loading_dispatch_events_id_seq	{"type":"bigint","start":"1","increment":"1","min":"1","max":"9223372036854775807","cache":"1","cycle":false,"ownedBy":"public.factory_loading_dispatch_events.id"}
@@ -11483,6 +11500,7 @@ table	public.factory_ground_scan_items	{"kind":"r","unlogged":false,"rls":false,
 table	public.factory_invoice_document_snapshots	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.factory_invoice_loading_bales	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.factory_invoice_loading_sessions	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.factory_label_design_colors	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.factory_legacy_bale_cost_repairs	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.factory_loading_agents	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.factory_loading_dispatch_closure_history	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}

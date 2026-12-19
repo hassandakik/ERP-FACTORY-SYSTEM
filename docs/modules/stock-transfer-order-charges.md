@@ -50,35 +50,26 @@ permission, approved request identity, and cross-company and rollback tests.
 
 ## Migration release order
 
-Stock Transfer Orders PR #4096 uses `0093_stock_transfer_charge_posting`
-and `0094_stock_transfer_charge_lifecycle`. The release base ends at `0092`.
-Factory Attendance PR #3880 independently uses the same two numbers. Do not
-put both pairs on main under those numbers or deploy either branch's conflicting
-migration chain to a shared database.
+Main at `2b9fa1d8` ends with the already-shipped
+`0093_factory_label_banner_company_scope`. Keep that migration and its checksum
+unchanged. PR #4096 registers its unchanged, still-unshipped SQL as
+`0094_stock_transfer_charge_posting` and `0095_stock_transfer_charge_lifecycle`.
 
-Use this order if Stock Transfer Orders merges first:
+If Stock Transfer Orders merges first, Factory Attendance PR #3880 must sync
+with main and move its still-pending device and shift-days migrations to
+`0096` and `0097`, in that order. Do not change the Attendance branch as part
+of this PR. If Attendance merges first after resolving its collision with
+banner migration `0093`, move the two still-pending Stock Transfer migrations
+to the next free numbers after main before merging this PR. Never renumber
+applied migrations or change their checksums.
 
-1. Keep the registered stock-transfer migrations at `0093` and `0094`.
-2. Synchronize Attendance with the actual main head. Only if its original
-   migrations have not been applied to the target, give its two pending
-   migrations the next free numbers (rehearsed as `0095` and `0096`).
-3. Register the final pending IDs and checksums, regenerate the combined schema
-   manifest on a disposable database, and verify fresh installation and upgrade
-   from the actual main chain before merging Attendance.
-
-If Attendance merges first, preserve its applied IDs and instead move the
-still-pending Stock Transfer pair to the next two free numbers after main. Check
-the target migration history before making any numbering decision. Never edit or
-renumber an applied migration, modify its stored checksum, or bypass the registry.
-
-Disposable PostgreSQL 18.7 verification against main `b0ed1a07` and Attendance
-head `11978ca8`: the fresh 94-migration Stock Transfer schema matched the checked-in
-manifest, and upgrading from main's 92 migrations had zero missing, changed, or
-extra catalog objects. A fresh combined install and both sequential upgrade
-orders, using temporary renumbering of the second pair only, all recorded 96
-migrations and produced the same 12,343-object catalog. Reapplying the
-Stock-first combined history was a no-op. No Attendance branch, shared database,
-or production migration history was changed during these rehearsals.
+PostgreSQL 18.7 verification: a fresh 95-migration install and an upgrade
+from all 93 migrations on exact main produced the same 12,229-object catalog.
+Running the upgrade again applied nothing. With Attendance at `11978ca8`,
+both possible release orders were rehearsed using only temporary renumbering
+of the unapplied pairs. Both ended with 97 applied migrations and identical
+12,361-object catalogs. The actual Attendance branch and production were not
+changed. The old 92-migration-base rehearsal is historical evidence only.
 
 ## Accounting acceptance cases
 

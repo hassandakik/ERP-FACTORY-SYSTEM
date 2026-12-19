@@ -1,10 +1,38 @@
 [
   {
+    "version": "3.23.0",
+    "date": "2026-12-19",
+    "changes": ["Add and manage freight and other charges on Stock Transfer Orders, with destination cost previews and linked accounting."]
+  },
+  {
+    "version": "3.22.5",
+    "date": "2026-12-19",
+    "changes": ["Preview blended raw material costs for any tonnage in Fixed Production Planner without creating a batch."]
+  },
+  {
+    "version": "3.22.4",
+    "date": "2026-12-19",
+    "changes": ["Keep Factory label banner artwork and color settings separate for each company."]
+  },
+  {
+    "version": "3.22.3",
+    "date": "2026-12-19",
+    "changes": ["Return the raw material from an unused Fixed Production Planner mix batch when it is deleted, without reversing production."]
+  },
+  {
+    "version": "3.22.2",
+    "date": "2026-12-19",
+    "changes": ["Remove the Fixed Production Planner’s 7-ton preset and use visible columns in PNG and WhatsApp images."]
+  },
+  {
+    "version": "3.22.1",
+    "date": "2026-12-19",
+    "changes": ["Open Supplier Partner container items and download the no-cost Excel file from POS Containers OTW."]
+  },
+  {
     "version": "3.22.0",
     "date": "2026-12-19",
-    "changes": [
-      "Save charged Stock Transfer Orders as drafts, post stock and liabilities together, and audit later charge edits and reversals."
-    ]
+    "changes": ["Create a Factory mix batch from a selected Fixed Production Planner tonnage and review the in-stock supplier allocations before saving."]
   },
   {
     "version": "3.21.0",

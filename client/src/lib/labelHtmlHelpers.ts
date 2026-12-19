@@ -1,4 +1,5 @@
 // Extracted from ./labelHtml.ts
+import { labelBannerCompanyScope } from "./labelBannerCompanyState";
 import { getPriorityScanLetter, getPriorityScanLetterInk } from "@shared/priorityScanColors";
 
 export function formatLabelNum(val: string | number): string {
@@ -176,10 +177,25 @@ let missingBanners = new Set<string>();
 // In-memory base64 cache: slug → data URL. Avoids slow image fetch in print window.
 export const _bannerBase64Cache: Record<string, string> = {};
 
-export function getLabelBannerImageUrl(design: string, timestamp?: number | null): string {
-  // New URL namespace bypasses the old immutable HTTP/service-worker entries.
+let bannerScope: ReturnType<typeof labelBannerCompanyScope> | undefined;
+function resetBannerCacheAfterCompanySwitch() {
+  const scope = labelBannerCompanyScope();
+  if (scope === bannerScope) return;
+  bannerScope = scope;
+  _bannerTimestamps = {};
+  missingBanners = new Set();
+  for (const slug of Object.keys(_bannerBase64Cache)) delete _bannerBase64Cache[slug];
+}
+
+export function getLabelBannerImageUrl(
+  design: string,
+  timestamp?: number | null,
+  companyId = labelBannerCompanyScope().companyId
+): string {
+  // Scope the URL as well as the in-memory artwork; an old print window may fetch after a switch.
   const path = `/labels/hmd-${encodeURIComponent(design)}.jpg`;
-  return timestamp ? `${path}?t=${timestamp}&banner=v3` : `${path}?banner=v3`;
+  const company = companyId ? `&c=${companyId}` : "";
+  return timestamp ? `${path}?t=${timestamp}&banner=v3${company}` : `${path}?banner=v3${company}`;
 }
 
 export function _getBannerNetworkUrl(design: string): string {
@@ -187,7 +203,9 @@ export function _getBannerNetworkUrl(design: string): string {
 }
 
 export function _prefetchBanner(slug: string): void {
-  if (missingBanners.has(slug) || _bannerBase64Cache[slug]) return;
+  resetBannerCacheAfterCompanySwitch();
+  if (labelBannerCompanyScope().transitioning || missingBanners.has(slug) || _bannerBase64Cache[slug]) return;
+  const scope = labelBannerCompanyScope();
   const url = _getBannerNetworkUrl(slug);
   fetch(url, { credentials: "include" })
     .then((r) => (r.ok ? r.blob() : Promise.reject()))
@@ -203,7 +221,8 @@ export function _prefetchBanner(slug: string): void {
     )
     .then((b64) => {
       // A replaced/reverted banner may have finished its older fetch late.
-      if (!missingBanners.has(slug) && _getBannerNetworkUrl(slug) === url) _bannerBase64Cache[slug] = b64;
+      if (scope === labelBannerCompanyScope() && !missingBanners.has(slug) && _getBannerNetworkUrl(slug) === url)
+        _bannerBase64Cache[slug] = b64;
     })
     .catch(() => {
       // Banner prefetch is a cache warm-up; labels fall back to the network URL.
@@ -211,6 +230,7 @@ export function _prefetchBanner(slug: string): void {
 }
 
 export function setBannerTimestamps(ts: Record<string, number | null>, missingSlugs: string[] = []) {
+  resetBannerCacheAfterCompanySwitch();
   _bannerTimestamps = ts;
   missingBanners = new Set(missingSlugs);
   // Clear stale base64 cache for any slug whose timestamp changed.
@@ -225,12 +245,14 @@ export function setBannerTimestamps(ts: Record<string, number | null>, missingSl
  */
 export function prefetchBannersForPrint(): void {
   if (typeof window === "undefined") return;
+  resetBannerCacheAfterCompanySwitch();
   const allSlugs = new Set([...A4_DESIGN_OPTIONS.map((o) => o.value), ...Object.keys(_bannerTimestamps)]);
   for (const slug of allSlugs) _prefetchBanner(slug);
 }
 
 export function getDesignBannerUrl(design: string): string {
+  resetBannerCacheAfterCompanySwitch();
   // Known empty slots keep the printed banner area blank.
-  if (missingBanners.has(design)) return "";
+  if (labelBannerCompanyScope().transitioning || missingBanners.has(design)) return "";
   return _bannerBase64Cache[design] ?? _getBannerNetworkUrl(design);
 }

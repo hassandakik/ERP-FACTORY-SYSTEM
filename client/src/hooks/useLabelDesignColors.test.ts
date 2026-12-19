@@ -24,9 +24,7 @@ vi.mock("@tanstack/react-query", () => ({
   },
 }));
 vi.mock("@/lib/labelHtml", () => ({
-  A4_DESIGN_OPTIONS: [
-    { value: "blue", label: "Blue", color: "#165bb6", previewUrl: "" },
-  ],
+  A4_DESIGN_OPTIONS: [{ value: "blue", label: "Blue", color: "#165bb6", previewUrl: "" }],
   setBannerTimestamps: fixture.setBannerTimestamps,
 }));
 
@@ -115,15 +113,18 @@ describe("useLabelDesignColors", () => {
       label: "Navy",
       color: "#123456",
       colorHex: "#123456",
-      previewUrl: "/labels/hmd-navy.jpg?t=123456&banner=v3",
+      previewUrl: "/labels/hmd-navy.jpg?t=123456&banner=v3&c=7",
       isDefault: false,
       hasCustom: true,
       lastModified: 123456,
     });
     expect(result[1].previewUrl).toBe("");
-    expect(result[2].previewUrl).toBe("/labels/hmd-royal.jpg?banner=v3");
+    expect(result[2].previewUrl).toBe("/labels/hmd-royal.jpg?banner=v3&c=7");
     expect(result[3].previewUrl).toBe("");
-    expect(fixture.setBannerTimestamps).toHaveBeenCalledWith({ navy: 123456, blue: null, royal: null, indigo: null }, ["blue", "indigo"]);
+    expect(fixture.setBannerTimestamps).toHaveBeenCalledWith({ navy: 123456, blue: null, royal: null, indigo: null }, [
+      "blue",
+      "indigo",
+    ]);
   });
 
   it("uses the static palette if the server response is not an array", async () => {

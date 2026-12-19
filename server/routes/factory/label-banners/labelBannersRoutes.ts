@@ -5,7 +5,7 @@ import type { Express, Request, Response, RequestHandler } from "express";
  * custom banner images (stored in the database as base64 data URLs).
  *
  * Strategy:
- *  - Color metadata AND custom images live in label_design_colors table.
+ *  - The tenant-scoped factory_label_design_colors table owns each banner.
  *  - The image_data column is the sole source of banner artwork.
  *  - GET /labels/hmd-:slug.jpg streams the uploaded image or returns 404.
  *  - No bundled banner images or default image fallbacks are permitted.
@@ -14,8 +14,8 @@ import type { Express, Request, Response, RequestHandler } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
-import { labelDesignColors } from "../../../../shared/schema";
-import { eq, asc } from "drizzle-orm";
+import { factoryLabelDesignColors as labelDesignColors } from "@shared/schema";
+import { eq } from "drizzle-orm";
 import { requireRole } from "../../../auth";
 import { z } from "zod";
 import {
@@ -28,10 +28,20 @@ import {
 } from "../../../lib/validateRequest";
 import { labelImageUpload, createColorInput, uploadBannerInput, slugify, rowInfo } from "./labelBannersRoutesHelpers";
 
-// label_design_colors has no company column: banner colours are shared by every
-// company, so only Admin and Developer may create, edit or delete them or
-// replace their images. Reads stay open to every signed-in user.
+import {
+  companyColor,
+  ensureDefaultLabelColor,
+  isDefaultLabelColor,
+  listCompanyLabelColors,
+} from "./companyLabelColors";
+
 const requireBannerEditor = () => requireRole("Admin", "Developer");
+
+function pinnedCompany(req: Request): number {
+  return (
+    req._activeCompanyPermissionContext?.companyId ?? req.session.factoryCompanyId ?? req.session.currentCompanyId ?? 0
+  );
+}
 
 const slugParams = z.strictObject({ slug: stringParam });
 const updateColorInput = {
@@ -43,62 +53,58 @@ const deleteSlugInput = { params: slugParams, query: emptyQuery, body: emptyBody
 
 export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHandler) {
   // ── Serve only uploaded banner artwork ──────────────────────────────────────
-  app.get(
-    "/labels/hmd-:slug.jpg",
-    async (req: Request, res: Response) => {
-      const { slug } = req.params;
-      res.setHeader("Cache-Control", "no-store");
-      if (!/^[a-z0-9-]+$/.test(slug)) return res.status(404).end();
-      try {
-        const [row] = await db
-          .select({ imageData: labelDesignColors.imageData })
-          .from(labelDesignColors)
-          .where(eq(labelDesignColors.slug, slug));
-        if (row?.imageData) {
-          // imageData is stored as a data URL: "data:<mime>;base64,<data>"
-          const match = row.imageData.match(/^data:([^;]+);base64,(.+)$/s);
-          if (match) {
-            const mimeType = match[1];
-            const buffer = Buffer.from(match[2], "base64");
-            // The slug is mutable even when a caller supplies an old timestamp.
-            // Never let an old bundled or replaced image persist in the HTTP cache.
-            res.setHeader("Cache-Control", "no-store");
-            res.setHeader("Content-Type", mimeType);
-            return res.send(buffer);
-          }
-        }
-      } catch (error) {
-        logger.warn("[LabelBanners] Unable to read banner image", { error });
-        res.setHeader("Cache-Control", "no-store");
-        return res.status(503).end();
-      }
-      return res.status(404).end();
-    }
-  );
-
-  // ── GET /api/factory/label-design-colors — full list with image status ──────
-  app.get("/api/factory/label-design-colors", requireAuth, async (_req: unknown, res: import("express").Response) => {
+  app.get("/labels/hmd-:slug.jpg", requireAuth, async (req: Request, res: Response) => {
+    const { slug } = req.params;
+    const companyId = req._activeCompanyPermissionContext?.companyId ?? req.session.currentCompanyId ?? 0;
+    res.setHeader("Cache-Control", "no-store");
+    if (!companyId || (req.query.c !== undefined && req.query.c !== String(companyId))) return res.status(404).end();
+    if (!/^[a-z0-9-]+$/.test(slug)) return res.status(404).end();
     try {
-      const colors = await db
-        .select()
+      const [row] = await db
+        .select({ imageData: labelDesignColors.imageData })
         .from(labelDesignColors)
-        .orderBy(asc(labelDesignColors.sortOrder), asc(labelDesignColors.createdAt));
-      res.json(colors.map((c) => ({ ...c, imageData: undefined, ...rowInfo(c) })));
+        .where(companyColor(companyId, slug));
+      if (row?.imageData) {
+        // imageData is stored as a data URL: "data:<mime>;base64,<data>"
+        const match = row.imageData.match(/^data:([^;]+);base64,(.+)$/s);
+        if (match) {
+          const mimeType = match[1];
+          const buffer = Buffer.from(match[2], "base64");
+          // The slug is mutable even when a caller supplies an old timestamp.
+          // Never let an old bundled or replaced image persist in the HTTP cache.
+          res.setHeader("Cache-Control", "no-store");
+          res.setHeader("Content-Type", mimeType);
+          return res.send(buffer);
+        }
+      }
+    } catch (error) {
+      logger.warn("[LabelBanners] Unable to read banner image", { error });
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(503).end();
+    }
+    return res.status(404).end();
+  });
+
+  app.get("/api/factory/label-design-colors", requireAuth, async (req: Request, res: Response) => {
+    const companyId = pinnedCompany(req);
+    if (!companyId) return res.status(403).json({ message: "No active Factory company" });
+    try {
+      res.setHeader("Cache-Control", "private, no-store");
+      return res.json(await listCompanyLabelColors(companyId));
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      return res.status(500).json({ message: getErrorMessage(e) });
     }
   });
 
-  // ── GET /api/factory/label-banners — legacy compat (same data) ─────────────
-  app.get("/api/factory/label-banners", requireAuth, async (_req: unknown, res: import("express").Response) => {
+  app.get("/api/factory/label-banners", requireAuth, async (req: Request, res: Response) => {
+    const companyId = pinnedCompany(req);
+    if (!companyId) return res.status(403).json({ message: "No active Factory company" });
     try {
-      const colors = await db
-        .select()
-        .from(labelDesignColors)
-        .orderBy(asc(labelDesignColors.sortOrder), asc(labelDesignColors.createdAt));
-      res.json(colors.map((c) => ({ slot: c.slug, ...rowInfo(c) })));
+      const colors = await listCompanyLabelColors(companyId);
+      res.setHeader("Cache-Control", "private, no-store");
+      return res.json(colors.map(({ slug, hasCustom, lastModified }) => ({ slot: slug, hasCustom, lastModified })));
     } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      return res.status(500).json({ message: getErrorMessage(e) });
     }
   });
 
@@ -110,6 +116,8 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
     labelImageUpload,
     validateRequest(createColorInput),
     async (req: Request, res: Response) => {
+      const companyId = pinnedCompany(req);
+      if (!companyId) return res.status(403).json({ message: "No active Factory company" });
       const { label, colorHex, slug: slugOverride } = validatedInput(req, createColorInput).body;
       if (!label || !colorHex) {
         return res.status(400).json({ message: "label and colorHex are required" });
@@ -124,16 +132,16 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
         const existing = await db
           .select({ id: labelDesignColors.id })
           .from(labelDesignColors)
-          .where(eq(labelDesignColors.slug, slug));
-        if (existing.length > 0) {
+          .where(companyColor(companyId, slug));
+        if (existing.length > 0 || isDefaultLabelColor(slug)) {
           return res.status(409).json({ message: `A color with slug "${slug}" already exists` });
         }
 
         const all = await db
           .select({ sortOrder: labelDesignColors.sortOrder })
           .from(labelDesignColors)
-          .orderBy(asc(labelDesignColors.sortOrder));
-        const nextOrder = all.length > 0 ? (all[all.length - 1].sortOrder ?? 0) + 1 : 0;
+          .where(eq(labelDesignColors.companyId, companyId));
+        const nextOrder = Math.max(5, ...all.map((slot) => slot.sortOrder)) + 1;
 
         let imageData: string | undefined;
         let imageUpdatedAt: Date | undefined;
@@ -145,6 +153,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
         const [row] = await db
           .insert(labelDesignColors)
           .values({
+            companyId,
             slug,
             label: String(label),
             colorHex: String(colorHex),
@@ -152,7 +161,9 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
             isDefault: false,
             ...(imageData ? { imageData, imageUpdatedAt } : {}),
           })
+          .onConflictDoNothing({ target: [labelDesignColors.companyId, labelDesignColors.slug] })
           .returning();
+        if (!row) return res.status(409).json({ message: `A color with slug "${slug}" already exists` });
 
         res.json({ ...row, imageData: undefined, ...rowInfo(row) });
       } catch (e: unknown) {
@@ -168,12 +179,15 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
     requireBannerEditor(),
     validateRequest(updateColorInput),
     async (req: Request, res: Response) => {
+      const companyId = pinnedCompany(req);
+      if (!companyId) return res.status(403).json({ message: "No active Factory company" });
       const { params, body } = validatedInput(req, updateColorInput);
       const { slug } = params;
       const { label, colorHex } = body;
       if (!label && !colorHex) return res.status(400).json({ message: "Nothing to update" });
 
       try {
+        await ensureDefaultLabelColor(companyId, slug);
         const updates: Record<string, string> = {};
         if (label) updates.label = String(label);
         if (colorHex) updates.colorHex = String(colorHex);
@@ -181,7 +195,7 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
         const [updated] = await db
           .update(labelDesignColors)
           .set(updates)
-          .where(eq(labelDesignColors.slug, slug))
+          .where(companyColor(companyId, slug))
           .returning();
         if (!updated) return res.status(404).json({ message: "Color not found" });
         res.json({ ...updated, imageData: undefined, ...rowInfo(updated) });
@@ -198,13 +212,16 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
     requireBannerEditor(),
     validateRequest(deleteSlugInput),
     async (req: Request, res: Response) => {
+      const companyId = pinnedCompany(req);
+      if (!companyId) return res.status(403).json({ message: "No active Factory company" });
       const { slug } = validatedInput(req, deleteSlugInput).params;
       try {
-        const [row] = await db.select().from(labelDesignColors).where(eq(labelDesignColors.slug, slug));
+        if (isDefaultLabelColor(slug)) return res.status(400).json({ message: "Built-in colors cannot be deleted" });
+        const [row] = await db.select().from(labelDesignColors).where(companyColor(companyId, slug));
         if (!row) return res.status(404).json({ message: "Color not found" });
         if (row.isDefault) return res.status(400).json({ message: "Built-in colors cannot be deleted" });
 
-        await db.delete(labelDesignColors).where(eq(labelDesignColors.slug, slug));
+        await db.delete(labelDesignColors).where(companyColor(companyId, slug));
         res.json({ ok: true });
       } catch (e: unknown) {
         res.status(500).json({ message: getErrorMessage(e) });
@@ -220,20 +237,23 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
     labelImageUpload,
     validateRequest(uploadBannerInput),
     async (req: Request, res: Response) => {
+      const companyId = pinnedCompany(req);
+      if (!companyId) return res.status(403).json({ message: "No active Factory company" });
       const { slug } = validatedInput(req, uploadBannerInput).params;
       if (!req.file) return res.status(400).json({ message: "No image uploaded" });
 
       try {
+        await ensureDefaultLabelColor(companyId, slug);
         const rows = await db
           .select({ id: labelDesignColors.id })
           .from(labelDesignColors)
-          .where(eq(labelDesignColors.slug, slug));
+          .where(companyColor(companyId, slug));
         if (rows.length === 0) return res.status(404).json({ message: "Color not found" });
 
         const imageData = `data:${req.file.mimetype};base64,${req.file.buffer.toString("base64")}`;
         const imageUpdatedAt = new Date();
 
-        await db.update(labelDesignColors).set({ imageData, imageUpdatedAt }).where(eq(labelDesignColors.slug, slug));
+        await db.update(labelDesignColors).set({ imageData, imageUpdatedAt }).where(companyColor(companyId, slug));
 
         logger.info(`[LabelBanners] "${slug}" updated in DB (${req.file.size} bytes)`);
         res.json({ slot: slug, hasCustom: true, lastModified: imageUpdatedAt.getTime() });
@@ -250,12 +270,14 @@ export function registerLabelBannersRoutes(app: Express, requireAuth: RequestHan
     requireBannerEditor(),
     validateRequest(deleteSlugInput),
     async (req: Request, res: Response) => {
+      const companyId = pinnedCompany(req);
+      if (!companyId) return res.status(403).json({ message: "No active Factory company" });
       const { slug } = validatedInput(req, deleteSlugInput).params;
       try {
         await db
           .update(labelDesignColors)
           .set({ imageData: null, imageUpdatedAt: null })
-          .where(eq(labelDesignColors.slug, slug));
+          .where(companyColor(companyId, slug));
         logger.info(`[LabelBanners] "${slug}" image cleared`);
         res.json({ slot: slug, hasCustom: false, lastModified: null });
       } catch (e: unknown) {

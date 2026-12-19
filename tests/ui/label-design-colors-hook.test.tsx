@@ -55,7 +55,10 @@ describe("useLabelDesignColors", () => {
       color: "#00f",
       previewUrl: "",
     });
-    expect(result.current.colors[1]).toMatchObject({ hasCustom: true, previewUrl: "/labels/hmd-gold.jpg?t=1700&banner=v3" });
+    expect(result.current.colors[1]).toMatchObject({
+      hasCustom: true,
+      previewUrl: "/labels/hmd-gold.jpg?t=1700&banner=v3&c=1",
+    });
     expect(client.getQueryData(["/api/factory/label-design-colors", 1])).toHaveLength(2);
     expect(client.getQueryData(["/api/factory/label-design-colors", 2])).toBeUndefined();
   });
