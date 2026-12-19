@@ -1,18 +1,4 @@
-/**
- * Label banner colours and custom banner images over HTTP, one rolled-back
- * transaction per test (label_design_colors is a global table, so every write
- * here disappears on ROLLBACK).
- *
- * Pinned: create (slug derivation, override, validation, duplicate, upload
- * type filter, sort order), patch, delete (built-ins refused), image upload /
- * revert, the public image route (content type, cache headers, fall-through
- * for unknown, non-data-URL and malformed slugs) and the role rule.
- *
- * The table has no company column, so these colours and images are shared by
- * every company (owner decision: they stay shared). Only Admin and Developer
- * may create, edit or delete them or replace their images; every other role
- * gets 403 and nothing changes. Reads are open to every signed-in user.
- */
+/** Tenant-scoped Factory label metadata and image writes over the authenticated HTTP stack. */
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
@@ -95,7 +81,7 @@ describe("label design colours", () => {
       expect(duplicate.status).toBe(409);
       expect(duplicate.body.message).toBe(`A color with slug "${slug}" already exists`);
       const [count] = await w.q<{ count: number }>(
-        `SELECT COUNT(*)::int AS count FROM label_design_colors WHERE slug = $1`,
+        `SELECT COUNT(*)::int AS count FROM factory_label_design_colors WHERE slug = $1`,
         [slug]
       );
       expect(count.count).toBe(1);
@@ -125,13 +111,13 @@ describe("label design colours", () => {
 
       const builtIn = slugOf(w, "builtin");
       await w.q(
-        `INSERT INTO label_design_colors (slug, label, color_hex, sort_order, is_default) VALUES ($1, 'Built in', '#000', 0, TRUE)`,
-        [builtIn]
+        `INSERT INTO factory_label_design_colors (slug, label, color_hex, sort_order, is_default, company_id) VALUES ($1, 'Built in', '#000', 0, TRUE, $2)`,
+        [builtIn, w.companyId]
       );
       const refused = await w.agent.delete(`${COLORS}/${builtIn}`);
       expect(refused.status).toBe(400);
       expect(refused.body.message).toBe("Built-in colors cannot be deleted");
-      expect(await w.q(`SELECT 1 FROM label_design_colors WHERE slug = $1`, [builtIn])).toHaveLength(1);
+      expect(await w.q(`SELECT 1 FROM factory_label_design_colors WHERE slug = $1`, [builtIn])).toHaveLength(1);
     });
   });
 
@@ -140,7 +126,7 @@ describe("label design colours", () => {
       const slug = slugOf(w, "locked");
       await create(w, { label: "Locked", colorHex: "#111", slug }, { buffer: PNG, type: "image/png" });
       const before = await w.q(
-        `SELECT slug, label, color_hex, image_data, image_updated_at FROM label_design_colors ORDER BY slug`
+        `SELECT slug, label, color_hex, image_data, image_updated_at FROM factory_label_design_colors ORDER BY slug`
       );
       for (const role of ["POS", "Manager", "Owner", "Staff"]) {
         const other = await w.agentFor(role);
@@ -167,7 +153,9 @@ describe("label design colours", () => {
         }
       }
       expect(
-        await w.q(`SELECT slug, label, color_hex, image_data, image_updated_at FROM label_design_colors ORDER BY slug`)
+        await w.q(
+          `SELECT slug, label, color_hex, image_data, image_updated_at FROM factory_label_design_colors ORDER BY slug`
+        )
       ).toEqual(before);
     });
   });
@@ -186,8 +174,36 @@ describe("label design colours", () => {
       expect(uploaded.body).toMatchObject({ slot: slug, hasCustom: true });
       expect((await developer.delete(`${BANNERS}/${slug}`)).body).toMatchObject({ slot: slug, hasCustom: false });
       expect((await developer.delete(`${COLORS}/${slug}`)).body).toEqual({ ok: true });
-      expect(await w.q(`SELECT 1 FROM label_design_colors WHERE slug = $1`, [slug])).toHaveLength(0);
+      expect(await w.q(`SELECT 1 FROM factory_label_design_colors WHERE slug = $1`, [slug])).toHaveLength(0);
     });
+  });
+});
+
+it("isolates same-slug artwork, color names and edits when one admin switches factories", async () => {
+  await withFactoryWorld(async (w) => {
+    const otherId = await w.one(
+      `INSERT INTO companies (code, name, company_type) VALUES ($1, 'Second Factory', 'factory') RETURNING id`,
+      [`${w.tag}-second`]
+    );
+    await w.q(`INSERT INTO user_company_roles (user_id, company_id, role) VALUES ($1,$2,'Admin')`, [w.userId, otherId]);
+    const upload = (image: Buffer) =>
+      w.agent.post(`${BANNERS}/purple`).attach("image", image, { filename: "a.png", contentType: "image/png" });
+    expect((await upload(PNG)).status).toBe(200);
+    expect((await w.agent.patch(`${COLORS}/purple`).send({ label: "First Factory purple" })).status).toBe(200);
+    const url = "/labels/hmd-purple.jpg";
+    expect((await w.agent.get(url).query({ c: w.companyId })).body).toEqual(PNG);
+    expect((await w.agent.post("/api/auth/set-company").send({ companyId: otherId })).status).toBe(200);
+    expect((await w.agent.get(url).query({ c: w.companyId })).status).toBe(404);
+    expect((await w.agent.get(url)).status).toBe(404);
+    const fresh = await w.agent.get(COLORS);
+    expect(fresh.body).toContainEqual(
+      expect.objectContaining({ slug: "purple", label: "Purple (#1)", hasCustom: false })
+    );
+    const replacement = Buffer.concat([PNG, Buffer.from("second")]);
+    expect((await upload(replacement)).status).toBe(200);
+    expect((await w.agent.get(url).query({ c: otherId })).body).toEqual(replacement);
+    expect((await w.agent.post("/api/auth/set-company").send({ companyId: w.companyId })).status).toBe(200);
+    expect((await w.agent.get(url).query({ c: w.companyId })).body).toEqual(PNG);
   });
 });
 
@@ -229,7 +245,7 @@ describe("label banner images", () => {
 
       const reverted = await w.agent.delete(`${BANNERS}/${slug}`);
       expect(reverted.body).toEqual({ slot: slug, hasCustom: false, lastModified: null });
-      const [row] = await w.q(`SELECT image_data FROM label_design_colors WHERE slug = $1`, [slug]);
+      const [row] = await w.q(`SELECT image_data FROM factory_label_design_colors WHERE slug = $1`, [slug]);
       expect(row.image_data).toBeNull();
       expect((await w.agent.get(`/labels/hmd-${slug}.jpg`)).status).toBe(404);
     });
@@ -239,8 +255,8 @@ describe("label banner images", () => {
     await withFactoryWorld(async (w) => {
       const plain = slugOf(w, "plain");
       await w.q(
-        `INSERT INTO label_design_colors (slug, label, color_hex, sort_order, image_data) VALUES ($1, 'Plain', '#000', 0, 'not-a-data-url')`,
-        [plain]
+        `INSERT INTO factory_label_design_colors (slug, label, color_hex, sort_order, image_data, company_id) VALUES ($1, 'Plain', '#000', 0, 'not-a-data-url', $2)`,
+        [plain, w.companyId]
       );
       for (const path of [
         `/labels/hmd-${plain}.jpg`,

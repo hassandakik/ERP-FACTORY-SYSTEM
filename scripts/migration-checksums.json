@@ -368,6 +368,10 @@
     {
       "id": "0092_periodic_linked_receipt_negative_stock_reversal",
       "checksum": "7095c5b8e236936bef6cda1ddcd1f01bcb1072b0c01a1394eef70a1c57a46f3c"
+    },
+    {
+      "id": "0093_factory_label_banner_company_scope",
+      "checksum": "83e15e232a791a04b2d6dd3e788b076ae3b306c6984fcbfb38a5014cfacc3b89"
     }
   ]
 }

@@ -1,4 +1,6 @@
 // Extracted from ./useLabelBannersSettingsState.tsx
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -18,6 +20,7 @@ export interface ColorRow {
 
 export function useLabelBannersSettingsData() {
   const { toast } = useToast();
+  const selectedCompany = useOptionalCompany()?.selectedCompany;
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const addFileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -37,7 +40,8 @@ export function useLabelBannersSettingsData() {
   const [addingColor, setAddingColor] = useState(false);
 
   const { data: rawColors, isLoading } = useQuery<ColorRow[]>({
-    queryKey: ["/api/factory/label-design-colors"],
+    queryKey: companyQueryKey("/api/factory/label-design-colors", selectedCompany?.id),
+    enabled: Boolean(selectedCompany?.id),
     queryFn: () =>
       fetch("/api/factory/label-design-colors", { credentials: "include" }).then(async (r) => {
         if (!r.ok) throw new Error(await r.text());

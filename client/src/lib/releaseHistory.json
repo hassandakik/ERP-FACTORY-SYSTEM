@@ -1,10 +1,73 @@
 [
   {
+    "version": "3.23.0",
+    "date": "2026-12-19",
+    "changes": ["Prepare the HMD connector for ERP lookups, approval-based report downloads, scheduled read and alert support, multi-order purchase imports, Factory operations, Retail and POS sales, and Properties rent payments. Sensitive actions require separate approval. Live access remains disabled."]
+  },
+  {
+    "version": "3.22.7",
+    "date": "2026-12-19",
+    "changes": ["Show eligible German Goods and other Factory ledger accounts when choosing raw-material offload charges."]
+  },
+  {
+    "version": "3.22.6",
+    "date": "2026-12-19",
+    "changes": ["Restore eligible ledger accounts in the Factory raw-material offload charge pickers."]
+  },
+  {
+    "version": "3.22.5",
+    "date": "2026-12-19",
+    "changes": ["Preview blended raw material costs for any tonnage in Fixed Production Planner without creating a batch."]
+  },
+  {
+    "version": "3.22.4",
+    "date": "2026-12-19",
+    "changes": ["Keep Factory label banner artwork and color settings separate for each company."]
+  },
+  {
+    "version": "3.22.3",
+    "date": "2026-12-19",
+    "changes": ["Return the raw material from an unused Fixed Production Planner mix batch when it is deleted, without reversing production."]
+  },
+  {
+    "version": "3.22.2",
+    "date": "2026-12-19",
+    "changes": ["Remove the Fixed Production Planner’s 7-ton preset and use visible columns in PNG and WhatsApp images."]
+  },
+  {
+    "version": "3.22.1",
+    "date": "2026-12-19",
+    "changes": ["Open Supplier Partner container items and download the no-cost Excel file from POS Containers OTW."]
+  },
+  {
+    "version": "3.22.0",
+    "date": "2026-12-19",
+    "changes": ["Create a Factory mix batch from a selected Fixed Production Planner tonnage and review the in-stock supplier allocations before saving."]
+  },
+  {
     "version": "3.21.0",
-    "date": "2026-12-18",
-    "changes": [
-      "Prepare the HMD connector for ERP lookups, approval-based report downloads, scheduled read and alert support, multi-order purchase imports, Factory operations, Retail and POS sales, and Properties rent payments. Sensitive actions require separate approval. Live access remains disabled."
-    ]
+    "date": "2026-12-19",
+    "changes": ["Add All Daybook to Properties with company-safe voucher, offload, and container navigation."]
+  },
+  {
+    "version": "3.20.6",
+    "date": "2026-12-19",
+    "changes": ["Show automatic German Goods A4 banner colors in Bale Explorer and remove the retired label logo build step."]
+  },
+  {
+    "version": "3.20.5",
+    "date": "2026-12-19",
+    "changes": ["Remove the built-in HMD mark from Factory labels, fit both A4 banners, and lower the bottom artwork without moving the barcode."]
+  },
+  {
+    "version": "3.20.4",
+    "date": "2026-12-19",
+    "changes": ["Automatically choose the uploaded Cream, Purple, Green, or Gold A4 bale banner by German Goods article code."]
+  },
+  {
+    "version": "3.20.3",
+    "date": "2026-12-19",
+    "changes": ["Use H&M branding on German Goods Stock Entry stickers and paper labels."]
   },
   {
     "version": "3.20.2",

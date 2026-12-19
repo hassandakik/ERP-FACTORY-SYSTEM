@@ -133,6 +133,57 @@ describe("POS containers on the way", () => {
       expect((await pos.get(`/api/pos/containers-otw/${empty}`)).body).toMatchObject({ items: [], totalQty: 0 });
     }));
 
+  it("opens the listed Supplier Partner container from the assigned shop without exposing costs", () =>
+    withFactoryWorld(async (w) => {
+      const addSp = async (companyId: number, shop: string, suffix: string, status = "open") => {
+        const id = await w.one(
+          `INSERT INTO sp_containers (company_id, supplier_name, container_number, invoice_number, invoice_date, invoice_total_usd, status)
+           VALUES ($1, 'Partner Mill', $2, $2, '2026-06-01', 400, $3) RETURNING id`,
+          [companyId, `${w.tag}${suffix}`, status]
+        );
+        await w.q(
+          `INSERT INTO sp_container_git_tracking (container_id, company_id, shop_name, number_plate) VALUES ($1,$2,$3,'TRK-26')`,
+          [id, companyId, shop]
+        );
+        return id;
+      };
+      const mine = await addSp(w.companyId, "Yard", "SP");
+      const otherShop = await addSp(w.companyId, "Another shop", "OTHER");
+      const offloaded = await addSp(w.companyId, "Yard", "DONE", "offloaded");
+      const otherCompanyId = await w.one(
+        `INSERT INTO companies (code, name) VALUES ($1::varchar, $1::text) RETURNING id`,
+        [`${w.tag}SP2`]
+      );
+      const foreign = await addSp(otherCompanyId, "Yard", "FOREIGN");
+      await w.q(
+        `INSERT INTO sp_container_lines (container_id, company_id, article_code, description, qty, unit_rate_usd)
+         VALUES ($1,$2,'EG-1','Coats',12.5,44), ($1,$2,'EG-2',NULL,3,55), ($1,$3,'PRIVATE','Other company',99,88)`,
+        [mine, w.companyId, otherCompanyId]
+      );
+      const pos = await posAgent(w, w.locationId);
+      const list = await pos.get("/api/pos/containers-otw");
+      expect(list.status, list.text).toBe(200);
+      expect(list.body.containers.map((row: { id: number }) => row.id)).toEqual([-mine]);
+      const detail = await pos.get(`/api/pos/containers-otw/-${mine}`);
+      expect(detail.status, detail.text).toBe(200);
+      expect(detail.body.container).toMatchObject({ id: -mine, supplierName: "Partner Mill", numberPlate: "TRK-26" });
+      expect(detail.body.container).not.toHaveProperty("grandTotal");
+      expect(detail.body.items).toEqual([
+        { itemName: "Coats", itemCode: "EG-1", quantity: expect.any(String) },
+        { itemName: "EG-2", itemCode: "EG-2", quantity: expect.any(String) },
+      ]);
+      expect(detail.body.totalQty).toBe(15.5);
+      for (const id of [otherShop, offloaded, foreign]) {
+        expect((await pos.get(`/api/pos/containers-otw/-${id}`)).status).toBe(404);
+      }
+      expect((await pos.get(`/api/pos/containers-otw/-${mine}abc`)).status).toBe(400);
+      expect((await w.agent.get(`/api/pos/containers-otw/-${mine}`)).status).toBe(403);
+      expect(
+        (await pos.patch(`/api/pos/containers-otw/-${mine}/departure-date`).send({ portDepartureDate: "2026-06-02" }))
+          .status
+      ).toBe(400);
+    }));
+
   it("shows only the destination PO and saves the linked physical container departure date", () =>
     withFactoryWorld(async (w) => {
       const tradeWorld = await createIntercompanyTradeWorld(w.client, { quantity: 784, separateSourceStock: true });

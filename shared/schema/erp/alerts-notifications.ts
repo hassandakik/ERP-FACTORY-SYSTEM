@@ -8,12 +8,14 @@ import {
   boolean,
   timestamp,
   uniqueIndex,
+  unique,
   index,
   jsonb,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
+import { companies } from "../common";
 
 export const businessAlerts = pgTable(
   "business_alerts",
@@ -218,5 +220,26 @@ export const notificationPushDeliveries = pgTable(
       t.subscriptionId
     ),
     pendingIdx: index("notification_push_deliveries_pending_idx").on(t.status, t.nextAttemptAt),
+  })
+);
+
+export const factoryLabelDesignColors = pgTable(
+  "factory_label_design_colors",
+  {
+    id: serial("id").primaryKey(),
+    companyId: integer("company_id")
+      .notNull()
+      .references(() => companies.id),
+    slug: text("slug").notNull(),
+    label: text("label").notNull(),
+    colorHex: text("color_hex").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    isDefault: boolean("is_default").notNull().default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    imageData: text("image_data"),
+    imageUpdatedAt: timestamp("image_updated_at"),
+  },
+  (t) => ({
+    companySlug: unique("factory_label_design_colors_company_slug_key").on(t.companyId, t.slug),
   })
 );

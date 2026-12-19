@@ -19,6 +19,23 @@ export function page(pageKey: string, tabKey?: string): SharedFactoryRequirement
   return { pageKey, ...(tabKey ? { tabKey } : {}) };
 }
 
+/** Offload only needs the existing visible, posting-leaf account catalog. */
+export function rawMaterialAccountPickerRequirements(
+  req: Request,
+  path: string,
+  method: string
+): SharedFactoryRequirement[] {
+  const isPostingPicker = path === "/api/ledger-accounts" && req.query.profile === "picker";
+  if (
+    !isPostingPicker ||
+    !["GET", "HEAD"].includes(method) ||
+    req.query.includeHidden === "true" ||
+    req.query.companyId !== undefined
+  )
+    return [];
+  return [page("factory/raw-materials")];
+}
+
 export const VOUCHERS_PAGE = "factory/vouchers";
 
 export const ACCOUNTS_PAGE = "factory/accounts";

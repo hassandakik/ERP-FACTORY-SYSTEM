@@ -1,7 +1,8 @@
 // Extracted from ./propertiesNavigation.ts
 import { INTERCOMPANY_TRADING_EN } from "@/i18n/intercompanyTradingSetupTranslations";
 
-export type PropertiesCapability = "workspace" | "admin" | "developer" | "personal" | "inventory" | "trading";
+export type PropertiesCapability =
+  "workspace" | "admin" | "developer" | "personal" | "inventory" | "trading" | "allDaybook";
 
 export type NavEntry = Readonly<{
   path: string;
@@ -15,8 +16,21 @@ export type NavEntry = Readonly<{
 export const PROPERTIES_NAVIGATION: readonly NavEntry[] = [
   { path: "/properties/dashboard", label: "Dashboard", parent: null, capability: "workspace", navigation: "pinned" },
   { path: "/properties/daybook", label: "Daybook", parent: null, capability: "workspace", navigation: "pinned" },
+  {
+    path: "/properties/transaction-journal",
+    label: "All Daybook",
+    parent: "/properties/daybook",
+    capability: "allDaybook",
+    navigation: "pinned",
+  },
   { path: "/properties/agents", label: "Agent Ledger", parent: null, capability: "workspace", navigation: "pinned" },
-  { path: "/properties/global-ledger", label: "Global Ledger", parent: null, capability: "workspace", navigation: "pinned" },
+  {
+    path: "/properties/global-ledger",
+    label: "Global Ledger",
+    parent: null,
+    capability: "workspace",
+    navigation: "pinned",
+  },
   { path: "/properties/rentals", label: "Rentals", parent: null, capability: "workspace", navigation: "pinned" },
   { path: "/properties/tracking", label: "Tracking", parent: null, capability: "workspace", navigation: "tool" },
   { path: "/properties/containers", label: "Containers", parent: null, capability: "workspace", navigation: "tool" },

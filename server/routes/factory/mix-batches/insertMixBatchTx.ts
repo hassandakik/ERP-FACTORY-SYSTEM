@@ -4,7 +4,11 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { factoryRawStock, factoryMixBatches, factorySuppliers } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { getStableSupplierCost } from "../../../services/factory/rawStockStableCost";
-import { containerUsdRate, MixCostAccumulator, supplierLockedUsdRate } from "../../../services/factory/bale-cost-basis/baleCostBasis";
+import {
+  containerUsdRate,
+  MixCostAccumulator,
+  supplierLockedUsdRate,
+} from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import {
@@ -26,11 +30,12 @@ export async function insertMixBatchTx(
     hasOpeningBatch,
     openingBatchId,
     supplierSources,
+    onHandOnly,
     weightOf,
     batchDate,
   }: Pick<
     Extract<ReturnType<typeof parseMixBatchCreateRequest>, { done: false }>,
-    "companyId" | "hasOpeningBatch" | "openingBatchId" | "supplierSources" | "weightOf" | "batchDate"
+    "companyId" | "hasOpeningBatch" | "openingBatchId" | "supplierSources" | "onHandOnly" | "weightOf" | "batchDate"
   >,
   tx: DbTransaction,
   req: Request
@@ -128,7 +133,7 @@ export async function insertMixBatchTx(
     }> = [];
     let remaining = weight;
     for (const rs of supplierRawStocks) {
-      if (remaining.lessThanOrEqualTo(0.001)) break;
+      if (remaining.lessThanOrEqualTo(onHandOnly ? 0 : 0.001)) break;
       const avail = toMoney(rs.receivedKg).minus(toMoney(rs.usedKg));
       if (avail.lessThanOrEqualTo(0)) continue;
 
@@ -153,6 +158,7 @@ export async function insertMixBatchTx(
       supplierRawStocks,
       batchDate || getClientDate(req)
     );
+    if (onHandOnly) requireMixFifoFullyAllocated(remaining.toFixed(3), supplierId, addAllowance.toFixed(3));
     if (supplierRawStocks.length > 0 && remaining.gt(0)) {
       const { adjustmentKg, advanceKg } = splitSupplierShortfall(remaining.toFixed(3), addAllowance.toFixed(3));
       if (advanceKg.gt(0) && (lockedRate === null || lockedRate.lte(0))) {

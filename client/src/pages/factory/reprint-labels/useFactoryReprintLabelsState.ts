@@ -1,3 +1,4 @@
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 // Extracted from ./FactoryReprintLabels.tsx to keep that module under the source-size cap.
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -109,10 +110,15 @@ export function useFactoryReprintLabelsState() {
 
   const selectedLocation = locations.find((l) => String(l.id) === selectedLocationId);
 
-  const openBrowserPrint = createOpenBrowserPrint(toast, (labels) => {
-    setPendingLabels(labels);
-    setDesignPickerOpen(true);
-  });
+  const companyName = useOptionalCompany()?.selectedCompany?.name;
+  const openBrowserPrint = createOpenBrowserPrint(
+    toast,
+    (labels) => {
+      setPendingLabels(labels);
+      setDesignPickerOpen(true);
+    },
+    companyName
+  );
 
   const handlePrint = async () => {
     if (!recordChanges.allowed) return;

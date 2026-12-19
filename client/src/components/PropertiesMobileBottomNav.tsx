@@ -67,6 +67,7 @@ const mobileSections: MobileSection[] = [
         path,
         "/properties/accounts",
         "/properties/daybook",
+        "/properties/transaction-journal",
         "/properties/vouchers",
         "/properties/voucher-detail",
         "/properties/agents",

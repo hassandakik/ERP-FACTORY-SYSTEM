@@ -770,7 +770,8 @@
       "area": "erp",
       "label": "Transaction journal",
       "paths": [
-        "/transaction-journal"
+        "/transaction-journal",
+        "/properties/transaction-journal"
       ],
       "pageFiles": [
         "client/src/pages/transactionjournal/TransactionJournal.tsx"

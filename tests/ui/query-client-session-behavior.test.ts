@@ -246,6 +246,31 @@ describe("queryClient fetch wrapper — Factory pages", () => {
     expect(paths(network)).toEqual(["/api/ledger-accounts"]);
   });
 
+  it.each(["/factory/raw-materials", "/factory/raw-stock"])(
+    "sends the visible offload posting picker from %s and keeps other reads blocked",
+    async (page) => {
+      window.history.replaceState({}, "", page);
+      const network = fakeNetwork({ "/api/ledger-accounts": () => json([{ id: 1, name: "Freight" }]) });
+      const { client } = await loadWith(network);
+      const picker = "/api/ledger-accounts?profile=picker";
+      await expect((await window.fetch(picker)).json()).resolves.toEqual([{ id: 1, name: "Freight" }]);
+      expect(header(network, 0, "X-App-Mode")).toBe("factory");
+      expect(header(network, 0, "X-Factory-Page")).toBe(page);
+
+      for (const blocked of [
+        "/api/ledger-accounts",
+        picker + "&includeHidden=true",
+        picker + "&companyId=2",
+        "/api/bank-accounts?profile=picker",
+      ]) {
+        await expect((await window.fetch(blocked)).json()).resolves.toEqual([]);
+      }
+      client.setFactoryAccountingModuleAccess(false);
+      await expect((await window.fetch(picker)).json()).resolves.toEqual([]);
+      expect(network).toHaveBeenCalledTimes(1);
+    }
+  );
+
   it("does not tag requests from non-Factory pages", async () => {
     const network = fakeNetwork();
     await loadWith(network);
