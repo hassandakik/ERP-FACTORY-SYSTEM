@@ -1,3 +1,6 @@
+import Decimal from "decimal.js";
+import { ACCOUNTING_CURRENCY_CODES } from "@shared/currencyCatalog";
+
 export interface StockTransferCharge {
   id: string;
   description: string;
@@ -8,14 +11,18 @@ export interface StockTransferCharge {
   fxRateToUsd: string;
 }
 
-export const TRANSFER_CHARGE_CURRENCIES = ["USD", "CDF", "XOF", "XAF", "ZMW", "EUR", "LBP", "GBP", "AED", "AUD"] as const;
+export const TRANSFER_CHARGE_CURRENCIES = [...ACCOUNTING_CURRENCY_CODES, "LBP"] as const;
 
 export function chargeAmountUsd(charge: StockTransferCharge): number | null {
-  const amount = Number(charge.amount);
-  const rate = charge.currency === "USD" ? 1 : Number(charge.fxRateToUsd);
-  if (!Number.isFinite(amount) || amount <= 0 || !Number.isFinite(rate) || rate <= 0) return null;
-  const cents = Math.round(amount * rate * 100);
-  return Number.isSafeInteger(cents) && cents > 0 ? cents / 100 : null;
+  try {
+    const amount = new Decimal(charge.amount);
+    const rate = new Decimal(charge.currency === "USD" ? "1" : charge.fxRateToUsd);
+    if (!amount.isFinite() || !amount.gt(0) || !rate.isFinite() || !rate.gt(0)) return null;
+    const cents = amount.mul(rate).mul(100).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber();
+    return Number.isSafeInteger(cents) && cents > 0 ? cents / 100 : null;
+  } catch {
+    return null;
+  }
 }
 
 export function previewTransferCharges(charges: readonly StockTransferCharge[], quantity: number) {
