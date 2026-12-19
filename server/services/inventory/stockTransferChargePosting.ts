@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { auditLog, inventory, inventoryValueMovements, ledgerAccounts, stockTransferVouchers } from "@shared/schema";
+import { auditLog, ledgerAccounts, stockTransferVouchers } from "@shared/schema";
 import { isSupportedAccountingCurrency, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 import { allocateTransferChargeCosts } from "@shared/stockTransferChargeAllocation";
 import type { DbTransaction } from "../../db";
@@ -8,6 +8,7 @@ import { MoneyDecimal, toMoney } from "../../lib/money";
 import { lockInventoryRow } from "../../storage/inventoryRowLock";
 import { classifyAccountType } from "../accounting/account/accountClassification";
 import { postErpVoucherTx, type ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { writeStockChargeValueMovementTx } from "./stock-transfer-charges/chargeCorrectionEffects";
 import { readChargeSnapshot } from "./stockTransferChargeLifecycleState";
 import { getOrCreateInventoryControlAccount } from "../accounting/inventoryControlAccount";
 
@@ -155,26 +156,20 @@ export async function postStockTransferChargesTx(tx: DbTransaction, input: Charg
     const row = await lockInventoryRow(tx, locationId, stockItemId);
     if (!row || !toMoney(row.quantity).gt(0))
       throw new HttpError(409, "Charged stock must be on hand at the destination.");
-    const newValue = toMoney(row.total_value).plus(amount);
-    await tx
-      .update(inventory)
-      .set({
-        totalValue: newValue.toFixed(2),
-        averageRate: newValue.div(row.quantity).toFixed(7),
-        lastUpdated: new Date(),
-      })
-      .where(and(eq(inventory.id, row.id), eq(inventory.companyId, companyId)));
-    await tx.insert(inventoryValueMovements).values({
-      companyId,
-      stockItemId,
-      locationId,
-      movementDate: input.date,
-      sourceId: String(transferId),
-      sourceNumber: voucher.voucherNumber,
-      sourceType: "stock-transfer-order-charges",
-      quantityDelta: "0",
-      valueDelta: amount.toFixed(2),
-    });
+    await writeStockChargeValueMovementTx(
+      tx,
+      { rowId: row.id, quantity: row.quantity, value: row.total_value },
+      amount,
+      {
+        companyId,
+        stockItemId,
+        locationId,
+        movementDate: input.date,
+        sourceId: String(transferId),
+        sourceNumber: voucher.voucherNumber,
+        sourceType: "stock-transfer-order-charges",
+      }
+    );
   }
 
   const chargePosting = { charges, allocation, fingerprint: input.fingerprint };

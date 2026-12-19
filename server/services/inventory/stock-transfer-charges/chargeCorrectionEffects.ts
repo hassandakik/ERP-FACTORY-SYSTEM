@@ -1,5 +1,5 @@
-import { and, eq } from "drizzle-orm";
-import { inventoryValueMovements, vouchers } from "@shared/schema";
+import { and, eq, sql } from "drizzle-orm";
+import { inventory, inventoryValueMovements, vouchers } from "@shared/schema";
 import { allocateTransferChargeCosts } from "@shared/stockTransferChargeAllocation";
 import type { DbTransaction } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
@@ -13,7 +13,6 @@ import {
   buildChargeCorrectionLines,
   CHARGE_CORRECTION_MODULE,
   stockChargeConflict,
-  changeChargeInventoryValue,
   type StockChargeSnapshot,
 } from "../stockTransferChargeLifecycleState";
 
@@ -106,6 +105,30 @@ async function recordMovement(
   });
 }
 
+/** Apply landed-cost-only valuation and write its dated evidence in the same transaction. */
+export async function writeStockChargeValueMovementTx(
+  tx: DbTransaction,
+  row: Pick<StockChargeSnapshot, "rowId" | "quantity" | "value">,
+  delta: Dec,
+  evidence: Omit<typeof inventoryValueMovements.$inferInsert, "quantityDelta" | "valueDelta">
+) {
+  if (delta.isZero()) return;
+  const next = toMoney(row.value).plus(delta);
+  if (next.lt(0) || !toMoney(row.quantity).gt(0))
+    throw stockChargeConflict("The charge would leave invalid stock value.");
+  const [updated] = await tx
+    .update(inventory)
+    .set({
+      totalValue: next.toFixed(2),
+      averageRate: next.div(row.quantity).toFixed(7),
+      lastUpdated: sql`clock_timestamp()`,
+    })
+    .where(and(eq(inventory.id, row.rowId), eq(inventory.companyId, evidence.companyId)))
+    .returning({ id: inventory.id });
+  if (!updated) throw stockChargeConflict("Could not update the matching stock row for the charge.");
+  await tx.insert(inventoryValueMovements).values({ ...evidence, quantityDelta: "0", valueDelta: delta.toFixed(2) });
+}
+
 export async function reviseChargeInventoryTx(
   tx: DbTransaction,
   ctx: ChargeCorrectionContext,
@@ -116,8 +139,15 @@ export async function reviseChargeInventoryTx(
 ) {
   for (const row of snapshot) {
     const delta = (next.get(row.itemId) ?? ZERO).minus(previous.get(row.itemId) ?? ZERO);
-    await changeChargeInventoryValue(tx, ctx.companyId, row, delta);
-    await recordMovement(tx, ctx, number, row.itemId, ctx.locationId, ZERO, delta);
+    await writeStockChargeValueMovementTx(tx, row, delta, {
+      companyId: ctx.companyId,
+      stockItemId: row.itemId,
+      locationId: ctx.locationId,
+      movementDate: ctx.date,
+      sourceId: `${ctx.transferId}:${ctx.revision}`,
+      sourceNumber: number,
+      sourceType: "stock-transfer-order-charge-correction",
+    });
   }
 }
 
