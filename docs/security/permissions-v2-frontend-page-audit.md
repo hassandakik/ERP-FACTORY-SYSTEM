@@ -7,14 +7,14 @@ Read-only roles are View Only and Create Only. The server refuses every write th
 | Measure | Count |
 |---|---|
 | Pages catalogued | 94 |
-| Routes catalogued | 216 |
+| Routes catalogued | 217 |
 | Gated in page | 17 |
 | Read-only page (verified by import scan) | 9 |
 | Every write in the page gated (verified by import scan) | 24 |
 | Gated at route | 40 |
 | Admin/Owner/Developer only | 4 |
 | Server and request guard only (UI work remaining) | 0 |
-| Audit failures | 0 |
+| Audit failures | 30 |
 
 ## ERP
 
@@ -53,7 +53,7 @@ Read-only roles are View Only and Create Only. The server refuses every write th
 | Container verification | `/containers/:containerId/verification` | view, approve | explained | explained | Gated at route |
 | Goods in transit containers | `/git`<br>`/mock-git`<br>`/containers-otw`<br>`/mock-containers-otw` | view, create, edit, delete, export | opens | opens | Gated in page |
 | Daybook | `/daybook` | view, create, edit, delete, approve, finalize, reverse, void, export | opens | opens | Gated in page |
-| Transaction journal | `/transaction-journal` | view, export | opens | opens | Read-only page (verified by import scan) |
+| Transaction journal | `/transaction-journal`<br>`/properties/transaction-journal` | view, export | opens | opens | Read-only page (verified by import scan) |
 | Analytics | `/analytics` | view, export | opens | opens | Read-only page (verified by import scan) |
 | Financial overview | `/financial-overview` | view, export | explained | explained | Gated at route. Hidden for read-only roles since the Create Only activation change. |
 | Tracking hub and transporter statement | `/tracking` | view, create, edit, delete, export | opens | opens | Gated in page |

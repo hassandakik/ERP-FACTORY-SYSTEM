@@ -44,6 +44,7 @@ import {
   PropertiesCreate,
   PropertiesDashboard,
   PropertiesDaybook,
+  TransactionJournal,
   PropertiesLedgerMonthly,
   PropertiesLedgerVouchers,
   PropertiesSettings,
@@ -106,6 +107,16 @@ export function PropertiesRoutes({ user }: PropertiesRoutesProps) {
       <Route path="/properties/agents" component={Agents} />
       <Route path="/properties/global-ledger" component={GlobalLedger} />
       <Route path="/properties/daybook">{() => <PropertiesDaybook user={user} />}</Route>
+      {selectedCompany && canUsePropertiesCapability("allDaybook", user, selectedCompany) && (
+        <Route path="/properties/transaction-journal">
+          {() => (
+            <TransactionJournal
+              key={`${selectedCompany.id}:${selectedCompany.role}`}
+              defaultCompanyId={selectedCompany.id}
+            />
+          )}
+        </Route>
+      )}
 
       {/* Phase 1: expose existing company-scoped logistics and supplier screens in Properties. */}
       {canUseInventory && <Route path="/properties/po-import" component={PropertiesPOImport} />}
