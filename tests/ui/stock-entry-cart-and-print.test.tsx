@@ -156,7 +156,8 @@ describe("Factory stock entry", () => {
       for (const html of output) {
         const doc = new DOMParser().parseFromString(html, "text/html");
         expect(doc.querySelector(".logo-section")?.textContent?.trim()).toBe(isGermanGoods ? "H&M" : "");
-        expect(Boolean(doc.querySelector(".logo-section img.hmd-default-logo"))).toBe(!isGermanGoods);
+        expect(doc.querySelector(".logo-section img")).toBeNull();
+        expect(Boolean(doc.querySelector(".label-logo-spacer"))).toBe(!isGermanGoods);
         expect(doc.body.textContent).toContain(articleCode);
         expect(doc.querySelector('img[src="/api/barcode/REF300000"]')).not.toBeNull();
         if (html === output[1] || paper === "A5") expect(doc.querySelector(".a4-banner-img")).toBeNull();
