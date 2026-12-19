@@ -12,9 +12,11 @@ import { openRawStock } from "./rawStockFixtures";
 
 const mocks = vi.hoisted(() => ({ html2canvas: vi.fn() }));
 vi.mock("html2canvas", () => ({ default: mocks.html2canvas }));
-beforeEach(() =>
-  mocks.html2canvas.mockReset().mockResolvedValue({ toDataURL: () => "data:image/png;base64,UExBTg==" })
-);
+beforeEach(() => {
+  localStorage.removeItem("factory.fixedPlanner.hiddenColumns.v1");
+  localStorage.removeItem("factory.fixedPlanner.customTons.v1");
+  mocks.html2canvas.mockReset().mockResolvedValue({ toDataURL: () => "data:image/png;base64,UExBTg==" });
+});
 
 const PLAN_URL = "/api/factory/raw-stock/fixed-production-planner";
 const OPEN_PLAN = {
@@ -61,6 +63,47 @@ const plannerRow = (dialog: HTMLElement, name: string) =>
   ).map((cell) => cell.querySelector("input")?.value ?? cell.textContent);
 
 describe("Fixed Production Planner", () => {
+  it("removes the 7-ton preset but keeps 7.5 tons", async () => {
+    const { dialog } = await openPlanner();
+    const select = within(dialog).getByLabelText("Coverage calculated for:");
+    expect(within(select).queryByRole("option", { name: "7 Tons (kg)" })).toBeNull();
+    expect(within(select).getByRole("option", { name: "7.5 Tons (kg)" })).toBeInTheDocument();
+  });
+
+  it("captures the same visible columns for both PNG and WhatsApp, including custom tonnage and coverage", async () => {
+    const { dialog, page } = await openPlanner({
+      plan: { ...OPEN_PLAN, locked: true },
+      plannerApi: (api) => api.post("/api/factory/send-mix-batch-image-whatsapp", { ok: true }),
+    });
+    const ui = within(dialog);
+    await page.user.type(ui.getByLabelText("Custom tons"), "12.5");
+    await page.user.click(ui.getByRole("button", { name: "Add tonnage" }));
+    await page.user.click(ui.getByRole("button", { name: "Columns" }));
+    for (const label of [/^OTW \(kg\)$/i, /^10 Tons \(kg\)$/i, /^Without OTW/i]) {
+      await page.user.click(ui.getByRole("checkbox", { name: label }));
+    }
+    const visible = ui.getAllByRole("columnheader").map((header) => header.textContent?.trim());
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    try {
+      await page.user.click(ui.getByTestId("button-fixed-production-download-image"));
+      await waitFor(() => expect(click).toHaveBeenCalledOnce());
+      await page.user.click(ui.getByTestId("button-fixed-production-send-whatsapp"));
+      await waitFor(() => expect(page.sent("POST", "/api/factory/send-mix-batch-image-whatsapp")).toHaveLength(1));
+      expect(mocks.html2canvas).toHaveBeenCalledTimes(2);
+      for (const [node] of mocks.html2canvas.mock.calls) {
+        const image = node as HTMLElement;
+        const headers = [...image.querySelectorAll("thead th")].map((header) => header.textContent?.trim());
+        // The origin heading repeats when the image is split into another table.
+        expect(headers.filter((text, index) => index === 0 || text !== visible[0])).toEqual(visible);
+        expect(headers).toContain("12.5 Tons (kg)");
+        expect(headers).toContain("With OTW Stock (12.5 Ton)");
+        expect(image).toHaveTextContent("5.50");
+      }
+    } finally {
+      click.mockRestore();
+    }
+  });
+
   it("plans each category from stock in hand and containers on the way", async () => {
     const { dialog, page } = await openPlanner();
     expect(page.api.callsTo("GET", "/api/factory/containers")[0].query.get("activeOnly")).toBe("true");
@@ -70,7 +113,11 @@ describe("Fixed Production Planner", () => {
       "9,500",
       "18,000",
       "27,500",
-      "2000", "2800", "3000", "4000", "6000", "7000",
+      "2000",
+      "3000",
+      "4000",
+      "6000",
+      "7000",
       "8000",
       "3.93",
       "1.36",
@@ -81,7 +128,11 @@ describe("Fixed Production Planner", () => {
       "249.5",
       "0",
       "249.5",
-      "600", "840", "900", "1200", "1800", "2100",
+      "600",
+      "900",
+      "1200",
+      "1800",
+      "2100",
       "2400",
       "0.12",
       "0.12",
@@ -92,7 +143,9 @@ describe("Fixed Production Planner", () => {
       "9,749.5",
       "18,000",
       "27,749.5",
-      "2,600", "3,640", "3,900", "5,200",
+      "2,600",
+      "3,900",
+      "5,200",
       "7,800",
       "9,100",
       "10,400",
@@ -107,9 +160,9 @@ describe("Fixed Production Planner", () => {
     const { dialog, page } = await openPlanner();
     await page.user.selectOptions(within(dialog).getByLabelText("Coverage calculated for:"), "20");
     expect(within(dialog).getByRole("columnheader", { name: "With OTW Stock (20 Ton)" })).toBeInTheDocument();
-    expect(plannerRow(dialog, "Cyprus").slice(11, 13)).toEqual(["3.44", "1.19"]);
+    expect(plannerRow(dialog, "Cyprus").slice(10, 12)).toEqual(["3.44", "1.19"]);
     await page.user.selectOptions(within(dialog).getByLabelText("Coverage calculated for:"), "15");
-    expect(plannerRow(dialog, "Cyprus").slice(11, 13)).toEqual(["4.58", "1.58"]);
+    expect(plannerRow(dialog, "Cyprus").slice(10, 12)).toEqual(["4.58", "1.58"]);
   });
 
   it("links custom allocations to presets and uses the selection for containers", async () => {
@@ -140,7 +193,7 @@ describe("Fixed Production Planner", () => {
     const cyprus = within(dialog).getByLabelText("20-ton allocation for Cyprus");
     await page.user.clear(cyprus);
     await page.user.type(cyprus, "10000.5");
-    expect(plannerRow(dialog, "Cyprus")[9]).toBe("8750.438");
+    expect(plannerRow(dialog, "Cyprus")[8]).toBe("8750.438");
     await page.user.click(within(dialog).getByRole("button", { name: "Save & Lock" }));
     await waitFor(() =>
       expect(page.sent("POST", PLAN_URL + "/save")).toEqual([
@@ -226,7 +279,7 @@ describe("Fixed Production Planner", () => {
   it("lets View Only users read the plan but not change or send it", async () => {
     const { dialog, page } = await openPlanner({ role: "View Only" });
     expect(within(dialog).queryByLabelText("20-ton allocation for Cyprus")).toBeNull();
-    expect(plannerRow(dialog, "Cyprus")[10]).toBe("8,000");
+    expect(plannerRow(dialog, "Cyprus")[9]).toBe("8,000");
     expect(within(dialog).queryByRole("button", { name: "Save & Lock" })).toBeNull();
     expect(within(dialog).queryByTestId("button-fixed-production-send-whatsapp")).toBeNull();
     await page.user.click(within(dialog).getByRole("button", { name: "Refresh" }));

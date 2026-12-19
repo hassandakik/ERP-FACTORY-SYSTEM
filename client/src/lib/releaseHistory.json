@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.22.2",
+    "date": "2026-12-19",
+    "changes": ["Remove the Fixed Production Planner’s 7-ton preset and use visible columns in PNG and WhatsApp images."]
+  },
+  {
     "version": "3.22.1",
     "date": "2026-12-19",
     "changes": ["Open Supplier Partner container items and download the no-cost Excel file from POS Containers OTW."]
