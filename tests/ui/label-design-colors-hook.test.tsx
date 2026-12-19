@@ -4,6 +4,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { A4_DESIGN_OPTIONS } from "@/lib/labelHtml";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
+import { setLabelBannerCompanyScope } from "@/lib/labelBannerCompanyState";
 
 /**
  * The label-design palette is company data: it is read only for the selected
@@ -78,5 +79,19 @@ describe("useLabelDesignColors", () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(result.current.colors.map((c) => c.value)).toEqual(A4_DESIGN_OPTIONS.map((o) => o.value));
+  });
+
+  it("discards a palette that arrives after the company changed", async () => {
+    setLabelBannerCompanyScope(1, 1, false);
+    fetchMock.mockImplementation(async () => {
+      setLabelBannerCompanyScope(2, 2, false);
+      return { json: async () => [{ id: 4, slug: "blue", label: "Blue", colorHex: "#00f", isDefault: true }] };
+    });
+    const { result, client } = renderPalette();
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.colors.map((c) => c.value)).toEqual(A4_DESIGN_OPTIONS.map((o) => o.value));
+    expect(client.getQueryData(["/api/factory/label-design-colors", 1])).toBeUndefined();
+    setLabelBannerCompanyScope(null, 0, false);
   });
 });
