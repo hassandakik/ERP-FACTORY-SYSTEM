@@ -14,11 +14,13 @@ import type { DbTransaction } from "../../../db";
 import type { parseMixBatchCreateRequest } from "./parseMixBatchCreateRequest";
 import type { insertMixBatchTx } from "./insertMixBatchTx";
 import { storedRate } from "./insertMixBatchTx";
+import { plannerMixNameMatchesWeight } from "./proveUnconsumedPlannerMix";
 import { getSessionUserId } from "../../../lib/requestContext";
 
 export async function consumeMixBatchSourcesTx(
   {
     sources,
+    onHandOnly,
     companyId,
     weightOf,
     batchSources,
@@ -31,7 +33,15 @@ export async function consumeMixBatchSourcesTx(
     batchCode,
   }: Pick<
     Extract<ReturnType<typeof parseMixBatchCreateRequest>, { done: false }>,
-    "sources" | "companyId" | "weightOf" | "batchSources" | "batchDate" | "name" | "notes" | "operatorUser"
+    | "sources"
+    | "onHandOnly"
+    | "companyId"
+    | "weightOf"
+    | "batchSources"
+    | "batchDate"
+    | "name"
+    | "notes"
+    | "operatorUser"
   > &
     Pick<Awaited<ReturnType<typeof insertMixBatchTx>>, "mixCost" | "sourceRecords" | "batchCode">,
   tx: DbTransaction,
@@ -200,6 +210,10 @@ export async function consumeMixBatchSourcesTx(
       changes: {
         totalWeightKg: { old: null, new: toMoney(created.totalWeightKg).toFixed(3) },
         totalCost: { old: null, new: toMoney(created.totalCost).toFixed(2) },
+        onHandPlanner: {
+          old: null,
+          new: onHandOnly && plannerMixNameMatchesWeight(created.name, created.totalWeightKg),
+        },
       },
     },
     tx
