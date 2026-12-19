@@ -20,16 +20,22 @@ voucher posting rights can finalize. Charged orders are online, bale-only,
 new orders with no source or destination shortages. Turn **Optional** on and
 save to store a charged draft on the ERP without moving stock or posting a
 journal. Reopen the draft, review its charge lines, then turn **Optional** off
-and save to finalize. An incomplete local draft can still be restored.
+and save to finalize. Both the stock movement and the charge journal use the
+original order date, even if someone finalizes the draft in a later month. The
+original period must still be open; if closed, finalization refuses and the
+draft and books remain unchanged. The system never moves the entry silently to
+the next open period. An incomplete local draft can still be restored.
 
 For posted orders, edit charges on the Stock Transfer Order screen. A
 correction updates destination valuation and posts only the change to Inventory
 and creditors, preserving the original voucher and journal. To cancel the
 whole movement, use **Reverse charged order**. Reversal returns the original
 quantity and value to each source, takes the landed value out of the destination,
-and reverses the outstanding *charge entries* without touching any payments.
-If a charge was already paid, the reversal leaves the corresponding credit on
-the creditor account for separate settlement. It does not refund cash.
+and reverses the full charge journal without reversing any payments. For example,
+after posting $7.00 and paying $2.50, reversal leaves a $2.50 debit balance on
+the creditor account, assuming no other balance. The original $2.50 cash
+outflow stays posted. Recovering or applying that balance requires a separate
+settlement; the reversal does not move cash.
 
 The workflow refuses stale revisions, closed periods, shortages, and corrections
 when destination stock has changed since the last reviewed posting. In
@@ -73,3 +79,13 @@ orders, using temporary renumbering of the second pair only, all recorded 96
 migrations and produced the same 12,343-object catalog. Reapplying the
 Stock-first combined history was a no-op. No Attendance branch, shared database,
 or production migration history was changed during these rehearsals.
+
+## Accounting acceptance cases
+
+The PostgreSQL regression suite posts a $7.00 charge, pays $2.50, reverses the
+transfer, and replays that reversal. It verifies the $2.50 creditor debit,
+unchanged original payment and cash credit, balanced charge reversal, exact
+stock restoration, and no new ledger or stock evidence on replay. It also
+finalizes a December draft in January against an open period at the live
+inventory cost, verifies the December journal and dated inventory value, and
+confirms the same request is rejected atomically if December is closed.

@@ -68,7 +68,8 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
           {mayReverse && <Button type="button" variant="destructive" size="sm" disabled={disabled}
             onClick={voidAsync(model.reverseChargedOrder)}>Reverse charged order</Button>}
           {lifecycle === "draft" && <p className="text-sm text-muted-foreground">
-            Leave Optional on to save charges without posting. Turn it off and save to finalize.
+            Leave Optional on to save without posting. Turn it off and save to post stock and charges on the original
+            order date. If that accounting period is closed, the order stays a draft.
           </p>}
           {lifecycle === "posted" && <p className="text-sm text-muted-foreground">
             Saving posts only the charge difference. The original items, locations and voucher date stay unchanged.

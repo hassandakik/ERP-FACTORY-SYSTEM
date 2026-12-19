@@ -125,7 +125,7 @@ async function repopulate(tx: Parameters<Parameters<typeof db.transaction>[0]>[0
 }
 
 describe("Stock Transfer Order charge posting", () => {
-  it("posts conserved stock and cents-exact amounts owed, replays once, and leaves costs unchanged on partial payment", async () => {
+  it("posts exact landed costs, then reverses after partial payment without another cash movement", async () => {
     await expect(
       db.transaction(async (tx) => {
         const { input, data, stockItemId, control, creditor, cash } = await repopulate(tx);
@@ -214,6 +214,75 @@ describe("Stock Transfer Order charge posting", () => {
         ).rejects.toMatchObject({
           cause: expect.objectContaining({ constraint: "stock_transfer_charge_posting_locked" }),
         });
+        const reverse = {
+          action: "reverse" as const,
+          companyId: ctx.companyId,
+          userId: ctx.userId,
+          transferId: posted.transfer.id,
+          date,
+          expectedRevision: 1,
+          requestId: "reverse-after-partial-payment",
+          digest: "reverse-after-partial-payment",
+        };
+        const reversed = await changeStockTransferChargeLifecycleTx(tx, reverse);
+        expect(reversed).toMatchObject({ status: "reversed", revision: 2, journalId: expect.any(Number) });
+        expect(await balances()).toMatchObject([
+          { quantity: "10.000", value: "300.00", rate: "30.0000000" },
+          { quantity: "2.000", value: "20.00", rate: "10.0000000" },
+        ]);
+        const companyVouchers = () =>
+          tx.select().from(s.vouchers).where(eq(s.vouchers.companyId, ctx.companyId)).orderBy(s.vouchers.id);
+        const ledgerEntries = () =>
+          tx
+            .select({ entry: s.voucherEntries })
+            .from(s.voucherEntries)
+            .innerJoin(s.vouchers, eq(s.vouchers.id, s.voucherEntries.voucherId))
+            .where(eq(s.vouchers.companyId, ctx.companyId))
+            .orderBy(s.voucherEntries.id);
+        const headers = await companyVouchers();
+        const ledger = await ledgerEntries();
+        expect(headers.filter((row) => row.voucherType === "Payment")).toEqual([paid.voucher]);
+        expect(ledger.map(({ entry }) => entry).filter((row) => row.voucherId === paid.voucher.id)).toEqual(
+          expect.arrayContaining(paid.entries)
+        );
+        expect(ledger.map(({ entry }) => entry).filter((row) => row.voucherId === journal)).toEqual(
+          expect.arrayContaining(entries)
+        );
+        const accountBalance = (accountId: number) =>
+          ledger.reduce(
+            (total, { entry }) =>
+              entry.ledgerAccountId === accountId
+                ? total + Number(entry.debitAmount) - Number(entry.creditAmount)
+                : total,
+            0
+          );
+        expect(accountBalance(creditor.id)).toBe(2.5);
+        expect(accountBalance(cash.id)).toBe(-2.5);
+        expect(accountBalance(control.id)).toBe(0);
+        expect(ledger.filter(({ entry }) => entry.ledgerAccountId === cash.id)).toHaveLength(1);
+        const stockAfterReversal = await balances();
+        const movements = () =>
+          tx
+            .select()
+            .from(s.inventoryValueMovements)
+            .where(
+              and(
+                eq(s.inventoryValueMovements.companyId, ctx.companyId),
+                eq(s.inventoryValueMovements.stockItemId, stockItemId)
+              )
+            )
+            .orderBy(s.inventoryValueMovements.id);
+        const evidenceAfterReversal = await movements();
+        expect(evidenceAfterReversal.length).toBeGreaterThan(1);
+        expect(await changeStockTransferChargeLifecycleTx(tx, reverse)).toMatchObject({
+          replayed: true,
+          revision: 2,
+          journalId: reversed.journalId,
+        });
+        expect(await companyVouchers()).toEqual(headers);
+        expect(await ledgerEntries()).toEqual(ledger);
+        expect(await balances()).toEqual(stockAfterReversal);
+        expect(await movements()).toEqual(evidenceAfterReversal);
         throw rolledBack;
       })
     ).rejects.toBe(rolledBack);
@@ -343,6 +412,144 @@ describe("charged transfer lifecycle", () => {
       })
     ).rejects.toBe(rolledBack);
   });
+
+  it.each([false, true])(
+    "keeps the original posting date when finalizing next month (period closed: %s)",
+    async (closed) => {
+      await expect(
+        db.transaction(async (tx) => {
+          const { input, data, stockItemId, control } = await repopulate(tx);
+          const draft = await applyChargedTransferPostingTx(
+            tx,
+            await createStockTransferTx(tx, { ...input, optional: true }),
+            { ...data, draft: true },
+            date,
+            ctx.location2Id
+          );
+          const actionDate = "2027-01-03";
+          const finalize = {
+            companyId: ctx.companyId,
+            userId: ctx.userId,
+            transferId: draft.transfer.id,
+            date: actionDate,
+            action: "finalize" as const,
+            expectedRevision: 1,
+            requestId: "finalize-next-month",
+            digest: "finalize-next-month",
+          };
+          const stock = () =>
+            tx
+              .select()
+              .from(s.inventory)
+              .where(and(eq(s.inventory.companyId, ctx.companyId), eq(s.inventory.stockItemId, stockItemId)))
+              .orderBy(s.inventory.locationId);
+          const docs = () =>
+            tx.select().from(s.vouchers).where(eq(s.vouchers.companyId, ctx.companyId)).orderBy(s.vouchers.id);
+          expect(await docs()).toMatchObject([
+            { id: draft.newVoucher.id, optional: true, voucherDate: date, totalAmount: "90.00" },
+          ]);
+          expect(await docs()).toHaveLength(1);
+
+          if (closed) {
+            const [closeVoucher] = await tx
+              .insert(s.vouchers)
+              .values({
+                companyId: ctx.companyId,
+                voucherNumber: "TEST-DEC-CLOSE",
+                voucherType: "Journal",
+                voucherDate: "2026-12-31",
+                totalAmount: "0",
+              })
+              .returning();
+            await tx.insert(s.fiscalPeriodClosures).values({
+              companyId: ctx.companyId,
+              periodStartDate: "2026-12-01",
+              periodEndDate: "2026-12-31",
+              closedByUserId: ctx.userId,
+              closingVoucherId: closeVoucher.id,
+              retainedEarningsAccountId: control.id,
+              totalExpense: "0",
+              totalIncome: "0",
+              netIncome: "0",
+            });
+            const originalDocs = await docs();
+            const originalStock = await stock();
+            await expect(
+              tx.transaction((savepoint) => changeStockTransferChargeLifecycleTx(savepoint, finalize))
+            ).rejects.toMatchObject({ cause: expect.objectContaining({ code: "EPL01" }) });
+            expect(await docs()).toEqual(originalDocs);
+            expect(await stock()).toEqual(originalStock);
+            const [parent] = await tx
+              .select()
+              .from(s.stockTransferVouchers)
+              .where(eq(s.stockTransferVouchers.id, draft.transfer.id));
+            expect(parent).toMatchObject({
+              inventoryApplied: false,
+              chargeVoucherId: null,
+              chargeLifecycle: { status: "draft", revision: 1 },
+            });
+          } else {
+            // A valuation change while the order was still a draft: finalization uses the locked stock value, not the old preview.
+            await tx
+              .update(s.inventory)
+              .set({ averageRate: "36", totalValue: "360" })
+              .where(
+                and(
+                  eq(s.inventory.companyId, ctx.companyId),
+                  eq(s.inventory.stockItemId, stockItemId),
+                  eq(s.inventory.locationId, ctx.locationId)
+                )
+              );
+            const posted = await changeStockTransferChargeLifecycleTx(tx, finalize);
+            expect(posted).toMatchObject({ status: "posted", revision: 2, journalId: expect.any(Number) });
+            expect(await docs()).toMatchObject([
+              {
+                id: draft.newVoucher.id,
+                voucherDate: date,
+                voucherNumber: draft.newVoucher.voucherNumber,
+                optional: false,
+              },
+              { id: posted.journalId, voucherDate: date, voucherType: "Journal" },
+            ]);
+            expect(await stock()).toMatchObject([
+              { quantity: "7.000", totalValue: "252.00", averageRate: "36.0000000" },
+              { quantity: "5.000", totalValue: "135.00", averageRate: "27.0000000" },
+            ]);
+            const [movement] = await tx
+              .select()
+              .from(s.inventoryValueMovements)
+              .where(
+                and(
+                  eq(s.inventoryValueMovements.companyId, ctx.companyId),
+                  eq(s.inventoryValueMovements.sourceType, "stock-transfer-order-charges"),
+                  eq(s.inventoryValueMovements.sourceId, String(draft.transfer.id))
+                )
+              );
+            expect(movement).toMatchObject({ movementDate: date, valueDelta: "7.00" });
+            for (const [asOfDate, expectedValue] of [
+              ["2026-12-18", 20],
+              ["2026-12-31", 135],
+              [actionDate, 135],
+            ] as const) {
+              const inventory = await calculateHistoricalLocationInventory(
+                ctx.location2Id,
+                ctx.companyId,
+                asOfDate,
+                tx
+              );
+              expect(Number(inventory.find((row) => row.stockItemId === stockItemId)?.totalValue)).toBe(expectedValue);
+            }
+            expect(await changeStockTransferChargeLifecycleTx(tx, finalize)).toMatchObject({
+              replayed: true,
+              revision: 2,
+            });
+            expect(await docs()).toHaveLength(2);
+          }
+          throw rolledBack;
+        })
+      ).rejects.toBe(rolledBack);
+    }
+  );
 
   it("refuses a reversal after destination stock changed and preserves its original journal", async () => {
     await expect(
