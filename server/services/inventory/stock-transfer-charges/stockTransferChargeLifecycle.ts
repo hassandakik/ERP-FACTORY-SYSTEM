@@ -184,7 +184,11 @@ async function applyDraftTransition(tx: DbTransaction, change: ChargeTransition)
   return { status: next.status, revision };
 }
 
-async function applyPostedTransition(tx: DbTransaction, change: ChargeTransition) {
+async function applyPostedTransition(
+  tx: DbTransaction,
+  change: ChargeTransition,
+  action: ChargeCorrectionContext["action"]
+) {
   const {
     input,
     order: { transfer, voucher },
@@ -198,7 +202,7 @@ async function applyPostedTransition(tx: DbTransaction, change: ChargeTransition
   if (input.date < voucher.voucherDate) throw stockChargeConflict("The correction cannot predate the original order.");
   await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${input.companyId}, ${input.date}::date)`);
   const items = await readCostedOrderItems(tx, transfer.id);
-  if (input.action === "reverse") await lockReversalLocations(tx, transfer.destinationLocationId, items);
+  if (action === "reverse") await lockReversalLocations(tx, transfer.destinationLocationId, items);
   const snapshot = await readChargeSnapshot(
     tx,
     input.companyId,
@@ -212,20 +216,20 @@ async function applyPostedTransition(tx: DbTransaction, change: ChargeTransition
     transferId: transfer.id,
     userId: input.userId,
     date: input.date,
-    action: input.action,
+    action,
     revision,
     locationId: transfer.destinationLocationId,
     reference: voucher.voucherNumber,
   };
   const older = allocationByItem(items, previous.charges);
   const journal = await postChargeCorrectionJournal(tx, context, previous.charges, charges);
-  if (input.action === "reverse") {
+  if (action === "reverse") {
     await reverseChargedTransferInventoryTx(tx, context, journal.number, snapshot, items, older);
   } else {
     await reviseChargeInventoryTx(tx, context, journal.number, snapshot, older, allocationByItem(items, charges));
   }
   const next: StockChargeLifecycleState = {
-    status: input.action === "reverse" ? "reversed" : "posted",
+    status: action === "reverse" ? "reversed" : "posted",
     revision,
     charges,
     lastRequest,
@@ -266,5 +270,5 @@ export async function changeStockTransferChargeLifecycleTx(tx: DbTransaction, in
     lastRequest: { id: input.requestId, digest: input.digest },
   };
   if (input.action === "save-draft" || input.action === "finalize") return applyDraftTransition(tx, change);
-  return applyPostedTransition(tx, change);
+  return applyPostedTransition(tx, change, input.action);
 }
