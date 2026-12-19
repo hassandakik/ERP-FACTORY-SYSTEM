@@ -296,7 +296,7 @@ describe("delete an untouched fixed-planner mix", () => {
       const id = await w.one(
         `INSERT INTO factory_mix_batches
            (company_id, batch_code, batch_number, name, status, total_weight_kg, used_kg, cost_per_kg, total_cost)
-         VALUES ($1, $2, $2, 'Production plan (5 t)', 'COMPLETED', 5000, 5000, 0.5, 2500)
+         VALUES ($1, $2::varchar, $2::varchar, 'Production plan (5 t)', 'COMPLETED', 5000, 5000, 0.5, 2500)
          RETURNING id`,
         [w.companyId, `${w.tag}-LEGACY`]
       );
