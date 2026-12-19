@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.22.5",
+    "date": "2026-12-19",
+    "changes": ["Preview blended raw material costs for any tonnage in Fixed Production Planner without creating a batch."]
+  },
+  {
     "version": "3.22.4",
     "date": "2026-12-19",
     "changes": ["Keep Factory label banner artwork and color settings separate for each company."]
