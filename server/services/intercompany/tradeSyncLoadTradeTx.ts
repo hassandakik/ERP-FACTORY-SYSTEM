@@ -190,23 +190,22 @@ export async function loadTradeTx(
     .where(eq(intercompanyImportBatches.id, imported.batchId));
   if (!batch) rejectEdit("Trade provenance is missing");
   let historicalReceiptBasis: TradeData["historicalReceiptBasis"];
-  if (batch.originKind === "historical-po") {
-    if (historicalLineProvenanceInconsistent(links)) rejectEdit("Historical PO line provenance is inconsistent");
-    if (historicalLifecycleHeld(tx, trade.id, { lock, historicalReceiptRehearsal }))
-      rejectEdit(
-        "Historical PO conversion requires its dedicated lifecycle reconciliation",
-        "IC_HISTORICAL_LIFECYCLE_HELD"
+  const applyOrigin = async () => {
+    if (batch.originKind === "historical-po") {
+      if (historicalLineProvenanceInconsistent(links)) rejectEdit("Historical PO line provenance is inconsistent");
+      guardHistoricalConversion(tx, trade, lock, historicalReceiptRehearsal);
+      historicalReceiptBasis = await verifyHistoricalOtwManifestTx(
+        tx,
+        historicalManifestInput({ trade, physical, dest, batch, imported, links, policy })
       );
-    historicalReceiptBasis = await verifyHistoricalOtwManifestTx(
-      tx,
-      historicalManifestInput({ trade, physical, dest, batch, imported, links, policy })
-    );
-  } else if (excelLineProvenanceInconsistent(batch, links)) {
-    rejectEdit("Trade line provenance is inconsistent");
-  }
-  if (tradeOwnershipMismatch({ trade, physical, dest, policy })) {
-    rejectEdit("Trade ownership and financial mapping do not match");
-  }
+    } else if (excelLineProvenanceInconsistent(batch, links)) {
+      rejectEdit("Trade line provenance is inconsistent");
+    }
+    if (tradeOwnershipMismatch({ trade, physical, dest, policy })) {
+      rejectEdit("Trade ownership and financial mapping do not match");
+    }
+  };
+  await applyOrigin();
   const poIds = sourceLinks.map((link) => link.sourcePoId);
   const sourcePos = await tx.select().from(purchaseOrders).where(inArray(purchaseOrders.id, poIds));
   if (sourcePosInconsistent(sourcePos, poIds, { trade, physical })) {
@@ -225,8 +224,7 @@ export async function loadTradeTx(
   const source = sourcePos.map((po) => ({ po, lines: srcLines.filter((l) => l.poId === po.id) }));
   const total = sumMoney(source.map((g) => fullPoCost(g.po)));
   requireCostEqual("Source/destination POs", total, fullPoCost(dest));
-  requireCostEqual("Physical container", total, cents(physical.grandTotal ?? "0"));
-  requireCostEqual("Confirmed import cost", total, cents(imported.confirmedLandedCost ?? "0"));
+  validatePhysicalCost(total, physical, imported);
   return {
     trade,
     physical,
@@ -236,7 +234,7 @@ export async function loadTradeTx(
     links,
     imported,
     received: received ?? null,
-    originKind: batch.originKind === "historical-po" ? "historical-po" : "excel",
+    originKind: resolveOriginKind(batch),
     ...(historicalReceiptBasis ? { historicalReceiptBasis } : {}),
   };
 }
@@ -266,4 +264,30 @@ export async function isNettedIntercompanyTradeTx(tx: DbTransaction, tradeId: nu
     .where(eq(intercompanyAuditEvents.eventKey, "ic-technical-profit-normalized:" + tradeId))
     .limit(1);
   return Boolean(normalized);
+}
+
+function guardHistoricalConversion(
+  tx: DbTransaction,
+  trade: { id: number },
+  lock: boolean,
+  historicalReceiptRehearsal: boolean
+) {
+  if (historicalLifecycleHeld(tx, trade.id, { lock, historicalReceiptRehearsal }))
+    rejectEdit(
+      "Historical PO conversion requires its dedicated lifecycle reconciliation",
+      "IC_HISTORICAL_LIFECYCLE_HELD"
+    );
+}
+
+function validatePhysicalCost(
+  total: import("decimal.js").default,
+  physical: { grandTotal: string | null },
+  imported: { confirmedLandedCost: string | null }
+) {
+  requireCostEqual("Physical container", total, cents(physical.grandTotal ?? "0"));
+  requireCostEqual("Confirmed import cost", total, cents(imported.confirmedLandedCost ?? "0"));
+}
+
+function resolveOriginKind(batch: { originKind: string }) {
+  return batch.originKind === "historical-po" ? "historical-po" : "excel";
 }

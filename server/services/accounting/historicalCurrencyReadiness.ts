@@ -183,20 +183,15 @@ export async function getHistoricalCurrencyReadiness(
     ),
   ]);
 
-  const unresolvedEntryCount = Number.parseInt(entryResult.rows[0]?.unresolved_entry_count || "0", 10) || 0;
-  const unresolvedVoucherCount = Number.parseInt(entryResult.rows[0]?.unresolved_voucher_count || "0", 10) || 0;
-  const unresolvedLedgerOpeningCount =
-    Number.parseInt(openingResult.rows[0]?.unresolved_ledger_openings || "0", 10) || 0;
-  const unresolvedBankOpeningCount = Number.parseInt(openingResult.rows[0]?.unresolved_bank_openings || "0", 10) || 0;
-  const unresolvedCustomerOpeningCount =
-    Number.parseInt(openingResult.rows[0]?.unresolved_customer_openings || "0", 10) || 0;
-  const unresolvedSupplierOpeningCount =
-    Number.parseInt(openingResult.rows[0]?.unresolved_supplier_openings || "0", 10) || 0;
-  const unresolvedEmployeeOpeningCount =
-    Number.parseInt(openingResult.rows[0]?.unresolved_employee_openings || "0", 10) || 0;
-  const unresolvedFixedAssetCount = Number.parseInt(openingResult.rows[0]?.unresolved_fixed_assets || "0", 10) || 0;
-
-  return {
+  const unresolvedEntryCount = readCount(entryResult.rows[0]?.unresolved_entry_count);
+  const unresolvedVoucherCount = readCount(entryResult.rows[0]?.unresolved_voucher_count);
+  const unresolvedLedgerOpeningCount = readCount(openingResult.rows[0]?.unresolved_ledger_openings);
+  const unresolvedBankOpeningCount = readCount(openingResult.rows[0]?.unresolved_bank_openings);
+  const unresolvedCustomerOpeningCount = readCount(openingResult.rows[0]?.unresolved_customer_openings);
+  const unresolvedSupplierOpeningCount = readCount(openingResult.rows[0]?.unresolved_supplier_openings);
+  const unresolvedEmployeeOpeningCount = readCount(openingResult.rows[0]?.unresolved_employee_openings);
+  const unresolvedFixedAssetCount = readCount(openingResult.rows[0]?.unresolved_fixed_assets);
+  const buildHistoricalCurrencyReadinessResult = () => ({
     legacyCompatibilityMode: false,
     ready:
       unresolvedEntryCount === 0 &&
@@ -216,5 +211,9 @@ export async function getHistoricalCurrencyReadiness(
     unresolvedFixedAssetCount,
     sampleVoucherIds: entryResult.rows[0]?.sample_voucher_ids || [],
     asOfDate: asOfDate || null,
-  };
+  });
+  return buildHistoricalCurrencyReadinessResult();
+}
+function readCount(value: string | null | undefined) {
+  return Number.parseInt(value || "0", 10) || 0;
 }

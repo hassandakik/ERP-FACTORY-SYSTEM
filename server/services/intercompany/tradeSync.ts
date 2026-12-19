@@ -1,3 +1,4 @@
+import { validatedTradeLines } from "./linkedTradeLines";
 import { resolveLinkedProductPair } from "./trade-sync/resolveLinkedProductPair";
 import { auditDigest } from "./cutoverAuditJson";
 import type Decimal from "decimal.js";
@@ -20,7 +21,7 @@ import {
   type TradeData,
 } from "./tradeSyncLoadTradeTx";
 import { applyCostDeltasTx } from "./tradeSyncApplyCostDeltasTx";
-import { assertTradeAccess, requireUnreceived } from "./tradeSyncHelpers";
+import { assertTradeAccess } from "./tradeSyncHelpers";
 import { beginRevisionTx, completeRevisionTx } from "./completeRevisionTx";
 export { beginRevisionTx, completeRevisionTx } from "./completeRevisionTx";
 export { assertTradeAccess, requireUnreceived, getTradeDetail } from "./tradeSyncHelpers";
@@ -69,17 +70,7 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
         .from(intercompanyTradeRevisions)
         .where(eq(intercompanyTradeRevisions.requestKey, input.requestKey));
       if (duplicate) {
-        if (
-          duplicate.tradeId !== input.tradeId ||
-          duplicate.kind !== "line_edit" ||
-          duplicate.state !== "completed" ||
-          (duplicate.evidence as { historicalAdjustment?: boolean }).historicalAdjustment
-        ) {
-          rejectEdit("Request key was used for another edit", "IC_EDIT_REPLAY");
-        }
-        const saved = (duplicate.evidence as { replacementFingerprint?: string | null }).replacementFingerprint ?? null;
-        if (saved !== replacementFingerprint)
-          rejectEdit("Request key was used for another product change", "IC_EDIT_REPLAY");
+        validateReplayedEdit(duplicate, input, replacementFingerprint);
         return {
           tradeId: input.tradeId,
           revisionId: duplicate.id,
@@ -89,38 +80,13 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
         };
       }
       const data = await loadTradeTx(tx, input.tradeId);
-      requireUnreceived(data);
-      if (data.trade.version !== input.expectedVersion)
-        rejectEdit("Another edit changed this trade; refresh", "IC_EDIT_STALE_VERSION");
-      if (
-        input.lines.length !== data.links.length ||
-        new Set(input.lines.map((l) => l.lineLinkId)).size !== input.lines.length
-      ) {
-        rejectEdit("Submit every linked row exactly once", "IC_EDIT_LINES", 422);
-      }
-      const src = new Map(data.source.flatMap((g) => g.lines.map((l) => [l.id, l] as const)));
-      const dst = new Map(data.destination.lines.map((l) => [l.id, l] as const));
-      const link = new Map(data.links.map((l) => [l.id, l] as const));
+      const lookup = validatedTradeLines(data, input);
       const goodsByPo = new Map<number, Decimal>();
       const productReplacements: LinkedProductReplacement[] = [];
       const updates: LinkedLineUpdate[] = [];
       let changed = false;
       for (const edited of input.lines) {
-        const paired = link.get(edited.lineLinkId);
-        if (!paired) rejectEdit("Line is not part of this trade", "IC_EDIT_LINES", 422);
-        const a = src.get(paired.sourceLineId),
-          c = dst.get(paired.destinationLineId);
-        if (
-          !a ||
-          !c ||
-          !new MoneyDecimal(String(a.quantity)).eq(new MoneyDecimal(String(c.quantity))) ||
-          cents(a.rate).toFixed(2) !== cents(c.rate).toFixed(2) ||
-          cents(a.lineTotal).toFixed(2) !== cents(c.lineTotal).toFixed(2)
-        ) {
-          rejectEdit("Existing source and destination lines disagree; investigation required");
-        }
-        if (!edited.itemName?.trim() || edited.itemName.length > 300)
-          rejectEdit("Invalid item description", "IC_EDIT_INPUT", 422);
+        const { paired, a, c } = lookup(edited);
         let replacementName = edited.itemName.trim();
         if (edited.replacementStockItemId !== undefined) {
           const pair = await resolveLinkedProductPair(
@@ -157,13 +123,7 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
         };
         updates.push(row);
         goodsByPo.set(a.poId, (goodsByPo.get(a.poId) ?? new MoneyDecimal(0)).plus(total));
-        if (
-          !new MoneyDecimal(String(a.quantity)).eq(new MoneyDecimal(row.quantity)) ||
-          cents(a.rate).toFixed(2) !== row.rate ||
-          a.itemName !== row.itemName ||
-          cents(a.lineTotal).toFixed(2) !== row.lineTotal
-        )
-          changed = true;
+        if (lineChanged(a, row)) changed = true;
       }
       if (!changed) rejectEdit("No purchase-order values changed", "IC_EDIT_NO_CHANGE", 422);
       const poDeltas = data.source.map((g) => ({
@@ -289,4 +249,30 @@ function validateTradeEdit(input: LinkedTradeEditInput) {
   ) {
     rejectEdit("Complete linked lines, an expected version and a reason are required", "IC_EDIT_INPUT", 422);
   }
+}
+
+function lineChanged(a: TradeData["source"][number]["lines"][number], row: LinkedLineUpdate) {
+  return (
+    !new MoneyDecimal(String(a.quantity)).eq(new MoneyDecimal(row.quantity)) ||
+    cents(a.rate).toFixed(2) !== row.rate ||
+    a.itemName !== row.itemName ||
+    cents(a.lineTotal).toFixed(2) !== row.lineTotal
+  );
+}
+
+function validateReplayedEdit(
+  duplicate: typeof intercompanyTradeRevisions.$inferSelect,
+  input: LinkedTradeEditInput,
+  replacementFingerprint: string | null
+) {
+  if (
+    duplicate.tradeId !== input.tradeId ||
+    duplicate.kind !== "line_edit" ||
+    duplicate.state !== "completed" ||
+    (duplicate.evidence as { historicalAdjustment?: boolean }).historicalAdjustment
+  ) {
+    rejectEdit("Request key was used for another edit", "IC_EDIT_REPLAY");
+  }
+  const saved = (duplicate.evidence as { replacementFingerprint?: string | null }).replacementFingerprint ?? null;
+  if (saved !== replacementFingerprint) rejectEdit("Request key was used for another product change", "IC_EDIT_REPLAY");
 }

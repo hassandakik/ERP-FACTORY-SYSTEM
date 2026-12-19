@@ -28,16 +28,21 @@ import type { importCompanyMasterDataTx } from "./importCompanyMasterDataTx";
 type CompanyImportRoutesStepResult = Awaited<ReturnType<typeof companyImportRoutesStep>>;
 type ImportCompanyMasterDataResult = Awaited<ReturnType<typeof importCompanyMasterDataTx>>;
 
-export async function importCompanyTransactionDataTx({
-  importContext,
-  masterDataImport,
-}: {
+type TransactionImport = {
   importContext: Extract<CompanyImportRoutesStepResult, { done: false }>;
   masterDataImport: ImportCompanyMasterDataResult;
-}) {
+};
+export async function importCompanyTransactionDataTx(input: TransactionImport) {
+  await importContainerCosts(input);
+  await importBaleProduction(input);
+  await importPayrollRecords(input);
+  await importDaybookAndWaste(input);
+  await importBalePhotosAndAlerts(input);
+  await importCustomerDocuments(input);
+}
+async function importContainerCosts({ importContext, masterDataImport }: TransactionImport) {
   const { insertAndMap } = masterDataImport;
   const { t } = importContext;
-
   if (t.factory_containers?.length) {
     await insertAndMap("factory_containers", factoryContainers, t.factory_containers, {
       supplierId: "factory_suppliers",
@@ -83,7 +88,10 @@ export async function importCompanyTransactionDataTx({
       { nullifyFields: ["updatedByUserId"] }
     );
   }
-
+}
+async function importBaleProduction({ importContext, masterDataImport }: TransactionImport) {
+  const { insertAndMap } = masterDataImport;
+  const { t } = importContext;
   if (t.factory_mix_batches?.length) {
     await insertAndMap("factory_mix_batches", factoryMixBatches, t.factory_mix_batches, {
       carryForwardFromId: "factory_mix_batches",
@@ -139,7 +147,10 @@ export async function importCompanyTransactionDataTx({
       { nullifyFields: ["finalizedBy"] }
     );
   }
-
+}
+async function importPayrollRecords({ importContext, masterDataImport }: TransactionImport) {
+  const { insertAndMap } = masterDataImport;
+  const { t } = importContext;
   if (t.factory_workers?.length) {
     await insertAndMap("factory_workers", factoryWorkers, t.factory_workers, {});
   }
@@ -162,7 +173,10 @@ export async function importCompanyTransactionDataTx({
       workerId: "factory_workers",
     });
   }
-
+}
+async function importDaybookAndWaste({ importContext, masterDataImport }: TransactionImport) {
+  const { insertAndMap } = masterDataImport;
+  const { t } = importContext;
   if (t.factory_daybook_entries?.length) {
     await insertAndMap(
       "factory_daybook_entries",
@@ -198,7 +212,10 @@ export async function importCompanyTransactionDataTx({
       { nullifyFields: ["createdBy"] }
     );
   }
-
+}
+async function importBalePhotosAndAlerts({ importContext, masterDataImport }: TransactionImport) {
+  const { insertAndMap } = masterDataImport;
+  const { t } = importContext;
   if (t.factory_bale_photos?.length) {
     await insertAndMap(
       "factory_bale_photos",
@@ -214,7 +231,10 @@ export async function importCompanyTransactionDataTx({
   if (t.factory_alerts?.length) {
     await insertAndMap("factory_alerts", factoryAlerts, t.factory_alerts, {});
   }
-
+}
+async function importCustomerDocuments({ importContext, masterDataImport }: TransactionImport) {
+  const { insertAndMap } = masterDataImport;
+  const { t } = importContext;
   if (t.customer_proformas?.length) {
     await insertAndMap("customer_proformas", customerProformas, t.customer_proformas, {
       customerId: "customers",

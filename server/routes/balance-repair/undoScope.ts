@@ -78,6 +78,45 @@ export async function assertUndoInCompany(
   companyId: number,
   snapshot: UndoTargets
 ): Promise<void> {
+  await validateLedgerAndVoucherOwnership(snapshot, exec, companyId);
+  const undeletedIds = ids(
+    (snapshot.vouchersUndeleted ?? []).map((v) => v?.id),
+    "a voucher"
+  );
+  if (undeletedIds.length > 0) {
+    const foreign = resultRows(
+      await exec.execute(
+        sql`SELECT id FROM vouchers WHERE id = ANY(${sqlArray(undeletedIds)}) AND company_id <> ${companyId}`
+      )
+    );
+    if (foreign.length > 0) throw new UndoOutsideCompanyError("a voucher");
+  }
+
+  // A transfer must involve the active company, and its vouchers and ledger
+  // accounts must belong to the companies on the side that names them.
+  await validateTransferOwnership(snapshot, companyId, exec);
+}
+
+function assertOwnership(vouchersOwned: boolean, accountsOwned: boolean) {
+  if (!vouchersOwned || !accountsOwned) throw new UndoOutsideCompanyError("a transfer");
+}
+
+function validateCompanyScope(fromCompanyId: number, companyId: number, toCompanyId: number) {
+  if (fromCompanyId !== companyId && toCompanyId !== companyId) throw new UndoOutsideCompanyError("a transfer");
+}
+
+function isInvalidVoucherId(voucherId: number, ov: { id: unknown; voucherNumber: unknown }) {
+  return !Number.isInteger(voucherId) || voucherId <= 0 || typeof ov.voucherNumber !== "string";
+}
+
+function snapshotIds(snapshot: UndoTargets) {
+  return ids(
+    (snapshot.depositSnapshots ?? []).map((s) => s?.contractId),
+    "a contract"
+  );
+}
+
+async function validateLedgerAndVoucherOwnership(snapshot: UndoTargets, exec: DatabaseOrTransaction, companyId: number) {
   const ledgerIds = ids(
     (snapshot.ledgerSnapshots ?? []).map((s) => s?.id),
     "a ledger row"
@@ -91,10 +130,7 @@ export async function assertUndoInCompany(
     if (foreign.length > 0) throw new UndoOutsideCompanyError("a ledger row");
   }
 
-  const contractIds = ids(
-    (snapshot.depositSnapshots ?? []).map((s) => s?.contractId),
-    "a contract"
-  );
+  const contractIds = snapshotIds(snapshot);
   if (contractIds.length > 0) {
     const foreign = resultRows(
       await exec.execute(
@@ -114,26 +150,13 @@ export async function assertUndoInCompany(
     );
     if (foreign.length > 0) throw new UndoOutsideCompanyError("a voucher line");
   }
+}
 
-  const undeletedIds = ids(
-    (snapshot.vouchersUndeleted ?? []).map((v) => v?.id),
-    "a voucher"
-  );
-  if (undeletedIds.length > 0) {
-    const foreign = resultRows(
-      await exec.execute(
-        sql`SELECT id FROM vouchers WHERE id = ANY(${sqlArray(undeletedIds)}) AND company_id <> ${companyId}`
-      )
-    );
-    if (foreign.length > 0) throw new UndoOutsideCompanyError("a voucher");
-  }
-
-  // A transfer must involve the active company, and its vouchers and ledger
-  // accounts must belong to the companies on the side that names them.
+async function validateTransferOwnership(snapshot: UndoTargets, companyId: number, exec: DatabaseOrTransaction) {
   const transfers = snapshot.transfersDeleted ?? [];
   for (const t of transfers) {
     const [, fromCompanyId, toCompanyId] = ids([t?.id, t?.fromCompanyId, t?.toCompanyId], "a transfer");
-    if (fromCompanyId !== companyId && toCompanyId !== companyId) throw new UndoOutsideCompanyError("a transfer");
+    validateCompanyScope(fromCompanyId, companyId, toCompanyId);
     const optionalId = (value: unknown) =>
       value === null || value === undefined ? null : ids([value], "a transfer")[0];
     const vouchersOwned = await rowsOwnedBy(exec, "vouchers", [
@@ -144,14 +167,14 @@ export async function assertUndoInCompany(
       { id: ids([t.fromLedgerAccountId], "a transfer")[0], companyId: fromCompanyId },
       { id: ids([t.toLedgerAccountId], "a transfer")[0], companyId: toCompanyId },
     ]);
-    if (!vouchersOwned || !accountsOwned) throw new UndoOutsideCompanyError("a transfer");
+    assertOwnership(vouchersOwned, accountsOwned);
   }
 
   // An orphaned voucher of another company may only come back as the other
   // side of a transfer of the active company named in the same snapshot.
   for (const ov of snapshot.orphanedVouchersDeleted ?? []) {
     const voucherId = Number(ov?.id);
-    if (!Number.isInteger(voucherId) || voucherId <= 0 || typeof ov.voucherNumber !== "string") continue;
+    if (isInvalidVoucherId(voucherId, ov)) continue;
     const [row] = resultRows<{ company_id: number }>(
       await exec.execute(sql`SELECT company_id FROM vouchers WHERE id = ${voucherId}`)
     );

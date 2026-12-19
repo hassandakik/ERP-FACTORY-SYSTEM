@@ -47,34 +47,45 @@ function registerBaleStockImportRoute(app: Express) {
           return res.status(400).json({ message: "Location not found" });
         }
         const refusal = await factoryOperationalLocationRefusal(req, erpLocationId);
-        if (refusal) return res.status(403).json({ message: refusal });
-        if (!bales || !Array.isArray(bales) || bales.length === 0) {
-          return res.status(400).json({ message: "No bales to import" });
-        }
+        const checkRefusal = () => {
+          if (refusal) return { value: res.status(403).json({ message: refusal }) };
+          if (!bales || !Array.isArray(bales) || bales.length === 0) {
+            return { value: res.status(400).json({ message: "No bales to import" }) };
+          }
 
-        for (const b of bales) {
-          if (!b.itemName || !b.barcode || !b.weight) {
-            return res.status(400).json({
-              message: `Each bale must have itemName, barcode, and weight. Problem row: ${b.itemName || b.barcode || "unknown"}`,
-            });
+          for (const b of bales) {
+            if (!b.itemName || !b.barcode || !b.weight) {
+              return {
+                value: res.status(400).json({
+                  message: `Each bale must have itemName, barcode, and weight. Problem row: ${b.itemName || b.barcode || "unknown"}`,
+                }),
+              };
+            }
+            const importWeight = parseMoneyInput(b.weight);
+            if (!importWeight || importWeight.lte(0)) {
+              return { value: res.status(400).json({ message: `Invalid weight for ${b.itemName}: ${b.weight}` }) };
+            }
           }
-          const importWeight = parseMoneyInput(b.weight);
-          if (!importWeight || importWeight.lte(0)) {
-            return res.status(400).json({ message: `Invalid weight for ${b.itemName}: ${b.weight}` });
-          }
-        }
+          return null;
+        };
+        const checkRefusalResult = checkRefusal();
+        if (checkRefusalResult) return checkRefusalResult.value;
 
-        const allIntendedRefs: string[] = [];
-        const payloadDupes = new Set<string>();
-        for (const b of bales) {
-          const base = b.refNumber && b.refNumber.trim() ? b.refNumber.trim() : b.barcode.trim();
-          const qty = parseInt(b.quantity) || 1;
-          const refs = qty === 1 ? [base] : Array.from({ length: qty }, (_, i) => `${base}-${i + 1}`);
-          for (const ref of refs) {
-            if (allIntendedRefs.includes(ref)) payloadDupes.add(ref);
-            allIntendedRefs.push(ref);
+        const collectDuplicateReferences = () => {
+          const allIntendedRefs: string[] = [];
+          const payloadDupes = new Set<string>();
+          for (const b of bales) {
+            const base = b.refNumber && b.refNumber.trim() ? b.refNumber.trim() : b.barcode.trim();
+            const qty = parseInt(b.quantity) || 1;
+            const refs = qty === 1 ? [base] : Array.from({ length: qty }, (_, i) => `${base}-${i + 1}`);
+            for (const ref of refs) {
+              if (allIntendedRefs.includes(ref)) payloadDupes.add(ref);
+              allIntendedRefs.push(ref);
+            }
           }
-        }
+          return { payloadDupes, allIntendedRefs };
+        };
+        const { payloadDupes, allIntendedRefs } = collectDuplicateReferences();
         if (payloadDupes.size > 0) {
           return res
             .status(400)
@@ -86,14 +97,7 @@ function registerBaleStockImportRoute(app: Express) {
             .select({ referenceNumber: factoryBales.referenceNumber })
             .from(factoryBales)
             .where(eq(factoryBales.companyId, companyId));
-          const existingRefSet = new Set(existingBarcodes.map((b) => b.referenceNumber));
-
-          const conflicting = allIntendedRefs.filter((ref) => existingRefSet.has(ref));
-          if (conflicting.length > 0) {
-            throw new Error(
-              `Barcodes already exist in system: ${conflicting.slice(0, 10).join(", ")}${conflicting.length > 10 ? ` and ${conflicting.length - 10} more` : ""}`
-            );
-          }
+          validateExistingReferences(existingBarcodes, allIntendedRefs);
 
           const allProducts = await tx
             .select()
@@ -114,79 +118,89 @@ function registerBaleStockImportRoute(app: Express) {
             const barcode = b.barcode.trim();
 
             let product = productByName.get(itemName.toLowerCase());
-            if (!product) {
-              const autoPrefix = "HMD00";
-              const autoPrefixLen = autoPrefix.length;
-              const [autoMaxResult] = await tx
-                .select({
-                  maxNum: sql<number>`COALESCE(MAX(CAST(SUBSTRING(${factoryBaleProducts.articleCode} FROM ${autoPrefixLen + 1}) AS INTEGER)), 0)`,
-                })
-                .from(factoryBaleProducts)
-                .where(
-                  and(
-                    eq(factoryBaleProducts.companyId, companyId),
-                    sql`${factoryBaleProducts.articleCode} LIKE ${autoPrefix + "%"}`,
-                    sql`SUBSTRING(${factoryBaleProducts.articleCode} FROM ${autoPrefixLen + 1}) ~ '^[0-9]+$'`
-                  )
-                );
-              let autoNextNum = (autoMaxResult?.maxNum || 0) + 1;
-              let articleCode = `${autoPrefix}${String(autoNextNum).padStart(3, "0")}`;
-              let autoAttempts = 0;
-              while (autoAttempts < 100) {
-                const [dupCheck] = await tx
-                  .select({ id: factoryBaleProducts.id })
+            const resolveProduct = async () => {
+              if (!product) {
+                const autoPrefix = "HMD00";
+                const autoPrefixLen = autoPrefix.length;
+                const [autoMaxResult] = await tx
+                  .select({
+                    maxNum: sql<number>`COALESCE(MAX(CAST(SUBSTRING(${factoryBaleProducts.articleCode} FROM ${autoPrefixLen + 1}) AS INTEGER)), 0)`,
+                  })
                   .from(factoryBaleProducts)
                   .where(
-                    and(eq(factoryBaleProducts.companyId, companyId), eq(factoryBaleProducts.articleCode, articleCode))
+                    and(
+                      eq(factoryBaleProducts.companyId, companyId),
+                      sql`${factoryBaleProducts.articleCode} LIKE ${autoPrefix + "%"}`,
+                      sql`SUBSTRING(${factoryBaleProducts.articleCode} FROM ${autoPrefixLen + 1}) ~ '^[0-9]+$'`
+                    )
                   );
-                if (!dupCheck) break;
-                autoNextNum++;
-                articleCode = `${autoPrefix}${String(autoNextNum).padStart(3, "0")}`;
-                autoAttempts++;
+                let autoNextNum = (autoMaxResult?.maxNum || 0) + 1;
+                let articleCode = `${autoPrefix}${String(autoNextNum).padStart(3, "0")}`;
+                let autoAttempts = 0;
+                while (autoAttempts < 100) {
+                  const [dupCheck] = await tx
+                    .select({ id: factoryBaleProducts.id })
+                    .from(factoryBaleProducts)
+                    .where(
+                      and(
+                        eq(factoryBaleProducts.companyId, companyId),
+                        eq(factoryBaleProducts.articleCode, articleCode)
+                      )
+                    );
+                  if (!dupCheck) break;
+                  autoNextNum++;
+                  articleCode = `${autoPrefix}${String(autoNextNum).padStart(3, "0")}`;
+                  autoAttempts++;
+                }
+                const code = articleCode;
+
+                const [newProduct] = await tx
+                  .insert(factoryBaleProducts)
+                  .values({
+                    companyId,
+                    code,
+                    articleCode,
+                    name: itemName,
+                    active: true,
+                  })
+                  .returning();
+                product = newProduct;
+                productByName.set(itemName.toLowerCase(), product);
               }
-              const code = articleCode;
 
-              const [newProduct] = await tx
-                .insert(factoryBaleProducts)
-                .values({
-                  companyId,
-                  code,
-                  articleCode,
-                  name: itemName,
-                  active: true,
-                })
-                .returning();
-              product = newProduct;
-              productByName.set(itemName.toLowerCase(), product);
-            }
+              const baleProduct = product;
+              const insertBales = async () => {
+                for (let i = 0; i < qty; i++) {
+                  const pressedAt = b.productionDate ? new Date(b.productionDate) : null;
+                  const refBase = b.refNumber && b.refNumber.trim() ? b.refNumber.trim() : barcode;
+                  const refNum = qty === 1 ? refBase : `${refBase}-${i + 1}`;
 
-            for (let i = 0; i < qty; i++) {
-              const pressedAt = b.productionDate ? new Date(b.productionDate) : null;
-              const refBase = b.refNumber && b.refNumber.trim() ? b.refNumber.trim() : barcode;
-              const refNum = qty === 1 ? refBase : `${refBase}-${i + 1}`;
+                  const [bale] = await tx
+                    .insert(factoryBales)
+                    .values({
+                      companyId,
+                      productId: baleProduct.id,
+                      erpLocationId,
+                      baleCode: baleProduct.code,
+                      referenceNumber: refNum,
+                      articleCode: baleProduct.articleCode,
+                      productName: baleProduct.name,
+                      weightKg: weight.toString(),
+                      costPerKg: "0",
+                      totalCost: "0",
+                      status: "IN_STOCK",
+                      finalizedAt: new Date(),
+                      ...(pressedAt && !isNaN(pressedAt.getTime()) ? { pressedAt } : {}),
+                    })
+                    .returning();
 
-              const [bale] = await tx
-                .insert(factoryBales)
-                .values({
-                  companyId,
-                  productId: product.id,
-                  erpLocationId,
-                  baleCode: product.code,
-                  referenceNumber: refNum,
-                  articleCode: product.articleCode,
-                  productName: product.name,
-                  weightKg: weight.toString(),
-                  costPerKg: "0",
-                  totalCost: "0",
-                  status: "IN_STOCK",
-                  finalizedAt: new Date(),
-                  ...(pressedAt && !isNaN(pressedAt.getTime()) ? { pressedAt } : {}),
-                })
-                .returning();
-
-              createdBales.push(bale);
-              totalWeight = totalWeight.plus(weight);
-            }
+                  createdBales.push(bale);
+                  totalWeight = totalWeight.plus(weight);
+                }
+              };
+              await insertBales();
+            };
+            await resolveProduct();
           }
 
           const stockItemCache = new Map<string, number>();
@@ -237,4 +251,15 @@ function registerBaleStockImportRoute(app: Express) {
       }
     }
   );
+}
+
+function validateExistingReferences(existingBarcodes: { referenceNumber: string }[], allIntendedRefs: string[]) {
+  const existingRefSet = new Set(existingBarcodes.map((b) => b.referenceNumber));
+
+  const conflicting = allIntendedRefs.filter((ref) => existingRefSet.has(ref));
+  if (conflicting.length > 0) {
+    throw new Error(
+      `Barcodes already exist in system: ${conflicting.slice(0, 10).join(", ")}${conflicting.length > 10 ? ` and ${conflicting.length - 10} more` : ""}`
+    );
+  }
 }

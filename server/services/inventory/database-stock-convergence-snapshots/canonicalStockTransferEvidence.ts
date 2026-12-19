@@ -174,41 +174,29 @@ export function summarizeCanonicalStockTransferNetEvidence(input: {
       }>;
     }
   >();
-
   for (const row of input.rows) {
-    if (positiveInteger(row.companyId, "movement.companyId") !== companyId) {
-      throw new ConvergenceReconciliationError(
-        "CONVERGENCE_COMPANY_MISMATCH",
-        `Canonical transfer ${row.sourceId} crossed the requested company boundary`
-      );
-    }
-    if (row.sourceType !== "stock-transfer") {
-      throw new ConvergenceReconciliationError(
-        "CONVERGENCE_UNEXPECTED_STOCK_EVIDENCE",
-        `Unexpected canonical movement source type ${row.sourceType}`
-      );
-    }
-    const sourceId = String(row.sourceId ?? "").trim();
-    const key = String(row.idempotencyKey ?? "").trim();
-    if (!sourceId || !key) {
+    validateCompanyIdentity(row, companyId);
+    const sourceId = getSourceId(row);
+    const key = getKey(row);
+    const hasConvergenceIdentityInvalid = () => !sourceId || !key;
+    if (hasConvergenceIdentityInvalid()) {
       throw new ConvergenceReconciliationError(
         "CONVERGENCE_IDENTITY_INVALID",
         "Canonical transfer movement requires source and idempotency identities"
       );
     }
-
     const stockItemId = positiveInteger(row.stockItemId, "stockItemId");
     const locationId = positiveInteger(row.locationId, "locationId");
     const destinationLocationId = positiveInteger(row.destinationLocationId, "destinationLocationId");
     const quantity = decimal(row.quantityDelta, "movement.quantityDelta");
     const unitCost = decimal(row.unitCost, "movement.unitCost");
-    if (quantity.isZero() || unitCost.isNegative()) {
+    const hasConvergenceStockEvidenceInvalid = () => quantity.isZero() || unitCost.isNegative();
+    if (hasConvergenceStockEvidenceInvalid()) {
       throw new ConvergenceReconciliationError(
         "CONVERGENCE_STOCK_EVIDENCE_INVALID",
         `Canonical transfer ${sourceId} contains an invalid quantity or cost`
       );
     }
-
     const batchKey = JSON.stringify([sourceId, key]);
     const existing = batches.get(batchKey);
     if (existing && existing.destinationLocationId !== destinationLocationId) {
@@ -217,7 +205,8 @@ export function summarizeCanonicalStockTransferNetEvidence(input: {
         `Canonical transfer ${sourceId} has conflicting destination locations`
       );
     }
-    const batch = existing ?? { sourceId, destinationLocationId, rows: [] };
+    const resolveBatch = () => existing ?? { sourceId, destinationLocationId, rows: [] };
+    const batch = resolveBatch();
     batch.rows.push({ stockItemId, locationId, quantity, unitCost });
     if (batch.rows.length > 2) {
       throw new ConvergenceReconciliationError(
@@ -227,17 +216,15 @@ export function summarizeCanonicalStockTransferNetEvidence(input: {
     }
     batches.set(batchKey, batch);
   }
-
   const byTransfer = new Map<string, { quantity: Decimal; value: Decimal }>();
   for (const batch of batches.values()) {
     const [first, second] = batch.rows;
-    if (
-      batch.rows.length !== 2 ||
+    const hasConvergenceStockEvidenceUnbalanced = () => batch.rows.length !== 2 ||
       first.stockItemId !== second.stockItemId ||
       first.locationId === second.locationId ||
       !first.quantity.eq(second.quantity.negated()) ||
-      !first.unitCost.eq(second.unitCost)
-    ) {
+      !first.unitCost.eq(second.unitCost);
+    if (hasConvergenceStockEvidenceUnbalanced()) {
       throw new ConvergenceReconciliationError(
         "CONVERGENCE_STOCK_EVIDENCE_UNBALANCED",
         `Canonical transfer ${batch.sourceId} has invalid or unbalanced issue/receipt legs`
@@ -247,17 +234,19 @@ export function summarizeCanonicalStockTransferNetEvidence(input: {
     // issue and reversal pairs remain in the append-only journal, but neither
     // leg contributes to the CURRENT destination. Validate the paired batch
     // above, then skip it if the old destination is no longer relevant.
+    const resolveDestLeg = () => first.locationId === batch.destinationLocationId
+      ? first
+      : second.locationId === batch.destinationLocationId
+        ? second
+        : null;
     const destLeg =
-      first.locationId === batch.destinationLocationId
-        ? first
-        : second.locationId === batch.destinationLocationId
-          ? second
-          : null;
+      resolveDestLeg();
     if (!destLeg) continue;
-    const current = byTransfer.get(batch.sourceId) ?? {
+    const resolveCurrent = () => byTransfer.get(batch.sourceId) ?? {
       quantity: new Decimal(0),
       value: new Decimal(0),
     };
+    const current = resolveCurrent();
     current.quantity = current.quantity.plus(destLeg.quantity);
     current.value = current.value.plus(destLeg.quantity.mul(destLeg.unitCost));
     byTransfer.set(batch.sourceId, current);
@@ -269,4 +258,26 @@ export function summarizeCanonicalStockTransferNetEvidence(input: {
     movementQuantity: totals.quantity.toFixed(),
     movementValue: totals.value.toFixed(),
   }));
+}
+function validateCompanyIdentity(row: CanonicalStockTransferNetMovementRow, companyId: number) {
+  if (positiveInteger(row.companyId, "movement.companyId") !== companyId) {
+    throw new ConvergenceReconciliationError(
+      "CONVERGENCE_COMPANY_MISMATCH",
+      `Canonical transfer ${row.sourceId} crossed the requested company boundary`
+    );
+  }
+  if (row.sourceType !== "stock-transfer") {
+    throw new ConvergenceReconciliationError(
+      "CONVERGENCE_UNEXPECTED_STOCK_EVIDENCE",
+      `Unexpected canonical movement source type ${row.sourceType}`
+    );
+  }
+}
+
+function getKey(row: CanonicalStockTransferNetMovementRow) {
+  return String(row.idempotencyKey ?? "").trim();
+}
+
+function getSourceId(row: CanonicalStockTransferNetMovementRow) {
+  return String(row.sourceId ?? "").trim();
 }

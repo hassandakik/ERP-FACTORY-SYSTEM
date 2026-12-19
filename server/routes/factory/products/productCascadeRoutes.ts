@@ -1,3 +1,6 @@
+import { cascadeEditError } from "./cascadeEditValidation";
+import { inferBaleGrade } from "@shared/baleArticleCodes";
+import { resolveGradePrefix } from "./cascadeGrade";
 /**
  * factoryProductsRoutes: FactoryProductCascade endpoints.
  *
@@ -16,10 +19,6 @@ import { eq, and, sql } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { validateRequest } from "../../../lib/validateRequest";
 import { cascadeUpdateInput } from "./factoryProductRouteSchemas";
-import { isPrivilegedRole } from "../../../lib/privilegedRoles";
-
-import { baleGrades, inferBaleGrade } from "@shared/baleArticleCodes";
-import { companyBalePrefix } from "./companyBalePrefix";
 
 export function registerFactoryProductCascadeRoutes(app: Express) {
   app.post(
@@ -28,7 +27,8 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
     validateRequest(cascadeUpdateInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const resolveCompany = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveCompany();
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const id = parseId(req.params.id);
@@ -55,112 +55,129 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
           .from(factoryBaleProducts)
           .where(and(eq(factoryBaleProducts.id, id), eq(factoryBaleProducts.companyId, companyId)));
 
-        if (!existing) return res.status(404).json({ message: "Product not found" });
+        const checkExistingProduct = async () => {
+          if (!existing) return { value: res.status(404).json({ message: "Product not found" }) };
 
-        // A null/invalid name must never crash .trim() when a caller edits a price.
-        if (name !== undefined && (typeof name !== "string" || !name.trim())) {
-          return res.status(400).json({ message: "Product name must be a non-empty string" });
-        }
-        if (name !== undefined && name.trim().toLowerCase() !== existing.name.toLowerCase()) {
-          const [nameConflict] = await db
-            .select({ id: factoryBaleProducts.id })
-            .from(factoryBaleProducts)
-            .where(
-              and(
-                eq(factoryBaleProducts.companyId, companyId),
-                sql`LOWER(${factoryBaleProducts.name}) = LOWER(${name.trim()})`,
-                sql`${factoryBaleProducts.id} != ${id}`
-              )
-            );
-          if (nameConflict) {
-            return res.status(400).json({ message: `A product named "${name.trim()}" already exists` });
+          // A null/invalid name must never crash .trim() when a caller edits a price.
+          if (name !== undefined && (typeof name !== "string" || !name.trim())) {
+            return { value: res.status(400).json({ message: "Product name must be a non-empty string" }) };
           }
-        }
+          if (name !== undefined && name.trim().toLowerCase() !== existing.name.toLowerCase()) {
+            const [nameConflict] = await db
+              .select({ id: factoryBaleProducts.id })
+              .from(factoryBaleProducts)
+              .where(
+                and(
+                  eq(factoryBaleProducts.companyId, companyId),
+                  sql`LOWER(${factoryBaleProducts.name}) = LOWER(${name.trim()})`,
+                  sql`${factoryBaleProducts.id} != ${id}`
+                )
+              );
+            if (nameConflict) {
+              return { value: res.status(400).json({ message: `A product named "${name.trim()}" already exists` }) };
+            }
+          }
+          return null;
+        };
+        const checkExistingProductResult = await checkExistingProduct();
+        if (checkExistingProductResult) return checkExistingProductResult.value;
 
         const existingGrade = inferBaleGrade(existing.articleCode);
         let nextArticleCode = articleCode;
         let generatedArticleCode = false;
 
-        if (grade !== undefined) {
-          const targetPrefix = baleGrades(await companyBalePrefix(companyId)).find((item) => item.value === grade)?.prefix;
-          if (typeof grade !== "string" || !targetPrefix) {
-            return res.status(400).json({ message: "Valid grade is required (CREAM, #1, #2, #3, #4, Garbage)" });
-          }
+        const handleGradeChange = async () => {
+          if (grade !== undefined) {
+            const targetPrefix = await resolveGradePrefix(companyId, grade);
+            if (typeof grade !== "string" || !targetPrefix) {
+              return {
+                value: res.status(400).json({ message: "Valid grade is required (CREAM, #1, #2, #3, #4, Garbage)" }),
+              };
+            }
 
-          const gradeChanged = grade !== existingGrade;
-          const articleCodeWasManuallyChanged = articleCode !== undefined && articleCode !== existing.articleCode;
+            const gradeChanged = grade !== existingGrade;
+            const articleCodeWasManuallyChanged = articleCode !== undefined && articleCode !== existing.articleCode;
 
-          // An explicitly supplied grade is a contract for the article-code
-          // range too. Never accept a manually entered code whose prefix belongs
-          // to another grade, even when the user selected the product's original
-          // grade again.
-          if (articleCodeWasManuallyChanged && !String(articleCode).startsWith(targetPrefix)) {
-            return res.status(400).json({
-              message: `Article code for grade ${grade} must start with ${targetPrefix}`,
-            });
-          }
+            // An explicitly supplied grade is a contract for the article-code
+            // range too. Never accept a manually entered code whose prefix belongs
+            // to another grade, even when the user selected the product's original
+            // grade again.
+            if (articleCodeWasManuallyChanged && !String(articleCode).startsWith(targetPrefix)) {
+              return {
+                value: res.status(400).json({
+                  message: `Article code for grade ${grade} must start with ${targetPrefix}`,
+                }),
+              };
+            }
 
-          const needsGeneratedArticleCode = gradeChanged && !articleCodeWasManuallyChanged;
+            const needsGeneratedArticleCode = gradeChanged && !articleCodeWasManuallyChanged;
 
-          // A grade change with an untouched article code gets a fresh unique
-          // code in the new grade range. This keeps grade durable because the
-          // product grade is encoded in its article-code prefix.
-          if (needsGeneratedArticleCode) {
-            const [maxResult] = await db
-              .select({
-                maxNum: sql<number>`COALESCE(MAX(CAST(SUBSTRING(${factoryBaleProducts.articleCode} FROM 6) AS INTEGER)), 0)`,
-              })
-              .from(factoryBaleProducts)
-              .where(
-                and(
-                  eq(factoryBaleProducts.companyId, companyId),
-                  sql`${factoryBaleProducts.articleCode} LIKE ${targetPrefix + "%"}`,
-                  sql`SUBSTRING(${factoryBaleProducts.articleCode} FROM 6) ~ '^[0-9]+$'`
-                )
-              );
-
-            let nextNum = (maxResult?.maxNum || 0) + 1;
-            let attempts = 0;
-            while (attempts < 200) {
-              const candidate = `${targetPrefix}${String(nextNum).padStart(3, "0")}`;
-              const candidateCode = candidate
-                .replace(/[^a-zA-Z0-9]/g, "")
-                .toUpperCase()
-                .substring(0, 50);
-              const [articleConflict] = await db
-                .select({ id: factoryBaleProducts.id })
+            // A grade change with an untouched article code gets a fresh unique
+            // code in the new grade range. This keeps grade durable because the
+            // product grade is encoded in its article-code prefix.
+            if (needsGeneratedArticleCode) {
+              const [maxResult] = await db
+                .select({
+                  maxNum: sql<number>`COALESCE(MAX(CAST(SUBSTRING(${factoryBaleProducts.articleCode} FROM 6) AS INTEGER)), 0)`,
+                })
                 .from(factoryBaleProducts)
                 .where(
                   and(
                     eq(factoryBaleProducts.companyId, companyId),
-                    eq(factoryBaleProducts.articleCode, candidate),
-                    sql`${factoryBaleProducts.id} != ${id}`
+                    sql`${factoryBaleProducts.articleCode} LIKE ${targetPrefix + "%"}`,
+                    sql`SUBSTRING(${factoryBaleProducts.articleCode} FROM 6) ~ '^[0-9]+$'`
                   )
                 );
-              const [codeConflict] = await db
-                .select({ id: factoryBaleProducts.id })
-                .from(factoryBaleProducts)
-                .where(
-                  and(
-                    eq(factoryBaleProducts.companyId, companyId),
-                    eq(factoryBaleProducts.code, candidateCode),
-                    sql`${factoryBaleProducts.id} != ${id}`
-                  )
-                );
-              if (!articleConflict && !codeConflict) {
-                nextArticleCode = candidate;
-                generatedArticleCode = true;
-                break;
+
+              let nextNum = (maxResult?.maxNum || 0) + 1;
+              let attempts = 0;
+              const allocateLabelCode = async () => {
+                while (attempts < 200) {
+                  const candidate = `${targetPrefix}${String(nextNum).padStart(3, "0")}`;
+                  const candidateCode = candidate
+                    .replace(/[^a-zA-Z0-9]/g, "")
+                    .toUpperCase()
+                    .substring(0, 50);
+                  const [articleConflict] = await db
+                    .select({ id: factoryBaleProducts.id })
+                    .from(factoryBaleProducts)
+                    .where(
+                      and(
+                        eq(factoryBaleProducts.companyId, companyId),
+                        eq(factoryBaleProducts.articleCode, candidate),
+                        sql`${factoryBaleProducts.id} != ${id}`
+                      )
+                    );
+                  const [codeConflict] = await db
+                    .select({ id: factoryBaleProducts.id })
+                    .from(factoryBaleProducts)
+                    .where(
+                      and(
+                        eq(factoryBaleProducts.companyId, companyId),
+                        eq(factoryBaleProducts.code, candidateCode),
+                        sql`${factoryBaleProducts.id} != ${id}`
+                      )
+                    );
+                  if (!articleConflict && !codeConflict) {
+                    nextArticleCode = candidate;
+                    generatedArticleCode = true;
+                    break;
+                  }
+                  nextNum++;
+                  attempts++;
+                }
+              };
+              await allocateLabelCode();
+
+              if (!generatedArticleCode) {
+                return { value: res.status(409).json({ message: "A product with this article code already exists" }) };
               }
-              nextNum++;
-              attempts++;
-            }
-
-            if (!generatedArticleCode) {
-              return res.status(409).json({ message: "A product with this article code already exists" });
             }
           }
-        }
+          return null;
+        };
+        const handleGradeChangeResult = await handleGradeChange();
+        if (handleGradeChangeResult) return handleGradeChangeResult.value;
 
         // If article code is being changed, verify it isn't already taken by another product
         if (nextArticleCode !== undefined && nextArticleCode !== existing.articleCode) {
@@ -180,63 +197,59 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
         }
 
         // Check price input before persisting; malformed values must not be silently converted to zero.
-        for (const [field, price] of [
-          ["Cost price", productionPrice],
-          ["Selling price", sellingPrice],
-        ] as const) {
-          if (price !== undefined && price !== "") {
-            if (
-              (typeof price !== "string" && typeof price !== "number") ||
-              !Number.isFinite(Number(price)) ||
-              Number(price) < 0 ||
-              String(price).trim() === ""
-            ) {
-              return res.status(400).json({ message: `${field} must be a valid non-negative number` });
-            }
+        const editError = cascadeEditError(
+          productionPrice,
+          sellingPrice,
+          labelDesignColor,
+          existing.labelDesignColor,
+          req.user?.role || ""
+        );
+        if (editError) return res.status(editError.status).json({ message: editError.message });
+
+        const buildProductFields = () => {
+          const productUpdate: Partial<typeof factoryBaleProducts.$inferInsert> = { updatedAt: new Date() };
+          if (name !== undefined) productUpdate.name = name;
+          if (weightPerBaleKg !== undefined)
+            productUpdate.weightPerBaleKg = weightPerBaleKg == null ? null : String(weightPerBaleKg);
+          if (nextArticleCode !== undefined) productUpdate.articleCode = nextArticleCode;
+          if (generatedArticleCode && nextArticleCode) {
+            productUpdate.code = nextArticleCode
+              .replace(/[^a-zA-Z0-9]/g, "")
+              .toUpperCase()
+              .substring(0, 50);
           }
-        }
+          if (description !== undefined) productUpdate.description = description;
+          if (categoryId !== undefined) productUpdate.categoryId = categoryId;
+          if (source !== undefined) productUpdate.source = source || null;
+          if (productionPrice !== undefined && productionPrice !== "")
+            productUpdate.productionPrice = String(toMoney(productionPrice).toNumber());
+          if (sellingPrice !== undefined && sellingPrice !== "")
+            productUpdate.sellingPrice = String(toMoney(sellingPrice).toNumber());
+          return productUpdate;
+        };
+        const prepareProductChange = () => {
+          const productUpdate = buildProductFields();
+          if (labelDesignColor !== undefined) productUpdate.labelDesignColor = labelDesignColor || null;
+          return productUpdate;
+        };
+        const productUpdate = prepareProductChange();
 
-        // Only a genuine label-color change requires elevated permissions. A
-        // legacy edit form may resend a null color during an unrelated price edit.
-        if (labelDesignColor !== undefined && (labelDesignColor || null) !== (existing.labelDesignColor ?? null)) {
-          const userRole = req.user?.role || "";
-          if (!isPrivilegedRole(userRole)) {
-            return res.status(403).json({ message: "Only administrators can change the label design color" });
+        const buildBaleFields = () => {
+          const baleUpdate: Partial<typeof factoryBales.$inferInsert> = {};
+          if (name !== undefined && name !== existing.name) baleUpdate.productName = name;
+          if (
+            weightPerBaleKg !== undefined &&
+            weightPerBaleKg !== null &&
+            Number(weightPerBaleKg) !== (existing.weightPerBaleKg == null ? null : Number(existing.weightPerBaleKg))
+          ) {
+            baleUpdate.weightKg = String(weightPerBaleKg);
           }
-        }
-
-        const productUpdate: Partial<typeof factoryBaleProducts.$inferInsert> = { updatedAt: new Date() };
-        if (name !== undefined) productUpdate.name = name;
-        if (weightPerBaleKg !== undefined)
-          productUpdate.weightPerBaleKg = weightPerBaleKg == null ? null : String(weightPerBaleKg);
-        if (nextArticleCode !== undefined) productUpdate.articleCode = nextArticleCode;
-        if (generatedArticleCode && nextArticleCode) {
-          productUpdate.code = nextArticleCode
-            .replace(/[^a-zA-Z0-9]/g, "")
-            .toUpperCase()
-            .substring(0, 50);
-        }
-        if (description !== undefined) productUpdate.description = description;
-        if (categoryId !== undefined) productUpdate.categoryId = categoryId;
-        if (source !== undefined) productUpdate.source = source || null;
-        if (productionPrice !== undefined && productionPrice !== "")
-          productUpdate.productionPrice = String(toMoney(productionPrice).toNumber());
-        if (sellingPrice !== undefined && sellingPrice !== "")
-          productUpdate.sellingPrice = String(toMoney(sellingPrice).toNumber());
-        if (labelDesignColor !== undefined) productUpdate.labelDesignColor = labelDesignColor || null;
-
-        const baleUpdate: Partial<typeof factoryBales.$inferInsert> = {};
-        if (name !== undefined && name !== existing.name) baleUpdate.productName = name;
-        if (
-          weightPerBaleKg !== undefined &&
-          weightPerBaleKg !== null &&
-          Number(weightPerBaleKg) !== (existing.weightPerBaleKg == null ? null : Number(existing.weightPerBaleKg))
-        ) {
-          baleUpdate.weightKg = String(weightPerBaleKg);
-        }
-        if (nextArticleCode !== undefined && nextArticleCode !== existing.articleCode)
-          baleUpdate.articleCode = nextArticleCode;
-        if (grade !== undefined && grade !== existingGrade) baleUpdate.grade = grade;
+          if (nextArticleCode !== undefined && nextArticleCode !== existing.articleCode)
+            baleUpdate.articleCode = nextArticleCode;
+          if (grade !== undefined && grade !== existingGrade) baleUpdate.grade = grade;
+          return baleUpdate;
+        };
+        const baleUpdate = buildBaleFields();
 
         const apply = async (writer: DatabaseOrTransaction) => {
           const [updatedProduct] = await writer
@@ -257,15 +270,17 @@ export function registerFactoryProductCascadeRoutes(app: Express) {
 
           return { product: updatedProduct, balesUpdated };
         };
-        const renamed = name !== undefined && name !== existing.name;
-        const result = renamed
-          ? await db.transaction(async (tx) => {
-              const result = await apply(tx);
-              await syncLinkedBaleProductName(tx, existing, name);
-              return result;
-            })
-          : await apply(db);
-        res.json(result);
+        const saveCascade = async () => {
+          const renamed = name !== undefined && name !== existing.name;
+          return renamed
+            ? await db.transaction(async (tx) => {
+                const result = await apply(tx);
+                await syncLinkedBaleProductName(tx, existing, name);
+                return result;
+              })
+            : await apply(db);
+        };
+        res.json(await saveCascade());
       } catch (error: unknown) {
         logger.error("Error cascade updating bale product:", { error: error });
         const failure = productWriteFailure(error);

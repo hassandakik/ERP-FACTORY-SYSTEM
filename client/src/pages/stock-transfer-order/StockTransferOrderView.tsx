@@ -14,8 +14,9 @@ import { StockTransferOrderMatrix } from "./StockTransferOrderMatrix";
 import { StockTransferOrderPanel } from "./StockTransferOrderPanel";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { voidAsync } from "@/lib/voidAsync";
+import { TransferDraftBanner } from "./TransferDraftBanner";
 
-type Model = ReturnType<typeof useStockTransferOrderModel>;
+export type Model = ReturnType<typeof useStockTransferOrderModel>;
 
 interface StockTransferOrderViewProps {
   model: Model;
@@ -223,33 +224,6 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
         historyLocation={historyLocation}
         setDetailOpen={setDetailOpen}
       />
-    </div>
-  );
-}
-
-function TransferDraftBanner({
-  hasDraft,
-  editVoucherId,
-  discardDraft,
-  restoreDraft,
-}: Pick<Model, "hasDraft" | "editVoucherId" | "discardDraft" | "restoreDraft">) {
-  if (!hasDraft || editVoucherId) return null;
-  return (
-    <div
-      className="flex items-center justify-between gap-3 rounded-md border border-warning-soft-border bg-warning-soft px-4 py-2 text-sm"
-      data-testid="banner-draft-restore"
-    >
-      <span className="text-warning-soft-foreground">
-        You have an unsaved draft. Restore it to continue where you left off.
-      </span>
-      <div className="flex gap-2 shrink-0">
-        <Button size="sm" variant="outline" onClick={voidAsync(discardDraft)} data-testid="button-discard-draft">
-          Discard
-        </Button>
-        <Button size="sm" onClick={voidAsync(restoreDraft)} data-testid="button-restore-draft">
-          Restore Draft
-        </Button>
-      </div>
     </div>
   );
 }

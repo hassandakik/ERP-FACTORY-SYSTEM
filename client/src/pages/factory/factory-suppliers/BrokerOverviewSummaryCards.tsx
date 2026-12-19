@@ -36,28 +36,7 @@ export function BrokerOverviewSummaryCards({
         <div className="text-xs text-muted-foreground">Linked Suppliers</div>
         <div className="text-2xl font-bold mt-1">{children.length}</div>
       </div>
-      <div className="rounded-xl border p-4">
-        <div className="text-xs text-muted-foreground">Net broker pools (display equivalent)</div>
-        {parentSup.usdEquivalentBalance === null ? (
-          <div className="text-sm text-warning-soft-foreground mt-1" role="alert">
-            FX rate missing: {parentSup.usdEquivalentMissingRates?.join(", ") || "broker statement unavailable"}
-          </div>
-        ) : (
-          <div
-            className={`text-2xl font-bold mt-1 tabular-nums ${
-              Number(parentSup.usdEquivalentBalance ?? 0) > 0.005
-                ? "text-destructive-soft-foreground"
-                : Number(parentSup.usdEquivalentBalance ?? 0) < -0.005
-                  ? "text-success-soft-foreground"
-                  : "text-muted-foreground"
-            }`}
-            data-testid="text-broker-usd-equivalent"
-          >
-            {Number(parentSup.usdEquivalentBalance ?? 0) < 0 ? "-" : ""}
-            <ViewUsd value={Math.abs(Number(parentSup.usdEquivalentBalance ?? 0))} />
-          </div>
-        )}
-      </div>
+      {renderBrokerOverview(parentSup)}
       {/* Direct containers KPI (broker-owned, not yet assigned to a child) */}
       {!directContainersLoading && directContainers.length > 0 && (
         <div className="rounded-xl border border-warning-soft-border p-4">
@@ -134,22 +113,55 @@ export function BrokerOverviewSummaryCards({
                 ? usdText(Math.abs(b.balance).toFixed(2))
                 : `${b.currencyCode} ${formatNum(Math.abs(b.balance).toFixed(2))}`}
             </div>
-            <div className="text-xs text-muted-foreground mt-0.5">
-              {b.isBrokerPool
-                ? b.balance > 0
-                  ? "Received"
-                  : b.balance < 0
-                    ? "Owed"
-                    : "Settled"
-                : b.balance > 0
-                  ? "Payable to suppliers"
-                  : b.balance < 0
-                    ? "Overpaid"
-                    : "Settled"}
-            </div>
+            {renderCurrencyBalance(b)}
           </div>
         ))
       )}
+    </div>
+  );
+}
+
+function renderBrokerOverview(parentSup: SupplierWithBalance) {
+  return (
+    <div className="rounded-xl border p-4">
+      <div className="text-xs text-muted-foreground">Net broker pools (display equivalent)</div>
+      {parentSup.usdEquivalentBalance === null ? (
+        <div className="text-sm text-warning-soft-foreground mt-1" role="alert">
+          FX rate missing: {parentSup.usdEquivalentMissingRates?.join(", ") || "broker statement unavailable"}
+        </div>
+      ) : (
+        <div
+          className={`text-2xl font-bold mt-1 tabular-nums ${
+            Number(parentSup.usdEquivalentBalance ?? 0) > 0.005
+              ? "text-destructive-soft-foreground"
+              : Number(parentSup.usdEquivalentBalance ?? 0) < -0.005
+                ? "text-success-soft-foreground"
+                : "text-muted-foreground"
+          }`}
+          data-testid="text-broker-usd-equivalent"
+        >
+          {Number(parentSup.usdEquivalentBalance ?? 0) < 0 ? "-" : ""}
+          <ViewUsd value={Math.abs(Number(parentSup.usdEquivalentBalance ?? 0))} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function renderCurrencyBalance(b: { currencyCode: string; balance: number; isBrokerPool: boolean }) {
+  return (
+    <div className="text-xs text-muted-foreground mt-0.5">
+      {b.isBrokerPool
+        ? b.balance > 0
+          ? "Received"
+          : b.balance < 0
+            ? "Owed"
+            : "Settled"
+        : b.balance > 0
+          ? "Payable to suppliers"
+          : b.balance < 0
+            ? "Overpaid"
+            : "Settled"}
     </div>
   );
 }

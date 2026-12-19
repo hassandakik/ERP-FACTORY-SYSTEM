@@ -164,21 +164,8 @@ export function registerBaleTransferRoutes(app: Express) {
         if (!(await ownTransfer(transferId, companyId))) return res.status(404).json({ message: "Transfer not found" });
 
         if (Array.isArray(items)) {
-          // Edited lines must be lines of this transfer; new lines must add this company's bales.
-          const editedIds = strictIds(items.map((item: { id?: unknown }) => item?.id));
-          if (editedIds === null) return res.status(404).json({ message: "Transfer not found" });
-          if (editedIds.length > 0) {
-            const lines = await db
-              .select({ id: baleTransferItems.id })
-              .from(baleTransferItems)
-              .where(and(eq(baleTransferItems.transferId, transferId), inArray(baleTransferItems.id, editedIds)));
-            if (lines.length !== editedIds.length) return res.status(404).json({ message: "Transfer not found" });
-          }
-          const addedBaleIds = items
-            .filter((item: { id?: unknown }) => !item?.id)
-            .map((item: { productionBaleId?: unknown }) => item?.productionBaleId);
-          if (!(await allBalesOwned(companyId, addedBaleIds)))
-            return res.status(400).json({ message: "Bale not found" });
+          const error = await validateTransferLines(companyId, transferId, items);
+          if (error) return res.status(error.status).json({ message: error.message });
         }
 
         await storage.updateBaleTransfer(transferId, {
@@ -214,4 +201,26 @@ export function registerBaleTransferRoutes(app: Express) {
       }
     }
   );
+}
+
+async function validateTransferLines(
+  companyId: number,
+  transferId: number,
+  items: Array<{ id?: unknown; productionBaleId?: unknown }>
+) {
+  // Edited lines must be lines of this transfer; new lines must add this company's bales.
+  const editedIds = strictIds(items.map((item: { id?: unknown }) => item?.id));
+  if (editedIds === null) return { status: 404, message: "Transfer not found" };
+  if (editedIds.length > 0) {
+    const lines = await db
+      .select({ id: baleTransferItems.id })
+      .from(baleTransferItems)
+      .where(and(eq(baleTransferItems.transferId, transferId), inArray(baleTransferItems.id, editedIds)));
+    if (lines.length !== editedIds.length) return { status: 404, message: "Transfer not found" };
+  }
+  const addedBaleIds = items
+    .filter((item: { id?: unknown }) => !item?.id)
+    .map((item: { productionBaleId?: unknown }) => item?.productionBaleId);
+  if (!(await allBalesOwned(companyId, addedBaleIds))) return { status: 400, message: "Bale not found" };
+  return null;
 }

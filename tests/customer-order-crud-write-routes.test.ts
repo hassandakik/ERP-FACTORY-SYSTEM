@@ -47,7 +47,7 @@ async function orderRow(id: number) {
     container_number: string | null;
     container_notes: string | null;
   }>(
-    `SELECT status, is_hidden, deleted_at, proforma_id_used, order_date, container_number, container_notes
+    `SELECT status, is_hidden, deleted_at, proforma_id_used, order_date::text AS order_date, container_number, container_notes
      FROM customer_orders WHERE id = $1`,
     [id]
   );
@@ -185,7 +185,7 @@ describe("PATCH /api/factory/customer-orders/:id/date", () => {
 
     expect(response.status).toBe(200);
     const stored = (await orderRow(orderId))?.order_date;
-    expect(new Date(stored as string).toISOString().slice(0, 10)).toBe("2026-07-15");
+    expect(stored).toBe("2026-07-15");
   });
 
   it("refuses to move the date once the order has left DRAFT", async () => {
@@ -199,7 +199,7 @@ describe("PATCH /api/factory/customer-orders/:id/date", () => {
     // it is frozen the moment the invoice is real.
     expect(response.status).toBe(400);
     const stored = (await orderRow(orderId))?.order_date;
-    expect(new Date(stored as string).toISOString().slice(0, 10)).toBe("2026-06-01");
+    expect(stored).toBe("2026-06-01");
   });
 
   it("requires a date and a known order", async () => {

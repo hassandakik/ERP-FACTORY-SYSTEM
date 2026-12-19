@@ -61,46 +61,46 @@ export function registerBalesImportRoutes(app: Express) {
               and(eq(factoryContainers.companyId, companyId), sql`${factoryContainers.containerNumber} LIKE ${"OB-%"}`)
             );
 
-          let nextNum = 1;
-          for (const c of existingOBs) {
-            const parts = c.containerNumber.split("-");
-            const num = parseInt(parts[parts.length - 1]) || 0;
-            if (num >= nextNum) nextNum = num + 1;
-          }
+          let nextNum = nextOpeningNumber(existingOBs);
 
-          for (let i = 0; i < items.length; i++) {
+          const importOpeningBalance = async (i: number) => {
             const item = items[i];
-            const supplierStr = String(item.supplier || "").trim();
+            const readSupplier = () => String(item.supplier || "").trim();
+            const supplierStr = readSupplier();
             const kgVal = parseMoneyInput(item.kg);
             const rateVal = parseMoneyInput(item.costPerKg);
-            const currency = String(item.currency || "USD").trim();
+            const readCurrency = () => String(item.currency || "USD").trim();
+            const currency = readCurrency();
             // Never silently default a non-USD row's missing rate to 1 — require it explicitly.
-            const fxRate = currency === "USD" ? new MoneyDecimal(1) : parseMoneyInput(item.fxRateToUsd ?? "");
-            const openingDate = String(item.openingDate || "").trim();
+            const resolveRate = () =>
+              currency === "USD" ? new MoneyDecimal(1) : parseMoneyInput(item.fxRateToUsd ?? "");
+            const fxRate = resolveRate();
+            const readOpeningDate = () => String(item.openingDate || "").trim();
+            const openingDate = readOpeningDate();
 
             if (!supplierStr) {
               errors.push(`Row ${i + 1}: supplier is required`);
-              continue;
+              return;
             }
             if (!kgVal || kgVal.lte(0)) {
               errors.push(`Row ${i + 1}: kg must be > 0`);
-              continue;
+              return;
             }
             if (!rateVal || rateVal.lt(0)) {
               errors.push(`Row ${i + 1}: costPerKg must be >= 0`);
-              continue;
+              return;
             }
             if (!currency) {
               errors.push(`Row ${i + 1}: currency is required`);
-              continue;
+              return;
             }
             if (!fxRate || fxRate.lte(0)) {
               errors.push(`Row ${i + 1}: fxRateToUsd must be > 0`);
-              continue;
+              return;
             }
             if (!openingDate) {
               errors.push(`Row ${i + 1}: openingDate is required`);
-              continue;
+              return;
             }
 
             const [supplier] = await tx
@@ -110,83 +110,90 @@ export function registerBalesImportRoutes(app: Express) {
 
             if (!supplier) {
               errors.push(`Row ${i + 1}: supplier "${supplierStr}" not found`);
-              continue;
+              return;
             }
 
-            try {
-              await tx.transaction(async (row) => {
-                // Exact products: a float kg x rate was written whole and rounded by Postgres.
-                const costPerKgUsd = currency === "USD" ? rateVal : rateVal.times(fxRate);
-                const containerNumber = `OB-${String(nextNum).padStart(4, "0")}`;
+            const importRow = async () => {
+              try {
+                await tx.transaction(async (row) => {
+                  // Exact products: a float kg x rate was written whole and rounded by Postgres.
+                  const costPerKgUsd = currency === "USD" ? rateVal : rateVal.times(fxRate);
+                  const containerNumber = `OB-${String(nextNum).padStart(4, "0")}`;
 
-                const [container] = await row
-                  .insert(factoryContainers)
-                  .values({
-                    companyId,
-                    containerNumber,
-                    supplierId: supplier.id,
-                    origin: "Opening Import",
-                    totalKg: String(kgVal),
-                    ratePerKg: String(rateVal),
-                    declaredKg: String(kgVal),
-                    actualReceivedKg: String(kgVal),
-                    finalPayableAmount: kgVal.times(rateVal).toFixed(),
-                    differenceKg: "0",
-                    currencyCode: currency,
-                    fxRateToUsd: String(fxRate),
-                    fxRateConfirmed: true,
-                    ratePerKgUsd: String(costPerKgUsd),
-                    finalPayableAmountUsd: kgVal.times(costPerKgUsd).toFixed(),
-                    notes: String(item.notes || "Opening stock import"),
-                    status: "OPENING_BALANCE",
-                  })
-                  .returning();
-
-                const [rawStock] = await row
-                  .insert(factoryRawStock)
-                  .values({
-                    companyId,
-                    containerId: container.id,
-                    receivedKg: String(kgVal),
-                    usedKg: "0",
-                    costPerKg: String(rateVal),
-                    costPerKgUsd: String(costPerKgUsd),
-                  })
-                  .returning({ id: factoryRawStock.id });
-
-                await writeAuditEvent(
-                  {
-                    userId: req.session.userId ?? "unknown",
-                    username: req.session.username || "unknown",
-                    companyId,
-                    action: RAW_STOCK_IMPORT_AUDIT.action,
-                    tableName: RAW_STOCK_IMPORT_AUDIT.tableName,
-                    recordId: rawStock.id,
-                    recordIdentifier: `opening raw-stock import: container ${containerNumber}`,
-                    metadata: {
-                      source: "factory_opening_raw_stock_import",
-                      containerId: container.id,
+                  const [container] = await row
+                    .insert(factoryContainers)
+                    .values({
+                      companyId,
+                      containerNumber,
                       supplierId: supplier.id,
-                      kg: String(kgVal),
-                      costPerKg: String(rateVal),
-                      currency,
+                      origin: "Opening Import",
+                      totalKg: String(kgVal),
+                      ratePerKg: String(rateVal),
+                      declaredKg: String(kgVal),
+                      actualReceivedKg: String(kgVal),
+                      finalPayableAmount: kgVal.times(rateVal).toFixed(),
+                      differenceKg: "0",
+                      currencyCode: currency,
                       fxRateToUsd: String(fxRate),
-                      costPerKgUsd: String(costPerKgUsd),
-                      openingDate,
-                    },
-                  },
-                  row
-                );
-              });
-              nextNum++;
-              imported++;
-            } catch (err: unknown) {
-              errors.push(`Row ${i + 1}: ${getErrorMessage(err)}`);
-            }
-          }
+                      fxRateConfirmed: true,
+                      ratePerKgUsd: String(costPerKgUsd),
+                      finalPayableAmountUsd: kgVal.times(costPerKgUsd).toFixed(),
+                      notes: String(item.notes || "Opening stock import"),
+                      status: "OPENING_BALANCE",
+                    })
+                    .returning();
 
-          const recalcStats = imported > 0 ? await recalcOpeningStockUsage(companyId, tx) : null;
-          return { imported, errors, recalcStats };
+                  const [rawStock] = await row
+                    .insert(factoryRawStock)
+                    .values({
+                      companyId,
+                      containerId: container.id,
+                      receivedKg: String(kgVal),
+                      usedKg: "0",
+                      costPerKg: String(rateVal),
+                      costPerKgUsd: String(costPerKgUsd),
+                    })
+                    .returning({ id: factoryRawStock.id });
+
+                  await writeAuditEvent(
+                    {
+                      userId: req.session.userId ?? "unknown",
+                      username: req.session.username || "unknown",
+                      companyId,
+                      action: RAW_STOCK_IMPORT_AUDIT.action,
+                      tableName: RAW_STOCK_IMPORT_AUDIT.tableName,
+                      recordId: rawStock.id,
+                      recordIdentifier: `opening raw-stock import: container ${containerNumber}`,
+                      metadata: {
+                        source: "factory_opening_raw_stock_import",
+                        containerId: container.id,
+                        supplierId: supplier.id,
+                        kg: String(kgVal),
+                        costPerKg: String(rateVal),
+                        currency,
+                        fxRateToUsd: String(fxRate),
+                        costPerKgUsd: String(costPerKgUsd),
+                        openingDate,
+                      },
+                    },
+                    row
+                  );
+                });
+                nextNum++;
+                imported++;
+              } catch (err: unknown) {
+                errors.push(`Row ${i + 1}: ${getErrorMessage(err)}`);
+              }
+            };
+            await importRow();
+          };
+          for (let i = 0; i < items.length; i++) await importOpeningBalance(i);
+
+          const finishImport = async () => {
+            const recalcStats = imported > 0 ? await recalcOpeningStockUsage(companyId, tx) : null;
+            return { imported, errors, recalcStats };
+          };
+          return await finishImport();
         });
 
         res.json(result);
@@ -202,4 +209,14 @@ export function registerBalesImportRoutes(app: Express) {
   // ───────────────────────────────────────────────
   // Factory Daybook
   // ───────────────────────────────────────────────
+}
+
+function nextOpeningNumber(existingOBs: { containerNumber: string }[]) {
+  let nextNum = 1;
+  for (const c of existingOBs) {
+    const parts = c.containerNumber.split("-");
+    const num = parseInt(parts[parts.length - 1]) || 0;
+    if (num >= nextNum) nextNum = num + 1;
+  }
+  return nextNum;
 }

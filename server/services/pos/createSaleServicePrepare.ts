@@ -104,40 +104,54 @@ export async function preparePosSale({
   // Factory LAN server during an outage: only the owner-approved offline sale
   // shape is accepted, before anything is written (see posSaleOfflinePolicy).
   const lanCapture = isPhase9LanPrimary();
-  if (lanCapture) {
-    const refusal = phase9PosSaleRefusal({ clientSaleId, currency, exchangeRate, isSpCompany });
-    if (refusal) return { done: true as const, value: err(refusal) };
-  }
+  const captureLanSale = () => {
+    if (lanCapture) {
+      const refusal = phase9PosSaleRefusal({ clientSaleId, currency, exchangeRate, isSpCompany });
+      if (refusal) return { value: { done: true as const, value: err(refusal) } };
+    }
 
-  if (!locationId) {
-    return { done: true as const, value: { status: 400, body: { message: "Location is required" } } };
-  }
+    if (!locationId) {
+      return { value: { done: true as const, value: { status: 400, body: { message: "Location is required" } } } };
+    }
+    return null;
+  };
+  const captureLanSaleResult = captureLanSale();
+  if (captureLanSaleResult) return captureLanSaleResult.value;
 
   let effectiveShiftId: number | null = shiftId || null;
-  if (effectiveShiftId) {
-    const shift = await storage.getShiftById(effectiveShiftId);
-    if (
-      !shift ||
-      shift.companyId !== currentCompanyId ||
-      shift.locationId !== locationId ||
-      shift.status !== "open" ||
-      shift.userId !== userId
-    ) {
-      effectiveShiftId = null;
+  const checkShift = async () => {
+    if (effectiveShiftId) {
+      const shift = await storage.getShiftById(effectiveShiftId);
+      if (
+        !shift ||
+        shift.companyId !== currentCompanyId ||
+        shift.locationId !== locationId ||
+        shift.status !== "open" ||
+        shift.userId !== userId
+      ) {
+        effectiveShiftId = null;
+      }
     }
-  }
-  if (!accountId) {
-    return {
-      done: true as const,
-      value: {
-        status: 400,
-        body: { message: isCreditSale ? "Customer is required" : "Payment account is required" },
-      },
-    };
-  }
-  if (!items || !Array.isArray(items) || items.length === 0) {
-    return { done: true as const, value: { status: 400, body: { message: "At least one item is required" } } };
-  }
+    if (!accountId) {
+      return {
+        value: {
+          done: true as const,
+          value: {
+            status: 400,
+            body: { message: isCreditSale ? "Customer is required" : "Payment account is required" },
+          },
+        },
+      };
+    }
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return {
+        value: { done: true as const, value: { status: 400, body: { message: "At least one item is required" } } },
+      };
+    }
+    return null;
+  };
+  const checkShiftResult = await checkShift();
+  if (checkShiftResult) return checkShiftResult.value;
 
   const parsedLocationId = Number(locationId);
   const basicItemsCheck = validateItemsBasic(locationId, items);
@@ -166,92 +180,104 @@ export async function preparePosSale({
   // inventory rows. The client must recalculate USD line prices when a
   // backdated ZMW sale's approved rate differs from the current rate.
   let lockedPosCurrency: { currency: string; exchangeRate: string | null };
-  try {
-    const enteredRate = lanCapture ? offlineEnteredRate(currency, exchangeRate) : null;
-    lockedPosCurrency =
-      params.lockedCurrency ??
-      enteredRate ??
-      (await resolveLockedZmwPosCurrency(currentCompanyId, voucherDate, currency, exchangeRate));
-  } catch (error) {
-    if (error instanceof PosZmwRateError) {
-      return {
-        done: true as const,
-        value: err({ status: error.statusCode, body: { code: error.code, message: error.message } }),
-      };
+  const validateRate = async () => {
+    try {
+      const enteredRate = lanCapture ? offlineEnteredRate(currency, exchangeRate) : null;
+      lockedPosCurrency =
+        params.lockedCurrency ??
+        enteredRate ??
+        (await resolveLockedZmwPosCurrency(currentCompanyId, voucherDate, currency, exchangeRate));
+    } catch (error) {
+      if (error instanceof PosZmwRateError) {
+        return {
+          value: {
+            done: true as const,
+            value: err({ status: error.statusCode, body: { code: error.code, message: error.message } }),
+          },
+        };
+      }
+      throw error;
     }
-    throw error;
-  }
 
-  try {
-    const amounts = checkedPosNativeSaleAmounts(items, lockedPosCurrency, isSpCompany || lanCapture);
-    if (amounts) {
-      nativeZmwTotal = amounts.nativeTotal;
-      grandTotal = amounts.usdTotal;
+    try {
+      const amounts = checkedPosNativeSaleAmounts(items, lockedPosCurrency, isSpCompany || lanCapture);
+      if (amounts) {
+        nativeZmwTotal = amounts.nativeTotal;
+        grandTotal = amounts.usdTotal;
+      }
+    } catch (error) {
+      if (error instanceof PosZmwRateError) {
+        return {
+          value: {
+            done: true as const,
+            value: err({ status: error.statusCode, body: { code: error.code, message: error.message } }),
+          },
+        };
+      }
+      throw error;
     }
-  } catch (error) {
-    if (error instanceof PosZmwRateError) {
-      return {
-        done: true as const,
-        value: err({ status: error.statusCode, body: { code: error.code, message: error.message } }),
-      };
-    }
-    throw error;
-  }
-
-  const stockExistsError = await validateStockItemsExist(currentCompanyId, items);
-  if (stockExistsError) return { done: true as const, value: err(stockExistsError.error) };
-
-  const mirrorRefusal = await baleMirrorMovementRefusal(
-    db,
-    currentCompanyId,
-    items.map((item: { stockItemId?: unknown }) => item?.stockItemId),
-    "pos-sale"
-  );
-  if (mirrorRefusal)
-    return { done: true as const, value: err({ status: mirrorRefusal.status, body: { ...mirrorRefusal.body } }) };
-
-  let inventoryValidation: ValidateInventoryAvailabilityResult;
-  try {
-    inventoryValidation = await validateInventoryAvailability(parsedLocationId, items, canSellNegativeStock);
-  } catch (error: unknown) {
-    const committedRetry = await checkIdempotentSale(currentCompanyId, clientSaleId);
-    if (committedRetry) return { done: true as const, value: committedRetry };
-    throw error;
-  }
-
-  const spCtxResult = await fetchSupplierPartnerAccountingContext(
-    isSpCompany,
-    currentCompanyId,
-    location,
-    inventoryValidation
-  );
-  if ("error" in spCtxResult) return { done: true as const, value: err(spCtxResult.error) };
-  const spCtx = spCtxResult;
-
-  return {
-    done: false as const,
-    currentCompanyId,
-    userId,
-    username,
-    canSellNegativeStock,
-    isSpCompany,
-    isGoldenCoast,
-    notes,
-    isCreditSale,
-    clientSaleId,
-    accountType,
-    accountId,
-    customerAccount,
-    lanCapture,
-    effectiveShiftId,
-    parsedLocationId,
-    grandTotal,
-    nativeZmwTotal,
-    salesAccount,
-    location,
-    voucherDate,
-    lockedPosCurrency,
-    inventoryValidation,
-    spCtx,
+    return null;
   };
+  const validateRateResult = await validateRate();
+  if (validateRateResult) return validateRateResult.value;
+
+  const handleStockConflict = async () => {
+    const stockExistsError = await validateStockItemsExist(currentCompanyId, items);
+    if (stockExistsError) return { done: true as const, value: err(stockExistsError.error) };
+
+    const mirrorRefusal = await baleMirrorMovementRefusal(
+      db,
+      currentCompanyId,
+      items.map((item: { stockItemId?: unknown }) => item?.stockItemId),
+      "pos-sale"
+    );
+    if (mirrorRefusal)
+      return { done: true as const, value: err({ status: mirrorRefusal.status, body: { ...mirrorRefusal.body } }) };
+
+    let inventoryValidation: ValidateInventoryAvailabilityResult;
+    try {
+      inventoryValidation = await validateInventoryAvailability(parsedLocationId, items, canSellNegativeStock);
+    } catch (error: unknown) {
+      const committedRetry = await checkIdempotentSale(currentCompanyId, clientSaleId);
+      if (committedRetry) return { done: true as const, value: committedRetry };
+      throw error;
+    }
+
+    const spCtxResult = await fetchSupplierPartnerAccountingContext(
+      isSpCompany,
+      currentCompanyId,
+      location,
+      inventoryValidation
+    );
+    if ("error" in spCtxResult) return { done: true as const, value: err(spCtxResult.error) };
+    const spCtx = spCtxResult;
+
+    return {
+      done: false as const,
+      currentCompanyId,
+      userId,
+      username,
+      canSellNegativeStock,
+      isSpCompany,
+      isGoldenCoast,
+      notes,
+      isCreditSale,
+      clientSaleId,
+      accountType,
+      accountId,
+      customerAccount,
+      lanCapture,
+      effectiveShiftId,
+      parsedLocationId,
+      grandTotal,
+      nativeZmwTotal,
+      salesAccount,
+      location,
+      voucherDate,
+      lockedPosCurrency,
+      inventoryValidation,
+      spCtx,
+    };
+  };
+  return await handleStockConflict();
 }

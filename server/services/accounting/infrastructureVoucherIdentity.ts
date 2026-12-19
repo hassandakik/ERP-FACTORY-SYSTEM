@@ -111,9 +111,7 @@ export async function insertInfrastructureVoucherTx(
 ): Promise<{ voucher: VoucherRow; replayed: boolean }> {
   const source = assertPostingSourceIdentity(sourceInput);
   const companyId = Number(voucher.companyId);
-  if (!Number.isInteger(companyId) || companyId <= 0) {
-    throw new PostingValidationError("POSTING_COMPANY_INVALID", "A valid companyId is required");
-  }
+  validatePostingCompany(companyId);
 
   await assertTransactionCompanyScope(tx, companyId);
   const requestFingerprint = stableVoucherFingerprint(voucher, source, fingerprintPayload);
@@ -155,53 +153,48 @@ export async function insertInfrastructureVoucherTx(
         "POSTING_SOURCE_VOUCHER_DELETED",
         `Idempotency key ${source.idempotencyKey} was posted as a voucher that has since been deleted; it is not posted again`
       );
-    } else {
-      // Historical failed infrastructure writes can leave a voucher shell and
-      // durable idempotency marker behind with zero voucher entries. A corrected
-      // retry then has a different fingerprint and would otherwise be blocked
-      // forever. Self-heal only that provably orphaned state: same deterministic
-      // source identity, changed fingerprint, and no posted entry rows. Real
-      // posted vouchers keep strict conflict protection.
-      if (
-        marker.sourceType === source.sourceType &&
-        marker.sourceId === source.sourceId &&
-        marker.requestFingerprint !== requestFingerprint
-      ) {
-        const [entry] = await tx
-          .select({ id: voucherEntries.id })
-          .from(voucherEntries)
-          .where(eq(voucherEntries.voucherId, existing.id))
-          .limit(1);
-
-        if (!entry) {
-          const { id: _id, ...replacement } = voucher as VoucherInsert & { id?: unknown };
-          const [repaired] = await tx
-            .update(vouchers)
-            .set(replacement)
-            .where(and(eq(vouchers.id, existing.id), eq(vouchers.companyId, companyId)))
-            .returning();
-
-          await tx
-            .update(accountingPostingRequests)
-            .set({ requestFingerprint })
-            .where(eq(accountingPostingRequests.id, marker.id));
-
-          if (!repaired) {
-            throw new PostingValidationError(
-              "POSTING_IDEMPOTENCY_CORRUPT",
-              `Idempotency marker ${source.idempotencyKey} could not repair its empty voucher shell`
-            );
-          }
-          return { voucher: repaired, replayed: true };
-        }
-      }
-
-      assertStoredIdentityMatches({ source, requestFingerprint, stored: marker });
-      if (options.replaceEntriesOnReplay !== false) {
-        await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, existing.id));
-      }
-      return { voucher: existing, replayed: true };
     }
+    // Historical failed infrastructure writes can leave a voucher shell and
+    // durable idempotency marker behind with zero voucher entries. A corrected
+    // retry then has a different fingerprint and would otherwise be blocked
+    // forever. Self-heal only that provably orphaned state: same deterministic
+    // source identity, changed fingerprint, and no posted entry rows. Real
+    // posted vouchers keep strict conflict protection.
+    if (hasConflictingPostingFingerprint(marker, source, requestFingerprint)) {
+      const [entry] = await tx
+        .select({ id: voucherEntries.id })
+        .from(voucherEntries)
+        .where(eq(voucherEntries.voucherId, existing.id))
+        .limit(1);
+
+      if (!entry) {
+        const { id: _id, ...replacement } = voucher as VoucherInsert & { id?: unknown };
+        const [repaired] = await tx
+          .update(vouchers)
+          .set(replacement)
+          .where(and(eq(vouchers.id, existing.id), eq(vouchers.companyId, companyId)))
+          .returning();
+
+        await tx
+          .update(accountingPostingRequests)
+          .set({ requestFingerprint })
+          .where(eq(accountingPostingRequests.id, marker.id));
+
+        if (!repaired) {
+          throw new PostingValidationError(
+            "POSTING_IDEMPOTENCY_CORRUPT",
+            `Idempotency marker ${source.idempotencyKey} could not repair its empty voucher shell`
+          );
+        }
+        return { voucher: repaired, replayed: true };
+      }
+    }
+
+    assertStoredIdentityMatches({ source, requestFingerprint, stored: marker });
+    if (options.replaceEntriesOnReplay !== false) {
+      await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, existing.id));
+    }
+    return { voucher: existing, replayed: true };
   }
 
   const [created] = await tx.insert(vouchers).values(voucher).returning();
@@ -254,4 +247,22 @@ export async function deleteInfrastructurePostingIdentityForVoucherTx(
   voucherId: number
 ): Promise<void> {
   await tx.delete(accountingPostingRequests).where(eq(accountingPostingRequests.voucherId, voucherId));
+}
+
+function validatePostingCompany(companyId: number) {
+  if (!Number.isInteger(companyId) || companyId <= 0) {
+    throw new PostingValidationError("POSTING_COMPANY_INVALID", "A valid companyId is required");
+  }
+}
+
+function hasConflictingPostingFingerprint(
+  marker: { id: number; sourceType: string; sourceId: string; requestFingerprint: string; voucherId: number },
+  source: PostingSourceIdentity,
+  requestFingerprint: string
+) {
+  return (
+    marker.sourceType === source.sourceType &&
+    marker.sourceId === source.sourceId &&
+    marker.requestFingerprint !== requestFingerprint
+  );
 }

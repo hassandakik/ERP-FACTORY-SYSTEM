@@ -62,50 +62,7 @@ export async function rawMaterialAt(companyId: number, scope: FactoryNetPosition
     kg: string;
     usd_rate: string | null;
     fallback: boolean;
-  }>(
-    await db.execute(sql`
-    WITH candidate AS (
-      SELECT COALESCE('s' || fc.supplier_id::text, 'u' || fc.id::text) AS key,
-             cr.receipt_date::text AS day,
-             cr.created_at::text AS recorded_at, cr.id AS stable_id,
-             cr.received_kg::text AS kg,
-             COALESCE(NULLIF(cr.fixed_cost_per_kg_usd, 0),
-                      CASE WHEN UPPER(COALESCE(fc.currency_code,'USD')) = 'USD'
-                           THEN cr.fixed_cost_per_kg ELSE NULL END)::text AS usd_rate,
-             false AS fallback
-        FROM factory_container_receipts cr
-        JOIN factory_containers fc ON fc.id = cr.container_id AND fc.company_id = cr.company_id
-       WHERE cr.company_id = ${companyId}
-         AND cr.receipt_date <= ${scope.asOf}::date
-         AND ${nextCutoff(scope, "cr.created_at")}
-         AND (cr.deleted_at IS NULL OR NOT ${nextCutoff(scope, "cr.deleted_at")})
-         AND ${nextCutoff(scope, "fc.created_at")}
-         AND (fc.deleted_at IS NULL OR NOT ${nextCutoff(scope, "fc.deleted_at")})
-      UNION ALL
-      SELECT COALESCE('s' || fc.supplier_id::text, 'u' || fc.id::text) AS key,
-             rs.offloaded_at::date::text, rs.created_at::text, -rs.id,
-             rs.received_kg::text,
-             COALESCE(NULLIF(rs.cost_per_kg_usd, 0),
-                      CASE WHEN UPPER(COALESCE(fc.currency_code,'USD')) = 'USD'
-                           THEN rs.cost_per_kg ELSE NULL END)::text,
-             true
-        FROM factory_raw_stock rs
-        JOIN factory_containers fc ON fc.id = rs.container_id AND fc.company_id = rs.company_id
-       WHERE rs.company_id = ${companyId}
-         AND rs.offloaded_at::date <= ${scope.asOf}::date
-         AND ${nextCutoff(scope, "rs.created_at")}
-         AND ${nextCutoff(scope, "fc.created_at")}
-         AND (rs.deleted_at IS NULL OR NOT ${nextCutoff(scope, "rs.deleted_at")})
-         AND (fc.deleted_at IS NULL OR NOT ${nextCutoff(scope, "fc.deleted_at")})
-         AND NOT EXISTS (
-           SELECT 1 FROM factory_container_receipts all_receipts
-            WHERE all_receipts.company_id = rs.company_id
-              AND all_receipts.container_id = rs.container_id
-         )
-    )
-    SELECT * FROM candidate ORDER BY day, recorded_at, stable_id
-  `)
-  );
+  }>(await loadHistoricalEvents(companyId, scope));
   const adjustments = resultRows<{
     key: string;
     day: string;
@@ -186,7 +143,6 @@ export async function rawMaterialAt(companyId: number, scope: FactoryNetPosition
   // and expose the explicit reconstruction limitation.
   const fallbackKeys = new Set(receipts.filter((r) => r.fallback).map((r) => r.key));
   const datedAdjustments = adjustments.filter((r) => !(r.type === "DEDUCT" && fallbackKeys.has(r.key)));
-
   const events: Event[] = [
     ...receipts.map((r) => ({
       key: r.key,
@@ -229,18 +185,21 @@ export async function rawMaterialAt(companyId: number, scope: FactoryNetPosition
     ? await loadFactoryRowsKnownAt("factory_suppliers", companyId, scope, supplierIds)
     : null;
   let supplierRatesReconstructed = false;
-  if (supplierHistory?.ready) {
-    supplierRatesReconstructed = true;
-    lockedRates.clear();
-    for (const id of supplierIds) {
-      const record = supplierHistory.rows.get(id);
-      if (!record) throw new Error("HISTORICAL_RAW_SUPPLIER_STATE_MISSING");
-      const rate = record.current_raw_material_cost_per_kg_usd;
-      if (rate !== null && rate !== undefined && toMoney(rate as string | number).gt(0)) {
-        lockedRates.set(id, toMoney(rate as string | number).toNumber());
+  const updateLockedRates = () => {
+    if (supplierHistory?.ready) {
+      supplierRatesReconstructed = true;
+      lockedRates.clear();
+      for (const id of supplierIds) {
+        const record = supplierHistory.rows.get(id);
+        if (!record) throw new Error("HISTORICAL_RAW_SUPPLIER_STATE_MISSING");
+        const rate = record.current_raw_material_cost_per_kg_usd;
+        if (rate !== null && rate !== undefined && toMoney(rate as string | number).gt(0)) {
+          lockedRates.set(id, toMoney(rate as string | number).toNumber());
+        }
       }
     }
-  }
+  };
+  updateLockedRates();
   const legacyIds = supplierRatesReconstructed ? [] : supplierIds.filter((id) => !lockedRates.has(id));
   if (legacyIds.length) {
     for (const [id, rate] of await getLockedSupplierRatesReadOnlyBulk(db, companyId, legacyIds))
@@ -261,19 +220,68 @@ export async function rawMaterialAt(companyId: number, scope: FactoryNetPosition
   `)
       )
     : [];
-  const valued = valueHistoricalRawStates(
-    replay.states,
-    lockedRates,
-    supplierRatesReconstructed ? new Set<number>() : new Set(later.map((r) => Number(r.supplier_id)))
-  );
-  if (valued.rateUnversioned || (supplierHistory && !supplierHistory.ready)) {
-    warnings.add("HISTORICAL_RAW_LOCKED_RATE_UNVERSIONED");
-  }
-  if (receipts.some((r) => r.fallback)) warnings.add("HISTORICAL_RAW_LEGACY_RECEIPT_FALLBACK");
-  if (sources.some((r) => r.key == null)) warnings.add("HISTORICAL_RAW_SOURCE_OWNER_UNKNOWN");
-  if (sources.some((r) => r.owner_conflict)) warnings.add("HISTORICAL_RAW_SOURCE_OWNER_CONFLICT");
-  if (adjustments.some((r) => r.type === "DEDUCT" && fallbackKeys.has(r.key))) {
-    warnings.add("HISTORICAL_RAW_LEGACY_DEDUCT_MUTATED_RECEIPT");
-  }
+  const valueRawMovement = () => {
+    const valued = valueHistoricalRawStates(
+      replay.states,
+      lockedRates,
+      supplierRatesReconstructed ? new Set<number>() : new Set(later.map((r) => Number(r.supplier_id)))
+    );
+    if (valued.rateUnversioned || (supplierHistory && !supplierHistory.ready)) {
+      warnings.add("HISTORICAL_RAW_LOCKED_RATE_UNVERSIONED");
+    }
+    if (receipts.some((r) => r.fallback)) warnings.add("HISTORICAL_RAW_LEGACY_RECEIPT_FALLBACK");
+    if (sources.some((r) => r.key == null)) warnings.add("HISTORICAL_RAW_SOURCE_OWNER_UNKNOWN");
+    if (sources.some((r) => r.owner_conflict)) warnings.add("HISTORICAL_RAW_SOURCE_OWNER_CONFLICT");
+    if (adjustments.some((r) => r.type === "DEDUCT" && fallbackKeys.has(r.key))) {
+      warnings.add("HISTORICAL_RAW_LEGACY_DEDUCT_MUTATED_RECEIPT");
+    }
+    return valued;
+  };
+  const valued = valueRawMovement();
   return { value: valued.value, warnings: [...warnings] };
+}
+
+function loadHistoricalEvents(companyId: number, scope: FactoryNetPositionAsOf) {
+  return db.execute(sql`
+    WITH candidate AS (
+      SELECT COALESCE('s' || fc.supplier_id::text, 'u' || fc.id::text) AS key,
+             cr.receipt_date::text AS day,
+             cr.created_at::text AS recorded_at, cr.id AS stable_id,
+             cr.received_kg::text AS kg,
+             COALESCE(NULLIF(cr.fixed_cost_per_kg_usd, 0),
+                      CASE WHEN UPPER(COALESCE(fc.currency_code,'USD')) = 'USD'
+                           THEN cr.fixed_cost_per_kg ELSE NULL END)::text AS usd_rate,
+             false AS fallback
+        FROM factory_container_receipts cr
+        JOIN factory_containers fc ON fc.id = cr.container_id AND fc.company_id = cr.company_id
+       WHERE cr.company_id = ${companyId}
+         AND cr.receipt_date <= ${scope.asOf}::date
+         AND ${nextCutoff(scope, "cr.created_at")}
+         AND (cr.deleted_at IS NULL OR NOT ${nextCutoff(scope, "cr.deleted_at")})
+         AND ${nextCutoff(scope, "fc.created_at")}
+         AND (fc.deleted_at IS NULL OR NOT ${nextCutoff(scope, "fc.deleted_at")})
+      UNION ALL
+      SELECT COALESCE('s' || fc.supplier_id::text, 'u' || fc.id::text) AS key,
+             rs.offloaded_at::date::text, rs.created_at::text, -rs.id,
+             rs.received_kg::text,
+             COALESCE(NULLIF(rs.cost_per_kg_usd, 0),
+                      CASE WHEN UPPER(COALESCE(fc.currency_code,'USD')) = 'USD'
+                           THEN rs.cost_per_kg ELSE NULL END)::text,
+             true
+        FROM factory_raw_stock rs
+        JOIN factory_containers fc ON fc.id = rs.container_id AND fc.company_id = rs.company_id
+       WHERE rs.company_id = ${companyId}
+         AND rs.offloaded_at::date <= ${scope.asOf}::date
+         AND ${nextCutoff(scope, "rs.created_at")}
+         AND ${nextCutoff(scope, "fc.created_at")}
+         AND (rs.deleted_at IS NULL OR NOT ${nextCutoff(scope, "rs.deleted_at")})
+         AND (fc.deleted_at IS NULL OR NOT ${nextCutoff(scope, "fc.deleted_at")})
+         AND NOT EXISTS (
+           SELECT 1 FROM factory_container_receipts all_receipts
+            WHERE all_receipts.company_id = rs.company_id
+              AND all_receipts.container_id = rs.container_id
+         )
+    )
+    SELECT * FROM candidate ORDER BY day, recorded_at, stable_id
+  `);
 }

@@ -32,36 +32,28 @@ function describeCellForLog(cell: unknown): string {
   return cell === null || cell === undefined ? "" : String(cell);
 }
 
-async function logStatusBuilderChanges(
-  companyId: number,
-  sheetId: number,
-  sheetName: string,
-  oldRows: SRow[],
-  oldColumns: unknown[],
-  newRows: SRow[],
-  newColumns: unknown[],
-  changedBy: string | undefined
-) {
+async function logStatusBuilderChanges({
+  companyId,
+  sheetId,
+  sheetName,
+  oldRows,
+  newRows,
+  newColumns,
+  changedBy,
+}: SheetChanges) {
   const colLabels = newColumns.map(getColLabel);
   const oldById = new Map((oldRows || []).map((r) => [r.id, r]));
   const entries: { rowLabel: string; columnLabel: string; oldValue: string; newValue: string }[] = [];
 
-  for (const newRow of newRows || []) {
+  const updateEntries = () => {
+    for (const newRow of newRows || []) {
     const oldRow = newRow.id ? oldById.get(newRow.id) : undefined;
     if (!oldRow) {
       // Brand new row — log it once as a whole, not per cell.
       entries.push({ rowLabel: newRow.label || "(row)", columnLabel: "(new row)", oldValue: "", newValue: "added" });
       continue;
     }
-    if ((oldRow.label || "") !== (newRow.label || "")) {
-      entries.push({
-        rowLabel: newRow.label || "(row)",
-        columnLabel: "(label)",
-        oldValue: oldRow.label || "",
-        newValue: newRow.label || "",
-      });
-    }
-    const cellCount = Math.max(newRow.cells?.length ?? 0, oldRow.cells?.length ?? 0);
+    const cellCount = buildCellCount(oldRow, newRow, entries);
     for (let ci = 0; ci < cellCount; ci++) {
       const oldDesc = describeCellForLog(oldRow.cells?.[ci]);
       const newDesc = describeCellForLog(newRow.cells?.[ci]);
@@ -75,6 +67,8 @@ async function logStatusBuilderChanges(
       }
     }
   }
+  };
+  updateEntries();
   for (const oldRow of oldRows || []) {
     if (!newRows?.some((r) => r.id === oldRow.id)) {
       entries.push({
@@ -180,16 +174,15 @@ export function registerStatusBuilderSheetRoutes(app: Express) {
         if (!updated) return res.status(404).json({ message: "Sheet not found" });
 
         if (rows !== undefined) {
-          logStatusBuilderChanges(
+          logStatusBuilderChanges({
             companyId,
-            id,
-            updated.name,
-            (existing.rows as SRow[]) ?? [],
-            Array.isArray(existing.columns) ? (existing.columns as unknown[]) : [],
-            rows as SRow[],
-            (columns ?? existing.columns) as unknown[],
-            req.user?.username
-          ).catch((e) => logger.error("[StatusBuilder] history log failed:", { error: e.message }));
+            sheetId: id,
+            sheetName: updated.name,
+            oldRows: (existing.rows as SRow[]) ?? [],
+            newRows: rows as SRow[],
+            newColumns: (columns ?? existing.columns) as unknown[],
+            changedBy: req.user?.username,
+          }).catch((e) => logger.error("[StatusBuilder] history log failed:", { error: e.message }));
         }
 
         res.json(updated);
@@ -230,3 +223,30 @@ export function registerStatusBuilderSheetRoutes(app: Express) {
     }
   });
 }
+
+function buildCellCount(
+  oldRow: SRow,
+  newRow: SRow,
+  entries: { rowLabel: string; columnLabel: string; oldValue: string; newValue: string }[]
+) {
+  if ((oldRow.label || "") !== (newRow.label || "")) {
+    entries.push({
+      rowLabel: newRow.label || "(row)",
+      columnLabel: "(label)",
+      oldValue: oldRow.label || "",
+      newValue: newRow.label || "",
+    });
+  }
+  const cellCount = Math.max(newRow.cells?.length ?? 0, oldRow.cells?.length ?? 0);
+  return cellCount;
+}
+
+type SheetChanges = {
+  companyId: number;
+  sheetId: number;
+  sheetName: string;
+  oldRows: SRow[];
+  newRows: SRow[];
+  newColumns: unknown[];
+  changedBy: string | undefined;
+};

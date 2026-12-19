@@ -96,11 +96,10 @@ export function authorizePrivilegedOperation(
     throw new PrivilegedOperationError("PRIVILEGED_SOURCE_REQUIRED");
   }
 
-  if (
-    !Number.isInteger(request.companyId) ||
+  const hasCrossCompanyAccessDenied = () => !Number.isInteger(request.companyId) ||
     request.companyId <= 0 ||
-    request.actor?.companyId !== request.companyId
-  ) {
+    request.actor?.companyId !== request.companyId;
+  if (hasCrossCompanyAccessDenied()) {
     throw new AuthorizationDeniedError({
       effect: "deny",
       code: "CROSS_COMPANY_ACCESS_DENIED",
@@ -137,12 +136,11 @@ export function authorizePrivilegedOperation(
 
   const maxAge = request.passwordConfirmationMaxAgeMs ?? 5 * 60 * 1000;
   const now = request.now ?? Date.now();
-  if (
-    request.passwordConfirmedAt == null ||
+  const hasPrivilegedPasswordConfirmationRequired = () => request.passwordConfirmedAt == null ||
     !Number.isFinite(request.passwordConfirmedAt) ||
     request.passwordConfirmedAt > now ||
-    now - request.passwordConfirmedAt > maxAge
-  ) {
+    now - request.passwordConfirmedAt > maxAge;
+  if (hasPrivilegedPasswordConfirmationRequired()) {
     throw new PrivilegedOperationError(
       "PRIVILEGED_PASSWORD_CONFIRMATION_REQUIRED"
     );

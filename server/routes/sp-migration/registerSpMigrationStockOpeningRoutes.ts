@@ -69,19 +69,28 @@ export function registerSpMigrationStockOpeningRoutes(app: Express) {
       const targetComp = await getCompanyRow(targetId);
       if (!sourceComp) return res.status(404).json({ message: "Source company not found" });
       if (!targetComp) return res.status(404).json({ message: "Target company not found" });
-      if (sourceComp.company_type !== "erp")
-        return res.status(400).json({ message: "Source company must be type 'erp'" });
-      if (targetComp.company_type !== "supplier_partner")
-        return res.status(400).json({ message: "Target company must be type 'supplier_partner'" });
-      if (!companyNameConfirm || companyNameConfirm.trim() !== sourceComp.name) {
-        return res.status(400).json({ message: `Company name confirmation must match exactly: "${sourceComp.name}"` });
-      }
-      const depError = await requireCompletedMigrationAction(sourceId, targetId, "gc_stock_opening");
-      if (depError) return res.status(409).json({ message: depError });
-      // Wave 11: writing opening stock with no journal is refused once the
-      // target company has its perpetual-inventory cut-over applied.
-      const inventoryRefusal = await inventoryCutoverRefusal(db, targetId, "sp-migration-stock-opening");
-      if (inventoryRefusal) return res.status(inventoryRefusal.status).json(inventoryRefusal.body);
+      const checkSourceCompany = async () => {
+        if (sourceComp.company_type !== "erp")
+          return { value: res.status(400).json({ message: "Source company must be type 'erp'" }) };
+        if (targetComp.company_type !== "supplier_partner")
+          return { value: res.status(400).json({ message: "Target company must be type 'supplier_partner'" }) };
+        if (!companyNameConfirm || companyNameConfirm.trim() !== sourceComp.name) {
+          return {
+            value: res
+              .status(400)
+              .json({ message: `Company name confirmation must match exactly: "${sourceComp.name}"` }),
+          };
+        }
+        const depError = await requireCompletedMigrationAction(sourceId, targetId, "gc_stock_opening");
+        if (depError) return { value: res.status(409).json({ message: depError }) };
+        // Wave 11: writing opening stock with no journal is refused once the
+        // target company has its perpetual-inventory cut-over applied.
+        const inventoryRefusal = await inventoryCutoverRefusal(db, targetId, "sp-migration-stock-opening");
+        if (inventoryRefusal) return { value: res.status(inventoryRefusal.status).json(inventoryRefusal.body) };
+        return null;
+      };
+      const checkSourceCompanyResult = await checkSourceCompany();
+      if (checkSourceCompanyResult) return checkSourceCompanyResult.value;
 
       const runId = await logRun(
         sourceId,
@@ -121,77 +130,78 @@ export function registerSpMigrationStockOpeningRoutes(app: Express) {
           mismatchedItems = 0;
         const perLocationRecon: Array<{ location: string; sourceQty: number; targetQty: number }> = [];
 
-        for (const row of invRows) {
-          const srcStockItemId = pn(row.stock_item_id);
-          const targetStockItemId = stockItemMap.get(srcStockItemId);
-          if (!targetStockItemId) {
-            mismatchedItems++;
-            continue;
-          }
-          const qty = pn(row.quantity);
-          const avgRate = pn(row.average_rate);
+        const mapInventory = async () => {
+          for (const row of invRows) {
+            const srcStockItemId = pn(row.stock_item_id);
+            const targetStockItemId = stockItemMap.get(srcStockItemId);
+            if (!targetStockItemId) {
+              mismatchedItems++;
+              continue;
+            }
+            const qty = pn(row.quantity);
+            const avgRate = pn(row.average_rate);
 
-          let targetLocId: number;
-          const mappedLocId = mappedLocationId(locMap, row.location_id);
-          if (mappedLocId !== undefined) {
-            targetLocId = mappedLocId;
-          } else {
-            // Fall back to (create-once) "Unassigned" location for rows with no source location
-            const unassigned = (
-              await db.execute(sql`
+            let targetLocId: number;
+            const mappedLocId = mappedLocationId(locMap, row.location_id);
+            if (mappedLocId !== undefined) {
+              targetLocId = mappedLocId;
+            } else {
+              // Fall back to (create-once) "Unassigned" location for rows with no source location
+              const unassigned = (
+                await db.execute(sql`
               SELECT id FROM locations WHERE company_id = ${targetId} AND code = 'UNASSIGNED' AND deleted_at IS NULL LIMIT 1
             `)
-            ).rows[0];
-            if (unassigned) {
-              targetLocId = pn(unassigned.id);
-            } else {
-              const [locRow] = (
-                await db.execute(sql`
+              ).rows[0];
+              if (unassigned) {
+                targetLocId = pn(unassigned.id);
+              } else {
+                const [locRow] = (
+                  await db.execute(sql`
                 INSERT INTO locations (company_id, code, name, active)
                 VALUES (${targetId}, 'UNASSIGNED', 'Unassigned (migrated)', true)
                 RETURNING id
               `)
-              ).rows;
-              targetLocId = pn(locRow.id);
-              await trackRow(runId, "locations", targetLocId);
+                ).rows;
+                targetLocId = pn(locRow.id);
+                await trackRow(runId, "locations", targetLocId);
+              }
             }
-          }
 
-          // Idempotency: skip only if a movement from THIS specific GC migration source type already
-          // exists for this exact (item, location) pair in the target — checking a narrow source_type
-          // (instead of the generic 'opening_stock') avoids false-blocking on manually entered opening
-          // stock and false-matching on unrelated migrations.
-          const already = (
-            await db.execute(sql`
+            // Idempotency: skip only if a movement from THIS specific GC migration source type already
+            // exists for this exact (item, location) pair in the target — checking a narrow source_type
+            // (instead of the generic 'opening_stock') avoids false-blocking on manually entered opening
+            // stock and false-matching on unrelated migrations.
+            const already = (
+              await db.execute(sql`
             SELECT id FROM sp_stock_movements
             WHERE company_id = ${targetId} AND stock_item_id = ${targetStockItemId} AND location_id = ${targetLocId}
               AND source_type = 'migration_opening_stock' LIMIT 1
           `)
-          ).rows[0];
-          if (already) {
-            skipped++;
-            continue;
-          }
+            ).rows[0];
+            if (already) {
+              skipped++;
+              continue;
+            }
 
-          // Guard: if the target already has non-migration stock for this exact item/location
-          // (e.g. manually entered), block this row instead of silently stacking quantities.
-          const existingInv = (
-            await db.execute(sql`
+            // Guard: if the target already has non-migration stock for this exact item/location
+            // (e.g. manually entered), block this row instead of silently stacking quantities.
+            const existingInv = (
+              await db.execute(sql`
             SELECT id, quantity FROM inventory
             WHERE company_id = ${targetId} AND stock_item_id = ${targetStockItemId} AND location_id = ${targetLocId}
             LIMIT 1
           `)
-          ).rows[0];
-          if (existingInv && pn(existingInv.quantity) > 0) {
-            mismatchedItems++;
-            summary.push(
-              `Blocked ${row.code} @ target location — target already has stock (qty ${pn(existingInv.quantity)}) for this item/location. Resolve or rollback before migration.`
-            );
-            continue;
-          }
+            ).rows[0];
+            if (existingInv && pn(existingInv.quantity) > 0) {
+              mismatchedItems++;
+              summary.push(
+                `Blocked ${row.code} @ target location — target already has stock (qty ${pn(existingInv.quantity)}) for this item/location. Resolve or rollback before migration.`
+              );
+              continue;
+            }
 
-          const [movRow] = (
-            await db.execute(sql`
+            const [movRow] = (
+              await db.execute(sql`
             INSERT INTO sp_stock_movements
               (company_id, article_code, description, stock_item_id, location_id,
                qty_in, qty_remaining, base_unit_cost_usd, landed_unit_cost_usd, final_unit_cost_usd, source_type)
@@ -201,43 +211,48 @@ export function registerSpMigrationStockOpeningRoutes(app: Express) {
                ${avgRate.toFixed(6)}, ${avgRate.toFixed(6)}, ${avgRate.toFixed(6)}, 'migration_opening_stock')
             RETURNING id
           `)
-          ).rows;
-          await trackRow(runId, "sp_stock_movements", pn(movRow.id));
-          movementsCreated++;
-          rowsCreated++;
+            ).rows;
+            await trackRow(runId, "sp_stock_movements", pn(movRow.id));
+            movementsCreated++;
+            rowsCreated++;
 
-          const totalVal = (qty * avgRate).toFixed(2);
-          const [invRow] = (
-            await db.execute(sql`
+            const totalVal = (qty * avgRate).toFixed(2);
+            const [invRow] = (
+              await db.execute(sql`
             INSERT INTO inventory (company_id, location_id, stock_item_id, quantity, average_rate, total_value)
             VALUES (${targetId}, ${targetLocId}, ${targetStockItemId}, ${qty.toFixed(3)}, ${avgRate.toFixed(2)}, ${totalVal})
             ON CONFLICT (location_id, stock_item_id) DO NOTHING
             RETURNING id
           `)
-          ).rows;
-          if (invRow) {
-            await trackRow(runId, "inventory", pn(invRow.id));
-            rowsCreated++;
+            ).rows;
+            if (invRow) {
+              await trackRow(runId, "inventory", pn(invRow.id));
+              rowsCreated++;
+            }
           }
-        }
+        };
+        await mapInventory();
 
         // Reconciliation: compare per-location totals source vs target
-        for (const [srcLocId, tgtLocId] of Array.from(locMap.entries())) {
-          const srcTotal = (
-            await db.execute(sql`
+        const transferLocations = async () => {
+          for (const [srcLocId, tgtLocId] of Array.from(locMap.entries())) {
+            const srcTotal = (
+              await db.execute(sql`
             SELECT COALESCE(SUM(quantity), 0) AS q FROM inventory WHERE company_id = ${sourceId} AND location_id = ${srcLocId}
           `)
-          ).rows[0];
-          const tgtTotal = (
-            await db.execute(sql`
+            ).rows[0];
+            const tgtTotal = (
+              await db.execute(sql`
             SELECT COALESCE(SUM(quantity), 0) AS q FROM inventory WHERE company_id = ${targetId} AND location_id = ${tgtLocId}
           `)
-          ).rows[0];
-          perLocationRecon.push(locationReconEntry({ sourceLocs, srcLocId, srcQty: srcTotal.q, tgtQty: tgtTotal.q }));
-        }
+            ).rows[0];
+            perLocationRecon.push(locationReconEntry({ sourceLocs, srcLocId, srcQty: srcTotal.q, tgtQty: tgtTotal.q }));
+          }
 
-        summary.push(`Opening stock movements created: ${movementsCreated}, skipped (already existed): ${skipped}`);
-        if (mismatchedItems) summary.push(`${mismatchedItems} row(s) had no target stock item mapping — skipped`);
+          summary.push(`Opening stock movements created: ${movementsCreated}, skipped (already existed): ${skipped}`);
+          if (mismatchedItems) summary.push(`${mismatchedItems} row(s) had no target stock item mapping — skipped`);
+        };
+        await transferLocations();
 
         await db.execute(sql`
           UPDATE sp_migration_rehearsal_runs

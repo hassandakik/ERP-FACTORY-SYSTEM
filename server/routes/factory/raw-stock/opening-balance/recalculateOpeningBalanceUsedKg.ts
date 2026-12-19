@@ -86,25 +86,18 @@ export async function recalculateOpeningBalanceUsedKg(req: Request, res: Respons
         )
       )
       .groupBy(factoryMixBatchSources.containerId);
-
     const validByContainer = new Map<number, { used: number; count: number }>();
     for (const row of sourceSums) {
       if (row.containerId != null) {
-        validByContainer.set(row.containerId, {
+        const buildSetInput = () => ({
           used: toMoney(row.totalUsedKg).toNumber(),
           count: parseInt(row.validSourceCount || "0"),
         });
+        validByContainer.set(row.containerId, buildSetInput());
       }
     }
     const excludedByContainer = new Map<number, { weight: number; count: number }>();
-    for (const row of excludedSums) {
-      if (row.containerId != null) {
-        excludedByContainer.set(row.containerId, {
-          weight: toMoney(row.excludedWeight).toNumber(),
-          count: parseInt(row.excludedCount || "0"),
-        });
-      }
-    }
+    excludeContainerAmounts(excludedSums, excludedByContainer);
 
     // 4. Build the change list with full per-row detail.
     type RecalcChange = {
@@ -132,17 +125,16 @@ export async function recalculateOpeningBalanceUsedKg(req: Request, res: Respons
     for (const rs of allRawStock) {
       const valid = validByContainer.get(rs.containerId) || { used: 0, count: 0 };
       const excluded = excludedByContainer.get(rs.containerId) || { weight: 0, count: 0 };
-      const oldUsedKg = new Decimal(rs.usedKg || "0").toDecimalPlaces(3);
+      const resolveRsUsedKg = () => rs.usedKg || "0";
+      const oldUsedKg = new Decimal(resolveRsUsedKg()).toDecimalPlaces(3);
       const newUsedKg = new Decimal(valid.used).toDecimalPlaces(3);
-
       totalOldUsed = totalOldUsed.plus(oldUsedKg);
       totalNewUsed = totalNewUsed.plus(newUsedKg);
       totalReceived = totalReceived.plus(new Decimal(rs.receivedKg || "0"));
       totalValidSourceWeight = totalValidSourceWeight.plus(new Decimal(valid.used));
       totalExcludedWeight = totalExcludedWeight.plus(new Decimal(excluded.weight));
-
       if (!oldUsedKg.equals(newUsedKg)) {
-        changes.push({
+        const buildChangesEntry = () => ({
           rawStockId: rs.id,
           containerId: rs.containerId,
           containerNumber: rs.containerNumber,
@@ -157,6 +149,7 @@ export async function recalculateOpeningBalanceUsedKg(req: Request, res: Respons
           excludedDeletedSourceCount: excluded.count,
           excludedDeletedSourceWeightKg: new Decimal(excluded.weight).toFixed(3),
         });
+        changes.push(buildChangesEntry());
       }
     }
 
@@ -237,5 +230,19 @@ export async function recalculateOpeningBalanceUsedKg(req: Request, res: Respons
   } catch (error: unknown) {
     logger.error("Error recalculating raw stock used:", { error: error });
     res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
+function excludeContainerAmounts(
+  excludedSums: { containerId: number | null; excludedWeight: string; excludedCount: string }[],
+  excludedByContainer: Map<number, { weight: number; count: number }>
+) {
+  for (const row of excludedSums) {
+    if (row.containerId != null) {
+      excludedByContainer.set(row.containerId, {
+        weight: toMoney(row.excludedWeight).toNumber(),
+        count: parseInt(row.excludedCount || "0"),
+      });
+    }
   }
 }

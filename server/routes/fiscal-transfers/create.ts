@@ -6,7 +6,7 @@
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { getErrorMessage, getErrorStack } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -88,21 +88,29 @@ export function registerStockTransferCreateRoutes(app: Express) {
 
       // Original flow: Use existing voucher (voucherId required). The factory
       // LAN server records new transfers only; this form stays cloud-only.
-      if (isPhase9LanPrimary()) {
-        return res.status(409).json({
-          code: "EDGE_PHASE9_STOCK_TRANSFER_FORM_CLOUD_ONLY",
-          message: offlineEdgeText("stockTransferFormCloudOnly", req.headers["accept-language"]),
-        });
-      }
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
-      if (!voucherId) {
-        return res.status(400).json({ message: "Either voucherId or sourceLocationId is required" });
-      }
-      if (!destinationLocationId) {
-        return res.status(400).json({ message: "Destination location is required" });
-      }
+      const guardPrimaryWriter = () => {
+        if (isPhase9LanPrimary()) {
+          return {
+            value: res.status(409).json({
+              code: "EDGE_PHASE9_STOCK_TRANSFER_FORM_CLOUD_ONLY",
+              message: offlineEdgeText("stockTransferFormCloudOnly", req.headers["accept-language"]),
+            }),
+          };
+        }
+        if (!companyId) {
+          return { value: res.status(400).json({ message: "No company selected" }) };
+        }
+        if (!voucherId) {
+          return { value: res.status(400).json({ message: "Either voucherId or sourceLocationId is required" }) };
+        }
+        if (!destinationLocationId) {
+          return { value: res.status(400).json({ message: "Destination location is required" }) };
+        }
+
+        return null;
+      };
+      const guardPrimaryWriterResult = guardPrimaryWriter();
+      if (guardPrimaryWriterResult) return guardPrimaryWriterResult.value;
       if (!items || !Array.isArray(items) || items.length === 0) {
         return res.status(400).json({ message: "Items are required" });
       }
@@ -174,94 +182,107 @@ export function registerStockTransferCreateRoutes(app: Express) {
 
       // Fire-and-forget: POS notifications go to the group configured for the
       // POS user's assigned location, not the transfer destination.
-      if (hasRolePermission(req.user?.role, "pos.terminal"))
-        setImmediate(
-          voidAsync(async () => {
-            try {
-              const recipientLocationId = await resolvePosTransferRecipientLocationId(req);
-              if (!recipientLocationId) {
-                logger.warn("[TransferWA] POS user has no active assigned location; skipping notification", {
-                  userId: req.session.userId,
-                  companyId: req.session.currentCompanyId,
+      const scheduleTransferNotification = () => {
+        if (hasRolePermission(req.user?.role, "pos.terminal"))
+          setImmediate(
+            voidAsync(async () => {
+              try {
+                const recipientLocationId = await resolvePosTransferRecipientLocationId(req);
+                if (!recipientLocationId) {
+                  logger.warn("[TransferWA] POS user has no active assigned location; skipping notification", {
+                    userId: req.session.userId,
+                    companyId: req.session.currentCompanyId,
+                  });
+                  return;
+                }
+                const uniqueSrcIds = [...new Set(itemsWithRate.map((i) => Number(i.sourceLocationId)).filter(Boolean))];
+                let sourceName = "Multiple Sources";
+                if (uniqueSrcIds.length === 1) {
+                  const [srcLoc] = await db
+                    .select({ name: locations.name })
+                    .from(locations)
+                    .where(eq(locations.id, uniqueSrcIds[0]));
+                  if (srcLoc?.name) sourceName = srcLoc.name;
+                }
+                await sendTransferWhatsApp({
+                  destinationLocationId,
+                  recipientLocationId,
+                  sourceLocationName: sourceName,
+                  destLocationName: destLocation.name,
+                  items: transfer.items.map((i) => ({
+                    stockItemId: i.stockItemId,
+                    quantity: toMoney(i.quantity).toNumber(),
+                  })),
+                  voucherNumber: voucher.voucherNumber,
+                  voucherDate: voucher.voucherDate,
                 });
-                return;
+              } catch (e: unknown) {
+                logger.error("[TransferWA] Failed to send (original-flow):", { error: getErrorMessage(e) });
               }
-              const uniqueSrcIds = [...new Set(itemsWithRate.map((i) => Number(i.sourceLocationId)).filter(Boolean))];
-              let sourceName = "Multiple Sources";
-              if (uniqueSrcIds.length === 1) {
-                const [srcLoc] = await db
-                  .select({ name: locations.name })
-                  .from(locations)
-                  .where(eq(locations.id, uniqueSrcIds[0]));
-                if (srcLoc?.name) sourceName = srcLoc.name;
-              }
-              await sendTransferWhatsApp({
-                destinationLocationId,
-                recipientLocationId,
-                sourceLocationName: sourceName,
-                destLocationName: destLocation.name,
-                items: transfer.items.map((i) => ({
-                  stockItemId: i.stockItemId,
-                  quantity: toMoney(i.quantity).toNumber(),
-                })),
-                voucherNumber: voucher.voucherNumber,
-                voucherDate: voucher.voucherDate,
-              });
-            } catch (e: unknown) {
-              logger.error("[TransferWA] Failed to send (original-flow):", { error: getErrorMessage(e) });
-            }
-          })
-        );
+            })
+          );
+      };
+      scheduleTransferNotification();
     } catch (error: unknown) {
-      if (sendBaleMirrorMovementRefusal(res, error)) return;
-      if (error instanceof StockTransferPolicyError) {
-        logger.warn("stock transfer create rejected by inventory policy", {
-          module: "stockTransfer",
-          action: "create",
-          userId: _uid,
-          companyId: _cid,
-          code: error.code,
-        });
-        const status = error.code === "STOCK_TRANSFER_NEGATIVE_STOCK_DISABLED" ? 409 : 400;
-        return res.status(status).json({ code: error.code, message: error.message });
-      }
-      if (error instanceof DuplicateStockTransferError) {
-        // The voucher already carries a transfer. Building a second one would
-        // move the same stock twice under one document number.
-        logger.warn("stock transfer create refused a duplicate document", {
-          module: "stockTransfer",
-          action: "create",
-          userId: _uid,
-          companyId: _cid,
-        });
-        return res.status(409).json({ code: error.code, message: error.message });
-      }
-      if (error instanceof StockDocumentIdempotencyError) {
-        // A malformed request id is the caller's to fix; a corrupt marker is
-        // evidence nobody should paper over by creating a second transfer.
-        logger.warn("stock transfer create rejected the request id", {
-          module: "stockTransfer",
-          action: "create",
-          userId: _uid,
-          companyId: _cid,
-          code: error.code,
-        });
-        const status = error.code === "STOCK_DOCUMENT_REQUEST_ID_INVALID" ? 400 : 409;
-        return res.status(status).json({ code: error.code, message: error.message });
-      }
-      logger.error("stock transfer create failed", {
-        module: "stockTransfer",
-        action: "create",
-        userId: _uid,
-        companyId: _cid,
-        durationMs: Date.now() - _t,
-        error,
-      });
-      logger.error("[Stock Transfer] Error creating transfer:", {
-        error: getErrorMessage(error),
-        stack: getErrorStack(error),
-      });
-      res.status(500).json({ message: getErrorMessage(error) });
+      return respondToTransferFailure(res, error, _uid, _cid, _t);
     }
   });
+}
+
+function respondToTransferFailure(
+  res: Response,
+  error: unknown,
+  _uid: Request["session"]["userId"],
+  _cid: Request["session"]["currentCompanyId"],
+  _t: number
+) {
+  if (sendBaleMirrorMovementRefusal(res, error)) return;
+  if (error instanceof StockTransferPolicyError) {
+    logger.warn("stock transfer create rejected by inventory policy", {
+      module: "stockTransfer",
+      action: "create",
+      userId: _uid,
+      companyId: _cid,
+      code: error.code,
+    });
+    const status = error.code === "STOCK_TRANSFER_NEGATIVE_STOCK_DISABLED" ? 409 : 400;
+    return res.status(status).json({ code: error.code, message: error.message });
+  }
+  if (error instanceof DuplicateStockTransferError) {
+    // The voucher already carries a transfer. Building a second one would
+    // move the same stock twice under one document number.
+    logger.warn("stock transfer create refused a duplicate document", {
+      module: "stockTransfer",
+      action: "create",
+      userId: _uid,
+      companyId: _cid,
+    });
+    return res.status(409).json({ code: error.code, message: error.message });
+  }
+  if (error instanceof StockDocumentIdempotencyError) {
+    // A malformed request id is the caller's to fix; a corrupt marker is
+    // evidence nobody should paper over by creating a second transfer.
+    logger.warn("stock transfer create rejected the request id", {
+      module: "stockTransfer",
+      action: "create",
+      userId: _uid,
+      companyId: _cid,
+      code: error.code,
+    });
+    const status = error.code === "STOCK_DOCUMENT_REQUEST_ID_INVALID" ? 400 : 409;
+    return res.status(status).json({ code: error.code, message: error.message });
+  }
+  logger.error("stock transfer create failed", {
+    module: "stockTransfer",
+    action: "create",
+    userId: _uid,
+    companyId: _cid,
+    durationMs: Date.now() - _t,
+    error,
+  });
+  logger.error("[Stock Transfer] Error creating transfer:", {
+    error: getErrorMessage(error),
+    stack: getErrorStack(error),
+  });
+  res.status(500).json({ message: getErrorMessage(error) });
 }

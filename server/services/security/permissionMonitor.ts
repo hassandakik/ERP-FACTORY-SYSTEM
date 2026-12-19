@@ -103,35 +103,7 @@ const recentForbidden = new Map<string, number[]>();
 
 export function recordPermissionSignal(signal: PermissionSignal, now: number = Date.now()): void {
   const path = sanitizeSignalPath(signal.path);
-  const payload = {
-    event: "permission_signal",
-    kind: signal.kind,
-    code: signal.code.slice(0, 80),
-    companyId: signal.companyId ?? null,
-    userId: signal.userId ?? null,
-    role: signal.role ?? null,
-    method: signal.method,
-    path,
-    detail: sanitizeDetail(signal.detail),
-  };
-  const message = `permission_signal ${signal.kind} ${payload.code}`;
-  if (ERROR_KINDS.has(signal.kind)) logger.error(message, payload);
-  else if (WARN_KINDS.has(signal.kind)) logger.warn(message, payload);
-  else logger.info(message, payload);
-
-  const escalation = ESCALATED[signal.kind];
-  if (escalation) {
-    const eventSummary = [signal.kind, payload.code].join(":");
-    recordOperationalEvent({
-      category: signal.kind === "permission_service_error" ? "error" : "integrity",
-      code: `permission_${signal.kind}`,
-      severity: escalation,
-      message: eventSummary,
-      method: signal.method,
-      path,
-      companyId: signal.companyId ?? undefined,
-    });
-  }
+  publishPermissionSignal(signal, path);
 
   const key: CounterKey = `${signal.companyId ?? "none"}:${signal.kind}`;
   counters.set(key, (counters.get(key) ?? 0) + 1);
@@ -193,4 +165,36 @@ export function permissionMonitoringConfiguration(env: NodeJS.ProcessEnv = proce
 export function _testOnly_resetPermissionSignals(): void {
   counters.clear();
   recentForbidden.clear();
+}
+
+function publishPermissionSignal(signal: PermissionSignal, path: string | undefined) {
+  const payload = {
+    event: "permission_signal",
+    kind: signal.kind,
+    code: signal.code.slice(0, 80),
+    companyId: signal.companyId ?? null,
+    userId: signal.userId ?? null,
+    role: signal.role ?? null,
+    method: signal.method,
+    path,
+    detail: sanitizeDetail(signal.detail),
+  };
+  const message = `permission_signal ${signal.kind} ${payload.code}`;
+  if (ERROR_KINDS.has(signal.kind)) logger.error(message, payload);
+  else if (WARN_KINDS.has(signal.kind)) logger.warn(message, payload);
+  else logger.info(message, payload);
+
+  const escalation = ESCALATED[signal.kind];
+  if (escalation) {
+    const eventSummary = [signal.kind, payload.code].join(":");
+    recordOperationalEvent({
+      category: signal.kind === "permission_service_error" ? "error" : "integrity",
+      code: `permission_${signal.kind}`,
+      severity: escalation,
+      message: eventSummary,
+      method: signal.method,
+      path,
+      companyId: signal.companyId ?? undefined,
+    });
+  }
 }

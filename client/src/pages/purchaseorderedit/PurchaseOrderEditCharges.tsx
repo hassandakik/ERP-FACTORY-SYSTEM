@@ -62,6 +62,7 @@ export function PurchaseOrderEditCharges({
   | "setSurcharge"
   | "surcharge"
 >&{linkedMode?:boolean;linkedFreightContext?:LinkedFreightContext|null}) {
+  const renderLinkedFreightContext = () => <p className="text-xs text-muted-foreground">{linkedFreightContext?.payer==="parent"?linkedFreightContext.freightEditable?"Properties freight — "+(linkedFreightContext.accountName??"Properties creditor")+" (#"+linkedFreightContext.successorAccountId+")":"Parent freight — original account #"+linkedFreightContext.originalAccountId+". Complete Account Migration before editing freight.":linkedFreightContext?.payer==="supplier"?"By supplier — effective creditor.":"Linked freight payer is protected."}</p>;
   return (
     <div className="space-y-4">
       <Label>Freight & Other Charges</Label>
@@ -77,7 +78,7 @@ export function PurchaseOrderEditCharges({
             className="text-end"
             data-testid="input-freight"
           />
-          {linkedMode&&<p className="text-xs text-muted-foreground">{linkedFreightContext?.payer==="parent"?linkedFreightContext.freightEditable?"Properties freight — "+(linkedFreightContext.accountName??"Properties creditor")+" (#"+linkedFreightContext.successorAccountId+")":"Parent freight — original account #"+linkedFreightContext.originalAccountId+". Complete Account Migration before editing freight.":linkedFreightContext?.payer==="supplier"?"By supplier — effective creditor.":"Linked freight payer is protected."}</p>}
+          {linkedMode&&renderLinkedFreightContext()}
           {!linkedMode&&parseFloat(freight) > 0 && (
             <div className="space-y-1.5">
               <div className="flex gap-1 flex-wrap">
@@ -196,7 +197,6 @@ export function PurchaseOrderEditCharges({
           />
         </div>
       </div>
-
       <div className="bg-muted/50 rounded-md p-4">
         <div className="flex justify-between items-center">
           <span className="font-medium">Grand Total:</span>

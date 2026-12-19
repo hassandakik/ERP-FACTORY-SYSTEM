@@ -69,92 +69,87 @@ export function useContainerSpViewState({
             const native = spContainersList.find((item) => item.id === c.id);
             if (!native) continue;
             const factor = 1 - parseFloat(native.discountPct ?? "0") / 100;
-            for (const line of native.lines ?? []) {
-              const quantity = parseFloat(line.qty ?? "0");
-              const rate = parseFloat(line.unitRateUsd ?? "0") * factor;
-              detailRows.push({
-                Container: native.containerNumber || "",
-                Invoice: native.invoiceNumber || "",
-                Supplier: native.supplierName || "",
-                "Item Name": line.description || line.articleCode,
-                Quantity: quantity,
-                ...(canExportCosts ? { "Rate (USD)": rate, "Total (USD)": quantity * rate } : {}),
-              });
-            }
-            if (canExportCosts) {
-              for (const charge of spContainerInvoiceChargeLines(native)) {
+            const addNativeLines = () => {
+              for (const line of native.lines ?? []) {
+                const quantity = parseFloat(line.qty ?? "0");
+                const rate = parseFloat(line.unitRateUsd ?? "0") * factor;
                 detailRows.push({
                   Container: native.containerNumber || "",
                   Invoice: native.invoiceNumber || "",
                   Supplier: native.supplierName || "",
-                  "Item Name": charge.description,
-                  Quantity: 1,
-                  "Rate (USD)": charge.amountUsd,
-                  "Total (USD)": charge.amountUsd,
+                  "Item Name": line.description || line.articleCode,
+                  Quantity: quantity,
+                  ...(canExportCosts ? { "Rate (USD)": rate, "Total (USD)": quantity * rate } : {}),
                 });
               }
-              detailRows.push({
-                Container: native.containerNumber || "",
-                Invoice: native.invoiceNumber || "",
-                Supplier: native.supplierName || "",
-                "Item Name": "Recorded Invoice Total",
-                Quantity: Number(native.totalQty || 0),
-                "Rate (USD)": 0,
-                "Total (USD)": Number(native.invoiceTotalUsd || 0),
-              });
-            }
+            };
+            addNativeLines();
+            const updateDetailRows = () => {
+              if (canExportCosts) {
+                const addInvoiceCharges = () => {
+                  for (const charge of spContainerInvoiceChargeLines(native)) {
+                    detailRows.push({
+                      Container: native.containerNumber || "",
+                      Invoice: native.invoiceNumber || "",
+                      Supplier: native.supplierName || "",
+                      "Item Name": charge.description,
+                      Quantity: 1,
+                      "Rate (USD)": charge.amountUsd,
+                      "Total (USD)": charge.amountUsd,
+                    });
+                  }
+                  detailRows.push({
+                    Container: native.containerNumber || "",
+                    Invoice: native.invoiceNumber || "",
+                    Supplier: native.supplierName || "",
+                    "Item Name": "Recorded Invoice Total",
+                    Quantity: Number(native.totalQty || 0),
+                    "Rate (USD)": 0,
+                    "Total (USD)": Number(native.invoiceTotalUsd || 0),
+                  });
+                };
+                addInvoiceCharges();
+              }
+            };
+            updateDetailRows();
           } else {
             assertCompanyReadSnapshot(companyScope);
+            const resolveCompanyScopeId = () => companyScope.companyId !== null ? `?companyId=${companyScope.companyId}` : "";
             const url =
               "/api/containers/" +
               c.id +
-              (companyScope.companyId !== null ? `?companyId=${companyScope.companyId}` : "");
+              (resolveCompanyScopeId());
             const response = await fetch(url, { credentials: "include" });
-            if (!response.ok) throw new Error(`Cannot export ERP container ${c.displayName}`);
+            const validateResponseOk = () => {
+              if (!response.ok) throw new Error(`Cannot export ERP container ${c.displayName}`);
+            };
+            validateResponseOk();
             const detail = (await response.json()) as {
               pos?: { items?: { itemName?: string; quantity?: string; rate?: string; lineTotal?: string }[] }[];
             };
-            for (const po of detail.pos ?? []) {
-              for (const item of po.items ?? []) {
-                detailRows.push({
-                  Container: c.displayName,
-                  Invoice: "",
-                  Supplier: c.supplierName,
-                  "Item Name": item.itemName || "",
-                  Quantity: Number(item.quantity || 0),
-                  ...(canExportCosts
-                    ? { "Rate (USD)": Number(item.rate || 0), "Total (USD)": Number(item.lineTotal || 0) }
-                    : {}),
-                });
+            const groupDetailsByPosition = () => {
+              for (const po of detail.pos ?? []) {
+                for (const item of po.items ?? []) {
+                  detailRows.push({
+                    Container: c.displayName,
+                    Invoice: "",
+                    Supplier: c.supplierName,
+                    "Item Name": item.itemName || "",
+                    Quantity: Number(item.quantity || 0),
+                    ...(canExportCosts
+                      ? { "Rate (USD)": Number(item.rate || 0), "Total (USD)": Number(item.lineTotal || 0) }
+                      : {}),
+                  });
+                }
               }
-            }
+            };
+            groupDetailsByPosition();
           }
         }
-        const details = detailRows.length ? detailRows : [{ Message: "No line items" }];
-        outputSheets.push({
-          name: "Line Items",
-          rows: details,
-          columns: columnsFromOperationalRows(details, {
-            orderedHeaders: detailRows.length
-              ? [
-                  "Container",
-                  "Invoice",
-                  "Supplier",
-                  "Item Name",
-                  "Quantity",
-                  ...(canExportCosts ? ["Rate (USD)", "Total (USD)"] : []),
-                ]
-              : ["Message"],
-            types: {
-              Quantity: "decimal",
-              "Rate (USD)": "money",
-              "Total (USD)": "money",
-            },
-          }),
-        });
+        appendDetailRows(detailRows, outputSheets, canExportCosts);
       }
       assertCompanyReadSnapshot(companyScope);
-      await exportOperationalWorkbook({
+      const buildExportOperationalWorkbookInput = () => ({
         title: full ? "Containers — Full Details" : "Containers",
         fileName: full ? "containers_full_export.xlsx" : "containers.xlsx",
         filters: [
@@ -163,6 +158,7 @@ export function useContainerSpViewState({
         ],
         sheets: outputSheets,
       });
+      await exportOperationalWorkbook(buildExportOperationalWorkbookInput());
     } catch (error) {
       toast({
         title: "Export failed",
@@ -237,4 +233,33 @@ function buildOutputSheets(
     },
   ];
   return outputSheets;
+}
+
+function appendDetailRows(
+  detailRows: Record<string, string | number>[],
+  outputSheets: OperationalExcelSheet[],
+  canExportCosts: boolean
+) {
+  const details = detailRows.length ? detailRows : [{ Message: "No line items" }];
+  outputSheets.push({
+    name: "Line Items",
+    rows: details,
+    columns: columnsFromOperationalRows(details, {
+      orderedHeaders: detailRows.length
+        ? [
+            "Container",
+            "Invoice",
+            "Supplier",
+            "Item Name",
+            "Quantity",
+            ...(canExportCosts ? ["Rate (USD)", "Total (USD)"] : []),
+          ]
+        : ["Message"],
+      types: {
+        Quantity: "decimal",
+        "Rate (USD)": "money",
+        "Total (USD)": "money",
+      },
+    }),
+  });
 }

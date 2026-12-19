@@ -57,17 +57,6 @@ export function useExportAccountsSectionState() {
     factorySupplier: "Factory Suppliers",
   };
 
-  const typeOrder = [
-    "ledger",
-    "bank",
-    "fixed asset",
-    "supplier",
-    "customer",
-    "employee",
-    "factoryWorker",
-    "factorySupplier",
-  ];
-
   const filtered = allAccounts.filter((a) => searchAny(search, a.name, a.code));
 
   const grouped = filtered.reduce<Record<string, ExportAccount[]>>((acc, account) => {
@@ -117,11 +106,7 @@ export function useExportAccountsSectionState() {
 
   const addSheetForChunk = (
     wb: ExcelJS.Workbook,
-    baseName: string,
-    part: number,
-    totalParts: number,
-    txnsChunk: AccountTransactionRow[],
-    startBalance: number
+    { baseName, part, totalParts, txnsChunk, startBalance }: AccountSheetChunk
   ) => {
     const suffix = totalParts > 1 ? ` ${part}` : "";
     const rawName = `${baseName}${suffix}`;
@@ -142,13 +127,12 @@ export function useExportAccountsSectionState() {
     headerRow.font = { bold: true, size: 11 };
     headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8EAF6" } };
     headerRow.alignment = { horizontal: "center" };
-
     let runningBalance = startBalance;
     for (const txn of txnsChunk) {
       const debit = parseFloat(String(txn.debitAmount || "0"));
       const credit = parseFloat(String(txn.creditAmount || "0"));
       runningBalance += debit - credit;
-      const row = ws.addRow({
+      const buildAddRowInput = () => ({
         date: txn.voucherDate ? new Date(txn.voucherDate).toLocaleDateString("en-GB") : "",
         voucherNo: txn.voucherNumber || "",
         type: txn.voucherType || "",
@@ -157,6 +141,7 @@ export function useExportAccountsSectionState() {
         credit: credit > 0 ? credit : null,
         balance: runningBalance,
       });
+      const row = ws.addRow(buildAddRowInput());
       row.getCell("balance").font = { color: { argb: runningBalance >= 0 ? "FF1B5E20" : "FFB71C1C" } };
     }
 
@@ -213,24 +198,30 @@ export function useExportAccountsSectionState() {
         const baseName = acc.name.replace(/[\\/?*[\]:]/g, "").substring(0, 28) || `Acct_${accId}`;
 
         if (txns.length <= MAX_ROWS_PER_SHEET) {
-          addSheetForChunk(wb, baseName, 1, 1, txns, 0);
+          addSheetForChunk(wb, { baseName, part: 1, totalParts: 1, txnsChunk: txns, startBalance: 0 });
         } else {
           const totalParts = Math.ceil(txns.length / MAX_ROWS_PER_SHEET);
           let carryBalance = 0;
           for (let part = 1; part <= totalParts; part++) {
             const chunk = txns.slice((part - 1) * MAX_ROWS_PER_SHEET, part * MAX_ROWS_PER_SHEET);
-            carryBalance = addSheetForChunk(wb, baseName, part, totalParts, chunk, carryBalance);
+            carryBalance = addSheetForChunk(wb, {
+              baseName,
+              part,
+              totalParts,
+              txnsChunk: chunk,
+              startBalance: carryBalance,
+            });
           }
         }
       }
-
       const buf = await wb.xlsx.writeBuffer();
       const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       downloadBlob(blob, exportFileName("account export", "xlsx"));
-      toast({
+      const buildToastInput = () => ({
         title: "Export complete",
         description: `${selectedIds.size} account${selectedIds.size !== 1 ? "s" : ""} exported successfully.`,
       });
+      toast(buildToastInput());
     } catch (err) {
       toast({ title: "Export failed", description: getErrorDetails(err).message, variant: "destructive" });
     } finally {
@@ -255,3 +246,22 @@ export function useExportAccountsSectionState() {
     handleExport,
   };
 }
+
+type AccountSheetChunk = {
+  baseName: string;
+  part: number;
+  totalParts: number;
+  txnsChunk: AccountTransactionRow[];
+  startBalance: number;
+};
+
+const typeOrder = [
+  "ledger",
+  "bank",
+  "fixed asset",
+  "supplier",
+  "customer",
+  "employee",
+  "factoryWorker",
+  "factorySupplier",
+];

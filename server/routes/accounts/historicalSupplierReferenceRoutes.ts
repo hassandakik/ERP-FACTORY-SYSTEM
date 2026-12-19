@@ -112,71 +112,69 @@ export const readAgentSupplierTransactions = async (req: Request, res: Response)
             storage.getVoucherEntriesBySupplier(supplierId, child.id, rawStart, effectiveEndDate, { ownedOnly: true }),
           ]);
 
-          const entriesByVoucher = new Map<number, typeof childSupplierEntries>();
-          for (const entry of childSupplierEntries) {
-            const existing = entriesByVoucher.get(entry.voucherId) ?? [];
-            existing.push(entry);
-            entriesByVoucher.set(entry.voucherId, existing);
-          }
+          const entriesByVoucher = groupSupplierEntries(childSupplierEntries);
+          const containerById = await loadContainers(purchaseOrders);
 
-          const containers = await Promise.all(purchaseOrders.map((po) => storage.getContainerById(po.containerId)));
-          const containerById = new Map(
-            containers.flatMap((container) => (container ? [[container.id, container] as const] : []))
-          );
+          collectVoucherReferences();
 
-          for (const po of purchaseOrders) {
-            if (!po.voucherId) continue;
+          function collectVoucherReferences() {
+            for (const po of purchaseOrders) {
+              if (!po.voucherId) continue;
 
-            const sourceEntries = entriesByVoucher.get(po.voucherId) ?? [];
-            const referenceAmount = sourceEntries.reduce(
-              (sum, entry) => plusMoney(sum, toMoney(entry.creditAmount).minus(toMoney(entry.debitAmount))),
-              0
-            );
-            if (referenceAmount <= 0) continue;
+              const sourceEntries = entriesByVoucher.get(po.voucherId) ?? [];
+              const referenceAmount = sourceEntries.reduce(
+                (sum, entry) => plusMoney(sum, toMoney(entry.creditAmount).minus(toMoney(entry.debitAmount))),
+                0
+              );
+              if (referenceAmount <= 0) continue;
 
-            const sourceEntry = sourceEntries[0];
-            if (!sourceEntry) continue;
+              const sourceEntry = sourceEntries[0];
+              if (!sourceEntry) continue;
 
-            const container = containerById.get(po.containerId);
-            if (!container || container.companyId !== child.id) continue;
+              const container = containerById.get(po.containerId);
+              if (!container || container.companyId !== child.id) continue;
 
-            const containerNumber = String(container.containerNumber || "").trim();
-            const poNumber = String(po.poNumber || "").trim();
-            const containerKey = containerNumber.toUpperCase();
-            const poKey = poNumber.toUpperCase();
+              const containerNumber = String(container.containerNumber || "").trim();
+              const poNumber = String(po.poNumber || "").trim();
+              const containerKey = containerNumber.toUpperCase();
+              const poKey = poNumber.toUpperCase();
 
-            const hasParentCounterpart = parentActivityText.some((text) =>
-              containerKey ? text.includes(containerKey) : poKey ? text.includes(poKey) : false
-            );
-            if (hasParentCounterpart) continue;
+              const hasParentCounterpart = parentActivityText.some((text) =>
+                containerKey ? text.includes(containerKey) : poKey ? text.includes(poKey) : false
+              );
+              if (hasParentCounterpart) continue;
 
-            const sourceCurrency = sourceEntry.transactionCurrency || sourceEntry.currency || po.currency || "USD";
-            const amountLabel = `${sourceCurrency} ${referenceAmount.toLocaleString("en-US", {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}`;
-            const particular = [containerNumber, poNumber, child.name, amountLabel].filter(Boolean).join(" · ");
+              const appendReferenceTransaction = () => {
+                const sourceCurrency = sourceEntry.transactionCurrency || sourceEntry.currency || po.currency || "USD";
+                const amountLabel = `${sourceCurrency} ${referenceAmount.toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}`;
+                const particular = [containerNumber, poNumber, child.name, amountLabel].filter(Boolean).join(" · ");
 
-            transactions.push({
-              entryId: -po.id,
-              voucherId: -po.id,
-              debitAmount: "0.00",
-              creditAmount: "0.00",
-              transactionCurrency: sourceCurrency,
-              transactionDebitAmount: "0.000000",
-              transactionCreditAmount: "0.000000",
-              baseDebitAmount: "0.000000",
-              baseCreditAmount: "0.000000",
-              historicalExchangeRate: sourceEntry.historicalExchangeRate || "1.0000000000",
-              rateConvention: sourceEntry.rateConvention || "IDENTITY",
-              companyId: filterCompanyId,
-              narration: `${particular} · reference only; parent supplier balance unchanged`,
-              voucherNumber: poNumber || `PO-${po.id}`,
-              voucherType: HISTORICAL_REFERENCE_TYPE,
-              voucherDate: sourceEntry.voucherDate,
-              voucherDescription: `${particular} · historical child-company PO reference`,
-              currency: sourceCurrency,
-            });
+                transactions.push({
+                  entryId: -po.id,
+                  voucherId: -po.id,
+                  debitAmount: "0.00",
+                  creditAmount: "0.00",
+                  transactionCurrency: sourceCurrency,
+                  transactionDebitAmount: "0.000000",
+                  transactionCreditAmount: "0.000000",
+                  baseDebitAmount: "0.000000",
+                  baseCreditAmount: "0.000000",
+                  historicalExchangeRate: sourceEntry.historicalExchangeRate || "1.0000000000",
+                  rateConvention: sourceEntry.rateConvention || "IDENTITY",
+                  companyId: filterCompanyId,
+                  narration: `${particular} · reference only; parent supplier balance unchanged`,
+                  voucherNumber: poNumber || `PO-${po.id}`,
+                  voucherType: HISTORICAL_REFERENCE_TYPE,
+                  voucherDate: sourceEntry.voucherDate,
+                  voucherDescription: `${particular} · historical child-company PO reference`,
+                  currency: sourceCurrency,
+                });
+              };
+              appendReferenceTransaction();
+            }
           }
         }
       }
@@ -209,25 +207,28 @@ export const readAgentSupplierTransactions = async (req: Request, res: Response)
       // period opening for the same window.
       const supplier = await storage.getSupplierById(supplierId);
       const engine =
-        !completeHistoryRequested(req) && supplier && !(rawStart && effectiveEndDate && rawStart > effectiveEndDate)
+        !completeHistoryRequested(req) && supplier && !isReversedRange(rawStart, effectiveEndDate)
           ? await getSupplierBalanceForContext(supplier, filterCompanyId, {
               startDate: rawStart,
               endDate: effectiveEndDate,
             })
           : null;
 
-      const flagged = flagFutureDated(transactions, businessDate);
-      return statementResponse(flagged.rows, {
-        openingBalance: engine?.openingBalance ?? 0,
-        openingBalanceSide: engine?.openingBalanceSide ?? "Cr",
-        periodOpeningBalance: engine?.periodOpeningBalance ?? 0,
-        preNetBalance,
-        asOfDate,
-        startDate: rawStart ?? null,
-        endDate: effectiveEndDate ?? null,
-        businessDate,
-        futureDatedCount: flagged.futureDatedCount,
-      });
+      const sendReferenceStatement = () => {
+        const flagged = flagFutureDated(transactions, businessDate);
+        return statementResponse(flagged.rows, {
+          openingBalance: engine?.openingBalance ?? 0,
+          openingBalanceSide: engine?.openingBalanceSide ?? "Cr",
+          periodOpeningBalance: engine?.periodOpeningBalance ?? 0,
+          preNetBalance,
+          asOfDate,
+          startDate: rawStart ?? null,
+          endDate: effectiveEndDate ?? null,
+          businessDate,
+          futureDatedCount: flagged.futureDatedCount,
+        });
+      };
+      return sendReferenceStatement();
     });
   } catch (error: unknown) {
     if (sendAgentStatementHistoryError(res, error)) return;
@@ -239,4 +240,22 @@ export function registerHistoricalSupplierReferenceRoutes(app: Express) {
   app.get("/api/accounts/supplier/:id/transactions", requireAuth, (req, res) =>
     readAgentSupplierTransactions(req, res)
   );
+}
+
+function isReversedRange(rawStart: string | undefined, effectiveEndDate: string | undefined) {
+  return rawStart && effectiveEndDate && rawStart > effectiveEndDate;
+}
+
+function groupSupplierEntries<T extends { voucherId: number }>(entries: T[]) {
+  const groups = new Map<number, T[]>();
+  for (const entry of entries) {
+    const group = groups.get(entry.voucherId) ?? [];
+    group.push(entry);
+    groups.set(entry.voucherId, group);
+  }
+  return groups;
+}
+async function loadContainers(purchaseOrders: { containerId: number }[]) {
+  const containers = await Promise.all(purchaseOrders.map((po) => storage.getContainerById(po.containerId)));
+  return new Map(containers.flatMap((container) => (container ? [[container.id, container] as const] : [])));
 }

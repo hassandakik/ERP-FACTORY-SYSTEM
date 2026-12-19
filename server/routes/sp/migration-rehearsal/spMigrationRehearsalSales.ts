@@ -118,7 +118,8 @@ export async function importHistoricalSales(req: Request, res: Response): Promis
       const afterCommit: Array<() => Promise<void>> = [];
       await db.transaction(async (tx) => {
         if (!targetVoucherId) {
-          const createdVoucher = await tx.execute(sql`
+          const insertRehearsalVoucher = () =>
+            tx.execute(sql`
           INSERT INTO vouchers
             (company_id, voucher_number, voucher_type, voucher_date, description,
              total_amount, currency, exchange_rate, source_module)
@@ -128,6 +129,7 @@ export async function importHistoricalSales(req: Request, res: Response): Promis
              ${sourceVoucher.currency ?? "USD"}, ${sourceVoucher.exchange_rate ?? null}, 'SP_MIGRATION_READONLY')
           RETURNING id
         `);
+          const createdVoucher = await insertRehearsalVoucher();
           targetVoucherId = pn(resultRows(createdVoucher)[0].id);
           afterCommit.push(() => trackRow(runId, "vouchers", targetVoucherId));
           rowsCreated++;
@@ -180,12 +182,14 @@ export async function importHistoricalSales(req: Request, res: Response): Promis
             const mapping = sourceEntry.ledger_account_id
               ? (accountMap.get(pn(sourceEntry.ledger_account_id)) ?? { targetId: pn(suspense.id), method: "suspense" })
               : { targetId: pn(suspense.id), method: "suspense" };
-            const inserted = await tx.execute(sql`
+            const insertRehearsalEntries = () =>
+              tx.execute(sql`
             INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount, narration)
             VALUES (${targetVoucherId}, ${mapping.targetId}, ${sourceEntry.debit_amount ?? "0"}, ${sourceEntry.credit_amount ?? "0"},
                     ${sourceEntry.narration ?? null})
             RETURNING id
           `);
+            const inserted = await insertRehearsalEntries();
             const targetEntryId = pn(resultRows(inserted)[0].id);
             afterCommit.push(() => trackRow(runId, "voucher_entries", targetEntryId));
             afterCommit.push(() =>
@@ -203,23 +207,27 @@ export async function importHistoricalSales(req: Request, res: Response): Promis
         `);
           const sourceEntries = resultRows(sourceEntriesResult);
           const targetEntries = resultRows(targetEntriesResult);
-          if (sourceEntries.length === targetEntries.length) {
-            for (let index = 0; index < sourceEntries.length; index++) {
-              afterCommit.push(() =>
-                linkSourceRow(
-                  runId,
-                  "voucher_entries",
-                  pn(sourceEntries[index].id),
-                  "voucher_entries",
-                  pn(targetEntries[index].id)
-                )
+          compareEntryCounts();
+
+          function compareEntryCounts() {
+            if (sourceEntries.length === targetEntries.length) {
+              for (let index = 0; index < sourceEntries.length; index++) {
+                afterCommit.push(() =>
+                  linkSourceRow(
+                    runId,
+                    "voucher_entries",
+                    pn(sourceEntries[index].id),
+                    "voucher_entries",
+                    pn(targetEntries[index].id)
+                  )
+                );
+                entryLinksBackfilled++;
+              }
+            } else {
+              warnings.push(
+                `Voucher ${sourceVoucher.voucher_number}: existing migrated entry count (${targetEntries.length}) differs from source (${sourceEntries.length}); source links were not guessed.`
               );
-              entryLinksBackfilled++;
             }
-          } else {
-            warnings.push(
-              `Voucher ${sourceVoucher.voucher_number}: existing migrated entry count (${targetEntries.length}) differs from source (${sourceEntries.length}); source links were not guessed.`
-            );
           }
         }
       });

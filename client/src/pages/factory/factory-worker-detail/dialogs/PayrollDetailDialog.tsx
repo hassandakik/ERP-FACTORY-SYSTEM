@@ -178,41 +178,7 @@ export function PayrollDetailDialog({
             </div>
 
             {/* Extra stats (bales / kg / overtime) */}
-            {(Number(payrollDetail.payroll.balesCount ?? 0) > 0 ||
-              Number(payrollDetail.payroll.kgProcessed ?? 0) > 0 ||
-              Number(payrollDetail.payroll.overtimeHours ?? 0) > 0) && (
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Production</p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {Number(payrollDetail.payroll.balesCount ?? 0) > 0 && (
-                    <Card>
-                      <CardContent className="p-3 text-center">
-                        <p className="text-xl font-bold">{payrollDetail.payroll.balesCount}</p>
-                        <p className="text-xs text-muted-foreground">Bales</p>
-                      </CardContent>
-                    </Card>
-                  )}
-                  {Number(payrollDetail.payroll.kgProcessed ?? 0) > 0 && (
-                    <Card>
-                      <CardContent className="p-3 text-center">
-                        <p className="text-xl font-bold">{Number(payrollDetail.payroll.kgProcessed ?? 0).toFixed(1)}</p>
-                        <p className="text-xs text-muted-foreground">KG</p>
-                      </CardContent>
-                    </Card>
-                  )}
-                  {Number(payrollDetail.payroll.overtimeHours ?? 0) > 0 && (
-                    <Card>
-                      <CardContent className="p-3 text-center">
-                        <p className="text-xl font-bold">
-                          {Number(payrollDetail.payroll.overtimeHours ?? 0).toFixed(1)}
-                        </p>
-                        <p className="text-xs text-muted-foreground">OT Hours</p>
-                      </CardContent>
-                    </Card>
-                  )}
-                </div>
-              </div>
-            )}
+            <ProductionStats payroll={payrollDetail.payroll} />
 
             {/* Notes */}
             {payrollDetail.payroll.notes && (
@@ -231,5 +197,45 @@ export function PayrollDetailDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type Payroll = NonNullable<FactoryWorkerDetailModel["payrollDetail"]>["payroll"];
+
+function ProductionStats({ payroll }: { payroll: Payroll }) {
+  const bales = Number(payroll.balesCount ?? 0);
+  const kg = Number(payroll.kgProcessed ?? 0);
+  const overtime = Number(payroll.overtimeHours ?? 0);
+  if (!(bales > 0 || kg > 0 || overtime > 0)) return null;
+  return (
+    <div>
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Production</p>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {bales > 0 && (
+          <Card>
+            <CardContent className="p-3 text-center">
+              <p className="text-xl font-bold">{payroll.balesCount}</p>
+              <p className="text-xs text-muted-foreground">Bales</p>
+            </CardContent>
+          </Card>
+        )}
+        {kg > 0 && (
+          <Card>
+            <CardContent className="p-3 text-center">
+              <p className="text-xl font-bold">{kg.toFixed(1)}</p>
+              <p className="text-xs text-muted-foreground">KG</p>
+            </CardContent>
+          </Card>
+        )}
+        {overtime > 0 && (
+          <Card>
+            <CardContent className="p-3 text-center">
+              <p className="text-xl font-bold">{overtime.toFixed(1)}</p>
+              <p className="text-xs text-muted-foreground">OT Hours</p>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
   );
 }

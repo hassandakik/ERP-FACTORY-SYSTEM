@@ -1,19 +1,24 @@
+import {
+  applyPayrollMemoDelta,
+  addWorkerAdvances,
+  applyPayrollBalance,
+  addFactoryBalances,
+  addBankBalances,
+  buildPartyMemos,
+  addMissingParties,
+} from "./partyBalanceAdjustments";
+
+import type { PartyBalanceResult } from "./ledgerBalanceEngineTypes";
+
 // Extracted from ./netPositionParties.ts
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { readJnahHistoricalSupplierOpening } from "./readJnahHistoricalSupplierOpening";
 import { loadSalaryAdvanceNetPositionAdjustments } from "../../../helpers/salaryAdvanceNetPosition";
+import { getPartyBalances, loadBalanceRows, type PartyBalance, type PartyBalanceKind } from "./ledgerBalanceEngine";
+
 import {
-  getPartyBalances,
-  loadBalanceRows,
-  toPartyBalance,
-  type PartyBalance,
-  type PartyBalanceKind,
-} from "./ledgerBalanceEngine";
-import { type PartyBalanceMemoLine } from "./unpostedMemo";
-import {
-  MISSING_ACCOUNT_CATEGORY,
   round2,
   netPositionPartyValue,
   groupMemo,
@@ -47,65 +52,14 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
       options.missingAccounts ? loadBalanceRows(db, { companyId, asOf, kind: "missingAccount" }) : null,
     ]);
 
-  for (const row of missingRows ?? []) {
-    const party = toPartyBalance(row);
-    const value = round2(netPositionPartyValue(party));
-    if (Math.abs(value) < 0.01) continue;
-    const base = {
-      name: party.name,
-      code: `MISSING_ACCOUNT_${party.id ?? ""}`,
-      category: MISSING_ACCOUNT_CATEGORY,
-      partyKind: "missingAccount" as const,
-      partyId: party.id,
-    };
-    if (value > 0) forUs.push({ ...base, value });
-    else onUs.push({ ...base, value: -value });
-  }
-
-  // Customer-owned ledgers are always left out of the ledger classification:
-  // the engine rolls them into the customer (supplier-partner companies
-  // exclude customers altogether, by design).
-  for (const party of customerResult.parties) {
-    if (party.linkedLedgerAccountId !== null) customerLedgerIds.add(party.linkedLedgerAccountId);
-  }
+  addMissingParties(missingRows, forUs, onUs, customerResult, customerLedgerIds);
 
   if (options.customers) {
-    const memoLines: PartyBalanceMemoLine[] = [];
-    for (const party of customerResult.parties) {
-      memoLines.push(...party.memoLines);
-      const value = round2(netPositionPartyValue(party));
-      if (Math.abs(value) < 0.01) continue;
-      const base = {
-        ...(party.linkedLedgerAccountId !== null ? { id: party.linkedLedgerAccountId } : {}),
-        name: party.name,
-        category: "Customer",
-        partyKind: "customer" as const,
-        partyId: party.id,
-      };
-      if (value > 0) forUs.push({ ...base, code: codes === "factory" ? "CUSTOMER_DR" : (party.code ?? ""), value });
-      else onUs.push({ ...base, code: codes === "factory" ? "CUSTOMER_CR" : (party.code ?? ""), value: -value });
-    }
+    const memoLines = buildPartyMemos(customerResult, forUs, codes, onUs);
     memo.push(...groupMemo(memoLines));
   }
 
-  if (bankResult) {
-    // Presented like a Cash/Bank ledger account in classifyNetPositionAccounts:
-    // a debit balance is an asset, a credit (overdrawn) balance a liability.
-    for (const party of bankResult.parties) {
-      const value = round2(netPositionPartyValue(party));
-      if (Math.abs(value) < 0.01 || party.id === null) continue;
-      const base = {
-        name: party.name,
-        code: party.code ?? "",
-        category: "Bank",
-        partyKind: "bank" as const,
-        partyId: party.id,
-        bankAccountId: party.id,
-      };
-      if (value > 0) forUs.push({ ...base, value });
-      else onUs.push({ ...base, value: -value });
-    }
-  }
+  addBankBalances(bankResult, forUs, onUs);
 
   if (supplierResult) {
     const historicalJnahOpening = await readJnahHistoricalSupplierOpening(companyId, asOf);
@@ -124,30 +78,10 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
       );
       for (const row of rows.rows) sharedMasters.set(Number(row.id), { name: row.legal_name, code: row.code });
     }
-    for (const party of supplierResult.parties) {
-      const restoredOpening = party.id === 28 ? historicalJnahOpening : 0;
-      const owed = round2(-netPositionPartyValue(party) + restoredOpening);
-      if (Math.abs(owed) < 0.01) continue;
-      const shared = party.id !== null ? sharedMasters.get(party.id) : undefined;
-      const base = buildBase(shared, party);
-      if (owed > 0) onUs.push({ ...base, value: owed, category: "Supplier" });
-      else forUs.push({ ...base, value: -owed, category: "Supplier Overpayment" });
-    }
+    addSupplierBalances(supplierResult, historicalJnahOpening, sharedMasters, onUs, forUs);
   }
 
-  if (factorySupplierResult) {
-    const memoLines: PartyBalanceMemoLine[] = [];
-    for (const party of factorySupplierResult.parties) {
-      memoLines.push(...party.memoLines);
-      const owed = round2(-netPositionPartyValue(party));
-      if (Math.abs(owed) < 0.01) continue;
-      const base = { name: party.name, partyKind: "factorySupplier" as const, partyId: party.id };
-      if (owed > 0) onUs.push({ ...base, code: "SUPPLIER", value: owed, category: "Supplier" });
-      else forUs.push({ ...base, code: "SUPPLIER_OVERPAID", value: -owed, category: "Supplier Overpayments" });
-    }
-    memo.push(...groupMemo(memoLines));
-  }
-
+  addFactoryBalances(factorySupplierResult, onUs, forUs, memo);
   if (employeeResult) {
     const ids = employeeResult.parties.map((party) => party.id).filter((id): id is number => id !== null);
     const types = await employeeTypes(companyId, ids);
@@ -156,30 +90,34 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
     let workersDr = new MoneyDecimal(0);
     let currentBalanceCr = new MoneyDecimal(0);
     let employeesDr = new MoneyDecimal(0);
-    for (const party of employeeResult.parties) {
-      const value = toMoney(party.historicalBaseClosing);
-      if (isWorker(party)) {
-        workersDr = workersDr.plus(value);
-        continue;
-      }
-      employeesDr = employeesDr.plus(value);
-      if (party.id !== null) currentBalanceCr = currentBalanceCr.plus(toMoney(types.get(party.id)?.currentBalance));
-      if (options.employees === "factory") {
-        // Factory: each employee who owes us is listed; the rest is Payroll Payable.
-        const v = round2(value.toNumber());
-        if (v > 0) {
+    const updateForUs = () => {
+      for (const party of employeeResult.parties) {
+        const value = toMoney(party.historicalBaseClosing);
+        if (isWorker(party)) {
+          workersDr = workersDr.plus(value);
+          continue;
+        }
+        employeesDr = employeesDr.plus(value);
+        if (party.id !== null) currentBalanceCr = currentBalanceCr.plus(toMoney(types.get(party.id)?.currentBalance));
+        const addReceivable = (amount: number) => {
           forUs.push({
             name: party.name,
             code: "EMPLOYEE_RECEIVABLE",
-            value: v,
+            value: amount,
             category: "Employee Receivable",
             partyKind: "employee",
             partyId: party.id,
           });
-        } else if (v < 0) {
-          payrollDr = payrollDr.plus(value);
+        };
+        if (options.employees === "factory") {
+          const balance = round2(value.toNumber());
+          const applyBalance = () => {
+            if (balance > 0) addReceivable(balance);
+          };
+          applyBalance();
+          if (balance < 0) payrollDr = payrollDr.plus(value);
+          continue;
         }
-      } else {
         // A dated report must never use today's mutable payroll cache.
         // The balance engine has already applied the voucher cutoff and opening side.
         const payrollBalance = erpPayrollBalance(options.canonicalErpPayroll, value, types, party.id);
@@ -192,65 +130,19 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
             partyKind: "employee",
             partyId: party.id,
           });
-        } else if (payrollBalance < 0) {
-          forUs.push({
-            name: party.name,
-            code: "EMPLOYEE_RECEIVABLE",
-            value: -payrollBalance,
-            category: "Employee Receivable",
-            partyKind: "employee",
-            partyId: party.id,
-          });
         }
+        if (payrollBalance < 0) addReceivable(-payrollBalance);
         payrollDr = payrollDr.minus(payrollBalance);
       }
-    }
+    };
+    updateForUs();
     payrollSigned = round2(payrollDr.negated().toNumber());
-    const payrollCode = codes === "factory" ? "EMPLOYEE_PAYROLL_PAYABLE" : "PAYROLL_PAYABLE";
-    const payrollCategory = codes === "factory" ? "Liability" : "Payroll";
-    if (options.employees === "factory" && (payrollSigned > 0 || codes === "factory")) {
-      onUs.push({
-        name: "Payroll Payable",
-        code: payrollCode,
-        value: Math.max(0, payrollSigned),
-        category: payrollCategory,
-        partyKind: "employee",
-        partyId: null,
-      });
-    }
-    if (options.employees === "factory" && payrollSigned < 0) {
-      forUs.push({
-        name: "Payroll Overpayment",
-        code: payrollCode,
-        value: -payrollSigned,
-        category: "Payroll",
-        partyKind: "employee",
-        partyId: null,
-      });
-    }
+    applyPayrollBalance(codes, options, payrollSigned, onUs, forUs);
     // ERP Payroll's Advances tab is the authoritative current outstanding balance:
     // only unpaid salary advances contribute their remaining balance. Do not use the
     // worker subledger here, which can include unrelated worker transactions.
     const workers = await loadWorkers(options, companyId, asOf, workersDr);
-    if (workers > 0) {
-      forUs.push({
-        name: "Worker Advances (Prepaid)",
-        code: "WORKER_LEDGER",
-        value: workers,
-        category: "Worker Advances",
-        partyKind: "employee",
-        partyId: null,
-      });
-    } else if (workers < 0) {
-      onUs.push({
-        name: "Workers Payable",
-        code: "WORKER_LEDGER",
-        value: -workers,
-        category: "Payroll",
-        partyKind: "employee",
-        partyId: null,
-      });
-    }
+    addWorkerAdvances(workers, forUs, onUs);
 
     // The salary-advance table's remaining balance over what the ledger holds
     // for the same advances (the old reports replaced the posted debit by it).
@@ -265,20 +157,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
         count: managed.length,
       });
     }
-    if (options.payrollCurrentBalanceMemo && (!options.canonicalErpPayroll || !asOf)) {
-      // employees.current_balance is Cr positive (we owe them); the ledger's
-      // Employees net, Cr positive, is −employeesDr.
-      const delta = round2(currentBalanceCr.plus(employeesDr).toNumber());
-      if (delta !== 0) {
-        memo.push({
-          label: "Payroll: the payroll page's current balance differs from the ledger",
-          code: "NOT_IN_LEDGER_PAYROLL_CURRENT_BALANCE",
-          value: -delta,
-          category: "Not yet in the ledger",
-          count: 0,
-        });
-      }
-    }
+    applyPayrollMemoDelta(options, asOf, currentBalanceCr, employeesDr, memo);
   }
   return { forUs, onUs, memo, customerLedgerIds, payrollSigned };
 }
@@ -290,4 +169,22 @@ function buildBase(shared: { name: string; code: string } | undefined, party: Pa
     partyKind: "supplier" as const,
     partyId: party.id,
   };
+}
+
+function addSupplierBalances(
+  supplierResult: PartyBalanceResult,
+  historicalJnahOpening: number,
+  sharedMasters: Map<number, { name: string; code: string }>,
+  onUs: NetPositionPartyLine[],
+  forUs: NetPositionPartyLine[]
+) {
+  for (const party of supplierResult.parties) {
+    const restoredOpening = party.id === 28 ? historicalJnahOpening : 0;
+    const owed = round2(-netPositionPartyValue(party) + restoredOpening);
+    if (Math.abs(owed) < 0.01) continue;
+    const shared = party.id !== null ? sharedMasters.get(party.id) : undefined;
+    const base = buildBase(shared, party);
+    if (owed > 0) onUs.push({ ...base, value: owed, category: "Supplier" });
+    else forUs.push({ ...base, value: -owed, category: "Supplier Overpayment" });
+  }
 }

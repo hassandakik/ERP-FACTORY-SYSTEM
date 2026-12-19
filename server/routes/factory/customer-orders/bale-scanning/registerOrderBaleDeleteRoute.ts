@@ -93,12 +93,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
               .select({ status: customerOrders.status, invoiceNumber: customerOrders.invoiceNumber })
               .from(customerOrders)
               .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)));
-            if (!currentOrder || !["DRAFT", "LOADING"].includes(currentOrder.status) || currentOrder.invoiceNumber) {
-              throw new DispatchReconciliationRefusal(
-                409,
-                "This loading has posted trips and is no longer open. Use the approved dispatch reconciliation workflow."
-              );
-            }
+            requireDraftOrder(currentOrder);
           }
           const [orderBale] = await tx
             .select()
@@ -153,63 +148,69 @@ export function registerOrderBaleDeleteRoute(app: Express) {
               .for("update");
             baleDetails = found;
           }
-          if (
-            postedTrips &&
-            orderBale &&
-            (!baleDetails || !["IN_STOCK", "RESERVED_FOR_ORDER"].includes(baleDetails.status))
-          ) {
-            throw new DispatchReconciliationRefusal(
-              409,
-              "This unshipped item's stock ownership has changed. Refresh and inspect its dispatch history."
-            );
-          }
+          const validateTripOwnership = () => {
+            if (
+              postedTrips &&
+              orderBale &&
+              (!baleDetails || !["IN_STOCK", "RESERVED_FOR_ORDER"].includes(baleDetails.status))
+            ) {
+              throw new DispatchReconciliationRefusal(
+                409,
+                "This unshipped item's stock ownership has changed. Refresh and inspect its dispatch history."
+              );
+            }
+          };
+          validateTripOwnership();
 
           await tx
             .delete(customerOrderBales)
             .where(and(eq(customerOrderBales.orderId, orderId), eq(customerOrderBales.id, baleId)));
 
-          if (orderBale && baleDetails) {
-            await tx
-              .update(factoryBales)
-              .set({ status: "IN_STOCK", updatedAt: new Date() })
-              .where(eq(factoryBales.id, orderBale.baleId));
+          const removeBale = async () => {
+            if (orderBale && baleDetails) {
+              await tx
+                .update(factoryBales)
+                .set({ status: "IN_STOCK", updatedAt: new Date() })
+                .where(eq(factoryBales.id, orderBale.baleId));
 
-            const userId = req.user?.id ? String(req.user.id) : null;
-            const username = req.user?.username || null;
-            await tx.insert(customerOrderBaleRemovals).values({
-              orderId,
-              baleId: orderBale.baleId,
-              referenceNumber: baleDetails.referenceNumber,
-              articleCode: baleDetails.articleCode || null,
-              productName: baleDetails.productName || null,
-              weightKg: baleDetails.weightKg,
-              removedByUserId: userId,
-              removedByUsername: username,
-            });
-          } else if (orderBale) {
-            await tx
-              .update(factoryBales)
-              .set({ status: "IN_STOCK", updatedAt: new Date() })
-              .where(eq(factoryBales.id, orderBale.baleId));
-          }
+              const userId = req.user?.id ? String(req.user.id) : null;
+              const username = req.user?.username || null;
+              await tx.insert(customerOrderBaleRemovals).values({
+                orderId,
+                baleId: orderBale.baleId,
+                referenceNumber: baleDetails.referenceNumber,
+                articleCode: baleDetails.articleCode || null,
+                productName: baleDetails.productName || null,
+                weightKg: baleDetails.weightKg,
+                removedByUserId: userId,
+                removedByUsername: username,
+              });
+            } else if (orderBale) {
+              await tx
+                .update(factoryBales)
+                .set({ status: "IN_STOCK", updatedAt: new Date() })
+                .where(eq(factoryBales.id, orderBale.baleId));
+            }
 
-          await recalculateOrderTotals(tx, orderId);
-          // Existing posted trips already own their immutable receivables and
-          // vouchers. Recompute only the still-open loading; never run the legacy
-          // full-invoice sync against a partially posted dispatch order.
-          if (!postedTrips) {
-            await syncOrderTotalsTx(tx, companyId, orderId);
-          }
-          if (orderBale) {
-            await reversePriorityAllocationForDeletedBaleTx(tx, {
-              companyId,
-              baleId: orderBale.baleId,
-              detachedOrderId: orderId,
-              actor: String(req.session.username || req.session.userId || "unknown"),
-              actorId: req.session.userId == null ? null : String(req.session.userId),
-              reason: "Bale removed from loading",
-            });
-          }
+            await recalculateOrderTotals(tx, orderId);
+            // Existing posted trips already own their immutable receivables and
+            // vouchers. Recompute only the still-open loading; never run the legacy
+            // full-invoice sync against a partially posted dispatch order.
+            if (!postedTrips) {
+              await syncOrderTotalsTx(tx, companyId, orderId);
+            }
+            if (orderBale) {
+              await reversePriorityAllocationForDeletedBaleTx(tx, {
+                companyId,
+                baleId: orderBale.baleId,
+                detachedOrderId: orderId,
+                actor: getActor(req),
+                actorId: req.session.userId == null ? null : String(req.session.userId),
+                reason: "Bale removed from loading",
+              });
+            }
+          };
+          await removeBale();
 
           const [updatedOrder] = await tx.select().from(customerOrders).where(eq(customerOrders.id, orderId));
           const updatedBales = await tx
@@ -241,4 +242,17 @@ export function registerOrderBaleDeleteRoute(app: Express) {
       }
     }
   );
+}
+
+function requireDraftOrder(currentOrder: { status: string; invoiceNumber: string | null }) {
+  if (!currentOrder || !["DRAFT", "LOADING"].includes(currentOrder.status) || currentOrder.invoiceNumber) {
+    throw new DispatchReconciliationRefusal(
+      409,
+      "This loading has posted trips and is no longer open. Use the approved dispatch reconciliation workflow."
+    );
+  }
+}
+
+function getActor(req: Request) {
+  return String(req.session.username || req.session.userId || "unknown");
 }

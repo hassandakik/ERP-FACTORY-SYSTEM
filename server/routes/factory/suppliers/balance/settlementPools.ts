@@ -144,42 +144,8 @@ export async function loadSupplierSettlementReport(companyId: number, options: S
         recordedByCutoff(sql`${factorySupplierPayments.createdAt}`)
       )
     );
-  const voucherPaymentsQuery = db
-    .select({
-      factorySupplierId: voucherEntries.factorySupplierId,
-      ...voucherEntryCurrencyColumns,
-      optional: vouchers.optional,
-    })
-    .from(voucherEntries)
-    .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
-    .where(
-      and(
-        sql`${voucherEntries.factorySupplierId} IS NOT NULL`,
-        sql`${voucherEntries.debitAmount}::numeric > 0`,
-        // Identical exclusions to the statement endpoint.
-        sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-PAY-%'`,
-        sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-SFX-%'`,
-        sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-PAYABLE-RECLASS-%'`,
-        sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-CORRECTION-%'`,
-        eq(vouchers.companyId, companyId),
-        knownAt
-          ? sql`(${vouchers.deletedAt} IS NULL OR NOT ${netPositionRecordedThrough(sql`${vouchers.deletedAt}`, knownAt, "utc-naive-timestamp")})`
-          : isNull(vouchers.deletedAt),
-        knownAt
-          ? netPositionKnownTransactionThrough(
-              sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate})`,
-              sql`${vouchers.createdAt}`,
-              knownAt,
-              "utc-naive-timestamp"
-            )
-          : asOf
-            ? sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) <= ${asOf}`
-            : sql`TRUE`,
-        knownAt
-          ? netPositionVoucherEntryKnown(sql`${voucherEntries.createdAt}`, sql`${voucherEntries.voucherId}`, knownAt)
-          : sql`TRUE`
-      )
-    );
+
+  const voucherPaymentsQuery = loadSupplierAllocations();
   const fxTransfersQuery = db
     .select()
     .from(factorySupplierFxTransfers)
@@ -253,4 +219,43 @@ export async function loadSupplierSettlementReport(companyId: number, options: S
     });
   }
   return { suppliersList, containers, balances: result };
+
+  function loadSupplierAllocations() {
+    return db
+      .select({
+        factorySupplierId: voucherEntries.factorySupplierId,
+        ...voucherEntryCurrencyColumns,
+        optional: vouchers.optional,
+      })
+      .from(voucherEntries)
+      .innerJoin(vouchers, eq(voucherEntries.voucherId, vouchers.id))
+      .where(
+        and(
+          sql`${voucherEntries.factorySupplierId} IS NOT NULL`,
+          sql`${voucherEntries.debitAmount}::numeric > 0`,
+          // Identical exclusions to the statement endpoint.
+          sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-PAY-%'`,
+          sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-SFX-%'`,
+          sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-PAYABLE-RECLASS-%'`,
+          sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-CORRECTION-%'`,
+          eq(vouchers.companyId, companyId),
+          knownAt
+            ? sql`(${vouchers.deletedAt} IS NULL OR NOT ${netPositionRecordedThrough(sql`${vouchers.deletedAt}`, knownAt, "utc-naive-timestamp")})`
+            : isNull(vouchers.deletedAt),
+          knownAt
+            ? netPositionKnownTransactionThrough(
+                sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate})`,
+                sql`${vouchers.createdAt}`,
+                knownAt,
+                "utc-naive-timestamp"
+              )
+            : asOf
+              ? sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) <= ${asOf}`
+              : sql`TRUE`,
+          knownAt
+            ? netPositionVoucherEntryKnown(sql`${voucherEntries.createdAt}`, sql`${voucherEntries.voucherId}`, knownAt)
+            : sql`TRUE`
+        )
+      );
+  }
 }

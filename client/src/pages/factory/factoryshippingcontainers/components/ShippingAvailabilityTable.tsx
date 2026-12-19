@@ -64,6 +64,68 @@ export function ShippingAvailabilityTable() {
   );
   const archiveRules = useArchiveRules(isLoading, isError, archivedRows, selectedCompany);
 
+  const renderShippingAvailabilityTableContent = () => <div className="overflow-x-auto">
+    <div className="px-3 pt-2">{rules.controls}</div>
+    {rules.noMatches && (
+      <p className="px-3 py-2 text-sm text-muted-foreground">No availability rows match the column filters.</p>
+    )}
+    <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
+      <TableHeader>
+        <TableRow>
+          <TableHead className="text-xs w-36">Date</TableHead>
+          <TableHead className="text-xs">Shipping Company</TableHead>
+          <TableHead className="text-xs w-40">Available Containers</TableHead>
+          <TableHead className="text-xs">Note</TableHead>
+          <TableHead className="text-xs">Details</TableHead>
+          <ActionsHead className="text-xs w-40" />
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {isLoading ? (
+          <TableRow>
+            <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin inline me-2" />
+              Loading…
+            </TableCell>
+          </TableRow>
+        ) : isError ? (
+          <TableRow>
+            <TableCell colSpan={6} className="text-center py-6 text-destructive">
+              Could not load availability.{" "}
+              <Button size="sm" variant="outline" onClick={() => void refetch()}>
+                Retry
+              </Button>
+            </TableCell>
+          </TableRow>
+        ) : activeRows.length === 0 && !adding ? (
+          <TableRow>
+            <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
+              No active rows. Click "Add Row" to start.
+            </TableCell>
+          </TableRow>
+        ) : (
+          <ShippingAvailabilityTableContent
+            activeRows={canFilter ? rules.filteredRows : activeRows}
+            adding={adding}
+            addMutation={addMutation}
+            archiveMutation={archiveMutation}
+            canAddRow={canAddRow}
+            deleteMutation={deleteMutation}
+            editing={editing}
+            handleAddKey={handleAddKey}
+            handleEditKey={handleEditKey}
+            newRow={newRow}
+            recordChanges={recordChanges}
+            saveMutation={saveMutation}
+            setAdding={setAdding}
+            setEditing={setEditing}
+            setNewRow={setNewRow}
+            startEdit={startEdit}
+          />
+        )}
+      </TableBody>
+    </Table>
+  </div>;
   return (
     <div className="space-y-3">
       <div className="rounded-md border overflow-hidden">
@@ -93,70 +155,8 @@ export function ShippingAvailabilityTable() {
             </Button>
           )}
         </div>
-
         {expanded && (
-          <div className="overflow-x-auto">
-            <div className="px-3 pt-2">{rules.controls}</div>
-            {rules.noMatches && (
-              <p className="px-3 py-2 text-sm text-muted-foreground">No availability rows match the column filters.</p>
-            )}
-            <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="text-xs w-36">Date</TableHead>
-                  <TableHead className="text-xs">Shipping Company</TableHead>
-                  <TableHead className="text-xs w-40">Available Containers</TableHead>
-                  <TableHead className="text-xs">Note</TableHead>
-                  <TableHead className="text-xs">Details</TableHead>
-                  <ActionsHead className="text-xs w-40" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin inline me-2" />
-                      Loading…
-                    </TableCell>
-                  </TableRow>
-                ) : isError ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-6 text-destructive">
-                      Could not load availability.{" "}
-                      <Button size="sm" variant="outline" onClick={() => void refetch()}>
-                        Retry
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ) : activeRows.length === 0 && !adding ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
-                      No active rows. Click "Add Row" to start.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  <ShippingAvailabilityTableContent
-                    activeRows={canFilter ? rules.filteredRows : activeRows}
-                    adding={adding}
-                    addMutation={addMutation}
-                    archiveMutation={archiveMutation}
-                    canAddRow={canAddRow}
-                    deleteMutation={deleteMutation}
-                    editing={editing}
-                    handleAddKey={handleAddKey}
-                    handleEditKey={handleEditKey}
-                    newRow={newRow}
-                    recordChanges={recordChanges}
-                    saveMutation={saveMutation}
-                    setAdding={setAdding}
-                    setEditing={setEditing}
-                    setNewRow={setNewRow}
-                    startEdit={startEdit}
-                  />
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          renderShippingAvailabilityTableContent()
         )}
       </div>
 

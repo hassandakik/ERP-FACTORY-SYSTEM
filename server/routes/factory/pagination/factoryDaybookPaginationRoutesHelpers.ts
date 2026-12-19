@@ -50,22 +50,7 @@ async function deriveBaleStockEntryAmounts(rows: BaleStockDaybookRow[], companyI
   const baleRows = rows.filter((row) => row.id > 0 && row.txType === "BALE_STOCK_ENTRY" && row.metaJson);
   if (baleRows.length === 0) return;
 
-  const baleIdToRows = new Map();
-  for (const row of baleRows) {
-    try {
-      const meta = JSON.parse(row.metaJson || "{}");
-      const bales = Array.isArray(meta.bales) ? meta.bales : [];
-      for (const bale of bales) {
-        const id = Number.parseInt(String(bale.id), 10);
-        if (!Number.isInteger(id) || String(id) !== String(bale.id)) continue;
-        const linked = baleIdToRows.get(id) ?? [];
-        linked.push(row);
-        baleIdToRows.set(id, linked);
-      }
-    } catch {
-      // Preserve the stored amount when legacy metadata cannot be parsed.
-    }
-  }
+  const baleIdToRows = indexBaleRows(baleRows);
   if (baleIdToRows.size === 0) return;
 
   const baleRecords = await db
@@ -111,14 +96,18 @@ async function deriveBaleStockEntryAmounts(rows: BaleStockDaybookRow[], companyI
     if (product.articleCode) priceByArticleCode.set(product.articleCode, price);
   }
 
-  const rowTotals = new Map<number, number>();
-  for (const bale of baleRecords) {
-    let price = bale.productId ? priceByProductId.get(bale.productId) || 0 : 0;
-    if (price === 0 && bale.articleCode) price = priceByArticleCode.get(bale.articleCode) || 0;
-    for (const row of baleIdToRows.get(bale.id) ?? []) {
-      rowTotals.set(row.id, (rowTotals.get(row.id) || 0) + price);
+  const calculateRowTotals = () => {
+    const rowTotals = new Map<number, number>();
+    for (const bale of baleRecords) {
+      let price = bale.productId ? priceByProductId.get(bale.productId) || 0 : 0;
+      if (price === 0 && bale.articleCode) price = priceByArticleCode.get(bale.articleCode) || 0;
+      for (const row of baleIdToRows.get(bale.id) ?? []) {
+        rowTotals.set(row.id, (rowTotals.get(row.id) || 0) + price);
+      }
     }
-  }
+    return rowTotals;
+  };
+  const rowTotals = calculateRowTotals();
 
   for (const row of baleRows) {
     const derived = rowTotals.get(row.id);
@@ -210,4 +199,24 @@ export async function sendFactoryDaybookPage(
     hasNextPage: page < totalPages,
     hasPreviousPage: page > 1 && totalPages > 0,
   });
+}
+
+function indexBaleRows(baleRows: BaleStockDaybookRow[]) {
+  const baleIdToRows = new Map();
+  for (const row of baleRows) {
+    try {
+      const meta = JSON.parse(row.metaJson || "{}");
+      const bales = Array.isArray(meta.bales) ? meta.bales : [];
+      for (const bale of bales) {
+        const id = Number.parseInt(String(bale.id), 10);
+        if (!Number.isInteger(id) || String(id) !== String(bale.id)) continue;
+        const linked = baleIdToRows.get(id) ?? [];
+        linked.push(row);
+        baleIdToRows.set(id, linked);
+      }
+    } catch {
+      // Preserve the stored amount when legacy metadata cannot be parsed.
+    }
+  }
+  return baleIdToRows;
 }

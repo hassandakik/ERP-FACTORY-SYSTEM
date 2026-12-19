@@ -31,13 +31,7 @@ export function FactoryDaybookCostCenters({ entry }: { entry: DaybookEntry }) {
   const canRead = hasRolePermission(role, "system.developer");
   const canWrite = hasRolePermission(role, "system.developer");
   const voucherBacked = entry.referenceTable?.toLowerCase() === "vouchers" && Number(entry.referenceId) > 0;
-  const standalone =
-    entry.id > 0 &&
-    STANDALONE_EXPENSE_TYPES.has(entry.txType) &&
-    // Same rule as the API and database: any reference means the expense is
-    // recognized elsewhere (voucher, POS sale, document) and is tagged there.
-    !(entry.referenceTable || "").trim() &&
-    entry.referenceId == null;
+  const standalone = resolveCostCenterAccess(entry);
   const [editing, setEditing] = useState(false);
   const [revision, setRevision] = useState(0);
   const { data, isLoading, isError, error } = useQuery<SourceCostCenterAllocation>({
@@ -58,19 +52,7 @@ export function FactoryDaybookCostCenters({ entry }: { entry: DaybookEntry }) {
   // rather than reporting the entry as ineligible when the page is not granted.
   if (isError && costCenterAccessDenied(error)) return null;
 
-  const source: VoucherExpenseEntry = {
-    entryId: entry.id,
-    accountName: entry.description || "Factory operating expense",
-    accountCode: "FACTORY_DAYBOOK",
-    accountType: "Expense",
-    costTreatment: "EXPENSE",
-    currency: entry.currencyCode,
-    amountNative: data?.totalNative ?? String(entry.amountCurrency),
-    amountBase: data?.totalBase ?? String(entry.amountUsd),
-    allocatedNative: data?.allocatedNative ?? "0",
-    allocatedBase: data?.allocatedBase ?? "0",
-    allocationCount: data?.splits?.length ?? 0,
-  };
+  const source = buildExpenseSource(entry, data);
   return (
     <section aria-label="Factory cost center allocation" className="rounded-md border p-3 space-y-2">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -115,4 +97,32 @@ export function FactoryDaybookCostCenters({ entry }: { entry: DaybookEntry }) {
       )}
     </section>
   );
+}
+
+function buildExpenseSource(entry: DaybookEntry, data: SourceCostCenterAllocation | undefined) {
+  const source: VoucherExpenseEntry = {
+    entryId: entry.id,
+    accountName: entry.description || "Factory operating expense",
+    accountCode: "FACTORY_DAYBOOK",
+    accountType: "Expense",
+    costTreatment: "EXPENSE",
+    currency: entry.currencyCode,
+    amountNative: data?.totalNative ?? String(entry.amountCurrency),
+    amountBase: data?.totalBase ?? String(entry.amountUsd),
+    allocatedNative: data?.allocatedNative ?? "0",
+    allocatedBase: data?.allocatedBase ?? "0",
+    allocationCount: data?.splits?.length ?? 0,
+  };
+  return source;
+}
+
+function resolveCostCenterAccess(entry: DaybookEntry) {
+  const standalone =
+    entry.id > 0 &&
+    STANDALONE_EXPENSE_TYPES.has(entry.txType) &&
+    // Same rule as the API and database: any reference means the expense is
+    // recognized elsewhere (voucher, POS sale, document) and is tagged there.
+    !(entry.referenceTable || "").trim() &&
+    entry.referenceId == null;
+  return standalone;
 }

@@ -67,20 +67,6 @@ export function compareFactoryLoadingDispatch(input: {
     duplicateBales,
   } = loadingDispatchComparison;
 
-  type Accumulator = {
-    articleCode: string;
-    productName: string;
-    loadedQty: number;
-    loadedWeightKg: number;
-    scannedQty: number;
-    scannedWeightKg: number;
-    matchedQty: number;
-    plannedQty: number | null;
-    plannedWeightKg: number;
-    exactPlannedQty: number;
-    hasExactPlan: boolean;
-    priorityRank: number | null;
-  };
   const groups = new Map<string, Accumulator>();
   function group(code: string, name = ""): Accumulator {
     const key = articleKey(code);
@@ -106,44 +92,19 @@ export function compareFactoryLoadingDispatch(input: {
     return found;
   }
 
-  for (const bale of loadedMap.values()) {
-    const g = group(bale.articleCode, bale.productName);
-    g.loadedQty += 1;
-    g.loadedWeightKg += weight(bale.weightKg);
-  }
-  for (const scan of scopedByBale.values()) {
-    const b = loadedMap.get(scan.baleId) ?? scan;
-    const g = group(b.articleCode, b.productName);
-    g.scannedQty += 1;
-    g.scannedWeightKg += weight(scan.weightKg);
-    if (loadedMap.has(scan.baleId)) g.matchedQty += 1;
-  }
+  accumulateActualBales(loadedMap, group, scopedByBale);
 
-  if (byTrip) {
-    for (const expected of scopedPlannedBales) {
-      const b = loadedMap.get(expected.baleId) ?? expected;
-      const g = group(b.articleCode, b.productName);
-      g.plannedQty = (g.plannedQty ?? 0) + 1;
-      g.plannedWeightKg += weight(b.weightKg);
-      g.exactPlannedQty += 1;
-      g.hasExactPlan = true;
-    }
-    // Priority article quantities supersede exact counts for article totals.
-    // Exact bale allocations remain authoritative for missing-reference lists.
-    for (const expected of scopedPlannedArticles) {
-      const g = group(expected.articleCode, expected.productName);
-      g.plannedQty = Math.max(0, expected.expectedQty);
-      g.priorityRank = expected.priorityRank;
-    }
-  }
-
+  accumulateExpectedBales(byTrip, scopedPlannedBales, loadedMap, group, scopedPlannedArticles);
   // Exact assigned references must override a superficial article-level
   // quantity match: 6 different scanned bales cannot satisfy 6 planned IDs.
   const exactMissingByArticle = new Map<string, number>();
-  for (const bale of missingBales) {
-    const k = articleKey(bale.articleCode);
-    exactMissingByArticle.set(k, (exactMissingByArticle.get(k) ?? 0) + 1);
-  }
+  const updateExactMissingByArticle = () => {
+    for (const bale of missingBales) {
+      const k = articleKey(bale.articleCode);
+      exactMissingByArticle.set(k, (exactMissingByArticle.get(k) ?? 0) + 1);
+    }
+  };
+  updateExactMissingByArticle();
   const unexpectedByArticle = new Map<string, number>();
   for (const bale of unexpectedBales) {
     const k = articleKey(bale.articleCode);
@@ -153,7 +114,8 @@ export function compareFactoryLoadingDispatch(input: {
   const articles: ComparisonArticleRow[] = [...groups.values()]
     .filter((g) => !byTrip || g.scannedQty > 0 || g.plannedQty !== null)
     .map((g) => {
-      const expectedQty = !byTrip ? g.loadedQty : !hasTripPlan ? null : (g.plannedQty ?? 0);
+      const resolveHasTripPlanPlanned = () => !hasTripPlan ? null : (g.plannedQty ?? 0);
+      const expectedQty = !byTrip ? g.loadedQty : resolveHasTripPlanPlanned();
       // A trip without a plan has no meaningful missing/extra count for
       // individual article types: 0 expected would incorrectly mean "extra".
       const missingQty =
@@ -172,6 +134,11 @@ export function compareFactoryLoadingDispatch(input: {
             : Math.max(0, g.scannedQty - g.matchedQty);
       const matchedQty = expectedQty === null ? g.matchedQty : Math.max(0, expectedQty - (missingQty ?? 0));
       const status = articleStatus(expectedQty, missingQty, extraQty);
+      const resolveExpectedWeightKg = () => byTrip
+        ? g.hasExactPlan && g.exactPlannedQty === expectedQty
+          ? roundKg(g.plannedWeightKg)
+          : null
+        : roundKg(g.loadedWeightKg);
       return {
         articleCode: g.articleCode,
         productName: g.productName,
@@ -180,11 +147,7 @@ export function compareFactoryLoadingDispatch(input: {
         matchedQty,
         missingQty,
         extraQty,
-        expectedWeightKg: byTrip
-          ? g.hasExactPlan && g.exactPlannedQty === expectedQty
-            ? roundKg(g.plannedWeightKg)
-            : null
-          : roundKg(g.loadedWeightKg),
+        expectedWeightKg: resolveExpectedWeightKg(),
         scannedWeightKg: roundKg(g.scannedWeightKg),
         priorityRank: g.priorityRank,
         status,
@@ -237,35 +200,35 @@ export function compareFactoryLoadingDispatch(input: {
   unexpectedBales.sort(byReference);
   crossTripBales.sort(byReference);
   duplicateBales.sort(byReference);
-
+  const resolveSummary = () => ({
+    loadedBales: loadedMap.size,
+    loadedWeightKg: roundKg([...loadedMap.values()].reduce((sum, b) => sum + weight(b.weightKg), 0)),
+    expectedBales: expectedBalesCount,
+    expectedWeightKg,
+    weightDifferenceKg: expectedWeightKg === null ? null : roundKg(expectedWeightKg - verifiedWeightKg),
+    verifiedBales,
+    verifiedWeightKg,
+    matchedBales,
+    missingBales: missingQtyTotal,
+    unexpectedBales: unexpectedBales.length,
+    exactMissingBales: missingBales.length,
+    crossTripMisplacedBales: crossTripBales.length,
+    duplicateBales: duplicateBales.length,
+    progressPercent:
+      expectedBalesCount === null
+        ? null
+        : expectedBalesCount === 0
+          ? verifiedBales === 0
+            ? 100
+            : 0
+          : Math.min(100, Math.round((100 * matchedBales) / expectedBalesCount)),
+  });
   return {
     scope: byTrip ? "trip" : "overall",
     dispatch: trip,
     planSource,
     hasTripPlan,
-    summary: {
-      loadedBales: loadedMap.size,
-      loadedWeightKg: roundKg([...loadedMap.values()].reduce((sum, b) => sum + weight(b.weightKg), 0)),
-      expectedBales: expectedBalesCount,
-      expectedWeightKg,
-      weightDifferenceKg: expectedWeightKg === null ? null : roundKg(expectedWeightKg - verifiedWeightKg),
-      verifiedBales,
-      verifiedWeightKg,
-      matchedBales,
-      missingBales: missingQtyTotal,
-      unexpectedBales: unexpectedBales.length,
-      exactMissingBales: missingBales.length,
-      crossTripMisplacedBales: crossTripBales.length,
-      duplicateBales: duplicateBales.length,
-      progressPercent:
-        expectedBalesCount === null
-          ? null
-          : expectedBalesCount === 0
-            ? verifiedBales === 0
-              ? 100
-              : 0
-            : Math.min(100, Math.round((100 * matchedBales) / expectedBalesCount)),
-    },
+    summary: resolveSummary(),
     articles,
     missingBales,
     unexpectedBales,
@@ -274,3 +237,63 @@ export function compareFactoryLoadingDispatch(input: {
     trips: tripSummaries,
   };
 }
+
+function accumulateExpectedBales(
+  byTrip: boolean,
+  scopedPlannedBales: ComparisonExpectedBale[],
+  loadedMap: Map<number, ComparisonBale>,
+  group: (code: string, name?: string) => Accumulator,
+  scopedPlannedArticles: ComparisonExpectedArticle[]
+) {
+  if (byTrip) {
+    for (const expected of scopedPlannedBales) {
+      const b = loadedMap.get(expected.baleId) ?? expected;
+      const g = group(b.articleCode, b.productName);
+      g.plannedQty = (g.plannedQty ?? 0) + 1;
+      g.plannedWeightKg += weight(b.weightKg);
+      g.exactPlannedQty += 1;
+      g.hasExactPlan = true;
+    }
+    // Priority article quantities supersede exact counts for article totals.
+    // Exact bale allocations remain authoritative for missing-reference lists.
+    for (const expected of scopedPlannedArticles) {
+      const g = group(expected.articleCode, expected.productName);
+      g.plannedQty = Math.max(0, expected.expectedQty);
+      g.priorityRank = expected.priorityRank;
+    }
+  }
+}
+
+function accumulateActualBales(
+  loadedMap: Map<number, ComparisonBale>,
+  group: (code: string, name?: string) => Accumulator,
+  scopedByBale: Map<number, ComparisonScan>
+) {
+  for (const bale of loadedMap.values()) {
+    const g = group(bale.articleCode, bale.productName);
+    g.loadedQty += 1;
+    g.loadedWeightKg += weight(bale.weightKg);
+  }
+  for (const scan of scopedByBale.values()) {
+    const b = loadedMap.get(scan.baleId) ?? scan;
+    const g = group(b.articleCode, b.productName);
+    g.scannedQty += 1;
+    g.scannedWeightKg += weight(scan.weightKg);
+    if (loadedMap.has(scan.baleId)) g.matchedQty += 1;
+  }
+}
+
+type Accumulator = {
+  articleCode: string;
+  productName: string;
+  loadedQty: number;
+  loadedWeightKg: number;
+  scannedQty: number;
+  scannedWeightKg: number;
+  matchedQty: number;
+  plannedQty: number | null;
+  plannedWeightKg: number;
+  exactPlannedQty: number;
+  hasExactPlan: boolean;
+  priorityRank: number | null;
+};

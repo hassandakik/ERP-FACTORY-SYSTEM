@@ -83,12 +83,7 @@ export function decideSessionSecurity(input: SessionSecurityInput): SessionSecur
     return { valid: false, code: "SESSION_ABSOLUTE_EXPIRED" };
   }
 
-  if (
-    !Number.isInteger(input.activeCredentialVersion) ||
-    input.activeCredentialVersion < 0 ||
-    !Number.isInteger(session.credentialVersion) ||
-    session.credentialVersion !== input.activeCredentialVersion
-  ) {
+  if (credentialVersionMismatch(input, session)) {
     return { valid: false, code: "SESSION_CREDENTIALS_REVOKED" };
   }
 
@@ -98,6 +93,21 @@ export function decideSessionSecurity(input: SessionSecurityInput): SessionSecur
     }
   }
 
+  return evaluateConfirmation(input, session, now);
+}
+
+export function nextCredentialVersion(currentVersion: number): number {
+  if (!Number.isInteger(currentVersion) || currentVersion < 0 || currentVersion >= Number.MAX_SAFE_INTEGER) {
+    throw new SessionSecurityError("SESSION_CREDENTIALS_REVOKED");
+  }
+  return currentVersion + 1;
+}
+
+function evaluateConfirmation(
+  input: SessionSecurityInput,
+  session: SessionSecurityState,
+  now: number
+): SessionSecurityDecision {
   if (input.requireRecentPasswordConfirmation) {
     const confirmedAt = session.passwordConfirmedAt;
     const maxAge = input.passwordConfirmationMaxAgeMs ?? DEFAULT_PASSWORD_CONFIRMATION_MAX_AGE_MS;
@@ -115,9 +125,11 @@ export function decideSessionSecurity(input: SessionSecurityInput): SessionSecur
   return { valid: true, code: "SESSION_VALID" };
 }
 
-export function nextCredentialVersion(currentVersion: number): number {
-  if (!Number.isInteger(currentVersion) || currentVersion < 0 || currentVersion >= Number.MAX_SAFE_INTEGER) {
-    throw new SessionSecurityError("SESSION_CREDENTIALS_REVOKED");
-  }
-  return currentVersion + 1;
+function credentialVersionMismatch(input: SessionSecurityInput, session: SessionSecurityState) {
+  return (
+    !Number.isInteger(input.activeCredentialVersion) ||
+    input.activeCredentialVersion < 0 ||
+    !Number.isInteger(session.credentialVersion) ||
+    session.credentialVersion !== input.activeCredentialVersion
+  );
 }

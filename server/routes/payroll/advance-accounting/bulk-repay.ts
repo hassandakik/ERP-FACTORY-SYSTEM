@@ -55,21 +55,22 @@ export function registerAdvanceBulkRepayRoutes(app: Express) {
     validateRequest(bulkRepayInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.body.companyId || getFactoryCompanyId(req);
+        const resolveCompanyId = () => req.body.companyId || getFactoryCompanyId(req);
+        const companyId = resolveCompanyId();
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const workerId = validatedInput(req, bulkRepayInput).params.id;
-
-        const cashAccountId = req.body.cashAccountId ? parseInt(req.body.cashAccountId) : null;
+        const resolveCashAccountId = () => req.body.cashAccountId ? parseInt(req.body.cashAccountId) : null;
+        const cashAccountId = resolveCashAccountId();
         const repaymentDate = req.body.repaymentDate || getClientDate(req);
         const notes = req.body.notes || null;
         // Per-advance repayment dates sent from the frontend preview (each loan on its own month)
         const perAdvanceDates: Record<number, string> = {};
         if (Array.isArray(req.body.advances)) {
           for (const a of req.body.advances) {
-            if (a.id && a.repaymentDate) perAdvanceDates[parseInt(a.id)] = a.repaymentDate;
+            const matchesRepaymentDate = () => a.id && a.repaymentDate;
+            if (matchesRepaymentDate()) perAdvanceDates[parseInt(a.id)] = a.repaymentDate;
           }
         }
-
         if (cashAccountId) {
           const [acct] = await db
             .select({ id: ledgerAccounts.id })
@@ -77,7 +78,6 @@ export function registerAdvanceBulkRepayRoutes(app: Express) {
             .where(and(eq(ledgerAccounts.id, cashAccountId), eq(ledgerAccounts.companyId, companyId)));
           if (!acct) return res.status(400).json({ message: "Cash account not found" });
         }
-
         const [worker] = await db
           .select({ fullName: factoryWorkers.fullName })
           .from(factoryWorkers)

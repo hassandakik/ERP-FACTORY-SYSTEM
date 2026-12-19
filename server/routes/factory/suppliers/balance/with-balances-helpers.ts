@@ -31,7 +31,6 @@ export function buildSuppliersWithBalances({
   // Second pass: for parent suppliers, roll up children's stats
   const suppliersWithBalances = mapSupplierChildren(suppliersList, (s, children) => {
     const own = statsById[s.id];
-
     if (!brokerParentIds.has(s.id)) {
       const settlement = settlementBalances.get(s.id);
       const settlementDisplay = settlement
@@ -42,13 +41,14 @@ export function buildSuppliersWithBalances({
             settlementBalances: settlement.settlementBalances,
           }
         : {};
+      const resolveApproxFxRate = () => own.approxFxRate.gt(0) ? own.approxFxRate.toFixed(4) : null;
       return {
         ...s,
         totalContainers: own.totalContainers,
         totalKg: own.totalKg.toFixed(3),
         totalPaid: own.totalPaid.toFixed(2),
         totalCommissionUsd: own.commissionValue.toFixed(2),
-        approxFxRate: own.approxFxRate.gt(0) ? own.approxFxRate.toFixed(4) : null,
+        approxFxRate: resolveApproxFxRate(),
         pendingContainers: own.pendingContainers,
         otwByCurrency: own.otwByCurrency,
         receivedContainers: own.receivedContainers,
@@ -103,7 +103,6 @@ export function buildSuppliersWithBalances({
         autoSettledFreightUsd: childStats[i].autoSettledFreightUsd.toFixed(2),
       };
     });
-
     // Aggregate exposure totals for summary display (informational only).
     // Auto-settled cross-currency freight (e.g. USD freight on AUD containers) flows into
     // the broker's own USD pool automatically — exclude it from the linked exposure aggregate
@@ -114,15 +113,9 @@ export function buildSuppliersWithBalances({
       for (const cb of cs.currencyBuckets) {
         // For USD balances on a linked supplier, subtract auto-settled freight so the broker
         // card doesn't show it as an open exposure (it's already in the broker pool).
-        const effectiveBal = cb.currencyCode === "USD" ? cb.balance.minus(cs.autoSettledFreightUsd) : cb.balance;
-        if (effectiveBal.gt(0)) {
-          addTo(exposureCurrencyMap, cb.currencyCode, effectiveBal);
-          if (cb.currencyCode !== "USD" && cb.fxRateToUsd.gt(0)) {
-            const fxEntry = (exposureFxMap[cb.currencyCode] ??= { wSum: ZERO, vSum: ZERO });
-            fxEntry.wSum = fxEntry.wSum.plus(effectiveBal.times(cb.fxRateToUsd));
-            fxEntry.vSum = fxEntry.vSum.plus(effectiveBal);
-          }
-        }
+        const resolveEffectiveBal = () => cb.currencyCode === "USD" ? cb.balance.minus(cs.autoSettledFreightUsd) : cb.balance;
+        const effectiveBal = resolveEffectiveBal();
+        addCurrencyExposure(effectiveBal, exposureCurrencyMap, cb, exposureFxMap);
       }
     }
     const exposureCurrencyBalances = Object.entries(exposureCurrencyMap)
@@ -142,12 +135,12 @@ export function buildSuppliersWithBalances({
     const stmt = brokerStmtMap[s.id];
     let brokerPoolUsd: Decimal = own.balance;
     let finalExposureCurrencyBalances = exposureCurrencyBalances;
-
     if (stmt) {
       const usdLedger = stmt.currencyLedgers.find((l) => l.currencyCode === "USD");
       // A broker's pool is independent from linked-supplier exposure.
       // Use every currency from the same broker statement, not EUR/AUD only.
-      brokerPoolUsd = usdLedger ? toMoney(usdLedger.netBalance) : ZERO;
+      const resolveUsdLedgerMoneyNet = () => usdLedger ? toMoney(usdLedger.netBalance) : ZERO;
+      brokerPoolUsd = resolveUsdLedgerMoneyNet();
       finalExposureCurrencyBalances = stmt.currencyLedgers
         .filter((section) => section.currencyCode !== "USD")
         .filter((section) => toMoney(section.netBalance).abs().gt(0.001))
@@ -162,7 +155,6 @@ export function buildSuppliersWithBalances({
       (sum, e) => sum.plus(e.currencyCode === "USD" ? e.balance : e.balance.times(e.fxRateToUsd)),
       brokerPoolUsd
     );
-
     const brokerLedger = ledgerFields(s.id);
     // The broker is a different model: its statement's signed currency pools
     // are authoritative; linked suppliers are NOT added a second time.
@@ -189,7 +181,7 @@ export function buildSuppliersWithBalances({
           }))
           .filter((section) => toMoney(section.balance).abs().gt(0.001))
       : null;
-    return {
+    const buildTotalContainersKg = () => ({
       ...s,
       totalContainers: aggContainers,
       totalKg: aggKg.toFixed(3),
@@ -227,7 +219,24 @@ export function buildSuppliersWithBalances({
         })),
         fxUnresolved: own.fxUnresolved || childStats.some((cs) => cs.fxUnresolved),
       },
-    };
+    });
+    return buildTotalContainersKg();
   });
   return { suppliersWithBalances };
+}
+
+function addCurrencyExposure(
+  effectiveBal: Decimal,
+  exposureCurrencyMap: MoneyBucket,
+  cb: { currencyCode: string; balance: Decimal; fxRateToUsd: Decimal },
+  exposureFxMap: Record<string, { wSum: Decimal; vSum: Decimal }>
+) {
+  if (effectiveBal.gt(0)) {
+    addTo(exposureCurrencyMap, cb.currencyCode, effectiveBal);
+    if (cb.currencyCode !== "USD" && cb.fxRateToUsd.gt(0)) {
+      const fxEntry = (exposureFxMap[cb.currencyCode] ??= { wSum: ZERO, vSum: ZERO });
+      fxEntry.wSum = fxEntry.wSum.plus(effectiveBal.times(cb.fxRateToUsd));
+      fxEntry.vSum = fxEntry.vSum.plus(effectiveBal);
+    }
+  }
 }

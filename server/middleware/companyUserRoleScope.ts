@@ -71,49 +71,11 @@ export async function enforceCompanyUserRoleScope(req: Request, res: Response): 
   const method = req.method.toUpperCase();
   const path = req.path;
 
-  if (method === "GET" && (path === "/api/users" || path === "/api/users/chatbot-status")) {
-    const roleRows = await loadRoleRows();
-    const visibleIds = visibleUserIdsForCompany(roleRows, companyId);
-    installJsonArrayFilter(res, (rows) =>
-      rows.filter((row) => {
-        const id = asRecord(row)?.id;
-        return typeof id === "string" && visibleIds.has(id);
-      })
-    );
-    return true;
-  }
-
-  if (method === "GET" && path === "/api/sessions" && !hasRolePermission(actorRole, "system.developer")) {
-    const roleRows = await loadRoleRows();
-    const userIds = [...new Set(roleRows.map((row) => row.userId))];
-    const visibleSessionUserIds = new Set(
-      userIds.filter((targetUserId) => canMutateGlobalUserAccount(roleRows, targetUserId, companyId, actorRole))
-    );
-    visibleSessionUserIds.add(sessionUserId);
-    installJsonArrayFilter(res, (rows) =>
-      rows.filter((row) => {
-        const userId = asRecord(row)?.userId;
-        return typeof userId === "string" && visibleSessionUserIds.has(userId);
-      })
-    );
-    return true;
-  }
-
-  const sessionMatch = path.match(/^\/api\/sessions\/([^/]+)$/);
-  if (method === "DELETE" && sessionMatch && !hasRolePermission(actorRole, "system.developer")) {
-    const sid = decodeURIComponent(sessionMatch[1]);
-    const result = await pool.query(`SELECT sess FROM session WHERE sid = $1`, [sid]);
-    const targetUserId = result.rows[0]?.sess?.userId;
-    if (!targetUserId) return true;
-    if (targetUserId === sessionUserId) return true;
-
-    const targetRows = await loadRoleRows(targetUserId);
-    if (!canMutateGlobalUserAccount(targetRows, targetUserId, companyId, actorRole)) {
-      return deny(req, res, companyId, "SESSION_TARGET_SCOPE_DENIED", "Session not found");
-    }
-    return true;
-  }
-
+  const scope = { req, res, companyId, actorRole, sessionUserId, method, path };
+  const collection = await filterUserCollections(scope);
+  if (collection !== undefined) return collection;
+  const session = await checkSessionRemoval(scope);
+  if (session !== undefined) return session;
   const rolesMatch = path.match(/^\/api\/users\/([^/]+)\/company-roles$/);
   if (method === "GET" && rolesMatch) {
     const targetUserId = decodeURIComponent(rolesMatch[1]);
@@ -155,66 +117,12 @@ export async function enforceCompanyUserRoleScope(req: Request, res: Response): 
   }
 
   if (method === "POST" && path === "/api/user-company-roles") {
-    const body = req.body as Record<string, unknown> | undefined;
-    if (body?.companyId !== undefined && !canAssignCompany(actorRole, body.companyId, companyId)) {
-      return deny(req, res, companyId, "ROLE_COMPANY_SCOPE_DENIED", "You don't have access to this company", 403);
-    }
-    if (!canAssignRole(actorRole, body?.role)) {
-      return deny(
-        req,
-        res,
-        companyId,
-        "DEVELOPER_ROLE_ASSIGNMENT_DENIED",
-        "Only a Developer can assign the Developer role",
-        403
-      );
-    }
-
-    const targetUserId = body?.userId;
-    if (typeof targetUserId === "string" && targetUserId.length > 0) {
-      const targetRows = await loadRoleRows(targetUserId);
-      if (!canAssignExistingTargetUser(targetRows, targetUserId, actorRole)) {
-        return deny(req, res, companyId, "ROLE_TARGET_SCOPE_DENIED", "User not found");
-      }
-    }
-    return true;
+    return checkRoleAssignment(scope);
   }
 
   const roleMatch = path.match(/^\/api\/user-company-roles\/(\d+)$/);
   if (roleMatch && ["PATCH", "DELETE"].includes(method)) {
-    const roleId = Number(roleMatch[1]);
-    const [targetRole] = await db
-      .select({
-        userId: userCompanyRoles.userId,
-        companyId: userCompanyRoles.companyId,
-      })
-      .from(userCompanyRoles)
-      .where(eq(userCompanyRoles.id, roleId))
-      .limit(1);
-
-    if (!targetRole || (!hasRolePermission(actorRole, "system.developer") && targetRole.companyId !== companyId)) {
-      return deny(req, res, companyId, "ROLE_RECORD_SCOPE_DENIED", "Role not found");
-    }
-
-    const targetRows = await loadRoleRows(targetRole.userId);
-    if (
-      !hasRolePermission(actorRole, "system.developer") &&
-      !canAccessTargetUser(targetRows, targetRole.userId, companyId, actorRole)
-    ) {
-      return deny(req, res, companyId, "ROLE_TARGET_SCOPE_DENIED", "Role not found");
-    }
-
-    const requestedRole = (req.body as Record<string, unknown> | undefined)?.role;
-    if (!canAssignRole(actorRole, requestedRole)) {
-      return deny(
-        req,
-        res,
-        companyId,
-        "DEVELOPER_ROLE_ASSIGNMENT_DENIED",
-        "Only a Developer can assign the Developer role",
-        403
-      );
-    }
+    return checkRoleChange(scope, Number(roleMatch[1]));
   }
 
   return true;
@@ -230,4 +138,120 @@ function buildGlobalUserMutationId(
     : resetPasswordMatch && method === "POST"
       ? decodeURIComponent(resetPasswordMatch[1])
       : null;
+}
+
+type Scope = {
+  req: Request;
+  res: Response;
+  companyId: number;
+  actorRole: NonNullable<Request["session"]["currentRole"]>;
+  sessionUserId: string;
+  method: string;
+  path: string;
+};
+async function filterUserCollections({ companyId, actorRole, sessionUserId, method, path, res }: Scope) {
+  if (method === "GET" && (path === "/api/users" || path === "/api/users/chatbot-status")) {
+    const roleRows = await loadRoleRows();
+    const visibleIds = visibleUserIdsForCompany(roleRows, companyId);
+    installJsonArrayFilter(res, (rows) =>
+      rows.filter((row) => {
+        const id = asRecord(row)?.id;
+        return typeof id === "string" && visibleIds.has(id);
+      })
+    );
+    return true;
+  }
+
+  if (method === "GET" && path === "/api/sessions" && !hasRolePermission(actorRole, "system.developer")) {
+    const roleRows = await loadRoleRows();
+    const userIds = [...new Set(roleRows.map((row) => row.userId))];
+    const visibleSessionUserIds = new Set(
+      userIds.filter((targetUserId) => canMutateGlobalUserAccount(roleRows, targetUserId, companyId, actorRole))
+    );
+    visibleSessionUserIds.add(sessionUserId);
+    installJsonArrayFilter(res, (rows) =>
+      rows.filter((row) => {
+        const userId = asRecord(row)?.userId;
+        return typeof userId === "string" && visibleSessionUserIds.has(userId);
+      })
+    );
+    return true;
+  }
+}
+async function checkSessionRemoval({ req, res, companyId, actorRole, sessionUserId, method, path }: Scope) {
+  const sessionMatch = path.match(/^\/api\/sessions\/([^/]+)$/);
+  if (method === "DELETE" && sessionMatch && !hasRolePermission(actorRole, "system.developer")) {
+    const sid = decodeURIComponent(sessionMatch[1]);
+    const result = await pool.query(`SELECT sess FROM session WHERE sid = $1`, [sid]);
+    const targetUserId = result.rows[0]?.sess?.userId;
+    if (!targetUserId) return true;
+    if (targetUserId === sessionUserId) return true;
+
+    const targetRows = await loadRoleRows(targetUserId);
+    if (!canMutateGlobalUserAccount(targetRows, targetUserId, companyId, actorRole)) {
+      return deny(req, res, companyId, "SESSION_TARGET_SCOPE_DENIED", "Session not found");
+    }
+    return true;
+  }
+}
+async function checkRoleAssignment({ req, res, companyId, actorRole }: Scope) {
+  const body = req.body as Record<string, unknown> | undefined;
+  if (body?.companyId !== undefined && !canAssignCompany(actorRole, body.companyId, companyId)) {
+    return deny(req, res, companyId, "ROLE_COMPANY_SCOPE_DENIED", "You don't have access to this company", 403);
+  }
+  if (!canAssignRole(actorRole, body?.role)) {
+    return deny(
+      req,
+      res,
+      companyId,
+      "DEVELOPER_ROLE_ASSIGNMENT_DENIED",
+      "Only a Developer can assign the Developer role",
+      403
+    );
+  }
+
+  const targetUserId = body?.userId;
+  if (typeof targetUserId === "string" && targetUserId.length > 0) {
+    const targetRows = await loadRoleRows(targetUserId);
+    if (!canAssignExistingTargetUser(targetRows, targetUserId, actorRole)) {
+      return deny(req, res, companyId, "ROLE_TARGET_SCOPE_DENIED", "User not found");
+    }
+  }
+  return true;
+}
+
+async function checkRoleChange({ req, res, companyId, actorRole }: Scope, roleId: number) {
+  const [targetRole] = await db
+    .select({
+      userId: userCompanyRoles.userId,
+      companyId: userCompanyRoles.companyId,
+    })
+    .from(userCompanyRoles)
+    .where(eq(userCompanyRoles.id, roleId))
+    .limit(1);
+
+  if (!targetRole || (!hasRolePermission(actorRole, "system.developer") && targetRole.companyId !== companyId)) {
+    return deny(req, res, companyId, "ROLE_RECORD_SCOPE_DENIED", "Role not found");
+  }
+
+  const targetRows = await loadRoleRows(targetRole.userId);
+  if (
+    !hasRolePermission(actorRole, "system.developer") &&
+    !canAccessTargetUser(targetRows, targetRole.userId, companyId, actorRole)
+  ) {
+    return deny(req, res, companyId, "ROLE_TARGET_SCOPE_DENIED", "Role not found");
+  }
+
+  const requestedRole = (req.body as Record<string, unknown> | undefined)?.role;
+  if (!canAssignRole(actorRole, requestedRole)) {
+    return deny(
+      req,
+      res,
+      companyId,
+      "DEVELOPER_ROLE_ASSIGNMENT_DENIED",
+      "Only a Developer can assign the Developer role",
+      403
+    );
+  }
+  return true;
 }

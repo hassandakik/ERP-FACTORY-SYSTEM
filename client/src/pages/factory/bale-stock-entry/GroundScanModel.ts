@@ -89,8 +89,8 @@ export function useGroundScanModel() {
 
   async function handleScan(code = scanInput) {
     const value = normalizeGroundScanReference(code);
-    if (!value || scanInFlight.current) return;
-
+    const matchesScanInFlight = () => !value || scanInFlight.current;
+    if (matchesScanInFlight()) return;
     if (itemByReference.has(value)) {
       showDuplicate(value);
       return;
@@ -129,7 +129,6 @@ export function useGroundScanModel() {
         status,
         isInLoadingOrder,
       });
-
       // apiRequest rejects HTTP errors before returning; handle 409/4xx in the
       // catch below instead of treating every business rejection as a network fault.
       setScanInput("");
@@ -138,12 +137,14 @@ export function useGroundScanModel() {
       await invalidate();
     } catch (error) {
       const details = getErrorDetails(error);
+      const matchesDetails500 = () => details.status && details.status < 500;
       if (details.status === 409) {
         showDuplicate(value);
         await invalidate();
-      } else if (details.status && details.status < 500) {
+      } else if (matchesDetails500()) {
         // Show actual validation/permission errors returned by the server.
-        setScanError(details.message || `Scan rejected (HTTP ${details.status})`);
+        const resolveScanDetailsMessageRejected = () => setScanError(details.message || `Scan rejected (HTTP ${details.status})`);
+        resolveScanDetailsMessageRejected();
         toast({ title: "Scan rejected", description: details.message, variant: "destructive" });
       } else if (details.status) {
         setScanError(`Server error (HTTP ${details.status}) — retry or contact support`);
@@ -156,7 +157,6 @@ export function useGroundScanModel() {
       setTimeout(() => scanRef.current?.focus(), 50);
     }
   }
-
   const removeScan = useStableRemoveScan(itemByReference, removeMutation.mutate);
 
   async function handleMigrateUpload() {

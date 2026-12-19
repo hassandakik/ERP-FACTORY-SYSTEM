@@ -68,6 +68,21 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
     setActiveSection,
     toggleNetProfitSection,
   } = analytics;
+  const renderNetProfit = (profit: NonNullable<typeof netProfitData>) => !plStartDate &&
+    !plEndDate &&
+    profit.openingBalancesNet != null &&
+    profit.openingBalancesNet !== 0 && (
+      <div
+        className="flex items-center justify-between px-4 py-3 rounded-lg border bg-muted/30"
+        data-testid="row-opening-balances"
+      >
+        <span className="flex items-center gap-2 font-medium text-sm">
+          <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+          Opening Balances (Balance B/F)
+        </span>
+        <span className="font-mono text-sm">{formatAmount(profit.openingBalancesNet)}</span>
+      </div>
+    );
   return (
     <>
       {activeSection === "reports" && (
@@ -80,7 +95,6 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                 Net Profit (P&L Statement)
               </h3>
             </div>
-
             {loadingNetProfit ? (
               <div className="space-y-3">
                 {[1, 2, 3, 4, 5].map((i) => (
@@ -90,21 +104,7 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
             ) : netProfitData ? (
               <div className="space-y-6">
                 {/* Opening Balances — shown only for All Time view (no date filter) */}
-                {!plStartDate &&
-                  !plEndDate &&
-                  netProfitData.openingBalancesNet != null &&
-                  netProfitData.openingBalancesNet !== 0 && (
-                    <div
-                      className="flex items-center justify-between px-4 py-3 rounded-lg border bg-muted/30"
-                      data-testid="row-opening-balances"
-                    >
-                      <span className="flex items-center gap-2 font-medium text-sm">
-                        <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
-                        Opening Balances (Balance B/F)
-                      </span>
-                      <span className="font-mono text-sm">{formatAmount(netProfitData.openingBalancesNet)}</span>
-                    </div>
-                  )}
+                {renderNetProfit(netProfitData)}
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {/* Left Pane */}

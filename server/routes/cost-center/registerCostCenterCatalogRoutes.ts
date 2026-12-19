@@ -139,11 +139,10 @@ export function registerCostCenterCatalogRoutes(app: Express, prefix: string) {
       const accountId = value.sourceKind === "VOUCHER_ENTRY" ? (value.ledgerAccountId ?? null) : null;
       const factoryType = value.sourceKind === "FACTORY_DAYBOOK" ? (value.factoryTxType ?? null) : null;
       const moduleName = value.sourceKind === "VOUCHER_ENTRY" ? (value.sourceModule ?? null) : null;
-      if (
-        (value.sourceKind === "VOUCHER_ENTRY" && (!accountId || value.factoryTxType != null)) ||
-        (value.sourceKind === "FACTORY_DAYBOOK" &&
-          (!factoryType || value.ledgerAccountId != null || value.sourceModule != null))
-      ) {
+      const matchesSourceKindVoucherEntry = () => (value.sourceKind === "VOUCHER_ENTRY" && (!accountId || value.factoryTxType != null)) ||
+      (value.sourceKind === "FACTORY_DAYBOOK" &&
+        (!factoryType || value.ledgerAccountId != null || value.sourceModule != null));
+      if (matchesSourceKindVoucherEntry()) {
         throw new ApiError(400, "Invalid source definition for automatic rule");
       }
       if (new Set(value.splits.map((s) => s.costCenterId)).size !== value.splits.length) {

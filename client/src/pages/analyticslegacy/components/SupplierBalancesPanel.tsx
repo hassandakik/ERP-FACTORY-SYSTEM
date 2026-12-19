@@ -48,11 +48,7 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
     : selectedCompany?.companyType === "properties"
       ? "properties.analytics"
       : "erp.analytics";
-
-  return (
-    <Card>
-      <CardContent className="p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 -mx-6 px-6 pb-4 mb-4 border-b border-border">
+  const renderRowsExportMenu = () => <div className="flex flex-wrap items-center justify-between gap-3 -mx-6 px-6 pb-4 mb-4 border-b border-border">
           <div className="flex items-center gap-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Truck className="h-4 w-4" />
@@ -95,7 +91,11 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
               </div>
             </div>
           )}
-        </div>
+        </div>;
+  return (
+    <Card>
+      <CardContent className="p-6">
+        {renderRowsExportMenu()}
         {isError ? (
           <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
         ) : isLoading ? (

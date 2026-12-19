@@ -167,15 +167,24 @@ export async function prepareAutomaticPriorityPrintBatchTx(
   for (const item of items) {
     if (!item || typeof item !== "object") throw new Error("Invalid print batch item");
     const baleId = item.baleId;
-    if (item.referenceNumber !== undefined && typeof item.referenceNumber !== "string") {
-      throw new Error("Invalid bale reference");
-    }
+    const validateReference = () => {
+      if (item.referenceNumber !== undefined && typeof item.referenceNumber !== "string") {
+        throw new Error("Invalid bale reference");
+      }
+    };
+    validateReference();
     const ref = item.referenceNumber?.trim();
     if (baleId === undefined && !ref) throw new Error("Each print requires a physical bale ID or exact reference");
-    if (baleId !== undefined && (!Number.isSafeInteger(baleId) || baleId < 1)) {
-      throw new Error("Invalid physical bale ID");
-    }
-    if (ref && ref.length > 100) throw new Error("Invalid bale reference");
+    const validateBaleIdSafeInteger = () => {
+      if (baleId !== undefined && (!Number.isSafeInteger(baleId) || baleId < 1)) {
+        throw new Error("Invalid physical bale ID");
+      }
+    };
+    validateBaleIdSafeInteger();
+    const validateRef100 = () => {
+      if (ref && ref.length > 100) throw new Error("Invalid bale reference");
+    };
+    validateRef100();
     const [bale] = await tx
       .select({
         id: factoryBales.id,
@@ -193,9 +202,12 @@ export async function prepareAutomaticPriorityPrintBatchTx(
       )
       .limit(1);
     if (!bale) throw new Error("Bale not found or already deleted in this company");
-    if (baleId !== undefined && ref && bale.referenceNumber.toLowerCase() !== ref.toLowerCase()) {
-      throw new Error("Print reference does not match bale ID");
-    }
+    const validateBaleIdRefReference = () => {
+      if (baleId !== undefined && ref && bale.referenceNumber.toLowerCase() !== ref.toLowerCase()) {
+        throw new Error("Print reference does not match bale ID");
+      }
+    };
+    validateBaleIdRefReference();
     if (!seen.has(bale.id)) {
       seen.add(bale.id);
       const priorityAllocation = await allocateAutomaticPriorityBaleTx(tx, {

@@ -44,12 +44,7 @@ function companyForManager(req: Request, res: Response): number | null {
 
 function parseScheduleBody(body: unknown) {
   const input: Record<string, unknown> = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
-  const title = String(input.title ?? "").trim();
-  const message = String(input.message ?? "").trim();
-  if (!title || title.length > 120) throw new Error("Title is required (maximum 120 characters)");
-  if (!message || message.length > 4000) throw new Error("Message must be 1–4000 characters");
-  const timezone = String(input.timezone ?? "Asia/Beirut").trim();
-  if (!timezone || timezone.length > 80) throw new Error("Invalid timezone");
+  const { timezone, title, message } = messageSettings(input);
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: timezone });
   } catch {
@@ -242,4 +237,14 @@ export function registerScheduledWhatsAppMessageRoutes(app: Express): void {
       }
     }
   );
+}
+
+function messageSettings(input: Record<string, unknown>) {
+  const title = String(input.title ?? "").trim();
+  const message = String(input.message ?? "").trim();
+  if (!title || title.length > 120) throw new Error("Title is required (maximum 120 characters)");
+  if (!message || message.length > 4000) throw new Error("Message must be 1–4000 characters");
+  const timezone = String(input.timezone ?? "Asia/Beirut").trim();
+  if (!timezone || timezone.length > 80) throw new Error("Invalid timezone");
+  return { timezone, title, message };
 }

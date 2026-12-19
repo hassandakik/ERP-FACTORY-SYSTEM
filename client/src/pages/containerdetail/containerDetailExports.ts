@@ -21,13 +21,13 @@ export async function exportContainerWithoutCost({
     const response = await fetch(`/api/containers/${containerId}/export`);
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || "Export failed");
-
-    const supplierLabel =
-      data.supplier?.code ||
+    const resolveSupplierLabel = () => data.supplier?.code ||
       data.container?.supplierCode ||
       data.supplier?.legalName ||
       data.container?.supplierName ||
       "";
+    const supplierLabel =
+      resolveSupplierLabel();
     const containerNumber = data.container?.containerNumber || "";
     const truckNumber = data.container?.numberPlate || data.container?.truckNumber || "";
 

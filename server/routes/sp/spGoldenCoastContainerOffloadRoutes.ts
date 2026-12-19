@@ -105,7 +105,8 @@ async function handleOffload(req: Request, res: Response): Promise<void> {
           LIMIT 2
         `);
         const markers = resultRows(marker);
-        if (markers.length !== 1 || String(markers[0].source_id ?? "") !== postingRequest.source.sourceId) {
+        const hasContainerAlreadyOffloadedUnder = () => markers.length !== 1 || String(markers[0].source_id ?? "") !== postingRequest.source.sourceId;
+        if (hasContainerAlreadyOffloadedUnder()) {
           throw new GoldenCoastPhase8RouteError(
             "Container is already offloaded under a different request or payload",
             "GC_PHASE8_IDEMPOTENCY_CONFLICT",
@@ -121,7 +122,6 @@ async function handleOffload(req: Request, res: Response): Promise<void> {
           .orderBy(asc(spStockMovements.id));
         return { offload: existingOffload, movements, plan, replayed: true };
       }
-
       const posted = (await postBalancedVoucherTx(tx, postingRequest, postingDependencies)) as PersistedPostingResult;
       if (posted.replayed) {
         throw new GoldenCoastPhase8RouteError(

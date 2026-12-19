@@ -44,14 +44,14 @@ export async function postDueScheduledRentalPayments(
   shopExpenseAccountName: string = "Rent Expense - Shops",
   incomeAccountName: string = "Rental Income"
 ): Promise<number> {
-  const result = await postDueScheduledRentalPaymentsDetailed(
+  const result = await postDueScheduledRentalPaymentsDetailed({
     companyId,
     module,
     asOfDate,
     shopExpenseAccountName,
     incomeAccountName,
-    { trigger: "route" }
-  );
+    options: { trigger: "route" },
+  });
   return result.posted;
 }
 
@@ -61,14 +61,14 @@ export async function postDueScheduledRentalPayments(
  * closed-period rejection from the database guard is reported the same way.
  * Each posted group has an audit row in its posting transaction.
  */
-export async function postDueScheduledRentalPaymentsDetailed(
-  companyId: number,
-  module: RentalModule,
-  asOfDate: string,
-  shopExpenseAccountName: string,
-  incomeAccountName: string,
-  options: DueScheduledPaymentOptions
-): Promise<DueScheduledPaymentResult> {
+export async function postDueScheduledRentalPaymentsDetailed({
+  companyId,
+  module,
+  asOfDate,
+  shopExpenseAccountName,
+  incomeAccountName,
+  options,
+}: DueRentalPostingOptions): Promise<DueScheduledPaymentResult> {
   const { rows } = await pool.query<{
     payment_group_id: string;
     payment_date: string;
@@ -121,34 +121,40 @@ export async function postDueScheduledRentalPaymentsDetailed(
         .select()
         .from(propertyContracts)
         .where(and(eq(propertyContracts.id, firstRow.contractId), eq(propertyContracts.module, module)));
-      if (!contract || (contract.companyId !== companyId && contract.linkedCompanyId !== companyId)) {
-        throw new Error(`Rental payment group ${row.payment_group_id} does not belong to an accessible contract`);
-      }
+      const checkContract = () => {
+        if (!contract || (contract.companyId !== companyId && contract.linkedCompanyId !== companyId)) {
+          throw new Error(`Rental payment group ${row.payment_group_id} does not belong to an accessible contract`);
+        }
+      };
+      checkContract();
       const [unit] = await db.select().from(propertyUnits).where(eq(propertyUnits.id, contract.unitId));
 
       const isShared = !!contract?.linkedCompanyId;
 
-      const didPost = await postScheduledGroup(
-        companyId,
-        contract.companyId,
-        module,
-        contract,
-        unit,
-        row.payment_group_id,
-        row.payment_date,
-        asOfDate,
-        row.cash_account_id,
-        row.currency,
-        // Phase 19 (B), PE2: the recorded rate on or before the payment date
-        // (the stored row rate was the client's, defaulted to "1").
-        await recordedRentalPaymentRate(companyId, row.currency, paymentDate),
-        firstRow.notes as string | null,
-        shopExpenseAccountName,
-        incomeAccountName,
-        isShared,
-        { actor: options.actor ?? SCHEDULED_PAYMENT_ACTOR, trigger: options.trigger ?? "route" }
-      );
-      if (didPost) posted++;
+      const processScheduledRental = async () => {
+        const didPost = await postScheduledGroup(
+          companyId,
+          contract.companyId,
+          module,
+          contract,
+          unit,
+          row.payment_group_id,
+          row.payment_date,
+          asOfDate,
+          row.cash_account_id,
+          row.currency,
+          // Phase 19 (B), PE2: the recorded rate on or before the payment date
+          // (the stored row rate was the client's, defaulted to "1").
+          await recordedRentalPaymentRate(companyId, row.currency, paymentDate),
+          firstRow.notes as string | null,
+          shopExpenseAccountName,
+          incomeAccountName,
+          isShared,
+          { actor: options.actor ?? SCHEDULED_PAYMENT_ACTOR, trigger: options.trigger ?? "route" }
+        );
+        if (didPost) posted++;
+      };
+      await processScheduledRental();
     } catch (err: unknown) {
       if (isClosedPeriodError(err)) {
         skipped.push({ paymentGroupId: row.payment_group_id, paymentDate, reason: "PERIOD_CLOSED", closedThrough });
@@ -170,3 +176,12 @@ export async function postDueScheduledRentalPaymentsDetailed(
   }
   return { posted, skipped, failed };
 }
+
+type DueRentalPostingOptions = {
+  companyId: number;
+  module: RentalModule;
+  asOfDate: string;
+  shopExpenseAccountName: string;
+  incomeAccountName: string;
+  options: DueScheduledPaymentOptions;
+};

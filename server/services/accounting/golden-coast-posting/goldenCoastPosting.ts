@@ -196,32 +196,8 @@ export function buildGoldenCoastPhase1Preview(event: unknown): GoldenCoastPhase1
             ownerName: requiredText(input.ownerName, "event.ownerName"),
           }),
         };
-      case "sale_economics":
-        return {
-          kind: "plan",
-          eventType: type,
-          result: calculateSaleEconomics({
-            quantity: moneyInput(input.quantity, "event.quantity"),
-            salePricePerUnitUsd: moneyInput(input.salePricePerUnitUsd, "event.salePricePerUnitUsd"),
-            inventoryCostPerUnitUsd: moneyInput(input.inventoryCostPerUnitUsd, "event.inventoryCostPerUnitUsd"),
-          }),
-        };
-      case "location_sale":
-        return {
-          kind: "voucher",
-          eventType: type,
-          voucher: buildLocationSaleVoucher({
-            quantity: moneyInput(input.quantity, "event.quantity"),
-            salePricePerUnitUsd: moneyInput(input.salePricePerUnitUsd, "event.salePricePerUnitUsd"),
-            inventoryCostPerUnitUsd: moneyInput(input.inventoryCostPerUnitUsd, "event.inventoryCostPerUnitUsd"),
-            locationId: positiveId(input.locationId, "event.locationId"),
-            cashOrReceivableAccount: postingAccount(input.cashOrReceivableAccount, "event.cashOrReceivableAccount"),
-            salesRevenueAccount: ledgerAccount(input.salesRevenueAccount, "event.salesRevenueAccount"),
-            cogsAccount: ledgerAccount(input.cogsAccount, "event.cogsAccount"),
-            inventoryAccount: ledgerAccount(input.inventoryAccount, "event.inventoryAccount"),
-            description: optionalText(input.description, "event.description"),
-          }),
-        };
+      default:
+        return previewSale(type, input);
     }
   });
 }
@@ -269,4 +245,38 @@ export function buildGoldenCoastPhase1PostingRequest(input: {
   };
 
   return { ...built, eventType: preview.eventType };
+}
+
+function previewSale(
+  type: "sale_economics" | "location_sale",
+  input: ReturnType<typeof record>
+): GoldenCoastPhase1Preview {
+  switch (type) {
+    case "sale_economics":
+      return {
+        kind: "plan",
+        eventType: type,
+        result: calculateSaleEconomics({
+          quantity: moneyInput(input.quantity, "event.quantity"),
+          salePricePerUnitUsd: moneyInput(input.salePricePerUnitUsd, "event.salePricePerUnitUsd"),
+          inventoryCostPerUnitUsd: moneyInput(input.inventoryCostPerUnitUsd, "event.inventoryCostPerUnitUsd"),
+        }),
+      };
+    case "location_sale":
+      return {
+        kind: "voucher",
+        eventType: type,
+        voucher: buildLocationSaleVoucher({
+          quantity: moneyInput(input.quantity, "event.quantity"),
+          salePricePerUnitUsd: moneyInput(input.salePricePerUnitUsd, "event.salePricePerUnitUsd"),
+          inventoryCostPerUnitUsd: moneyInput(input.inventoryCostPerUnitUsd, "event.inventoryCostPerUnitUsd"),
+          locationId: positiveId(input.locationId, "event.locationId"),
+          cashOrReceivableAccount: postingAccount(input.cashOrReceivableAccount, "event.cashOrReceivableAccount"),
+          salesRevenueAccount: ledgerAccount(input.salesRevenueAccount, "event.salesRevenueAccount"),
+          cogsAccount: ledgerAccount(input.cogsAccount, "event.cogsAccount"),
+          inventoryAccount: ledgerAccount(input.inventoryAccount, "event.inventoryAccount"),
+          description: optionalText(input.description, "event.description"),
+        }),
+      };
+  }
 }

@@ -40,52 +40,7 @@ export function ChatbotSettingsTabsContentSection({
   | "setViewAllChats"
   | "viewAllChats"
 >) {
-  return (
-    <TabsContent value="history" className="space-y-4">
-      {/* Admin toggle between My Chats / All Chats */}
-      {chatStatus?.isAdminOrOwner && (
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant={!viewAllChats ? "default" : "outline"}
-            onClick={() => {
-              setViewAllChats(false);
-              setSelectedSession(null);
-            }}
-            data-testid="button-my-chats"
-          >
-            My Chats
-          </Button>
-          <Button
-            size="sm"
-            variant={viewAllChats ? "default" : "outline"}
-            onClick={() => {
-              setViewAllChats(true);
-              setSelectedSession(null);
-            }}
-            data-testid="button-all-chats"
-          >
-            <Users className="h-3.5 w-3.5 me-1.5" />
-            All Users
-          </Button>
-        </div>
-      )}
-
-      <div className="grid md:grid-cols-3 gap-4">
-        {/* Session list */}
-        <Card className="md:col-span-1">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center justify-between gap-2">
-              <span>{viewAllChats ? "All Conversations" : "My Conversations"}</span>
-              {!viewAllChats && (
-                <Badge variant="secondary" className="text-xs">
-                  {mySessions.length}
-                </Badge>
-              )}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            {(viewAllChats ? allHistoryLoading : mySessionsLoading) ? (
+  const renderEmptyState = () => (viewAllChats ? allHistoryLoading : mySessionsLoading) ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
@@ -148,7 +103,52 @@ export function ChatbotSettingsTabsContentSection({
                   })}
                 </div>
               </ScrollArea>
-            )}
+            );
+  return (
+    <TabsContent value="history" className="space-y-4">
+      {/* Admin toggle between My Chats / All Chats */}
+      {chatStatus?.isAdminOrOwner && (
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant={!viewAllChats ? "default" : "outline"}
+            onClick={() => {
+              setViewAllChats(false);
+              setSelectedSession(null);
+            }}
+            data-testid="button-my-chats"
+          >
+            My Chats
+          </Button>
+          <Button
+            size="sm"
+            variant={viewAllChats ? "default" : "outline"}
+            onClick={() => {
+              setViewAllChats(true);
+              setSelectedSession(null);
+            }}
+            data-testid="button-all-chats"
+          >
+            <Users className="h-3.5 w-3.5 me-1.5" />
+            All Users
+          </Button>
+        </div>
+      )}
+      <div className="grid md:grid-cols-3 gap-4">
+        {/* Session list */}
+        <Card className="md:col-span-1">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base flex items-center justify-between gap-2">
+              <span>{viewAllChats ? "All Conversations" : "My Conversations"}</span>
+              {!viewAllChats && (
+                <Badge variant="secondary" className="text-xs">
+                  {mySessions.length}
+                </Badge>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            {renderEmptyState()}
           </CardContent>
         </Card>
 

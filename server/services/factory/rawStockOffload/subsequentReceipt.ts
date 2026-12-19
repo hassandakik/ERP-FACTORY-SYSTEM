@@ -89,18 +89,15 @@ export async function applySubsequentReceipt(
   if (!lockedRawStock) throw new Error("No raw-stock record found for this container");
 
   // Re-derive all amounts from locked rows — never from pre-transaction reads.
-  const lockedValuationKg = new Decimal(
-    lockedContainer.totalKg || lockedContainer.declaredKg || lockedContainer.actualReceivedKg || "0"
-  );
-  const dPrevReceivedKg = new Decimal(lockedRawStock.receivedKg || "0");
-  const dRemainingKg = lockedValuationKg.minus(dPrevReceivedKg);
-
-  if (dReceivedKg.gt(dRemainingKg.plus(new Decimal("0.001")))) {
-    throw new Error(
-      `Cannot receive ${dReceivedKg.toDecimalPlaces(3).toFixed(3)} kg — only ${dRemainingKg.toDecimalPlaces(3).toFixed(3)} kg remaining from valuation ${lockedValuationKg.toDecimalPlaces(3).toFixed(3)} kg`
+  const previousValuation = () => {
+    const lockedValuationKg = new Decimal(
+      lockedContainer.totalKg || lockedContainer.declaredKg || lockedContainer.actualReceivedKg || "0"
     );
-  }
-  const dNewCumulativeKg = dPrevReceivedKg.plus(dReceivedKg);
+    const dPrevReceivedKg = new Decimal(lockedRawStock.receivedKg || "0");
+    return { lockedValuationKg, dPrevReceivedKg };
+  };
+  const { lockedValuationKg, dPrevReceivedKg } = previousValuation();
+  const dNewCumulativeKg = cumulativeWeight(lockedValuationKg, dPrevReceivedKg, dReceivedKg);
 
   // ── Idempotency check — must happen AFTER locking ────────────────────
   if (idempotencyKey) {
@@ -151,30 +148,33 @@ export async function applySubsequentReceipt(
   // 2. Mix-batch sources use the supplier's already-locked moving-average for
   //    supplier-backed material. Container-direct material keeps its own fixed
   //    landed cost. Neither path mutates supplier cost during a continuation.
-  for (const alloc of mixBatchAllocationsArr) {
-    const allocKg = toMoney(alloc.weightKg).toNumber();
-    if (!alloc.mixBatchId || allocKg <= 0) continue;
-    const dAllocKg = new Decimal(allocKg);
-    const dAllocRate = lockedContainer.supplierId ? new Decimal(supplierLockedRate) : new Decimal(fixedCostPerKgUsd);
-    // sourceType: SUPPLIER_FIFO when both supplierId + containerId present,
-    //             CONTAINER_DIRECT when no supplier.
-    const subseqSrcType = lockedContainer.supplierId ? "SUPPLIER_FIFO" : "CONTAINER_DIRECT";
-    await tx.insert(factoryMixBatchSources).values({
-      mixBatchId: parseInt(alloc.mixBatchId),
-      containerId,
-      supplierId: lockedContainer.supplierId || null,
-      sourceType: subseqSrcType,
-      weightKg: String(allocKg),
-      costPerKg: dAllocRate.toDecimalPlaces(6).toFixed(6),
-      totalCost: dAllocKg.times(dAllocRate).toDecimalPlaces(6).toFixed(6),
-      // V7: container.supplierId is the inventory owner for both SUPPLIER_FIFO
-      // and CONTAINER_DIRECT source types. Null for containers without a supplier.
-      inventorySupplierId: lockedContainer.supplierId || null,
-    });
-  }
+  const applyAllocations = async () => {
+    for (const alloc of mixBatchAllocationsArr) {
+      const allocKg = toMoney(alloc.weightKg).toNumber();
+      if (!alloc.mixBatchId || allocKg <= 0) continue;
+      const dAllocKg = new Decimal(allocKg);
+      const dAllocRate = lockedContainer.supplierId ? new Decimal(supplierLockedRate) : new Decimal(fixedCostPerKgUsd);
+      // sourceType: SUPPLIER_FIFO when both supplierId + containerId present,
+      //             CONTAINER_DIRECT when no supplier.
+      const subseqSrcType = lockedContainer.supplierId ? "SUPPLIER_FIFO" : "CONTAINER_DIRECT";
+      await tx.insert(factoryMixBatchSources).values({
+        mixBatchId: parseInt(alloc.mixBatchId),
+        containerId,
+        supplierId: lockedContainer.supplierId || null,
+        sourceType: subseqSrcType,
+        weightKg: String(allocKg),
+        costPerKg: dAllocRate.toDecimalPlaces(6).toFixed(6),
+        totalCost: dAllocKg.times(dAllocRate).toDecimalPlaces(6).toFixed(6),
+        // V7: container.supplierId is the inventory owner for both SUPPLIER_FIFO
+        // and CONTAINER_DIRECT source types. Null for containers without a supplier.
+        inventorySupplierId: lockedContainer.supplierId || null,
+      });
+    }
+  };
+  await applyAllocations();
 
   // 3. Update container cumulative actualReceivedKg and status
-  const subsequentStatus = newCumulativeKg >= lockedValuationKgNum - 0.001 ? "OFFLOADED" : "PARTIALLY_RECEIVED";
+  const subsequentStatus = receiptStatus(newCumulativeKg, lockedValuationKgNum);
   await tx
     .update(factoryContainers)
     .set({
@@ -221,4 +221,20 @@ export async function applySubsequentReceipt(
   });
 
   return { rawStock, receiptId: receipt.id, replayed: false };
+}
+
+function cumulativeWeight(lockedValuationKg: Decimal, dPrevReceivedKg: Decimal, dReceivedKg: Decimal) {
+  const dRemainingKg = lockedValuationKg.minus(dPrevReceivedKg);
+
+  if (dReceivedKg.gt(dRemainingKg.plus(new Decimal("0.001")))) {
+    throw new Error(
+      `Cannot receive ${dReceivedKg.toDecimalPlaces(3).toFixed(3)} kg — only ${dRemainingKg.toDecimalPlaces(3).toFixed(3)} kg remaining from valuation ${lockedValuationKg.toDecimalPlaces(3).toFixed(3)} kg`
+    );
+  }
+  const dNewCumulativeKg = dPrevReceivedKg.plus(dReceivedKg);
+  return dNewCumulativeKg;
+}
+
+function receiptStatus(newCumulativeKg: number, lockedValuationKgNum: number) {
+  return newCumulativeKg >= lockedValuationKgNum - 0.001 ? "OFFLOADED" : "PARTIALLY_RECEIVED";
 }

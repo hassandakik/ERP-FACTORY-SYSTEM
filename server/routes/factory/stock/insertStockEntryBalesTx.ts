@@ -69,12 +69,7 @@ export async function insertStockEntryBalesTx(
     .for("update");
 
   // Always derive safe floor from actual DB max to handle stale sequences
-  const [maxRow] = await tx
-    .select({
-      m: sql<number>`COALESCE(MAX(CAST(REGEXP_REPLACE(reference_number, '[^0-9]', '', 'g') AS BIGINT)), 100875)`,
-    })
-    .from(factoryBales)
-    .where(and(eq(factoryBales.companyId, companyId), sql`reference_number ~ '^REF[0-9]+'`));
+  const [maxRow] = await countExistingBales(tx, companyId);
   const dbMax = Math.max((Number(maxRow?.m) || 199999) + 1, 300000);
 
   let nextNumber: number;
@@ -95,10 +90,10 @@ export async function insertStockEntryBalesTx(
   const now = new Date();
   let baleIndex = 0;
   let totalWeight: Decimal = new MoneyDecimal(0);
-
   const productIds: number[] = [];
   for (const item of items) {
-    if (item.productId && !productIds.includes(item.productId)) productIds.push(item.productId);
+    const matchesProductIdIdsIncludes = () => item.productId && !productIds.includes(item.productId);
+    if (matchesProductIdIdsIncludes()) productIds.push(item.productId);
   }
   const factoryProducts =
     productIds.length > 0
@@ -143,26 +138,30 @@ export async function insertStockEntryBalesTx(
   const baleValues: (typeof factoryBales.$inferInsert)[] = [];
   const baleProductRefs: (typeof factoryBaleProducts.$inferSelect)[] = [];
   const baleAttributionRefs: Awaited<ReturnType<typeof resolveStockEntryProductionAttributions>>[number][] = [];
-
   for (const [itemIndex, item] of items.entries()) {
-    const qty = parseInt(item.quantity || item.qty || "1");
-    const rawWeight = item.weightPerBale ?? item.weightPerBaleKg ?? "25";
-    const parsedWeight = parseMoneyInput(String(rawWeight));
-    const weight = parsedWeight && !parsedWeight.isZero() ? parsedWeight : new MoneyDecimal(25);
-    const product = productMap.get(item.productId);
-    if (!product) throw new Error(`Product ID ${item.productId} not found`);
-    const categoryName: string | null = product.categoryId ? categoryMap.get(product.categoryId)?.name || null : null;
+    const resolveEntryTerms = () => {
+      const qty = parseInt(item.quantity || item.qty || "1");
+      const rawWeight = item.weightPerBale ?? item.weightPerBaleKg ?? "25";
+      const parsedWeight = parseMoneyInput(String(rawWeight));
+      const weight = parsedWeight && !parsedWeight.isZero() ? parsedWeight : new MoneyDecimal(25);
+      const product = productMap.get(item.productId);
+      if (!product) throw new Error(`Product ID ${item.productId} not found`);
+      return { product, weight, qty };
+    };
+    const { product, weight, qty } = resolveEntryTerms();
+    const resolveCategoryName = () => product.categoryId ? categoryMap.get(product.categoryId)?.name || null : null;
+    const categoryName: string | null = resolveCategoryName();
     const attribution = productionAttributions[itemIndex];
     // production_price is per bale (as the production value report, the
     // daybook and order profit read it), not per kg.
+    const resolveBaleCost = () => mixCostPerKg !== null
+      ? baleCostFromMix(weight, mixCostPerKg)
+      : stockEntryBaleCost(product.productionPrice, weight, product.articleCode);
     const baleCost =
-      mixCostPerKg !== null
-        ? baleCostFromMix(weight, mixCostPerKg)
-        : stockEntryBaleCost(product.productionPrice, weight, product.articleCode);
-
+      resolveBaleCost();
     for (let i = 0; i < qty; i++) {
       const refNum = `REF${String(nextNumber + baleIndex).padStart(6, "0")}`;
-      baleValues.push({
+      const buildBaleValuesEntry = () => ({
         companyId,
         mixBatchId: mixBatchId || null,
         productId: item.productId,
@@ -182,13 +181,13 @@ export async function insertStockEntryBalesTx(
         workerName: attribution.workerName,
         stockEntryDate: effectiveDateStr,
       });
+      baleValues.push(buildBaleValuesEntry());
       baleProductRefs.push(product);
       baleAttributionRefs.push(attribution);
       totalWeight = totalWeight.plus(weight);
       baleIndex++;
     }
   }
-
   // ── Single bulk INSERT for all bales ──
   const insertedBales = await tx.insert(factoryBales).values(baleValues).returning();
   return {
@@ -202,4 +201,13 @@ export async function insertStockEntryBalesTx(
     baleAttributionRefs,
     insertedBales,
   };
+}
+
+function countExistingBales(tx: DbTransaction, companyId: number) {
+  return tx
+    .select({
+      m: sql<number>`COALESCE(MAX(CAST(REGEXP_REPLACE(reference_number, '[^0-9]', '', 'g') AS BIGINT)), 100875)`,
+    })
+    .from(factoryBales)
+    .where(and(eq(factoryBales.companyId, companyId), sql`reference_number ~ '^REF[0-9]+'`));
 }

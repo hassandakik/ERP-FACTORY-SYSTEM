@@ -101,7 +101,6 @@ export async function applyPostOffloadChargeEdit({
     containerId
   );
   const { supplierLockedRateAfter, newDaybookEntryId } = postOffloadChargeDaybookEntry;
-
   // ── Update voucher in-place ─────────────────────────────────────────────
   let newVoucherId: number | null = chargeRow.voucherId;
   const needsAccounting = !!(chargeData.ledgerAccountId || chargeData.supplierId);
@@ -121,15 +120,16 @@ export async function applyPostOffloadChargeEdit({
         .select({ companyId: vouchers.companyId })
         .from(vouchers)
         .where(eq(vouchers.id, editedVoucherId));
+      const buildEditPostedFactoryVoucherTxInput = () => ({
+        companyId: voucherOwner?.companyId ?? companyId,
+        voucherIds: [editedVoucherId],
+        reason: "post-offload-charge-edit",
+        actor: { userId: params.userId ?? null },
+        newVoucherDate: txDate,
+      });
       await editPostedFactoryVoucherTx(
         tx,
-        {
-          companyId: voucherOwner?.companyId ?? companyId,
-          voucherIds: [editedVoucherId],
-          reason: "post-offload-charge-edit",
-          actor: { userId: params.userId ?? null },
-          newVoucherDate: txDate,
-        },
+        buildEditPostedFactoryVoucherTxInput(),
         async () => {
           const lines = [
             {
@@ -218,24 +218,24 @@ export async function applyPostOffloadChargeEdit({
     });
     newVoucherId = voucherRow.id;
   }
-
   // Save snapshots on the charge row
+  const buildSetInput = () => ({
+    daybookEntryId: newDaybookEntryId,
+    voucherId: newVoucherId,
+    supplierLockedRateBefore: isLegacyUnknownBaseline
+      ? String(params.legacyBaselineRate)
+      : chargeRow.supplierLockedRateBefore,
+    supplierLockedRateAfter,
+    supplierRemainingKgAtApply: dAuthKg.toFixed(3),
+    fullContainerValueDeltaUsd: dFullDelta.toFixed(6),
+    supplierInventoryValueDeltaUsd: dSupplierDelta.toFixed(6),
+    remainingFractionAtApply: dFraction.toFixed(8),
+    updatedByUserId: userId || null,
+    // version was already bumped in the data update above
+  });
   await tx
     .update(factoryOffloadAdditionalCharges)
-    .set({
-      daybookEntryId: newDaybookEntryId,
-      voucherId: newVoucherId,
-      supplierLockedRateBefore: isLegacyUnknownBaseline
-        ? String(params.legacyBaselineRate)
-        : chargeRow.supplierLockedRateBefore,
-      supplierLockedRateAfter,
-      supplierRemainingKgAtApply: dAuthKg.toFixed(3),
-      fullContainerValueDeltaUsd: dFullDelta.toFixed(6),
-      supplierInventoryValueDeltaUsd: dSupplierDelta.toFixed(6),
-      remainingFractionAtApply: dFraction.toFixed(8),
-      updatedByUserId: userId || null,
-      // version was already bumped in the data update above
-    })
+    .set(buildSetInput())
     .where(eq(factoryOffloadAdditionalCharges.id, chargeId));
 
   const supplierValueAfterUsd = supplierLockedRateAfter

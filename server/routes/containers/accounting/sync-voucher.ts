@@ -1,3 +1,4 @@
+import { standardDebit, updateOwnFreightEntries } from "./syncVoucherEntries";
 import { planVoucherFreight, planParentEntries } from "./syncVoucherPlan";
 /**
  * containerAccountingRoutes: ContainerSyncVoucher endpoints.
@@ -13,7 +14,6 @@ import { requireAuth, requireNonPOS } from "../../../auth";
 import { vouchers, voucherEntries, suppliers } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
 import { syncIntercoParentVoucher } from "../containerHelpers";
-import { toMoney } from "../../../lib/money";
 import { usdLineAmounts } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../../services/factory/factoryVoucherCorrection";
 import { failSyncVoucher, finishSyncVoucher, syncVoucherInput, syncVoucherStep1 } from "./sync-voucherSteps";
@@ -33,6 +33,7 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
         let updatedLocalVouchers = 0;
         let updatedParentVouchers = 0;
         for (const po of pos) {
+          const plan = planVoucherFreight(po);
           const {
             poTotal,
             poIntercoTotal,
@@ -42,7 +43,7 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
             hasOwnFreight,
             freightAccountId,
             poLocalTotal,
-          } = planVoucherFreight(po);
+          } = plan;
 
           if (poTotal.lte(0)) {
             skipped.push(`PO ${po.poNumber}: total is 0`);
@@ -103,130 +104,98 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
                     // Strategy: locate the single parent-credit CR entry to preserve, then
                     // DELETE everything else and rebuild DR entries fresh so a previously
                     // bad sync (with double DRs) cannot leave stale entries behind.
-                    const childSettings = await storage.getCompanySettings(po.companyId);
-                    const parentCreditAcctId = childSettings?.parentCreditAccountId ?? null;
+                    const syncChildPosting = async () => {
+                      const childSettings = await storage.getCompanySettings(po.companyId);
+                      const parentCreditAcctId = childSettings?.parentCreditAccountId ?? null;
 
-                    const { parentCreditEntryId, purchasesAcctId, toDeleteIds } = planParentEntries(
-                      entries,
-                      parentCreditAcctId,
-                      poFreightParentAccountId
-                    );
+                      const { parentCreditEntryId, purchasesAcctId, toDeleteIds } = planParentEntries(
+                        entries,
+                        parentCreditAcctId,
+                        poFreightParentAccountId
+                      );
 
-                    // Delete all stale entries in one shot
-                    if (toDeleteIds.length > 0) {
-                      await tx.delete(voucherEntries).where(inArray(voucherEntries.id, toDeleteIds));
-                    }
+                      // Delete all stale entries in one shot
+                      if (toDeleteIds.length > 0) {
+                        await tx.delete(voucherEntries).where(inArray(voucherEntries.id, toDeleteIds));
+                      }
 
-                    // Update or insert the parent credit CR (grossTotal)
-                    if (parentCreditEntryId !== null) {
-                      await tx
-                        .update(voucherEntries)
-                        .set(usdLineAmounts(0, poTotal.toFixed(2)))
-                        .where(eq(voucherEntries.id, parentCreditEntryId));
-                    } else if (parentCreditAcctId) {
-                      await tx.insert(voucherEntries).values({
-                        voucherId: poVoucherId,
-                        ledgerAccountId: parentCreditAcctId,
-                        ...usdLineAmounts(0, poTotal.toFixed(2)),
-                        narration: `PO ${po.poNumber} - Credit to parent`,
-                      });
-                    }
-
-                    // Re-insert goods DR + freight DR fresh
-                    if (purchasesAcctId) {
-                      await tx.insert(voucherEntries).values([
-                        {
+                      // Update or insert the parent credit CR (grossTotal)
+                      if (parentCreditEntryId !== null) {
+                        await tx
+                          .update(voucherEntries)
+                          .set(usdLineAmounts(0, poTotal.toFixed(2)))
+                          .where(eq(voucherEntries.id, parentCreditEntryId));
+                      } else if (parentCreditAcctId) {
+                        await tx.insert(voucherEntries).values({
                           voucherId: poVoucherId,
-                          ledgerAccountId: purchasesAcctId,
-                          ...usdLineAmounts(poIntercoTotal.toFixed(2), 0),
-                          narration: `${po.poNumber}`,
-                        },
-                        {
-                          voucherId: poVoucherId,
-                          ledgerAccountId: purchasesAcctId,
-                          ...usdLineAmounts(poFreight.toFixed(2), 0),
-                          narration: `Freight - ${po.poNumber}${container.containerNumber ? ` (${container.containerNumber})` : ""}`,
-                        },
-                      ]);
-                    }
+                          ledgerAccountId: parentCreditAcctId,
+                          ...usdLineAmounts(0, poTotal.toFixed(2)),
+                          narration: `PO ${po.poNumber} - Credit to parent`,
+                        });
+                      }
+
+                      // Re-insert goods DR + freight DR fresh
+                      if (purchasesAcctId) {
+                        await tx.insert(voucherEntries).values([
+                          {
+                            voucherId: poVoucherId,
+                            ledgerAccountId: purchasesAcctId,
+                            ...usdLineAmounts(poIntercoTotal.toFixed(2), 0),
+                            narration: `${po.poNumber}`,
+                          },
+                          {
+                            voucherId: poVoucherId,
+                            ledgerAccountId: purchasesAcctId,
+                            ...usdLineAmounts(poFreight.toFixed(2), 0),
+                            narration: `Freight - ${po.poNumber}${container.containerNumber ? ` (${container.containerNumber})` : ""}`,
+                          },
+                        ]);
+                      }
+                    };
+                    await syncChildPosting();
                   } else if (hasOwnFreight) {
                     // Own-paid freight: DR Purchases (intercoTotal) + DR FreightOwnAccount (freight)
                     //                   CR Supplier (intercoTotal) + CR FreightOwnAccount (freight)
                     // Identify freight CR entry by ledgerAccountId = freightAccountId (own)
-                    let purchasesAcctId: number | null = null;
-                    let freightCrFound = false;
-                    for (const entry of entries) {
-                      const isDebit = toMoney(entry.debitAmount).gt(0) && toMoney(entry.creditAmount).isZero();
-                      const isCredit = toMoney(entry.creditAmount).gt(0) && toMoney(entry.debitAmount).isZero();
-                      if (isDebit) {
-                        if (!purchasesAcctId) purchasesAcctId = entry.ledgerAccountId ?? null;
-                        // Goods DR entry — update to intercoTotal; freight DR will be added/kept separately
-                        if (entry.ledgerAccountId !== freightAccountId) {
-                          await tx
-                            .update(voucherEntries)
-                            .set(usdLineAmounts(poIntercoTotal.toFixed(2), 0))
-                            .where(eq(voucherEntries.id, entry.id));
-                        }
-                      } else if (isCredit) {
-                        if (entry.ledgerAccountId === freightAccountId) {
-                          // Freight CR entry — update to current freight amount
-                          freightCrFound = true;
-                          await tx
-                            .update(voucherEntries)
-                            .set(usdLineAmounts(0, poFreight.toFixed(2)))
-                            .where(eq(voucherEntries.id, entry.id));
-                        } else {
-                          // Goods CR entry (supplier account) — update to intercoTotal
-                          await tx
-                            .update(voucherEntries)
-                            .set(usdLineAmounts(0, poIntercoTotal.toFixed(2)))
-                            .where(eq(voucherEntries.id, entry.id));
-                        }
+                    const postPurchases = async () => {
+                      const { purchasesAcctId, freightCrFound } = await updateOwnFreightEntries(tx, entries, plan);
+                      // If no freight CR entry exists yet, add the freight pair
+                      if (!freightCrFound && purchasesAcctId) {
+                        await tx.insert(voucherEntries).values([
+                          {
+                            voucherId: poVoucherId,
+                            ledgerAccountId: purchasesAcctId,
+                            ...usdLineAmounts(poFreight.toFixed(2), 0),
+                            narration: `Freight - ${po.poNumber}${container.containerNumber ? ` (${container.containerNumber})` : ""}`,
+                          },
+                          {
+                            voucherId: poVoucherId,
+                            ledgerAccountId: freightAccountId,
+                            ...usdLineAmounts(0, poFreight.toFixed(2)),
+                            narration: `Freight - ${po.poNumber}${container.containerNumber ? ` (${container.containerNumber})` : ""}`,
+                          },
+                        ]);
                       }
-                    }
-                    // If no freight CR entry exists yet, add the freight pair
-                    if (!freightCrFound && purchasesAcctId) {
-                      await tx.insert(voucherEntries).values([
-                        {
-                          voucherId: poVoucherId,
-                          ledgerAccountId: purchasesAcctId,
-                          ...usdLineAmounts(poFreight.toFixed(2), 0),
-                          narration: `Freight - ${po.poNumber}${container.containerNumber ? ` (${container.containerNumber})` : ""}`,
-                        },
-                        {
-                          voucherId: poVoucherId,
-                          ledgerAccountId: freightAccountId,
-                          ...usdLineAmounts(0, poFreight.toFixed(2)),
-                          narration: `Freight - ${po.poNumber}${container.containerNumber ? ` (${container.containerNumber})` : ""}`,
-                        },
-                      ]);
-                    }
+                    };
+                    await postPurchases();
                   } else {
                     // Standard: update all entries to poLocalTotal
-                    for (const entry of entries) {
-                      const origDebit = toMoney(entry.debitAmount);
-                      const origCredit = toMoney(entry.creditAmount);
-                      let isDebitEntry: boolean;
-                      if (origDebit.gt(0) && origCredit.isZero()) {
-                        isDebitEntry = true;
-                      } else if (origCredit.gt(0) && origDebit.isZero()) {
-                        isDebitEntry = false;
-                      } else {
-                        const nar = (entry.narration || "").toLowerCase();
-                        isDebitEntry = !entry.supplierId && (nar.includes("purchases") || nar.includes("owes us"));
+                    const syncEntries = async () => {
+                      for (const entry of entries) {
+                        if (standardDebit(entry)) {
+                          await tx
+                            .update(voucherEntries)
+                            .set(usdLineAmounts(poLocalTotal.toFixed(2), 0))
+                            .where(eq(voucherEntries.id, entry.id));
+                        } else {
+                          await tx
+                            .update(voucherEntries)
+                            .set(usdLineAmounts(0, poLocalTotal.toFixed(2)))
+                            .where(eq(voucherEntries.id, entry.id));
+                        }
                       }
-                      if (isDebitEntry) {
-                        await tx
-                          .update(voucherEntries)
-                          .set(usdLineAmounts(poLocalTotal.toFixed(2), 0))
-                          .where(eq(voucherEntries.id, entry.id));
-                      } else {
-                        await tx
-                          .update(voucherEntries)
-                          .set(usdLineAmounts(0, poLocalTotal.toFixed(2)))
-                          .where(eq(voucherEntries.id, entry.id));
-                      }
-                    }
+                    };
+                    await syncEntries();
                   }
                 }
               )
@@ -235,26 +204,29 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
           }
 
           // Fix the INTERCO-PARENT voucher in the parent company
-          if (parentCompanyId && po.companyId !== parentCompanyId) {
-            const svResult = await syncIntercoParentVoucher(
-              db,
-              po.poNumber,
-              poTotal,
-              container.containerNumber,
-              hasParentFreight
-                ? {
-                    freightAmount: poFreight,
-                    freightParentAccountId: defined(poFreightParentAccountId, "parent freight account"),
-                    subsidiaryCompanyId: po.companyId,
-                  }
-                : undefined
-            );
-            if (svResult.updated) {
-              updatedParentVouchers++;
-            } else if (!svResult.found) {
-              skipped.push(`PO ${po.poNumber}: no INTERCO-PARENT voucher found`);
+          const syncParentPosting = async () => {
+            if (parentCompanyId && po.companyId !== parentCompanyId) {
+              const svResult = await syncIntercoParentVoucher(
+                db,
+                po.poNumber,
+                poTotal,
+                container.containerNumber,
+                hasParentFreight
+                  ? {
+                      freightAmount: poFreight,
+                      freightParentAccountId: defined(poFreightParentAccountId, "parent freight account"),
+                      subsidiaryCompanyId: po.companyId,
+                    }
+                  : undefined
+              );
+              if (svResult.updated) {
+                updatedParentVouchers++;
+              } else if (!svResult.found) {
+                skipped.push(`PO ${po.poNumber}: no INTERCO-PARENT voucher found`);
+              }
             }
-          }
+          };
+          await syncParentPosting();
         }
         await finishSyncVoucher(res, { companyId, pos, updatedLocalVouchers, updatedParentVouchers, skipped, errors });
       } catch (error: unknown) {

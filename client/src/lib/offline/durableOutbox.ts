@@ -15,6 +15,7 @@ import {
 import {
   getDeviceId,
   getAuthenticatedActor,
+  sendOfflineWrite,
   type QueueOfflineInput,
   type OfflineDeliverySummary,
 } from "./durableOutboxHelpers";
@@ -161,21 +162,9 @@ export async function deliverOfflineOperations(transport: typeof fetch = fetch):
     for (const candidate of candidates) {
       if (candidate.state === "acknowledged") continue;
       // Stop after a conflict/rejection: later writes may depend on this one.
-      if (candidate.state !== "pending" && candidate.state !== "sending") break;
+      if (getCandidateState(candidate)) break;
       if (!isAutoReplayAllowed(candidate.method, candidate.url)) break;
-      if (candidate.dependencies.length > 0) {
-        const parents = await db.offlineOperations.bulkGet(candidate.dependencies);
-        if (
-          parents.some(
-            (parent) =>
-              !parent ||
-              parent.companyId !== actor.companyId ||
-              parent.userId !== actor.userId ||
-              parent.state !== "acknowledged"
-          )
-        )
-          break;
-      }
+      if (candidate.dependencies.length && !(await dependenciesAcknowledged(candidate, actor))) break;
       const item = await claimOfflineOperation(candidate.id, actor);
       // An earlier operation may be in backoff or leased by another tab.
       // Never overtake it with a later business write.
@@ -184,23 +173,7 @@ export async function deliverOfflineOperations(transport: typeof fetch = fetch):
       // capture policy, or be tampered with while the device is offline.
       // Revalidate the SAVED bytes and original operation identity before
       // every network attempt; never silently rewrite those original bytes.
-      let savedPayload: unknown;
-      try {
-        savedPayload = JSON.parse(item.payload);
-      } catch {
-        savedPayload = null;
-      }
-      const savedId =
-        savedPayload && typeof savedPayload === "object" && !Array.isArray(savedPayload)
-          ? (savedPayload as Record<string, unknown>).clientRequestId
-          : undefined;
-      if (
-        item.mode !== "erp" ||
-        item.entityType !== "voucher-with-entries" ||
-        savedId !== item.id ||
-        !validateOfflinePayload(savedPayload) ||
-        !isVettedOfflineVoucherPayload(savedPayload)
-      ) {
+      if (hasInvalidSavedPayload(item)) {
         await settleOperation(item.id, "needs_review", {
           lastError: "OFFLINE_SAVED_OPERATION_SHAPE_UNSUPPORTED",
         });
@@ -208,69 +181,14 @@ export async function deliverOfflineOperations(transport: typeof fetch = fetch):
         break;
       }
       try {
-        const response = await transport(item.url, {
-          method: item.method,
-          headers: {
-            "Content-Type": "application/json",
-            "X-Idempotency-Key": item.id,
-            "X-Offline-Operation-Id": item.id,
-            "X-Offline-Company-Id": String(item.companyId),
-            "X-Offline-User-Id": item.userId,
-            "X-Client-Date": item.clientDate,
-          },
-          credentials: "include",
-          body: item.payload,
-        });
-        const raw = await response.text().catch(() => "");
-        const outcome = classifyOfflineResponse(response.status);
-        if (outcome === "acknowledged") {
-          // A 2xx might be the wrong route, company or voucher. Do NOT retry
-          // automatically when the response is ambiguous: the ledger may
-          // have committed even though its proof did not reach this device.
-          if (!matchesOfflineVoucherAcknowledgement(item, raw)) {
-            await settleOperation(item.id, "needs_review", {
-              response: raw.slice(0, 16384),
-              lastError: "OFFLINE_RECEIPT_UNVERIFIED",
-              attempts: item.attempts + 1,
-            });
-            summary.rejected++;
-            break;
-          }
-          await settleOperation(item.id, "acknowledged", {
-            response: raw,
-            acknowledgedAt: Date.now(),
-            lastError: null,
-          });
-          summary.acknowledged++;
-        } else if (outcome === "conflict" || outcome === "rejected") {
-          await settleOperation(item.id, outcome === "conflict" ? "conflict" : "rejected", {
-            response: raw.slice(0, 16384),
-            lastError: `HTTP ${response.status}: ${raw.slice(0, 1000)}`,
-            attempts: item.attempts + 1,
-          });
-          summary[outcome === "conflict" ? "conflicts" : "rejected"]++;
-          // Do not reorder dependent or noncommutative writes after rejection.
-          break;
-        } else if (outcome === "paused") {
-          await settleOperation(item.id, "pending", { lastError: "OFFLINE_AUTH_REQUIRED" });
-          summary.paused = true;
-          break;
-        } else {
-          const attempts = item.attempts + 1;
-          await settleOperation(item.id, "pending", {
-            attempts,
-            nextAttemptAt: Date.now() + offlineRetryDelay(attempts),
-            lastError: `HTTP ${response.status}`,
-          });
-          summary.retried++;
-          break;
-        }
+        const response = await sendOfflineWrite(item, transport);
+        if (!(await settleResponse(item, response, summary))) break;
       } catch (error) {
         const attempts = item.attempts + 1;
         await settleOperation(item.id, "pending", {
           attempts,
           nextAttemptAt: Date.now() + offlineRetryDelay(attempts),
-          lastError: error instanceof Error ? error.message : String("OFFLINE_TRANSPORT_FAILED"),
+          lastError: getLastError(error),
         });
         summary.retried++;
         break;
@@ -280,4 +198,100 @@ export async function deliverOfflineOperations(transport: typeof fetch = fetch):
   } finally {
     processing = false;
   }
+}
+
+async function dependenciesAcknowledged(item: OfflineOperation, actor: OfflineActor) {
+  const parents = await db.offlineOperations.bulkGet(item.dependencies);
+  return parents.every(
+    (parent) =>
+      parent &&
+      parent.companyId === actor.companyId &&
+      parent.userId === actor.userId &&
+      parent.state === "acknowledged"
+  );
+}
+
+// Advance the queue only after a verified receipt has been stored.
+async function settleResponse(
+  item: OfflineOperation,
+  response: Response,
+  summary: OfflineDeliverySummary
+): Promise<boolean> {
+  const raw = await response.text().catch(() => "");
+  const outcome = classifyOfflineResponse(response.status);
+  if (outcome === "acknowledged") {
+    // A 2xx might be the wrong route, company or voucher. Do NOT retry
+    // automatically when the response is ambiguous: the ledger may
+    // have committed even though its proof did not reach this device.
+    if (!matchesOfflineVoucherAcknowledgement(item, raw)) {
+      await settleOperation(item.id, "needs_review", {
+        response: raw.slice(0, 16384),
+        lastError: "OFFLINE_RECEIPT_UNVERIFIED",
+        attempts: item.attempts + 1,
+      });
+      summary.rejected++;
+      return false;
+    }
+    await settleOperation(item.id, "acknowledged", {
+      response: raw,
+      acknowledgedAt: Date.now(),
+      lastError: null,
+    });
+    summary.acknowledged++;
+    return true;
+  } else if (outcome === "conflict" || outcome === "rejected") {
+    await settleOperation(item.id, outcome === "conflict" ? "conflict" : "rejected", {
+      response: raw.slice(0, 16384),
+      lastError: `HTTP ${response.status}: ${raw.slice(0, 1000)}`,
+      attempts: item.attempts + 1,
+    });
+    summary[outcome === "conflict" ? "conflicts" : "rejected"]++;
+    // Do not reorder dependent or noncommutative writes after rejection.
+    return false;
+  } else if (outcome === "paused") {
+    await settleOperation(item.id, "pending", { lastError: "OFFLINE_AUTH_REQUIRED" });
+    summary.paused = true;
+    return false;
+  } else {
+    const attempts = item.attempts + 1;
+    await settleOperation(item.id, "pending", {
+      attempts,
+      nextAttemptAt: Date.now() + offlineRetryDelay(attempts),
+      lastError: `HTTP ${response.status}`,
+    });
+    summary.retried++;
+    return false;
+  }
+}
+
+function getSavedId(savedPayload: unknown) {
+  return savedPayload && typeof savedPayload === "object" && !Array.isArray(savedPayload)
+    ? (savedPayload as Record<string, unknown>).clientRequestId
+    : undefined;
+}
+
+function hasInvalidSavedPayload(item: OfflineOperation) {
+  let savedPayload: unknown;
+  try {
+    savedPayload = JSON.parse(item.payload);
+  } catch {
+    savedPayload = null;
+  }
+  const savedId = getSavedId(savedPayload);
+
+  return (
+    item.mode !== "erp" ||
+    item.entityType !== "voucher-with-entries" ||
+    savedId !== item.id ||
+    !validateOfflinePayload(savedPayload) ||
+    !isVettedOfflineVoucherPayload(savedPayload)
+  );
+}
+
+function getLastError(error: unknown) {
+  return error instanceof Error ? error.message : String("OFFLINE_TRANSPORT_FAILED");
+}
+
+function getCandidateState(candidate: OfflineOperation) {
+  return candidate.state !== "pending" && candidate.state !== "sending";
 }

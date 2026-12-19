@@ -150,11 +150,7 @@ export function LocationGrid({
                       type="button"
                       className={cn(
                         "rounded-lg p-2 transition-colors focus-visible:outline-2 focus-visible:outline-violet-500 hover:bg-violet-200/70 dark:hover:bg-violet-500/20",
-                        loc.whatsappGroupChatId && loc.whatsappStockReportsEnabled
-                          ? "text-success-soft-foreground"
-                          : loc.whatsappGroupChatId
-                            ? "text-warning-soft-foreground"
-                            : "text-muted-foreground"
+                        stockReportStatusClass(loc)
                       )}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -228,4 +224,12 @@ function LocationSearchControls({
       </ToggleGroup>
     </div>
   );
+}
+
+function stockReportStatusClass(loc: Location) {
+  return loc.whatsappGroupChatId && loc.whatsappStockReportsEnabled
+    ? "text-success-soft-foreground"
+    : loc.whatsappGroupChatId
+      ? "text-warning-soft-foreground"
+      : "text-muted-foreground";
 }

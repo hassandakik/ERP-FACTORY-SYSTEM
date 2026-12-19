@@ -70,17 +70,7 @@ export function visibleVariants(product: RetailProduct, filters: RetailCatalogFi
       if (filters.priceStatus === "unpriced" && variant.sellingPrice > 0) return false;
       // The row gallery uses exact-variant photos and shared style photos, never sibling photos.
       const hasPhoto = [...(product.imageUrls ?? []), ...(variant.imageUrls ?? [])].some((url) => Boolean(url.trim()));
-      if (filters.photoStatus === "with" && !hasPhoto) return false;
-      if (filters.photoStatus === "without" && hasPhoto) return false;
-      // Only show variants assigned to the chosen location; a different branch
-      // can hold other sizes/colors of the same style.
-      if (filters.locationId && !variant.stocks.some((stock) => stock.locationId === Number(filters.locationId)))
-        return false;
-      const quantity = variantQuantity(variant, filters.locationId);
-      if (filters.stockStatus === "low" && !filters.locationId) {
-        return variant.stocks.some((stock) => matchesStockStatus(stock.quantity, "low", variant.lowStockThreshold));
-      }
-      return matchesStockStatus(quantity, filters.stockStatus, variant.lowStockThreshold);
+      return filterByPhotoStatus(filters, hasPhoto, variant);
     })
   );
 }
@@ -271,4 +261,18 @@ export function RetailCatalogList({
       ))}
     </div>
   );
+}
+
+function filterByPhotoStatus(filters: RetailCatalogFilters, hasPhoto: boolean, variant: RetailVariant) {
+  if (filters.photoStatus === "with" && !hasPhoto) return false;
+  if (filters.photoStatus === "without" && hasPhoto) return false;
+  // Only show variants assigned to the chosen location; a different branch
+  // can hold other sizes/colors of the same style.
+  if (filters.locationId && !variant.stocks.some((stock) => stock.locationId === Number(filters.locationId)))
+    return false;
+  const quantity = variantQuantity(variant, filters.locationId);
+  if (filters.stockStatus === "low" && !filters.locationId) {
+    return variant.stocks.some((stock) => matchesStockStatus(stock.quantity, "low", variant.lowStockThreshold));
+  }
+  return matchesStockStatus(quantity, filters.stockStatus, variant.lowStockThreshold);
 }

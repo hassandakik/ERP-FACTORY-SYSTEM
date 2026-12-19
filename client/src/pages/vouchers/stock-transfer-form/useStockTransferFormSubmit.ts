@@ -5,7 +5,7 @@ import { queryClient } from "@/lib/queryClient";
 import { exportFileName } from "@/lib/exportFile";
 import type { StockTransferFormData } from "../stocktransferform/types";
 import type { TransferInventoryItem } from "./useTransferFormDerived";
-import type { StockTransferLineItem, TransferRevision } from "./transferFormTypes";
+import type { TransferRevision } from "./transferFormTypes";
 import { computeTransferRevisionDiff } from "./transferRevisionDiff";
 import { useStockTransferFormSetup } from "./useStockTransferFormSetup";
 import { useStockTransferFormMutations } from "./useStockTransferFormMutations";
@@ -103,14 +103,7 @@ export function useStockTransferFormSubmit({
         optional: isPOS,
       });
       if (!revisionResponse.ok) {
-        let message = "The transfer was updated, but its revision record could not be saved.";
-        try {
-          const body = await revisionResponse.json();
-          message = body?.message || body?.error || message;
-        } catch {
-          // Failure here is non-fatal and the surrounding flow continues deliberately.
-        }
-        throw new Error(message);
+        await throwRevisionError(revisionResponse);
       }
       const transferRevisionPath = `/api/stock-transfers/${transferId}/revisions`;
       const voucherRevisionPath = `/api/stock-transfers/by-voucher/${voucherIdToEdit}/revisions`;
@@ -159,56 +152,11 @@ export function useStockTransferFormSubmit({
       });
       return;
     }
-    const entriesWithMissingRates = validEntries.filter((e) => !e.rate || e.rate === "" || e.rate === "0");
-    if (entriesWithMissingRates.length > 0) {
-      const ratePromises = entriesWithMissingRates.map(async (entry) => {
-        try {
-          const res = await fetch(`/api/locations/${entry.sourceLocationId}/inventory`);
-          if (res.ok) {
-            const inventory = await res.json();
-            const inv = (inventory as TransferInventoryItem[]).find((item) => item.stockItemId === entry.stockItemId);
-            return {
-              stockItemId: entry.stockItemId,
-              sourceLocationId: entry.sourceLocationId,
-              rate: inv?.averageRate || "0",
-            };
-          }
-        } catch {
-          // Failure here is non-fatal and the surrounding flow continues deliberately.
-        }
-        return { stockItemId: entry.stockItemId, sourceLocationId: entry.sourceLocationId, rate: "0" };
-      });
-      const fetchedRates = await Promise.all(ratePromises);
-      for (const entry of validEntries) {
-        if (!entry.rate || entry.rate === "" || entry.rate === "0") {
-          const fetched = fetchedRates.find(
-            (r) => r.stockItemId === entry.stockItemId && r.sourceLocationId === entry.sourceLocationId
-          );
-          if (fetched) entry.rate = fetched.rate;
-        }
-      }
-    }
+    await fillMissingRates(validEntries);
     data.entries = data.entries.filter(
       (e) => !(e.stockItemId > 0 && e.sourceLocationId > 0 && parseFloat(e.quantity) === 0)
     );
-    const isEditMode = !!voucherIdToEdit;
-    let originalItems: StockTransferLineItem[] = [];
-    if (isEditMode && voucherIdToEdit) {
-      let st = stockTransferToEdit as ({ items?: StockTransferLineItem[] } & Record<string, unknown>) | undefined;
-      if (!st) {
-        try {
-          const res = await fetch(`/api/stock-transfers?voucherId=${voucherIdToEdit}`);
-          if (res.ok) {
-            const d = await res.json();
-            st = Array.isArray(d) ? d[0] : d;
-          }
-        } catch {
-          // Best-effort side request; the user-visible flow does not depend on it completing.
-        }
-      }
-      if (st?.items) originalItems = st.items;
-    }
-    void originalItems;
+    if (voucherIdToEdit && !stockTransferToEdit) await fetchOriginalTransfer(voucherIdToEdit);
     await stockTransferMutation.mutateAsync(data);
   };
 
@@ -281,4 +229,58 @@ export function useStockTransferFormSubmit({
     handleTransferSaveAsRevision,
     onStockTransferSubmit,
   };
+}
+
+async function throwRevisionError(revisionResponse: Response): Promise<never> {
+  let message = "The transfer was updated, but its revision record could not be saved.";
+  try {
+    const body = await revisionResponse.json();
+    message = body?.message || body?.error || message;
+  } catch {
+    // Failure here is non-fatal and the surrounding flow continues deliberately.
+  }
+  throw new Error(message);
+}
+function needsRate(entry: StockTransferFormData["entries"][number]) {
+  return !entry.rate || entry.rate === "0";
+}
+async function fillMissingRates(validEntries: StockTransferFormData["entries"]) {
+  const entriesWithMissingRates = validEntries.filter(needsRate);
+  if (entriesWithMissingRates.length > 0) {
+    const ratePromises = entriesWithMissingRates.map(async (entry) => {
+      try {
+        const res = await fetch(`/api/locations/${entry.sourceLocationId}/inventory`);
+        if (res.ok) {
+          const inventory = await res.json();
+          const inv = (inventory as TransferInventoryItem[]).find((item) => item.stockItemId === entry.stockItemId);
+          return {
+            stockItemId: entry.stockItemId,
+            sourceLocationId: entry.sourceLocationId,
+            rate: inv?.averageRate || "0",
+          };
+        }
+      } catch {
+        // Failure here is non-fatal and the surrounding flow continues deliberately.
+      }
+      return { stockItemId: entry.stockItemId, sourceLocationId: entry.sourceLocationId, rate: "0" };
+    });
+    const fetchedRates = await Promise.all(ratePromises);
+    for (const entry of validEntries) {
+      if (needsRate(entry)) {
+        const fetched = fetchedRates.find(
+          (r) => r.stockItemId === entry.stockItemId && r.sourceLocationId === entry.sourceLocationId
+        );
+        if (fetched) entry.rate = fetched.rate;
+      }
+    }
+  }
+}
+
+async function fetchOriginalTransfer(voucherId: number | string) {
+  try {
+    const response = await fetch(`/api/stock-transfers?voucherId=${voucherId}`);
+    if (response.ok) await response.json();
+  } catch {
+    // The edit can still be submitted when the original transfer cannot be loaded.
+  }
 }

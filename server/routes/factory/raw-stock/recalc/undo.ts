@@ -22,7 +22,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
     requireRole(...ADMIN_ROLES),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = undoCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { rows } = await pool.query(
           `SELECT id, company_id AS "companyId", user_id AS "userId", username,
@@ -54,7 +54,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
     validateRequest(recalcUndoInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = undoCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { undoLogId } = req.body;
@@ -129,10 +129,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
                WHERE id = $4 AND company_id = $5`,
               [c.finalPayableAmount, c.ratePerKgUsd, c.finalPayableAmountUsd, c.id, companyId]
             );
-            if (!rc || rc === 0)
-              throw Object.assign(new Error(`Undo: container ${c.id} not found or belongs to another company.`), {
-                undoStatus: 400,
-              });
+            requireRestoredRow(rc, `Undo: container ${c.id} not found or belongs to another company.`);
           }
           for (const rs of lockedSnapshot.rawStockRows) {
             const { rowCount: rc } = await client.query(
@@ -140,8 +137,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
                WHERE id = $3 AND company_id = $4`,
               [rs.costPerKg, rs.costPerKgUsd, rs.id, companyId]
             );
-            if (!rc || rc === 0)
-              throw Object.assign(new Error(`Undo: raw_stock ${rs.id} not found.`), { undoStatus: 400 });
+            requireRestoredRow(rc, `Undo: raw_stock ${rs.id} not found.`);
           }
           for (const src of lockedSnapshot.mixBatchSources) {
             // Sources have no direct company_id — gate via their parent batch.
@@ -151,8 +147,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
                  AND mix_batch_id IN (SELECT id FROM factory_mix_batches WHERE company_id = $4)`,
               [src.costPerKg, src.totalCost, src.id, companyId]
             );
-            if (!rc || rc === 0)
-              throw Object.assign(new Error(`Undo: source ${src.id} not found.`), { undoStatus: 400 });
+            requireRestoredRow(rc, `Undo: source ${src.id} not found.`);
           }
           for (const b of lockedSnapshot.mixBatches) {
             const { rowCount: rc } = await client.query(
@@ -160,8 +155,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
                WHERE id = $3 AND company_id = $4`,
               [b.costPerKg, b.totalCost, b.id, companyId]
             );
-            if (!rc || rc === 0)
-              throw Object.assign(new Error(`Undo: mix_batch ${b.id} not found.`), { undoStatus: 400 });
+            requireRestoredRow(rc, `Undo: mix_batch ${b.id} not found.`);
           }
           for (const bale of lockedSnapshot.bales) {
             const { rowCount: rc } = await client.query(
@@ -169,8 +163,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
                WHERE id = $3 AND company_id = $4`,
               [bale.costPerKg, bale.totalCost, bale.id, companyId]
             );
-            if (!rc || rc === 0)
-              throw Object.assign(new Error(`Undo: bale ${bale.id} not found.`), { undoStatus: 400 });
+            requireRestoredRow(rc, `Undo: bale ${bale.id} not found.`);
           }
           for (const sup of lockedSnapshot.suppliers) {
             const { rowCount: rc } = await client.query(
@@ -178,8 +171,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
                WHERE id = $2 AND company_id = $3`,
               [sup.currentRawMaterialCostPerKgUsd, sup.id, companyId]
             );
-            if (!rc || rc === 0)
-              throw Object.assign(new Error(`Undo: supplier ${sup.id} not found.`), { undoStatus: 400 });
+            requireRestoredRow(rc, `Undo: supplier ${sup.id} not found.`);
           }
 
           // DEFECT 7 FIX: Mark as undone atomically with the restore writes.
@@ -187,7 +179,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
             `UPDATE factory_recalc_undo_log
              SET undone_at = NOW(), undone_by_user_id = $1, undone_by_username = $2
              WHERE id = $3 AND company_id = $4`,
-            [req.session.userId ?? null, req.session.username ?? null, parseInt(undoLogId), companyId]
+            [...undoActor(req), parseInt(undoLogId), companyId]
           );
 
           // DEFECT 7 FIX: Insert undo audit log inside the same transaction.
@@ -196,8 +188,7 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
                (user_id, username, company_id, action, table_name, record_id, record_identifier, changes, created_at)
              VALUES ($1, $2, $3, 'undo', 'factory_recalc_undo_log', $4, $5, $6::jsonb, NOW())`,
             [
-              req.session.userId ?? null,
-              req.session.username ?? null,
+              ...undoActor(req),
               companyId,
               parseInt(undoLogId),
               `historical-replay undo — log ${undoLogId}`,
@@ -215,15 +206,10 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
           await client.query("COMMIT");
         } catch (txErr: unknown) {
           await client.query("ROLLBACK");
-          if ((txErr as { undoStatus?: number }).undoStatus === 404)
-            return res.status(404).json({ message: getErrorMessage(txErr) });
-          if ((txErr as { undoStatus?: number }).undoStatus === 400)
-            return res.status(400).json({ message: getErrorMessage(txErr) });
-          throw txErr;
+          return handleUndoFailure(res, txErr);
         } finally {
           client.release();
         }
-
         res.json({
           success: true,
           containersRestored: snapshot.containers.length,
@@ -235,8 +221,29 @@ export function registerRawStockRecalcUndoRoutes(app: Express) {
         });
       } catch (err: unknown) {
         logger.error("[recalc undo] error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to undo recalculation" });
+        const buildMessageMessageErrFailedResponse = () => ({ message: getErrorMessage(err) || "Failed to undo recalculation" });
+        res.status(500).json(buildMessageMessageErrFailedResponse());
       }
     }
   );
+}
+
+function requireRestoredRow(count: number | null, message: string) {
+  if (!count) throw Object.assign(new Error(message), { undoStatus: 400 });
+}
+
+function undoCompanyId(req: Request) {
+  return req.session.factoryCompanyId || req.session.currentCompanyId;
+}
+
+function undoActor(req: Request) {
+  return [req.session.userId ?? null, req.session.username ?? null] as const;
+}
+
+function handleUndoFailure(res: Response, txErr: unknown) {
+  if ((txErr as { undoStatus?: number }).undoStatus === 404)
+    return res.status(404).json({ message: getErrorMessage(txErr) });
+  if ((txErr as { undoStatus?: number }).undoStatus === 400)
+    return res.status(400).json({ message: getErrorMessage(txErr) });
+  throw txErr;
 }

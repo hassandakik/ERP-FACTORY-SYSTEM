@@ -86,6 +86,16 @@ export function POSItemReplacementCardSection({
                   const soldQty = Number(row.quantity);
                   const isInvalid = Number.isFinite(replacementQty) && replacementQty > soldQty;
                   const remaining = Math.max(0, soldQty - (Number.isFinite(replacementQty) ? replacementQty : 0));
+                  const renderLastSoldPrice = () =>
+                    !replacementItem ? (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    ) : replacementLastSoldPriceLoading ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin ms-auto" />
+                    ) : replacementLastSoldPrice === null ? (
+                      <span className="text-xs text-muted-foreground">No prior sale</span>
+                    ) : (
+                      <span className="font-mono">{displayMoney(replacementLastSoldPrice)}</span>
+                    );
                   return (
                     <TableRow key={row.saleItemId} className={replacementQty > 0 ? "bg-muted/40" : undefined}>
                       <TableCell className="whitespace-nowrap text-sm">{row.voucherDate}</TableCell>
@@ -97,17 +107,7 @@ export function POSItemReplacementCardSection({
                       </TableCell>
                       <TableCell className="text-end font-mono font-medium">{displayQty(row.quantity)}</TableCell>
                       <TableCell className="text-end font-mono">{displayMoney(row.sellingPrice)}</TableCell>
-                      <TableCell className="text-end">
-                        {!replacementItem ? (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        ) : replacementLastSoldPriceLoading ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin ms-auto" />
-                        ) : replacementLastSoldPrice === null ? (
-                          <span className="text-xs text-muted-foreground">No prior sale</span>
-                        ) : (
-                          <span className="font-mono">{displayMoney(replacementLastSoldPrice)}</span>
-                        )}
-                      </TableCell>
+                      <TableCell className="text-end">{renderLastSoldPrice()}</TableCell>
                       <TableCell>
                         <div className="space-y-1">
                           <NumericInput

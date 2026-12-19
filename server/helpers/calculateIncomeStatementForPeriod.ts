@@ -54,6 +54,40 @@ export async function calculateIncomeStatementForPeriod(
 ): Promise<IncomeStatement> {
   const companyAccounts = await storage.getAllLedgerAccounts(companyId, true);
 
+  const activity = await loadPeriodActivity(companyId, fromDate, toDate);
+  const { revenueLines, directExpLines, indirectExpLines, generalExpLines } = classifyPeriodActivity(companyAccounts, activity);
+
+  // Sort descending by value
+  const sortDesc = (a: IncomeLineItem, b: IncomeLineItem) => b.value - a.value;
+  revenueLines.sort(sortDesc);
+  directExpLines.sort(sortDesc);
+  indirectExpLines.sort(sortDesc);
+  generalExpLines.sort(sortDesc);
+
+  const totalRevenue = round2(revenueLines.reduce((s, l) => s + l.value, 0));
+  const totalDirectExp = round2(directExpLines.reduce((s, l) => s + l.value, 0));
+  const totalIndirectExp = round2(indirectExpLines.reduce((s, l) => s + l.value, 0));
+  const totalGeneralExp = round2(generalExpLines.reduce((s, l) => s + l.value, 0));
+  const totalExpenses = round2(totalDirectExp + totalIndirectExp + totalGeneralExp);
+  const grossProfit = round2(totalRevenue - totalDirectExp);
+  const netProfit = round2(totalRevenue - totalExpenses);
+
+  return {
+    totalRevenue,
+    revenueLines,
+    totalDirectExp,
+    directExpLines,
+    totalIndirectExp,
+    indirectExpLines,
+    totalGeneralExp,
+    generalExpLines,
+    totalExpenses,
+    grossProfit,
+    netProfit,
+  };
+}
+
+async function loadPeriodActivity(companyId: number, fromDate: string, toDate: string) {
   // Fetch entries within the period only
   const periodEntries = await db
     .select({
@@ -87,7 +121,13 @@ export async function calculateIncomeStatementForPeriod(
       credit: cur.credit.plus(toMoney(e.creditAmount)),
     });
   }
+  return accountActivity;
+}
 
+function classifyPeriodActivity(
+  companyAccounts: Awaited<ReturnType<typeof storage.getAllLedgerAccounts>>,
+  accountActivity: Awaited<ReturnType<typeof loadPeriodActivity>>
+) {
   // Build account lookup
   const accountMap = new Map(companyAccounts.map((a) => [a.id, a]));
 
@@ -124,33 +164,5 @@ export async function calculateIncomeStatementForPeriod(
       generalExpLines.push({ label: acc.name, value: net, category });
     }
   }
-
-  // Sort descending by value
-  const sortDesc = (a: IncomeLineItem, b: IncomeLineItem) => b.value - a.value;
-  revenueLines.sort(sortDesc);
-  directExpLines.sort(sortDesc);
-  indirectExpLines.sort(sortDesc);
-  generalExpLines.sort(sortDesc);
-
-  const totalRevenue = round2(revenueLines.reduce((s, l) => s + l.value, 0));
-  const totalDirectExp = round2(directExpLines.reduce((s, l) => s + l.value, 0));
-  const totalIndirectExp = round2(indirectExpLines.reduce((s, l) => s + l.value, 0));
-  const totalGeneralExp = round2(generalExpLines.reduce((s, l) => s + l.value, 0));
-  const totalExpenses = round2(totalDirectExp + totalIndirectExp + totalGeneralExp);
-  const grossProfit = round2(totalRevenue - totalDirectExp);
-  const netProfit = round2(totalRevenue - totalExpenses);
-
-  return {
-    totalRevenue,
-    revenueLines,
-    totalDirectExp,
-    directExpLines,
-    totalIndirectExp,
-    indirectExpLines,
-    totalGeneralExp,
-    generalExpLines,
-    totalExpenses,
-    grossProfit,
-    netProfit,
-  };
+  return { revenueLines, directExpLines, indirectExpLines, generalExpLines };
 }

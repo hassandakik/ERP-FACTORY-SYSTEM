@@ -20,7 +20,6 @@ import type { loadReceivableLinkedTrade } from "./loadReceivableLinkedTrade";
 import { type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
 
 export type Phase5ReceivedStockLine = { stockItemId: number; quantity: string; value: string };
-
 /** One verified receiving company's PO lines: allocate the FULL landed amount without inventing cents. */
 export function exactDestinationReceiptPlan(
   lines: ReadonlyArray<{
@@ -47,10 +46,11 @@ export function exactDestinationReceiptPlan(
     const goods = cents(line.lineTotal);
     if (goods.lt(0)) throw new Error("Destination PO contains negative goods value");
     const prior = group.get(line.stockItemId);
-    group.set(line.stockItemId, {
+    const buildSetInput = () => ({
       qty: (prior?.qty ?? new MoneyDecimal(0)).plus(qty),
       goods: (prior?.goods ?? new MoneyDecimal(0)).plus(goods),
     });
+    group.set(line.stockItemId, buildSetInput());
     totalGoods = totalGoods.plus(goods);
   }
   requireCostEqual("Destination PO goods", totalGoods, cents(expectedGoods));
@@ -165,11 +165,10 @@ export async function planLinkedTradeReceipt(
         isNull(ledgerAccounts.deletedAt)
       )
     );
-  if (
-    !account ||
+  const matchesAccountAssetIncludesInput = () => !account ||
     !["Asset", "Current Asset"].includes(account.accountType) ||
-    input.inventoryAccountId === data.policy.destinationGitAccountId
-  ) {
+    input.inventoryAccountId === data.policy.destinationGitAccountId;
+  if (matchesAccountAssetIncludesInput()) {
     rejectEdit(
       "Select an existing active ERP INVENTORY asset account distinct from Goods in Transit",
       "IC_RECEIPT_INVENTORY_ACCOUNT"
@@ -180,19 +179,19 @@ export async function planLinkedTradeReceipt(
     data.destination.lines,
     data.links
   );
-  const rows = exactDestinationReceiptPlan(
+  const resolveRows = () => exactDestinationReceiptPlan(
     data.destination.lines,
     data.destination.po.itemsTotal ?? "0",
     data.imported.confirmedLandedCost ?? "0",
     data.destination.po.discount ?? "0"
   );
+  const rows = resolveRows();
   await verifyReceivingStock(tx, rows, data.trade.destinationCompanyId);
   // Receiving against a shortage or residual cost requires explicit approval.
   // Never let the approval waive destination ownership.
   await checkReceiptInventory(tx, input, rows, data.trade.destinationCompanyId);
   return { done: false as const, data, account, rows, accountingBasis, sourceRevision };
 }
-
 function hasUnapprovedVariance(
   input: ReceiveIntercompanyTradeInput,
   current: {

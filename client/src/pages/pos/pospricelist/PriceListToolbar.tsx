@@ -156,7 +156,6 @@ export function PriceListLocationVisibility({ model }: { model: PosPriceListMode
 
 export function PriceListSearchRow({ model }: { model: PosPriceListModel }) {
   const { t } = useModuleTranslation(posCatalog);
-
   const {
     selectedLocationId,
     stockGroups,
@@ -168,6 +167,31 @@ export function PriceListSearchRow({ model }: { model: PosPriceListModel }) {
     zeroQtyCount,
   } = model;
   if (!selectedLocationId) return null;
+  const renderEyeOff = () => <button
+    type="button"
+    data-testid="button-show-zero-qty"
+    aria-pressed={showZeroQty}
+    onClick={() => model.setShowZeroQty(!showZeroQty)}
+    className={cn(
+      "inline-flex items-center gap-2 h-9 px-3 rounded-md text-sm font-medium border transition-colors shrink-0",
+      showZeroQty
+        ? "bg-primary text-primary-foreground border-primary"
+        : "bg-muted/60 text-foreground border-transparent hover-elevate"
+    )}
+  >
+    {showZeroQty ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+    {showZeroQty ? "Hide 0 Qty" : "Show 0 Qty"}
+    {zeroQtyCount > 0 && (
+      <span
+        className={cn(
+          "inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-sm text-[11px] font-semibold",
+          showZeroQty ? "bg-primary-foreground/20 text-primary-foreground" : "bg-foreground/10 text-foreground"
+        )}
+      >
+        {zeroQtyCount}
+      </span>
+    )}
+  </button>;
   return (
     <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 border-b shrink-0">
       <SearchField
@@ -210,31 +234,7 @@ export function PriceListSearchRow({ model }: { model: PosPriceListModel }) {
         </Select>
       )}
       {Boolean(model.posUser) && !model.canEditPrices && (
-        <button
-          type="button"
-          data-testid="button-show-zero-qty"
-          aria-pressed={showZeroQty}
-          onClick={() => model.setShowZeroQty(!showZeroQty)}
-          className={cn(
-            "inline-flex items-center gap-2 h-9 px-3 rounded-md text-sm font-medium border transition-colors shrink-0",
-            showZeroQty
-              ? "bg-primary text-primary-foreground border-primary"
-              : "bg-muted/60 text-foreground border-transparent hover-elevate"
-          )}
-        >
-          {showZeroQty ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-          {showZeroQty ? "Hide 0 Qty" : "Show 0 Qty"}
-          {zeroQtyCount > 0 && (
-            <span
-              className={cn(
-                "inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-sm text-[11px] font-semibold",
-                showZeroQty ? "bg-primary-foreground/20 text-primary-foreground" : "bg-foreground/10 text-foreground"
-              )}
-            >
-              {zeroQtyCount}
-            </span>
-          )}
-        </button>
+        renderEyeOff()
       )}
       {canEdit && (
         <button

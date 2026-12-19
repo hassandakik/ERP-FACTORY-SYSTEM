@@ -219,19 +219,8 @@ export async function runPhase7FactoryWorkerProfile({
     { label: "Bales This Period", value: String(bs7?.total_bales || 0) },
     { label: "Kg This Period", value: fmtDec(toMoney(bs7?.total_kg).toNumber()) },
   ];
-  const profileRows = [
-    ["Phone", w7.phone1 || "—"],
-    ["Nationality", w7.nationality || "—"],
-    ["Gender", w7.gender || "—"],
-    ["Date of Birth", w7.date_of_birth ? String(w7.date_of_birth).slice(0, 10) : "—"],
-    ["Date Joined", w7.date_joined ? String(w7.date_joined).slice(0, 10) : "—"],
-    ["Shift Type", w7.shift_type || "—"],
-    ["Bank", w7.bank_name || "—"],
-    ["Payment Method", w7.payment_method || "—"],
-    ["Visa Expiry", w7.visa_expiry ? String(w7.visa_expiry).slice(0, 10) : "—"],
-    ["Work Permit Expiry", w7.work_permit_expiry ? String(w7.work_permit_expiry).slice(0, 10) : "—"],
-    ["Transport Allowance", fmt(toMoney(w7.transport_allowance).toNumber())],
-  ];
+
+  const profileRows = buildEmployeeDetails();
   return {
     queryType: "factory_worker_profile",
     title: `Worker Profile: ${w7.full_name}`,
@@ -240,4 +229,20 @@ export async function runPhase7FactoryWorkerProfile({
     table: { headers: ["Field", "Value"], rows: profileRows },
     noData: false,
   };
+
+  function buildEmployeeDetails() {
+    return [
+      ["Phone", w7.phone1 || "—"],
+      ["Nationality", w7.nationality || "—"],
+      ["Gender", w7.gender || "—"],
+      ["Date of Birth", w7.date_of_birth ? String(w7.date_of_birth).slice(0, 10) : "—"],
+      ["Date Joined", w7.date_joined ? String(w7.date_joined).slice(0, 10) : "—"],
+      ["Shift Type", w7.shift_type || "—"],
+      ["Bank", w7.bank_name || "—"],
+      ["Payment Method", w7.payment_method || "—"],
+      ["Visa Expiry", w7.visa_expiry ? String(w7.visa_expiry).slice(0, 10) : "—"],
+      ["Work Permit Expiry", w7.work_permit_expiry ? String(w7.work_permit_expiry).slice(0, 10) : "—"],
+      ["Transport Allowance", fmt(toMoney(w7.transport_allowance).toNumber())],
+    ];
+  }
 }

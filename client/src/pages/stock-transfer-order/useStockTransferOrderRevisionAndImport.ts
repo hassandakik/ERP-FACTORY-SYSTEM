@@ -90,13 +90,7 @@ export function useStockTransferOrderRevisionAndImport({
       const key: RevKey = `${item.stockItemId}-${item.sourceLocationId ?? "null"}`;
       const stockItem = stockItems.find((candidate) => candidate.id === item.stockItemId);
       const sourceLocation = locations.find((location) => location.id === item.sourceLocationId);
-      originalMap.set(key, {
-        qty: parseFloat(String(item.quantity)) || 0,
-        name: stockItem?.name || "",
-        srcName: sourceLocation?.name || "",
-        stockItemId: item.stockItemId,
-        sourceLocationId: item.sourceLocationId ?? null,
-      });
+      originalMap.set(key, parseTransferItem(item, stockItem, sourceLocation));
     }
 
     const currentMap = new Map<RevKey, OrderItem>();
@@ -123,8 +117,7 @@ export function useStockTransferOrderRevisionAndImport({
       const currentQuantity = current?.quantity ?? 0;
       const delta = currentQuantity - originalQuantity;
       if (Math.abs(delta) < 0.001) continue;
-
-      result.push({
+      const buildResultEntry = () => ({
         stockItemId: current?.stockItemId ?? original?.stockItemId ?? 0,
         stockItemName: current?.stockItemName || original?.name || "",
         sourceLocationId: current?.sourceLocationId ?? original?.sourceLocationId ?? null,
@@ -133,6 +126,7 @@ export function useStockTransferOrderRevisionAndImport({
         delta,
         newQuantity: currentQuantity,
       });
+      result.push(buildResultEntry());
     }
 
     return result;
@@ -173,8 +167,7 @@ export function useStockTransferOrderRevisionAndImport({
       const preview: ImportPreviewRow[] = rows
         .filter((row) => row.Code !== undefined || row.Name !== undefined || row["Item Name"] !== undefined)
         .map((row) => {
-          const code = String(row.Code ?? "").trim();
-          const name = String(row.Name ?? row["Item Name"] ?? "").trim();
+          const { code, name } = readSpreadsheetRow(row);
           const change = parseFloat(String(row["Qty Change"] ?? row.Change ?? row.Qty ?? "0")) || 0;
 
           let matched = code ? stockItems.find((item) => item.code?.toLowerCase() === code.toLowerCase()) : undefined;
@@ -202,27 +195,9 @@ export function useStockTransferOrderRevisionAndImport({
             .reduce((sum, item) => sum + item.quantity, 0);
           const newQty = currentQty + change;
 
-          let sourceLocationId: number | null = null;
-          let sourceLocationName = "";
           const existingOrderItem = orderItems.find((item) => item.stockItemId === matched.id);
-          if (existingOrderItem) {
-            sourceLocationId = existingOrderItem.sourceLocationId;
-            sourceLocationName = existingOrderItem.sourceLocationName;
-          } else if (summaryData) {
-            let bestQty = 0;
-            for (const group of summaryData.stockGroups) {
-              const summaryItem = group.items.find((item) => item.id === matched.id);
-              if (!summaryItem) continue;
-
-              for (const [locationIdValue, locationData] of Object.entries(summaryItem.locationData)) {
-                if (locationData.quantity > bestQty) {
-                  bestQty = locationData.quantity;
-                  sourceLocationId = parseInt(locationIdValue);
-                  sourceLocationName = locations.find((location) => location.id === sourceLocationId)?.name || "";
-                }
-              }
-            }
-          }
+          const { sourceLocationId, sourceLocationName } =
+            existingOrderItem ?? bestSource(summaryData, matched.id, locations);
 
           const status: ImportPreviewRow["status"] = newQty <= 0 ? "remove" : currentQty === 0 ? "new_item" : "ok";
           return {
@@ -266,4 +241,42 @@ export function useStockTransferOrderRevisionAndImport({
     downloadImportTemplate,
     handleImportFile,
   };
+}
+
+function readSpreadsheetRow(row: ImportSheetRow) {
+  const code = String(row.Code ?? "").trim();
+  const name = String(row.Name ?? row["Item Name"] ?? "").trim();
+  return { code, name };
+}
+
+function parseTransferItem(
+  item: ExistingTransferItem,
+  stockItem: StockItemOption | undefined,
+  sourceLocation: Location | undefined
+) {
+  return {
+    qty: parseFloat(String(item.quantity)) || 0,
+    name: stockItem?.name || "",
+    srcName: sourceLocation?.name || "",
+    stockItemId: item.stockItemId,
+    sourceLocationId: item.sourceLocationId ?? null,
+  };
+}
+
+function bestSource(summaryData: LocationSummaryResponse | undefined, stockItemId: number, locations: Location[]) {
+  let sourceLocationId: number | null = null;
+  let sourceLocationName = "";
+  let bestQty = 0;
+  for (const group of summaryData?.stockGroups ?? []) {
+    const item = group.items.find((candidate) => candidate.id === stockItemId);
+    if (!item) continue;
+    for (const [id, data] of Object.entries(item.locationData)) {
+      if (data.quantity > bestQty) {
+        bestQty = data.quantity;
+        sourceLocationId = parseInt(id);
+        sourceLocationName = locations.find((location) => location.id === sourceLocationId)?.name || "";
+      }
+    }
+  }
+  return { sourceLocationId, sourceLocationName };
 }

@@ -57,8 +57,19 @@ function classifySuccessfulActivity(req: Request): ActivityAuditMatch | null {
   if (!["POST", "PUT", "PATCH", "DELETE"].includes(method)) return null;
   const path = req.path.toLowerCase();
   const id = parseRouteId(path);
-  const body = req.body || {};
-
+  const activity = { method, path, id, body: req.body || {} };
+  return (
+    deliveryActivity(activity) ??
+    posActivity(activity) ??
+    repairActivity(activity) ??
+    offloadActivity(activity) ??
+    chargeActivity(activity) ??
+    baleActivity(activity) ??
+    null
+  );
+}
+type Activity = { method: string; path: string; id: number | null; body: Request["body"] };
+function deliveryActivity({ path, id, body }: Activity): ActivityAuditMatch | undefined {
   if (path.includes("/api/factory/customer-orders/") && path.includes("whatsapp") && !path.includes("preview")) {
     return {
       action: "send_whatsapp",
@@ -77,58 +88,35 @@ function classifySuccessfulActivity(req: Request): ActivityAuditMatch | null {
       changes: compactChanges(body, { delivery: "email" }),
     };
   }
-
-  if (path.includes("/api/pos/") || path.includes("/api/factory/pos/")) {
-    if (path.includes("return"))
-      return {
-        action: "return",
-        tableName: "pos_sales",
-        recordId: id,
-        recordIdentifier: `POS sale #${id ?? "unknown"}`,
-        changes: compactChanges(body),
-      };
-    if (path.includes("void"))
-      return {
-        action: "void",
-        tableName: "pos_sales",
-        recordId: id,
-        recordIdentifier: `POS sale #${id ?? "unknown"}`,
-        changes: compactChanges(body),
-      };
-    if (path.includes("cancel"))
-      return {
-        action: "cancel",
-        tableName: "pos_sales",
-        recordId: id,
-        recordIdentifier: `POS sale #${id ?? "unknown"}`,
-        changes: compactChanges(body),
-      };
-    if (method === "DELETE" && path.includes("sale"))
-      return {
-        action: "delete",
-        tableName: "pos_sales",
-        recordId: id,
-        recordIdentifier: `POS sale #${id ?? "unknown"}`,
-        changes: compactChanges(body),
-      };
-    if (path.includes("payment") && (method === "PATCH" || method === "PUT" || method === "POST"))
-      return {
-        action: "update",
-        tableName: "pos_sales",
-        recordId: id,
-        recordIdentifier: `POS sale payment #${id ?? "unknown"}`,
-        changes: compactChanges(body),
-      };
-  }
-
-  const excludedRepairRead =
-    path.includes("dry-run") || path.includes("dryrun") || path.includes("preview") || path.includes("diagnostic");
+}
+function posActivity({ method, path, id, body }: Activity): ActivityAuditMatch | undefined {
+  if (!path.includes("/api/pos/") && !path.includes("/api/factory/pos/")) return;
+  const action = posAction(method, path);
+  if (!action) return;
+  return {
+    action,
+    tableName: "pos_sales",
+    recordId: id,
+    recordIdentifier: `POS sale${action === "update" ? " payment" : ""} #${id ?? "unknown"}`,
+    changes: compactChanges(body),
+  };
+}
+function posAction(method: string, path: string) {
+  if (path.includes("return")) return "return";
+  if (path.includes("void")) return "void";
+  if (path.includes("cancel")) return "cancel";
+  if (method === "DELETE" && path.includes("sale")) return "delete";
+  if (path.includes("payment") && ["PATCH", "PUT", "POST"].includes(method)) return "update";
+}
+function repairActivity({ path, id, body }: Activity): ActivityAuditMatch | undefined {
   if (
-    !excludedRepairRead &&
-    path.includes("/api/factory/") &&
-    (path.includes("recalculate") || path.includes("recalc")) &&
-    (path.includes("apply") || body?.apply === true || body?.dryRun === false)
-  ) {
+    ["dry-run", "dryrun", "preview", "diagnostic"].some((token) => path.includes(token)) ||
+    !path.includes("/api/factory/")
+  )
+    return;
+  if (!["recalc", "repair", "replay"].some((token) => path.includes(token))) return;
+  if (!path.includes("apply") && body?.apply !== true && body?.dryRun !== false) return;
+  if (path.includes("recalc")) {
     return {
       action: "recalculate",
       tableName: "factory_raw_stock",
@@ -137,26 +125,24 @@ function classifySuccessfulActivity(req: Request): ActivityAuditMatch | null {
       changes: compactChanges(body, { mode: "apply" }),
     };
   }
-  if (
-    !excludedRepairRead &&
-    path.includes("/api/factory/") &&
-    (path.includes("repair") || path.includes("replay")) &&
-    (path.includes("apply") || body?.apply === true || body?.dryRun === false)
-  ) {
-    const tableName = path.includes("fx")
-      ? "factory_fx_repairs"
-      : path.includes("landed") || path.includes("cost")
-        ? "factory_landed_cost_repairs"
-        : "factory_repairs";
-    return {
-      action: "repair",
-      tableName,
-      recordId: id,
-      recordIdentifier: `Factory repair${id ? ` #${id}` : ""}`,
-      changes: compactChanges(body, { mode: "apply" }),
-    };
-  }
+  const tableName = repairTable(path);
+  return {
+    action: "repair",
+    tableName,
+    recordId: id,
+    recordIdentifier: `Factory repair${id ? ` #${id}` : ""}`,
+    changes: compactChanges(body, { mode: "apply" }),
+  };
+}
 
+function repairTable(path: string) {
+  return path.includes("fx")
+    ? "factory_fx_repairs"
+    : path.includes("landed") || path.includes("cost")
+      ? "factory_landed_cost_repairs"
+      : "factory_repairs";
+}
+function offloadActivity({ method, path, id, body }: Activity): ActivityAuditMatch | undefined {
   if (path.includes("post-offload") || path.includes("post_offload")) {
     const action = method === "DELETE" ? "delete" : method === "POST" ? "create" : "update";
     return {
@@ -167,11 +153,7 @@ function classifySuccessfulActivity(req: Request): ActivityAuditMatch | null {
       changes: compactChanges(body),
     };
   }
-  if (
-    path.includes("reverse-offload") ||
-    path.includes("reverse_offload") ||
-    (path.includes("offload") && path.includes("reverse"))
-  ) {
+  if (path.includes("offload") && path.includes("reverse")) {
     return {
       action: "reverse",
       tableName: "factory_containers",
@@ -180,12 +162,11 @@ function classifySuccessfulActivity(req: Request): ActivityAuditMatch | null {
       changes: compactChanges(body),
     };
   }
+}
+function chargeActivity({ method, path, id, body }: Activity): ActivityAuditMatch | undefined {
   if (
     path.includes("/api/factory/") &&
-    (path.includes("commission") ||
-      path.includes("freight") ||
-      path.includes("extra-charge") ||
-      path.includes("other-charge"))
+    ["commission", "freight", "extra-charge", "other-charge"].some((token) => path.includes(token))
   ) {
     const action = method === "DELETE" ? "delete" : method === "POST" ? "create" : "update";
     const tableName = path.includes("commission")
@@ -201,51 +182,28 @@ function classifySuccessfulActivity(req: Request): ActivityAuditMatch | null {
       changes: compactChanges(body),
     };
   }
-
-  if (path.includes("/api/factory/bales") || path.includes("/api/factory/bale")) {
-    if (path.includes("relabel") || path.includes("recode"))
-      return {
-        action: "update",
-        tableName: "factory_bales",
-        recordId: id,
-        recordIdentifier: String(body?.referenceNumber || body?.barcode || `Bale #${id ?? "unknown"}`),
-        changes: compactChanges(body, { operation: "relabel" }),
-      };
-    if (path.includes("restore") || path.includes("re-entry") || path.includes("reentry"))
-      return {
-        action: "restore",
-        tableName: "factory_bales",
-        recordId: id,
-        recordIdentifier: String(body?.referenceNumber || body?.barcode || `Bale #${id ?? "unknown"}`),
-        changes: compactChanges(body),
-      };
-    if (path.includes("merge"))
-      return {
-        action: "update",
-        tableName: "factory_bales",
-        recordId: id,
-        recordIdentifier: `Bale merge${id ? ` #${id}` : ""}`,
-        changes: compactChanges(body, { operation: "merge" }),
-      };
-    if (path.includes("split"))
-      return {
-        action: "create",
-        tableName: "factory_bales",
-        recordId: id,
-        recordIdentifier: `Bale split${id ? ` #${id}` : ""}`,
-        changes: compactChanges(body, { operation: "split" }),
-      };
-    if (method === "DELETE")
-      return {
-        action: "delete",
-        tableName: "factory_bales",
-        recordId: id,
-        recordIdentifier: String(body?.referenceNumber || body?.barcode || `Bale #${id ?? "unknown"}`),
-        changes: compactChanges(body),
-      };
-  }
-
-  return null;
+}
+function baleActivity({ method, path, id, body }: Activity): ActivityAuditMatch | undefined {
+  if (!path.includes("/api/factory/bale")) return;
+  const action = baleAction(method, path);
+  if (!action) return;
+  const identifier = ["merge", "split"].includes(action)
+    ? `Bale ${action}${id ? ` #${id}` : ""}`
+    : String(body?.referenceNumber || body?.barcode || `Bale #${id ?? "unknown"}`);
+  return {
+    action: action === "merge" ? "update" : action === "split" ? "create" : action,
+    tableName: "factory_bales",
+    recordId: id,
+    recordIdentifier: identifier,
+    changes: compactChanges(body, baleOperation(action)),
+  };
+}
+function baleAction(method: string, path: string) {
+  if (path.includes("relabel") || path.includes("recode")) return "update";
+  if (["restore", "re-entry", "reentry"].some((token) => path.includes(token))) return "restore";
+  if (path.includes("merge")) return "merge";
+  if (path.includes("split")) return "split";
+  if (method === "DELETE") return "delete";
 }
 
 export function writeSuccessfulActivityAudit(req: Request, statusCode: number): void {
@@ -274,4 +232,9 @@ export function writeSuccessfulActivityAudit(req: Request, statusCode: number): 
       error: error instanceof Error ? error.message : String(error),
     });
   });
+}
+
+function baleOperation(action: string) {
+  if (action === "update") return { operation: "relabel" };
+  if (["merge", "split"].includes(action)) return { operation: action };
 }

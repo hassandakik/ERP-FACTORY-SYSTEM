@@ -1,6 +1,6 @@
 // Extracted from ./FactoryLoadingDispatchLifecycle.tsx to keep that module under the source-size cap.
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
@@ -103,9 +103,7 @@ export interface Props {
 }
 
 export function fmt(n: number | null | undefined, precision = 0) {
-  return n === null || n === undefined
-    ? "—"
-    : formatNumber(Number(n), { maximumFractionDigits: precision });
+  return n === null || n === undefined ? "—" : formatNumber(Number(n), { maximumFractionDigits: precision });
 }
 
 export function errorMessage(error: unknown) {
@@ -239,22 +237,21 @@ export function useFactoryLoadingDispatchLifecycleState({
       toast({ title: "Dispatch not reopened", description: errorMessage(error), variant: "destructive" });
     },
   });
-
   const s = preview.data?.summary;
   const issues = preview.data?.issues ?? [];
   const hasApproval = Boolean(preview.data?.needsApproval);
-  const canConfirmEnd = Boolean(
-    canClose &&
+  const resolveCanCloseCloseConfirmed = () => canClose &&
     closeConfirmed &&
     preview.data &&
     preview.data.status === "OPEN" &&
     preview.data.hasAnyScans &&
-    (!hasApproval || (supervisory && discrepancyReason.trim().length >= 10 && discrepancyReason.trim().length <= 1000))
+    (!hasApproval || (supervisory && discrepancyReason.trim().length >= 10 && discrepancyReason.trim().length <= 1000));
+  const canConfirmEnd = Boolean(
+    resolveCanCloseCloseConfirmed()
   );
   // Historical closure records may have incomplete snapshots. Never allow
   // missing review data to crash the active dispatch page.
-  const closures = Array.isArray(history.data?.closures) ? history.data.closures : [];
-  const latest = closures[0] ?? null;
+  const { closures, latest } = readClosureHistory(history);
   return {
     canClose,
     canConfirmEnd,
@@ -294,4 +291,10 @@ export function useFactoryLoadingDispatchLifecycleState({
     status,
     supervisory,
   };
+}
+
+function readClosureHistory(history: UseQueryResult<Lifecycle, Error>) {
+  const closures = Array.isArray(history.data?.closures) ? history.data.closures : [];
+  const latest = closures[0] ?? null;
+  return { closures, latest };
 }

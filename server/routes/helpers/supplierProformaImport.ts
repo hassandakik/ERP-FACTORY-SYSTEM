@@ -98,32 +98,32 @@ export async function importSupplierProformaLines(req: Request, res: Response): 
       // The first transaction is rolled back before this fallback. Retrying
       // one row at a time avoids oversized multi-row parameter payloads while
       // keeping the entire import all-or-nothing inside a fresh transaction.
+      const resolveErrorType = () => bulkError instanceof Error ? bulkError.name : typeof bulkError;
       logger.warn("Supplier proforma bulk import insert failed; retrying row-by-row", {
         companyId,
         supplierId,
         proformaId,
         rowCount: lineValues.length,
-        errorType: bulkError instanceof Error ? bulkError.name : typeof bulkError,
+        errorType: resolveErrorType(),
       });
       await insertAtomicallyOneByOne(lineValues);
       linesCommitted = true;
     }
-
     await db.update(supplierProformas).set({ updatedAt: new Date() }).where(eq(supplierProformas.id, proformaId));
     const allLines = await db
       .select()
       .from(supplierProformaLines)
       .where(eq(supplierProformaLines.proformaId, proformaId));
-
     return res.json({ imported: lineValues.length, lines: allLines });
   } catch (error: unknown) {
-    logger.error("Supplier proforma import failed", {
+    const buildErrorInput = () => ({
       companyId: companyId || null,
       supplierId,
       proformaId,
       errorType: error instanceof Error ? error.name : typeof error,
       linesCommitted,
     });
+    logger.error("Supplier proforma import failed", buildErrorInput());
     if (linesCommitted) {
       return res.status(500).json({
         message:

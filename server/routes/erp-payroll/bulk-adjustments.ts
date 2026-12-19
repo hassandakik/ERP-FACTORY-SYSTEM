@@ -65,8 +65,8 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         }
 
         const { bonuses, date, notes } = req.body;
-
-        if (!bonuses || !Array.isArray(bonuses) || bonuses.length === 0) {
+        const hasBonusesProvided = () => !bonuses || !Array.isArray(bonuses) || bonuses.length === 0;
+        if (hasBonusesProvided()) {
           return res.status(400).json({ message: "No bonuses provided" });
         }
 
@@ -120,13 +120,13 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
               active: true,
             });
           }
+          const resolveNarration = () => isDefault ? `Bulk bonus deposit - ${validBonuses.length} employees` : `Bonus expense - ${grp}`;
           bonusGroupDebits.push({
             ledgerAccountId: bonusAccount.id,
             debit: grpTotal,
-            narration: isDefault ? `Bulk bonus deposit - ${validBonuses.length} employees` : `Bonus expense - ${grp}`,
+            narration: resolveNarration(),
           });
         }
-
         // Voucher header and every entry commit together (balanced-voucher trigger).
         const { voucher, results } = await db.transaction(async (tx) => {
           // Credit each employee (employeeId on the line, no separate ledger account).
@@ -182,12 +182,12 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         }
 
         const { withdrawals, date, notes, paymentAccountType, paymentAccountId } = req.body;
-
-        if (!withdrawals || !Array.isArray(withdrawals) || withdrawals.length === 0) {
+        const hasWithdrawalsProvided = () => !withdrawals || !Array.isArray(withdrawals) || withdrawals.length === 0;
+        if (hasWithdrawalsProvided()) {
           return res.status(400).json({ message: "No withdrawals provided" });
         }
-
-        if (!date || !paymentAccountType || !paymentAccountId) {
+        const hasAccountAreRequired = () => !date || !paymentAccountType || !paymentAccountId;
+        if (hasAccountAreRequired()) {
           return res.status(400).json({ message: "Date, account type, and account are required" });
         }
 
@@ -225,8 +225,8 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
         const paymentAccountId_num = parseInt(paymentAccountId);
         const allAccounts = await storage.getAllLedgerAccounts(companyId);
         let paymentLedgerAccount: LedgerAccount | undefined;
-
-        if (paymentAccountType === "bank" && !fxRate) {
+        const hasLedgerAccountBankFound = () => paymentAccountType === "bank" && !fxRate;
+        if (hasLedgerAccountBankFound()) {
           // For bank accounts, find the corresponding ledger account
           // Ledger rows carry no bankAccountId column, so this predicate never matches and the
           // bank branch answers 404. Preserved as-is; wiring the bank-to-ledger link is a
@@ -281,14 +281,14 @@ export function registerPayrollBulkAdjustmentRoutes(app: Express) {
 
         // Get updated balances for all employees
         const updatedWithdrawResults = await attachUpdatedEmployeeBalances(companyId, results);
-
         res.json({
           voucher,
           withdrawals: updatedWithdrawResults,
           totalAmount,
         });
       } catch (error: unknown) {
-        res.status(error instanceof ZambiaVoucherRateError ? 409 : 500).json({ message: getErrorMessage(error) });
+        const resolveInstanceofZambiaVoucherRate = () => error instanceof ZambiaVoucherRateError ? 409 : 500;
+        res.status(resolveInstanceofZambiaVoucherRate()).json({ message: getErrorMessage(error) });
       }
     }
   );

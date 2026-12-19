@@ -1,3 +1,4 @@
+import type { ReplayWriteScope } from "./types";
 import Decimal from "decimal.js";
 import { pool } from "../../../db";
 import {
@@ -40,26 +41,10 @@ export async function applyExactHistoricalCostReplayV6(
     expectedScope,
     algorithmVersion,
     issuedByUserId,
-    tokenHash,
-    onCommit,
   } = params;
 
-  if (algorithmVersion !== REPLAY_ALGORITHM_VERSION) {
-    throw new StaleTokenError(
-      `Token algorithm version "${algorithmVersion}" does not match current engine "${REPLAY_ALGORITHM_VERSION}". Re-run Prepare.`
-    );
-  }
-  if (!expectedScope) {
-    throw new StaleTokenError("This token has no exact signed scope. Re-run Prepare Historical Replay.");
-  }
-  if (!tokenHash || !issuedByUserId || !onCommit) {
-    throw new StaleTokenError(
-      "Historical Replay requires a one-use token plus atomic undo and audit persistence. Re-run Prepare through the protected route."
-    );
-  }
-  if (supplierIds.length === 0) {
-    throw new StaleTokenError("Historical Replay cannot apply an empty supplier scope. Re-run Prepare.");
-  }
+  validateVersion(algorithmVersion, expectedScope);
+  const { tokenHash, onCommit } = validateCommit(params.tokenHash, issuedByUserId, params.onCommit, supplierIds);
 
   const result: ReplayApplyResult = {
     suppliersApplied: 0,
@@ -74,8 +59,7 @@ export async function applyExactHistoricalCostReplayV6(
   const client = await pool.connect();
   const executor: ReplayQueryExecutor = client;
   try {
-    const exactHistoricalCostReplayV6Scope = await lockExactHistoricalCostReplayV6Scope(
-      client,
+    const exactHistoricalCostReplayV6Scope = await lockExactHistoricalCostReplayV6Scope(client, {
       companyId,
       supplierIds,
       includeCompletedBatches,
@@ -86,8 +70,8 @@ export async function applyExactHistoricalCostReplayV6(
       result,
       tokenHash,
       issuedByUserId,
-      algorithmVersion
-    );
+      algorithmVersion: REPLAY_ALGORITHM_VERSION,
+    });
     const { scope, publicScope, approvedSupplierIds, approvedSourceIds, approvedBatchIds, approvedBaleIds, before } =
       exactHistoricalCostReplayV6Scope;
 
@@ -119,59 +103,60 @@ export async function applyExactHistoricalCostReplayV6(
     }
 
     const correctionByBatchId = new Map(scope._batchCorrections.map((correction) => [correction.batchId, correction]));
-    for (const batchId of publicScope.batchIdsToUpdate) {
-      const correction = correctionByBatchId.get(batchId);
-      if (!approvedBatchIds.has(batchId) || !correction) {
-        throw scopeViolation(`batch ${batchId} has no approved correction`);
-      }
-      const update = await client.query(
-        `UPDATE factory_mix_batches
+    const applyBatchChanges = async () => {
+      for (const batchId of publicScope.batchIdsToUpdate) {
+        const correction = correctionByBatchId.get(batchId);
+        if (!approvedBatchIds.has(batchId) || !correction) {
+          throw scopeViolation(`batch ${batchId} has no approved correction`);
+        }
+        const update = await client.query(
+          `UPDATE factory_mix_batches
          SET cost_per_kg = $1,
              total_cost = $2,
              updated_at = NOW()
          WHERE id = $3
            AND company_id = $4
            AND deleted_at IS NULL`,
-        [
-          new Decimal(correction.expectedCostPerKg).toDecimalPlaces(6).toFixed(6),
-          new Decimal(correction.expectedTotalCost).toDecimalPlaces(6).toFixed(6),
-          batchId,
-          companyId,
-        ]
-      );
-      assertOne(update.rowCount, `batch ${batchId}`);
-      result.batchesUpdated += 1;
-    }
+          [
+            new Decimal(correction.expectedCostPerKg).toDecimalPlaces(6).toFixed(6),
+            new Decimal(correction.expectedTotalCost).toDecimalPlaces(6).toFixed(6),
+            batchId,
+            companyId,
+          ]
+        );
+        assertOne(update.rowCount, `batch ${batchId}`);
+        result.batchesUpdated += 1;
+      }
 
-    if (approvedBaleIds.length > 0) {
-      const baleRows = await client.query<{
-        id: number;
-        mix_batch_id: number | null;
-        weight_kg: string;
-      }>(
-        `SELECT id, mix_batch_id, weight_kg
+      if (approvedBaleIds.length > 0) {
+        const baleRows = await client.query<{
+          id: number;
+          mix_batch_id: number | null;
+          weight_kg: string;
+        }>(
+          `SELECT id, mix_batch_id, weight_kg
          FROM factory_bales
          WHERE id = ANY($1)
            AND company_id = $2
            AND deleted_at IS NULL
          ORDER BY id`,
-        [approvedBaleIds, companyId]
-      );
-      assertSameIds(
-        approvedBaleIds,
-        baleRows.rows.map((row) => row.id),
-        "approved bale"
-      );
+          [approvedBaleIds, companyId]
+        );
+        assertSameIds(
+          approvedBaleIds,
+          baleRows.rows.map((row) => row.id),
+          "approved bale"
+        );
 
-      for (const bale of baleRows.rows) {
-        if (bale.mix_batch_id == null || !approvedBatchIds.has(bale.mix_batch_id)) {
-          throw scopeViolation(`bale ${bale.id} no longer belongs to an approved batch`);
-        }
-        const correction = correctionByBatchId.get(bale.mix_batch_id);
-        if (!correction) throw scopeViolation(`missing correction for bale ${bale.id}`);
-        const cost = new Decimal(correction.expectedCostPerKg);
-        const update = await client.query(
-          `UPDATE factory_bales
+        for (const bale of baleRows.rows) {
+          if (bale.mix_batch_id == null || !approvedBatchIds.has(bale.mix_batch_id)) {
+            throw scopeViolation(`bale ${bale.id} no longer belongs to an approved batch`);
+          }
+          const correction = correctionByBatchId.get(bale.mix_batch_id);
+          if (!correction) throw scopeViolation(`missing correction for bale ${bale.id}`);
+          const cost = new Decimal(correction.expectedCostPerKg);
+          const update = await client.query(
+            `UPDATE factory_bales
            SET cost_per_kg = $1,
                total_cost = $2,
                updated_at = NOW()
@@ -179,18 +164,20 @@ export async function applyExactHistoricalCostReplayV6(
              AND company_id = $4
              AND mix_batch_id = $5
              AND deleted_at IS NULL`,
-          [
-            cost.toDecimalPlaces(6).toFixed(6),
-            new Decimal(bale.weight_kg || "0").times(cost).toDecimalPlaces(6).toFixed(6),
-            bale.id,
-            companyId,
-            bale.mix_batch_id,
-          ]
-        );
-        assertOne(update.rowCount, `bale ${bale.id}`);
-        result.balesUpdated += 1;
+            [
+              cost.toDecimalPlaces(6).toFixed(6),
+              new Decimal(bale.weight_kg || "0").times(cost).toDecimalPlaces(6).toFixed(6),
+              bale.id,
+              companyId,
+              bale.mix_batch_id,
+            ]
+          );
+          assertOne(update.rowCount, `bale ${bale.id}`);
+          result.balesUpdated += 1;
+        }
       }
-    }
+    };
+    await applyBatchChanges();
 
     const supplierById = new Map(scope._safeSupplierRows.map((supplier) => [supplier.supplierId, supplier]));
     for (const supplierId of publicScope.supplierIds) {
@@ -232,4 +219,37 @@ export async function applyExactHistoricalCostReplayV6(
   }
 
   return result;
+}
+
+function validateCommit(
+  tokenHash: string | undefined,
+  issuedByUserId: string,
+  onCommit:
+    | ((client: ReplayQueryExecutor, result: ReplayApplyResult, snapshots: ExactReplayCommitContext) => Promise<void>)
+    | undefined,
+  supplierIds: number[]
+) {
+  if (!tokenHash || !issuedByUserId || !onCommit) {
+    throw new StaleTokenError(
+      "Historical Replay requires a one-use token plus atomic undo and audit persistence. Re-run Prepare through the protected route."
+    );
+  }
+  if (supplierIds.length === 0) {
+    throw new StaleTokenError("Historical Replay cannot apply an empty supplier scope. Re-run Prepare.");
+  }
+  return { tokenHash, onCommit };
+}
+
+function validateVersion(
+  algorithmVersion: string,
+  expectedScope: ReplayWriteScope | undefined
+): asserts expectedScope is ReplayWriteScope {
+  if (algorithmVersion !== REPLAY_ALGORITHM_VERSION) {
+    throw new StaleTokenError(
+      `Token algorithm version "${algorithmVersion}" does not match current engine "${REPLAY_ALGORITHM_VERSION}". Re-run Prepare.`
+    );
+  }
+  if (!expectedScope) {
+    throw new StaleTokenError("This token has no exact signed scope. Re-run Prepare Historical Replay.");
+  }
 }

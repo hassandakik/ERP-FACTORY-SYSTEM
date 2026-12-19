@@ -92,11 +92,10 @@ export function registerAiImportConfirmRoutes(app: Express) {
       if (job.status === "posted") return res.status(409).json({ message: "Job is already posted" });
 
       const { corrections = [], mappedData: overrideMappedData } = req.body;
-
       // Persist all corrections (upsert — case-insensitive match on rawValue)
       for (const c of corrections) {
         if (!c.memoryType || c.rawValue == null) continue;
-        await upsertCorrection({
+        const buildUpsertCorrectionInput = () => ({
           companyId,
           userId,
           memoryType: String(c.memoryType),
@@ -106,6 +105,7 @@ export function registerAiImportConfirmRoutes(app: Express) {
           resolvedType: c.resolvedType ?? null,
           confidence: typeof c.confidence === "number" ? c.confidence : 100,
         });
+        await upsertCorrection(buildUpsertCorrectionInput());
       }
 
       // Re-validate this row from rawData — correction memory now has the fix applied,

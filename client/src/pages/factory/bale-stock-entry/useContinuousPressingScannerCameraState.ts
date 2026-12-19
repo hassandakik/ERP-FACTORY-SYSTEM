@@ -110,12 +110,12 @@ export function useContinuousPressingScannerCameraState(
 
   const usable = !!assignment?.machineActive && active;
   const running = usable && requested && visible;
-
   // Audio is initialized as part of an explicit user gesture; browsers that
   // prohibit audio, especially iOS, degrade to the visible feedback.
   const unlockAudio = buildUnlockAudio(audioRef);
   const feedback = useCallback((kind: PressingScanOutcome["kind"]) => {
-    const frequency = kind === "confirmed" ? 880 : kind === "duplicate" || kind === "rejected" ? 240 : 530;
+    const failed = kind === "duplicate" || kind === "rejected";
+    const frequency = kind === "confirmed" ? 880 : failed ? 240 : 530;
     const context = audioRef.current;
     if (soundRef.current && context && context.state === "running") {
       try {
@@ -136,13 +136,12 @@ export function useContinuousPressingScannerCameraState(
     }
     if (vibrationRef.current && typeof navigator.vibrate === "function") {
       try {
-        navigator.vibrate(kind === "duplicate" || kind === "rejected" ? [90, 70, 100] : [45]);
+        navigator.vibrate(failed ? [90, 70, 100] : [45]);
       } catch {
         /* Vibration is not available on all mobile browsers. */
       }
     }
   }, []);
-
   useEffect(
     () => () => {
       // Closing the tab or unmounting must not leave an AudioContext running.

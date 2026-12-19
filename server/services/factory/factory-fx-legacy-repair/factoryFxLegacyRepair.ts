@@ -89,10 +89,7 @@ function classify(row: LegacyRow, dated: FactoryFxRateOnDate | null, useFixedHis
   const amount = side === "debit" ? debit : credit;
   const own = ownRate(row);
   const fixedRate = approvedHistoricalRate(row.currency, useFixedHistoricalRates);
-  const datedRate =
-    !fixedRate && !own && dated && toMoney(dated.rate).gt(0) ? toMoney(dated.rate).toDecimalPlaces(10) : null;
-  const rate = fixedRate ?? own ?? datedRate ?? toMoney(row.exchange_rate ?? 0).toDecimalPlaces(10);
-  const total = toMoney(row.total_amount ?? 0);
+  const { rate, datedRate, total } = resolveRates(fixedRate, own, dated, row);
   const plan: LegacyLinePlan = {
     entryId: row.id,
     voucherId: row.voucher_id,
@@ -280,4 +277,17 @@ export async function applyFactoryFxLegacyRepair(
     }
     return plan;
   });
+}
+
+function resolveRates(
+  fixedRate: Decimal | null,
+  own: Decimal | null,
+  dated: FactoryFxRateOnDate | null,
+  row: LegacyRow
+) {
+  const datedRate =
+    !fixedRate && !own && dated && toMoney(dated.rate).gt(0) ? toMoney(dated.rate).toDecimalPlaces(10) : null;
+  const rate = fixedRate ?? own ?? datedRate ?? toMoney(row.exchange_rate ?? 0).toDecimalPlaces(10);
+  const total = toMoney(row.total_amount ?? 0);
+  return { rate, datedRate, total };
 }

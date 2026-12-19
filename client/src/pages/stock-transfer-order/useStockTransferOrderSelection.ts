@@ -1,3 +1,4 @@
+import type { Location } from "../stocktransferorder/types";
 // Extracted from ./useStockTransferOrderModel.tsx to keep that module under the source-size cap.
 import { useCallback, useEffect } from "react";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
@@ -226,10 +227,8 @@ export function useStockTransferOrderSelection({
           case " ": {
             const item = flatItems[row];
             const location = selectedLocations[col];
-            if (item && location) {
-              const quantity = item.locationData[location.id]?.quantity || 0;
-              if (quantity > 0) openQuantityPicker(item, location.id, location.name, quantity);
-            }
+
+            openLocationQuantity(item, location, openQuantityPicker);
             return current;
           }
         }
@@ -265,4 +264,15 @@ export function useStockTransferOrderSelection({
     toggleGroup,
     toggleLocation,
   };
+}
+
+function openLocationQuantity(
+  item: StockItemData,
+  location: Location,
+  openQuantityPicker: (item: StockItemData, locationId: number, locationName: string, availableQty: number) => void
+) {
+  if (item && location) {
+    const quantity = item.locationData[location.id]?.quantity || 0;
+    if (quantity > 0) openQuantityPicker(item, location.id, location.name, quantity);
+  }
 }

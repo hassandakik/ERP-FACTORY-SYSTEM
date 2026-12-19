@@ -127,18 +127,17 @@ async function submitPosSaleEdit(
   });
   return res.json();
 }
-
-export async function submitPosSale(
-  writesDisabled: Exclude<PosSaleSubmitContext["writesDisabled"], undefined>,
-  edit: PosSaleEditTarget,
-  saleData: PosSalePayload,
-  posUser: PosSaleSubmitContext["posUser"],
-  goldenCoastParentCompanyId: PosSaleSubmitContext["goldenCoastParentCompanyId"],
-  isSpCompany: PosSaleSubmitContext["isSpCompany"],
-  isGoldenCoastPhase6: PosSaleSubmitContext["isGoldenCoastPhase6"],
-  activeLocation: PosSaleSubmitContext["activeLocation"],
-  rows: PosSaleSubmitContext["rows"]
-) {
+export async function submitPosSale({
+  writesDisabled,
+  edit,
+  saleData,
+  posUser,
+  goldenCoastParentCompanyId,
+  isSpCompany,
+  isGoldenCoastPhase6,
+  activeLocation,
+  rows,
+}: PosSaleRequest) {
   if (writesDisabled) throw new Error("This POS account is view-only.");
   if (edit.voucherId) {
     return submitPosSaleEdit(
@@ -149,15 +148,15 @@ export async function submitPosSale(
       goldenCoastParentCompanyId
     );
   }
-
-  if (isSpCompany && isGoldenCoastPhase6) {
-    const res = await apiRequest("POST", "/api/pos/sales", {
+  const matchesSpCompanyGoldenCoast = () => isSpCompany && isGoldenCoastPhase6;
+  if (matchesSpCompanyGoldenCoast()) {
+    const buildApiRequestInput = () => ({
       ...saleData,
       targetCompanyId: goldenCoastParentCompanyId ?? undefined,
     });
+    const res = await apiRequest("POST", "/api/pos/sales", buildApiRequestInput());
     return res.json();
   }
-
   if (isSpCompany) {
     // Supplier Partner is a shared company type, so determine whether this
     // company is Golden Coast from the server-owned accounting setup. A
@@ -166,28 +165,17 @@ export async function submitPosSale(
     // membership before the atomic cross-company sale starts.
     const readinessResponse = await fetch(GOLDEN_COAST_PHASE6_READINESS, { credentials: "include" });
     const readiness = await readOptionalJson<GoldenCoastPhase6ReadinessResponse>(readinessResponse);
-
     if (readinessResponse.ok) {
-      const hadiCompanyId = Number(readiness?.automaticHadiPair?.hadiCompanyId ?? 0);
-      if (!Number.isInteger(hadiCompanyId) || hadiCompanyId <= 0) {
+      const resolveReadinessAutomaticHadiPair = () => readiness?.automaticHadiPair?.hadiCompanyId ?? 0;
+      const hadiCompanyId = Number(resolveReadinessAutomaticHadiPair());
+      const hasGoldenCoastPosReady = () => !Number.isInteger(hadiCompanyId) || hadiCompanyId <= 0;
+      if (hasGoldenCoastPosReady()) {
         throw new Error("Golden Coast POS is not ready for automatic HADI cash routing.");
       }
       if (!saleData.clientSaleId) {
         throw new Error("Golden Coast POS requires a stable client sale id.");
       }
-
-      const phase6Body = {
-        locationId: saleData.locationId,
-        saleDate: saleData.voucherDate,
-        customerName: (saleData.notes || "").trim() || "Walk-in Customer",
-        clientRequestId: String(saleData.clientSaleId),
-        notes: saleData.notes || undefined,
-        lines: (saleData.items as PosSaleItemPayload[]).map((item) => ({
-          stockItemId: item.stockItemId,
-          qty: String(item.quantity),
-          unitPriceUsd: Number(item.rate).toFixed(2),
-        })),
-      };
+      const phase6Body = getRequestPhase(saleData);
       const res = await apiRequest(
         "POST",
         `${GOLDEN_COAST_PHASE6_SALE}?targetCompanyId=${encodeURIComponent(String(hadiCompanyId))}`,
@@ -196,16 +184,16 @@ export async function submitPosSale(
       const raw = (await res.json()) as GoldenCoastPhase6SaleResponse;
       return phase6PosResult(raw, saleData as Phase6PosSaleData, activeLocation, rows);
     }
-
     // A 409 with this exact code means the Supplier Partner is not Golden
     // Coast and should continue using the generic SP sales workflow. Every
     // other readiness error is fail-closed so Golden Coast can never drift
     // back to legacy accounting because setup/HADI is unhealthy.
-    if (readinessResponse.status !== 409 || readiness?.code !== "GC_PHASE6_NOT_CONFIGURED") {
-      throw new Error(readiness?.message || "Unable to verify Golden Coast POS accounting readiness.");
+    const matchesReadinessResponse = () => readinessResponse.status !== 409 || readiness?.code !== "GC_PHASE6_NOT_CONFIGURED";
+    if (matchesReadinessResponse()) {
+      const resolveReadinessMessageUnableVerify = () => readiness?.message || "Unable to verify Golden Coast POS accounting readiness.";
+      throw new Error(resolveReadinessMessageUnableVerify());
     }
-
-    const spBody = {
+    const resolveSpBody = () => ({
       saleDate: saleData.voucherDate,
       customerName: (saleData.notes || "").trim() || "Walk-in Customer",
       paymentAccountType: saleData.paymentAccountType,
@@ -216,7 +204,8 @@ export async function submitPosSale(
         qtySold: String(item.quantity),
         salePricePerUnit: String(item.rate),
       })),
-    };
+    });
+    const spBody = resolveSpBody();
     const res = await apiRequest("POST", "/api/sp/sales", spBody);
     const raw = (await res.json()) as {
       id?: number;
@@ -235,7 +224,7 @@ export async function submitPosSale(
     };
     const grandTotal = parseFloat(raw.totalSalePriceUsd || "0");
     const voucherNumber = `SP-SALE-${raw.id}`;
-    return {
+    const buildSubmitPosSaleResult = () => ({
       voucher: { id: raw.voucherId, voucherNumber, customerId: undefined },
       location: activeLocation,
       items: (raw.lines || []).map((l) => ({
@@ -254,9 +243,9 @@ export async function submitPosSale(
       saleDate: raw.saleDate,
       isCreditSale: false,
       customer: { id: null, code: null, name: raw.customerName },
-    };
+    });
+    return buildSubmitPosSaleResult();
   }
-
   // Match the ordinary JSON request: absent optional fields are omitted.
   // The offline queue intentionally rejects non-JSON values such as undefined.
   const omitUndefined = (data: object) =>
@@ -267,3 +256,30 @@ export async function submitPosSale(
   });
   return res.json();
 }
+
+function getRequestPhase(saleData: PosSalePayload) {
+  return {
+    locationId: saleData.locationId,
+    saleDate: saleData.voucherDate,
+    customerName: (saleData.notes || "").trim() || "Walk-in Customer",
+    clientRequestId: String(saleData.clientSaleId),
+    notes: saleData.notes || undefined,
+    lines: (saleData.items as PosSaleItemPayload[]).map((item) => ({
+      stockItemId: item.stockItemId,
+      qty: String(item.quantity),
+      unitPriceUsd: Number(item.rate).toFixed(2),
+    })),
+  };
+}
+
+type PosSaleRequest = {
+  writesDisabled: Exclude<PosSaleSubmitContext["writesDisabled"], undefined>;
+  edit: PosSaleEditTarget;
+  saleData: PosSalePayload;
+  posUser: PosSaleSubmitContext["posUser"];
+  goldenCoastParentCompanyId: PosSaleSubmitContext["goldenCoastParentCompanyId"];
+  isSpCompany: PosSaleSubmitContext["isSpCompany"];
+  isGoldenCoastPhase6: PosSaleSubmitContext["isGoldenCoastPhase6"];
+  activeLocation: PosSaleSubmitContext["activeLocation"];
+  rows: PosSaleSubmitContext["rows"];
+};

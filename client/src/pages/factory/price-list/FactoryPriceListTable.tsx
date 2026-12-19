@@ -50,7 +50,23 @@ export function FactoryPriceListTable({
         {filteredProducts.map((product) => {
           const sellingIsEditing = editingCell?.productId === product.id && editingCell.field === "sellingPrice";
           const sellingPrice = parseFloat(product.sellingPrice || "0");
-
+          const renderBadge = () => <div className="sm:hidden flex flex-wrap items-center gap-1.5 mt-0.5">
+            {(product.articleCode || product.code) && (
+              <span className="font-mono text-xs text-muted-foreground">
+                {product.articleCode || product.code}
+              </span>
+            )}
+            {product.categoryId && (
+              <Badge variant="outline" className="text-xs">
+                {categoryMap.get(product.categoryId) || "—"}
+              </Badge>
+            )}
+            {product.weightPerBaleKg && (
+              <span className="text-xs text-muted-foreground">
+                {parseFloat(product.weightPerBaleKg).toFixed(1)} kg/bale
+              </span>
+            )}
+          </div>;
           return (
             <TableRow key={product.id} data-testid={`row-product-${product.id}`}>
               <TableCell
@@ -62,23 +78,7 @@ export function FactoryPriceListTable({
               <TableCell className="font-medium" data-testid={`text-product-name-${product.id}`}>
                 <div>{mhd.nameFor(product.articleCode, product.name)}</div>
                 {/* Mobile-only: show article code + category inline */}
-                <div className="sm:hidden flex flex-wrap items-center gap-1.5 mt-0.5">
-                  {(product.articleCode || product.code) && (
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {product.articleCode || product.code}
-                    </span>
-                  )}
-                  {product.categoryId && (
-                    <Badge variant="outline" className="text-xs">
-                      {categoryMap.get(product.categoryId) || "—"}
-                    </Badge>
-                  )}
-                  {product.weightPerBaleKg && (
-                    <span className="text-xs text-muted-foreground">
-                      {parseFloat(product.weightPerBaleKg).toFixed(1)} kg/bale
-                    </span>
-                  )}
-                </div>
+                {renderBadge()}
               </TableCell>
               <TableCell className="hidden sm:table-cell">
                 {product.categoryId ? (

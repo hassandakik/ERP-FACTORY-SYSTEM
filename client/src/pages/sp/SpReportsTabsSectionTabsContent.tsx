@@ -82,31 +82,12 @@ export function SpReportsTabsSectionTabsContent({
   | "startDate"
 >) {
   const fmt = useDisplayUsdFormatter();
-  return (
-    <TabsContent value="profit" className="mt-4 space-y-4">
-      <div className="flex items-center gap-3 flex-wrap">
-        <PeriodFilter
-          value={{ fromDate: startDate, toDate: endDate, preset: startDate || endDate ? "custom" : "all_time" }}
-          onChange={(v) => {
-            setStartDate(v.fromDate);
-            setEndDate(v.toDate);
-          }}
-          data-testid="sp-profit-period"
-        />
-      </div>
-
-      {profitLoading ? (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground py-8 justify-center">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading...
-        </div>
-      ) : profit ? (
-        <>
-          <Card>
+  const renderCardDescription = (activeProfit: NonNullable<typeof profit>) => <Card>
             <CardHeader>
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div>
                   <CardTitle className="text-sm">Profit & Loss Summary</CardTitle>
-                  <CardDescription className="text-xs">{profit.saleCount} sales in period</CardDescription>
+                  <CardDescription className="text-xs">{activeProfit.saleCount} sales in period</CardDescription>
                 </div>
                 {recordChanges.allowed && isDeveloper && completeMonth && developerCorrection && (
                   <Button
@@ -115,7 +96,7 @@ export function SpReportsTabsSectionTabsContent({
                     disabled={developerCorrection?.finalized === true}
                     data-testid="button-sp-developer-edit-profit"
                     onClick={() => {
-                      setCorrectedProfit(String(developerCorrection?.effectiveNetProfit ?? profit.netProfit ?? "0"));
+                      setCorrectedProfit(String(developerCorrection?.effectiveNetProfit ?? activeProfit.netProfit ?? "0"));
                       setCorrectionReason("");
                       setCorrectionConfirmation("");
                       setEditProfitOpen(true);
@@ -131,27 +112,27 @@ export function SpReportsTabsSectionTabsContent({
                 {[
                   {
                     label: "Total Revenue",
-                    value: profit.totalRevenue ?? 0,
+                    value: activeProfit.totalRevenue ?? 0,
                     className: "text-success-soft-foreground",
                   },
                   {
                     label: "COGS (base + landed)",
-                    value: -(profit.totalCogs ?? 0),
+                    value: -(activeProfit.totalCogs ?? 0),
                     className: "text-destructive",
                   },
                   {
                     label: "Gross Profit",
-                    value: profit.grossProfit ?? 0,
+                    value: activeProfit.grossProfit ?? 0,
                     className: "font-semibold border-t border-border/40 pt-1 mt-1",
                   },
                   {
                     label: "Shared Charges",
-                    value: -(profit.totalSharedCharges ?? 0),
+                    value: -(activeProfit.totalSharedCharges ?? 0),
                     className: "text-destructive",
                   },
                   {
                     label: "Net Profit",
-                    value: profit.netProfit ?? 0,
+                    value: activeProfit.netProfit ?? 0,
                     className: "font-bold border-t border-border/40 pt-1 mt-1 text-base",
                   },
                 ].map((row, i) => (
@@ -169,7 +150,26 @@ export function SpReportsTabsSectionTabsContent({
                 ))}
               </div>
             </CardContent>
-          </Card>
+          </Card>;
+  return (
+    <TabsContent value="profit" className="mt-4 space-y-4">
+      <div className="flex items-center gap-3 flex-wrap">
+        <PeriodFilter
+          value={{ fromDate: startDate, toDate: endDate, preset: startDate || endDate ? "custom" : "all_time" }}
+          onChange={(v) => {
+            setStartDate(v.fromDate);
+            setEndDate(v.toDate);
+          }}
+          data-testid="sp-profit-period"
+        />
+      </div>
+      {profitLoading ? (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground py-8 justify-center">
+          <Loader2 className="h-4 w-4 animate-spin" /> Loading...
+        </div>
+      ) : profit ? (
+        <>
+          {renderCardDescription(profit)}
 
           <Card>
             <CardHeader>

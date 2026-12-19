@@ -78,7 +78,6 @@ export async function buildCustomerStatementWorkbook({
     { key: "cr", width: 16 },
     { key: "note", width: 30 },
   ];
-
   // Rows 1–5+: Customer info block with Dakzo Systems branding
   try {
     const stmtLogo = path.join(process.cwd(), "server", "hmd-logo.png");
@@ -99,18 +98,18 @@ export async function buildCustomerStatementWorkbook({
   const r2 = sheet.addRow(["Account Statement"]);
   r2.getCell(1).font = { bold: true, size: 11 };
   sheet.mergeCells(`A${r2.number}:G${r2.number}`);
+  const resolveCustomerCustomerLegalName = () => `Customer: ${customer.legalName}   |   Code: ${customer.code || "—"}   |   Phone: ${customer.phone || "—"}`;
   const r3 = sheet.addRow([
-    `Customer: ${customer.legalName}   |   Code: ${customer.code || "—"}   |   Phone: ${customer.phone || "—"}`,
+    resolveCustomerCustomerLegalName(),
   ]);
   sheet.mergeCells(`A${r3.number}:G${r3.number}`);
   const r4 = sheet.addRow([
     `Opening Balance: ${openingBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${openingSide}`,
   ]);
   sheet.mergeCells(`A${r4.number}:G${r4.number}`);
-  if (dateFromXlsx || dateToXlsx || destFilterXlsx) {
-    const periodParts: string[] = [];
-    if (dateFromXlsx || dateToXlsx) periodParts.push(`Period: ${dateFromXlsx || "Start"} to ${dateToXlsx || "End"}`);
-    if (destFilterXlsx) periodParts.push(`Destination filter: ${destFilterXlsx.toUpperCase()}`);
+  const matchesXlsxDestFilter = () => dateFromXlsx || dateToXlsx || destFilterXlsx;
+  if (matchesXlsxDestFilter()) {
+    const periodParts = statementPeriod(dateFromXlsx, dateToXlsx, destFilterXlsx);
     const r4b = sheet.addRow([periodParts.join("   |   ")]);
     sheet.mergeCells(`A${r4b.number}:G${r4b.number}`);
     r4b.getCell(1).font = { italic: true, color: { argb: "FF555555" } };
@@ -121,7 +120,6 @@ export async function buildCustomerStatementWorkbook({
   sheet.mergeCells(`A${r5.number}:G${r5.number}`);
   // spacer
   sheet.addRow([]);
-
   // Column headers
   const hdrRow = sheet.addRow(["Date", "Type", "Container", "Destination", "Debit (Dr)", "Credit (Cr)", "Note"]);
   hdrRow.eachCell((cell) => {
@@ -130,17 +128,17 @@ export async function buildCustomerStatementWorkbook({
     cell.border = allBorders;
     cell.alignment = { horizontal: "center" };
   });
-
   // Opening balance row if non-zero (suppressed when date-filtered because B/F row replaces it)
   if (openingBalance > 0 && !dateFromXlsx) {
-    const obRow = sheet.addRow([
+    const resolveLocaleEnGbOpening = () => [
       new Date().toLocaleDateString("en-GB"),
       "Opening Bal.",
       "Opening Balance",
       "",
       openingSide === "Dr" ? openingBalance : null,
       openingSide === "Cr" ? openingBalance : null,
-    ]);
+    ];
+    const obRow = sheet.addRow(resolveLocaleEnGbOpening());
     obRow.eachCell((cell) => {
       cell.fill = lightBlueFill;
       cell.border = allBorders;
@@ -148,19 +146,19 @@ export async function buildCustomerStatementWorkbook({
     obRow.getCell(5).numFmt = numFmt;
     obRow.getCell(6).numFmt = numFmt;
   }
-
   // Balance B/F row (when date-filtered and there's a prior balance)
   if (dateFromXlsx && Math.abs(bfRunningXlsx) > 0.005) {
     const bfAbsXlsx = Math.abs(bfRunningXlsx);
     const bfSideXlsx = bfRunningXlsx >= 0 ? "Dr" : "Cr";
-    const bfRow = sheet.addRow([
+    const resolveXlsxT0000Balance = () => [
       new Date(dateFromXlsx + "T00:00:00"),
       "Balance B/F",
       "Balance Brought Forward",
       "",
       bfSideXlsx === "Dr" ? bfAbsXlsx : null,
       bfSideXlsx === "Cr" ? bfAbsXlsx : null,
-    ]);
+    ];
+    const bfRow = sheet.addRow(resolveXlsxT0000Balance());
     bfRow.eachCell((cell) => {
       cell.fill = lightBlueFill;
       cell.font = { bold: true };
@@ -230,4 +228,11 @@ export async function buildCustomerStatementWorkbook({
   cbRow.getCell(5).alignment = { horizontal: "right" };
   cbRow.getCell(6).alignment = { horizontal: "right" };
   return { closingLedger, closingNotInLedger, numFmt, allBorders, workbook, sheet, hdrRow };
+}
+
+function statementPeriod(dateFromXlsx: string, dateToXlsx: string, destFilterXlsx: string) {
+  const periodParts: string[] = [];
+  if (dateFromXlsx || dateToXlsx) periodParts.push(`Period: ${dateFromXlsx || "Start"} to ${dateToXlsx || "End"}`);
+  if (destFilterXlsx) periodParts.push(`Destination filter: ${destFilterXlsx.toUpperCase()}`);
+  return periodParts;
 }

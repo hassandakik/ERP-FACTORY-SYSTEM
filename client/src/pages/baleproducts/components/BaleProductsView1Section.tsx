@@ -208,80 +208,92 @@ export function BaleProductsView1Section({
             (showHidden && hiddenProducts && hiddenProducts.length > 0 ? 1 : 0);
           const hasAnyFilter = !hideSellingPriceBP || noColorCount > 0 || (hiddenProducts && hiddenProducts.length > 0);
           if (!hasAnyFilter) return null;
-          return (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="sm"
-                  variant={activeFilterCount > 0 ? "default" : "outline"}
-                  className="h-9 rounded-xl shadow-sm"
-                  data-testid="button-filters-dropdown"
+          const renderDropdownMenuTrigger = () => <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="sm"
+                variant={activeFilterCount > 0 ? "default" : "outline"}
+                className="h-9 rounded-xl shadow-sm"
+                data-testid="button-filters-dropdown"
+              >
+                <AlertCircle className="h-3.5 w-3.5 me-1.5" />
+                Filters
+                {activeFilterCount > 0 && (
+                  <Badge variant="secondary" className="ms-1.5 px-1.5 py-0 text-xs no-default-active-elevate">
+                    {activeFilterCount}
+                  </Badge>
+                )}
+                <ChevronDown className="h-3 w-3 ms-1" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuLabel className="text-xs text-muted-foreground">Show in list</DropdownMenuLabel>
+              {renderPriceMenu(hideSellingPriceBP, setShowZeroPrice, setSelectedIds, showZeroPrice)}
+              {noColorCount > 0 && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    setShowNoColor((v) => !v);
+                    setSelectedIds(new Set());
+                  }}
+                  data-testid="menu-filter-no-color"
+                  className="flex items-center justify-between"
                 >
-                  <AlertCircle className="h-3.5 w-3.5 me-1.5" />
-                  Filters
-                  {activeFilterCount > 0 && (
-                    <Badge variant="secondary" className="ms-1.5 px-1.5 py-0 text-xs no-default-active-elevate">
-                      {activeFilterCount}
-                    </Badge>
-                  )}
-                  <ChevronDown className="h-3 w-3 ms-1" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuLabel className="text-xs text-muted-foreground">Show in list</DropdownMenuLabel>
-                {!hideSellingPriceBP && (
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setShowZeroPrice((v) => !v);
-                      setSelectedIds(new Set());
-                    }}
-                    data-testid="menu-filter-unpriced"
-                    className="flex items-center justify-between"
-                  >
-                    <span className="flex items-center gap-2">
-                      <AlertCircle className="h-4 w-4 text-muted-foreground" />
-                      Unpriced products
-                    </span>
-                    {showZeroPrice && <span className="text-xs text-primary font-medium">On</span>}
-                  </DropdownMenuItem>
-                )}
-                {noColorCount > 0 && (
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setShowNoColor((v) => !v);
-                      setSelectedIds(new Set());
-                    }}
-                    data-testid="menu-filter-no-color"
-                    className="flex items-center justify-between"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Palette className="h-4 w-4 text-muted-foreground" />
-                      No color ({noColorCount})
-                    </span>
-                    {showNoColor && <span className="text-xs text-primary font-medium">On</span>}
-                  </DropdownMenuItem>
-                )}
-                {hiddenProducts && hiddenProducts.length > 0 && (
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setShowHidden(!showHidden);
-                      setSelectedIds(new Set());
-                    }}
-                    data-testid="menu-filter-hidden"
-                    className="flex items-center justify-between"
-                  >
-                    <span className="flex items-center gap-2">
-                      <EyeOff className="h-4 w-4 text-muted-foreground" />
-                      Hidden products ({hiddenProducts.length})
-                    </span>
-                    {showHidden && <span className="text-xs text-primary font-medium">On</span>}
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  <span className="flex items-center gap-2">
+                    <Palette className="h-4 w-4 text-muted-foreground" />
+                    No color ({noColorCount})
+                  </span>
+                  {showNoColor && <span className="text-xs text-primary font-medium">On</span>}
+                </DropdownMenuItem>
+              )}
+              {hiddenProducts && hiddenProducts.length > 0 && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    setShowHidden(!showHidden);
+                    setSelectedIds(new Set());
+                  }}
+                  data-testid="menu-filter-hidden"
+                  className="flex items-center justify-between"
+                >
+                  <span className="flex items-center gap-2">
+                    <EyeOff className="h-4 w-4 text-muted-foreground" />
+                    Hidden products ({hiddenProducts.length})
+                  </span>
+                  {showHidden && <span className="text-xs text-primary font-medium">On</span>}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>;
+          return (
+            renderDropdownMenuTrigger()
           );
         })()}
       </div>
     </div>
+  );
+}
+
+function renderPriceMenu(
+  hideSellingPriceBP: boolean,
+  setShowZeroPrice: React.Dispatch<React.SetStateAction<boolean>>,
+  setSelectedIds: React.Dispatch<React.SetStateAction<Set<number>>>,
+  showZeroPrice: boolean
+) {
+  return (
+    !hideSellingPriceBP && (
+      <DropdownMenuItem
+        onClick={() => {
+          setShowZeroPrice((v) => !v);
+          setSelectedIds(new Set());
+        }}
+        data-testid="menu-filter-unpriced"
+        className="flex items-center justify-between"
+      >
+        <span className="flex items-center gap-2">
+          <AlertCircle className="h-4 w-4 text-muted-foreground" />
+          Unpriced products
+        </span>
+        {showZeroPrice && <span className="text-xs text-primary font-medium">On</span>}
+      </DropdownMenuItem>
+    )
   );
 }

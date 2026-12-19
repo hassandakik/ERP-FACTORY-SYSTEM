@@ -1,3 +1,4 @@
+import { unhandledRepairSummary } from "./standaloneRepairSummary";
 import type { Express, NextFunction, Request, Response } from "express";
 import { eq, inArray } from "drizzle-orm";
 
@@ -18,18 +19,6 @@ import {
 } from "./standalone-po-repair-helpers";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 import { defined } from "@shared/defined";
-
-/** The summary for a company this repair does not apply to (not a standalone ERP company). */
-function unhandledRepairSummary(): StandaloneRepairSummary {
-  return {
-    handled: false,
-    scannedPOs: 0,
-    repairedStandaloneSupplierVouchers: 0,
-    normalizedStandaloneParentFreight: 0,
-    skipped: [],
-    errors: [],
-  };
-}
 
 /**
  * Repairs historical PO vouchers created while an unrelated global parent
@@ -74,21 +63,21 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
   const skipped: string[] = [];
   const errors: string[] = [];
 
-  for (const po of purchaseOrdersForCompany) {
+  const repairOrder = async (po: (typeof purchaseOrdersForCompany)[number]) => {
     try {
       if (!po.voucherId) {
         skipped.push(`PO ${po.poNumber}: no linked voucher; use PO backfill first`);
-        continue;
+        return;
       }
       if (!po.supplierId) {
         skipped.push(`PO ${po.poNumber}: no supplier selected`);
-        continue;
+        return;
       }
       if (po.freightPaidBy === "own") {
         // Own-account freight has a legitimate split payable structure and is
         // outside the historical global-parent defect this repair targets.
         skipped.push(`PO ${po.poNumber}: own-account freight left unchanged`);
-        continue;
+        return;
       }
 
       const { grossTotal } = calcPoAmounts({
@@ -103,7 +92,7 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
       });
       if (grossTotal <= 0) {
         skipped.push(`PO ${po.poNumber}: total is 0`);
-        continue;
+        return;
       }
 
       const [voucher] = await db
@@ -111,9 +100,10 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
         .from(vouchers)
         .where(eq(vouchers.id, po.voucherId))
         .limit(1);
-      if (!voucher || voucher.companyId !== companyId) {
+      const isUnavailableVoucher = () => !voucher || voucher.companyId !== companyId;
+      if (isUnavailableVoucher()) {
         skipped.push(`PO ${po.poNumber}: linked voucher is missing or belongs to another company`);
-        continue;
+        return;
       }
 
       const entries = await db.select().from(voucherEntries).where(eq(voucherEntries.voucherId, po.voucherId));
@@ -132,10 +122,11 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
       const hasForeignCreditTarget = creditEntries.some(
         (entry) => entry.supplierId !== po.supplierId || entry.ledgerAccountId !== null
       );
-      const invalidParentFreight = po.freightPaidBy === "parent" || po.freightParentAccountId !== null;
+      const hasInvalidParentFreight = () => po.freightPaidBy === "parent" || po.freightParentAccountId !== null;
+      const invalidParentFreight = hasInvalidParentFreight();
       const voucherTotal = toMoney(voucher.totalAmount);
       const differs = (value: ReturnType<typeof toMoney>) => value.minus(grossTotal).abs().greaterThan(0.001);
-      const needsRepair =
+      const requiresRepair = () =>
         invalidParentFreight ||
         differs(voucherTotal) ||
         differs(debitSum) ||
@@ -144,8 +135,9 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
         hasForeignCreditTarget ||
         debitEntries.length !== 1 ||
         creditEntries.length !== 1;
+      const needsRepair = requiresRepair();
 
-      if (!needsRepair) continue;
+      if (!needsRepair) return;
 
       const purchasesLedgerAccount = defined(await resolvePurchasesAccount(), "PURCHASES ledger account");
       const voucherId = po.voucherId;
@@ -233,13 +225,17 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
       );
 
       repairedStandaloneSupplierVouchers += 1;
-      if (invalidParentFreight) normalizedStandaloneParentFreight += 1;
+      const correctFreight = () => {
+        if (invalidParentFreight) normalizedStandaloneParentFreight += 1;
+      };
+      correctFreight();
     } catch (error: unknown) {
       const message = `PO ${po.poNumber}: ${getErrorMessage(error)}`;
       errors.push(message);
       logger.error("[StandalonePORepair] Failed to repair PO", { poId: po.id, error });
     }
-  }
+  };
+  for (const po of purchaseOrdersForCompany) await repairOrder(po);
 
   return {
     handled: true,

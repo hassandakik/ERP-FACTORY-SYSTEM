@@ -62,6 +62,30 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
   | "showHistory"
   | "status"
 > & { compact?: boolean }) {
+  const renderHistory = () => <Button
+    size="sm"
+    variant="outline"
+    className={compact ? "w-full justify-start" : undefined}
+    onClick={() => setShowHistory((v) => !v)}
+    data-testid="button-dispatch-audit-history"
+  >
+    <History className="me-1.5 h-4 w-4" />{" "}
+    {showHistory ? "Hide history" : compact ? "Trip history" : "Closure & audit history"}
+  </Button>;
+  const renderLockKeyhole = () => <Button
+    size="sm"
+    className={compact ? "w-full justify-start" : undefined}
+    variant={compact ? "outline" : "default"}
+    onClick={() => {
+      setCloseConfirmed(false);
+      setDiscrepancyReason("");
+      setCloseOpen(true);
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(previewUrl, companyId) });
+    }}
+    data-testid="button-end-dispatch"
+  >
+    <LockKeyhole className="me-1.5 h-4 w-4" /> End Dispatch
+  </Button>;
   return (
     <Card
       className={
@@ -72,60 +96,11 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
       data-testid="dispatch-lifecycle"
     >
       <CardContent className={compact ? "space-y-2 p-0" : "space-y-3 p-4"}>
-        {!compact && (
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="flex items-start gap-2">
-              {status === "CLOSED" ? (
-                <LockKeyhole className="mt-0.5 h-5 w-5 text-success-soft-foreground" />
-              ) : (
-                <ClipboardCheck className="mt-0.5 h-5 w-5 text-blue-600" />
-              )}
-              <div>
-                <h3 className="text-sm font-semibold">
-                  {status === "CLOSED" ? "Dispatch completed" : "Dispatch finalization"}
-                </h3>
-                {status !== "CLOSED" && (
-                  <p className="mt-1 text-xs text-muted-foreground">Scan bales, then End Dispatch.</p>
-                )}
-              </div>
-            </div>
-            {status !== "CLOSED" && <Badge variant="outline">{factoryStatusLabel("dispatch", status)}</Badge>}
-          </div>
-        )}
-
-        {!compact && status === "CLOSED" && latest && (
-          <div className="space-y-1 rounded-lg bg-success-soft p-3 text-xs text-success-soft-foreground">
-            <p className="flex items-center gap-1.5 font-semibold">
-              <CheckCircle2 className="h-4 w-4" /> Completed by {latest.closedByUsername}
-            </p>
-            <p>
-              {formatDisplayDateTime(latest.closedAt)} · Closure #{latest.revision}
-            </p>
-            <p>
-              {fmt(latest.summary?.verifiedBales)} verified bales · {fmt(latest.summary?.verifiedWeightKg, 3)} kg
-            </p>
-            {latest.approvedWithDiscrepancies && (
-              <p className="font-semibold">Discrepancy approval: {latest.discrepancyReason}</p>
-            )}
-          </div>
-        )}
-
+        {renderDispatchStatus(compact, status)}
+        {renderClosureSummary(compact, status, latest, formatDisplayDateTime)}
         <div className={compact ? "flex flex-col gap-2" : "flex flex-wrap items-center gap-2"}>
           {canClose && (
-            <Button
-              size="sm"
-              className={compact ? "w-full justify-start" : undefined}
-              variant={compact ? "outline" : "default"}
-              onClick={() => {
-                setCloseConfirmed(false);
-                setDiscrepancyReason("");
-                setCloseOpen(true);
-                void queryClient.invalidateQueries({ queryKey: companyQueryKey(previewUrl, companyId) });
-              }}
-              data-testid="button-end-dispatch"
-            >
-              <LockKeyhole className="me-1.5 h-4 w-4" /> End Dispatch
-            </Button>
+            renderLockKeyhole()
           )}
           {status === "CLOSED" && capabilities["dispatch.reopen"] && (
             <Button
@@ -141,16 +116,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
               <UnlockKeyhole className="me-1.5 h-4 w-4" /> Reopen
             </Button>
           )}
-          <Button
-            size="sm"
-            variant="outline"
-            className={compact ? "w-full justify-start" : undefined}
-            onClick={() => setShowHistory((v) => !v)}
-            data-testid="button-dispatch-audit-history"
-          >
-            <History className="me-1.5 h-4 w-4" />{" "}
-            {showHistory ? "Hide history" : compact ? "Trip history" : "Closure & audit history"}
-          </Button>
+          {renderHistory()}
         </div>
         {showHistory && (
           <div className="space-y-3 border-t pt-3 dark:border-slate-700">
@@ -159,7 +125,9 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
                 <Loader2 className="h-4 w-4 animate-spin" /> Loading history…
               </p>
             )}
-            {history.isError && <p className="text-xs text-destructive-soft-foreground">{errorMessage(history.error)}</p>}
+            {history.isError && (
+              <p className="text-xs text-destructive-soft-foreground">{errorMessage(history.error)}</p>
+            )}
             {!history.isLoading && closures.length === 0 && (
               <p className="text-xs text-muted-foreground">No closures yet. This trip is still open.</p>
             )}
@@ -242,5 +210,58 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function renderClosureSummary(
+  compact: boolean,
+  status: string,
+  latest: ReturnType<typeof useFactoryLoadingDispatchLifecycleState>["latest"],
+  formatDisplayDateTime: (date: Date | string) => string
+) {
+  return (
+    !compact &&
+    status === "CLOSED" &&
+    latest && (
+      <div className="space-y-1 rounded-lg bg-success-soft p-3 text-xs text-success-soft-foreground">
+        <p className="flex items-center gap-1.5 font-semibold">
+          <CheckCircle2 className="h-4 w-4" /> Completed by {latest.closedByUsername}
+        </p>
+        <p>
+          {formatDisplayDateTime(latest.closedAt)} · Closure #{latest.revision}
+        </p>
+        <p>
+          {fmt(latest.summary?.verifiedBales)} verified bales · {fmt(latest.summary?.verifiedWeightKg, 3)} kg
+        </p>
+        {latest.approvedWithDiscrepancies && (
+          <p className="font-semibold">Discrepancy approval: {latest.discrepancyReason}</p>
+        )}
+      </div>
+    )
+  );
+}
+
+function renderDispatchStatus(compact: boolean, status: string) {
+  return (
+    !compact && (
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex items-start gap-2">
+          {status === "CLOSED" ? (
+            <LockKeyhole className="mt-0.5 h-5 w-5 text-success-soft-foreground" />
+          ) : (
+            <ClipboardCheck className="mt-0.5 h-5 w-5 text-blue-600" />
+          )}
+          <div>
+            <h3 className="text-sm font-semibold">
+              {status === "CLOSED" ? "Dispatch completed" : "Dispatch finalization"}
+            </h3>
+            {status !== "CLOSED" && (
+              <p className="mt-1 text-xs text-muted-foreground">Scan bales, then End Dispatch.</p>
+            )}
+          </div>
+        </div>
+        {status !== "CLOSED" && <Badge variant="outline">{factoryStatusLabel("dispatch", status)}</Badge>}
+      </div>
+    )
   );
 }

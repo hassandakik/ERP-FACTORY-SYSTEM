@@ -68,11 +68,7 @@ export function erpPostingSource(source: ErpVoucherPostingInput["source"]) {
 export function buildErpVoucherEntries(lines: readonly ErpVoucherLine[]): VoucherEntryInsertFields[] {
   const entries: VoucherEntryInsertFields[] = [];
   for (const [index, line] of lines.entries()) {
-    const debit = cents(line.debit);
-    const credit = cents(line.credit);
-    if (debit.isNegative() || credit.isNegative()) {
-      throw new PostingValidationError("POSTING_AMOUNT_INVALID", `Line ${index + 1} has a negative amount`);
-    }
+    const { debit, credit } = getPostingSides(line, index);
     if (debit.isZero() && credit.isZero()) continue;
     if (!debit.isZero() && !credit.isZero()) {
       throw new PostingValidationError(
@@ -85,13 +81,7 @@ export function buildErpVoucherEntries(lines: readonly ErpVoucherLine[]): Vouche
     let entry: VoucherEntryInsertFields;
     if (transaction && transaction.currency && transaction.currency.toUpperCase() !== "USD") {
       const native = toMoney(transaction.amount).toDecimalPlaces(MONEY_DECIMAL_PLACES).toFixed(MONEY_DECIMAL_PLACES);
-      const normalized = normalizeVoucherEntryAmounts({
-        transactionCurrency: transaction.currency,
-        baseCurrency: "USD",
-        transactionDebitAmount: isDebit ? native : "0",
-        transactionCreditAmount: isDebit ? "0" : native,
-        historicalRate: toMoney(transaction.rate).toFixed(),
-      });
+      const normalized = normalizePosting(transaction, isDebit, native);
       entry = {
         debitAmount: normalized.baseDebitAmount,
         creditAmount: normalized.baseCreditAmount,
@@ -237,9 +227,11 @@ export async function postManualVoucherTx(
     });
   }
   // Even optional vouchers must never save group ledger accounts for future posting.
-  await assertPostingLedgerLeavesTx(tx, input.companyId, input.entries.flatMap((entry) =>
-    entry.ledgerAccountId == null ? [] : [Number(entry.ledgerAccountId)]
-  ));
+  await assertPostingLedgerLeavesTx(
+    tx,
+    input.companyId,
+    input.entries.flatMap((entry) => (entry.ledgerAccountId == null ? [] : [Number(entry.ledgerAccountId)]))
+  );
   const [voucher] = await tx
     .insert(vouchers)
     .values({
@@ -270,4 +262,27 @@ export async function postManualVoucherTx(
           .values(input.entries.map((entry) => ({ voucherId: voucher.id, ...entry })))
           .returning();
   return { voucher, entries, replayed: false };
+}
+
+function normalizePosting(
+  transaction: { currency: string; amount: MoneyInput; rate: MoneyInput },
+  isDebit: boolean,
+  native: string
+) {
+  return normalizeVoucherEntryAmounts({
+    transactionCurrency: transaction.currency,
+    baseCurrency: "USD",
+    transactionDebitAmount: isDebit ? native : "0",
+    transactionCreditAmount: isDebit ? "0" : native,
+    historicalRate: toMoney(transaction.rate).toFixed(),
+  });
+}
+
+function getPostingSides(line: ErpVoucherLine, index: number) {
+  const debit = cents(line.debit);
+  const credit = cents(line.credit);
+  if (debit.isNegative() || credit.isNegative()) {
+    throw new PostingValidationError("POSTING_AMOUNT_INVALID", `Line ${index + 1} has a negative amount`);
+  }
+  return { debit, credit };
 }

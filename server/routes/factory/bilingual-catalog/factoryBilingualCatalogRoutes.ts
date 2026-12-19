@@ -1,3 +1,10 @@
+import {
+  normalizeArabicName,
+  hasArabicName,
+  matchesProductRoute,
+  applyArabicName,
+  applyEnglishName,
+} from "./productArabicPolicy";
 import { maskCatalogPrices } from "../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 import { punctuationInsensitiveSearch } from "../../../lib/searchNormalization";
@@ -173,7 +180,6 @@ async function applyDeferredProductArabic(
     .returning();
   return product ? (payloadObject.product ? { ...payloadObject, product } : product) : payload;
 }
-
 function prepareMutation(
   req: import("express").Request,
   res: import("express").Response,
@@ -185,49 +191,40 @@ function prepareMutation(
   let productArabic: { nameAr?: string | null; descriptionAr?: string | null } = {};
   let categoryNameAr: string | null | undefined;
   let suppressFallbacks = false;
-
-  if (req.body && method === "POST" && path === "/bale-products") {
-    if (typeof req.body.nameEn === "string" && req.body.nameEn.trim()) req.body.name = req.body.nameEn.trim();
-    if (Object.prototype.hasOwnProperty.call(req.body, "nameAr"))
-      productArabic.nameAr = typeof req.body.nameAr === "string" ? req.body.nameAr.trim() || null : null;
-    if (Object.prototype.hasOwnProperty.call(req.body, "descriptionAr"))
-      productArabic.descriptionAr =
-        typeof req.body.descriptionAr === "string" ? req.body.descriptionAr.trim() || null : null;
-    if (Object.prototype.hasOwnProperty.call(req.body, "descriptionEn"))
-      req.body.description = typeof req.body.descriptionEn === "string" ? req.body.descriptionEn.trim() || null : null;
+  const matchesBodyMethodPostPath = () => req.body && method === "POST" && path === "/bale-products";
+  const matchesBodyMethodPatchBale = () => req.body && method === "PATCH" && /^\/bale-products\/\d+$/.test(path);
+  if (matchesBodyMethodPostPath()) {
+    applyEnglishName(req, productArabic);
+    applyArabicName(req);
     delete req.body.nameEn;
     delete req.body.nameAr;
     delete req.body.descriptionEn;
     delete req.body.descriptionAr;
-  } else if (req.body && method === "PATCH" && /^\/bale-products\/\d+$/.test(path)) {
+  } else if (matchesBodyMethodPatchBale()) {
     const mapped = mapFactoryLegacyProductEdit(req.body, language);
     req.body = mapped.body;
     productArabic = mapped.deferredArabic;
     suppressFallbacks = language === "ar";
   }
-
-  if (
-    req.body &&
-    method === "POST" &&
-    path === "/categories" &&
-    Object.prototype.hasOwnProperty.call(req.body, "nameAr")
-  ) {
-    categoryNameAr = typeof req.body.nameAr === "string" ? req.body.nameAr.trim() || null : null;
+  const matchesBodyMethodPatchCategories = () => req.body && method === "PATCH" && /^\/categories\/\d+$/.test(path);
+  if (matchesProductRoute(req, method, path) && Object.prototype.hasOwnProperty.call(req.body, "nameAr")) {
+    categoryNameAr = hasArabicName(req);
     delete req.body.nameAr;
-  } else if (req.body && method === "PATCH" && /^\/categories\/\d+$/.test(path)) {
+  } else if (matchesBodyMethodPatchCategories()) {
+    const matchesHasOwnProperty = () => language === "ar" && Object.prototype.hasOwnProperty.call(req.body, "name");
     if (Object.prototype.hasOwnProperty.call(req.body, "nameAr")) {
-      categoryNameAr = typeof req.body.nameAr === "string" ? req.body.nameAr.trim() || null : null;
+      categoryNameAr = normalizeArabicName(req);
       delete req.body.nameAr;
-    } else if (language === "ar" && Object.prototype.hasOwnProperty.call(req.body, "name")) {
-      categoryNameAr = typeof req.body.name === "string" ? req.body.name.trim() || null : null;
+    } else if (matchesHasOwnProperty()) {
+      categoryNameAr = trimCategoryName(req.body.name);
       delete req.body.name;
     }
   }
-
-  const needsProduct = productArabic.nameAr !== undefined || productArabic.descriptionAr !== undefined;
+  const resolveNeedsProduct = () => productArabic.nameAr !== undefined || productArabic.descriptionAr !== undefined;
+  const needsProduct = resolveNeedsProduct();
   const needsCategory = categoryNameAr !== undefined;
-  if (!needsProduct && !needsCategory) return next();
-
+  const matchesNeedsProductCategory = () => !needsProduct && !needsCategory;
+  if (matchesNeedsProductCategory()) return next();
   const originalJson = res.json.bind(res);
   res.json = ((payload) => {
     void (async () => {
@@ -261,7 +258,6 @@ function prepareMutation(
   }) as typeof res.json;
   return next();
 }
-
 async function factoryBilingualCatalogMiddleware(
   req: import("express").Request,
   res: import("express").Response,
@@ -292,4 +288,8 @@ async function factoryBilingualCatalogMiddleware(
 export function registerFactoryBilingualCatalogRoutes(app: Express) {
   registerFactoryArabicTranslationRoutes(app);
   app.use("/api/factory", requireAuth, factoryBilingualCatalogMiddleware);
+}
+
+function trimCategoryName(value: unknown) {
+  return typeof value === "string" ? value.trim() || null : null;
 }

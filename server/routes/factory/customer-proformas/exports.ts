@@ -25,9 +25,9 @@ import { apiError } from "@shared/i18n/serverMessages";
 export function registerFactoryCustomerProformaExportRoutes(app: Express) {
   app.get("/api/factory/customer-proformas/:id/export/excel", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+      const resolveCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = resolveCompanyId();
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-
       const id = parseId(req.params.id);
 
       if (id === null) return res.status(400).json({ message: "Invalid id" });
@@ -70,8 +70,8 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
       }
 
       const { hideProformaPrice: hideSellingExcel } = await getExportPriceVisibility(req);
-
-      const baseCurrency = company?.baseCurrency || "USD";
+      const resolveBaseCurrency = () => company?.baseCurrency || "USD";
+      const baseCurrency = resolveBaseCurrency();
       const currencySymbolMap: Record<string, string> = {
         USD: "$ ",
         GBP: "£",
@@ -94,25 +94,16 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
         SEK: "kr ",
         DKK: "kr ",
       };
-      const currSym = currencySymbolMap[baseCurrency.toUpperCase()] ?? baseCurrency + " ";
+      const resolveCurrSym = () => currencySymbolMap[baseCurrency.toUpperCase()] ?? baseCurrency + " ";
+      const currSym = resolveCurrSym();
       const fmtPrice = (n: number) => currSym + (n % 1 === 0 ? n.toLocaleString() : n.toFixed(2));
       const fmtKg = (n: number) => (n % 1 === 0 ? String(n) : n.toFixed(2));
-
       const ExcelJS = (await import("exceljs")).default;
       const workbook = new ExcelJS.Workbook();
       const sheet = workbook.addWorksheet("Proforma Invoice");
 
       const COL_COUNT = hideSellingExcel ? 6 : 8;
-      const baseCols = [
-        { key: "num", width: 6 },
-        { key: "articleCode", width: 18 },
-        { key: "productName", width: 32 },
-        { key: "qty", width: 12 },
-        { key: "kgPerBale", width: 13 },
-      ];
-      if (!hideSellingExcel) baseCols.push({ key: "pricePerBale", width: 14 });
-      baseCols.push({ key: "totalKg", width: 13 });
-      if (!hideSellingExcel) baseCols.push({ key: "totalPrice", width: 15 });
+      const baseCols = proformaColumns(hideSellingExcel);
       sheet.columns = baseCols;
 
       try {
@@ -131,8 +122,8 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
       r1.getCell(1).font = { bold: true, size: 16, color: { argb: "FF1F3864" } };
       r1.getCell(1).alignment = { horizontal: "center" };
       sheet.mergeCells(r1.number, 1, r1.number, COL_COUNT);
-
-      const r2 = sheet.addRow([`Customer: ${customer?.legalName || "N/A"}`]);
+      const resolveCustomerCustomerLegalName = () => [`Customer: ${customer?.legalName || "N/A"}`];
+      const r2 = sheet.addRow(resolveCustomerCustomerLegalName());
       r2.getCell(1).font = { size: 11 };
       sheet.mergeCells(r2.number, 1, r2.number, COL_COUNT);
 
@@ -206,9 +197,9 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
         cell.font = { bold: true };
       });
       totRow.getCell(4).alignment = { horizontal: "right" };
-      totRow.getCell(hideSellingExcel ? 6 : 7).alignment = { horizontal: "right" };
+      const resolveTotCellHideSelling = () => totRow.getCell(hideSellingExcel ? 6 : 7);
+      resolveTotCellHideSelling().alignment = { horizontal: "right" };
       if (!hideSellingExcel) totRow.getCell(8).alignment = { horizontal: "right" };
-
       // Build buffer BEFORE setting headers so ExcelJS errors can still return a clean JSON 500.
       styleSpecializedWorkbook(workbook, {
         expectedSheetNames: ["Proforma Invoice"],
@@ -226,4 +217,18 @@ export function registerFactoryCustomerProformaExportRoutes(app: Express) {
   });
 
   registerProformaPdfExportRoute(app);
+}
+
+function proformaColumns(hideSellingExcel: boolean) {
+  const baseCols = [
+    { key: "num", width: 6 },
+    { key: "articleCode", width: 18 },
+    { key: "productName", width: 32 },
+    { key: "qty", width: 12 },
+    { key: "kgPerBale", width: 13 },
+  ];
+  if (!hideSellingExcel) baseCols.push({ key: "pricePerBale", width: 14 });
+  baseCols.push({ key: "totalKg", width: 13 });
+  if (!hideSellingExcel) baseCols.push({ key: "totalPrice", width: 15 });
+  return baseCols;
 }

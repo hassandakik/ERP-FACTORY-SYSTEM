@@ -133,84 +133,7 @@ export function UnifiedAccountingBudgetBridge({
                 withheld.
               </p>
             )}
-            {data && validScope && (
-              <>
-                <p className="text-xs text-muted-foreground">
-                  Posted eligible source dates: {data.period.from} – {data.period.to}. Budgets include each full
-                  calendar month touched by this range, without prorating partial months. Variance = recognized
-                  analytical expense (including unallocated) minus budget.
-                </p>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  <Metric label="Allocated recognized expense" value={data.totals.expense} />
-                  <Metric label="Unallocated recognized expense" value={data.totals.unallocated} />
-                  <Metric label="Total recognized analytical expense" value={data.totals.recognizedExpense} />
-                  <Metric label="Whole-month budget" value={data.totals.budget} />
-                  <Metric label="Expense minus budget (positive = over)" value={data.totals.variance} />
-                  <Metric label="Capitalized inventory (separate)" value={data.totals.inventoryCost} />
-                </div>
-                <div className="overflow-x-auto">
-                  <p className="text-start text-xs text-muted-foreground pb-2">
-                    Cost-center allocation, not a reconciliation of all company GL expenses
-                  </p>
-                  <DataTable
-                    caption="Cost-center allocation, not a reconciliation of all company GL expenses"
-                    emptyMessage="No cost centers have been configured for this company."
-                    columns={[
-                      {
-                        id: "center",
-                        header: "Cost center",
-                        rowHeader: true,
-                        className: "font-normal",
-                        cell: (center) => `${center.code} · ${center.name}`,
-                      },
-                      money<Center>("expense", "Expense USD", (center) => center.expense),
-                      money<Center>("budget", "Budget USD", (center) => center.budget),
-                      money<Center>("variance", "Variance USD", (center) => center.variance),
-                      {
-                        id: "utilization",
-                        header: "Utilization",
-                        numeric: true,
-                        cell: (center) => (center.utilization === null ? "No budget" : center.utilization + "%"),
-                      },
-                    ]}
-                    rows={centers.slice(0, 12)}
-                    rowKey={(center) => center.companyId + ":" + center.costCenterId}
-                  />
-                  {centers.length > 12 && (
-                    <p className="text-xs text-muted-foreground">
-                      Showing 12 of {centers.length} cost centers. Open Cost Centers for the complete report.
-                    </p>
-                  )}
-                </div>
-                {data.months.length > 0 && (
-                  <div className="overflow-x-auto">
-                    <p className="font-medium text-sm mb-2">Monthly analytical spend against budgets</p>
-                    <DataTable
-                      columns={[
-                        {
-                          id: "month",
-                          header: "Month",
-                          rowHeader: true,
-                          className: "font-normal",
-                          cell: (month) => month.month,
-                        },
-                        money<Month>("expense", "Allocated expense USD", (month) => month.expense),
-                        money<Month>("unallocated", "Unallocated expense USD", (month) => month.unallocated),
-                        money<Month>("budget", "Budget USD", (month) => month.budget),
-                        money<Month>("variance", "Variance USD", (month) => month.variance),
-                      ]}
-                      rows={data.months}
-                      rowKey={(month) => month.month}
-                    />
-                  </div>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  This tab is read-only. Budgets never post vouchers, create inventory assets, revalue stock or change
-                  the booked net position. Unallocated source expense may not be comparable to financial-statement
-                  operating expenses without a separate independent mapping of journal types and fiscal exclusions.
-                </p>
-              </>
-            )}
+            {renderBudgetPeriodSummary({ data, validScope, centers })}
           </>
         )}
       </CardContent>
@@ -224,4 +147,108 @@ function money<Row>(
   read: (row: Row) => Parameters<typeof displayMoney>[0]
 ): DataTableColumn<Row> {
   return { id, header, numeric: true, cell: (row) => displayMoney(read(row)) };
+}
+
+function renderBudgetPeriodSummary({
+  data,
+  validScope,
+  centers,
+}: {
+  data: BudgetSummary | undefined;
+  validScope: boolean;
+  centers: Center[];
+}) {
+  return (
+    data &&
+    validScope && (
+      <>
+        <p className="text-xs text-muted-foreground">
+          Posted eligible source dates: {data.period.from} – {data.period.to}. Budgets include each full calendar month
+          touched by this range, without prorating partial months. Variance = recognized analytical expense (including
+          unallocated) minus budget.
+        </p>
+        <BudgetMetrics data={data} />
+        <CostCenterAllocationTable centers={centers} />
+        {data.months.length > 0 && (
+          <div className="overflow-x-auto">
+            <p className="font-medium text-sm mb-2">Monthly analytical spend against budgets</p>
+            <DataTable
+              columns={[
+                {
+                  id: "month",
+                  header: "Month",
+                  rowHeader: true,
+                  className: "font-normal",
+                  cell: (month) => month.month,
+                },
+                money<Month>("expense", "Allocated expense USD", (month) => month.expense),
+                money<Month>("unallocated", "Unallocated expense USD", (month) => month.unallocated),
+                money<Month>("budget", "Budget USD", (month) => month.budget),
+                money<Month>("variance", "Variance USD", (month) => month.variance),
+              ]}
+              rows={data.months}
+              rowKey={(month) => month.month}
+            />
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground">
+          This tab is read-only. Budgets never post vouchers, create inventory assets, revalue stock or change the
+          booked net position. Unallocated source expense may not be comparable to financial-statement operating
+          expenses without a separate independent mapping of journal types and fiscal exclusions.
+        </p>
+      </>
+    )
+  );
+}
+
+function BudgetMetrics({ data }: { data: BudgetSummary }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <Metric label="Allocated recognized expense" value={data.totals.expense} />
+      <Metric label="Unallocated recognized expense" value={data.totals.unallocated} />
+      <Metric label="Total recognized analytical expense" value={data.totals.recognizedExpense} />
+      <Metric label="Whole-month budget" value={data.totals.budget} />
+      <Metric label="Expense minus budget (positive = over)" value={data.totals.variance} />
+      <Metric label="Capitalized inventory (separate)" value={data.totals.inventoryCost} />
+    </div>
+  );
+}
+
+function CostCenterAllocationTable({ centers }: { centers: Center[] }) {
+  return (
+    <div className="overflow-x-auto">
+      <p className="text-start text-xs text-muted-foreground pb-2">
+        Cost-center allocation, not a reconciliation of all company GL expenses
+      </p>
+      <DataTable
+        caption="Cost-center allocation, not a reconciliation of all company GL expenses"
+        emptyMessage="No cost centers have been configured for this company."
+        columns={[
+          {
+            id: "center",
+            header: "Cost center",
+            rowHeader: true,
+            className: "font-normal",
+            cell: (center) => `${center.code} · ${center.name}`,
+          },
+          money<Center>("expense", "Expense USD", (center) => center.expense),
+          money<Center>("budget", "Budget USD", (center) => center.budget),
+          money<Center>("variance", "Variance USD", (center) => center.variance),
+          {
+            id: "utilization",
+            header: "Utilization",
+            numeric: true,
+            cell: (center) => (center.utilization === null ? "No budget" : center.utilization + "%"),
+          },
+        ]}
+        rows={centers.slice(0, 12)}
+        rowKey={(center) => center.companyId + ":" + center.costCenterId}
+      />
+      {centers.length > 12 && (
+        <p className="text-xs text-muted-foreground">
+          Showing 12 of {centers.length} cost centers. Open Cost Centers for the complete report.
+        </p>
+      )}
+    </div>
+  );
 }

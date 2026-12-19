@@ -55,7 +55,9 @@ export async function findOrCreateLedgerAccount(
       // A renamed payable/prepaid control account must be reused, not silently
       // duplicated. Only resolve by code when exactly one live row matches.
       const conditions = sql.join(
-        prefixes.map((prefix) => sql`(${ledgerAccounts.code} = ${prefix} OR ${ledgerAccounts.code} LIKE ${`${prefix}-%`})`),
+        prefixes.map(
+          (prefix) => sql`(${ledgerAccounts.code} = ${prefix} OR ${ledgerAccounts.code} LIKE ${`${prefix}-%`})`
+        ),
         sql` OR `
       );
       const byCode = await tx
@@ -63,7 +65,9 @@ export async function findOrCreateLedgerAccount(
         .from(ledgerAccounts)
         .where(and(eq(ledgerAccounts.companyId, companyId), isNull(ledgerAccounts.deletedAt), sql`(${conditions})`));
       if (byCode.length > 1) {
-        throw new Error(`More than one live rental control account matches ${codePrefix}; select the correct account before posting.`);
+        throw new Error(
+          `More than one live rental control account matches ${codePrefix}; select the correct account before posting.`
+        );
       }
       account = byCode[0];
     }
@@ -85,15 +89,7 @@ export async function findOrCreateLedgerAccount(
       );
   }
   if (!account) throw new Error(`Ledger account "${name}" could not be found or created`);
-  // Rent controls are balance-sheet accounts. Reusing a retired or retyped
-  // account would silently misstate real payable/prepaid balances. Refuse the
-  // posting; do not auto-restore, rename or change any historic ledger row.
-  const isRentControl = RENAMABLE_RENT_CONTROL_PREFIXES.some((group) => group.includes(codePrefix));
-  if (isRentControl && (!account.active || account.accountType !== accountType)) {
-    throw new Error(
-      `RENTAL_CONTROL_ACCOUNT_INVALID: ${name} (account #${account.id}) is inactive or not a ${accountType}`
-    );
-  }
+  assertActiveRentControl(account, codePrefix, accountType, name);
   if (account.accountType !== accountType || (subType !== undefined && account.subType !== subType)) {
     logger.warn("[rental] existing ledger account has another type; used as it is (not retyped)", {
       companyId,
@@ -112,3 +108,20 @@ export async function findOrCreateLedgerAccount(
 // Called after a payment is committed. Looks up the auto-transfer config for
 // this company/module and, if enabled, posts two vouchers (one per company)
 // using the same TRANSFER-CLEARING pattern as /api/simple-company-transfer.
+
+function assertActiveRentControl(
+  account: Pick<typeof ledgerAccounts.$inferSelect, "active" | "accountType" | "id">,
+  codePrefix: string,
+  accountType: string,
+  name: string
+) {
+  // Rent controls are balance-sheet accounts. Reusing a retired or retyped
+  // account would silently misstate real payable/prepaid balances. Refuse the
+  // posting; do not auto-restore, rename or change any historic ledger row.
+  const isRentControl = RENAMABLE_RENT_CONTROL_PREFIXES.some((group) => group.includes(codePrefix));
+  if (isRentControl && (!account.active || account.accountType !== accountType)) {
+    throw new Error(
+      `RENTAL_CONTROL_ACCOUNT_INVALID: ${name} (account #${account.id}) is inactive or not a ${accountType}`
+    );
+  }
+}

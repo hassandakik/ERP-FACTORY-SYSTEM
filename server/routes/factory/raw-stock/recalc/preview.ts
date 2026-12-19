@@ -1,3 +1,12 @@
+import {
+  logApplyFailure,
+  hasStaleFingerprint,
+  readFingerprints,
+  matchContainerIds,
+  respondToTokenError,
+  getFactoryCompanyId,
+} from "./recalcValidation";
+
 /**
  * rawStockRecalcRoutesLegacy: RawStockRecalcPreview endpoints.
  *
@@ -22,7 +31,6 @@ import { logAudit } from "../../../helpers/auditHelpers";
 import {
   signRepairToken,
   verifyRepairToken,
-  ExpiredRepairTokenError,
   RepairTokenConfigurationError,
   REPAIR_TOKEN_TTL_MS,
 } from "../../../../services/factory/repairToken";
@@ -96,7 +104,7 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
     validateRequest(recalcApplyInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = getFactoryCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { containerIds, confirm, confirmationToken, includeCompletedBatches, includeHistoricalContainers } =
           req.body;
@@ -120,51 +128,50 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
           // Fingerprint EVERY approved calculation input per container (not just its
           // old cost) so the token is bound to the exact calculation the admin saw,
           // not merely the numeric outcome.
-          const fingerprintByContainer: Record<number, string> = {};
-          for (const id of parsedIds) {
-            const inputs = await loadRecalcFingerprintInputs(companyId, id);
-            if (inputs) fingerprintByContainer[id] = computeRecalcFingerprint(inputs);
-          }
-          const tokenPayload: RecalcTokenPayload = {
-            companyId,
-            containerIds: parsedIds,
-            fingerprintByContainer,
-            userId: requireSessionUserId(req),
-            expiresAt: Date.now() + REPAIR_TOKEN_TTL_MS,
-            includeCompletedBatches: wantsCompletedBatches,
-            includeHistoricalContainers: wantsHistorical,
+          const buildFingerprintIndex = async () => {
+            const fingerprintByContainer: Record<number, string> = {};
+            for (const id of parsedIds) {
+              const inputs = await loadRecalcFingerprintInputs(companyId, id);
+              if (inputs) fingerprintByContainer[id] = computeRecalcFingerprint(inputs);
+            }
+            const tokenPayload: RecalcTokenPayload = {
+              companyId,
+              containerIds: parsedIds,
+              fingerprintByContainer,
+              userId: requireSessionUserId(req),
+              expiresAt: Date.now() + REPAIR_TOKEN_TTL_MS,
+              includeCompletedBatches: wantsCompletedBatches,
+              includeHistoricalContainers: wantsHistorical,
+            };
+            const token = signRepairToken(tokenPayload);
+            return res.json({
+              dryRun: true,
+              rows: parsedIds.map((id: number) => previewByContainer.get(id)).filter(Boolean),
+              confirmationToken: token,
+            });
           };
-          const token = signRepairToken(tokenPayload);
-          return res.json({
-            dryRun: true,
-            rows: parsedIds.map((id: number) => previewByContainer.get(id)).filter(Boolean),
-            confirmationToken: token,
-          });
+          return await buildFingerprintIndex();
         }
 
         let tokenPayload: RecalcTokenPayload;
         try {
           tokenPayload = verifyRepairToken<RecalcTokenPayload>(confirmationToken);
         } catch (err: unknown) {
-          if (err instanceof ExpiredRepairTokenError) {
-            return res.status(400).json({ code: "TOKEN_EXPIRED", message: err.message });
-          }
-          return res.status(400).json({
-            code: "INVALID_TOKEN",
-            message: "confirmationToken does not match this exact recalc request — re-run the dry-run preview first.",
-          });
+          return respondToTokenError(err, res);
         }
 
-        const sameIds =
-          tokenPayload.containerIds.length === parsedIds.length &&
-          tokenPayload.containerIds.every((id, i) => id === parsedIds[i]);
-        if (
-          tokenPayload.companyId !== companyId ||
-          !sameIds ||
-          tokenPayload.userId !== req.session.userId ||
-          tokenPayload.includeCompletedBatches !== wantsCompletedBatches ||
-          (tokenPayload.includeHistoricalContainers ?? false) !== wantsHistorical
-        ) {
+        const sameIds = matchContainerIds(tokenPayload, parsedIds);
+        function hasScopeMismatch() {
+          return (
+            tokenPayload.companyId !== companyId ||
+            !sameIds ||
+            tokenPayload.userId !== req.session.userId ||
+            tokenPayload.includeCompletedBatches !== wantsCompletedBatches ||
+            (tokenPayload.includeHistoricalContainers ?? false) !== wantsHistorical
+          );
+        }
+
+        if (hasScopeMismatch()) {
           return res.status(400).json({
             code: "INVALID_TOKEN",
             message: "confirmationToken does not match this exact recalc request — re-run the dry-run preview first.",
@@ -181,19 +188,25 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
         // reach the service-layer no-op path rather than hitting STALE_TOKEN here.
         const freshPreview = await getRawStockRecalcPreview(companyId);
         const freshPreviewByContainer = new Map(freshPreview.map((r) => [r.containerId, r]));
-        for (const id of parsedIds) {
-          const freshRow = freshPreviewByContainer.get(id);
-          if (freshRow && freshRow.changed === false) continue; // already correct — let service handle idempotency
-          const inputs = await loadRecalcFingerprintInputs(companyId, id);
-          const freshFingerprint = inputs ? computeRecalcFingerprint(inputs) : undefined;
-          const tokenFingerprint = tokenPayload.fingerprintByContainer[id];
-          if (tokenFingerprint && freshFingerprint && freshFingerprint !== tokenFingerprint) {
-            return res.status(400).json({
-              code: "STALE_TOKEN",
-              message: `Container #${id} changed since the dry-run preview was issued — re-run the preview and try again.`,
-            });
+        const checkContainers = async () => {
+          for (const id of parsedIds) {
+            const freshRow = freshPreviewByContainer.get(id);
+            if (freshRow && freshRow.changed === false) continue; // already correct — let service handle idempotency
+            const inputs = await loadRecalcFingerprintInputs(companyId, id);
+            const { freshFingerprint, tokenFingerprint } = readFingerprints(inputs, tokenPayload, id);
+            if (hasStaleFingerprint(tokenFingerprint, freshFingerprint)) {
+              return {
+                value: res.status(400).json({
+                  code: "STALE_TOKEN",
+                  message: `Container #${id} changed since the dry-run preview was issued — re-run the preview and try again.`,
+                }),
+              };
+            }
           }
-        }
+          return null;
+        };
+        const checkContainersResult = await checkContainers();
+        if (checkContainersResult) return checkContainersResult.value;
 
         // Capture before-state snapshot (must happen before any writes)
         const snapshot = await captureRecalcSnapshot(companyId, parsedIds);
@@ -256,8 +269,7 @@ export function registerRawStockRecalcPreviewRoutes(app: Express) {
           });
           return res.status(500).json({ message: err.message, code: "REPAIR_TOKEN_MISCONFIGURED" });
         }
-        logger.error("[raw-stock recalc apply] error:", { error: err });
-        res.status(500).json({ message: getErrorMessage(err) || "Failed to apply recalculation" });
+        logApplyFailure(err, res);
       }
     }
   );

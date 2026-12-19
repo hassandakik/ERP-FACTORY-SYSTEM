@@ -74,26 +74,24 @@ async function apply(client: Queryable, event: Phase9PressingEvent): Promise<Pha
   // Same lock ordering as the live route: user, then machine, then assignment.
   await client.query("SELECT pg_advisory_xact_lock($1::integer, hashtext($2))", [companyId, userId]);
 
-  const byRequest = await client.query(
-    `SELECT id, bale_id, machine_id, assignment_id, user_id, reference_number,
-            voided_at, production_date::text AS production_date
-       FROM factory_pressing_confirmations
-      WHERE company_id = $1 AND request_id = $2`,
-    [companyId, event.operationId]
-  );
+  const byRequest = await loadPriorRows(client, companyId, event);
   if (byRequest.rows.length) {
-    const prior = byRequest.rows[0];
-    const same =
-      Number(prior.bale_id) === p.baleId &&
-      Number(prior.machine_id) === p.machineId &&
-      Number(prior.assignment_id) === p.assignmentId &&
-      String(prior.user_id) === userId &&
-      String(prior.reference_number) === p.referenceNumber &&
-      String(prior.production_date) === p.productionDate &&
-      prior.voided_at === null;
-    if (!same) {
-      throw new Phase9EventConflict("PHASE9_PRESSING_REQUEST_ID_DIVERGED", { cloudConfirmationId: prior.id });
-    }
+    const priorBalance = () => {
+      const prior = byRequest.rows[0];
+      const same =
+        Number(prior.bale_id) === p.baleId &&
+        Number(prior.machine_id) === p.machineId &&
+        Number(prior.assignment_id) === p.assignmentId &&
+        String(prior.user_id) === userId &&
+        String(prior.reference_number) === p.referenceNumber &&
+        String(prior.production_date) === p.productionDate &&
+        prior.voided_at === null;
+      if (!same) {
+        throw new Phase9EventConflict("PHASE9_PRESSING_REQUEST_ID_DIVERGED", { cloudConfirmationId: prior.id });
+      }
+      return prior;
+    };
+    const prior = priorBalance();
     return { outcome: "already-present", cloudRef: Number(prior.id), businessDate: String(prior.production_date) };
   }
 
@@ -279,3 +277,13 @@ async function verify(
 }
 
 export const phase9PressingApplyHandler = Object.freeze({ authorize, apply, verify });
+
+function loadPriorRows(client: Queryable, companyId: number, event: Phase9PressingEvent) {
+  return client.query(
+    `SELECT id, bale_id, machine_id, assignment_id, user_id, reference_number,
+            voided_at, production_date::text AS production_date
+       FROM factory_pressing_confirmations
+      WHERE company_id = $1 AND request_id = $2`,
+    [companyId, event.operationId]
+  );
+}

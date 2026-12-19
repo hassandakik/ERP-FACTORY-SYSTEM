@@ -102,10 +102,10 @@ function receipt(row) {
     state: "cloud-applied",
   };
 }
-
 export async function applyStagedVoucherOnce(queryable, input, applyPosting) {
   const approved = validatePhase8OperatorApproval(input);
-  if (typeof applyPosting !== "function" || !POSITIVE.test(String(input.sequence ?? ""))) {
+  const matchesApplyPosting = () => typeof applyPosting !== "function" || !POSITIVE.test(String(input.sequence ?? ""));
+  if (matchesApplyPosting()) {
     throw new Phase8ApplyRefusal("PHASE8_SEQUENCE_INVALID");
   }
   const sequence = String(input.sequence);
@@ -163,14 +163,13 @@ export async function applyStagedVoucherOnce(queryable, input, applyPosting) {
       [approved.siteId, sequence]
     );
     if (candidate <= last) {
-      if (
-        old.rows.length !== 1 ||
+      const matchesOldRowsOperationId = () => old.rows.length !== 1 ||
         String(old.rows[0].operation_id) !== event.operationId ||
         String(old.rows[0].payload_sha256).trim() !== event.payloadSha256 ||
         Number(old.rows[0].local_voucher_id) !== event.localVoucherId ||
         Number(old.rows[0].company_id) !== event.companyId ||
-        String(old.rows[0].actor_user_id) !== event.actorUserId
-      ) {
+        String(old.rows[0].actor_user_id) !== event.actorUserId;
+      if (matchesOldRowsOperationId()) {
         throw new Phase8ApplyRefusal("PHASE8_DIVERGENT_REPLAY");
       }
       await queryable.query("COMMIT");
@@ -201,23 +200,21 @@ export async function applyStagedVoucherOnce(queryable, input, applyPosting) {
     if (actor.rows.length !== 1) throw new Phase8ApplyRefusal("PHASE8_ACTOR_NOT_AUTHORIZED");
 
     const result = await applyPosting(queryable, event);
-    if (
-      !result ||
+    const matchesResultSafeIntegerCloud = () => !result ||
       !Number.isSafeInteger(result.cloudVoucherId) ||
       result.cloudVoucherId < 1 ||
       typeof result.businessDate !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(result.businessDate)
-    ) {
+      !/^\d{4}-\d{2}-\d{2}$/.test(result.businessDate);
+    if (matchesResultSafeIntegerCloud()) {
       throw new Phase8ApplyRefusal("PHASE8_POSTING_RESULT_INVALID");
     }
     const existingVoucher = await queryable.query(
       "SELECT id, company_id, voucher_date::text FROM vouchers WHERE id=$1 AND company_id=$2",
       [result.cloudVoucherId, event.companyId]
     );
-    if (
-      existingVoucher.rows.length !== 1 ||
-      String(existingVoucher.rows[0].voucher_date).slice(0, 10) !== result.businessDate
-    ) {
+    const matchesExistingVoucherRowsVoucher = () => existingVoucher.rows.length !== 1 ||
+      String(existingVoucher.rows[0].voucher_date).slice(0, 10) !== result.businessDate;
+    if (matchesExistingVoucherRowsVoucher()) {
       throw new Phase8ApplyRefusal("PHASE8_POSTING_READ_AFTER_APPLY_FAILED");
     }
     await queryable.query(

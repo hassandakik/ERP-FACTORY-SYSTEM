@@ -100,38 +100,31 @@ export async function invoicesTx(
     const hasInvoice = r.journal_id !== null;
     const dated = String(r.invoice_date);
     const cutoverCost = isFinal && !!cutover && dated >= cutover;
-    const nativeExpected = value(r.grand_total).minus(r.verified_charges);
-    const cost = value(r.cost);
-    if (historical)
-      issues.push("Historical order status, postings and bale cost are not reconstructed; inspect current state only");
-    if (!historical && !isFinal && hasInvoice) issues.push("Unfinalized order has an active customer invoice voucher");
-    if (!historical && !isFinal && r.premature_charge_vouchers > 0)
-      issues.push("Unfinalized order has posted customer charge voucher(s)");
-    if (!historical && isFinal && !hasInvoice && (value(r.grand_total).abs().gt(0) || cost.gt(0)))
-      issues.push("Finalized invoice is missing a live accounting voucher");
-    if (!historical && isFinal && r.unverified_charges > 0)
-      issues.push("Finalized charge voucher link is missing or inactive");
+    const { cost, nativeExpected } = expectedProductionCost(r, historical, issues, isFinal, hasInvoice);
+    const applyFinalCost = () => {
+      if (!historical && isFinal && !hasInvoice && (value(r.grand_total).abs().gt(0) || cost.gt(0)))
+        issues.push("Finalized invoice is missing a live accounting voucher");
+      if (!historical && isFinal && r.unverified_charges > 0)
+        issues.push("Finalized charge voucher link is missing or inactive");
+    };
+    applyFinalCost();
     if (!historical && isFinal && hasInvoice && r.journal_date !== dated)
       issues.push("Invoice journal date differs from finalization business date");
     if (!historical && cutoverCost && r.unvalued_bales > 0)
       issues.push("Finalized bales include unvalued material cost");
-    if (
-      !historical &&
-      cutoverCost &&
-      hasInvoice &&
-      (absDiff(r.posted_cogs, cost).gt("0.01") || absDiff(r.posted_finished_credit, cost).gt("0.01"))
-    )
-      issues.push("COGS or Finished Goods credit differs from recorded bale cost");
-    if (!historical && isFinal && hasInvoice && r.posted_receivable_native === null)
-      issues.push("Invoice customer receivable has no original currency evidence");
-    if (
-      !historical &&
-      isFinal &&
-      hasInvoice &&
-      r.posted_receivable_native !== null &&
-      r.unverified_charges === 0 &&
-      absDiff(r.posted_receivable_native, nativeExpected).gt("0.01")
-    )
+    const applyCutoverCost = () => {
+      if (
+        !historical &&
+        cutoverCost &&
+        hasInvoice &&
+        (absDiff(r.posted_cogs, cost).gt("0.01") || absDiff(r.posted_finished_credit, cost).gt("0.01"))
+      )
+        issues.push("COGS or Finished Goods credit differs from recorded bale cost");
+      if (!historical && isFinal && hasInvoice && r.posted_receivable_native === null)
+        issues.push("Invoice customer receivable has no original currency evidence");
+    };
+    applyCutoverCost();
+    if (isFinalHistoricalCost(historical, isFinal, hasInvoice, r, nativeExpected))
       issues.push("Invoice receivable differs from order less vouchered charges (verify native FX)");
     const critical = [
       "Unfinalized order has an active customer invoice voucher",
@@ -139,7 +132,7 @@ export async function invoicesTx(
       "Finalized invoice is missing a live accounting voucher",
       "COGS or Finished Goods credit differs from recorded bale cost",
     ];
-    return {
+    const buildOrderIdInvoice = () => ({
       orderId: Number(r.id),
       invoiceNumber: r.invoice_number,
       containerNumber: r.container_number,
@@ -158,6 +151,41 @@ export async function invoicesTx(
       bales: Number(r.bales),
       issues,
       severity: severity(issues, critical),
-    };
+    });
+    return buildOrderIdInvoice();
   });
+}
+
+function expectedProductionCost(
+  r: InvoiceRow,
+  historical: boolean,
+  issues: string[],
+  isFinal: boolean,
+  hasInvoice: boolean
+) {
+  const nativeExpected = value(r.grand_total).minus(r.verified_charges);
+  const cost = value(r.cost);
+  if (historical)
+    issues.push("Historical order status, postings and bale cost are not reconstructed; inspect current state only");
+  if (!historical && !isFinal && hasInvoice) issues.push("Unfinalized order has an active customer invoice voucher");
+  if (!historical && !isFinal && r.premature_charge_vouchers > 0)
+    issues.push("Unfinalized order has posted customer charge voucher(s)");
+  return { cost, nativeExpected };
+}
+
+function isFinalHistoricalCost(
+  historical: boolean,
+  isFinal: boolean,
+  hasInvoice: boolean,
+  r: InvoiceRow,
+  nativeExpected: import("decimal.js").default
+) {
+  return (
+    !historical &&
+    isFinal &&
+    hasInvoice &&
+    r.posted_receivable_native !== null &&
+    r.unverified_charges === 0 &&
+    absDiff(r.posted_receivable_native, nativeExpected).gt("0.01")
+  );
 }

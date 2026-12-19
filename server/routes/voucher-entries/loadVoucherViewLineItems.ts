@@ -63,9 +63,8 @@ export async function loadVoucherViewLineItems(
           isStockItem: true,
           isPurchaseItem: true,
         }));
-
         // SECURITY: Also redact ledger entries for POS users
-        const redactedEntries = isPOSUser
+        const resolveRedactedEntries = () => isPOSUser
           ? entries.map((entry: Record<string, unknown>) => ({
               ...entry,
               debitAmount: "0",
@@ -73,36 +72,38 @@ export async function loadVoucherViewLineItems(
               narration: entry.accountName || "Account entry",
             }))
           : entries;
+        const redactedEntries = resolveRedactedEntries();
 
         // Add supplier entry and purchase order metadata
         const result = [...redactedEntries, ...itemsWithDetails];
 
         // Add purchase order metadata to response (hide totals for POS users)
+        const getPurchaseOrder = () => ({
+          id: purchaseOrder.id,
+          poNumber: purchaseOrder.poNumber,
+          supplierId: purchaseOrder.supplierId,
+          supplierName: supplierName,
+          supplierCode: supplierCode,
+          containerId: purchaseOrder.containerId,
+          containerNumber: containerNumber,
+          destinationCompanyId: destination?.companyId ?? null,
+          destinationCompanyName: destination?.companyName ?? null,
+          currency: purchaseOrder.currency,
+          itemsTotal: isPOSUser ? null : purchaseOrder.itemsTotal,
+          status: purchaseOrder.status,
+          // Include individual charges for display
+          freight: isPOSUser ? null : purchaseOrder.freight,
+          fumigation: isPOSUser ? null : purchaseOrder.fumigation,
+          surcharge: isPOSUser ? null : purchaseOrder.surcharge,
+          documentCharges: isPOSUser ? null : purchaseOrder.documentCharges,
+          otherCharges: isPOSUser ? null : purchaseOrder.otherCharges,
+          discount: isPOSUser ? null : purchaseOrder.discount,
+        });
         return {
           done: true as const,
           value: res.json({
             entries: result,
-            purchaseOrder: {
-              id: purchaseOrder.id,
-              poNumber: purchaseOrder.poNumber,
-              supplierId: purchaseOrder.supplierId,
-              supplierName: supplierName,
-              supplierCode: supplierCode,
-              containerId: purchaseOrder.containerId,
-              containerNumber: containerNumber,
-              destinationCompanyId: destination?.companyId ?? null,
-              destinationCompanyName: destination?.companyName ?? null,
-              currency: purchaseOrder.currency,
-              itemsTotal: isPOSUser ? null : purchaseOrder.itemsTotal,
-              status: purchaseOrder.status,
-              // Include individual charges for display
-              freight: isPOSUser ? null : purchaseOrder.freight,
-              fumigation: isPOSUser ? null : purchaseOrder.fumigation,
-              surcharge: isPOSUser ? null : purchaseOrder.surcharge,
-              documentCharges: isPOSUser ? null : purchaseOrder.documentCharges,
-              otherCharges: isPOSUser ? null : purchaseOrder.otherCharges,
-              discount: isPOSUser ? null : purchaseOrder.discount,
-            },
+            purchaseOrder: getPurchaseOrder(),
           }),
         };
       }
@@ -110,31 +111,18 @@ export async function loadVoucherViewLineItems(
   }
 
   // For Production/Consumption/Mixed vouchers, get stock adjustment items
-  if (
-    voucher.voucherType === "Production" ||
+  const matchesVoucherType = () => voucher.voucherType === "Production" ||
     voucher.voucherType === "Consumption" ||
-    voucher.voucherType === "Mixed"
-  ) {
+    voucher.voucherType === "Mixed";
+  if (matchesVoucherType()) {
     const adjustmentVoucher = await db.query.stockAdjustmentVouchers.findFirst({
       where: eq(stockAdjustmentVouchers.voucherId, id),
     });
 
     if (adjustmentVoucher) {
-      const adjustmentItemsList = await db
-        .select({
-          id: stockAdjustmentItems.id,
-          adjustmentId: stockAdjustmentItems.adjustmentId,
-          stockItemId: stockAdjustmentItems.stockItemId,
-          quantity: stockAdjustmentItems.quantity,
-          rate: stockAdjustmentItems.rate,
-          totalAmount: stockAdjustmentItems.totalAmount,
-          stockItemName: stockItems.name,
-          stockItemCode: stockItems.code,
-        })
-        .from(stockAdjustmentItems)
-        .leftJoin(stockItems, eq(stockAdjustmentItems.stockItemId, stockItems.id))
-        .where(eq(stockAdjustmentItems.adjustmentId, adjustmentVoucher.id));
-
+      const adjustmentItemsList = await loadAdjustmentItems().where(
+        eq(stockAdjustmentItems.adjustmentId, adjustmentVoucher.id)
+      );
       if (adjustmentItemsList.length > 0) {
         const itemsWithDetails = adjustmentItemsList.map((item) => {
           // For Mixed vouchers, determine Production vs Consumption by quantity sign
@@ -143,7 +131,10 @@ export async function loadVoucherViewLineItems(
           const isProduction = voucher.voucherType === "Production" || (voucher.voucherType === "Mixed" && qty > 0);
           const adjustmentLabel =
             voucher.voucherType === "Mixed" ? (qty > 0 ? "Production" : "Consumption") : voucher.voucherType;
-
+          const resolveNarration = () => isPOSUser
+              ? `${adjustmentLabel} of ${Math.abs(qty)} x ${item.stockItemName || "Unknown Item"}`
+              : `${adjustmentLabel} of ${Math.abs(qty)} x ${item.stockItemName || "Unknown Item"} @ $${item.rate}`;
+          const resolveDebitAmount = () => isPOSUser ? "0" : isProduction ? item.totalAmount : "0";
           return {
             id: item.id,
             voucherId: id,
@@ -152,11 +143,9 @@ export async function loadVoucherViewLineItems(
             stockItemCode: item.stockItemCode || "-",
             quantity: item.quantity,
             rate: isPOSUser ? null : item.rate,
-            debitAmount: isPOSUser ? "0" : isProduction ? item.totalAmount : "0",
+            debitAmount: resolveDebitAmount(),
             creditAmount: isPOSUser ? "0" : isProduction ? "0" : item.totalAmount,
-            narration: isPOSUser
-              ? `${adjustmentLabel} of ${Math.abs(qty)} x ${item.stockItemName || "Unknown Item"}`
-              : `${adjustmentLabel} of ${Math.abs(qty)} x ${item.stockItemName || "Unknown Item"} @ $${item.rate}`,
+            narration: resolveNarration(),
             accountName: item.stockItemName || "Unknown Item",
             accountCode: item.stockItemCode || "-",
             isStockItem: true,
@@ -169,4 +158,20 @@ export async function loadVoucherViewLineItems(
     }
   }
   return { done: false as const, isPOSUser };
+}
+
+function loadAdjustmentItems() {
+  return db
+    .select({
+      id: stockAdjustmentItems.id,
+      adjustmentId: stockAdjustmentItems.adjustmentId,
+      stockItemId: stockAdjustmentItems.stockItemId,
+      quantity: stockAdjustmentItems.quantity,
+      rate: stockAdjustmentItems.rate,
+      totalAmount: stockAdjustmentItems.totalAmount,
+      stockItemName: stockItems.name,
+      stockItemCode: stockItems.code,
+    })
+    .from(stockAdjustmentItems)
+    .leftJoin(stockItems, eq(stockAdjustmentItems.stockItemId, stockItems.id));
 }

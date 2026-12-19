@@ -182,42 +182,42 @@ export function useJournalAccountSidebar({
     if (entries.some((entry) => entry.supplierId) && !suppliersFetched) return;
     if (entries.some((entry) => entry.customerId) && !customersFetched) return;
 
-    const formEntries: JournalFormData["entries"] = entries.map((entry: JournalVoucherEntry) => {
-      let accountType: JournalFormData["entries"][number]["accountType"] = "ledger";
-      let accountId = 0;
-      let accountName = "";
+    const resolveAccount = (entry: JournalVoucherEntry) => {
       if (entry.bankAccountId) {
-        accountType = "bank";
-        accountId = entry.bankAccountId;
-        accountName = bankAccounts.find((account) => account.id === accountId)?.bankName || "";
-      } else if (entry.ledgerAccountId) {
-        accountId = entry.ledgerAccountId;
-        accountName = ledgerAccounts.find((account) => account.id === accountId)?.name || "";
-      } else if (entry.supplierId) {
-        accountType = "supplier";
-        accountId = entry.supplierId;
-        accountName = suppliers.find((supplier) => supplier.id === accountId)?.legalName || "";
-      } else if (entry.factorySupplierId) {
-        accountType = "factorySupplier";
-        accountId = entry.factorySupplierId;
-        accountName = factorySuppliersList.find((supplier) => supplier.id === accountId)?.name || "";
-      } else if (entry.employeeId) {
-        accountType = "employee";
-        accountId = entry.employeeId;
-        const employee = employees.find((candidate) => candidate.id === accountId);
-        accountName = employee ? `${employee.firstName} ${employee.lastName}` : "";
-      } else if (entry.fixedAssetId) {
-        accountType = "fixedAsset";
-        accountId = entry.fixedAssetId;
-        accountName = fixedAssets.find((asset) => asset.id === accountId)?.name || "";
-      } else if (entry.customerId) {
-        accountType = "customer";
-        accountId = entry.customerId;
-        accountName = customers.find((customer) => customer.id === accountId)?.legalName || "";
+        const accountId = entry.bankAccountId;
+        return { accountType: "bank" as const, accountId, accountName: bankAccounts.find((account) => account.id === accountId)?.bankName || "" };
       }
+      if (entry.ledgerAccountId) {
+        const accountId = entry.ledgerAccountId;
+        return { accountType: "ledger" as const, accountId, accountName: ledgerAccounts.find((account) => account.id === accountId)?.name || "" };
+      }
+      if (entry.supplierId) {
+        const accountId = entry.supplierId;
+        return { accountType: "supplier" as const, accountId, accountName: suppliers.find((supplier) => supplier.id === accountId)?.legalName || "" };
+      }
+      if (entry.factorySupplierId) {
+        const accountId = entry.factorySupplierId;
+        return { accountType: "factorySupplier" as const, accountId, accountName: factorySuppliersList.find((supplier) => supplier.id === accountId)?.name || "" };
+      }
+      if (entry.employeeId) {
+        const accountId = entry.employeeId;
+        const employee = employees.find((candidate) => candidate.id === accountId);
+        return { accountType: "employee" as const, accountId, accountName: employee ? `${employee.firstName} ${employee.lastName}` : "" };
+      }
+      if (entry.fixedAssetId) {
+        const accountId = entry.fixedAssetId;
+        return { accountType: "fixedAsset" as const, accountId, accountName: fixedAssets.find((asset) => asset.id === accountId)?.name || "" };
+      }
+      if (entry.customerId) {
+        const accountId = entry.customerId;
+        return { accountType: "customer" as const, accountId, accountName: customers.find((customer) => customer.id === accountId)?.legalName || "" };
+      }
+      return { accountType: "ledger" as const, accountId: 0, accountName: "" };
+    };
+    const formEntries: JournalFormData["entries"] = entries.map((entry: JournalVoucherEntry) => {
+      const { accountType, accountId, accountName } = resolveAccount(entry);
       const usesLockedZmw = voucherToEdit.currency === "ZMW";
-      const debit = parseFloat(String((usesLockedZmw ? entry.transactionDebitAmount : entry.debitAmount) || "0"));
-      const credit = parseFloat(String((usesLockedZmw ? entry.transactionCreditAmount : entry.creditAmount) || "0"));
+      const { debit, credit } = readJournalAmounts(usesLockedZmw, entry);
       return {
         type: debit > 0 ? "DR" : "CR",
         accountType,
@@ -228,13 +228,13 @@ export function useJournalAccountSidebar({
       };
     });
     if (formEntries.some((entry) => entry.accountId > 0 && entry.accountName === "")) return;
-
-    journalForm.reset({
+    const buildResetInput = () => ({
       voucherDate: parseDateLocal(voucherToEdit.voucherDate),
       entries: formEntries.length ? formEntries : emptyJournal().entries,
       notes: voucherToEdit.description ?? voucherToEdit.notes ?? "",
       optional: voucherToEdit.optional || false,
     });
+    journalForm.reset(buildResetInput());
     setJournalEffectiveDate(voucherToEdit.effectiveDate || "");
     hydratedVoucherIdRef.current = voucherToEdit.id;
     rememberHydratedVoucherVersion(voucherToEdit);
@@ -276,4 +276,10 @@ export function useJournalAccountSidebar({
     showAccountSidebar,
     showCreateAccountModal,
   };
+}
+
+function readJournalAmounts(usesLockedZmw: boolean, entry: JournalVoucherEntry) {
+  const debit = parseFloat(String((usesLockedZmw ? entry.transactionDebitAmount : entry.debitAmount) || "0"));
+  const credit = parseFloat(String((usesLockedZmw ? entry.transactionCreditAmount : entry.creditAmount) || "0"));
+  return { debit, credit };
 }

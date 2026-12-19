@@ -68,90 +68,80 @@ export async function receiveOffloadedStockAndDuties({
       .where(eq(schema.inventory.id, correctionRow.id));
   }
 
-  for (let index = 0; index < itemsArray.length; index++) {
-    const [stockItemId, data] = itemsArray[index];
-    if (data.totalQuantity.isZero()) continue;
+  const processOffloadLines = async () => {
+    for (let index = 0; index < itemsArray.length; index++) {
+      const [stockItemId, data] = itemsArray[index];
+      if (data.totalQuantity.isZero()) continue;
 
-    const averageOriginalRate = divideInventoryValues(data.weightedRateSum, data.totalQuantity);
-    const newRate = addInventoryValues(averageOriginalRate, additionalCostPerBale);
-    let offloadValue = multiplyInventoryValues(data.totalQuantity, newRate).toDecimalPlaces(2);
-    if (index === lastItemIndex && !roundingDifference.isZero()) {
-      offloadValue = addInventoryValues(offloadValue, roundingDifference);
-    }
-    const adjustedRate = divideInventoryValues(offloadValue, data.totalQuantity);
+      const averageOriginalRate = divideInventoryValues(data.weightedRateSum, data.totalQuantity);
+      const newRate = addInventoryValues(averageOriginalRate, additionalCostPerBale);
+      let offloadValue = multiplyInventoryValues(data.totalQuantity, newRate).toDecimalPlaces(2);
+      if (index === lastItemIndex && !roundingDifference.isZero()) {
+        offloadValue = addInventoryValues(offloadValue, roundingDifference);
+      }
+      const adjustedRate = resolveAdjustedRate(offloadValue, data, offloadItemsToStore, stockItemId, newRate);
 
-    offloadItemsToStore.push({
-      stockItemId,
-      quantity: data.totalQuantity,
-      rate: adjustedRate,
-      totalValue: offloadValue,
-    });
+      const existing = await lockInventoryRow(tx, locationId, stockItemId);
 
-    if (!newRate.isFinite()) throw new Error(`Calculated rate is infinite for stock item ${stockItemId}`);
-
-    const existing = await lockInventoryRow(tx, locationId, stockItemId);
-
-    if (existing) {
-      const existingQuantity = toInventoryDecimal(existing.quantity);
-      const existingValue = toInventoryDecimal(existing.total_value);
-      const newQuantity = addInventoryValues(existingQuantity, data.totalQuantity);
-      let weightedAverageRate: Decimal;
-      let newTotalValue: Decimal;
-
-      if (newQuantity.isZero()) {
-        weightedAverageRate = adjustedRate;
-        newTotalValue = toInventoryDecimal(0);
-      } else if (newQuantity.isNegative()) {
-        weightedAverageRate = adjustedRate;
-        newTotalValue = multiplyInventoryValues(newQuantity, adjustedRate);
-      } else {
-        if (existingQuantity.isNegative()) {
-          newTotalValue = multiplyInventoryValues(newQuantity, DecimalMax(adjustedRate, 0));
-        } else {
-          newTotalValue = addInventoryValues(existingValue, offloadValue);
-          if (newTotalValue.isNegative()) {
-            newTotalValue = multiplyInventoryValues(newQuantity, DecimalMax(adjustedRate, 0));
+      if (existing) {
+        const existingQuantity = toInventoryDecimal(existing.quantity);
+        const existingValue = toInventoryDecimal(existing.total_value);
+        const newQuantity = addInventoryValues(existingQuantity, data.totalQuantity);
+        const valueAfterReceipt = () => {
+          if (newQuantity.isZero()) return { weightedAverageRate: adjustedRate, newTotalValue: toInventoryDecimal(0) };
+          if (newQuantity.isNegative()) {
+            return {
+              weightedAverageRate: adjustedRate,
+              newTotalValue: multiplyInventoryValues(newQuantity, adjustedRate),
+            };
           }
-        }
-        weightedAverageRate = divideInventoryValues(newTotalValue, newQuantity);
-      }
+          let newTotalValue: Decimal;
+          if (existingQuantity.isNegative()) {
+            newTotalValue = multiplyInventoryValues(newQuantity, DecimalMax(adjustedRate, 0));
+          } else {
+            newTotalValue = addInventoryValues(existingValue, offloadValue);
+            if (newTotalValue.isNegative()) {
+              newTotalValue = multiplyInventoryValues(newQuantity, DecimalMax(adjustedRate, 0));
+            }
+          }
+          return { newTotalValue, weightedAverageRate: divideInventoryValues(newTotalValue, newQuantity) };
+        };
+        const { weightedAverageRate, newTotalValue } = valueAfterReceipt();
 
-      if (!weightedAverageRate.isFinite()) {
-        throw new Error(`Calculated weighted average rate is infinite for stock item ${stockItemId}`);
-      }
+        validateAverageRate(weightedAverageRate, stockItemId);
 
-      await tx
-        .update(schema.inventory)
-        .set({
-          quantity: inventoryQuantity(newQuantity),
-          averageRate: inventoryUnitCost(weightedAverageRate),
-          totalValue: inventoryMoney(newTotalValue),
+        await tx
+          .update(schema.inventory)
+          .set({
+            quantity: inventoryQuantity(newQuantity),
+            averageRate: inventoryUnitCost(weightedAverageRate),
+            totalValue: inventoryMoney(newTotalValue),
+            lastUpdated: new Date(),
+          })
+          .where(eq(schema.inventory.id, existing.id));
+      } else {
+        const [location] = await tx.select().from(schema.locations).where(eq(schema.locations.id, locationId));
+        if (!location) throw new Error(`Location ${locationId} not found when creating inventory record`);
+        await tx.insert(schema.inventory).values({
+          companyId: location.companyId,
+          locationId,
+          stockItemId,
+          quantity: inventoryQuantity(data.totalQuantity),
+          averageRate: inventoryUnitCost(adjustedRate),
+          totalValue: inventoryMoney(offloadValue),
           lastUpdated: new Date(),
-        })
-        .where(eq(schema.inventory.id, existing.id));
-    } else {
-      const [location] = await tx.select().from(schema.locations).where(eq(schema.locations.id, locationId));
-      if (!location) throw new Error(`Location ${locationId} not found when creating inventory record`);
-      await tx.insert(schema.inventory).values({
-        companyId: location.companyId,
-        locationId,
-        stockItemId,
-        quantity: inventoryQuantity(data.totalQuantity),
-        averageRate: inventoryUnitCost(adjustedRate),
-        totalValue: inventoryMoney(offloadValue),
-        lastUpdated: new Date(),
-      });
+        });
+      }
     }
-  }
+  };
+  await processOffloadLines();
 
-  const resolvedOffloadDate = offloadDate || new Date().toISOString().split("T")[0];
-  const containerUpdateSet: Record<string, unknown> = { status: "OFFLOADED", offloadDate: resolvedOffloadDate };
-  if (toInventoryDecimal(duties).isPositive()) containerUpdateSet.dutyFee = duties;
+  const containerUpdateSet = buildContainerUpdate(offloadDate, duties);
   await tx.update(schema.containers).set(containerUpdateSet).where(eq(schema.containers.id, containerId));
 
   const location = await getLocationById(locationId);
   if (!location) throw new Error("Location not found");
-  const voucherDate = offloadDate || new Date().toISOString().split("T")[0];
+  const voucherDate = getVoucherDate(offloadDate);
 
   const findOrCreateImportChargesParent = async () => {
     let [parentAccount] = await tx
@@ -214,7 +204,7 @@ export async function receiveOffloadedStockAndDuties({
     }
   }
 
-  if (dutiesAccountId && toInventoryDecimal(duties).isPositive()) {
+  if (dutyInventoryAccount(dutiesAccountId, duties)) {
     const dutiesExpenseAccountId = await findOrCreateExpenseAccount("DUTIES", "Duties", importChargesParentId);
     const voucherNumber = `DUTY-${container.containerNumber}-${containerId}`;
     const amount = inventoryMoney(duties);
@@ -246,4 +236,45 @@ export async function receiveOffloadedStockAndDuties({
   }
 
   return { location, voucherDate, findOrCreateExpenseAccount, importChargesParentId };
+}
+
+function buildContainerUpdate(offloadDate: string | undefined, duties: string) {
+  const resolvedOffloadDate = offloadDate || new Date().toISOString().split("T")[0];
+  const containerUpdateSet: Record<string, unknown> = { status: "OFFLOADED", offloadDate: resolvedOffloadDate };
+  if (toInventoryDecimal(duties).isPositive()) containerUpdateSet.dutyFee = duties;
+  return containerUpdateSet;
+}
+
+function getVoucherDate(offloadDate: string | undefined) {
+  return offloadDate || new Date().toISOString().split("T")[0];
+}
+
+function resolveAdjustedRate(
+  offloadValue: Decimal,
+  data: { stockItemId: number; totalQuantity: Decimal; weightedRateSum: Decimal },
+  offloadItemsToStore: { stockItemId: number; quantity: Decimal; rate: Decimal; totalValue: Decimal }[],
+  stockItemId: number,
+  newRate: Decimal
+) {
+  const adjustedRate = divideInventoryValues(offloadValue, data.totalQuantity);
+
+  offloadItemsToStore.push({
+    stockItemId,
+    quantity: data.totalQuantity,
+    rate: adjustedRate,
+    totalValue: offloadValue,
+  });
+
+  if (!newRate.isFinite()) throw new Error(`Calculated rate is infinite for stock item ${stockItemId}`);
+  return adjustedRate;
+}
+
+function validateAverageRate(weightedAverageRate: Decimal, stockItemId: number) {
+  if (!weightedAverageRate.isFinite()) {
+    throw new Error(`Calculated weighted average rate is infinite for stock item ${stockItemId}`);
+  }
+}
+
+function dutyInventoryAccount(dutiesAccountId: number | null | undefined, duties: string) {
+  return dutiesAccountId && toInventoryDecimal(duties).isPositive();
 }

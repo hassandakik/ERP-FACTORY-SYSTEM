@@ -64,6 +64,9 @@ export default function OffloadItemSearch() {
   const fmtMoney = (v: string | number) =>
     "$\u200b" + formatNumber(Number(v), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
+  const renderErrorState = () => searchTerm && !isLoading && isError && results.length === 0 && (
+      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />
+    );
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
       {/* ── Header + Search ── */}
@@ -148,11 +151,8 @@ export default function OffloadItemSearch() {
           <p className="text-xs">Shows supplier price (Dubai price) — not the offloaded landed cost</p>
         </div>
       )}
-
       {/* ── No results state ── */}
-      {searchTerm && !isLoading && isError && results.length === 0 && (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />
-      )}
+      {renderErrorState()}
       {searchTerm && !isLoading && !isError && results.length === 0 && (
         <EmptyState
           icon={Package}

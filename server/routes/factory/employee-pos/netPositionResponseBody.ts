@@ -83,7 +83,6 @@ export function buildFactoryNetPositionBody({
     value: loadingTotal,
     category: "Uninvoiced Orders",
   };
-
   // Attach verified native wallet current values as display metadata only.
   // The additive account values and separate FX gain/loss rows remain unchanged.
   const walletCurrentById = new Map(
@@ -91,7 +90,7 @@ export function buildFactoryNetPositionBody({
       .filter((wallet) => wallet.synchronized && wallet.currentUsd !== null && Number.isFinite(Number(wallet.currentUsd)))
       .map((wallet) => [wallet.accountId, Number(wallet.currentUsd)])
   );
-  const forUsAccounts = [
+  const resolveForUsAccounts = () => [
     factoryInventoryEntry,
     factoryRawMaterialEntry,
     ...(selectedBalanceOnTableValue > 0 ? [factoryBalanceOnTableEntry] : []),
@@ -160,6 +159,7 @@ export function buildFactoryNetPositionBody({
         ]
       : []),
   ];
+  const forUsAccounts = resolveForUsAccounts();
 
   // Group ledger on-us by category
   const ledgerOnUsGrouped: Record<string, number> = {};

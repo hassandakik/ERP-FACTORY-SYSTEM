@@ -41,25 +41,27 @@ export async function guardFxWalletPaymentSource(req: Request, res: Response, ne
     if (match.rows.length && req.body?.optional === true && req.body?.fxWalletDraft === true) {
       // FX EUR Optional payments are planning documents only. No native wallet
       // movement may occur until the dedicated settlement/finalize transaction.
-      const beneficiary = Array.isArray(req.body.entries) && req.body.entries.length === 1 ? req.body.entries[0] : null;
-      const amount = String(beneficiary?.amount ?? "");
-      const rate = String(req.body?.exchangeRate ?? "");
-      if (
-        !isPrivilegedRole(String(req.session.currentRole)) ||
-        req.body?.currency !== "EUR" ||
-        beneficiary?.accountType !== "factorySupplier" ||
-        !Number.isSafeInteger(Number(beneficiary?.accountId)) ||
-        Number(beneficiary.accountId) <= 0 ||
-        !/^\d+(?:\.\d{1,2})?$/.test(amount) ||
-        Number(amount) <= 0 ||
-        !/^\d+(?:\.\d{1,10})?$/.test(rate) ||
-        Number(rate) <= 0
-      ) {
-        return res.status(400).json({
-          code: "FX_WALLET_DRAFT_INVALID",
-          message: "Optional FX wallet drafts require a valid direct EUR supplier payment and wallet book rate.",
-        });
-      }
+      const { beneficiary, amount, rate } = readPaymentTerms(req);
+      const checkPaymentAccess = () => {
+        if (
+          !isPrivilegedRole(String(req.session.currentRole)) ||
+          req.body?.currency !== "EUR" ||
+          beneficiary?.accountType !== "factorySupplier" ||
+          !Number.isSafeInteger(Number(beneficiary?.accountId)) ||
+          Number(beneficiary.accountId) <= 0 ||
+          !/^\d+(?:\.\d{1,2})?$/.test(amount) ||
+          Number(amount) <= 0 ||
+          !/^\d+(?:\.\d{1,10})?$/.test(rate) ||
+          Number(rate) <= 0
+        ) {
+          return res.status(400).json({
+            code: "FX_WALLET_DRAFT_INVALID",
+            message: "Optional FX wallet drafts require a valid direct EUR supplier payment and wallet book rate.",
+          });
+        }
+      };
+      const checkPaymentAccessResult = checkPaymentAccess();
+      if (checkPaymentAccessResult !== undefined) return checkPaymentAccessResult;
       const supplier = await db.execute(sql`
         SELECT id FROM factory_suppliers
         WHERE company_id = ${companyId} AND id = ${Number(beneficiary.accountId)} AND is_active = true
@@ -144,36 +146,39 @@ export async function guardFxWalletDraftMutation(req: Request, res: Response, ne
   try {
     const draft = await loadFxWalletDraft(cid, id);
     if (draft) {
-      if (route === "payment-receipt") {
-        if (!isPrivilegedRole(req.session.currentRole)) {
-          return res.status(403).json({ message: "Only Admin and Owner can change FX wallet payments" });
+      const resolvePaymentRoute = () => {
+        if (route === "payment-receipt") {
+          if (!isPrivilegedRole(req.session.currentRole)) {
+            return res.status(403).json({ message: "Only Admin and Owner can change FX wallet payments" });
+          }
+          const problem = normalizeDraftEdit(req.body ?? {}, draft);
+          if (problem) return res.status(400).json({ code: "FX_WALLET_DRAFT_INVALID", message: problem });
+          if (wantsOptional) return next();
+          // Save the edit as a draft first, then settle it. If the settlement is
+          // refused the edited draft stays Optional and the reason is returned.
+          req.body.optional = true;
+          const sendJson = res.json.bind(res);
+          res.json = ((payload: unknown) => {
+            res.json = sendJson;
+            if (res.statusCode >= 400) return sendJson(payload);
+            void finalizeFxWalletDraft(req, res, () => sendJson(payload));
+            return res;
+          }) as typeof res.json;
+          return next();
         }
-        const problem = normalizeDraftEdit(req.body ?? {}, draft);
-        if (problem) return res.status(400).json({ code: "FX_WALLET_DRAFT_INVALID", message: problem });
         if (wantsOptional) return next();
-        // Save the edit as a draft first, then settle it. If the settlement is
-        // refused the edited draft stays Optional and the reason is returned.
-        req.body.optional = true;
-        const sendJson = res.json.bind(res);
-        res.json = ((payload: unknown) => {
-          res.json = sendJson;
-          if (res.statusCode >= 400) return sendJson(payload);
-          void finalizeFxWalletDraft(req, res, () => sendJson(payload));
-          return res;
-        }) as typeof res.json;
-        return next();
-      }
-      if (wantsOptional) return next();
-      if (route === "optional") {
-        return finalizeFxWalletDraft(req, res, () =>
-          res.status(409).json({ message: "Optional FX voucher changed. Reload and try again." })
-        );
-      }
-      return res.status(409).json({
-        code: "FX_WALLET_DRAFT_REQUIRES_SETTLEMENT",
-        message:
-          "This Optional EUR FX voucher must be finalized through the FX settlement workflow, not activated as a regular ledger Payment.",
-      });
+        if (route === "optional") {
+          return finalizeFxWalletDraft(req, res, () =>
+            res.status(409).json({ message: "Optional FX voucher changed. Reload and try again." })
+          );
+        }
+        return res.status(409).json({
+          code: "FX_WALLET_DRAFT_REQUIRES_SETTLEMENT",
+          message:
+            "This Optional EUR FX voucher must be finalized through the FX settlement workflow, not activated as a regular ledger Payment.",
+        });
+      };
+      return resolvePaymentRoute();
     }
     if (!wantsOptional || route === "other") return next();
     // A posted direct EUR wallet payment switched to Optional.
@@ -181,15 +186,7 @@ export async function guardFxWalletDraftMutation(req: Request, res: Response, ne
     if (draftId === null) return next();
     if (route === "payment-receipt") {
       const reverted = await loadFxWalletDraft(cid, draftId);
-      const problem = reverted ? normalizeDraftEdit(req.body ?? {}, reverted) : "Optional FX draft is unavailable";
-      const plan =
-        problem || !reverted
-          ? null
-          : paymentReceiptEditPlan(
-              { currency: "EUR", exchangeRate: reverted.exchangeRate, voucherDate: req.body.voucherDate },
-              req.body
-            );
-      const reason = problem || "Invalid amount";
+      const { plan, reason } = buildPaymentPlan(reverted, req);
       if (!plan) {
         return res.status(400).json({
           code: "FX_WALLET_DRAFT_INVALID",
@@ -213,4 +210,24 @@ export async function guardFxWalletDraftMutation(req: Request, res: Response, ne
     const status = Number((error as { status?: unknown })?.status);
     return res.status(status >= 400 && status < 500 ? status : 500).json({ message: getErrorMessage(error) });
   }
+}
+
+function readPaymentTerms(req: Request) {
+  const beneficiary = Array.isArray(req.body.entries) && req.body.entries.length === 1 ? req.body.entries[0] : null;
+  const amount = String(beneficiary?.amount ?? "");
+  const rate = String(req.body?.exchangeRate ?? "");
+  return { beneficiary, amount, rate };
+}
+
+function buildPaymentPlan(reverted: FxWalletDraft | null, req: Request) {
+  const problem = reverted ? normalizeDraftEdit(req.body ?? {}, reverted) : "Optional FX draft is unavailable";
+  const plan =
+    problem || !reverted
+      ? null
+      : paymentReceiptEditPlan(
+          { currency: "EUR", exchangeRate: reverted.exchangeRate, voucherDate: req.body.voucherDate },
+          req.body
+        );
+  const reason = problem || "Invalid amount";
+  return { plan, reason };
 }

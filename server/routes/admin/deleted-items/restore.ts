@@ -65,151 +65,18 @@ export function registerDeletedItemsRestoreRoutes(app: Express) {
         }
 
         switch (type) {
-          case "location":
-            await db
-              .update(locations)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(locations.id, itemId), eq(locations.companyId, companyId)));
-            break;
-          case "stockItem":
-            await db
-              .update(stockItems)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(stockItems.id, itemId), eq(stockItems.companyId, companyId)));
-            break;
-          case "stockGroup":
-            await db
-              .update(stockGroups)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(stockGroups.id, itemId), eq(stockGroups.companyId, companyId)));
-            break;
-          case "ledgerAccount":
-            await db
-              .update(ledgerAccounts)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(ledgerAccounts.id, itemId), eq(ledgerAccounts.companyId, companyId)));
-            break;
-          case "employee":
-            await db
-              .update(employees)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(employees.id, itemId), eq(employees.companyId, companyId)));
-            break;
-          case "customer":
-            await db
-              .update(customers)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(customers.id, itemId), eq(customers.companyId, companyId)));
-            break;
-          case "supplier":
-            // Wave 18 (B): the active company's supplier only.
-            await db
-              .update(companyScopedSuppliers)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(companyScopedSuppliers.id, itemId), eq(companyScopedSuppliers.companyId, companyId)));
-            break;
-          case "bankAccount":
-            await db
-              .update(bankAccounts)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(bankAccounts.id, itemId), eq(bankAccounts.companyId, companyId)));
-            break;
           case "voucher": {
             const deletedVoucherResult = await restoreDeletedVoucher(req, res, itemId, companyId, type);
             if (deletedVoucherResult.done) return deletedVoucherResult.value;
             break;
           }
-          // === Wave 1 restores ===
-          case "factoryCategory":
-            await db
-              .update(factoryCategories)
-              .set({ deletedAt: null, isActive: true, updatedAt: new Date() })
-              .where(and(eq(factoryCategories.id, itemId), eq(factoryCategories.companyId, companyId)));
-            break;
-          case "factoryBaleProduct":
-            await db
-              .update(factoryBaleProducts)
-              .set({ deletedAt: null, active: true, updatedAt: new Date() })
-              .where(and(eq(factoryBaleProducts.id, itemId), eq(factoryBaleProducts.companyId, companyId)));
-            break;
-          case "factoryContainer":
-            await db
-              .update(factoryContainers)
-              .set({ deletedAt: null, updatedAt: new Date() })
-              .where(and(eq(factoryContainers.id, itemId), eq(factoryContainers.companyId, companyId)));
-            break;
-          case "factoryRawStock":
-            // Wave 14: a commission held on the row comes back into the ledger
-            // (FACTORY-COMM-{container}) in the same transaction.
-            await db.transaction(async (tx) => {
-              const [restored] = await tx
-                .update(factoryRawStock)
-                .set({ deletedAt: null })
-                .where(and(eq(factoryRawStock.id, itemId), eq(factoryRawStock.companyId, companyId)))
-                .returning({ containerId: factoryRawStock.containerId, commission: factoryRawStock.commissionAmount });
-              if (restored && !toMoney(restored.commission ?? 0).isZero()) {
-                await syncContainerCommissionJournalTx(tx, companyId, restored.containerId);
-              }
-            });
-            break;
-          case "factoryRawMaterialAdjustment":
-            await db
-              .update(factoryRawMaterialAdjustments)
-              .set({ deletedAt: null })
-              .where(
-                and(
-                  eq(factoryRawMaterialAdjustments.id, itemId),
-                  eq(factoryRawMaterialAdjustments.companyId, companyId)
-                )
-              );
-            break;
           case "factoryMixBatch": {
             const deletedMixBatchResult = await restoreDeletedMixBatch(itemId, companyId, res);
             if (deletedMixBatchResult.done) return deletedMixBatchResult.value;
             break;
           }
           case "factoryBale": {
-            const result = await db.transaction(async (tx) => {
-              await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
-              const [bale] = await tx
-                .select({
-                  id: factoryBales.id,
-                  deletedAt: factoryBales.deletedAt,
-                })
-                .from(factoryBales)
-                .where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.id, itemId)))
-                .limit(1);
-              if (!bale) return "missing";
-              if (!bale.deletedAt) return "already-active";
-
-              // Physical stock removals have already debited ERP inventory and
-              // appended canonical journal evidence. Simply clearing deletedAt
-              // would create a bale without inventory. It needs a controlled
-              // re-entry with a new receipt and audit workflow instead.
-              const removal =
-                firstRow(
-                  await tx.execute(sql`
-              SELECT id FROM factory_physical_bale_deletions
-               WHERE company_id = ${companyId} AND bale_id = ${itemId}
-               LIMIT 1
-            `)
-                ) ||
-                firstRow(
-                  await tx.execute(sql`
-              SELECT id FROM canonical_stock_movements
-               WHERE company_id = ${companyId}
-                 AND source_type = 'factory_bale_removal'
-                 AND source_id = ${String(itemId)}
-               LIMIT 1
-            `)
-                );
-              if (removal) return "requires-reentry";
-              await tx
-                .update(factoryBales)
-                .set({ deletedAt: null, status: "IN_STOCK", updatedAt: new Date() })
-                .where(and(eq(factoryBales.id, itemId), eq(factoryBales.companyId, companyId)));
-              return "restored";
-            });
+            const result = await restoreBale(itemId, companyId);
             if (result === "missing") return res.status(404).json({ message: "Bale not found" });
             if (result === "already-active") return res.status(409).json({ message: "Bale is not deleted" });
             if (result === "requires-reentry") {
@@ -226,14 +93,12 @@ export function registerDeletedItemsRestoreRoutes(app: Express) {
               .set({ deletedAt: null, isActive: true, updatedAt: new Date() })
               .where(and(eq(customerProformas.id, itemId), eq(customerProformas.companyId, companyId)));
             break;
-          case "customerOrder":
-            await db
-              .update(customerOrders)
-              .set({ deletedAt: null, updatedAt: new Date() })
-              .where(and(eq(customerOrders.id, itemId), eq(customerOrders.companyId, companyId)));
-            break;
           default:
-            return res.status(400).json({ message: "Invalid item type" });
+            if (
+              !(await restoreFactoryRecord(type, companyId, itemId)) &&
+              !(await restoreCompanyRecord(type, companyId, itemId))
+            )
+              return res.status(400).json({ message: "Invalid item type" });
         }
 
         res.json({ message: `${type} restored successfully` });
@@ -245,4 +110,169 @@ export function registerDeletedItemsRestoreRoutes(app: Express) {
       }
     }
   );
+}
+
+async function restoreCompanyRecord(type: string, companyId: number, itemId: number) {
+  switch (type) {
+    case "ledgerAccount":
+      await db
+        .update(ledgerAccounts)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(ledgerAccounts.id, itemId), eq(ledgerAccounts.companyId, companyId)));
+      break;
+    case "employee":
+      await db
+        .update(employees)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(employees.id, itemId), eq(employees.companyId, companyId)));
+      break;
+    case "customer":
+      await db
+        .update(customers)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(customers.id, itemId), eq(customers.companyId, companyId)));
+      break;
+    case "supplier":
+      // Wave 18 (B): the active company's supplier only.
+      await db
+        .update(companyScopedSuppliers)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(companyScopedSuppliers.id, itemId), eq(companyScopedSuppliers.companyId, companyId)));
+      break;
+    case "bankAccount":
+      await db
+        .update(bankAccounts)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(bankAccounts.id, itemId), eq(bankAccounts.companyId, companyId)));
+      break;
+    case "customerOrder":
+      await db
+        .update(customerOrders)
+        .set({ deletedAt: null, updatedAt: new Date() })
+        .where(and(eq(customerOrders.id, itemId), eq(customerOrders.companyId, companyId)));
+      break;
+
+    default:
+      return restoreInventoryRecord(type, companyId, itemId);
+  }
+  return true;
+}
+
+async function restoreInventoryRecord(type: string, companyId: number, itemId: number) {
+  switch (type) {
+    case "location":
+      await db
+        .update(locations)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(locations.id, itemId), eq(locations.companyId, companyId)));
+      break;
+    case "stockItem":
+      await db
+        .update(stockItems)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(stockItems.id, itemId), eq(stockItems.companyId, companyId)));
+      break;
+    case "stockGroup":
+      await db
+        .update(stockGroups)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(stockGroups.id, itemId), eq(stockGroups.companyId, companyId)));
+      break;
+
+    default:
+      return false;
+  }
+  return true;
+}
+
+function restoreBale(itemId: number, companyId: number) {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);
+    const [bale] = await tx
+      .select({
+        id: factoryBales.id,
+        deletedAt: factoryBales.deletedAt,
+      })
+      .from(factoryBales)
+      .where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.id, itemId)))
+      .limit(1);
+    if (!bale) return "missing";
+    if (!bale.deletedAt) return "already-active";
+
+    // Physical stock removals have already debited ERP inventory and
+    // appended canonical journal evidence. Simply clearing deletedAt
+    // would create a bale without inventory. It needs a controlled
+    // re-entry with a new receipt and audit workflow instead.
+    const removal =
+      firstRow(
+        await tx.execute(sql`
+    SELECT id FROM factory_physical_bale_deletions
+     WHERE company_id = ${companyId} AND bale_id = ${itemId}
+     LIMIT 1
+  `)
+      ) ||
+      firstRow(
+        await tx.execute(sql`
+    SELECT id FROM canonical_stock_movements
+     WHERE company_id = ${companyId}
+       AND source_type = 'factory_bale_removal'
+       AND source_id = ${String(itemId)}
+     LIMIT 1
+  `)
+      );
+    if (removal) return "requires-reentry";
+    await tx
+      .update(factoryBales)
+      .set({ deletedAt: null, status: "IN_STOCK", updatedAt: new Date() })
+      .where(and(eq(factoryBales.id, itemId), eq(factoryBales.companyId, companyId)));
+    return "restored";
+  });
+}
+
+async function restoreFactoryRecord(type: string, companyId: number, itemId: number) {
+  switch (type) {
+    // === Wave 1 restores ===
+    case "factoryCategory":
+      await db
+        .update(factoryCategories)
+        .set({ deletedAt: null, isActive: true, updatedAt: new Date() })
+        .where(and(eq(factoryCategories.id, itemId), eq(factoryCategories.companyId, companyId)));
+      return true;
+    case "factoryBaleProduct":
+      await db
+        .update(factoryBaleProducts)
+        .set({ deletedAt: null, active: true, updatedAt: new Date() })
+        .where(and(eq(factoryBaleProducts.id, itemId), eq(factoryBaleProducts.companyId, companyId)));
+      return true;
+    case "factoryContainer":
+      await db
+        .update(factoryContainers)
+        .set({ deletedAt: null, updatedAt: new Date() })
+        .where(and(eq(factoryContainers.id, itemId), eq(factoryContainers.companyId, companyId)));
+      return true;
+    case "factoryRawStock":
+      // Wave 14: a commission held on the row comes back into the ledger
+      // (FACTORY-COMM-{container}) in the same transaction.
+      await db.transaction(async (tx) => {
+        const [restored] = await tx
+          .update(factoryRawStock)
+          .set({ deletedAt: null })
+          .where(and(eq(factoryRawStock.id, itemId), eq(factoryRawStock.companyId, companyId)))
+          .returning({ containerId: factoryRawStock.containerId, commission: factoryRawStock.commissionAmount });
+        if (restored && !toMoney(restored.commission ?? 0).isZero()) {
+          await syncContainerCommissionJournalTx(tx, companyId, restored.containerId);
+        }
+      });
+      return true;
+    case "factoryRawMaterialAdjustment":
+      await db
+        .update(factoryRawMaterialAdjustments)
+        .set({ deletedAt: null })
+        .where(
+          and(eq(factoryRawMaterialAdjustments.id, itemId), eq(factoryRawMaterialAdjustments.companyId, companyId))
+        );
+      return true;
+    default:
+      return false;
+  }
 }

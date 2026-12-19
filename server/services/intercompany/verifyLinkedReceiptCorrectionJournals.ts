@@ -28,16 +28,40 @@ function requireLine(
   lines.splice(at,1);
 }
 
-/** Only ledger-only journals bound to the receipt can be compensated. This
- * early cohort does not cancel cash transactions or restate asset payments. */
-export function verifyLinkedReceiptCorrectionJournals(input: {
+type ReceiptEvidence = {
   companyId: number; date: string; basis: "git" | "historical-periodic";
   landedCost: string; inventoryAccountId: number; gitAccountId: number;
   receiptVoucherId: number | null; localVoucherId: number | null; localChargeTotal: string;
   charges: readonly Charge[]; receipt: CandidateJournal | null;
   /** One Payment per charge (by position), or a single legacy Journal. */
   local: readonly CandidateJournal[]; localVoucherIds: readonly number[]; localSplit: boolean;
-}) {
+};
+
+function validateReceiptIdentity(input: ReceiptEvidence) {
+  if (!id(input.companyId) || !id(input.inventoryAccountId) || !id(input.gitAccountId) ||
+    input.inventoryAccountId === input.gitAccountId ||
+    (input.receiptVoucherId != null && input.localVoucherIds.includes(input.receiptVoucherId))) {
+    throw new Error("Invalid or duplicated linked receipt ledger identities");
+  }
+}
+
+function validateChargeEvidence(input: ReceiptEvidence, localTotal: bigint) {
+  if (input.charges.reduce((sum,charge)=>sum+cents(charge.amount),0n) !== localTotal) {
+    throw new Error("Local charge evidence does not reconcile with the journal");
+  }
+  if (input.localSplit) {
+    if (input.local.length !== input.charges.length || input.localVoucherIds.length !== input.charges.length ||
+      input.localVoucherIds[0] !== input.localVoucherId) {
+      throw new Error("Local charge payments do not match the charge evidence");
+    }
+  } else if (input.local.length !== 1 || input.localVoucherIds.length !== 1) {
+    throw new Error("Missing linked local charge journal");
+  }
+}
+
+/** Only ledger-only journals bound to the receipt can be compensated. This
+ * early cohort does not cancel cash transactions or restate asset payments. */
+export function verifyLinkedReceiptCorrectionJournals(input: ReceiptEvidence) {
   const results: CandidateJournal[] = [];
   function load(j: CandidateJournal | null | undefined, expectedId: number | null, total: bigint, count: number, type = "Journal") {
     if (!j || !id(j.id) || j.id !== expectedId || j.companyId !== input.companyId || j.date !== input.date ||
@@ -52,11 +76,7 @@ export function verifyLinkedReceiptCorrectionJournals(input: {
     return [...j.lines];
   }
 
-  if (!id(input.companyId) || !id(input.inventoryAccountId) || !id(input.gitAccountId) ||
-    input.inventoryAccountId === input.gitAccountId ||
-    (input.receiptVoucherId != null && input.localVoucherIds.includes(input.receiptVoucherId))) {
-    throw new Error("Invalid or duplicated linked receipt ledger identities");
-  }
+  validateReceiptIdentity(input);
   const landed = cents(input.landedCost);
   if (landed <= 0n) throw new Error("Invalid linked receipt landed cost");
   if (input.basis === "git") {
@@ -73,17 +93,7 @@ export function verifyLinkedReceiptCorrectionJournals(input: {
     }
     return results;
   }
-  if (input.charges.reduce((sum,charge)=>sum+cents(charge.amount),0n) !== localTotal) {
-    throw new Error("Local charge evidence does not reconcile with the journal");
-  }
-  if (input.localSplit) {
-    if (input.local.length !== input.charges.length || input.localVoucherIds.length !== input.charges.length ||
-      input.localVoucherIds[0] !== input.localVoucherId) {
-      throw new Error("Local charge payments do not match the charge evidence");
-    }
-  } else if (input.local.length !== 1 || input.localVoucherIds.length !== 1) {
-    throw new Error("Missing linked local charge journal");
-  }
+  validateChargeEvidence(input, localTotal);
   const legacyLines = input.localSplit ? [] : load(input.local[0],input.localVoucherId,localTotal,input.charges.length*2);
   for (const [position, charge] of input.charges.entries()) {
     const kind = periodicCode.get(charge.kind);

@@ -59,9 +59,14 @@ export function registerOrderPricingRoutes(app: Express) {
                       inArray(factoryBaleProducts.articleCode, articleCodes)
                     )
                   );
-                for (const r of catalogueRows) {
-                  if (r.articleCode && r.sellingPrice != null) {
-                    cataloguePriceMap.set(r.articleCode.toLowerCase().trim(), r.sellingPrice);
+
+                indexCataloguePrices();
+
+                function indexCataloguePrices() {
+                  for (const r of catalogueRows) {
+                    if (r.articleCode && r.sellingPrice != null) {
+                      cataloguePriceMap.set(r.articleCode.toLowerCase().trim(), r.sellingPrice);
+                    }
                   }
                 }
               }
@@ -93,21 +98,26 @@ export function registerOrderPricingRoutes(app: Express) {
               }
 
               const updates: PriceUpdate[] = [];
-              for (const bale of orderBales) {
-                const codeKey = bale.articleCode?.toLowerCase().trim();
-                // Priority 1: catalogue price by article code
-                // Priority 2: catalogue price via bale→product chain (baleId lookup)
-                // Priority 3: proforma price
-                const rawPrice =
-                  (codeKey ? cataloguePriceMap.get(codeKey) : undefined) ??
-                  (bale.baleId ? baleIdPriceMap.get(bale.baleId) : undefined) ??
-                  (codeKey ? proformaMap.get(codeKey) : undefined) ??
-                  null;
-                // Skip if the price is 0 (not yet set) or already identical
-                const price = changedPrice(rawPrice, bale.priceUsed);
-                if (price) updates.push({ baleRowId: bale.id, price });
-              }
+
+              applyOrderSellingPrices();
               return updates;
+
+              function applyOrderSellingPrices() {
+                for (const bale of orderBales) {
+                  const codeKey = bale.articleCode?.toLowerCase().trim();
+                  // Priority 1: catalogue price by article code
+                  // Priority 2: catalogue price via bale→product chain (baleId lookup)
+                  // Priority 3: proforma price
+                  const rawPrice =
+                    (codeKey ? cataloguePriceMap.get(codeKey) : undefined) ??
+                    (bale.baleId ? baleIdPriceMap.get(bale.baleId) : undefined) ??
+                    (codeKey ? proformaMap.get(codeKey) : undefined) ??
+                    null;
+                  // Skip if the price is 0 (not yet set) or already identical
+                  const price = changedPrice(rawPrice, bale.priceUsed);
+                  if (price) updates.push({ baleRowId: bale.id, price });
+                }
+              }
             }
           )
         );
@@ -172,16 +182,21 @@ export function registerOrderPricingRoutes(app: Express) {
             }
 
             const updates: PriceUpdate[] = [];
-            for (const bale of orderBales) {
-              const codeKey = bale.articleCode?.toLowerCase().trim();
-              const rawPrice =
-                (codeKey ? catalogueProdMap.get(codeKey) : undefined) ??
-                (bale.baleId ? baleIdProdMap.get(bale.baleId) : undefined) ??
-                null;
-              const price = changedPrice(rawPrice, bale.priceUsed);
-              if (price) updates.push({ baleRowId: bale.id, price });
-            }
+
+            applyProductionPrices();
             return updates;
+
+            function applyProductionPrices() {
+              for (const bale of orderBales) {
+                const codeKey = bale.articleCode?.toLowerCase().trim();
+                const rawPrice =
+                  (codeKey ? catalogueProdMap.get(codeKey) : undefined) ??
+                  (bale.baleId ? baleIdProdMap.get(bale.baleId) : undefined) ??
+                  null;
+                const price = changedPrice(rawPrice, bale.priceUsed);
+                if (price) updates.push({ baleRowId: bale.id, price });
+              }
+            }
           })
         );
 

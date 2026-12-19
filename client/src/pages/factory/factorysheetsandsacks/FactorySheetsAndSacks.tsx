@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { TabsList, PillTabButton } from "@/components/ui/tabs";
 import { Suspense } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
@@ -79,21 +80,24 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
     typeFilter,
   } = useFactorySheetsAndSacksState(props);
 
+  const renderItemFormDialog = () => <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">Loading editor...</div>}>
+    {(showAddDialog || editItem) && (
+      <ItemFormDialog
+        open={showAddDialog || !!editItem}
+        onClose={() => {
+          setShowAddDialog(false);
+          setEditItem(null);
+        }}
+        existing={editItem}
+      />
+    )}
+    {deductItem && <DeductDialog open={!!deductItem} onClose={() => setDeductItem(null)} item={deductItem} />}
+    {restockItem && <RestockDialog open={!!restockItem} onClose={() => setRestockItem(null)} item={restockItem} />}
+  </Suspense>;
   return (
     <div className="space-y-5 p-4 sm:p-6">
       {/* Visual refresh: existing stock KPIs, permissions and mutations stay unchanged. */}
-      {embedded ? (
-        // Overview hub tab: the hub PageHeader titles the page; keep the action only.
-        canEdit && showStock && <div className="flex justify-end">{addItemButton}</div>
-      ) : (
-        <PageHeader
-          title="Sheets & Sacks"
-          subtitle="Track packaging materials inventory"
-          icon={<Layers className="h-5 w-5" />}
-        >
-          {canEdit && showStock && addItemButton}
-        </PageHeader>
-      )}
+      {renderStockHeader(embedded, canEdit, showStock, addItemButton)}
 
       {effectiveTab && itemsQuery.data !== undefined && (!itemsQuery.isError || items.length > 0) && (
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -240,22 +244,8 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
           </Suspense>
         </>
       )}
-
       {/* Dialogs */}
-      <Suspense fallback={<div className="p-4 text-sm text-muted-foreground">Loading editor...</div>}>
-        {(showAddDialog || editItem) && (
-          <ItemFormDialog
-            open={showAddDialog || !!editItem}
-            onClose={() => {
-              setShowAddDialog(false);
-              setEditItem(null);
-            }}
-            existing={editItem}
-          />
-        )}
-        {deductItem && <DeductDialog open={!!deductItem} onClose={() => setDeductItem(null)} item={deductItem} />}
-        {restockItem && <RestockDialog open={!!restockItem} onClose={() => setRestockItem(null)} item={restockItem} />}
-      </Suspense>
+      {renderItemFormDialog()}
 
       <AlertDialog open={!!deleteItem} onOpenChange={(v) => !v && setDeleteItem(null)}>
         <AlertDialogContent>
@@ -278,5 +268,20 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+function renderStockHeader(embedded: boolean, canEdit: boolean, showStock: boolean, addItemButton: JSX.Element) {
+  return embedded ? (
+    // Overview hub tab: the hub PageHeader titles the page; keep the action only.
+    canEdit && showStock && <div className="flex justify-end">{addItemButton}</div>
+  ) : (
+    <PageHeader
+      title="Sheets & Sacks"
+      subtitle="Track packaging materials inventory"
+      icon={<Layers className="h-5 w-5" />}
+    >
+      {canEdit && showStock && addItemButton}
+    </PageHeader>
   );
 }

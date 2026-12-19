@@ -28,16 +28,7 @@ export async function loadAccountListBalances(req: Request, companyId: number) {
   const bookBalanceRequested = req.query.balanceBasis === "book";
 
   const asOfDate = getClientDate(req);
-  const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-  const balStartDate =
-    typeof req.query.startDate === "string" && ISO_DATE.test(req.query.startDate) ? req.query.startDate : undefined;
-  const effectiveEndDate =
-    typeof req.query.endDate === "string" && ISO_DATE.test(req.query.endDate) ? req.query.endDate : undefined;
-  // One end-date rule with the balance engine (wave 17 A, statementWindow.ts):
-  // an explicit endDate cuts the balances; without one they are everything
-  // posted, as every other balance card (it used to stop at the client's today).
-  const scope = { companyId, asOf: effectiveEndDate ?? null, from: balStartDate ?? null };
-  assertPartyBalancePeriod(scope);
+  const { scope, effectiveEndDate, balStartDate } = resolveBalancePeriod(req, companyId);
 
   // Analytics renders only ledger, bank and fixed-asset balances. Avoid
   // loading employee/supplier account families that would be discarded by
@@ -92,7 +83,6 @@ export async function loadAccountListBalances(req: Request, companyId: number) {
       workerAdvanceTables.set(workerAdvLedger.id, workerAdvancesValue);
     }
   }
-
   // All list families use the same posted lines, ownership and period. A linked
   // ledger displays its customer's row, including the customer's own opening.
   const visibleLedgerIds = new Set(ledgers.map((ledger) => ledger.id));
@@ -100,13 +90,16 @@ export async function loadAccountListBalances(req: Request, companyId: number) {
   const engineByKind = new Map<string, PartyBalance>();
   for (const row of engineRows) {
     if (row.id === null) continue;
-    if (row.kind === "customer") {
+    const updateCustomerByLedger = () => {
+      if (row.kind === "customer") {
       if (row.linkedLedgerAccountId !== null && visibleLedgerIds.has(row.linkedLedgerAccountId)) {
         customerByLedger.set(row.linkedLedgerAccountId, toPartyBalance(row));
       }
     } else if (row.kind !== "factorySupplier" && row.kind !== "unassigned" && row.kind !== "missingAccount") {
       engineByKind.set(`${row.kind}:${row.id}`, toPartyBalance(row));
     }
+    };
+    updateCustomerByLedger();
   }
   const displayedCustomerFigures = analyticsProfile
     ? null
@@ -137,4 +130,18 @@ export async function loadAccountListBalances(req: Request, companyId: number) {
     displayedCustomerFigures,
     engineFigures,
   };
+}
+
+function resolveBalancePeriod(req: Request, companyId: number) {
+  const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+  const balStartDate =
+    typeof req.query.startDate === "string" && ISO_DATE.test(req.query.startDate) ? req.query.startDate : undefined;
+  const effectiveEndDate =
+    typeof req.query.endDate === "string" && ISO_DATE.test(req.query.endDate) ? req.query.endDate : undefined;
+  // One end-date rule with the balance engine (wave 17 A, statementWindow.ts):
+  // an explicit endDate cuts the balances; without one they are everything
+  // posted, as every other balance card (it used to stop at the client's today).
+  const scope = { companyId, asOf: effectiveEndDate ?? null, from: balStartDate ?? null };
+  assertPartyBalancePeriod(scope);
+  return { scope, effectiveEndDate, balStartDate };
 }

@@ -28,31 +28,23 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
 
       let startDate: string;
       let endDate: string;
-
       if (req.query.startDate !== undefined || req.query.endDate !== undefined) {
-        const requestedStart = req.query.startDate;
-        const requestedEnd = req.query.endDate;
-        if (
-          typeof requestedStart !== "string" ||
-          typeof requestedEnd !== "string" ||
-          !/^\d{4}-\d{2}-\d{2}$/.test(requestedStart) ||
-          !/^\d{4}-\d{2}-\d{2}$/.test(requestedEnd)
-        ) {
-          return res.status(400).json({ message: "Invalid date format, use YYYY-MM-DD" });
-        }
-        startDate = requestedStart;
-        endDate = requestedEnd;
+        const dates = requestedDates(req);
+        if (!dates) return res.status(400).json({ message: "Invalid date format, use YYYY-MM-DD" });
+        startDate = dates.startDate;
+        endDate = dates.endDate;
       } else {
         const requestedYear = req.query.year;
         const requestedMonth = req.query.month;
-        if (
-          (requestedYear !== undefined && (typeof requestedYear !== "string" || !/^\d{4}$/.test(requestedYear))) ||
-          (requestedMonth !== undefined && (typeof requestedMonth !== "string" || !/^\d{1,2}$/.test(requestedMonth)))
-        ) {
+        const hasInvalidYearMonth = () => (requestedYear !== undefined && (typeof requestedYear !== "string" || !/^\d{4}$/.test(requestedYear))) ||
+        (requestedMonth !== undefined && (typeof requestedMonth !== "string" || !/^\d{1,2}$/.test(requestedMonth)));
+        if (hasInvalidYearMonth()) {
           return res.status(400).json({ message: "Invalid year or month" });
         }
-        const year = requestedYear === undefined ? new Date().getFullYear() : Number(requestedYear);
-        const month = requestedMonth === undefined ? new Date().getMonth() + 1 : Number(requestedMonth);
+        const resolveYear = () => requestedYear === undefined ? new Date().getFullYear() : Number(requestedYear);
+        const year = resolveYear();
+        const resolveMonth = () => requestedMonth === undefined ? new Date().getMonth() + 1 : Number(requestedMonth);
+        const month = resolveMonth();
         if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
           return res.status(400).json({ message: "Invalid year or month" });
         }
@@ -60,7 +52,6 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
         startDate = `${year}-${String(month).padStart(2, "0")}-01`;
         endDate = `${year}-${String(month).padStart(2, "0")}-${String(daysInMonth).padStart(2, "0")}`;
       }
-
       const workersAttendanceReport = await buildWorkersAttendanceReport(
         startDate,
         endDate,
@@ -71,46 +62,7 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
       );
       if (workersAttendanceReport.done) return workersAttendanceReport.value;
       const { dates, workers, reportWorkerIds, workerAttMap, dailySummary, payrollRows } = workersAttendanceReport;
-      const payrollByWorker = new Map<number, AttendanceReportPayrollRecord[]>();
-      const reconciliationRecords: PayrollReconciliationRecord[] = [];
-      for (const row of resultRows<{
-        id: number;
-        workerId: number;
-        periodStart: string;
-        periodEnd: string;
-        status: string;
-        netSalary: string | null;
-        advances: string | null;
-        workerActive: boolean;
-        hasDaybookPayment: boolean;
-      }>(payrollRows)) {
-        const workerId = Number(row.workerId);
-        reconciliationRecords.push({
-          id: Number(row.id),
-          workerId,
-          workerActive: row.workerActive,
-          status: row.status,
-          periodStart: row.periodStart,
-          periodEnd: row.periodEnd,
-          netSalary: row.netSalary ?? "0",
-          advances: row.advances ?? "0",
-          hasDaybookPayment: row.hasDaybookPayment,
-        });
-        // The report includes inactive workers with payroll activity in this
-        // period, but never workers outside the selected company/pay window.
-        if (!reportWorkerIds.has(workerId)) continue;
-        const matching = payrollByWorker.get(workerId) ?? [];
-        matching.push({
-          id: Number(row.id),
-          workerId,
-          periodStart: row.periodStart,
-          periodEnd: row.periodEnd,
-          status: row.status,
-          netSalary: row.netSalary ?? "0",
-          advances: row.advances ?? "0",
-        });
-        payrollByWorker.set(workerId, matching);
-      }
+      const { payrollByWorker, reconciliationRecords } = indexPayroll(reportWorkerIds, payrollRows);
 
       let totalPresent = 0;
       let totalAbsent = 0;
@@ -128,10 +80,9 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
         }
         totalPresent += presentCount;
         totalAbsent += absentCount;
-
         const recordedCount = presentCount + absentCount;
         const attendancePct = recordedCount > 0 ? Math.round((presentCount / recordedCount) * 100) : null;
-        const salary = reconcileAttendanceReportSalary({
+        const buildReconcileAttendanceReportSalaryInput = () => ({
           startDate,
           endDate,
           salaryType: w.salaryType ?? "Monthly",
@@ -140,6 +91,7 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
           attendance,
           payrolls: payrollByWorker.get(w.id) ?? [],
         });
+        const salary = reconcileAttendanceReportSalary(buildReconcileAttendanceReportSalaryInput());
 
         return {
           id: w.id,
@@ -179,4 +131,64 @@ export function registerWorkersAttendanceReportRoute(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+type AttendanceData = Extract<Awaited<ReturnType<typeof buildWorkersAttendanceReport>>, { done: false }>;
+function indexPayroll(reportWorkerIds: AttendanceData["reportWorkerIds"], payrollRows: AttendanceData["payrollRows"]) {
+  const payrollByWorker = new Map<number, AttendanceReportPayrollRecord[]>();
+  const reconciliationRecords: PayrollReconciliationRecord[] = [];
+  for (const row of resultRows<{
+    id: number;
+    workerId: number;
+    periodStart: string;
+    periodEnd: string;
+    status: string;
+    netSalary: string | null;
+    advances: string | null;
+    workerActive: boolean;
+    hasDaybookPayment: boolean;
+  }>(payrollRows)) {
+    const workerId = Number(row.workerId);
+    reconciliationRecords.push({
+      id: Number(row.id),
+      workerId,
+      workerActive: row.workerActive,
+      status: row.status,
+      periodStart: row.periodStart,
+      periodEnd: row.periodEnd,
+      netSalary: row.netSalary ?? "0",
+      advances: row.advances ?? "0",
+      hasDaybookPayment: row.hasDaybookPayment,
+    });
+    // The report includes inactive workers with payroll activity in this
+    // period, but never workers outside the selected company/pay window.
+    if (!reportWorkerIds.has(workerId)) continue;
+    const matching = payrollByWorker.get(workerId) ?? [];
+    matching.push({
+      id: Number(row.id),
+      workerId,
+      periodStart: row.periodStart,
+      periodEnd: row.periodEnd,
+      status: row.status,
+      netSalary: row.netSalary ?? "0",
+      advances: row.advances ?? "0",
+    });
+    payrollByWorker.set(workerId, matching);
+  }
+
+  return { payrollByWorker, reconciliationRecords };
+}
+
+function requestedDates(req: Request) {
+  const requestedStart = req.query.startDate;
+  const requestedEnd = req.query.endDate;
+  if (
+    typeof requestedStart !== "string" ||
+    typeof requestedEnd !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(requestedStart) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(requestedEnd)
+  ) {
+    return null;
+  }
+  return { startDate: requestedStart, endDate: requestedEnd };
 }

@@ -118,9 +118,7 @@ export function registerRetailPosCancellationRoute(app: Express): void {
           // Refund what was paid: the tax-inclusive gross price, as returns do.
           const grossPerUnit = cancellationGrossUnitPrice(item);
           refundAmount = refundAmount.plus(lineAmount(quantityToRestore, grossPerUnit));
-          if (sold > 0) {
-            refundTaxAmount = refundTaxAmount.plus(toMoney(item.taxAmount).times(quantityToRestore).div(sold));
-          }
+          calculateRefundTax();
           const restored = await restoreCanceledSaleItemTx(tx, item, quantityToRestore, {
             companyId,
             saleId,
@@ -131,6 +129,12 @@ export function registerRetailPosCancellationRoute(app: Express): void {
             reason: body.reason,
           });
           restoredCost = restoredCost.plus(restored);
+
+          function calculateRefundTax() {
+            if (sold > 0) {
+              refundTaxAmount = refundTaxAmount.plus(toMoney(item.taxAmount).times(quantityToRestore).div(sold));
+            }
+          }
         }
         await tx
           .update(retailPosSales)

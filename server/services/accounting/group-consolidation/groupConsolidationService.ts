@@ -76,42 +76,9 @@ export interface ConsolidationReport {
   };
 }
 function statementTotals(rows: ConsolidatedRow[]) {
-  const sums = {
-    assets: decimal(0),
-    liabilities: decimal(0),
-    equity: decimal(0),
-    income: decimal(0),
-    costOfSales: decimal(0),
-    expenses: decimal(0),
-    unknown: decimal(0),
-  };
+  const sums = emptyStatementTotals();
   for (const item of rows) {
-    const closing = decimal(item.adjustedUsd);
-    switch (item.financialClass) {
-      case "asset":
-        if (closing.gte(0)) sums.assets = sums.assets.plus(closing);
-        else sums.liabilities = sums.liabilities.plus(closing.negated());
-        break;
-      case "liability":
-        if (closing.lte(0)) sums.liabilities = sums.liabilities.plus(closing.negated());
-        else sums.assets = sums.assets.plus(closing);
-        break;
-      case "equity":
-        sums.equity = sums.equity.minus(closing);
-        break;
-      case "income":
-        sums.income = sums.income.minus(item.periodMovementUsd);
-        break;
-      case "cost_of_sales":
-        sums.costOfSales = sums.costOfSales.plus(item.periodMovementUsd);
-        break;
-      case "expense":
-        sums.expenses = sums.expenses.plus(item.periodMovementUsd);
-        break;
-      case "unknown":
-        sums.unknown = sums.unknown.plus(closing);
-        break;
-    }
+    accumulateStatementRow(sums, item);
   }
   return sums;
 }
@@ -215,4 +182,45 @@ export async function consolidatedAccountingReport(input: {
         "Informational consolidation workpaper, NOT a legally certified consolidated set of financial statements.",
     },
   };
+}
+
+function emptyStatementTotals() {
+  return {
+    assets: decimal(0),
+    liabilities: decimal(0),
+    equity: decimal(0),
+    income: decimal(0),
+    costOfSales: decimal(0),
+    expenses: decimal(0),
+    unknown: decimal(0),
+  };
+}
+
+function accumulateStatementRow(sums: ReturnType<typeof emptyStatementTotals>, item: ConsolidatedRow) {
+  const closing = decimal(item.adjustedUsd);
+  switch (item.financialClass) {
+    case "asset":
+      if (closing.gte(0)) sums.assets = sums.assets.plus(closing);
+      else sums.liabilities = sums.liabilities.plus(closing.negated());
+      break;
+    case "liability":
+      if (closing.lte(0)) sums.liabilities = sums.liabilities.plus(closing.negated());
+      else sums.assets = sums.assets.plus(closing);
+      break;
+    case "equity":
+      sums.equity = sums.equity.minus(closing);
+      break;
+    case "income":
+      sums.income = sums.income.minus(item.periodMovementUsd);
+      break;
+    case "cost_of_sales":
+      sums.costOfSales = sums.costOfSales.plus(item.periodMovementUsd);
+      break;
+    case "expense":
+      sums.expenses = sums.expenses.plus(item.periodMovementUsd);
+      break;
+    case "unknown":
+      sums.unknown = sums.unknown.plus(closing);
+      break;
+  }
 }

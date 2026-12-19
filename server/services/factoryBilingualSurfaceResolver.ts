@@ -186,36 +186,12 @@ function localizeRecord(
         : null,
     });
   } else {
-    const resolved = resolveFactoryProductLanguage(
-      {
-        articleCode,
-        name: clean(record.name) ?? catalog?.name,
-        nameAr: clean(record.nameAr) ?? catalog?.nameAr,
-        nameFr: clean(record.nameFr) ?? catalog?.nameFr,
-        description: clean(record.description) ?? catalog?.description,
-        descriptionAr: clean(record.descriptionAr) ?? catalog?.descriptionAr,
-        descriptionFr: clean(record.descriptionFr) ?? catalog?.descriptionFr,
-        categoryName: firstText(record, ["categoryName", "category", "category_name"]) ?? catalog?.categoryName,
-        categoryNameAr:
-          firstText(record, ["categoryNameAr", "categoryAr", "category_name_ar"]) ?? catalog?.categoryNameAr,
-        categoryNameFr:
-          firstText(record, ["categoryNameFr", "categoryFr", "category_name_fr"]) ?? catalog?.categoryNameFr,
-      },
-      language
-    );
+    const resolved = resolveProductLanguage(articleCode, record, catalog, language);
     displayName = resolved.name;
     record.displayDescription = resolved.description;
     record.displayCategoryName = resolved.categoryName;
   }
-  const displayCategory = resolveFactoryCategoryName(
-    {
-      name: firstText(record, ["categoryName", "category", "category_name"]) ?? catalog?.categoryName,
-      nameAr: firstText(record, ["categoryNameAr", "categoryAr", "category_name_ar"]) ?? catalog?.categoryNameAr,
-      nameFr: firstText(record, ["categoryNameFr", "categoryFr", "category_name_fr"]) ?? catalog?.categoryNameFr,
-    },
-    language,
-    articleCode
-  );
+  const displayCategory = resolveDisplayCategory(record, catalog, language, articleCode);
   record.language = language;
   record.direction = language === "ar" ? "rtl" : "ltr";
   if (articleCode && !clean(record.normalizedArticleCode)) record.normalizedArticleCode = articleCode;
@@ -228,9 +204,7 @@ function localizeRecord(
     record.displayCategoryName = displayCategory;
   }
   if (!options.mutateLegacyDisplayFields || !displayName) return;
-  if (englishSnapshot && !record.productNameEn) record.productNameEn = englishSnapshot;
-  if (arabicSnapshot && !record.productNameAr) record.productNameAr = arabicSnapshot;
-  if (frenchSnapshot && !record.productNameFr) record.productNameFr = frenchSnapshot;
+  applyMissingTranslations(englishSnapshot, record, arabicSnapshot, frenchSnapshot);
   ["productName", "baleName", "product_name", "bale_name"].forEach((key) => setIfPresent(record, key, displayName));
   if (isCatalogProduct(record)) {
     if (!record.nameEn) record.nameEn = clean(record.name) ?? catalog?.name ?? null;
@@ -264,4 +238,57 @@ export async function resolveFactoryBilingualSurfacePayload(
     localizeRecord(record, product, language, options);
   });
   return payload;
+}
+
+function resolveProductLanguage(
+  articleCode: string,
+  record: Record<string, unknown>,
+  catalog: CatalogRecord | null,
+  language: FactoryCatalogLanguage
+) {
+  return resolveFactoryProductLanguage(
+    {
+      articleCode,
+      name: clean(record.name) ?? catalog?.name,
+      nameAr: clean(record.nameAr) ?? catalog?.nameAr,
+      nameFr: clean(record.nameFr) ?? catalog?.nameFr,
+      description: clean(record.description) ?? catalog?.description,
+      descriptionAr: clean(record.descriptionAr) ?? catalog?.descriptionAr,
+      descriptionFr: clean(record.descriptionFr) ?? catalog?.descriptionFr,
+      categoryName: firstText(record, ["categoryName", "category", "category_name"]) ?? catalog?.categoryName,
+      categoryNameAr:
+        firstText(record, ["categoryNameAr", "categoryAr", "category_name_ar"]) ?? catalog?.categoryNameAr,
+      categoryNameFr:
+        firstText(record, ["categoryNameFr", "categoryFr", "category_name_fr"]) ?? catalog?.categoryNameFr,
+    },
+    language
+  );
+}
+
+function applyMissingTranslations(
+  englishSnapshot: string | null,
+  record: Record<string, unknown>,
+  arabicSnapshot: string | null,
+  frenchSnapshot: string | null
+) {
+  if (englishSnapshot && !record.productNameEn) record.productNameEn = englishSnapshot;
+  if (arabicSnapshot && !record.productNameAr) record.productNameAr = arabicSnapshot;
+  if (frenchSnapshot && !record.productNameFr) record.productNameFr = frenchSnapshot;
+}
+
+function resolveDisplayCategory(
+  record: Record<string, unknown>,
+  catalog: CatalogRecord | null,
+  language: FactoryCatalogLanguage,
+  articleCode: string
+) {
+  return resolveFactoryCategoryName(
+    {
+      name: firstText(record, ["categoryName", "category", "category_name"]) ?? catalog?.categoryName,
+      nameAr: firstText(record, ["categoryNameAr", "categoryAr", "category_name_ar"]) ?? catalog?.categoryNameAr,
+      nameFr: firstText(record, ["categoryNameFr", "categoryFr", "category_name_fr"]) ?? catalog?.categoryNameFr,
+    },
+    language,
+    articleCode
+  );
 }

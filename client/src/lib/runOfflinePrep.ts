@@ -67,59 +67,13 @@ export async function runOfflinePrep(companyId: number, onProgress: (p: PrepProg
     }
   }
 
-  // Step 2c: Dynamic — pre-cache every supplier's broker statement so the
-  // supplier ledger page works offline without needing a prior visit.
-  try {
-    const supplierEntities = await db.factorySuppliers.where("companyId").equals(companyId).toArray();
-    if (supplierEntities.length > 0) {
-      total += supplierEntities.length;
-      for (const entity of supplierEntities) {
-        let supplier: CachedItem = {};
-        try {
-          supplier = asRecord(JSON.parse(entity.data)) ?? {};
-        } catch {
-          /* skip */
-        }
-        const supplierId = toPositiveInteger(supplier.id);
-        const label = isNonEmptyString(supplier.name) ? supplier.name : `Supplier ${supplierId ?? entity.id}`;
-        const datasetId = `ledger_${supplierId ?? entity.id}`;
-        emit("preparing", `Caching ledger: ${label}…`);
-
-        // A cached supplier without a usable id cannot address the ledger
-        // endpoint — this used to request `/suppliers/undefined/...` and wait
-        // for the server to reject it. Dropping the step and its slot in the
-        // progress total is equivalent and saves a round trip. Entities are
-        // cached by id, so this is unreachable for a cache this module wrote.
-        if (supplierId === undefined) {
-          total -= 1;
-          continue;
-        }
-
-        try {
-          const r = await fetch(`/api/factory/suppliers/${supplierId}/broker-statement`, { credentials: "include" });
-          results.push({
-            datasetId,
-            label,
-            packId: "factory",
-            success: r.ok,
-            count: r.ok ? 1 : 0,
-            error: r.ok ? undefined : `HTTP ${r.status}`,
-          });
-        } catch {
-          // Non-fatal: network down or route not yet visited — SW cache miss is fine
-          results.push({ datasetId, label, packId: "factory", success: true, count: 0 });
-        }
-      }
-    }
-  } catch {
-    // Non-fatal — supplier ledger pre-cache is a best-effort step
-  }
+  await cacheSupplierLedgers();
 
   // Step 3: Verify
   emit("verifying", "Verifying offline package…");
   const completed = results.filter((r) => r.success).length;
   const failed = results.filter((r) => !r.success).length;
-  const status: OfflineMeta["status"] = failed === 0 ? "ready" : completed > 0 ? "partial" : "not_ready";
+  const status: OfflineMeta["status"] = getStatus(failed, completed);
 
   // Build pack summary
   const packSummary: Record<string, { label: string; count: number; completedAt: number }> = {};
@@ -162,4 +116,55 @@ export async function runOfflinePrep(companyId: number, onProgress: (p: PrepProg
   _inProgress.delete(companyId);
   _lastPreparedAt.set(companyId, Date.now());
   return finalProgress;
+
+  // Keep progress in sync with the supplier ledgers discovered after download.
+  async function cacheSupplierLedgers() {
+    try {
+      const supplierEntities = await db.factorySuppliers.where("companyId").equals(companyId).toArray();
+      if (supplierEntities.length > 0) {
+        total += supplierEntities.length;
+        for (const entity of supplierEntities) {
+          const { supplierId, label, datasetId } = supplierLedgerIdentity(entity);
+          emit("preparing", `Caching ledger: ${label}…`);
+          if (supplierId === undefined) {
+            total -= 1;
+            continue;
+          }
+          try {
+            const r = await fetch(`/api/factory/suppliers/${supplierId}/broker-statement`, { credentials: "include" });
+            results.push({
+              datasetId,
+              label,
+              packId: "factory",
+              success: r.ok,
+              count: r.ok ? 1 : 0,
+              error: r.ok ? undefined : `HTTP ${r.status}`,
+            });
+          } catch {
+            // Non-fatal: network down or route not yet visited — SW cache miss is fine
+            results.push({ datasetId, label, packId: "factory", success: true, count: 0 });
+          }
+        }
+      }
+    } catch {
+      // Non-fatal — supplier ledger pre-cache is a best-effort step
+    }
+  }
+}
+
+function supplierLedgerIdentity(entity: { id: string | number; data: string }) {
+  let supplier: CachedItem = {};
+  try {
+    supplier = asRecord(JSON.parse(entity.data)) ?? {};
+  } catch {
+    /* skip */
+  }
+  const supplierId = toPositiveInteger(supplier.id);
+  const label = isNonEmptyString(supplier.name) ? supplier.name : `Supplier ${supplierId ?? entity.id}`;
+  const datasetId = `ledger_${supplierId ?? entity.id}`;
+  return { supplierId, label, datasetId };
+}
+
+function getStatus(failed: number, completed: number) {
+  return failed === 0 ? "ready" : completed > 0 ? "partial" : "not_ready";
 }

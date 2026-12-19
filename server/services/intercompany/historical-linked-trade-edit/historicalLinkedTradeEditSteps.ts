@@ -240,13 +240,12 @@ export async function prepareHistoricalEditCostTx(
   tradeId: number
 ) {
   return input.charges || input.freightPayerChange || (await lastEffectiveFreightTx(tx, tradeId))
-    ? await prepareHistoricalCostAdjustment(
-        tx,
+    ? await prepareHistoricalCostAdjustment(tx, {
         data,
         goodsAfter,
-        input.charges,
-        input.postingDate,
-        input.freightPayerChange
-      )
+        requested: input.charges,
+        postingDate: input.postingDate,
+        payerChange: input.freightPayerChange,
+      })
     : null;
 }

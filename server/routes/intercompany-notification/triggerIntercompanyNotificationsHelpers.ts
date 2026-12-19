@@ -52,15 +52,15 @@ export function registerIntercompanyLinkRoutes(app: Express) {
           active,
           recipientUserIds,
         } = req.body;
-
-        const linkFields = {
+        const resolveLinkFields = () => ({
           ...(label !== undefined ? { label } : {}),
           ...(sourceCompanyId !== undefined ? { sourceCompanyId } : {}),
           ...(sourceLedgerAccountId !== undefined ? { sourceLedgerAccountId } : {}),
           ...(destCompanyId !== undefined ? { destCompanyId } : {}),
           ...(destLedgerAccountId !== undefined ? { destLedgerAccountId } : {}),
           ...(active !== undefined ? { active } : {}),
-        };
+        });
+        const linkFields = resolveLinkFields();
 
         let updated: typeof intercompanyAccountLinks.$inferSelect | undefined;
         if (Object.keys(linkFields).length > 0) {
@@ -81,10 +81,10 @@ export function registerIntercompanyLinkRoutes(app: Express) {
           updated = row;
           if (!updated) return res.status(404).json({ message: "Link not found" });
         }
-
         if (Array.isArray(recipientUserIds)) {
           // Validate recipients belong to the destination company
-          const effectiveDestCompanyId = destCompanyId ?? updated.destCompanyId;
+          const resolveEffectiveDestCompanyId = () => destCompanyId ?? updated.destCompanyId;
+          const effectiveDestCompanyId = resolveEffectiveDestCompanyId();
           if (recipientUserIds.length > 0) {
             const destMembers = await db
               .select({ userId: userCompanyRoles.userId })

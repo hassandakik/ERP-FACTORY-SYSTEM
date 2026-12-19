@@ -165,18 +165,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
 
         {phase11?.plan && <MonthlyClosePlan plan={phase11.plan} />}
 
-        {postedVoucher?.id || phase11?.voucher?.id ? (
-          <Link
-            href={`/voucher-detail/${postedVoucher?.id || phase11?.voucher?.id}`}
-            className="text-sm font-medium underline underline-offset-2"
-            data-testid="link-sp-monthly-close-journal"
-          >
-            Journal voucher{" "}
-            {postedVoucher?.voucherNumber ||
-              phase11?.voucher?.voucherNumber ||
-              `#${postedVoucher?.id || phase11?.voucher?.id}`}
-          </Link>
-        ) : null}
+        {getPostedVoucherPhase(postedVoucher, phase11)}
         {phase11?.alreadyClosed && phase11.journalVerified === false ? (
           <p className="text-sm text-destructive" data-testid="sp-close-missing-journal">
             Existing monthly split has no verified Journal voucher; contact a developer before further accounting.
@@ -272,4 +261,22 @@ function MonthlyClosePlan({ plan }: { plan: NonNullable<Phase11Readiness["plan"]
       </div>
     </div>
   );
+}
+
+function getPostedVoucherPhase(
+  postedVoucher: { id?: number; voucherNumber?: string } | null | undefined,
+  phase11: Phase11Readiness | undefined
+) {
+  return postedVoucher?.id || phase11?.voucher?.id ? (
+    <Link
+      href={`/voucher-detail/${postedVoucher?.id || phase11?.voucher?.id}`}
+      className="text-sm font-medium underline underline-offset-2"
+      data-testid="link-sp-monthly-close-journal"
+    >
+      Journal voucher{" "}
+      {postedVoucher?.voucherNumber ||
+        phase11?.voucher?.voucherNumber ||
+        `#${postedVoucher?.id || phase11?.voucher?.id}`}
+    </Link>
+  ) : null;
 }

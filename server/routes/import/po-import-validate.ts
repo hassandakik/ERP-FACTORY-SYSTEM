@@ -1,3 +1,4 @@
+import type { FactoryTripPoReceipt } from "./factoryDispatchPoImportReceipt";
 /**
  * importRoutes: the PO Import validation endpoint.
  *
@@ -54,22 +55,25 @@ export function registerPoImportValidateRoute(app: Express) {
       // as a placeholder — the import will attach its PO/line items to that existing
       // record instead of creating a duplicate. Must be in the same company to be eligible.
       const existingContainer = await storage.getContainerByNumber(containerNumber);
-      if (existingContainer) {
-        if (existingContainer.companyId !== req.session.currentCompanyId) {
-          errors.push(`Container number "${containerNumber}" already exists — it cannot be imported again`);
-        } else if (existingContainer.status !== "OTW") {
-          errors.push(`Container number "${containerNumber}" already exists — it cannot be imported again`);
-        } else {
-          const [existingPOs, existingCharges, existingSale] = await Promise.all([
-            storage.getPurchaseOrdersByContainer(existingContainer.id),
-            storage.getChargesByContainer(existingContainer.id),
-            storage.getContainerSaleByContainerId(existingContainer.id, existingContainer.companyId),
-          ]);
-          if (existingPOs.length > 0 || existingCharges.length > 0 || existingSale) {
+      const checkExistingContainer = async () => {
+        if (existingContainer) {
+          if (existingContainer.companyId !== req.session.currentCompanyId) {
             errors.push(`Container number "${containerNumber}" already exists — it cannot be imported again`);
+          } else if (existingContainer.status !== "OTW") {
+            errors.push(`Container number "${containerNumber}" already exists — it cannot be imported again`);
+          } else {
+            const [existingPOs, existingCharges, existingSale] = await Promise.all([
+              storage.getPurchaseOrdersByContainer(existingContainer.id),
+              storage.getChargesByContainer(existingContainer.id),
+              storage.getContainerSaleByContainerId(existingContainer.id, existingContainer.companyId),
+            ]);
+            if (existingPOs.length > 0 || existingCharges.length > 0 || existingSale) {
+              errors.push(`Container number "${containerNumber}" already exists — it cannot be imported again`);
+            }
           }
         }
-      }
+      };
+      await checkExistingContainer();
 
       const companyId = getSessionCompanyId(req);
       // Get all stock items for validation
@@ -109,13 +113,7 @@ export function registerPoImportValidateRoute(app: Express) {
         if (factoryTripCheck.identity) {
           resolvedItems.splice(0, resolvedItems.length, ...factoryTripCheck.resolvedItems);
           const previous = await inspectFactoryTripPoReceipt(companyId, factoryTripCheck.identity);
-          if (previous) {
-            errors.push(
-              previous.status === "IMPORTED"
-                ? "This Factory dispatch truck has already been imported into ERP."
-                : "An earlier Factory dispatch PO import requires reconciliation; do not retry or double post."
-            );
-          }
+          reportPriorImport(previous, errors);
         }
 
         // Validate parent freight account when freight is present and paid by parent
@@ -138,4 +136,14 @@ export function registerPoImportValidateRoute(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function reportPriorImport(previous: FactoryTripPoReceipt | null, errors: string[]) {
+  if (previous) {
+    errors.push(
+      previous.status === "IMPORTED"
+        ? "This Factory dispatch truck has already been imported into ERP."
+        : "An earlier Factory dispatch PO import requires reconciliation; do not retry or double post."
+    );
+  }
 }

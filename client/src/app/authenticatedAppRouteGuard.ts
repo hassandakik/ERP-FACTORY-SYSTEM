@@ -35,24 +35,15 @@ interface ResolveAuthenticatedAppRouteOptions {
   factorySettings?: Record<string, unknown>;
 }
 
-export function resolveAuthenticatedAppRoute({
-  currentLocation,
-  companyType,
-  isAdminOwner,
-  userRole,
-  myAccess,
-  myAccessLoading,
-  myAccessError,
-  myAccessDenied = false,
-  factorySettings,
-}: ResolveAuthenticatedAppRouteOptions) {
+function routeContext(options: ResolveAuthenticatedAppRouteOptions) {
+  const { currentLocation, companyType, myAccess, userRole } = options;
   const isPropertiesCompany = companyType === "properties";
   const isPropertiesRoute = currentLocation.startsWith("/properties/");
   const isSupplierPartnerCompany = companyType === "supplier_partner";
   const isSupplierPartnerRoute = currentLocation === "/sp" || currentLocation.startsWith("/sp/");
   const isRetailCompany = companyType === "retail";
   const isRetailRoute = currentLocation === "/retail" || currentLocation.startsWith("/retail/");
-  const isFactoryCompany = companyType === "factory" || companyType === "factory_v2";
+  const isFactoryCompany = isFactoryType(companyType);
   const isFactoryRoute = currentLocation.startsWith("/factory/");
   const hasErpAccess = !isFactoryCompany || !myAccess || myAccess.hasErpAccess;
   const hasFactoryAccess = isFactoryCompany && (!myAccess || myAccess.hasFactoryAccess);
@@ -60,118 +51,43 @@ export function resolveAuthenticatedAppRoute({
   const isFactoryBootstrapExemptRoute =
     currentLocation === "/my-settings" || currentLocation === "/intercompany-requests";
   const isFactoryBootstrapRoute = isFactoryCompany && (isFactoryRoute || !isFactoryBootstrapExemptRoute);
-
-  let decision: AuthenticatedAppRouteDecision = { kind: "continue" };
-
-  // Explicit denials are not stale assets or a slow connection. Never mount a
-  // Factory page using an older grant after a server denial, or redirect a
-  // disabled Factory profile repeatedly between the root and a Factory page.
-  if (
-    isFactoryCompany &&
-    !hasRolePermission(userRole, "pos.terminal") &&
-    (myAccessDenied || myAccess?.hasFactoryAccess === false)
-  ) {
-    decision = { kind: "access-denied" };
-  } else if (
-    // All Daybook is intentionally unavailable to ERP Tester, including direct links.
-    hasRolePermission(userRole, "restricted.erp_tester") &&
-    (currentLocation === "/transaction-journal" || currentLocation.startsWith("/transaction-journal/"))
-  ) {
-    decision = { kind: "redirect", to: "/daybook" };
-  } else if (
-    hasRolePermission(userRole, "restricted.erp_tester") &&
-    /(?:^|[\\/_-])(?:settings|configuration|setup)(?=$|[\\/_-])/.test(currentLocation.toLowerCase())
-  ) {
-    const fallback = isPropertiesCompany
-      ? "/properties/daybook"
-      : isFactoryCompany
-        ? factoryDefaultPage === "/my-settings"
-          ? "/factory/production-report"
-          : factoryDefaultPage
-        : isSupplierPartnerCompany
-          ? "/sp"
-          : "/tracking";
-    decision = { kind: "redirect", to: fallback };
-  } else if (isPropertiesCompany && currentLocation === "/my-settings") {
-    decision = { kind: "redirect", to: "/properties/my-settings" };
-  } else if (isPropertiesCompany && currentLocation === "/help-training") {
-    decision = { kind: "redirect", to: "/properties/help-training" };
-  } else if (isPropertiesCompany && currentLocation === "/balance-repair") {
-    decision = { kind: "redirect", to: "/properties/balance-repair" };
-  } else if (isPropertiesCompany && !isPropertiesRoute) {
-    decision = { kind: "redirect", to: "/properties/daybook" };
-  } else if (isPropertiesRoute && !isPropertiesCompany) {
-    decision = { kind: "redirect", to: isRetailCompany ? retailWorkspaceLandingPath(userRole) : "/" };
-  } else if (isSupplierPartnerRoute && !isSupplierPartnerCompany) {
-    decision = { kind: "redirect", to: isRetailCompany ? retailWorkspaceLandingPath(userRole) : "/tracking" };
-  } else if (
-    isSupplierPartnerCompany &&
-    (currentLocation === "/sp/migration" || currentLocation === "/sp/gc-migration")
-  ) {
-    decision = { kind: "redirect", to: "/sp/setup" };
-  } else if (isSupplierPartnerCompany && isSupplierPartnerRoute && !SUPPLIER_PARTNER_PATHS.has(currentLocation)) {
-    decision = { kind: "redirect", to: "/sp" };
-  } else if (isRetailRoute && !isRetailCompany) {
-    decision = { kind: "redirect", to: "/tracking" };
-  } else if (
-    isRetailCompany &&
-    (currentLocation === "/retail/selling" ||
-      currentLocation === "/retail/quick-add" ||
-      currentLocation === "/retail/stock" ||
-      currentLocation === "/optional-vouchers")
-  ) {
-    // Unused retail workspaces are retired; old bookmarks return to inventory.
-    decision = { kind: "redirect", to: "/retail/inventory" };
-  } else if (
-    isRetailCompany &&
-    (currentLocation === "/" || currentLocation === "/retail/dashboard" || currentLocation === "/tracking")
-  ) {
-    // Keep the normal dashboard for authorized Retail users; POS and read-only roles need their own landing.
-    decision = { kind: "redirect", to: retailWorkspaceLandingPath(userRole) };
-  } else if (
-    isRetailCompany &&
-    (currentLocation === "/stock-transfer-order" || currentLocation.startsWith("/stock-transfer-order/"))
-  ) {
-    // Stock transfers are accessed through the Retail-visible Vouchers transfer tab.
-    decision = { kind: "redirect", to: "/vouchers?tab=transfer" };
-  } else if (isRetailCompany && currentLocation === "/pos") {
-    // Retail uses the variant-aware POS rather than the legacy stock-item POS.
-    decision = { kind: "redirect", to: "/retail/pos" };
-  } else if (isRetailCompany && RETAIL_INVENTORY_ALIASES.has(currentLocation)) {
-    // Only inventory is specialized; accounting, vouchers, parties, daybook, etc. stay on normal ERP routes.
-    decision = { kind: "redirect", to: "/retail/inventory" };
-  } else if (isFactoryRoute && !isFactoryCompany) {
-    decision = { kind: "redirect", to: isRetailCompany ? retailWorkspaceLandingPath(userRole) : "/" };
-  } else if (isFactoryBootstrapRoute && myAccessLoading && myAccess === undefined) {
-    decision = { kind: "loading" };
-  } else if (isFactoryBootstrapRoute && myAccess === undefined && !myAccessError) {
-    decision = { kind: "loading" };
-  } else if (isFactoryBootstrapRoute && myAccess === undefined && myAccessError) {
-    decision = { kind: "bootstrap-error" };
-  } else if (
-    isFactoryCompany &&
-    !isFactoryRoute &&
-    currentLocation !== "/my-settings" &&
-    currentLocation !== "/intercompany-requests"
-  ) {
-    decision = { kind: "redirect", to: factoryDefaultPage };
-  } else if (isFactoryRoute && !hasFactoryAccess) {
-    decision = { kind: "redirect", to: "/" };
-  } else {
-    const factoryGuardRedirect = computeFactoryGuardRedirect({
-      isFactoryRoute,
-      isAdminOwner,
-      userRole,
-      myAccess,
-      factorySettings,
-      factoryDefaultPage,
-      currentLocation,
-    });
-    if (factoryGuardRedirect) {
-      decision = { kind: "redirect", to: factoryGuardRedirect };
-    }
-  }
-
+  return {
+    ...options,
+    isPropertiesCompany,
+    isPropertiesRoute,
+    isSupplierPartnerCompany,
+    isSupplierPartnerRoute,
+    isRetailCompany,
+    isRetailRoute,
+    isFactoryCompany,
+    isFactoryRoute,
+    hasErpAccess,
+    hasFactoryAccess,
+    factoryDefaultPage,
+    isFactoryBootstrapRoute,
+  };
+}
+type RouteContext = ReturnType<typeof routeContext>;
+export function resolveAuthenticatedAppRoute(options: ResolveAuthenticatedAppRouteOptions) {
+  const context = routeContext(options);
+  const {
+    isPropertiesCompany,
+    isPropertiesRoute,
+    isRetailCompany,
+    isRetailRoute,
+    isFactoryCompany,
+    isFactoryRoute,
+    hasErpAccess,
+    factoryDefaultPage,
+  } = context;
+  const decision =
+    checkFactoryDenial(context) ??
+    checkTesterNavigation(context) ??
+    propertiesNavigation(context) ??
+    partnerNavigation(context) ??
+    retailNavigation(context) ??
+    factoryNavigation(context) ??
+    pagePermission(context);
   return {
     decision,
     isPropertiesCompany,
@@ -183,4 +99,150 @@ export function resolveAuthenticatedAppRoute({
     hasErpAccess,
     factoryDefaultPage,
   };
+}
+function checkFactoryDenial({
+  myAccessDenied,
+  userRole,
+  myAccess,
+  isFactoryCompany,
+}: RouteContext): AuthenticatedAppRouteDecision | undefined {
+  // Explicit denials are not stale assets or a slow connection. Never mount a
+  // Factory page using an older grant after a server denial, or redirect a
+  // disabled Factory profile repeatedly between the root and a Factory page.
+  if (
+    isFactoryCompany &&
+    !hasRolePermission(userRole, "pos.terminal") &&
+    (myAccessDenied || myAccess?.hasFactoryAccess === false)
+  ) {
+    return { kind: "access-denied" };
+  }
+}
+function checkTesterNavigation({
+  userRole,
+  currentLocation,
+  isFactoryCompany,
+  isPropertiesCompany,
+  isSupplierPartnerCompany,
+  factoryDefaultPage,
+}: RouteContext): AuthenticatedAppRouteDecision | undefined {
+  if (
+    // All Daybook is intentionally unavailable to ERP Tester, including direct links.
+    hasRolePermission(userRole, "restricted.erp_tester") &&
+    (currentLocation === "/transaction-journal" || currentLocation.startsWith("/transaction-journal/"))
+  ) {
+    return { kind: "redirect", to: "/daybook" };
+  } else if (
+    hasRolePermission(userRole, "restricted.erp_tester") &&
+    /(?:^|[\\/_-])(?:settings|configuration|setup)(?=$|[\\/_-])/.test(currentLocation.toLowerCase())
+  ) {
+    const fallback = testerFallback(
+      isPropertiesCompany,
+      isFactoryCompany,
+      isSupplierPartnerCompany,
+      factoryDefaultPage
+    );
+    return { kind: "redirect", to: fallback };
+  }
+}
+function propertiesNavigation({
+  userRole,
+  currentLocation,
+  isPropertiesCompany,
+  isPropertiesRoute,
+  isRetailCompany,
+}: RouteContext): AuthenticatedAppRouteDecision | undefined {
+  if (!isPropertiesCompany) {
+    if (isPropertiesRoute)
+      return { kind: "redirect", to: isRetailCompany ? retailWorkspaceLandingPath(userRole) : "/" };
+    return;
+  }
+  if (["/my-settings", "/help-training", "/balance-repair"].includes(currentLocation))
+    return { kind: "redirect", to: "/properties" + currentLocation };
+  if (!isPropertiesRoute) return { kind: "redirect", to: "/properties/daybook" };
+}
+function partnerNavigation({
+  userRole,
+  currentLocation,
+  isRetailCompany,
+  isSupplierPartnerRoute,
+  isSupplierPartnerCompany,
+}: RouteContext): AuthenticatedAppRouteDecision | undefined {
+  if (isSupplierPartnerRoute && !isSupplierPartnerCompany) {
+    return { kind: "redirect", to: isRetailCompany ? retailWorkspaceLandingPath(userRole) : "/tracking" };
+  } else if (
+    isSupplierPartnerCompany &&
+    (currentLocation === "/sp/migration" || currentLocation === "/sp/gc-migration")
+  ) {
+    return { kind: "redirect", to: "/sp/setup" };
+  } else if (isSupplierPartnerCompany && isSupplierPartnerRoute && !SUPPLIER_PARTNER_PATHS.has(currentLocation)) {
+    return { kind: "redirect", to: "/sp" };
+  }
+}
+function retailNavigation({
+  currentLocation,
+  isRetailCompany,
+  isRetailRoute,
+  userRole,
+}: RouteContext): AuthenticatedAppRouteDecision | undefined {
+  if (!isRetailCompany) return isRetailRoute ? { kind: "redirect", to: "/tracking" } : undefined;
+  if (["/retail/selling", "/retail/quick-add", "/retail/stock", "/optional-vouchers"].includes(currentLocation))
+    return { kind: "redirect", to: "/retail/inventory" };
+  if (["/", "/retail/dashboard", "/tracking"].includes(currentLocation))
+    return { kind: "redirect", to: retailWorkspaceLandingPath(userRole) };
+  if (currentLocation === "/stock-transfer-order" || currentLocation.startsWith("/stock-transfer-order/"))
+    return { kind: "redirect", to: "/vouchers?tab=transfer" };
+  if (currentLocation === "/pos") return { kind: "redirect", to: "/retail/pos" };
+  if (RETAIL_INVENTORY_ALIASES.has(currentLocation)) return { kind: "redirect", to: "/retail/inventory" };
+}
+function factoryNavigation({
+  isFactoryCompany,
+  isFactoryRoute,
+  isRetailCompany,
+  userRole,
+  isFactoryBootstrapRoute,
+  myAccess,
+  myAccessError,
+  myAccessLoading,
+  factoryDefaultPage,
+  hasFactoryAccess,
+}: RouteContext): AuthenticatedAppRouteDecision | undefined {
+  if (isFactoryRoute && !isFactoryCompany)
+    return { kind: "redirect", to: isRetailCompany ? retailWorkspaceLandingPath(userRole) : "/" };
+  if (isFactoryBootstrapRoute && myAccess === undefined) return factoryLoadState(myAccessLoading, myAccessError);
+  if (isFactoryBootstrapRoute && !isFactoryRoute) return { kind: "redirect", to: factoryDefaultPage };
+  if (isFactoryRoute && !hasFactoryAccess) return { kind: "redirect", to: "/" };
+}
+function pagePermission({
+  isFactoryRoute,
+  isAdminOwner,
+  userRole,
+  myAccess,
+  factorySettings,
+  factoryDefaultPage,
+  currentLocation,
+}: RouteContext): AuthenticatedAppRouteDecision {
+  const factoryGuardRedirect = computeFactoryGuardRedirect({
+    isFactoryRoute,
+    isAdminOwner,
+    userRole,
+    myAccess,
+    factorySettings,
+    factoryDefaultPage,
+    currentLocation,
+  });
+  if (factoryGuardRedirect) {
+    return { kind: "redirect", to: factoryGuardRedirect };
+  }
+  return { kind: "continue" };
+}
+function isFactoryType(type?: string | null) {
+  return type === "factory" || type === "factory_v2";
+}
+function testerFallback(properties: boolean, factory: boolean, partner: boolean, defaultPage: string) {
+  if (properties) return "/properties/daybook";
+  if (factory) return defaultPage === "/my-settings" ? "/factory/production-report" : defaultPage;
+  return partner ? "/sp" : "/tracking";
+}
+function factoryLoadState(pending: boolean, error: boolean): AuthenticatedAppRouteDecision {
+  return pending || !error ? { kind: "loading" } : { kind: "bootstrap-error" };
 }

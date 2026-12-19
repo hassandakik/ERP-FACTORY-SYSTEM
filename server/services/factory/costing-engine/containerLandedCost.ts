@@ -1,3 +1,4 @@
+import { chargeRate, sumCharges, legacyCharges, positiveFx, type ChargeMoneyFields } from "./landedCostCharges";
 /**
  * Shared, authoritative landed-cost computation for a factory container.
  *
@@ -12,14 +13,6 @@ import { factoryContainers } from "@shared/schema";
 import { resolveFactoryOffloadValuationKg } from "@shared/factoryOffloadValuation";
 import { resolveStoredFxRate } from "../currencyConversion";
 import { FACTORY_COST_PRECISION, calculateCostLine, factoryCostDecimal } from "./factoryCostingEngine";
-import { parseMoneyInput } from "../../../lib/money";
-
-/** A stored FX rate as an exact Decimal, or null when it is missing, malformed or not positive. */
-function positiveFx(value: string | null | undefined): Decimal | null {
-  const fx = parseMoneyInput(value ?? "");
-  return fx && fx.gt(0) ? new Decimal(fx) : null;
-}
-
 /** Compatibility export used by recalc and existing tests. */
 export const COST_SCALE = FACTORY_COST_PRECISION.rate;
 
@@ -32,14 +25,6 @@ export interface ContainerLandedCostResult {
   costPerKgUsd: number;
   fxUnresolved: boolean;
 }
-
-/** The four fields the helper actually reads from any charge/commission-like row. */
-type ChargeMoneyFields = {
-  amount?: string | null;
-  currencyCode?: string | null;
-  fxRateToUsd?: string | null;
-  fxRateConfirmed?: boolean | null;
-};
 
 /** The container columns the landed-cost computation reads. */
 export type LandedCostContainer = Pick<
@@ -122,76 +107,74 @@ export function computeContainerLandedCost(
   const basePayable = calculateCostLine(originalCostBasisKg, baseRate).totalCost;
   const baseMaterialUsd = containerCcy === "USD" ? basePayable : basePayable.times(dFxRate);
 
+  const { freightUsd, freightInContainerCcy, freightFxUnresolved } = freightCosts(container, containerCcy, dFxRate);
+  const {
+    local: ocInContainerCcy,
+    usd: ocUsd,
+    unresolved: ocFxUnresolved,
+  } = otherChargesRows?.length
+    ? sumCharges(otherChargesRows, containerCcy, dFxRate, "otherCharge.amount")
+    : legacyCharges(container, containerCcy, dFxRate);
+  const { commissionUsd, commissionInContainerCcy, commissionFxUnresolved } = commissionCosts(
+    container,
+    commissionRecord,
+    containerCcy,
+    dFxRate
+  );
+  const dutyValue =
+    container.dutyStatus === "CONFIRMED"
+      ? factoryCostDecimal(container.dutyAmount || "0", "container.dutyAmount")
+      : new Decimal(0);
+  const dutyUsd = containerCcy === "USD" ? dutyValue : dutyValue.times(dFxRate);
+
+  const {
+    local: additionalInContainerCcy,
+    usd: additionalUsd,
+    unresolved: additionalFxUnresolved,
+  } = sumCharges(additionalCharges, containerCcy, dFxRate, "additionalCharge.amount");
+  const totalCost = basePayable
+    .plus(freightInContainerCcy)
+    .plus(ocInContainerCcy)
+    .plus(commissionInContainerCcy)
+    .plus(dutyValue)
+    .plus(additionalInContainerCcy);
+  const totalUsd = baseMaterialUsd.plus(freightUsd).plus(ocUsd).plus(commissionUsd).plus(dutyUsd).plus(additionalUsd);
+
+  return {
+    valuationKg: originalCostBasisKg.toNumber(),
+    allocationKg: allocationKg.toNumber(),
+    fullCost: totalCost.toNumber(),
+    fullCostUsd: totalUsd.toNumber(),
+    costPerKg: totalCost.div(allocationKg).toDecimalPlaces(COST_SCALE).toNumber(),
+    costPerKgUsd: totalUsd.div(allocationKg).toDecimalPlaces(COST_SCALE).toNumber(),
+    fxUnresolved: commissionFxUnresolved || freightFxUnresolved || ocFxUnresolved || additionalFxUnresolved,
+  };
+}
+
+function freightCosts(container: LandedCostContainer, containerCcy: string, dFxRate: Decimal) {
   const freightVal = factoryCostDecimal(container.freight || "0", "container.freight");
   const freightCcy = container.freightCurrencyCode || containerCcy;
-  const rawFreightFx = positiveFx(container.freightFxRateToUsd);
-  const freightFxConfirmed = !!container.freightFxRateConfirmed;
-  let dFreightFx: Decimal;
-  let freightFxUnresolved = false;
-  if (freightCcy === "USD") {
-    dFreightFx = new Decimal(1);
-  } else if (rawFreightFx && freightFxConfirmed) {
-    dFreightFx = rawFreightFx;
-  } else if (freightCcy === containerCcy) {
-    dFreightFx = dFxRate;
-  } else if (freightVal.gt(0)) {
-    freightFxUnresolved = true;
-    dFreightFx = new Decimal(0);
-  } else {
-    dFreightFx = dFxRate;
-  }
+
+  const rate = chargeRate(
+    freightCcy,
+    freightVal,
+    { fxRateToUsd: container.freightFxRateToUsd, fxRateConfirmed: container.freightFxRateConfirmed },
+    containerCcy,
+    dFxRate
+  );
+  const dFreightFx = rate ?? new Decimal(0);
   const freightUsd = freightCcy === "USD" ? freightVal : freightVal.times(dFreightFx);
   const freightInContainerCcy =
     freightCcy === containerCcy ? freightVal : dFxRate.gt(0) ? freightUsd.div(dFxRate) : freightVal;
 
-  let ocInContainerCcy: Decimal;
-  let ocUsd: Decimal;
-  let ocFxUnresolved = false;
-  if (otherChargesRows && otherChargesRows.length > 0) {
-    ocInContainerCcy = new Decimal(0);
-    ocUsd = new Decimal(0);
-    for (const otherCharge of otherChargesRows) {
-      const amount = factoryCostDecimal(otherCharge.amount || "0", "otherCharge.amount");
-      const currency = otherCharge.currencyCode || containerCcy;
-      const rawFx = positiveFx(otherCharge.fxRateToUsd);
-      const confirmed = !!otherCharge.fxRateConfirmed;
-      let chargeFx: Decimal;
-      if (currency === "USD") {
-        chargeFx = new Decimal(1);
-      } else if (rawFx && confirmed) {
-        chargeFx = rawFx;
-      } else if (currency === containerCcy) {
-        chargeFx = dFxRate;
-      } else if (amount.gt(0)) {
-        ocFxUnresolved = true;
-        continue;
-      } else {
-        chargeFx = dFxRate;
-      }
-      const amountUsd = currency === "USD" ? amount : amount.times(chargeFx);
-      const amountInContainerCcy = currency === containerCcy ? amount : dFxRate.gt(0) ? amountUsd.div(dFxRate) : amount;
-      ocInContainerCcy = ocInContainerCcy.plus(amountInContainerCcy);
-      ocUsd = ocUsd.plus(amountUsd);
-    }
-  } else {
-    const amount = factoryCostDecimal(container.otherCharges || "0", "container.otherCharges");
-    const currency = container.otherChargesCurrencyCode || containerCcy;
-    if (currency === "USD") {
-      ocUsd = amount;
-      ocInContainerCcy = containerCcy === "USD" ? amount : amount.div(dFxRate);
-    } else if (currency === containerCcy) {
-      ocInContainerCcy = amount;
-      ocUsd = amount.times(dFxRate);
-    } else if (amount.gt(0)) {
-      ocFxUnresolved = true;
-      ocUsd = new Decimal(0);
-      ocInContainerCcy = new Decimal(0);
-    } else {
-      ocUsd = new Decimal(0);
-      ocInContainerCcy = new Decimal(0);
-    }
-  }
-
+  return { freightUsd, freightInContainerCcy, freightFxUnresolved: rate === null };
+}
+function commissionCosts(
+  container: LandedCostContainer,
+  commissionRecord: Parameters<typeof computeContainerLandedCost>[2],
+  containerCcy: string,
+  dFxRate: Decimal
+) {
   let commissionUsd = new Decimal(0);
   let commissionInContainerCcy = new Decimal(0);
   let commissionFxUnresolved = false;
@@ -214,22 +197,20 @@ export function computeContainerLandedCost(
     const currency = commissionRecord.currencyCode || containerCcy;
     const rawFx = positiveFx(commissionRecord.fxRateToUsd);
     const confirmed = commissionRecord.fxRateConfirmed === true;
-    if (currency === "USD") {
-      applyCommissionFx(amount, "USD", new Decimal(1));
-    } else if (currency === containerCcy) {
-      applyCommissionFx(amount, currency, dFxRate);
-    } else if (rawFx && confirmed) {
-      applyCommissionFx(amount, currency, rawFx);
-    } else {
+    const applyRecordedCommission = () => {
+      if (currency === "USD") return applyCommissionFx(amount, "USD", new Decimal(1));
+      if (currency === containerCcy) return applyCommissionFx(amount, currency, dFxRate);
+      if (rawFx && confirmed) return applyCommissionFx(amount, currency, rawFx);
       const snapshotFx = positiveFx(container.commissionFxRateToUsd);
       const snapshotConfirmed = container.commissionFxRateConfirmed === true;
-      if (snapshotFx && snapshotConfirmed) {
-        applyCommissionFx(amount, currency, snapshotFx);
-      } else {
-        commissionFxUnresolved = true;
-      }
-    }
+      if (snapshotFx && snapshotConfirmed) applyCommissionFx(amount, currency, snapshotFx);
+      else commissionFxUnresolved = true;
+    };
+    applyRecordedCommission();
   } else {
+    applySnapshot();
+  }
+  function applySnapshot() {
     const amount = factoryCostDecimal(container.commissionAmount || "0", "container.commissionAmount");
     const currency = container.commissionCurrencyCode || containerCcy;
     if (currency === "USD") {
@@ -247,54 +228,5 @@ export function computeContainerLandedCost(
     }
   }
 
-  const dutyValue =
-    container.dutyStatus === "CONFIRMED"
-      ? factoryCostDecimal(container.dutyAmount || "0", "container.dutyAmount")
-      : new Decimal(0);
-  const dutyUsd = containerCcy === "USD" ? dutyValue : dutyValue.times(dFxRate);
-
-  let additionalInContainerCcy = new Decimal(0);
-  let additionalUsd = new Decimal(0);
-  let additionalFxUnresolved = false;
-  for (const charge of additionalCharges) {
-    const amount = factoryCostDecimal(charge.amount || "0", "additionalCharge.amount");
-    const currency = charge.currencyCode || containerCcy;
-    const rawFx = positiveFx(charge.fxRateToUsd);
-    const confirmed = !!charge.fxRateConfirmed;
-    let chargeFx: Decimal;
-    if (currency === "USD") {
-      chargeFx = new Decimal(1);
-    } else if (rawFx && confirmed) {
-      chargeFx = rawFx;
-    } else if (currency === containerCcy) {
-      chargeFx = dFxRate;
-    } else if (amount.gt(0)) {
-      additionalFxUnresolved = true;
-      continue;
-    } else {
-      chargeFx = dFxRate;
-    }
-    const amountUsd = currency === "USD" ? amount : amount.times(chargeFx);
-    const amountInContainerCcy = currency === containerCcy ? amount : amountUsd.div(dFxRate);
-    additionalInContainerCcy = additionalInContainerCcy.plus(amountInContainerCcy);
-    additionalUsd = additionalUsd.plus(amountUsd);
-  }
-
-  const totalCost = basePayable
-    .plus(freightInContainerCcy)
-    .plus(ocInContainerCcy)
-    .plus(commissionInContainerCcy)
-    .plus(dutyValue)
-    .plus(additionalInContainerCcy);
-  const totalUsd = baseMaterialUsd.plus(freightUsd).plus(ocUsd).plus(commissionUsd).plus(dutyUsd).plus(additionalUsd);
-
-  return {
-    valuationKg: originalCostBasisKg.toNumber(),
-    allocationKg: allocationKg.toNumber(),
-    fullCost: totalCost.toNumber(),
-    fullCostUsd: totalUsd.toNumber(),
-    costPerKg: totalCost.div(allocationKg).toDecimalPlaces(COST_SCALE).toNumber(),
-    costPerKgUsd: totalUsd.div(allocationKg).toDecimalPlaces(COST_SCALE).toNumber(),
-    fxUnresolved: commissionFxUnresolved || freightFxUnresolved || ocFxUnresolved || additionalFxUnresolved,
-  };
+  return { commissionUsd, commissionInContainerCcy, commissionFxUnresolved };
 }

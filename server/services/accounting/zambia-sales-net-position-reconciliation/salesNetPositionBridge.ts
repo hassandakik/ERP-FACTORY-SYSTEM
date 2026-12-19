@@ -68,14 +68,7 @@ export function bridgeSalesToNetPosition(input: SalesNetPositionBridgeInput): Sa
   const salesDifference = postedSales.minus(reportSales);
   const assetsMinusLiabilities = bookCash.plus(stock).plus(otw).minus(liabilities);
   const blockers: string[] = [];
-  if (input.missingCostEvidenceCount > 0 || input.actualInventoryReliefUsd === null) {
-    blockers.push("UNRESOLVED_SALE_COST_EVIDENCE");
-  }
-  if (input.unsupportedAccountCount > 0) blockers.push("ADDITIONAL_LEDGER_ACCOUNT_ACTIVITY");
-  if (input.balanceOpeningCount > 0) blockers.push("NONZERO_OPENING_BALANCES");
-  if (input.fxCounterAccountType !== "Indirect Expense") {
-    blockers.push("FX_ACCOUNT_CLASSIFICATION_REQUIRED");
-  }
+  checkCostEvidence(input, blockers);
 
   const actualRelief = input.actualInventoryReliefUsd === null ? null : money(input.actualInventoryReliefUsd);
   const inventoryDifference = actualRelief === null ? null : reportCost.minus(actualRelief);
@@ -123,4 +116,15 @@ export function bridgeSalesToNetPosition(input: SalesNetPositionBridgeInput): Sa
     },
     reportedNetPositionUsd: null,
   };
+}
+
+function checkCostEvidence(input: SalesNetPositionBridgeInput, blockers: string[]) {
+  if (input.missingCostEvidenceCount > 0 || input.actualInventoryReliefUsd === null) {
+    blockers.push("UNRESOLVED_SALE_COST_EVIDENCE");
+  }
+  if (input.unsupportedAccountCount > 0) blockers.push("ADDITIONAL_LEDGER_ACCOUNT_ACTIVITY");
+  if (input.balanceOpeningCount > 0) blockers.push("NONZERO_OPENING_BALANCES");
+  if (input.fxCounterAccountType !== "Indirect Expense") {
+    blockers.push("FX_ACCOUNT_CLASSIFICATION_REQUIRED");
+  }
 }

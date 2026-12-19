@@ -90,11 +90,8 @@ export async function rentAccrualPass1({
 
     // The owner's payment is not an expense recognition on HADI's books.
     // A future linked month needs a FULL accrual even if the owner was paid.
-    for (const row of allUnaccrued) {
-      if (isFutureLinked(row) && isDue(row)) {
-        contractsWithPositiveOutstanding.add(row.contractId);
-      }
-    }
+
+    classifyUnaccruedRows();
 
     // Count already-accrued rows for the "skipped" response metric
     const allAccruedForSkip = await db
@@ -271,5 +268,13 @@ export async function rentAccrualPass1({
         // intentional fall-through: partial failure logged, continue to recognition passes
       }
     } // end if (pendingRows.length > 0)
+
+    function classifyUnaccruedRows() {
+      for (const row of allUnaccrued) {
+        if (isFutureLinked(row) && isDue(row)) {
+          contractsWithPositiveOutstanding.add(row.contractId);
+        }
+      }
+    }
   }
 }

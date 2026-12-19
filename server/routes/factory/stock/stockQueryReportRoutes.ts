@@ -24,23 +24,22 @@ const optionalId = (value: unknown) => {
 export function registerFactoryStockQueryReportRoutes(app: Express) {
   app.get("/api/factory/stock-query-report", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = Number(req.session.factoryCompanyId || req.session.currentCompanyId);
-      if (!Number.isSafeInteger(companyId) || companyId <= 0) {
+      const resolveSessionFactoryCompanyId = () => req.session.factoryCompanyId || req.session.currentCompanyId;
+      const companyId = Number(resolveSessionFactoryCompanyId());
+      const hasCompanySelected = () => !Number.isSafeInteger(companyId) || companyId <= 0;
+      if (hasCompanySelected()) {
         return res.status(400).json({ message: "No company selected" });
       }
-
-      const from = String(req.query.from ?? "");
+      const resolveQuery = () => req.query.from ?? "";
+      const from = String(resolveQuery());
       const to = String(req.query.to ?? "");
       const locationId = optionalId(req.query.locationId);
       const customerId = optionalId(req.query.customerId);
       const categoryId = optionalId(req.query.categoryId);
       const container = String(req.query.container ?? "").trim().slice(0, 100);
-      if ((from && !dateValid(from)) || (to && !dateValid(to)) ||
-          (from && to && from > to) ||
-          [locationId, customerId, categoryId].some((id) => Number.isNaN(id))) {
+      if (invalidStockQueryFilters(from, to, locationId, customerId, categoryId)) {
         return res.status(400).json({ message: "Invalid Stock Query filters" });
       }
-
       const stockLocation = locationId == null ? sql`` : sql`AND fb.erp_location_id = ${locationId}`;
       const saleLocation = locationId == null ? sql`` : sql`AND cob.location_id = ${locationId}`;
       const saleCustomer = customerId == null ? sql`` : sql`AND co.customer_id = ${customerId}`;
@@ -48,7 +47,6 @@ export function registerFactoryStockQueryReportRoutes(app: Express) {
       const saleTo = !to ? sql`` : sql`AND co.order_date <= ${to}::date`;
       const saleContainer = !container ? sql`` : sql`AND co.container_number = ${container}`;
       const productCategory = categoryId == null ? sql`` : sql`AND p.category_id = ${categoryId}`;
-
       // The stock query intentionally never dates current stock backwards.
       // Reserved/verified/loaded bales do not count as physically available.
       const [catalogResult, inventoryResult, salesResult, locationResult, customerResult, containerResult] = await Promise.all([
@@ -110,7 +108,6 @@ export function registerFactoryStockQueryReportRoutes(app: Express) {
           ORDER BY name
         `),
       ]);
-
       const products = resultRows<Row>(catalogResult).map((r) => ({
         id: number(r.id),
         name: String(r.name ?? ""),
@@ -131,8 +128,9 @@ export function registerFactoryStockQueryReportRoutes(app: Express) {
         const bales = number(r.bales), kg = number(r.kg);
         p.bales += bales;
         p.kg += kg;
-        p.locations.push({ id: r.locationId == null ? null : number(r.locationId),
-          name: String(r.locationName ?? "Unassigned"), bales, kg });
+        const buildLocationsEntry = () => ({ id: r.locationId == null ? null : number(r.locationId),
+        name: String(r.locationName ?? "Unassigned"), bales, kg });
+        p.locations.push(buildLocationsEntry());
       }
       const sales = resultRows<Row>(salesResult).map((r) => {
         const qty = number(r.qty), total = number(r.total);
@@ -169,4 +167,19 @@ export function registerFactoryStockQueryReportRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function invalidStockQueryFilters(
+  from: string,
+  to: string,
+  locationId: number | null,
+  customerId: number | null,
+  categoryId: number | null
+) {
+  return (
+    (from && !dateValid(from)) ||
+    (to && !dateValid(to)) ||
+    (from && to && from > to) ||
+    [locationId, customerId, categoryId].some((id) => Number.isNaN(id))
+  );
 }

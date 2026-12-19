@@ -1,3 +1,4 @@
+import type { PosContainerRow } from "./usePOSContainerTrackingStateHelpers";
 // Extracted from ./POSContainerTracking.tsx to keep that module under the source-size cap.
 import type { ReactNode } from "react";
 import { COLUMN_DEFS, type ColumnKey } from "./usePOSContainerTrackingStateHelpers";
@@ -38,6 +39,37 @@ export function POSContainerTrackingSection({
   | "visibleContainers"
 > & { renderColumnFilter: (field: ColumnKey) => ReactNode }) {
   const { t } = useModuleTranslation(posCatalog);
+
+  function renderDocumentCells(container: PosContainerRow) {
+    return (
+      <>
+        {isColumnVisible("docs") ? (
+          <TableCell className="whitespace-nowrap">
+            {container.docReceived ? (
+              <Badge variant="success" className="hover:bg-success-soft">
+                {t("pos.pOSContainerTrackingSection.received")}
+              </Badge>
+            ) : (
+              <Badge variant="secondary">{t("pos.pOSContainerTrackingSection.pending")}</Badge>
+            )}
+          </TableCell>
+        ) : null}
+        {isColumnVisible("docsSent") ? (
+          <TableCell className="whitespace-nowrap">
+            {container.docsSentDate ? (
+              formatDisplayDate(container.docsSentDate)
+            ) : container.docReceived ? (
+              <Badge variant="warning" className="hover:bg-warning-soft">
+                {t("pos.pOSContainerTrackingSection.notSent")}
+              </Badge>
+            ) : (
+              "—"
+            )}
+          </TableCell>
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <div
@@ -130,9 +162,7 @@ export function POSContainerTrackingSection({
                       {daysSincePortDeparture(container.portDepartureDate, todayISO) ?? "—"}
                     </TableCell>
                   ) : null}
-                  {isColumnVisible("truck") ? (
-                    <TableCell className="whitespace-nowrap font-mono">{container.numberPlate || "—"}</TableCell>
-                  ) : null}
+                  {renderTruckCell(isColumnVisible, container)}
                   {isColumnVisible("location") ? (
                     <TableCell className="whitespace-nowrap">{container.trackingLocation || "—"}</TableCell>
                   ) : null}
@@ -142,30 +172,7 @@ export function POSContainerTrackingSection({
                   {isColumnVisible("transporter") ? (
                     <TableCell className="whitespace-nowrap">{container.transporter || "—"}</TableCell>
                   ) : null}
-                  {isColumnVisible("docs") ? (
-                    <TableCell className="whitespace-nowrap">
-                      {container.docReceived ? (
-                        <Badge variant="success" className="hover:bg-success-soft">
-                          {t("pos.pOSContainerTrackingSection.received")}
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary">{t("pos.pOSContainerTrackingSection.pending")}</Badge>
-                      )}
-                    </TableCell>
-                  ) : null}
-                  {isColumnVisible("docsSent") ? (
-                    <TableCell className="whitespace-nowrap">
-                      {container.docsSentDate ? (
-                        formatDisplayDate(container.docsSentDate)
-                      ) : container.docReceived ? (
-                        <Badge variant="warning" className="hover:bg-warning-soft">
-                          {t("pos.pOSContainerTrackingSection.notSent")}
-                        </Badge>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                  ) : null}
+                  {renderDocumentCells(container)}
                 </TableRow>
               ))
             )}
@@ -174,4 +181,10 @@ export function POSContainerTrackingSection({
       )}
     </div>
   );
+}
+
+function renderTruckCell(isColumnVisible: (key: ColumnKey) => boolean, container: PosContainerRow) {
+  return isColumnVisible("truck") ? (
+    <TableCell className="whitespace-nowrap font-mono">{container.numberPlate || "—"}</TableCell>
+  ) : null;
 }

@@ -14,6 +14,69 @@ import {
   type ReadMicrocacheScope,
 } from "./readMicrocacheReadLocationIds";
 
+const readTopics = new Map<string, readonly RealtimeInvalidationTopic[]>([
+  ["/api/sales-report", ["pos", "accounting", "inventory", "reference"]],
+  ["/api/dashboard/sales-report-all", ["pos", "accounting", "inventory", "reference"]],
+  ["/api/pos/last-sold-prices", ["pos", "accounting"]],
+  ["/api/location-summary", ["inventory"]],
+  ["/api/stock-items", ["reference"]],
+  ["/api/stock-items/light", ["reference"]],
+  ["/api/stock-items/all-code-aliases", ["reference"]],
+  ["/api/locations", ["reference"]],
+  ["/api/reports/stock-movement", ["inventory", "accounting"]],
+  ["/api/reports/opening-stock-summary", ["inventory", "accounting"]],
+  ["/api/stock-transfers", ["inventory", "accounting"]],
+  ["/api/reports/containers", ["containers", "inventory", "accounting"]],
+  ["/api/containers", ["containers", "inventory", "accounting"]],
+  ["/api/containers/active", ["containers", "inventory", "accounting"]],
+  ["/api/containers/otw-items", ["containers", "inventory", "accounting"]],
+  ["/api/accounts/all", ["accounting", "reference"]],
+  ["/api/daybook", ["accounting"]],
+  ["/api/accounts/voucher-sidebar", ["accounting"]],
+  ["/api/stats/monthly-data", ["accounting"]],
+  ["/api/ledger-accounts", ["reference"]],
+  ["/api/ledger-accounts/parent-groups", ["reference"]],
+  ["/api/factory/payrolls", ["factory", "payroll", "accounting"]],
+  ["/api/factory/payrolls/preview", ["factory", "payroll", "accounting"]],
+  ["/api/payroll/worker-payments-summary", ["factory", "payroll", "accounting"]],
+  ["/api/factory/daily-bale-scans", ["scans"]],
+  ["/api/factory/daily-bale-scans/produced", ["scans"]],
+  ["/api/factory/raw-stock", ["factory", "inventory"]],
+  ["/api/factory/raw-stock/available-containers", ["factory", "inventory"]],
+  ["/api/factory/mix-batches", ["factory", "inventory"]],
+  ["/api/factory/bale-ledger", ["factory", "inventory"]],
+  ["/api/factory/production-value-report", ["factory", "inventory"]],
+  ["/api/factory/bales/stock-entry-history", ["factory", "inventory"]],
+  ["/api/factory/containers", ["factory", "containers"]],
+  ["/api/factory/daybook", ["factory", "accounting"]],
+  ["/api/factory/suppliers/with-balances", ["factory", "accounting"]],
+  ["/api/factory/bale-products", ["reference"]],
+  ["/api/factory/categories", ["reference"]],
+  ["/api/factory/settings", ["reference"]],
+  ["/api/factory/my-access", ["reference"]],
+  ["/api/factory/suppliers", ["reference"]],
+  ["/api/factory/worker-categories", ["reference"]],
+  // Customers include live ledger balances and must refresh after proforma, order or voucher changes.
+  ["/api/factory/customers", ["factory", "accounting", "reference"]],
+  ["/api/factory/cash-accounts", ["reference", "accounting"]],
+  ["/api/factory/workers", ["reference", "payroll", "accounting"]],
+  ["/api/factory/employees", ["reference", "payroll", "accounting"]],
+  ["/api/company-settings", ["reference"]],
+  ["/api/user/preferences", ["reference"]],
+  ["/api/customers", ["reference"]],
+  ["/api/bank-accounts", ["reference"]],
+  ["/api/fixed-assets", ["reference"]],
+  ["/api/stock-categories", ["reference"]],
+  ["/api/stock-grades", ["reference"]],
+  ["/api/stock-groups", ["reference"]],
+  ["/api/suppliers", ["reference"]],
+  ["/api/worker-groups/with-members", ["reference"]],
+  ["/api/employee-groups", ["reference"]],
+  ["/api/user/companies", ["reference"]],
+  ["/api/my-erp-pages", ["reference"]],
+  ["/api/payroll/bonus-locations", ["reference"]],
+]);
+
 function readTopicsForPath(path: string): RealtimeInvalidationTopic[] | undefined {
   if (/^\/api\/locations\/\d+\/inventory(?:\/light)?\/?$/.test(path)) return ["inventory"];
   if (/^\/api\/accounts\/ledger\/\d+\/transactions\/?$/.test(path)) return ["accounting"];
@@ -21,127 +84,9 @@ function readTopicsForPath(path: string): RealtimeInvalidationTopic[] | undefine
   if (/^\/api\/factory\/customer-(?:proformas|orders)\//.test(path)) return ["factory"];
   if (/^\/api\/factory\/workers\/attendance-report\/?$/.test(path)) return ["factory", "payroll"];
 
-  if (path === "/api/sales-report" || path === "/api/dashboard/sales-report-all") {
-    return ["pos", "accounting", "inventory", "reference"];
-  }
-
-  if (path === "/api/pos/last-sold-prices") {
-    return ["pos", "accounting"];
-  }
-
-  if (path === "/api/location-summary") {
-    return ["inventory"];
-  }
-
-  if (
-    path === "/api/stock-items" ||
-    path === "/api/stock-items/light" ||
-    path === "/api/stock-items/all-code-aliases" ||
-    path === "/api/locations"
-  ) {
-    return ["reference"];
-  }
-
-  if (
-    path === "/api/reports/stock-movement" ||
-    path === "/api/reports/opening-stock-summary" ||
-    path === "/api/stock-transfers"
-  ) {
-    return ["inventory", "accounting"];
-  }
-
-  if (
-    path === "/api/reports/containers" ||
-    path === "/api/containers" ||
-    path === "/api/containers/active" ||
-    path === "/api/containers/otw-items"
-  ) {
-    return ["containers", "inventory", "accounting"];
-  }
-
-  if (path === "/api/accounts/all") {
-    return ["accounting", "reference"];
-  }
-
-  if (path === "/api/daybook" || path === "/api/accounts/voucher-sidebar" || path === "/api/stats/monthly-data") {
-    return ["accounting"];
-  }
-
-  if (path === "/api/ledger-accounts" || path === "/api/ledger-accounts/parent-groups") {
-    return ["reference"];
-  }
-
-  if (
-    path === "/api/factory/payrolls" ||
-    path === "/api/factory/payrolls/preview" ||
-    path === "/api/payroll/worker-payments-summary"
-  ) {
-    return ["factory", "payroll", "accounting"];
-  }
-
-  if (path === "/api/factory/daily-bale-scans" || path === "/api/factory/daily-bale-scans/produced") {
-    return ["scans"];
-  }
-
-  if (
-    path === "/api/factory/raw-stock" ||
-    path === "/api/factory/raw-stock/available-containers" ||
-    path === "/api/factory/mix-batches" ||
-    path === "/api/factory/bale-ledger" ||
-    path === "/api/factory/production-value-report" ||
-    path === "/api/factory/bales/stock-entry-history"
-  ) {
-    return ["factory", "inventory"];
-  }
-
-  if (path === "/api/factory/containers") return ["factory", "containers"];
-
-  if (path === "/api/factory/daybook" || path === "/api/factory/suppliers/with-balances") {
-    return ["factory", "accounting"];
-  }
-
-  if (
-    path === "/api/factory/bale-products" ||
-    path === "/api/factory/categories" ||
-    path === "/api/factory/settings" ||
-    path === "/api/factory/my-access" ||
-    path === "/api/factory/suppliers" ||
-    path === "/api/factory/worker-categories"
-  ) {
-    return ["reference"];
-  }
-
-  // The customer list includes live ledger and unposted balances, not just identity data.
-  // A proforma transfer, order update, or voucher must evict this cached projection.
-  if (path === "/api/factory/customers") return ["factory", "accounting", "reference"];
-
-  if (path === "/api/factory/cash-accounts") return ["reference", "accounting"];
-
-  if (path === "/api/factory/workers" || path === "/api/factory/employees") {
-    return ["reference", "payroll", "accounting"];
-  }
-
+  const topics = readTopics.get(path);
+  if (topics) return [...topics];
   if (path.startsWith("/api/factory/")) return ["factory"];
-
-  if (
-    path === "/api/company-settings" ||
-    path === "/api/user/preferences" ||
-    path === "/api/customers" ||
-    path === "/api/bank-accounts" ||
-    path === "/api/fixed-assets" ||
-    path === "/api/stock-categories" ||
-    path === "/api/stock-grades" ||
-    path === "/api/stock-groups" ||
-    path === "/api/suppliers" ||
-    path === "/api/worker-groups/with-members" ||
-    path === "/api/employee-groups" ||
-    path === "/api/user/companies" ||
-    path === "/api/my-erp-pages" ||
-    path === "/api/payroll/bonus-locations"
-  ) {
-    return ["reference"];
-  }
-
   return undefined;
 }
 

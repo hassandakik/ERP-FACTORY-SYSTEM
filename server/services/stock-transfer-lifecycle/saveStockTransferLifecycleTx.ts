@@ -137,7 +137,7 @@ export async function saveStockTransferLifecycleTx(
     // Imported transfer movement evidence may exist even when this header flag
     // was never updated. The guard also allows a genuinely fully reversed
     // transfer to post again after its old movement deltas net to zero.
-    if (!wasApplied && !willBeOptional) {
+    if (shouldApplyStock(wasApplied, willBeOptional)) {
       await assertTransferNotAlreadyPostedTx(tx, { companyId, transferId, voucherId });
     }
     const oldDestinationLocationId = Number(locked.destination_location_id);
@@ -151,10 +151,8 @@ export async function saveStockTransferLifecycleTx(
       : [];
 
     let transition: StockTransferLifecycleResult["transition"];
-    if (wasApplied && willBeOptional) transition = "unpost";
-    else if (wasApplied && !willBeOptional) transition = "posted-edit";
-    else if (!wasApplied && !willBeOptional) transition = "post";
-    else transition = "draft-edit";
+
+    determineTransferTransition();
 
     // One revision spans the reversal and the reissue of a single edit, so the
     // pair reads back out of the journal as one event rather than two unrelated
@@ -162,7 +160,7 @@ export async function saveStockTransferLifecycleTx(
     const canonicalRevision = await nextStockTransferRevision(tx, companyId, transferId);
 
     const deltas: Decimal[] = [];
-    if (wasApplied && oldItems.length > 0) {
+    if (shouldReverseOldStock(wasApplied, oldItems)) {
       deltas.push(
         ...(await reverseAppliedItems(
           tx,
@@ -209,9 +207,7 @@ export async function saveStockTransferLifecycleTx(
       })
       .where(eq(stockTransferVouchers.id, transferId));
 
-    const voucherUpdates: Record<string, unknown> = { totalAmount: totalAmount.toFixed(2) };
-    if (headerSourceLocationId(normalizedItems)) voucherUpdates.locationId = headerSourceLocationId(normalizedItems);
-    if (input.voucherDate !== undefined) voucherUpdates.voucherDate = input.voucherDate;
+    const voucherUpdates = buildVoucherUpdates(totalAmount, normalizedItems, input);
     // User notes override the automatic location narration. Clearing them
     // restores the generated description in every voucher read path.
     voucherUpdates.description =
@@ -233,5 +229,31 @@ export async function saveStockTransferLifecycleTx(
       totalAmount: totalAmount.toFixed(2),
       items: savedItems,
     };
+
+    function determineTransferTransition() {
+      if (wasApplied && willBeOptional) transition = "unpost";
+      else if (wasApplied && !willBeOptional) transition = "posted-edit";
+      else if (!wasApplied && !willBeOptional) transition = "post";
+      else transition = "draft-edit";
+    }
   }
+}
+
+function buildVoucherUpdates(
+  totalAmount: Decimal,
+  normalizedItems: StockTransferLifecycleItem[],
+  input: SaveStockTransferLifecycleInput
+) {
+  const voucherUpdates: Record<string, unknown> = { totalAmount: totalAmount.toFixed(2) };
+  if (headerSourceLocationId(normalizedItems)) voucherUpdates.locationId = headerSourceLocationId(normalizedItems);
+  if (input.voucherDate !== undefined) voucherUpdates.voucherDate = input.voucherDate;
+  return voucherUpdates;
+}
+
+function shouldReverseOldStock(wasApplied: boolean, oldItems: StockTransferLifecycleItem[]) {
+  return wasApplied && oldItems.length > 0;
+}
+
+function shouldApplyStock(wasApplied: boolean, willBeOptional: boolean) {
+  return !wasApplied && !willBeOptional;
 }

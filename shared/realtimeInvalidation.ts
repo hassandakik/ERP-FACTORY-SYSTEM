@@ -158,17 +158,29 @@ export function shouldEmitWriteInvalidation(method: string, url: string): boolea
 export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWriteInvalidation {
   const path = requestPath(url);
   const locationIds = locationIdsFromWrite(path, body);
-  let topics: RealtimeInvalidationTopic[] | undefined;
+  const topics = erpWriteTopics(path) ?? factoryWriteTopics(path) ?? sharedWriteTopics(path);
+  return {
+    ...(topics ? { topics } : {}),
+    ...(locationIds ? { locationIds } : {}),
+  };
+}
 
+function matchesPath(path: string) {
+  return path === "/api/user-presence" || path.startsWith("/api/user-presence/");
+}
+function erpWriteTopics(path: string): RealtimeInvalidationTopic[] | undefined {
   if (path === "/api/exchange-rates") {
     // FX changes reprice only current management USD views, not old vouchers.
     // Separate topic lets other tabs refresh even intentionally stable reports.
-    topics = ["fx"];
-  } else if (startsWithAny(path, ["/api/pos", "/api/sales"])) {
-    topics = ["pos", "inventory", "accounting"];
-  } else if (startsWithAny(path, ["/api/stock-transfers", "/api/stock-transfer"])) {
-    topics = ["inventory", "accounting"];
-  } else if (
+    return ["fx"];
+  }
+  if (startsWithAny(path, ["/api/pos", "/api/sales"])) {
+    return ["pos", "inventory", "accounting"];
+  }
+  if (startsWithAny(path, ["/api/stock-transfers", "/api/stock-transfer"])) {
+    return ["inventory", "accounting"];
+  }
+  if (
     startsWithAny(path, [
       "/api/suppliers",
       "/api/customers",
@@ -184,16 +196,20 @@ export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWrite
       "/api/user-preferences",
     ])
   ) {
-    topics = ["reference"];
-  } else if (/^\/api\/locations(?:\/\d+)?\/?$/.test(path)) {
+    return ["reference"];
+  }
+  if (/^\/api\/locations(?:\/\d+)?\/?$/.test(path)) {
     // Location create, rename and archive change the cached reference list as
     // well as inventory views. Ordinary stock movements must stay inventory-only.
-    topics = ["inventory", "reference"];
-  } else if (startsWithAny(path, ["/api/inventory", "/api/locations", "/api/stock", "/api/bales"])) {
-    topics = ["inventory"];
-  } else if (startsWithAny(path, ["/api/vouchers", "/api/voucher-entries"])) {
-    topics = ["accounting", "inventory"];
-  } else if (
+    return ["inventory", "reference"];
+  }
+  if (startsWithAny(path, ["/api/inventory", "/api/locations", "/api/stock", "/api/bales"])) {
+    return ["inventory"];
+  }
+  if (startsWithAny(path, ["/api/vouchers", "/api/voucher-entries"])) {
+    return ["accounting", "inventory"];
+  }
+  if (
     startsWithAny(path, [
       "/api/accounts",
       "/api/ledger",
@@ -203,24 +219,34 @@ export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWrite
       "/api/golden-coast",
     ])
   ) {
-    topics = ["accounting"];
-  } else if (/^\/api\/factory\/customer-proformas\/\d+\/transfer\/?$/.test(path)) {
+    return ["accounting"];
+  }
+}
+function factoryWriteTopics(path: string): RealtimeInvalidationTopic[] | undefined {
+  if (/^\/api\/factory\/customer-proformas\/\d+\/transfer\/?$/.test(path)) {
     // Ownership changes affect customer-list balances as well as proforma cards.
-    topics = ["factory", "reference"];
-  } else if (path.startsWith("/api/factory/daybook")) {
-    topics = ["factory", "accounting"];
-  } else if (startsWithAny(path, ["/api/factory/payroll", "/api/factory-payroll"])) {
-    topics = ["factory", "payroll", "accounting"];
-  } else if (startsWithAny(path, ["/api/factory/daily-bale-scans", "/api/factory/ground-scan-items"])) {
-    topics = ["scans"];
-  } else if (startsWithAny(path, ["/api/factory/bale-products", "/api/factory/categories"])) {
+    return ["factory", "reference"];
+  }
+  if (path.startsWith("/api/factory/daybook")) {
+    return ["factory", "accounting"];
+  }
+  if (startsWithAny(path, ["/api/factory/payroll", "/api/factory-payroll"])) {
+    return ["factory", "payroll", "accounting"];
+  }
+  if (startsWithAny(path, ["/api/factory/daily-bale-scans", "/api/factory/ground-scan-items"])) {
+    return ["scans"];
+  }
+  if (startsWithAny(path, ["/api/factory/bale-products", "/api/factory/categories"])) {
     // The three live production projections include current catalogue names and prices.
-    topics = ["factory", "reference"];
-  } else if (startsWithAny(path, ["/api/factory/settings", "/api/factory/my-access", "/api/factory/users"])) {
-    topics = ["reference"];
-  } else if (startsWithAny(path, ["/api/factory/customers", "/api/factory/suppliers"])) {
-    topics = ["factory", "accounting", "reference"];
-  } else if (
+    return ["factory", "reference"];
+  }
+  if (startsWithAny(path, ["/api/factory/settings", "/api/factory/my-access", "/api/factory/users"])) {
+    return ["reference"];
+  }
+  if (startsWithAny(path, ["/api/factory/customers", "/api/factory/suppliers"])) {
+    return ["factory", "accounting", "reference"];
+  }
+  if (
     startsWithAny(path, [
       "/api/factory/workers",
       "/api/factory/employees",
@@ -228,14 +254,20 @@ export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWrite
       "/api/factory/cash-accounts",
     ])
   ) {
-    topics = ["payroll", "accounting", "reference"];
-  } else if (path.startsWith("/api/factory")) {
-    topics = ["factory"];
-  } else if (startsWithAny(path, ["/api/containers", "/api/import", "/api/sp"])) {
-    topics = ["containers", "inventory", "accounting"];
-  } else if (matchesPath(path)) {
-    topics = ["presence"];
-  } else if (
+    return ["payroll", "accounting", "reference"];
+  }
+  if (path.startsWith("/api/factory")) {
+    return ["factory"];
+  }
+}
+function sharedWriteTopics(path: string): RealtimeInvalidationTopic[] | undefined {
+  if (startsWithAny(path, ["/api/containers", "/api/import", "/api/sp"])) {
+    return ["containers", "inventory", "accounting"];
+  }
+  if (matchesPath(path)) {
+    return ["presence"];
+  }
+  if (
     startsWithAny(path, [
       "/api/notifications",
       "/api/intercompany-notifications",
@@ -245,19 +277,10 @@ export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWrite
       "/api/presence",
     ])
   ) {
-    topics = ["communications"];
+    return ["communications"];
   } else {
     // Families outside the chain above: see shared/realtimeWriteTopicRules.ts.
     const rule = findRealtimeWriteRule(path);
-    if (rule && "topics" in rule) topics = [...rule.topics];
+    if (rule && "topics" in rule) return [...rule.topics];
   }
-
-  return {
-    ...(topics ? { topics } : {}),
-    ...(locationIds ? { locationIds } : {}),
-  };
-}
-
-function matchesPath(path: string) {
-  return path === "/api/user-presence" || path.startsWith("/api/user-presence/");
 }

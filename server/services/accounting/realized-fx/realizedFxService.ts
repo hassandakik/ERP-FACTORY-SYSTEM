@@ -19,7 +19,6 @@ import { writeAuditEvent } from "../../audit";
 import { MonetaryFxError, fxCurrency, fxDay } from "../monetary-fx/monetaryFxRates";
 import { loadMatchTx, type Domain, type RealizedFxPreview } from "./realizedFxServiceHelpers";
 export type { RealizedFxPreview } from "./realizedFxServiceHelpers";
-
 const dec = (v: unknown) => new Decimal(String(v ?? "0"));
 const fmt = (n: Decimal) => n.toDecimalPlaces(6, Decimal.ROUND_HALF_UP).toFixed(6);
 export async function previewRealizedFxTx(
@@ -27,8 +26,7 @@ export async function previewRealizedFxTx(
   companyId: number,
   matchId: number
 ): Promise<RealizedFxPreview> {
-  if (!Number.isSafeInteger(companyId) || companyId <= 0 || !Number.isSafeInteger(matchId) || matchId <= 0)
-    throw new MonetaryFxError("FX_MATCH_INVALID", "Invalid match or company", 400);
+  validateIdentifiers(companyId, matchId);
   const row = await loadMatchTx(tx, companyId, matchId);
   const native = dec(row.amount),
     domain = row.domain;
@@ -48,24 +46,14 @@ export async function previewRealizedFxTx(
     recognitionVoucherId: row.recognition_voucher_id ? Number(row.recognition_voucher_id) : null,
   };
   const blocked = (issue: string): RealizedFxPreview => ({ ...base, status: "blocked", postable: false, issue });
-  if (row.voided_at || row.charge_deleted || row.settlement_deleted || row.charge_optional || row.settlement_optional)
+  const matchesVoidedChargeDeletedSettlement = () => row.voided_at || row.charge_deleted || row.settlement_deleted || row.charge_optional || row.settlement_optional;
+  if (matchesVoidedChargeDeletedSettlement())
     return blocked("A source voucher or match is deleted, unposted, or cancelled");
   if (code === "USD") return { ...base, status: "no_difference", postable: false, issue: null };
   // An edited voucher may no longer belong to the same party as the stored
   // open-item match. Only accept the original direct supplier/customer
   // ownership (linked customer-ledger ownership needs manual review).
-  const chargeParty =
-    domain === "customer"
-      ? row.charge_customer_id
-      : domain === "supplier"
-        ? row.charge_supplier_id
-        : row.charge_factory_supplier_id;
-  const settleParty =
-    domain === "customer"
-      ? row.settle_customer_id
-      : domain === "supplier"
-        ? row.settle_supplier_id
-        : row.settle_factory_supplier_id;
+  const { chargeParty, settleParty } = readParties(domain, row);
   if (
     Number(chargeParty) !== Number(row.party_id) ||
     Number(settleParty) !== Number(row.party_id) ||
@@ -74,10 +62,7 @@ export async function previewRealizedFxTx(
   )
     return blocked("Original customer/supplier ownership changed or requires linked-ledger review");
   if (
-    row.charge_currency === null ||
-    row.settlement_currency === null ||
-    fxCurrency(row.charge_currency) !== code ||
-    fxCurrency(row.settlement_currency) !== code ||
+    hasMissingCurrency(row, code) ||
     [
       row.charge_debit,
       row.charge_credit,
@@ -90,19 +75,8 @@ export async function previewRealizedFxTx(
     ].some((v) => v === null)
   )
     return blocked("Original currency and historical USD columns must be verified on both lines");
-  const chargeNative = domain === "customer" ? dec(row.charge_debit) : dec(row.charge_credit);
-  const settledNative = domain === "customer" ? dec(row.settle_credit) : dec(row.settle_debit);
-  const chargeBase = domain === "customer" ? dec(row.charge_base_debit) : dec(row.charge_base_credit);
-  const settledBase = domain === "customer" ? dec(row.settle_base_credit) : dec(row.settle_base_debit);
-  if (
-    native.lte(0) ||
-    chargeNative.lte(0) ||
-    settledNative.lte(0) ||
-    native.gt(chargeNative) ||
-    native.gt(settledNative) ||
-    chargeBase.lte(0) ||
-    settledBase.lte(0)
-  )
+  const { chargeNative, settledNative, chargeBase, settledBase } = readNativeAmounts(domain, row);
+  if (invalidAllocation(native, chargeNative, settledNative, chargeBase) || settledBase.lte(0))
     return blocked("Invoice/payment amounts are incompatible with the saved allocation");
   const chargeUsd = chargeBase.times(native).div(chargeNative);
   const settledUsd = settledBase.times(native).div(settledNative);
@@ -111,10 +85,8 @@ export async function previewRealizedFxTx(
   // Supplier:  Dr AP on settlement at lower USD value -> Cr FX gain.
   const gain = domain === "customer" ? settledUsd.minus(chargeUsd) : chargeUsd.minus(settledUsd);
   const gainRounded = gain.toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-  const recorded = !!row.realized_record_id;
-  const reversed = recorded && (!!row.reversed_by || !!row.recognition_deleted);
-  const status = recorded ? (reversed ? "reversed" : "recognized") : gainRounded.isZero() ? "no_difference" : "ready";
-  return {
+  const { reversed, status } = readRealization(row, gainRounded);
+  const buildPreviewRealizedFxTxResult = () => ({
     ...base,
     chargeHistoricalUsd: fmt(chargeUsd),
     settlementHistoricalUsd: fmt(settledUsd),
@@ -127,7 +99,8 @@ export async function previewRealizedFxTx(
         : reversed
           ? "Recognition voucher has been reversed; no automatic re-post"
           : null,
-  };
+  });
+  return buildPreviewRealizedFxTxResult();
 }
 export async function listRealizedFxTx(
   tx: DbTransaction,
@@ -255,3 +228,60 @@ export async function recognizeRealizedFxTx(
   );
   return { voucherId: Number(posted.voucher.id), replayed: posted.replayed, preview: fresh };
 }
+function readRealization(row: MatchedRow, gainRounded: Decimal) {
+  const recorded = !!row.realized_record_id;
+  const reversed = recorded && (!!row.reversed_by || !!row.recognition_deleted);
+  const status: "reversed" | "recognized" | "no_difference" | "ready" = recorded ? (reversed ? "reversed" : "recognized") : gainRounded.isZero() ? "no_difference" : "ready";
+  return { reversed, status };
+}
+
+function invalidAllocation(native: Decimal, chargeNative: Decimal, settledNative: Decimal, chargeBase: Decimal) {
+  return (
+    native.lte(0) ||
+    chargeNative.lte(0) ||
+    settledNative.lte(0) ||
+    native.gt(chargeNative) ||
+    native.gt(settledNative) ||
+    chargeBase.lte(0)
+  );
+}
+
+function readNativeAmounts(domain: Domain, row: MatchedRow) {
+  const chargeNative = domain === "customer" ? dec(row.charge_debit) : dec(row.charge_credit);
+  const settledNative = domain === "customer" ? dec(row.settle_credit) : dec(row.settle_debit);
+  const chargeBase = domain === "customer" ? dec(row.charge_base_debit) : dec(row.charge_base_credit);
+  const settledBase = domain === "customer" ? dec(row.settle_base_credit) : dec(row.settle_base_debit);
+  return { chargeNative, settledNative, chargeBase, settledBase };
+}
+
+function hasMissingCurrency(row: MatchedRow, code: string) {
+  return (
+    row.charge_currency === null ||
+    row.settlement_currency === null ||
+    fxCurrency(row.charge_currency) !== code ||
+    fxCurrency(row.settlement_currency) !== code
+  );
+}
+
+function readParties(domain: Domain, row: MatchedRow) {
+  const chargeParty =
+    domain === "customer"
+      ? row.charge_customer_id
+      : domain === "supplier"
+        ? row.charge_supplier_id
+        : row.charge_factory_supplier_id;
+  const settleParty =
+    domain === "customer"
+      ? row.settle_customer_id
+      : domain === "supplier"
+        ? row.settle_supplier_id
+        : row.settle_factory_supplier_id;
+  return { chargeParty, settleParty };
+}
+
+function validateIdentifiers(companyId: number, matchId: number) {
+  if (!Number.isSafeInteger(companyId) || companyId <= 0 || !Number.isSafeInteger(matchId) || matchId <= 0)
+    throw new MonetaryFxError("FX_MATCH_INVALID", "Invalid match or company", 400);
+}
+
+type MatchedRow = Awaited<ReturnType<typeof loadMatchTx>>;

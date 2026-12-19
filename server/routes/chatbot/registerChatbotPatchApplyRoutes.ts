@@ -92,11 +92,10 @@ export function registerChatbotPatchApplyRoutes(app: Express) {
 
         // Write the new content
         fs.writeFileSync(absPath, newContent, "utf8");
-
         // Log to code_patch_history
         const { description: patchDescription } = req.body;
         try {
-          await db.insert(codePatchHistory).values({
+          const buildValuesInput = () => ({
             companyId: companyId ?? 0,
             filePath,
             description: patchDescription || null,
@@ -104,6 +103,7 @@ export function registerChatbotPatchApplyRoutes(app: Express) {
             newContent,
             appliedByUserId: String(userId),
           });
+          await db.insert(codePatchHistory).values(buildValuesInput());
         } catch (_) {
           /* Non-fatal: don't fail the request if history logging fails */
         }

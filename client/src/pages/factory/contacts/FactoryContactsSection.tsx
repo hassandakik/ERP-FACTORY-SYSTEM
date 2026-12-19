@@ -69,6 +69,57 @@ export function FactoryContactsSection({
   | "visibility"
   | "visibleContacts"
 >) {
+  const renderFactoryContactsSectionContent = () => filtered.length === 0 ? (
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-white/80 px-4 py-20 text-center dark:border-indigo-400/20 dark:bg-card">
+        <BookMarked className="mb-4 h-12 w-12 text-indigo-300 dark:text-indigo-400/50" />
+        <p className="text-sm text-muted-foreground">
+          {search || contactFilter !== "all"
+            ? "No contacts match your search or filters."
+            : "No contacts yet. Add one to get started."}
+        </p>
+        {!search && contactFilter === "all" ? (
+          canCreateContact && (
+            <Button size="sm" className="mt-4" onClick={openNew}>
+              <Plus className="me-1 h-4 w-4" /> Add Contact
+            </Button>
+          )
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-4"
+            onClick={() => {
+              setSearch("");
+              setContactFilter("all");
+              setPage(1);
+            }}
+          >
+            Clear filters
+          </Button>
+        )}
+      </div>
+    ) : columnRules.noMatches ? (
+      <>
+        {columnRules.controls}
+        <p className="py-10 text-center text-sm text-muted-foreground" data-testid="factory-contacts-no-matches">
+          No contacts match the column filters.
+        </p>
+      </>
+    ) : (
+      <>
+        {columnRules.controls}
+        <FactoryContactsSectionContent
+          openEdit={openEdit}
+          prefs={prefs}
+          recordChanges={recordChanges}
+          setDeleteTarget={setDeleteTarget}
+          setPage={setPage}
+          setPrefs={setPrefs}
+          show={show}
+          visibleContacts={visibleContacts}
+        />
+      </>
+    );
   return (
     <div className="relative min-h-0 flex-1 overflow-y-auto">
       <div className="px-4 pt-5 sm:px-6">
@@ -175,60 +226,9 @@ export function FactoryContactsSection({
             </>
           }
         />
-
         {isLoading ? (
           renderContactsLoading()
-        ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-white/80 px-4 py-20 text-center dark:border-indigo-400/20 dark:bg-card">
-            <BookMarked className="mb-4 h-12 w-12 text-indigo-300 dark:text-indigo-400/50" />
-            <p className="text-sm text-muted-foreground">
-              {search || contactFilter !== "all"
-                ? "No contacts match your search or filters."
-                : "No contacts yet. Add one to get started."}
-            </p>
-            {!search && contactFilter === "all" ? (
-              canCreateContact && (
-                <Button size="sm" className="mt-4" onClick={openNew}>
-                  <Plus className="me-1 h-4 w-4" /> Add Contact
-                </Button>
-              )
-            ) : (
-              <Button
-                size="sm"
-                variant="outline"
-                className="mt-4"
-                onClick={() => {
-                  setSearch("");
-                  setContactFilter("all");
-                  setPage(1);
-                }}
-              >
-                Clear filters
-              </Button>
-            )}
-          </div>
-        ) : columnRules.noMatches ? (
-          <>
-            {columnRules.controls}
-            <p className="py-10 text-center text-sm text-muted-foreground" data-testid="factory-contacts-no-matches">
-              No contacts match the column filters.
-            </p>
-          </>
-        ) : (
-          <>
-            {columnRules.controls}
-            <FactoryContactsSectionContent
-              openEdit={openEdit}
-              prefs={prefs}
-              recordChanges={recordChanges}
-              setDeleteTarget={setDeleteTarget}
-              setPage={setPage}
-              setPrefs={setPrefs}
-              show={show}
-              visibleContacts={visibleContacts}
-            />
-          </>
-        )}
+        ) : renderFactoryContactsSectionContent()}
 
         <PaginationBar
           page={safePage}

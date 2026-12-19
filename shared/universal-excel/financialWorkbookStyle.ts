@@ -32,37 +32,8 @@ export function styleUniversalFinancialWorkbook(
     seen.add(layout.name);
     const ws = workbook.getWorksheet(layout.name);
     if (!ws) throw new Error("Financial worksheet not found: " + layout.name);
-    if (layout.headerRow !== undefined) {
-      if (!Number.isSafeInteger(layout.headerRow) || layout.headerRow < 1 || layout.headerRow > ws.rowCount) {
-        throw new Error("Invalid financial worksheet header position");
-      }
-      const row = ws.getRow(layout.headerRow);
-      if (!row.cellCount) throw new Error("Financial worksheet header is empty");
-      row.height = Math.max(22, row.height || 0);
-      for (let i = 1; i <= row.cellCount; i += 1) {
-        const cell = row.getCell(i);
-        if (cell.value === null || cell.value === undefined) continue;
-        if (!layout.preserveHeaderFill) {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: design.palette.primary } };
-        }
-        cell.font = { name: "Aptos", bold: true, size: 10, color: { argb: design.palette.onPrimary } };
-        cell.alignment = { ...cell.alignment, vertical: "middle", wrapText: true };
-      }
-    }
-    if (layout.titleRow !== undefined) {
-      if (
-        !Number.isSafeInteger(layout.titleRow) ||
-        layout.titleRow < 1 ||
-        layout.titleRow > ws.rowCount ||
-        (layout.headerRow !== undefined && layout.titleRow === layout.headerRow)
-      ) {
-        throw new Error("Invalid financial worksheet title position");
-      }
-      const cell = ws.getRow(layout.titleRow).getCell(1);
-      if (cell.value !== undefined && cell.value !== null) {
-        cell.font = { name: "Aptos Display", size: 15, bold: true, color: { argb: design.palette.primary } };
-      }
-    }
+    styleFinancialHeader(ws, layout, design);
+    styleFinancialTitle(ws, layout, design);
     // A print header is metadata, not a row. Existing headers, audit footers,
     // freeze panes, print ranges, cash/accounting signs and formatting survive.
     if (design.printLayout && design.showBranding && !ws.headerFooter?.oddHeader) {
@@ -70,4 +41,47 @@ export function styleUniversalFinancialWorkbook(
       if (design.footerText && !ws.headerFooter.oddFooter) ws.headerFooter.oddFooter = "&L" + design.footerText;
     }
   }
+}
+
+type FinancialDesign = ReturnType<typeof resolveUniversalExcelAppearance>;
+
+function styleFinancialHeader(ws: ExcelJS.Worksheet, layout: FinancialSheetAppearance, design: FinancialDesign) {
+  if (layout.headerRow !== undefined) {
+    if (!Number.isSafeInteger(layout.headerRow) || layout.headerRow < 1 || layout.headerRow > ws.rowCount) {
+      throw new Error("Invalid financial worksheet header position");
+    }
+    const row = ws.getRow(layout.headerRow);
+    if (!row.cellCount) throw new Error("Financial worksheet header is empty");
+    row.height = Math.max(22, row.height || 0);
+    for (let i = 1; i <= row.cellCount; i += 1) {
+      const cell = row.getCell(i);
+      styleHeaderCell(cell, layout, design);
+    }
+  }
+}
+
+function styleFinancialTitle(ws: ExcelJS.Worksheet, layout: FinancialSheetAppearance, design: FinancialDesign) {
+  if (layout.titleRow !== undefined) {
+    if (
+      !Number.isSafeInteger(layout.titleRow) ||
+      layout.titleRow < 1 ||
+      layout.titleRow > ws.rowCount ||
+      (layout.headerRow !== undefined && layout.titleRow === layout.headerRow)
+    ) {
+      throw new Error("Invalid financial worksheet title position");
+    }
+    const cell = ws.getRow(layout.titleRow).getCell(1);
+    if (cell.value !== undefined && cell.value !== null) {
+      cell.font = { name: "Aptos Display", size: 15, bold: true, color: { argb: design.palette.primary } };
+    }
+  }
+}
+
+function styleHeaderCell(cell: ExcelJS.Cell, layout: FinancialSheetAppearance, design: FinancialDesign) {
+  if (cell.value === null || cell.value === undefined) return;
+  if (!layout.preserveHeaderFill) {
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: design.palette.primary } };
+  }
+  cell.font = { name: "Aptos", bold: true, size: 10, color: { argb: design.palette.onPrimary } };
+  cell.alignment = { ...cell.alignment, vertical: "middle", wrapText: true };
 }

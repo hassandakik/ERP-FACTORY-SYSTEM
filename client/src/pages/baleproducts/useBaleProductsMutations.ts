@@ -1,8 +1,10 @@
+import { productImportNotice, sourceImportNotice, detectedColumnLabels } from "./baleImportNotices";
+
 // Extracted from ./useBaleProductsModel.tsx to keep that module under the source-size cap.
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import type { FactoryBaleProduct } from "@shared/schema";
-import { downloadNoPriceBaleOrderSheet,downloadPricedBaleOrderSheet } from "./baleOrderSheetExport";
+import { downloadNoPriceBaleOrderSheet, downloadPricedBaleOrderSheet } from "./baleOrderSheetExport";
 import { useBaleProductsState } from "./useBaleProductsState";
 import { API } from "@/lib/api/endpoints";
 import { clientLog } from "@/lib/clientLog";
@@ -60,13 +62,7 @@ export function useBaleProductsMutations({
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"], exact: false });
 
       const cols = result.detectedColumns || {};
-      const detectedInfo = [
-        cols.articleCode ? `Article Code: "${cols.articleCode}"` : null,
-        cols.sellingPrice ? `Sell Price: "${cols.sellingPrice}"` : null,
-        cols.source ? `Source: "${cols.source}"` : null,
-      ]
-        .filter(Boolean)
-        .join(", ");
+      const detectedInfo = detectedColumnLabels(cols);
 
       const noPriceColsFound = !cols.sellingPrice;
       const allSkipped = result.skippedNoArticleCode > 0 && result.created + result.updated === 0;
@@ -83,11 +79,7 @@ export function useBaleProductsMutations({
           variant: "destructive",
         });
       } else if (cols.source) {
-        toast({
-          title: "Import Complete",
-          description: `${result.created || 0} created, ${result.updated || 0} updated, ${result.sourcesUpdated || 0} sources saved. ${result.skippedUnknownSourceCodes || 0} unknown codes and ${result.skippedBlankSources || 0} blank sources skipped.`,
-          variant: result.skippedUnknownSourceCodes ? "destructive" : "default",
-        });
+        toast(sourceImportNotice(result));
       } else if (noPriceColsFound) {
         toast({
           title: "Import Complete — No Prices Updated",
@@ -95,16 +87,7 @@ export function useBaleProductsMutations({
           variant: "destructive",
         });
       } else {
-        const parts = [];
-        if (result.created) parts.push(`${result.created} created`);
-        if (result.updated) parts.push(`${result.updated} updated`);
-        if (result.pricesUpdated) parts.push(`${result.pricesUpdated} with prices`);
-        if (result.categoriesCreated) parts.push(`${result.categoriesCreated} categories auto-created`);
-        toast({
-          title: "Import Complete",
-          description:
-            (parts.join(", ") || "0 products processed") + (detectedInfo ? ` | Columns: ${detectedInfo}` : ""),
-        });
+        toast(productImportNotice(result, detectedInfo));
       }
 
       setImportDialogOpen(false);

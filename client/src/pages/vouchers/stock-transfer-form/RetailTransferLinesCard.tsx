@@ -11,7 +11,6 @@ import { type RetailPosItem } from "@/pages/pos/retailPosTypes";
 import { type TransferLine, type Location } from "./RetailTransferLocationSelects";
 
 export const availableQty = (item: RetailPosItem): number => Math.max(0, Number(item.quantity) || 0);
-
 export function RetailTransferLinesCard({
   lines,
   changeQuantity,
@@ -59,6 +58,45 @@ export function RetailTransferLinesCard({
   addItem: (item: RetailPosItem) => void;
   scanning: boolean;
 }) {
+  const renderRetailPhotoGallery = () =>
+    !sourceId ? (
+      <div className="p-5 text-sm text-muted-foreground">
+        {locationsLoading ? "Loading locations…" : "Choose a source location to see its items."}
+      </div>
+    ) : itemsLoading && !items.length ? (
+      <div className="p-5 text-sm text-muted-foreground">Loading items…</div>
+    ) : itemsError ? (
+      <div className="p-5 text-sm text-destructive">Unable to load inventory for this location.</div>
+    ) : !items.length ? (
+      <div className="p-5 text-sm text-muted-foreground">No matching items found at this location.</div>
+    ) : (
+      items.map((item) => (
+        <div key={item.variantId} className="flex items-center gap-2 border-b p-2 hover:bg-muted/30">
+          <RetailPhotoGallery
+            images={item.imageUrls ?? []}
+            title={`${item.brand} · ${item.name} · ${item.color} / ${item.size}`}
+            imageClassName="h-14 w-14 rounded border"
+          />
+          <button
+            type="button"
+            onClick={() => addItem(item)}
+            disabled={saving || scanning || availableQty(item) < 1}
+            className="min-w-0 flex-1 rounded-sm text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            data-testid={`retail-transfer-pick-${item.variantId}`}
+            aria-label={`Add ${item.name} ${item.color} ${item.size} to transfer`}
+          >
+            <div className="truncate text-sm font-semibold">{item.name}</div>
+            <div className="truncate text-xs text-muted-foreground">
+              {item.brand} · {item.color} / {item.size}
+            </div>
+            <div className="truncate font-mono text-xs text-muted-foreground">{item.barcode}</div>
+            <div className="text-xs font-medium">
+              {availableQty(item) > 0 ? `Available: ${availableQty(item)}` : "Out of stock"}
+            </div>
+          </button>
+        </div>
+      ))
+    );
   return (
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <Card className="min-w-0 overflow-hidden">
@@ -201,46 +239,7 @@ export function RetailTransferLinesCard({
             Click an item to add it; click its picture to view all photos. Scanning again adds one more.
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {!sourceId ? (
-            <div className="p-5 text-sm text-muted-foreground">
-              {locationsLoading ? "Loading locations…" : "Choose a source location to see its items."}
-            </div>
-          ) : itemsLoading && !items.length ? (
-            <div className="p-5 text-sm text-muted-foreground">Loading items…</div>
-          ) : itemsError ? (
-            <div className="p-5 text-sm text-destructive">Unable to load inventory for this location.</div>
-          ) : !items.length ? (
-            <div className="p-5 text-sm text-muted-foreground">No matching items found at this location.</div>
-          ) : (
-            items.map((item) => (
-              <div key={item.variantId} className="flex items-center gap-2 border-b p-2 hover:bg-muted/30">
-                <RetailPhotoGallery
-                  images={item.imageUrls ?? []}
-                  title={`${item.brand} · ${item.name} · ${item.color} / ${item.size}`}
-                  imageClassName="h-14 w-14 rounded border"
-                />
-                <button
-                  type="button"
-                  onClick={() => addItem(item)}
-                  disabled={saving || scanning || availableQty(item) < 1}
-                  className="min-w-0 flex-1 rounded-sm text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-                  data-testid={`retail-transfer-pick-${item.variantId}`}
-                  aria-label={`Add ${item.name} ${item.color} ${item.size} to transfer`}
-                >
-                  <div className="truncate text-sm font-semibold">{item.name}</div>
-                  <div className="truncate text-xs text-muted-foreground">
-                    {item.brand} · {item.color} / {item.size}
-                  </div>
-                  <div className="truncate font-mono text-xs text-muted-foreground">{item.barcode}</div>
-                  <div className="text-xs font-medium">
-                    {availableQty(item) > 0 ? `Available: ${availableQty(item)}` : "Out of stock"}
-                  </div>
-                </button>
-              </div>
-            ))
-          )}
-        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">{renderRetailPhotoGallery()}</div>
         <div className="border-t p-2 text-xs text-muted-foreground">
           {scanning ? "Checking barcode…" : "Scan with a hardware reader or press Enter in the search field."}
         </div>

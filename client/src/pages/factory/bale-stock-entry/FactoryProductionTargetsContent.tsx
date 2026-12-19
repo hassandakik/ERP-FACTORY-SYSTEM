@@ -58,6 +58,46 @@ export function FactoryProductionTargetsContent({
   | "setReferenceDate"
   | "tr"
 >) {
+  const renderCalendarDays = () => <div className="space-y-1">
+    <p className="pt-control-label">{periodType === "daily" ? tr("referenceDate") : "Date range"}</p>
+    {periodType === "daily" ? (
+      <Input
+        type="date"
+        value={referenceDate}
+        onChange={(event) => setReferenceDate(event.target.value)}
+        {...referenceDateProps(tr("referenceDate"))}
+        disabled={busy}
+      />
+    ) : (
+      <div className="flex items-center gap-1.5">
+        <Button
+          type="button"
+          variant="outline"
+          className="h-9 gap-2 tabular-nums"
+          onClick={() => setDateRangeOpen(true)}
+          disabled={busy}
+          title="Choose start and end dates from the calendar"
+          data-testid="button-production-targets-date-range"
+        >
+          <CalendarDays className="h-4 w-4" />
+          {period.start} — {period.end}
+        </Button>
+        {customRange && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setCustomRange(null)}
+            disabled={busy}
+            data-testid="button-reset-production-targets-date-range"
+            title={periodType === "weekly" ? "Restore full week" : "Restore full month"}
+          >
+            Reset
+          </Button>
+        )}
+      </div>
+    )}
+  </div>;
   return (
     <div className="pt-hero">
       <div className="pt-hero-intro">
@@ -69,7 +109,6 @@ export function FactoryProductionTargetsContent({
           <p className="pt-hero-description">{tr("productionSubtitle")}</p>
         </div>
       </div>
-
       <div className="pt-hero-controls">
         <div className="space-y-1">
           <p className="pt-control-label">{tr("period")}</p>
@@ -91,46 +130,7 @@ export function FactoryProductionTargetsContent({
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-1">
-          <p className="pt-control-label">{periodType === "daily" ? tr("referenceDate") : "Date range"}</p>
-          {periodType === "daily" ? (
-            <Input
-              type="date"
-              value={referenceDate}
-              onChange={(event) => setReferenceDate(event.target.value)}
-              {...referenceDateProps(tr("referenceDate"))}
-              disabled={busy}
-            />
-          ) : (
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                className="h-9 gap-2 tabular-nums"
-                onClick={() => setDateRangeOpen(true)}
-                disabled={busy}
-                title="Choose start and end dates from the calendar"
-                data-testid="button-production-targets-date-range"
-              >
-                <CalendarDays className="h-4 w-4" />
-                {period.start} — {period.end}
-              </Button>
-              {customRange && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setCustomRange(null)}
-                  disabled={busy}
-                  data-testid="button-reset-production-targets-date-range"
-                  title={periodType === "weekly" ? "Restore full week" : "Restore full month"}
-                >
-                  Reset
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
+        {renderCalendarDays()}
 
         {periodType === "daily" && (
           <Button
@@ -181,11 +181,7 @@ export function FactoryProductionTargetsContent({
             disabled={rows.length === 0 || busy}
             data-testid="button-send-production-whatsapp"
           >
-            {sendWhatsappMutation.isPending ? (
-              <Loader2 className="me-2 h-4 w-4 animate-spin" />
-            ) : (
-              <MessageCircle className="me-2 h-4 w-4" />
-            )}
+            {renderWhatsappAction(sendWhatsappMutation)}
             {sendWhatsappMutation.isPending ? tr("sendingWhatsappImage") : tr("sendWhatsappImage")}
           </Button>
         )}
@@ -208,5 +204,15 @@ export function FactoryProductionTargetsContent({
         )}
       </div>
     </div>
+  );
+}
+
+function renderWhatsappAction(
+  sendWhatsappMutation: import("@tanstack/react-query").UseMutationResult<void, Error, void, unknown>
+) {
+  return sendWhatsappMutation.isPending ? (
+    <Loader2 className="me-2 h-4 w-4 animate-spin" />
+  ) : (
+    <MessageCircle className="me-2 h-4 w-4" />
   );
 }

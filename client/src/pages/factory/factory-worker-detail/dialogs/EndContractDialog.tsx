@@ -61,6 +61,36 @@ export function EndContractDialog({
 }) {
   if (!worker) return null;
 
+  const renderButton = (activeEndResult: NonNullable<typeof endResult>) => payrollBalance > 0 ? (
+                <>
+                  <Button
+                    className="flex-1"
+                    onClick={voidAsync(() => handleEndContract(true))}
+                    disabled={endSubmitting || !endCashAccountId}
+                    data-testid="button-pay-now"
+                  >
+                    {endSubmitting ? "Processing..." : `Pay Now $${fmtNum(activeEndResult.balance)}`}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    onClick={voidAsync(() => handleEndContract(false))}
+                    disabled={endSubmitting}
+                    data-testid="button-pay-later"
+                  >
+                    Pay Later — End Contract
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  className="flex-1"
+                  onClick={voidAsync(() => handleEndContract(false))}
+                  disabled={endSubmitting}
+                  data-testid="button-end-confirm"
+                >
+                  {endSubmitting ? "Processing..." : "End Contract"}
+                </Button>
+              );
   return (
     <Dialog
       open={endOpen}
@@ -132,7 +162,6 @@ export function EndContractDialog({
             </p>
           </div>
         )}
-
         {endStep === 2 && endResult && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -189,36 +218,7 @@ export function EndContractDialog({
               >
                 <X className="h-4 w-4" />
               </Button>
-              {payrollBalance > 0 ? (
-                <>
-                  <Button
-                    className="flex-1"
-                    onClick={voidAsync(() => handleEndContract(true))}
-                    disabled={endSubmitting || !endCashAccountId}
-                    data-testid="button-pay-now"
-                  >
-                    {endSubmitting ? "Processing..." : `Pay Now $${fmtNum(endResult.balance)}`}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="flex-1"
-                    onClick={voidAsync(() => handleEndContract(false))}
-                    disabled={endSubmitting}
-                    data-testid="button-pay-later"
-                  >
-                    Pay Later — End Contract
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  className="flex-1"
-                  onClick={voidAsync(() => handleEndContract(false))}
-                  disabled={endSubmitting}
-                  data-testid="button-end-confirm"
-                >
-                  {endSubmitting ? "Processing..." : "End Contract"}
-                </Button>
-              )}
+              {renderButton(endResult)}
             </div>
           </div>
         )}

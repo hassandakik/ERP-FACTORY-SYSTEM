@@ -7,7 +7,11 @@ import {
   type HistoricalSalesRepairMovement,
   type HistoricalSalesRepairProposal,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
-import { RepairCheck, RewindAmplification, SaleRow } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
+import {
+  RepairCheck,
+  RewindAmplification,
+  SaleRow,
+} from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { originalProposalForSale } from "./historicalSalesCostRepairEvidence";
 import { MergedRecoveryResult } from "./historicalSalesCostRepairRecovery";
 import { proveClosedEras } from "./historicalSalesCostRepairErasClosed";
@@ -132,28 +136,31 @@ export function reportCheckpointRewindCoverage({
 }): void {
   // V52 diagnostic: why each remaining rewind-failure sale is not in an era.
   const eraGap = { noDeterminedStartBefore: 0, eraNeverCloses: 0, other: 0 };
-  for (const [key, movements] of movementsByTargetKey) {
-    if (forwardReplayResolvedKeys.has(key)) continue;
-    const checkpointState = checkpointStates.get(key);
-    if (!checkpointState) continue;
-    let quantityAfterGap = repairQuantity(checkpointState.quantity);
-    const startIndexes: number[] = [];
-    for (let position = movements.length - 1; position >= 0; position -= 1) {
-      const before = repairQuantity(quantityAfterGap.minus(repairQuantity(movements[position].quantityDelta)));
-      if (repairQuantity(movements[position].quantityDelta).gt(0) && before.isZero()) startIndexes.push(position);
-      quantityAfterGap = before;
+  const classifyEraCoverageGaps = () => {
+    for (const [key, movements] of movementsByTargetKey) {
+      if (forwardReplayResolvedKeys.has(key)) continue;
+      const checkpointState = checkpointStates.get(key);
+      if (!checkpointState) continue;
+      let quantityAfterGap = repairQuantity(checkpointState.quantity);
+      const startIndexes: number[] = [];
+      for (let position = movements.length - 1; position >= 0; position -= 1) {
+        const before = repairQuantity(quantityAfterGap.minus(repairQuantity(movements[position].quantityDelta)));
+        if (repairQuantity(movements[position].quantityDelta).gt(0) && before.isZero()) startIndexes.push(position);
+        quantityAfterGap = before;
+      }
+      movements.forEach((movement, position) => {
+        if (!movement.sale) return;
+        const blocks = (blockedSaleCodes.get(movement.sale.salesItemId) ?? []).filter(
+          (block) => block.status === "block"
+        );
+        if (blocks.length === 0 || !blocks.every((block) => REWIND_FAILURE_BLOCKS.test(block.code))) return;
+        if (!startIndexes.some((startIndex) => startIndex < position)) eraGap.noDeterminedStartBefore += 1;
+        else if (!startIndexes.some((startIndex) => startIndex > position)) eraGap.eraNeverCloses += 1;
+        else eraGap.other += 1;
+      });
     }
-    movements.forEach((movement, position) => {
-      if (!movement.sale) return;
-      const blocks = (blockedSaleCodes.get(movement.sale.salesItemId) ?? []).filter(
-        (block) => block.status === "block"
-      );
-      if (blocks.length === 0 || !blocks.every((block) => REWIND_FAILURE_BLOCKS.test(block.code))) return;
-      if (!startIndexes.some((startIndex) => startIndex < position)) eraGap.noDeterminedStartBefore += 1;
-      else if (!startIndexes.some((startIndex) => startIndex > position)) eraGap.eraNeverCloses += 1;
-      else eraGap.other += 1;
-    });
-  }
+  };
+  classifyEraCoverageGaps();
   checks.push({
     companyId,
     locationId: null,

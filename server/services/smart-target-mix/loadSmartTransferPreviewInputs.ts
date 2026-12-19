@@ -158,6 +158,42 @@ export async function loadSmartTransferPreviewInputs(
     sourceSalesMap.set(key, (sourceSalesMap.get(key) ?? 0) + parseQuantity(row.quantity));
   }
 
+  calculateSourceAvailability({
+    sourceInventoryRows,
+    sourceSalesMap,
+    targetCoverageDays,
+    sourceStocksByItem,
+    sourceNameById,
+  });
+  return {
+    done: false as const,
+    autoTarget,
+    requestedTarget,
+    includeOtw,
+    targetCoverageDays,
+    stockGroupIds,
+    categoryIds,
+    history,
+    warnings,
+    otwResult,
+    itemMetaById,
+    sourceStocksByItem,
+  };
+}
+
+function calculateSourceAvailability({
+  sourceInventoryRows,
+  sourceSalesMap,
+  targetCoverageDays,
+  sourceStocksByItem,
+  sourceNameById,
+}: {
+  sourceInventoryRows: { stockItemId: number; locationId: number; quantity: string; averageRate: string }[];
+  sourceSalesMap: Map<string, number>;
+  targetCoverageDays: number;
+  sourceStocksByItem: Map<number, SmartTransferSourceStock[]>;
+  sourceNameById: Map<number, string>;
+}) {
   for (const row of sourceInventoryRows) {
     const currentStock = wholeNonNegative(parseQuantity(row.quantity));
     // Reserve stock for local source sales: keep enough for the next coverage period
@@ -176,18 +212,4 @@ export async function loadSmartTransferPreviewInputs(
     });
     sourceStocksByItem.set(row.stockItemId, list);
   }
-  return {
-    done: false as const,
-    autoTarget,
-    requestedTarget,
-    includeOtw,
-    targetCoverageDays,
-    stockGroupIds,
-    categoryIds,
-    history,
-    warnings,
-    otwResult,
-    itemMetaById,
-    sourceStocksByItem,
-  };
 }

@@ -56,41 +56,61 @@ export function parseAisStreamMessage(raw: string | Buffer): AisUpdate | null {
   const observedAt = dateValue(metadata.time_utc ?? metadata.TimeUtc ?? metadata.timestamp);
 
   const position = record(message.PositionReport ?? message.positionReport);
-  if (position) {
-    const latitude = finite(position.Latitude ?? position.latitude ?? metadata.Latitude ?? metadata.latitude);
-    const longitude = finite(position.Longitude ?? position.longitude ?? metadata.Longitude ?? metadata.longitude);
-    if (latitude === null || longitude === null || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
-      return null;
-    }
-    return {
-      kind: "position",
-      mmsi,
-      vesselName,
-      latitude,
-      longitude,
-      speedKnots: finite(position.Sog ?? position.SOG ?? position.speedOverGround),
-      course: finite(position.Cog ?? position.COG ?? position.courseOverGround),
-      heading: finite(position.TrueHeading ?? position.trueHeading),
-      navigationStatus: stringValue(position.NavigationalStatus ?? position.navigationStatus),
-      observedAt,
-    };
-  }
+  const vessel = { mmsi, vesselName, observedAt };
+  if (position) return positionUpdate(vessel, position, metadata);
 
   const staticData = record(message.ShipStaticData ?? message.shipStaticData);
-  if (staticData) {
-    const imoRaw = finite(staticData.ImoNumber ?? staticData.IMO ?? staticData.imo);
-    const etaRaw = staticData.Eta ?? staticData.ETA ?? staticData.eta;
-    const eta = typeof etaRaw === "string" || typeof etaRaw === "number" ? dateValue(etaRaw, new Date(NaN)) : new Date(NaN);
-    return {
-      kind: "static",
-      mmsi,
-      vesselName: stringValue(staticData.Name ?? staticData.name) ?? vesselName,
-      imo: imoRaw && imoRaw > 0 ? String(Math.trunc(imoRaw)) : null,
-      destination: stringValue(staticData.Destination ?? staticData.destination),
-      eta: Number.isNaN(eta.getTime()) ? null : eta,
-      observedAt,
-    };
-  }
+  return staticData ? staticUpdate(vessel, staticData) : null;
+}
 
-  return null;
+type VesselObservation = { mmsi: string; vesselName: string | null; observedAt: Date };
+
+function positionUpdate(vessel: VesselObservation, position: JsonRecord, metadata: JsonRecord): AisUpdate | null {
+  const coordinates = positionCoordinates(position, metadata);
+  if (!coordinates) return null;
+  const { latitude, longitude } = coordinates;
+  return {
+    kind: "position",
+    mmsi: vessel.mmsi,
+    vesselName: vessel.vesselName,
+    latitude,
+    longitude,
+    speedKnots: finite(position.Sog ?? position.SOG ?? position.speedOverGround),
+    course: finite(position.Cog ?? position.COG ?? position.courseOverGround),
+    heading: finite(position.TrueHeading ?? position.trueHeading),
+    navigationStatus: stringValue(position.NavigationalStatus ?? position.navigationStatus),
+    observedAt: vessel.observedAt,
+  };
+}
+
+function arrivalEstimate(staticData: JsonRecord) {
+  const etaRaw = staticData.Eta ?? staticData.ETA ?? staticData.eta;
+  const eta =
+    typeof etaRaw === "string" || typeof etaRaw === "number" ? dateValue(etaRaw, new Date(NaN)) : new Date(NaN);
+  return Number.isNaN(eta.getTime()) ? null : eta;
+}
+
+function staticUpdate({ mmsi, vesselName, observedAt }: VesselObservation, staticData: JsonRecord): AisUpdate {
+  const imoRaw = finite(staticData.ImoNumber ?? staticData.IMO ?? staticData.imo);
+  const eta = arrivalEstimate(staticData);
+  return {
+    kind: "static",
+    mmsi,
+    vesselName: stringValue(staticData.Name ?? staticData.name) ?? vesselName,
+    imo: imoRaw && imoRaw > 0 ? String(Math.trunc(imoRaw)) : null,
+    destination: stringValue(staticData.Destination ?? staticData.destination),
+    eta,
+    observedAt,
+  };
+}
+
+function positionCoordinates(position: JsonRecord, metadata: JsonRecord) {
+  const latitude = finite(position.Latitude ?? position.latitude ?? metadata.Latitude ?? metadata.latitude);
+  const longitude = finite(position.Longitude ?? position.longitude ?? metadata.Longitude ?? metadata.longitude);
+  if (!validCoordinate(latitude, 90) || !validCoordinate(longitude, 180)) return null;
+  return { latitude, longitude };
+}
+
+function validCoordinate(value: number | null, limit: number): value is number {
+  return value !== null && value >= -limit && value <= limit;
 }

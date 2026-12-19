@@ -53,6 +53,50 @@ export function PosCheckoutStrip({
   const lockedPosEdit = Boolean(posUser && editVoucherId);
   if (!activeLocation) return null;
 
+  const renderPosPaymentMethodSelect = () => lockedPosEdit ? (
+      <PosCheckoutField field="method" icon={CreditCard} label={t("pos.modern.paymentMethod")}>
+        <div
+          className="rounded-md border border-input bg-muted/30 px-3 py-2 text-xs"
+          data-testid="pos-edit-payment-locked"
+        >
+          {isCreditSale ? "Credit" : "Original payment"} {mt("pos.posCheckoutStrip.unchanged")}
+        </div>
+      </PosCheckoutField>
+    ) : (
+      !isCreditSale && (
+        <>
+          <PosCheckoutField field="method" icon={CreditCard} label={t("pos.modern.paymentMethod")}>
+            <PosPaymentMethodSelect
+              value={paymentAccountType}
+              onChange={setPaymentAccountType}
+              locked={Boolean(posUser)}
+              label={t("pos.modern.paymentMethod")}
+              testId="select-account-type"
+              className="w-24"
+            />
+          </PosCheckoutField>
+
+          <PosCheckoutField field="account" icon={Wallet} label={t("pos.modern.account")}>
+            <UnifiedAccountPicker
+              options={(paymentAccountType === "bank"
+                ? Array.isArray(bankAccounts)
+                  ? bankAccounts
+                  : []
+                : cashLedgerAccounts
+              ).flatMap((account) =>
+                account.name?.trim() ? [{ value: String(account.id), name: account.name }] : []
+              )}
+              value={paymentAccountId || ""}
+              onChange={setPaymentAccountId}
+              disabled={!!posUser}
+              placeholder={paymentAccountType === "bank" ? "Select Bank" : "Select Cash"}
+              testId="select-payment-account"
+              className="w-full sm:w-[180px]"
+            />
+          </PosCheckoutField>
+        </>
+      )
+    );
   return (
     <PosCheckoutPanel ariaLabel={t("pos.modern.saleSettings")} desktopOnly>
       {/* Location — admin: full select; POS user: name badge or select if multiple */}
@@ -97,51 +141,7 @@ export function PosCheckoutStrip({
           data-testid="input-sale-date"
         />
       </PosCheckoutField>
-
-      {lockedPosEdit ? (
-        <PosCheckoutField field="method" icon={CreditCard} label={t("pos.modern.paymentMethod")}>
-          <div
-            className="rounded-md border border-input bg-muted/30 px-3 py-2 text-xs"
-            data-testid="pos-edit-payment-locked"
-          >
-            {isCreditSale ? "Credit" : "Original payment"} {mt("pos.posCheckoutStrip.unchanged")}
-          </div>
-        </PosCheckoutField>
-      ) : (
-        !isCreditSale && (
-          <>
-            <PosCheckoutField field="method" icon={CreditCard} label={t("pos.modern.paymentMethod")}>
-              <PosPaymentMethodSelect
-                value={paymentAccountType}
-                onChange={setPaymentAccountType}
-                locked={Boolean(posUser)}
-                label={t("pos.modern.paymentMethod")}
-                testId="select-account-type"
-                className="w-24"
-              />
-            </PosCheckoutField>
-
-            <PosCheckoutField field="account" icon={Wallet} label={t("pos.modern.account")}>
-              <UnifiedAccountPicker
-                options={(paymentAccountType === "bank"
-                  ? Array.isArray(bankAccounts)
-                    ? bankAccounts
-                    : []
-                  : cashLedgerAccounts
-                ).flatMap((account) =>
-                  account.name?.trim() ? [{ value: String(account.id), name: account.name }] : []
-                )}
-                value={paymentAccountId || ""}
-                onChange={setPaymentAccountId}
-                disabled={!!posUser}
-                placeholder={paymentAccountType === "bank" ? "Select Bank" : "Select Cash"}
-                testId="select-payment-account"
-                className="w-full sm:w-[180px]"
-              />
-            </PosCheckoutField>
-          </>
-        )
-      )}
+      {renderPosPaymentMethodSelect()}
 
       {!isSpCompany && (
         <div className="flex items-center gap-2">

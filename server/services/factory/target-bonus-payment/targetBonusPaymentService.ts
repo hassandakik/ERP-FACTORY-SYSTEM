@@ -103,8 +103,12 @@ export async function postTargetBonusPaymentsInTransaction(
   for (const choice of command.selections) {
     const review = await getReviewTx(tx, companyId, choice.date, choice.workerId);
     const existing = await findPaymentTx(tx, companyId, review.id);
-    const amount = review.amount;
-    if (!amount || review.extraBales <= 0) conflict("Review has no positive extra-bale entitlement");
+    const resolveAmount = () => {
+      const amount = review.amount;
+      if (!amount || review.extraBales <= 0) conflict("Review has no positive extra-bale entitlement");
+      return amount;
+    };
+    const amount = resolveAmount();
     let state: "POST" | "REPLAY";
     try {
       state = decideTargetBonusPaymentState(
@@ -118,13 +122,16 @@ export async function postTargetBonusPaymentsInTransaction(
       policyToHttp(error);
     }
     if (existing) {
-      if (
-        existing.status !== "POSTED" ||
-        Number(existing.cashAccountId) !== cashId ||
-        String(existing.paymentDate) !== command.paymentDate ||
-        String(existing.currency) !== command.currency
-      )
-        conflict("Worker/day was already paid or reversed with different payment details");
+      const checkExistingBonus = () => {
+        if (
+          existing.status !== "POSTED" ||
+          Number(existing.cashAccountId) !== cashId ||
+          String(existing.paymentDate) !== command.paymentDate ||
+          String(existing.currency) !== command.currency
+        )
+          conflict("Worker/day was already paid or reversed with different payment details");
+      };
+      checkExistingBonus();
       results.push({
         paymentId: Number(existing.id),
         reviewId: review.id,
@@ -163,13 +170,16 @@ export async function postTargetBonusPaymentsInTransaction(
           AND status='POSTED' LIMIT 1
       `)
     );
-    if (manualBonus)
-      conflict(
-        "A manual bonus was already paid for this worker/week; reconcile before posting the calculated daily bonus"
-      );
-    if (state !== "POST") conflict("Payment already exists");
-    if (command.paymentDate < choice.date) conflict("Payment cannot predate the finalized production day");
-    if (expenseId == null) expenseId = await expenseAccountTx(tx, companyId);
+    const checkManualBonus = async () => {
+      if (manualBonus)
+        conflict(
+          "A manual bonus was already paid for this worker/week; reconcile before posting the calculated daily bonus"
+        );
+      if (state !== "POST") conflict("Payment already exists");
+      if (command.paymentDate < choice.date) conflict("Payment cannot predate the finalized production day");
+      if (expenseId == null) expenseId = await expenseAccountTx(tx, companyId);
+    };
+    await checkManualBonus();
     const narration = `Production Targets extra-bale bonus: ${review.workerName} (${review.date})`;
     const { voucher, replayed } = await postErpVoucherTx(tx, {
       companyId,

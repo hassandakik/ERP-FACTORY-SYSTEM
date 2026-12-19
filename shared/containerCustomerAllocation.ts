@@ -229,15 +229,15 @@ export function buildCustomerPackingList(input: {
   }>;
 }): { containers: PackingListContainer[]; totalQty: number; totalWeightKg: number } {
   const containers: PackingListContainer[] = [];
-
   for (const container of input.containers) {
     const balesByArticle = new Map<string, Array<{ baleCode: string; weightKg: number }>>();
     for (const assignment of [...container.assignments].sort((a, b) => a.baleCode.localeCompare(b.baleCode))) {
-      const list = balesByArticle.get(assignment.articleCode) ?? [];
-      list.push({ baleCode: assignment.baleCode, weightKg: Number(assignment.weightKg) || 0 });
+      const resolveList = () => balesByArticle.get(assignment.articleCode) ?? [];
+      const list = resolveList();
+      const buildListEntry = () => ({ baleCode: assignment.baleCode, weightKg: Number(assignment.weightKg) || 0 });
+      list.push(buildListEntry());
       balesByArticle.set(assignment.articleCode, list);
     }
-
     // Walk every customer on the container in a stable order so each one takes
     // a distinct slice of the physical bales.
     const cursorByArticle = new Map<string, number>();
@@ -255,8 +255,7 @@ export function buildCustomerPackingList(input: {
       cursorByArticle.set(allocation.articleCode, cursor + qty);
 
       if (allocation.customerId !== input.customerId) continue;
-
-      lines.push({
+      const buildLinesEntry = () => ({
         articleCode: allocation.articleCode,
         productName: allocation.productName || allocation.articleCode,
         allocatedQty: qty,
@@ -264,6 +263,7 @@ export function buildCustomerPackingList(input: {
         baleCodes: slice.map((entry) => entry.baleCode),
         weightKg: Math.round(sumBy(slice, (entry) => entry.weightKg) * 1000) / 1000,
       });
+      lines.push(buildLinesEntry());
     }
 
     if (lines.length === 0) continue;

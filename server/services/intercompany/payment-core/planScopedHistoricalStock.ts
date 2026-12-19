@@ -33,33 +33,7 @@ export function planScopedHistoricalStock(
 
   const source = new Map(documents.stockCatalog.map((item) => [item.id, item]));
   const originalAliases = new Map<number, string[]>();
-  for (const alias of documents.stockAliases) {
-    if (source.get(alias.stockItemId)?.companyId !== alias.companyId) continue;
-    const aliases = originalAliases.get(alias.stockItemId) ?? [];
-    aliases.push(alias.aliasCode);
-    originalAliases.set(alias.stockItemId, aliases);
-  }
-  const codes = new Set(
-    [
-      ...documents.stockCatalog.filter((item) => item.companyId === propertiesId).map((item) => item.code),
-      ...documents.stockAliases.filter((alias) => alias.companyId === propertiesId).map((alias) => alias.aliasCode),
-      ...assignments.flatMap((item) => [item.code, ...item.aliases]),
-    ].map(norm)
-  );
-  const groups = new Set(
-    [
-      ...(documents.stockGroups ?? []).filter((group) => group.companyId === propertiesId).map((group) => group.code),
-      ...assignments.flatMap((item) => (item.group ? [item.group.code] : [])),
-    ].map(norm)
-  );
-  const groupLabels = new Map<string, Set<string>>();
-  for (const { group } of assignments) {
-    if (!group) continue;
-    const key = norm(group.code);
-    const labels = groupLabels.get(key) ?? new Set<string>();
-    labels.add(norm(group.name));
-    groupLabels.set(key, labels);
-  }
+  const { codes, groupLabels, groups } = groupStockCodes(documents, source, originalAliases, propertiesId, assignments);
   for (const item of assignments) {
     if (!conflicts.has(item.erpStockItemId)) continue;
     const original = source.get(item.erpStockItemId);
@@ -103,4 +77,41 @@ export function planScopedHistoricalStock(
   return replacements.size === assignments.filter((item) => conflicts.has(item.erpStockItemId)).length
     ? replacements
     : new Map();
+}
+
+function groupStockCodes(
+  documents: Namespace,
+  source: Map<number, Stock>,
+  originalAliases: Map<number, string[]>,
+  propertiesId: number,
+  assignments: readonly HistoricalStockAssignment[]
+) {
+  for (const alias of documents.stockAliases) {
+    if (source.get(alias.stockItemId)?.companyId !== alias.companyId) continue;
+    const aliases = originalAliases.get(alias.stockItemId) ?? [];
+    aliases.push(alias.aliasCode);
+    originalAliases.set(alias.stockItemId, aliases);
+  }
+  const codes = new Set(
+    [
+      ...documents.stockCatalog.filter((item) => item.companyId === propertiesId).map((item) => item.code),
+      ...documents.stockAliases.filter((alias) => alias.companyId === propertiesId).map((alias) => alias.aliasCode),
+      ...assignments.flatMap((item) => [item.code, ...item.aliases]),
+    ].map(norm)
+  );
+  const groups = new Set(
+    [
+      ...(documents.stockGroups ?? []).filter((group) => group.companyId === propertiesId).map((group) => group.code),
+      ...assignments.flatMap((item) => (item.group ? [item.group.code] : [])),
+    ].map(norm)
+  );
+  const groupLabels = new Map<string, Set<string>>();
+  for (const { group } of assignments) {
+    if (!group) continue;
+    const key = norm(group.code);
+    const labels = groupLabels.get(key) ?? new Set<string>();
+    labels.add(norm(group.name));
+    groupLabels.set(key, labels);
+  }
+  return { codes, groupLabels, groups };
 }

@@ -130,12 +130,12 @@ export function useAgentCardState({
     allOpenPartial.length > 0
       ? Math.min(...allOpenPartial.map((r) => r.remainingAmount).filter((a) => a > 0.01))
       : Infinity;
-  const allBudgetDesignated =
-    designatedPrepaidSum > 0 &&
-    prepaidBudget > 0 &&
-    (designatedPrepaidSum >= prepaidBudget - 0.01 ||
-      prepaidBudget - designatedPrepaidSum <= (isFinite(minOpenRemaining) ? minOpenRemaining : 0) ||
-      Math.abs(designatedPrepaidSum + netAdjustment - prepaidBudget) <= 1.0);
+  const allBudgetDesignated = getAllBudgetDesignated(
+    designatedPrepaidSum,
+    prepaidBudget,
+    minOpenRemaining,
+    netAdjustment
+  );
   const enhancedRemainder = allBudgetDesignated
     ? (offloadedDutyTotal ?? 0) * 2 + 1
     : remainderForOP + designatedPrepaidSum;
@@ -198,12 +198,12 @@ export function useAgentCardState({
     fuzzy: { label: "Fuzzy match", cls: "bg-warning-soft text-amber-200 border-warning-soft-border" },
     unmapped: { label: "No mapping", cls: "bg-muted text-slate-200 border-slate-400/30" },
   }[matchConfidence];
-
   // These cards are projections of the existing duty allocation state, not new calculations.
   const displayBalance = hasAdjustments ? adjustedBalance : ledgerBalance;
   const containerCount = clearedRows.length + partialRows.length + openRows.length + activePreviewRows.length;
   const upcomingDuty = remainingTransitRows.reduce((sum, row) => sum + row.dutyFee, 0);
-  const balanceKind = displayBalance === null ? "" : displayBalance > 0 ? "Dr" : displayBalance < 0 ? "Cr" : "";
+  const resolveDisplayBalanceDrCr = (activeDisplayBalance: NonNullable<typeof displayBalance>) => activeDisplayBalance > 0 ? "Dr" : activeDisplayBalance < 0 ? "Cr" : "";
+  const balanceKind = displayBalance === null ? "" : resolveDisplayBalanceDrCr(displayBalance);
   return {
     activePreviewRows,
     adjustedBalance,
@@ -268,4 +268,19 @@ export function useAgentCardState({
     waSending,
     warnings,
   };
+}
+
+function getAllBudgetDesignated(
+  designatedPrepaidSum: number,
+  prepaidBudget: number,
+  minOpenRemaining: number,
+  netAdjustment: number
+) {
+  return (
+    designatedPrepaidSum > 0 &&
+    prepaidBudget > 0 &&
+    (designatedPrepaidSum >= prepaidBudget - 0.01 ||
+      prepaidBudget - designatedPrepaidSum <= (isFinite(minOpenRemaining) ? minOpenRemaining : 0) ||
+      Math.abs(designatedPrepaidSum + netAdjustment - prepaidBudget) <= 1.0)
+  );
 }

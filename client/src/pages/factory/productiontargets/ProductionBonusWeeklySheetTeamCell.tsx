@@ -48,21 +48,16 @@ export function ProductionBonusWeeklySheetTeamCell({
         {members.map((member, memberIndex) => {
           const alreadyPaidManually = manualMode && manuallyPaidIds.includes(member.workerId);
           const eligible = !alreadyPaidManually && (manualMode || member.readyDays > 0);
-          const memberState = eligible
-            ? t("ready")
-            : member.paidDays
-              ? t("paidStatus")
-              : member.weeklyProjected
-                ? "Bonus projected"
-                : member.weeklyApproved
-                  ? "Bonus approved"
-                  : member.weeklyDays
-                    ? "Weekly bonus"
-                    : member.needsSetup
-                      ? t("needsSetup")
-                      : member.blockedDays
-                        ? t("needsReview")
-                        : t("sheetNoExtra");
+          const memberState = () => {
+            if (eligible) return t("ready");
+            if (member.paidDays) return t("paidStatus");
+            if (member.weeklyProjected) return "Bonus projected";
+            if (member.weeklyApproved) return "Bonus approved";
+            if (member.weeklyDays) return "Weekly bonus";
+            if (member.needsSetup) return t("needsSetup");
+            if (member.blockedDays) return t("needsReview");
+            return t("sheetNoExtra");
+          };
           return (
             <div
               key={member.workerId}
@@ -76,15 +71,7 @@ export function ProductionBonusWeeklySheetTeamCell({
                 checked={selected.includes(member.workerId)}
                 disabled={!eligible}
                 aria-label={t("selectBonus") + " " + member.workerName}
-                title={
-                  alreadyPaidManually
-                    ? "Manual bonus already paid for this week"
-                    : !eligible && (member.weeklyProjected || member.weeklyApproved || member.weeklyDays)
-                      ? "Weekly flat bonuses are handled in the Weekly Bonus Review & Pay section below"
-                      : !eligible
-                        ? "No approved or payable daily bonus for this worker"
-                        : undefined
-                }
+                title={bonusStatusLabel(alreadyPaidManually, eligible, member)}
                 onCheckedChange={(checked) => onToggle(member.workerId, checked === true)}
               />
               <span
@@ -114,12 +101,10 @@ export function ProductionBonusWeeklySheetTeamCell({
                 <span
                   className={
                     "mt-1 inline-flex max-w-full break-words rounded-md border px-2 py-0.5 text-xs font-medium " +
-                    (member.weeklyDays || member.weeklyProjected || member.weeklyApproved
-                      ? "border-indigo-500/20 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300"
-                      : "border-border/70 bg-muted/70 text-muted-foreground")
+                    weeklyActivityClass(member)
                   }
                 >
-                  {alreadyPaidManually ? "Manual paid" : manualMode ? "Enter manual payment" : memberState}
+                  {alreadyPaidManually ? "Manual paid" : manualMode ? "Enter manual payment" : memberState()}
                 </span>
                 {manualMode && selected.includes(member.workerId) && !alreadyPaidManually && (
                   <label className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-foreground">
@@ -144,4 +129,20 @@ export function ProductionBonusWeeklySheetTeamCell({
       </div>
     </th>
   );
+}
+
+function weeklyActivityClass(member: BonusSheetWorker) {
+  return member.weeklyDays || member.weeklyProjected || member.weeklyApproved
+    ? "border-indigo-500/20 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300"
+    : "border-border/70 bg-muted/70 text-muted-foreground";
+}
+
+function bonusStatusLabel(alreadyPaidManually: boolean, eligible: boolean, member: BonusSheetWorker) {
+  return alreadyPaidManually
+    ? "Manual bonus already paid for this week"
+    : !eligible && (member.weeklyProjected || member.weeklyApproved || member.weeklyDays)
+      ? "Weekly flat bonuses are handled in the Weekly Bonus Review & Pay section below"
+      : !eligible
+        ? "No approved or payable daily bonus for this worker"
+        : undefined;
 }

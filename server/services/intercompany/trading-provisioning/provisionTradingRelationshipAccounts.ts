@@ -150,42 +150,46 @@ export async function provisionTradingRelationshipAccounts(
 
   const resolved = {} as Mapping;
   const created: AccountRow[] = [];
-  let reusedAccounts = 0;
-  for (const spec of specs) {
-    const mappedId = existing?.[spec.field];
-    if (mappedId !== undefined && mappedId !== null) {
-      resolved[spec.field] = validatedMappedAccount(accounts, spec, mappedId).id;
-      reusedAccounts += 1;
-      continue;
-    }
-
-    const matches = accounts.filter((entry) => entry.companyId === spec.companyId && entry.code === spec.code);
-    if (matches.length > 1) throw invalid(`Duplicate ledger code ${spec.code} in company ${spec.companyId}`);
-    const match = matches[0];
-    if (match) {
-      if (!usableAccount(match, spec)) {
-        throw invalid(`Ledger code ${spec.code} already exists with the wrong type or an inactive/deleted record`);
+  const countReusedAccounts = async () => {
+    let reusedAccounts = 0;
+    for (const spec of specs) {
+      const mappedId = existing?.[spec.field];
+      if (mappedId !== undefined && mappedId !== null) {
+        resolved[spec.field] = validatedMappedAccount(accounts, spec, mappedId).id;
+        reusedAccounts += 1;
+        continue;
       }
-      resolved[spec.field] = match.id;
-      reusedAccounts += 1;
-      continue;
-    }
 
-    const [newAccount] = await tx
-      .insert(ledgerAccounts)
-      .values({
-        companyId: spec.companyId,
-        code: spec.code,
-        name: spec.name,
-        accountType: spec.accountType,
-        active: true,
-        openingBalance: "0",
-      })
-      .returning();
-    accounts.push(newAccount);
-    created.push(newAccount);
-    resolved[spec.field] = newAccount.id;
-  }
+      const matches = accounts.filter((entry) => entry.companyId === spec.companyId && entry.code === spec.code);
+      if (matches.length > 1) throw invalid(`Duplicate ledger code ${spec.code} in company ${spec.companyId}`);
+      const match = matches[0];
+      if (match) {
+        if (!usableAccount(match, spec)) {
+          throw invalid(`Ledger code ${spec.code} already exists with the wrong type or an inactive/deleted record`);
+        }
+        resolved[spec.field] = match.id;
+        reusedAccounts += 1;
+        continue;
+      }
+
+      const [newAccount] = await tx
+        .insert(ledgerAccounts)
+        .values({
+          companyId: spec.companyId,
+          code: spec.code,
+          name: spec.name,
+          accountType: spec.accountType,
+          active: true,
+          openingBalance: "0",
+        })
+        .returning();
+      accounts.push(newAccount);
+      created.push(newAccount);
+      resolved[spec.field] = newAccount.id;
+    }
+    return reusedAccounts;
+  };
+  const reusedAccounts = await countReusedAccounts();
   if (resolved.sourcePurchaseAccountId === resolved.sourceCostAccountId) {
     throw invalid("Purchases and COGS must be different accounts");
   }

@@ -152,19 +152,19 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
         }
 
         const { deposits, date, notes } = req.body;
-
-        if (!deposits || !Array.isArray(deposits) || deposits.length === 0) {
+        const hasDepositsProvided = () => !deposits || !Array.isArray(deposits) || deposits.length === 0;
+        if (hasDepositsProvided()) {
           return res.status(400).json({ message: "No deposits provided" });
         }
 
         if (!date) {
           return res.status(400).json({ message: "Date is required" });
         }
-
         // Validate all deposit amounts
         for (const deposit of deposits) {
           const amount = parseMoneyInput(deposit.amount);
-          if (!amount || amount.lte(0)) {
+          const hasAllDepositAmountsMust = () => !amount || amount.lte(0);
+          if (hasAllDepositAmountsMust()) {
             return res.status(400).json({
               message: "All deposit amounts must be positive numbers",
             });
@@ -189,15 +189,15 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
 
         // Calculate total amount
         const totalAmount = sumMoney(postable.map((d) => d.amount)).toNumber();
-
         // One voucher for all deposits (number allocated by the central engine).
         const requestSourceId = erpRequestSourceId(req);
-
         // Group deposits by employee group and create one debit per group
         const bulkDepByGroup = new Map<string, ReturnType<typeof toMoney>>();
         for (const d of postable) {
-          const grp = (bulkDepEmpGroupMap.get(d.employee.id) || "").trim() || "__default__";
-          bulkDepByGroup.set(grp, (bulkDepByGroup.get(grp) ?? toMoney(0)).plus(d.amount));
+          const resolveGrp = () => (bulkDepEmpGroupMap.get(d.employee.id) || "").trim() || "__default__";
+          const grp = resolveGrp();
+          const resolveBulkDepGroupGrp = () => bulkDepByGroup.set(grp, (bulkDepByGroup.get(grp) ?? toMoney(0)).plus(d.amount));
+          resolveBulkDepGroupGrp();
         }
         const bulkDepFreshAccounts = await storage.getAllLedgerAccounts(companyId);
         const bulkDepGroupDebits: ErpVoucherLine[] = [];
@@ -215,13 +215,13 @@ export function registerPayrollEmployeeDepositRoutes(app: Express) {
               active: true,
             });
           }
+          const resolveNarration = () => isDefault ? `Bulk salary deposit - ${postable.length} employees` : `Salary expense - ${grp}`;
           bulkDepGroupDebits.push({
             ledgerAccountId: expAccount.id,
             debit: grpTotal,
-            narration: isDefault ? `Bulk salary deposit - ${postable.length} employees` : `Salary expense - ${grp}`,
+            narration: resolveNarration(),
           });
         }
-
         // Voucher header and every entry commit together (balanced-voucher trigger).
         const { voucher, results } = await db.transaction(async (tx) => {
           // Credit each employee (employeeId on the line, no separate ledger account).

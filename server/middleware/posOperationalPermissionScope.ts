@@ -24,9 +24,7 @@ function deny(
   req: Request,
   res: Response,
   context: ActiveCompanyPermissionContext | null,
-  status: number,
-  code: string,
-  message: string
+  { status, code, message }: DenialReason
 ): void {
   logger.error(
     JSON.stringify({
@@ -173,14 +171,11 @@ export async function enforcePosOperationalPermissionScope(
         posViewOnly: context.posViewOnly,
       })
     ) {
-      deny(
-        req,
-        res,
-        context,
-        403,
-        "POS_VIEW_ONLY_WRITE_DENIED",
-        "This POS account is view-only and cannot make changes."
-      );
+      deny(req, res, context, {
+        status: 403,
+        code: "POS_VIEW_ONLY_WRITE_DENIED",
+        message: "This POS account is view-only and cannot make changes.",
+      });
       return;
     }
 
@@ -197,56 +192,38 @@ export async function enforcePosOperationalPermissionScope(
     });
 
     if (explicitLocation.conflict) {
-      deny(req, res, context, 400, "POS_LOCATION_CONFLICT", "All POS location identifiers in the request must match.");
+      deny(req, res, context, {
+        status: 400,
+        code: "POS_LOCATION_CONFLICT",
+        message: "All POS location identifiers in the request must match.",
+      });
       return;
     }
 
     let requiredLocationId = explicitLocation.locationId;
     const editVoucherId = parsePosSaleEditVoucherId(req.method, path);
     if (editVoucherId) {
-      const [voucher] = await db
-        .select({ locationId: vouchers.locationId })
-        .from(vouchers)
-        .where(
-          and(
-            eq(vouchers.id, editVoucherId),
-            eq(vouchers.companyId, context.companyId),
-            eq(vouchers.voucherType, "Sales"),
-            isNull(vouchers.deletedAt)
-          )
-        )
-        .limit(1);
-      if (!voucher?.locationId) {
-        deny(req, res, context, 404, "POS_SALE_NOT_FOUND", "Sale not found");
+      const sale = await resolveSaleLocation(editVoucherId, context.companyId, requiredLocationId);
+      if ("code" in sale) {
+        deny(req, res, context, sale);
         return;
       }
-      if (requiredLocationId && requiredLocationId !== voucher.locationId) {
-        deny(
-          req,
-          res,
-          context,
-          403,
-          "POS_SALE_LOCATION_CHANGE_DENIED",
-          "POS users cannot change the location of an existing sale."
-        );
-        return;
-      }
-      requiredLocationId = voucher.locationId;
+      requiredLocationId = sale.locationId;
     }
 
     if (requiredLocationId && !(await validateAssignedLocation(context, requiredLocationId))) {
-      deny(req, res, context, 403, "POS_LOCATION_ACCESS_DENIED", "You are not allowed to use this POS location.");
+      deny(req, res, context, {
+        status: 403,
+        code: "POS_LOCATION_ACCESS_DENIED",
+        message: "You are not allowed to use this POS location.",
+      });
       return;
     }
 
     if (isPosSaleCreate(req.method, path) && !(req.body as Record<string, unknown> | undefined)?.isCreditSale) {
-      if (!requiredLocationId) {
-        deny(req, res, context, 400, "POS_LOCATION_REQUIRED", "Location is required for POS sales.");
-        return;
-      }
-      const cashValidation = await validatePosCashAccount(context, requiredLocationId);
-      if (!cashValidation.valid) {
-        deny(req, res, context, 400, cashValidation.code, cashValidation.message);
+      const denial = await cashSaleDenial(context, requiredLocationId);
+      if (denial) {
+        deny(req, res, context, denial);
         return;
       }
     }
@@ -254,9 +231,61 @@ export async function enforcePosOperationalPermissionScope(
     next();
   } catch (error) {
     if (error instanceof ActiveCompanyPermissionContextError) {
-      deny(req, res, context, error.status, error.code, error.message);
+      deny(req, res, context, { status: error.status, code: error.code, message: error.message });
       return;
     }
     next(error);
   }
+}
+
+type DenialReason = {
+  status: number;
+  code: string;
+  message: string;
+};
+
+async function findActivePosSale(editVoucherId: number, companyId: number) {
+  const [voucher] = await db
+    .select({ locationId: vouchers.locationId })
+    .from(vouchers)
+    .where(
+      and(
+        eq(vouchers.id, editVoucherId),
+        eq(vouchers.companyId, companyId),
+        eq(vouchers.voucherType, "Sales"),
+        isNull(vouchers.deletedAt)
+      )
+    )
+    .limit(1);
+  return voucher;
+}
+
+async function cashSaleDenial(
+  context: ActiveCompanyPermissionContext,
+  locationId: number | null | undefined
+): Promise<DenialReason | null> {
+  if (!locationId) {
+    return { status: 400, code: "POS_LOCATION_REQUIRED", message: "Location is required for POS sales." };
+  }
+  const result = await validatePosCashAccount(context, locationId);
+  return result.valid ? null : { status: 400, code: result.code, message: result.message };
+}
+
+async function resolveSaleLocation(
+  voucherId: number,
+  companyId: number,
+  requestedLocation: number | null | undefined
+): Promise<DenialReason | { locationId: number }> {
+  const voucher = await findActivePosSale(voucherId, companyId);
+  if (!voucher?.locationId) {
+    return { status: 404, code: "POS_SALE_NOT_FOUND", message: "Sale not found" };
+  }
+  if (requestedLocation && requestedLocation !== voucher.locationId) {
+    return {
+      status: 403,
+      code: "POS_SALE_LOCATION_CHANGE_DENIED",
+      message: "POS users cannot change the location of an existing sale.",
+    };
+  }
+  return { locationId: voucher.locationId };
 }

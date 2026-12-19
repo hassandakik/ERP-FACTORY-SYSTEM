@@ -71,7 +71,7 @@ export const number = (x: unknown) => new Decimal(String(x ?? "0"));
 export const fixed = (x: Decimal) => x.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
 
 export function documentStatus(row: SourceRow, kind: ErpInventorySource, active: boolean): ErpInventoryAuditRow {
-  const expected = row.expected === null ? null : number(row.expected);
+  const expected = getExpected(row);
   const posted = row.posted === null ? null : number(row.posted);
   let status: ErpInventoryAuditStatus;
   let note: string;
@@ -123,4 +123,8 @@ export function documentStatus(row: SourceRow, kind: ErpInventorySource, active:
     status,
     note,
   };
+}
+
+function getExpected(row: SourceRow) {
+  return row.expected === null ? null : number(row.expected);
 }

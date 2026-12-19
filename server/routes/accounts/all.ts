@@ -31,8 +31,7 @@ export async function serveAccountListForCompany(
     // A Factory-pinned secondary tenant is a separate authorized scope, so
     // this overlay runs only when it matches the active session company.
     let currentUsdAccounts = accounts;
-    const liveFxOverlayEligible =
-      !balStartDate && !effectiveEndDate && Number(req.session?.currentCompanyId) === companyId;
+    const liveFxOverlayEligible = getLiveFxOverlayEligible(balStartDate, effectiveEndDate, req, companyId);
     if (!bookBalanceRequested && liveFxOverlayEligible) {
       try {
         const valuation = await getMonetaryFxValuation(companyId);
@@ -77,14 +76,8 @@ export async function serveAccountListForCompany(
     // Never retry writes and never weaken tenant scope to sidestep this error.
     let cause: unknown = error;
     let pgCode: string | undefined;
-    for (let i = 0; i < 5 && cause != null; i++) {
-      const details = getErrorDetails(cause);
-      if (typeof details.code === "string" && /^[0-9A-Z]{5}$/.test(details.code)) {
-        pgCode = details.code;
-        break;
-      }
-      cause = typeof cause === "object" && "cause" in cause ? cause.cause : null;
-    }
+
+    readPostgresErrorCode();
     logger.error("[accounts/list] Failed to assemble account balances", { error, companyId, pgCode, attempt });
     if ((pgCode === "40P01" || pgCode === "40001") && attempt === 0 && !res.headersSent) {
       return serveAccountListForCompany(req, res, companyId, 1);
@@ -93,6 +86,17 @@ export async function serveAccountListForCompany(
       res
         .status(500)
         .json({ message: "Accounts could not be loaded. Please try again.", code: "ACCOUNT_LIST_READ_FAILED" });
+    }
+
+    function readPostgresErrorCode() {
+      for (let i = 0; i < 5 && cause != null; i++) {
+        const details = getErrorDetails(cause);
+        if (typeof details.code === "string" && /^[0-9A-Z]{5}$/.test(details.code)) {
+          pgCode = details.code;
+          break;
+        }
+        cause = typeof cause === "object" && "cause" in cause ? cause.cause : null;
+      }
     }
   }
 }
@@ -122,4 +126,13 @@ export function registerAccountListRoutes(app: Express) {
 
     return serveAccountListForCompany(req, res, companyId);
   });
+}
+
+function getLiveFxOverlayEligible(
+  balStartDate: string | undefined,
+  effectiveEndDate: string | undefined,
+  req: Request,
+  companyId: number
+) {
+  return !balStartDate && !effectiveEndDate && Number(req.session?.currentCompanyId) === companyId;
 }

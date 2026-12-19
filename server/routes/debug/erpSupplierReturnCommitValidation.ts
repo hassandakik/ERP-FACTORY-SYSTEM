@@ -57,6 +57,11 @@ export function validateReturnCommitRows(
     if (!assigned.eq(expected)) throw new Error(`Allocated quantity does not match request for ${row.code}`);
     total = total.plus(expected);
   }
+  validatePostedAmounts(lines, sourceTotals);
+  return { totalQty: total.toFixed(3), allocatedBySource: sourceTotals };
+}
+
+function validatePostedAmounts(lines: ReturnCommitLine[], sourceTotals: Map<number, Decimal>) {
   const posted = new Map<number, Decimal>();
   for (const line of lines) {
     if (!Number.isSafeInteger(line.offloadItemId) || line.offloadItemId <= 0 || posted.has(line.offloadItemId))
@@ -65,5 +70,4 @@ export function validateReturnCommitRows(
   }
   if (sourceTotals.size !== posted.size || [...sourceTotals].some(([id, qty]) => !posted.get(id)?.eq(qty)))
     throw new Error("Posting lines differ from the checked allocation quantities");
-  return { totalQty: total.toFixed(3), allocatedBySource: sourceTotals };
 }

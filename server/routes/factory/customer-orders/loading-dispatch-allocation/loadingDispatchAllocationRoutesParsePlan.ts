@@ -92,21 +92,7 @@ export function parsePlan(raw: unknown): Plan {
     if (Object.keys(line).some((k) => !["articleCode", "expectedQty"].includes(k))) {
       fail(400, "INVALID_LINES", "Only articleCode and expectedQty are allowed in target lines");
     }
-    const articleCode = code(line.articleCode);
-    const expectedQty = line.expectedQty;
-    if (
-      !articleCode ||
-      articleCode.length > 50 ||
-      seen.has(articleCode) ||
-      typeof expectedQty !== "number" ||
-      !Number.isSafeInteger(expectedQty) ||
-      expectedQty < 0 ||
-      expectedQty > MAX_RESERVE
-    ) {
-      fail(400, "INVALID_LINES", "Article targets must use unique codes and whole nonnegative quantities");
-    }
-    seen.add(articleCode);
-    if (expectedQty > 0) lines.push({ articleCode, expectedQty });
+    applyArticleCode(line, seen, lines);
   }
   const ids = input.baleIds === undefined ? [] : input.baleIds;
   if (
@@ -121,4 +107,22 @@ export function parsePlan(raw: unknown): Plan {
     fail(400, "INVALID_AUTO", "autoAssignBales must be true or false");
   }
   return { lines, baleIds: ids as number[], autoAssignBales: input.autoAssignBales === true };
+}
+
+function applyArticleCode(line: Record<string, unknown>, seen: Set<string>, lines: PlanLine[]) {
+  const articleCode = code(line.articleCode);
+  const expectedQty = line.expectedQty;
+  if (
+    !articleCode ||
+    articleCode.length > 50 ||
+    seen.has(articleCode) ||
+    typeof expectedQty !== "number" ||
+    !Number.isSafeInteger(expectedQty) ||
+    expectedQty < 0 ||
+    expectedQty > MAX_RESERVE
+  ) {
+    fail(400, "INVALID_LINES", "Article targets must use unique codes and whole nonnegative quantities");
+  }
+  seen.add(articleCode);
+  if (expectedQty > 0) lines.push({ articleCode, expectedQty });
 }

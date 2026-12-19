@@ -28,7 +28,6 @@ export async function buildAccountStatementRows(opts: StatementPdfOptions) {
     openingBalance,
     t,
   } = asp1;
-
   // ── 3. Group entries by voucherId ──
   const voucherMap = new Map<
     number,
@@ -54,7 +53,7 @@ export async function buildAccountStatementRows(opts: StatementPdfOptions) {
       existing.totalCredit = existing.totalCredit.plus(c);
       if (!existing.narration && e.narration) existing.narration = e.narration;
     } else {
-      voucherMap.set(vid, {
+      const buildSetInput = () => ({
         voucherId: vid,
         voucherNumber: e.voucherNumber ?? "",
         voucherType: e.voucherType ?? "",
@@ -64,12 +63,14 @@ export async function buildAccountStatementRows(opts: StatementPdfOptions) {
         totalDebit: d,
         totalCredit: c,
       });
+      voucherMap.set(vid, buildSetInput());
     }
   }
   // Only USD-valued memo entries can contribute to the combined USD balance.
   // Negative IDs identify display-only rows and cannot be opened as vouchers.
   for (const [index, memo] of historicalMemo.entries()) {
-    if ((startDate && memo.date < startDate) || memo.amount === null) continue;
+    const matchesStartDate = () => (startDate && memo.date < startDate) || memo.amount === null;
+    if (matchesStartDate()) continue;
     const effect = toMoney(memo.amount);
     const id = -1000000 - index;
     voucherMap.set(id, {
@@ -87,7 +88,6 @@ export async function buildAccountStatementRows(opts: StatementPdfOptions) {
     const dc = new Date(a.voucherDate).getTime() - new Date(b.voucherDate).getTime();
     return dc !== 0 ? dc : a.voucherNumber.localeCompare(b.voucherNumber);
   });
-
   // ── 4. Running balance ──
   let running: Decimal = openingBalanceExact;
   const rowsWithBalance = rows.map((r) => {

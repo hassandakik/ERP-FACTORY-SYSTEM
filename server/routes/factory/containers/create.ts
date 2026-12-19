@@ -14,7 +14,10 @@ import { writeDaybookEntry, getOrCreateLedgerAccount } from "../helpers/_helpers
 import { FactoryFxRateRequiredError } from "../../../services/factory/factoryDocumentFxRate";
 import { factorySuppliers, factoryContainers, insertFactoryContainerSchema } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { postFactoryVoucherTx, type FactoryVoucherLine } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  postFactoryVoucherTx,
+  type FactoryVoucherLine,
+} from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { closedPeriodErrorResponse } from "../../../lib/closedPeriodError";
 import { containerFreightFxRateToUsd } from "../../../services/factory/factoryVoucherEntryAmounts";
 import { syncContainerCommissionJournalTx } from "../../../services/factory/containerCommissionJournal";
@@ -63,7 +66,7 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
               .select({ name: factorySuppliers.name })
               .from(factorySuppliers)
               .where(eq(factorySuppliers.id, container.supplierId));
-            supplierNameForDesc = sup?.name || "";
+            supplierNameForDesc = getSupName(sup);
           }
           const kgForDesc = toMoney(container.totalKg).toNumber();
           const rateForDesc = toMoney(container.ratePerKg).toNumber();
@@ -71,7 +74,7 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
           const descParts = [
             container.containerNumber,
             supplierNameForDesc,
-            kgForDesc > 0 ? `${kgForDesc.toLocaleString()} kg` : null,
+            formatWeight(kgForDesc),
             rateForDesc > 0 ? `${rateForDesc} ${ccyForDesc}/kg` : null,
           ].filter(Boolean);
 
@@ -139,28 +142,11 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
           const freightOwnAcctId = container.freightOwnAccountId ?? null;
           if (freightAmt.greaterThan(0) && container.freightAccountId) {
             let creditLine: FactoryVoucherLine;
-            if (freightPaidBy === "own" && freightOwnAcctId) {
-              // Cr Own account (paid by company itself)
-              creditLine = {
-                ledgerAccountId: freightOwnAcctId,
-                credit: freightAmt,
-                narration: `Freight paid via own account - container ${container.containerNumber}`,
-              };
-            } else if (freightPaidBy === "supplier" && container.freightSupplierId) {
-              // Cr Supplier Payable
-              creditLine = {
-                factorySupplierId: container.freightSupplierId,
-                credit: freightAmt,
-                narration: `Freight payable to supplier - container ${container.containerNumber}`,
-              };
-            } else {
-              // A one-sided freight journal would leave the voucher unbalanced;
-              // the container is not created (the transaction rolls back).
-              throw new Error("Freight needs a purchase supplier or an own account to credit");
-            }
+
+            postOwnFreight();
             await postFactoryVoucherTx(tx, {
               companyId,
-              voucherType: freightPaidBy === "own" ? "Payment" : "Journal",
+              voucherType: getVoucherType(freightPaidBy),
               voucherNumber: `FACTORY-FREIGHT-${container.id}`,
               voucherDate: container.arrivalDate || today,
               description: `Freight on container ${container.containerNumber}`,
@@ -177,6 +163,28 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
                 creditLine,
               ],
             });
+
+            function postOwnFreight() {
+              if (freightPaidBy === "own" && freightOwnAcctId) {
+                // Cr Own account (paid by company itself)
+                creditLine = {
+                  ledgerAccountId: freightOwnAcctId,
+                  credit: freightAmt,
+                  narration: `Freight paid via own account - container ${container.containerNumber}`,
+                };
+              } else if (freightPaidBy === "supplier" && container.freightSupplierId) {
+                // Cr Supplier Payable
+                creditLine = {
+                  factorySupplierId: container.freightSupplierId,
+                  credit: freightAmt,
+                  narration: `Freight payable to supplier - container ${container.containerNumber}`,
+                };
+              } else {
+                // A one-sided freight journal would leave the voucher unbalanced;
+                // the container is not created (the transaction rolls back).
+                throw new Error("Freight needs a purchase supplier or an own account to credit");
+              }
+            }
           }
           return container;
         });
@@ -213,4 +221,16 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
       }
     }
   );
+}
+
+function getVoucherType(freightPaidBy: string) {
+  return freightPaidBy === "own" ? "Payment" : "Journal";
+}
+
+function formatWeight(kgForDesc: number) {
+  return kgForDesc > 0 ? `${kgForDesc.toLocaleString()} kg` : null;
+}
+
+function getSupName(sup: { name: string }) {
+  return sup?.name || "";
 }

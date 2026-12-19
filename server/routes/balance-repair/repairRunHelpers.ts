@@ -120,15 +120,17 @@ function parseItems(items: unknown): StoredRepairRun {
     else if (raw.kind === "entry" && isId(raw.id)) run.entriesAdded.push(raw.id);
     else if (raw.kind === "undeleted" && isId(raw.id)) run.vouchersUndeleted.push(raw.id);
     else if (raw.kind === "orphan" && isId(raw.id) && isText(raw.voucherNumber))
-      run.orphanedVouchers.push({ id: raw.id, voucherNumber: raw.voucherNumber });
+      run.orphanedVouchers.push({
+        id: raw.id,
+        voucherNumber: raw.voucherNumber,
+      });
     else if (raw.kind === "transfer" && isTransferRow(raw.row)) run.transfers.push(raw.row);
-    else if (
-      raw.kind === "deposit" &&
-      isId(raw.contractId) &&
-      typeof raw.oldFlag === "boolean" &&
-      isNum(raw.oldPostedAmount)
-    )
-      run.deposits.push({ contractId: raw.contractId, oldFlag: raw.oldFlag, oldPostedAmount: raw.oldPostedAmount });
+    else if (isDeposit(raw) && isNum(raw.oldPostedAmount))
+      run.deposits.push({
+        contractId: raw.contractId,
+        oldFlag: raw.oldFlag,
+        oldPostedAmount: raw.oldPostedAmount,
+      });
     else throw invalid();
   }
   return run;
@@ -189,4 +191,10 @@ export async function loadRunForUndo(
     throw new RepairRunRefusal("REPAIR_RUN_ALREADY_UNDONE", "This repair has already been undone");
   }
   return run;
+}
+
+function isDeposit(
+  raw: Record<string, unknown>
+): raw is Record<string, unknown> & { contractId: number; oldFlag: boolean } {
+  return raw.kind === "deposit" && isId(raw.contractId) && typeof raw.oldFlag === "boolean";
 }

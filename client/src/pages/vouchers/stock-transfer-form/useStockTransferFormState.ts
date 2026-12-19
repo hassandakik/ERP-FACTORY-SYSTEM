@@ -106,15 +106,14 @@ export function useStockTransferFormState(props: StockTransferFormProps) {
 
   useTransferRateAutofill(transferEntries, stockTransferForm);
   useEffect(() => {
-    if (
-      stockTransferToEdit &&
+    const matchesStockTransferEditItems = () => stockTransferToEdit &&
       stockTransferToEdit.items &&
       voucherToEdit &&
       typeof voucherToEdit.voucherDate === "string" &&
       voucherToEdit.voucherDate.trim().length > 0 &&
       locations.length > 0 &&
-      stockItems.length > 0
-    ) {
+      stockItems.length > 0;
+    if (matchesStockTransferEditItems()) {
       if (hydratedVoucherIdRef.current === voucherIdToEdit) return;
       const formEntries = (stockTransferToEdit.items as StockTransferLineItem[]).map((item) => {
         const sourceLocation = locations.find((l) => l.id === item.sourceLocationId);

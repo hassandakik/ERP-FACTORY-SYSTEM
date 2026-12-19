@@ -1,3 +1,4 @@
+import type { ExistingAllocation } from "../../../../shared/containerCustomerAllocationHelpers";
 // Extracted from ./registerV5ContainerPlanAllocationRoutes.ts
 import type { Express, Request, Response } from "express";
 import { companyIdFor, positiveInt } from "./container-plan-request";
@@ -78,9 +79,9 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
         const containerId = positiveInt(params.containerId);
         const customerId = positiveInt(req.body?.customerId);
         const orderId = positiveInt(req.body?.orderId);
-        const notes = typeof req.body?.notes === "string" ? req.body.notes.trim().slice(0, 500) : null;
+        const resolveNotes = () => typeof req.body?.notes === "string" ? req.body.notes.trim().slice(0, 500) : null;
+        const notes = resolveNotes();
         const lines = Array.isArray(req.body?.lines) ? req.body.lines : [];
-
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         if (!planId || !containerId) return res.status(400).json({ message: "Invalid plan or container id" });
         if (!customerId) return res.status(400).json({ message: "Choose a customer" });
@@ -119,28 +120,11 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
             { productName: line.productName, plannedQty: line.plannedQty },
           ])
         );
-        const existingByArticle = new Map<string, number>();
-        const currentCustomerByArticle = new Map<string, number>();
-        const otherContainerByArticle = new Map<string, number>();
-        for (const allocation of allocations) {
-          if (allocation.containerId === containerId) {
-            existingByArticle.set(
-              allocation.articleCode,
-              (existingByArticle.get(allocation.articleCode) ?? 0) + allocation.allocatedQty
-            );
-            if (allocation.customerId === customerId) {
-              currentCustomerByArticle.set(
-                allocation.articleCode,
-                (currentCustomerByArticle.get(allocation.articleCode) ?? 0) + allocation.allocatedQty
-              );
-            }
-          } else if (allocation.customerId === customerId) {
-            otherContainerByArticle.set(
-              allocation.articleCode,
-              (otherContainerByArticle.get(allocation.articleCode) ?? 0) + allocation.allocatedQty
-            );
-          }
-        }
+        const { existingByArticle, currentCustomerByArticle, otherContainerByArticle } = indexCustomerQuantities(
+          allocations,
+          containerId,
+          customerId
+        );
 
         let demandByArticle: Map<string, number> | undefined;
         if (orderId) {
@@ -161,11 +145,11 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
           otherContainerByArticle,
           lines,
         });
-
         if (validation.accepted.length === 0) {
           await client.query("ROLLBACK");
+          const resolveMessage = () => validation.rejected[0]?.message || "No allocation line could be saved.";
           return res.status(409).json({
-            message: validation.rejected[0]?.message || "No allocation line could be saved.",
+            message: resolveMessage(),
             rejected: validation.rejected,
           });
         }
@@ -180,6 +164,8 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
 
         const positive = validation.accepted.filter((line) => line.qty > 0);
         for (const line of positive) {
+          const resolveSessionUserId = () => req.session.userId || null;
+          const resolveSessionUsername = () => req.session.username || null;
           await client.query(
             `INSERT INTO factory_container_plan_allocations
                (company_id, plan_id, plan_container_id, customer_id, order_id, article_code,
@@ -195,12 +181,11 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
               line.productName,
               line.qty,
               notes,
-              req.session.userId || null,
-              req.session.username || null,
+              resolveSessionUserId(),
+              resolveSessionUsername(),
             ]
           );
         }
-
         await client.query(
           `UPDATE factory_container_plans SET revision = revision + 1, updated_at = NOW()
            WHERE id = $1 AND company_id = $2`,
@@ -216,7 +201,6 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
             rejected: validation.rejected.length,
           },
         });
-
         const summary = await buildSummary(client, companyId, planId);
         await client.query("COMMIT");
 
@@ -238,4 +222,30 @@ export function registerV5ContainerAllocationRoutes(app: Express) {
       }
     }
   );
+}
+
+function indexCustomerQuantities(allocations: ExistingAllocation[], containerId: number, customerId: number) {
+  const existingByArticle = new Map<string, number>();
+  const currentCustomerByArticle = new Map<string, number>();
+  const otherContainerByArticle = new Map<string, number>();
+  for (const allocation of allocations) {
+    if (allocation.containerId === containerId) {
+      existingByArticle.set(
+        allocation.articleCode,
+        (existingByArticle.get(allocation.articleCode) ?? 0) + allocation.allocatedQty
+      );
+      if (allocation.customerId === customerId) {
+        currentCustomerByArticle.set(
+          allocation.articleCode,
+          (currentCustomerByArticle.get(allocation.articleCode) ?? 0) + allocation.allocatedQty
+        );
+      }
+    } else if (allocation.customerId === customerId) {
+      otherContainerByArticle.set(
+        allocation.articleCode,
+        (otherContainerByArticle.get(allocation.articleCode) ?? 0) + allocation.allocatedQty
+      );
+    }
+  }
+  return { existingByArticle, currentCustomerByArticle, otherContainerByArticle };
 }

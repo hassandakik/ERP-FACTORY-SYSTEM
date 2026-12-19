@@ -2,20 +2,20 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./ProductionTabPanel.tsx to keep that module under the source-size cap.
-import { Card,CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FlaskConical } from "lucide-react";
 import { fmtKg } from "../utils";
-import { useCompactDisplayUsdFormatter,useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
+import { useCompactDisplayUsdFormatter, useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { ExpandableCard } from "./ExpandableCard";
 import {
-getProductionSummaryFormulas,
-ProductionSummaryFormulaScope,
-ProductionSummaryMetric,
+  getProductionSummaryFormulas,
+  ProductionSummaryFormulaScope,
+  ProductionSummaryMetric,
 } from "./ProductionSummaryMetric";
 import { useProductionTabPanelState } from "./ProductionTabPanelSection";
-import { type SummaryState,type SummaryFormulas,ProductionMoneySummary } from "./ProductionMoneySummary";
+import { type SummaryState, type SummaryFormulas, ProductionMoneySummary } from "./ProductionMoneySummary";
 
 export function ProductionTabPanelCardSummaryBar({
   data,
@@ -170,6 +170,42 @@ export function ProductionTabPanelExpandableCardSection({
     "production-overview-batches",
     "Mix batch filters"
   );
+  const renderProductionMixBatchRow = () => (
+    <Table mobileLayout="cards">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Batch Code</TableHead>
+          <TableHead>Name</TableHead>
+          <TableHead>Date</TableHead>
+          <TableHead className="text-end">Weight (kg)</TableHead>
+          {!costsHidden && <TableHead className="text-end">Cost / kg</TableHead>}
+          {!costsHidden && <TableHead className="text-end">Total Cost</TableHead>}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rules.filteredRows.map((b) => (
+          <ProductionMixBatchRow
+            key={b.id}
+            batch={b}
+            costsHidden={costsHidden}
+            setSelectedMixBatchId={setSelectedMixBatchId}
+          />
+        ))}
+      </TableBody>
+      <tfoot>
+        <tr className="border-t-2">
+          <td colSpan={3} className="px-4 py-2 text-sm font-semibold text-muted-foreground">
+            Totals
+          </td>
+          <td className="px-4 py-2 text-end font-mono font-bold">{fmtKg(data?.rawMaterial.totalWeightKg ?? 0)}</td>
+          {!costsHidden && <td />}
+          {!costsHidden && (
+            <td className="px-4 py-2 text-end font-mono font-bold">{fmtMoney(data?.rawMaterial.totalCost ?? 0)}</td>
+          )}
+        </tr>
+      </tfoot>
+    </Table>
+  );
   return (
     <ExpandableCard
       title="Mix Batches"
@@ -193,50 +229,12 @@ export function ProductionTabPanelExpandableCardSection({
         <div className="table-responsive">
           {rules.controls}
           {rules.noMatches && <p className="text-sm text-muted-foreground">No batches match the column filters.</p>}
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Batch Code</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead className="text-end">Weight (kg)</TableHead>
-                {!costsHidden && <TableHead className="text-end">Cost / kg</TableHead>}
-                {!costsHidden && <TableHead className="text-end">Total Cost</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rules.filteredRows.map((b) => (
-                <ProductionMixBatchRow
-                  key={b.id}
-                  batch={b}
-                  costsHidden={costsHidden}
-                  setSelectedMixBatchId={setSelectedMixBatchId}
-                />
-              ))}
-            </TableBody>
-            <tfoot>
-              <tr className="border-t-2">
-                <td colSpan={3} className="px-4 py-2 text-sm font-semibold text-muted-foreground">
-                  Totals
-                </td>
-                <td className="px-4 py-2 text-end font-mono font-bold">
-                  {fmtKg(data?.rawMaterial.totalWeightKg ?? 0)}
-                </td>
-                {!costsHidden && <td />}
-                {!costsHidden && (
-                  <td className="px-4 py-2 text-end font-mono font-bold">
-                    {fmtMoney(data?.rawMaterial.totalCost ?? 0)}
-                  </td>
-                )}
-              </tr>
-            </tfoot>
-          </Table>
+          {renderProductionMixBatchRow()}
         </div>
       )}
     </ExpandableCard>
   );
 }
-
 function ProductionMixBatchRow({
   batch: b,
   costsHidden,

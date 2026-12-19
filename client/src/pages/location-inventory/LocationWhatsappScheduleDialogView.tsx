@@ -61,15 +61,19 @@ export function LocationWhatsappScheduleDialog({
     saveMutation,
   } = scheduleState;
 
-  const daySelectionValid = frequency === "daily" || daysOfWeek.length > 0;
-  const saveDisabled =
-    saveMutation.isPending ||
-    scheduleQuery.isLoading ||
-    !sendTime ||
-    !timezone.trim() ||
-    !daySelectionValid ||
-    (enabled && !whatsappReady) ||
-    (includeCost && !canSendWithCost);
+  const isSaveDisabled = () => {
+    const daySelectionValid = frequency === "daily" || daysOfWeek.length > 0;
+    const saveDisabled =
+      saveMutation.isPending ||
+      scheduleQuery.isLoading ||
+      !sendTime ||
+      !timezone.trim() ||
+      !daySelectionValid ||
+      (enabled && !whatsappReady) ||
+      (includeCost && !canSendWithCost);
+    return saveDisabled;
+  };
+  const saveDisabled = isSaveDisabled();
 
   const activeGroupName = useMemo(
     () => stockGroupsQuery.data?.find((row) => String(row.id) === stockGroupId)?.name ?? null,
@@ -89,6 +93,45 @@ export function LocationWhatsappScheduleDialog({
   const operationalStatus = scheduleStatus(scheduleQuery.data?.lastStatus ?? null);
   const OperationalIcon = operationalStatus?.Icon;
 
+  const renderScheduleStatus = () =>
+    enabled ? (
+      <>
+        <span className="font-medium text-foreground">{releaseDebtEnglish("Active schedule:")}</span>{" "}
+        {frequency === "daily"
+          ? "Every day"
+          : DAYS.filter((day) => daysOfWeek.includes(day.value))
+              .map((day) => day.label)
+              .join(", ")}
+        {` at ${sendTime || "--:--"} (${timezone || "timezone required"})`}. Report:{" "}
+        <span className="font-medium text-foreground">{includeCost ? "WITH COST" : "WITHOUT COST"}</span>.
+        {activeGroupName ? ` Group: ${activeGroupName}.` : " All stock groups."}
+        {activeCategoryName ? ` Category: ${activeCategoryName}.` : " All categories."}
+      </>
+    ) : (
+      "Automatic sending is currently off. You can save the schedule settings now and enable it later."
+    );
+  const renderLoader2 = () => <Button
+    onClick={() => saveMutation.mutate()}
+    disabled={saveDisabled || scheduleQuery.isError || !recordChanges.allowed}
+    title={recordChanges.reason ?? undefined}
+    data-testid="button-save-location-stock-schedule"
+  >
+    {saveMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+    Save Schedule
+  </Button>;
+  const renderReleaseDebtEnglish = () => <div className="rounded-md border p-3 space-y-1">
+    <p className="text-xs text-muted-foreground">{releaseDebtEnglish("WhatsApp destination")}</p>
+    <p className="text-sm font-medium">
+      {location.whatsappGroupName ||
+        (location.whatsappGroupChatId ? "Linked WhatsApp group" : "No group linked")}
+    </p>
+    {!whatsappReady && (
+      <p className="text-xs text-warning-soft-foreground">
+        Link and enable a WhatsApp group from the location WhatsApp settings before turning automatic
+        sending on.
+      </p>
+    )}
+  </div>;
   return (
     <>
       <Button
@@ -132,20 +175,7 @@ export function LocationWhatsappScheduleDialog({
             </div>
           ) : (
             <div className="space-y-5 py-2">
-              <div className="rounded-md border p-3 space-y-1">
-                <p className="text-xs text-muted-foreground">{releaseDebtEnglish("WhatsApp destination")}</p>
-                <p className="text-sm font-medium">
-                  {location.whatsappGroupName ||
-                    (location.whatsappGroupChatId ? "Linked WhatsApp group" : "No group linked")}
-                </p>
-                {!whatsappReady && (
-                  <p className="text-xs text-warning-soft-foreground">
-                    Link and enable a WhatsApp group from the location WhatsApp settings before turning automatic
-                    sending on.
-                  </p>
-                )}
-              </div>
-
+              {renderReleaseDebtEnglish()}
               <LocationWhatsappScheduleStatus
                 scheduleQuery={scheduleQuery}
                 operationalStatus={operationalStatus}
@@ -185,21 +215,7 @@ export function LocationWhatsappScheduleDialog({
               {frequency === "selected_days" && (
                 <div className="space-y-2">
                   <Label>{releaseDebtEnglish("Days")}</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {DAYS.map((day) => (
-                      <Button
-                        key={day.value}
-                        type="button"
-                        variant={daysOfWeek.includes(day.value) ? "default" : "outline"}
-                        size="sm"
-                        className="h-8 min-w-12"
-                        onClick={() => toggleDay(day.value)}
-                        data-testid={`button-location-stock-day-${day.value}`}
-                      >
-                        {day.label}
-                      </Button>
-                    ))}
-                  </div>
+                  <div className="flex flex-wrap gap-2">{renderDayOptions(daysOfWeek, toggleDay)}</div>
                   {!daysOfWeek.length && <p className="text-xs text-destructive">Select at least one day.</p>}
                 </div>
               )}
@@ -247,42 +263,34 @@ export function LocationWhatsappScheduleDialog({
               />
 
               <div className={cn("rounded-md border p-3 text-xs text-muted-foreground", enabled && "bg-muted/30")}>
-                {enabled ? (
-                  <>
-                    <span className="font-medium text-foreground">{releaseDebtEnglish("Active schedule:")}</span>{" "}
-                    {frequency === "daily"
-                      ? "Every day"
-                      : DAYS.filter((day) => daysOfWeek.includes(day.value))
-                          .map((day) => day.label)
-                          .join(", ")}
-                    {` at ${sendTime || "--:--"} (${timezone || "timezone required"})`}. Report:{" "}
-                    <span className="font-medium text-foreground">{includeCost ? "WITH COST" : "WITHOUT COST"}</span>.
-                    {activeGroupName ? ` Group: ${activeGroupName}.` : " All stock groups."}
-                    {activeCategoryName ? ` Category: ${activeCategoryName}.` : " All categories."}
-                  </>
-                ) : (
-                  "Automatic sending is currently off. You can save the schedule settings now and enable it later."
-                )}
+                {renderScheduleStatus()}
               </div>
             </div>
           )}
-
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setOpen(false)} disabled={saveMutation.isPending}>
               Cancel
             </Button>
-            <Button
-              onClick={() => saveMutation.mutate()}
-              disabled={saveDisabled || scheduleQuery.isError || !recordChanges.allowed}
-              title={recordChanges.reason ?? undefined}
-              data-testid="button-save-location-stock-schedule"
-            >
-              {saveMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-              Save Schedule
-            </Button>
+            {renderLoader2()}
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </>
   );
+}
+
+function renderDayOptions(daysOfWeek: number[], toggleDay: (day: number) => void) {
+  return DAYS.map((day) => (
+    <Button
+      key={day.value}
+      type="button"
+      variant={daysOfWeek.includes(day.value) ? "default" : "outline"}
+      size="sm"
+      className="h-8 min-w-12"
+      onClick={() => toggleDay(day.value)}
+      data-testid={`button-location-stock-day-${day.value}`}
+    >
+      {day.label}
+    </Button>
+  ));
 }

@@ -1,3 +1,4 @@
+import type { ProductionResponse } from "../factoryProductionTargetsModel";
 // Extracted from ./productionWeeklyExcel.ts to keep that module under the source-size cap.
 import type ExcelJS from "exceljs";
 import { isProductionWorkday } from "@shared/productionTargetBonusWeeklyMethod";
@@ -60,7 +61,6 @@ export function splitTeamBales(
   });
   return shares;
 }
-
 export function buildWeeklyProductionData(days: ProductionReportDay[]) {
   const summary = [];
   const teams: DailyTeamRecord[] = [];
@@ -83,12 +83,12 @@ export function buildWeeklyProductionData(days: ProductionReportDay[]) {
       linkedDays: number;
     }
   >();
-
   for (const { date, snapshot } of [...days].sort((a, b) => a.date.localeCompare(b.date))) {
     if (!isProductionWorkday(date)) continue;
     const totals = summarizeProductionRows(snapshot.rows);
     const absentCount = snapshot.rows.filter((row) => row.status === "Absent").length;
-    const dayStatus = snapshot.finalized ? "Finalized" : "Open / live";
+    const resolveDayStatus = () => snapshot.finalized ? "Finalized" : "Open / live";
+    const dayStatus = resolveDayStatus();
     summary.push({
       date,
       workers: snapshot.rows.length,
@@ -96,44 +96,25 @@ export function buildWeeklyProductionData(days: ProductionReportDay[]) {
       status: dayStatus,
       ...totals,
     });
-
     // Rebuild links from EACH day's date-effective API result, not the current
     // on-screen state. A team gets one produced count, never one per member.
     const memberRows = new Map<number, ProductionRow[]>();
     const linkedCredits = new Map<number, number>();
-    for (const row of snapshot.rows) {
-      if (row.linkGroupId == null) continue;
-      const group = memberRows.get(row.linkGroupId) ?? [];
-      group.push(row);
-      memberRows.set(row.linkGroupId, group);
-    }
-
+    indexLinkedMembers(snapshot, memberRows);
     for (const group of collapseLinkedProductionRows(snapshot.rows)) {
-      const members = group.linkGroupId == null ? [group] : (memberRows.get(group.linkGroupId) ?? [group]);
-      const targetValues = members.map((member) => member.targetBales);
-      const target = targetValues.every((value) => value == null)
-        ? null
-        : targetValues.reduce<number>((sum, value) => sum + (value ?? 0), 0);
-      const absentTarget = members.reduce(
-        (sum, member) => sum + (member.status === "Absent" ? (member.targetBales ?? 0) : 0),
-        0
-      );
-      const expected = (target ?? 0) - absentTarget;
-      const produced = group.producedBales ?? 0;
-      const credited =
-        group.linkGroupId == null ? new Map([[group.personId, produced]]) : splitTeamBales(produced, members);
-      if (group.linkGroupId != null) {
-        for (const [workerId, share] of credited) linkedCredits.set(workerId, share);
-      }
+      const { members, target, absentTarget, expected } = resolveGroupTargets(group, memberRows);
+      const { produced, credited } = calculateGroupCredit(group, members, linkedCredits);
+      const resolveTeam = () => group.linkGroupId == null ? "Individual" : "Linked #" + group.linkGroupId;
+      const resolveCategory = () => group.category || "Uncategorized";
       teams.push({
         date,
-        category: group.category || "Uncategorized",
+        category: resolveCategory(),
         people: members.map((member) => member.name).join(" + "),
         codes: members
           .map((member) => member.code || "")
           .filter(Boolean)
           .join(" + "),
-        team: group.linkGroupId == null ? "Individual" : "Linked #" + group.linkGroupId,
+        team: resolveTeam(),
         target,
         absentTarget,
         expected,
@@ -146,14 +127,11 @@ export function buildWeeklyProductionData(days: ProductionReportDay[]) {
         dayStatus,
       });
     }
-
     for (const row of snapshot.rows) {
-      const linkMembers = row.linkGroupId == null ? [] : (memberRows.get(row.linkGroupId) ?? [row]);
-      const partners = linkMembers.filter((member) => member.personId !== row.personId);
-      const soloProduced = row.linkGroupId == null ? (row.producedBales ?? 0) : 0;
+      const { partners, soloProduced } = summarizePartnerOutput(row, memberRows);
       const linkedProduced = linkedCredits.get(row.personId) ?? 0;
       const totalProduced = soloProduced + linkedProduced;
-      history.push({
+      const buildHistoryEntry = () => ({
         date,
         workerId: row.personId,
         name: row.name,
@@ -167,10 +145,11 @@ export function buildWeeklyProductionData(days: ProductionReportDay[]) {
         linkedProduced,
         totalProduced,
         // This is shown as a REFERENCE only and is never totaled per worker.
-        sharedTeamProduced: row.linkGroupId == null ? null : (row.producedBales ?? 0),
+        sharedTeamProduced: linkedProduction(row),
         dayStatus,
       });
-      const stats = workerTotals.get(row.personId) ?? {
+      history.push(buildHistoryEntry());
+      const resolveStats = () => workerTotals.get(row.personId) ?? {
         workerId: row.personId,
         name: row.name,
         code: row.code || "",
@@ -185,21 +164,24 @@ export function buildWeeklyProductionData(days: ProductionReportDay[]) {
         totalProduced: 0,
         linkedDays: 0,
       };
+      const stats = resolveStats();
       const assignedTarget = row.targetBales ?? 0;
       stats.days += 1;
-      stats.present += row.status === "Absent" ? 0 : 1;
+      const resolveAbsent = () => row.status === "Absent" ? 0 : 1;
+      stats.present += resolveAbsent();
       stats.absent += row.status === "Absent" ? 1 : 0;
       stats.target += assignedTarget;
-      stats.absentTarget += row.status === "Absent" ? assignedTarget : 0;
+      const resolveAbsentAssignedTarget = () => row.status === "Absent" ? assignedTarget : 0;
+      stats.absentTarget += resolveAbsentAssignedTarget();
       stats.expected += row.status === "Absent" ? 0 : assignedTarget;
       stats.soloProduced += soloProduced;
       stats.linkedProduced += linkedProduced;
       stats.totalProduced += totalProduced;
-      stats.linkedDays += row.linkGroupId == null ? 0 : 1;
+      const resolveLinkGroupId = () => row.linkGroupId == null ? 0 : 1;
+      stats.linkedDays += resolveLinkGroupId();
       workerTotals.set(row.personId, stats);
     }
   }
-
   teams.sort(
     (a, b) => a.date.localeCompare(b.date) || a.category.localeCompare(b.category) || a.people.localeCompare(b.people)
   );
@@ -211,7 +193,6 @@ export function buildWeeklyProductionData(days: ProductionReportDay[]) {
     workers: [...workerTotals.values()].sort((a, b) => a.name.localeCompare(b.name)),
   };
 }
-
 export function factoryProductionToday(): string {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Beirut",
@@ -222,7 +203,6 @@ export function factoryProductionToday(): string {
   const part = (type: string) => parts.find((entry) => entry.type === type)?.value || "";
   return part("year") + "-" + part("month") + "-" + part("day");
 }
-
 export const INK = "FF172337";
 
 export const NAVY = "FF183153";
@@ -273,4 +253,48 @@ export function prepareSheet(
     margins: { left: 0.25, right: 0.25, top: 0.45, bottom: 0.45, header: 0.2, footer: 0.2 },
   };
   sheet.headerFooter.oddFooter = "Factory Production Targets | Page &P of &N";
+}
+
+function linkedProduction(row: ProductionRow) {
+  return row.linkGroupId == null ? null : (row.producedBales ?? 0);
+}
+
+function summarizePartnerOutput(row: ProductionRow, memberRows: Map<number, ProductionRow[]>) {
+  const linkMembers = row.linkGroupId == null ? [] : (memberRows.get(row.linkGroupId) ?? [row]);
+  const partners = linkMembers.filter((member) => member.personId !== row.personId);
+  const soloProduced = row.linkGroupId == null ? (row.producedBales ?? 0) : 0;
+  return { partners, soloProduced };
+}
+
+function calculateGroupCredit(group: ProductionRow, members: ProductionRow[], linkedCredits: Map<number, number>) {
+  const produced = group.producedBales ?? 0;
+  const credited =
+    group.linkGroupId == null ? new Map([[group.personId, produced]]) : splitTeamBales(produced, members);
+  if (group.linkGroupId != null) {
+    for (const [workerId, share] of credited) linkedCredits.set(workerId, share);
+  }
+  return { produced, credited };
+}
+
+function resolveGroupTargets(group: ProductionRow, memberRows: Map<number, ProductionRow[]>) {
+  const members = group.linkGroupId == null ? [group] : (memberRows.get(group.linkGroupId) ?? [group]);
+  const targetValues = members.map((member) => member.targetBales);
+  const target = targetValues.every((value) => value == null)
+    ? null
+    : targetValues.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+  const absentTarget = members.reduce(
+    (sum, member) => sum + (member.status === "Absent" ? (member.targetBales ?? 0) : 0),
+    0
+  );
+  const expected = (target ?? 0) - absentTarget;
+  return { members, target, absentTarget, expected };
+}
+
+function indexLinkedMembers(snapshot: ProductionResponse, memberRows: Map<number, ProductionRow[]>) {
+  for (const row of snapshot.rows) {
+    if (row.linkGroupId == null) continue;
+    const group = memberRows.get(row.linkGroupId) ?? [];
+    group.push(row);
+    memberRows.set(row.linkGroupId, group);
+  }
 }

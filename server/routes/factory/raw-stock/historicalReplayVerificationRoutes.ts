@@ -65,37 +65,41 @@ function parseScope(value: unknown): ReplayWriteScope | null {
     return null;
   }
 
-  const blockedBatches: ReplayWriteScope["blockedBatches"] = [];
-  for (const rawRow of input.blockedBatches) {
-    if (!rawRow || typeof rawRow !== "object") return null;
-    const row = rawRow as Record<string, unknown>;
-    const batchId = Number(row.batchId);
-    if (
-      !Number.isInteger(batchId) ||
-      batchId <= 0 ||
-      typeof row.batchCode !== "string" ||
-      !Array.isArray(row.reasons) ||
-      row.reasons.some((reason) => typeof reason !== "string")
-    ) {
-      return null;
+  const blocked = input.blockedBatches;
+  const buildReplayReport = () => {
+    const blockedBatches: ReplayWriteScope["blockedBatches"] = [];
+    for (const rawRow of blocked) {
+      if (!rawRow || typeof rawRow !== "object") return null;
+      const row = rawRow as Record<string, unknown>;
+      const batchId = Number(row.batchId);
+      if (
+        !Number.isInteger(batchId) ||
+        batchId <= 0 ||
+        typeof row.batchCode !== "string" ||
+        !Array.isArray(row.reasons) ||
+        row.reasons.some((reason) => typeof reason !== "string")
+      ) {
+        return null;
+      }
+      blockedBatches.push({
+        batchId,
+        batchCode: row.batchCode,
+        reasons: [...new Set(row.reasons as string[])].sort(),
+      });
     }
-    blockedBatches.push({
-      batchId,
-      batchCode: row.batchCode,
-      reasons: [...new Set(row.reasons as string[])].sort(),
-    });
-  }
 
-  return normalizeReplayWriteScope({
-    supplierIds,
-    containerIdsToUpdate,
-    rawStockIdsToUpdate,
-    sourceIdsToUpdate,
-    batchIdsToUpdate,
-    availableBaleIdsToUpdate,
-    finalizedBaleIdsToUpdate,
-    blockedBatches,
-  });
+    return normalizeReplayWriteScope({
+      supplierIds,
+      containerIdsToUpdate,
+      rawStockIdsToUpdate,
+      sourceIdsToUpdate,
+      batchIdsToUpdate,
+      availableBaleIdsToUpdate,
+      finalizedBaleIdsToUpdate,
+      blockedBatches,
+    });
+  };
+  return buildReplayReport();
 }
 
 function parseEnvelope(value: unknown): ExactReplayVerificationEnvelope | null {
@@ -158,81 +162,84 @@ export function registerHistoricalReplayPhase8VerificationRoutes(app: Express): 
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
-        await client.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
-        const rowResult =
-          requestedId == null
-            ? await client.query<VerificationUndoRow>(
-                `SELECT id, snapshot, algorithm_version, scope_fingerprint, applied_at, undone_at
+        const prepareReplaySession = async () => {
+          await client.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
+          const rowResult =
+            requestedId == null
+              ? await client.query<VerificationUndoRow>(
+                  `SELECT id, snapshot, algorithm_version, scope_fingerprint, applied_at, undone_at
                FROM factory_recalc_undo_log
                WHERE company_id = $1
                  AND operation_type = 'HISTORICAL_REPLAY_EXACT'
                ORDER BY applied_at DESC, id DESC
                LIMIT 1`,
-                [companyId]
-              )
-            : await client.query<VerificationUndoRow>(
-                `SELECT id, snapshot, algorithm_version, scope_fingerprint, applied_at, undone_at
+                  [companyId]
+                )
+              : await client.query<VerificationUndoRow>(
+                  `SELECT id, snapshot, algorithm_version, scope_fingerprint, applied_at, undone_at
                FROM factory_recalc_undo_log
                WHERE id = $1
                  AND company_id = $2
                  AND operation_type = 'HISTORICAL_REPLAY_EXACT'`,
-                [requestedId, companyId]
-              );
-        const row = rowResult.rows[0];
-        if (!row) {
-          await client.query("ROLLBACK");
-          return res.status(404).json({
-            message: "No exact Historical Replay undo record was found for this company.",
-            code: "HISTORICAL_REPLAY_VERIFICATION_NOT_FOUND",
-          });
-        }
+                  [requestedId, companyId]
+                );
+          const row = rowResult.rows[0];
+          if (!row) {
+            await client.query("ROLLBACK");
+            return res.status(404).json({
+              message: "No exact Historical Replay undo record was found for this company.",
+              code: "HISTORICAL_REPLAY_VERIFICATION_NOT_FOUND",
+            });
+          }
 
-        const envelope = parseEnvelope(row.snapshot);
-        if (!envelope) {
-          await client.query("ROLLBACK");
-          return res.status(409).json({
-            message: "Historical Replay verification snapshot is malformed.",
-            code: "HISTORICAL_REPLAY_VERIFICATION_SNAPSHOT_INVALID",
-          });
-        }
-        if (
-          envelope.algorithmVersion !== REPLAY_ALGORITHM_VERSION ||
-          row.algorithm_version !== REPLAY_ALGORITHM_VERSION ||
-          row.scope_fingerprint !== envelope.fingerprint
-        ) {
-          await client.query("ROLLBACK");
-          return res.status(409).json({
-            message:
-              "Historical Replay verification record does not match the current algorithm and stored fingerprint.",
-            code: "HISTORICAL_REPLAY_VERIFICATION_VERSION_MISMATCH",
-          });
-        }
+          const envelope = parseEnvelope(row.snapshot);
+          if (!envelope) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({
+              message: "Historical Replay verification snapshot is malformed.",
+              code: "HISTORICAL_REPLAY_VERIFICATION_SNAPSHOT_INVALID",
+            });
+          }
+          if (
+            envelope.algorithmVersion !== REPLAY_ALGORITHM_VERSION ||
+            row.algorithm_version !== REPLAY_ALGORITHM_VERSION ||
+            row.scope_fingerprint !== envelope.fingerprint
+          ) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({
+              message:
+                "Historical Replay verification record does not match the current algorithm and stored fingerprint.",
+              code: "HISTORICAL_REPLAY_VERIFICATION_VERSION_MISMATCH",
+            });
+          }
 
-        const expected = row.undone_at ? envelope.before : envelope.after;
-        const current = await captureExactReplaySnapshot(client, companyId, envelope.scope, envelope.baleIds);
-        assertExactReplayNonCostInvariants(expected, current);
-        assertExactReplayCurrentCostsMatchApplied(expected, current);
-        await client.query("COMMIT");
+          const expected = row.undone_at ? envelope.before : envelope.after;
+          const current = await captureExactReplaySnapshot(client, companyId, envelope.scope, envelope.baleIds);
+          assertExactReplayNonCostInvariants(expected, current);
+          assertExactReplayCurrentCostsMatchApplied(expected, current);
+          await client.query("COMMIT");
 
-        return res.json({
-          verified: true,
-          readOnly: true,
-          companyId,
-          undoLogId: row.id,
-          state: row.undone_at ? "UNDONE" : "APPLIED",
-          algorithmVersion: envelope.algorithmVersion,
-          scopeFingerprint: envelope.fingerprint,
-          appliedAt: row.applied_at,
-          undoneAt: row.undone_at,
-          counts: verificationCounts(expected),
-          message: row.undone_at
-            ? "Current costs and non-cost fields exactly match the stored pre-apply snapshot."
-            : "Current costs and non-cost fields exactly match the stored post-apply snapshot.",
-        });
+          return res.json({
+            verified: true,
+            readOnly: true,
+            companyId,
+            undoLogId: row.id,
+            state: row.undone_at ? "UNDONE" : "APPLIED",
+            algorithmVersion: envelope.algorithmVersion,
+            scopeFingerprint: envelope.fingerprint,
+            appliedAt: row.applied_at,
+            undoneAt: row.undone_at,
+            counts: verificationCounts(expected),
+            message: row.undone_at
+              ? "Current costs and non-cost fields exactly match the stored pre-apply snapshot."
+              : "Current costs and non-cost fields exactly match the stored post-apply snapshot.",
+          });
+        };
+        return await prepareReplaySession();
       } catch (error: unknown) {
         await client.query("ROLLBACK");
         const code = (error as { code?: string }).code;
-        const mismatch = ["HISTORICAL_REPLAY_UNDO_STALE", "HISTORICAL_REPLAY_INVARIANT_VIOLATION"].includes(code ?? "");
+        const mismatch = getMismatch(code);
         return res.status(mismatch ? 409 : 500).json({
           verified: false,
           readOnly: true,
@@ -244,4 +251,8 @@ export function registerHistoricalReplayPhase8VerificationRoutes(app: Express): 
       }
     }
   );
+}
+
+function getMismatch(code: string | undefined) {
+  return ["HISTORICAL_REPLAY_UNDO_STALE", "HISTORICAL_REPLAY_INVARIANT_VIOLATION"].includes(code ?? "");
 }

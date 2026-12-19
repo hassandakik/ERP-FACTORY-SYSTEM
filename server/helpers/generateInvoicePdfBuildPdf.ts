@@ -45,11 +45,9 @@ export async function buildPdf(d: InvoiceData): Promise<{ buffer: Buffer; pageCo
   if (hideProfitCols) {
     // 4-column compact layout — description gets the most room
     const descPct = d.compactMode ? 0.5 : 0.42;
-    const qtyPct = d.compactMode ? 0.08 : 0.08;
-    const ratePct = d.compactMode ? 0.18 : 0.18;
     COL_DESC_W = Math.round(USABLE_W * descPct);
-    COL_QTY_W = Math.round(USABLE_W * qtyPct);
-    COL_RATE_W = Math.round(USABLE_W * ratePct);
+    COL_QTY_W = Math.round(USABLE_W * 0.08);
+    COL_RATE_W = Math.round(USABLE_W * 0.18);
     COL_AMT_W = USABLE_W - COL_DESC_W - COL_QTY_W - COL_RATE_W;
     COL_CFG_W = COL_PLB_W = COL_TPL_W = 0;
     X_DESC = MARGIN_X;
@@ -111,26 +109,28 @@ export async function buildPdf(d: InvoiceData): Promise<{ buffer: Buffer; pageCo
 
   const invoicePdfItemRows = drawInvoicePdfItemRows(
     { y, doc, FONT_ROW, MAX_DESC_LINES, ROW_H, LINE_H_PT, PDFKIT_LINE_SAFETY, MARGIN_Y, MARGIN_X, USABLE_W },
-    drawTableHeader,
-    d,
-    COL_DESC_W,
-    pageCount,
-    innerDividers,
-    X_DESC,
-    X_QTY,
-    COL_QTY_W,
-    X_RATE,
-    COL_RATE_W,
-    X_AMT,
-    COL_AMT_W,
-    hideProfitCols,
-    X_CFG,
-    COL_CFG_W,
-    X_PLB,
-    COL_PLB_W,
-    X_TPL,
-    COL_TPL_W,
-    isZmwInvoice
+    {
+      drawTableHeader,
+      d,
+      COL_DESC_W,
+      pageCount,
+      innerDividers,
+      X_DESC,
+      X_QTY,
+      COL_QTY_W,
+      X_RATE,
+      COL_RATE_W,
+      X_AMT,
+      COL_AMT_W,
+      hideProfitCols,
+      X_CFG,
+      COL_CFG_W,
+      X_PLB,
+      COL_PLB_W,
+      X_TPL,
+      COL_TPL_W,
+      isZmwInvoice,
+    }
   );
   y = invoicePdfItemRows.y;
   pageCount = invoicePdfItemRows.pageCount;

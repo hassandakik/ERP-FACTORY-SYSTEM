@@ -43,9 +43,7 @@ export function useViewEntryModalModel({
   const isBaleRemoval = entry.txType === "BALE_REMOVAL";
   const hasBalesMeta = isBaleStockEntry || isBaleRemoval;
   const isContainerImport = entry.txType === "CONTAINER_IMPORT" && !!entry.referenceId;
-  const isPayrollPayment = entry.txType === "PAYROLL_PAYMENT" && !!entry.referenceId;
-  const isMixBatchCreated =
-    (entry.txType === "MIX_BATCH_CREATED" || entry.txType === "MIX_BATCH_TOPUP") && !!entry.referenceId;
+  const { isPayrollPayment, isMixBatchCreated } = classifyEntry(entry);
   const isLoadingCreated = entry.txType === "LOADING_CREATED" && !!entry.referenceId;
   const isOffloadRawStock = entry.txType === "OFFLOAD_RAW_STOCK";
   const isCommission = entry.txType === "COMMISSION";
@@ -114,15 +112,10 @@ export function useViewEntryModalModel({
     queryKey: [`/api/factory/containers/${entry.referenceId}`],
     enabled: isOtherCharge && !!entry.referenceId,
   });
-
   // Current posted account balances, shared with ERP Daybook's book-balance basis. Company and voucher IDs are
   // in the query identity so switching companies or vouchers never displays a balance from another selection.
   const isBalanceVoucher = FACTORY_BALANCE_VOUCHER_TYPES.has(entry.txType);
-  const {
-    data: currentBalances,
-    isPending: currentBalancesPending,
-    isFetching: currentBalancesFetching,
-  } = useQuery<FactoryVoucherCurrentBalances>({
+  const buildUseQueryInput = (): import("@tanstack/react-query").UseQueryOptions<FactoryVoucherCurrentBalances> => ({
     queryKey: companyDataKey(
       `/api/factory/daybook/voucher-balances/${entry.referenceId}`,
       selectedCompany?.id,
@@ -146,17 +139,23 @@ export function useViewEntryModalModel({
     refetchOnWindowFocus: false,
     retry: false,
   });
+  const {
+    data: currentBalances,
+    isPending: currentBalancesPending,
+    isFetching: currentBalancesFetching,
+  } = useQuery<FactoryVoucherCurrentBalances>(buildUseQueryInput());
   const sourceBalance = currentBalances?.sourceBalance ?? null;
-  const entryBalances = currentBalances?.entryBalances ?? {};
-  const balancesLoading = isBalanceVoucher && (currentBalancesPending || currentBalancesFetching);
+  const { balancesLoading, entryBalances } = resolveEntryBalances(
+    currentBalances,
+    isBalanceVoucher,
+    currentBalancesPending,
+    currentBalancesFetching
+  );
   const displayCurrentBalance = (balance: string | null | undefined) =>
     balancesLoading ? "Loading…" : balance == null ? "Unavailable" : formatCurrentLedgerBalance(balance);
 
   const bales = parseBalesMeta(entry);
-  const amt = parseFloat(entry.amountCurrency || "0");
-  const sym = currencySymbol(entry.currencyCode);
-
-  const totalDebit = viewEntries.reduce((s, e) => s + apiNumber(e.debitAmount), 0);
+  const { amt, sym, totalDebit } = calculateEntryTotals(entry, viewEntries);
   const totalCredit = viewEntries.reduce((s, e) => s + apiNumber(e.creditAmount), 0);
 
   const { variant: badgeVariant, className: badgeClass } = getFactoryTxTypeBadge(entry.txType);
@@ -198,3 +197,29 @@ export function useViewEntryModalModel({
 }
 
 export type ViewEntryModalModel = ReturnType<typeof useViewEntryModalModel>;
+
+function classifyEntry(entry: DaybookEntry) {
+  const isPayrollPayment = entry.txType === "PAYROLL_PAYMENT" && !!entry.referenceId;
+  const isMixBatchCreated =
+    (entry.txType === "MIX_BATCH_CREATED" || entry.txType === "MIX_BATCH_TOPUP") && !!entry.referenceId;
+  return { isPayrollPayment, isMixBatchCreated };
+}
+
+function calculateEntryTotals(entry: DaybookEntry, viewEntries: VoucherViewEntry[]) {
+  const amt = parseFloat(entry.amountCurrency || "0");
+  const sym = currencySymbol(entry.currencyCode);
+
+  const totalDebit = viewEntries.reduce((s, e) => s + apiNumber(e.debitAmount), 0);
+  return { amt, sym, totalDebit };
+}
+
+function resolveEntryBalances(
+  currentBalances: FactoryVoucherCurrentBalances | undefined,
+  isBalanceVoucher: boolean,
+  currentBalancesPending: boolean,
+  currentBalancesFetching: boolean
+) {
+  const entryBalances = currentBalances?.entryBalances ?? {};
+  const balancesLoading = isBalanceVoucher && (currentBalancesPending || currentBalancesFetching);
+  return { balancesLoading, entryBalances };
+}

@@ -68,7 +68,6 @@ export async function saveExtraItems(companyId: number, orderId: number, items: 
     for (const item of items)
       if (!productMap.has(item.articleCode))
         throw new HttpError(404, `Article ${item.articleCode} not found in this company's product catalog`);
-
     const prices = resultRows<PriceRow>(
       await tx.execute(sql`
       SELECT DISTINCT ON (UPPER(TRIM(article_code)))
@@ -93,7 +92,7 @@ export async function saveExtraItems(companyId: number, orderId: number, items: 
             : Number.isFinite(selling) && selling > 0
               ? selling
               : 0;
-      return {
+      const buildCodeNormalizedCode = () => ({
         code: product.article_code.trim(),
         normalizedCode: item.articleCode,
         name: product.name?.trim() || product.article_code.trim(),
@@ -107,7 +106,8 @@ export async function saveExtraItems(companyId: number, orderId: number, items: 
               : selling > 0
                 ? "selling"
                 : "pending",
-      };
+      });
+      return buildCodeNormalizedCode();
     });
     const lineValues = sql.join(
       normalized.map(

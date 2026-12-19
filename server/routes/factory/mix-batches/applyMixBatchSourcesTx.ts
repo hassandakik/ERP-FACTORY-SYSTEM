@@ -41,71 +41,74 @@ export async function applyMixBatchSourcesTx(
 
   for (const source of sourceInputs.supplierSources) {
     // costPerKg from the client is NEVER trusted for a real supplier.
-    const supplierId = defined(source.supplierId, "validated source supplier id");
-    const weight = weightOf(source);
+    const applySupplierUsage = async () => {
+      const supplierId = defined(source.supplierId, "validated source supplier id");
+      const weight = weightOf(source);
 
-    // Locked, offload-time moving-average rate — never derived from remaining/
-    // available kg or all-time received kg, so it doesn't shift depending on
-    // which container FIFO happens to draw from.
-    // The persisted locked rate only (the legacy receipt-weighted fallback
-    // can carry a native-currency cost); with none, each FIFO container is
-    // priced at its own landed USD cost.
-    const [lockedRate, { rows: supplierRawStocks }] = await Promise.all([
-      supplierLockedUsdRate(tx, companyId, supplierId),
-      getStableSupplierCost(tx, companyId, supplierId, { forUpdate: true }),
-    ]);
+      // Locked, offload-time moving-average rate — never derived from remaining/
+      // available kg or all-time received kg, so it doesn't shift depending on
+      // which container FIFO happens to draw from.
+      // The persisted locked rate only (the legacy receipt-weighted fallback
+      // can carry a native-currency cost); with none, each FIFO container is
+      // priced at its own landed USD cost.
+      const [lockedRate, { rows: supplierRawStocks }] = await Promise.all([
+        supplierLockedUsdRate(tx, companyId, supplierId),
+        getStableSupplierCost(tx, companyId, supplierId, { forUpdate: true }),
+      ]);
 
-    // FIFO allocation of usedKg only — this determines WHICH container rows get
-    // debited, never the cost rate itself (that's fixed above).
-    const perRsDeductions: Array<{ containerId: number; deduct: Decimal }> = [];
-    let remaining = weight;
-    for (const rs of supplierRawStocks) {
-      if (remaining.lessThanOrEqualTo(0.001)) break;
-      const avail = toMoney(rs.receivedKg).minus(toMoney(rs.usedKg));
-      if (avail.lessThanOrEqualTo(0)) continue;
-      const deduct = MoneyDecimal.min(remaining, avail);
-      await changeFactoryRawStockUsedKgTx(tx, { companyId, rawStockId: rs.id, deltaKg: deduct.toFixed() });
-      perRsDeductions.push({ containerId: rs.containerId, deduct });
-      remaining = remaining.minus(deduct);
-    }
-    if (remaining.greaterThan(0.001) && supplierRawStocks.length > 0) {
-      throw new MixEditRequestError(
-        "Not enough raw stock to apply this edit without negative inventory.",
-        "MIX_EDIT_INSUFFICIENT_RAW_STOCK",
-        409
-      );
-    }
-
-    if (supplierRawStocks.length === 0) {
-      if (lockedRate === null) {
-        throw new Error(
-          `Supplier has no established raw-material rate yet. Record a container offload or opening-balance/ADD adjustment before using it as a mix-batch source.`
+      // FIFO allocation of usedKg only — this determines WHICH container rows get
+      // debited, never the cost rate itself (that's fixed above).
+      const perRsDeductions: Array<{ containerId: number; deduct: Decimal }> = [];
+      let remaining = weight;
+      for (const rs of supplierRawStocks) {
+        if (remaining.lessThanOrEqualTo(0.001)) break;
+        const avail = toMoney(rs.receivedKg).minus(toMoney(rs.usedKg));
+        if (avail.lessThanOrEqualTo(0)) continue;
+        const deduct = MoneyDecimal.min(remaining, avail);
+        await changeFactoryRawStockUsedKgTx(tx, { companyId, rawStockId: rs.id, deltaKg: deduct.toFixed() });
+        perRsDeductions.push({ containerId: rs.containerId, deduct });
+        remaining = remaining.minus(deduct);
+      }
+      if (remaining.greaterThan(0.001) && supplierRawStocks.length > 0) {
+        throw new MixEditRequestError(
+          "Not enough raw stock to apply this edit without negative inventory.",
+          "MIX_EDIT_INSUFFICIENT_RAW_STOCK",
+          409
         );
       }
-      mixCost.add(weight, lockedRate, { supplierId });
-      sourceRecords.push({
-        supplierId,
-        weightKg: weight.toFixed(),
-        costPerKg: lockedRate.toFixed(),
-        totalCost: weight.times(lockedRate).toDecimalPlaces(6).toFixed(6),
-      });
-    }
-    for (const d of perRsDeductions) {
-      const landed = await containerUsdRate(tx, companyId, d.containerId);
-      const rate = lockedRate ?? landed;
-      mixCost.add(d.deduct, rate, { supplierId, containerId: d.containerId });
-      mixCost.addPriceDifference(d.deduct, rate, landed);
-      sourceRecords.push({
-        supplierId,
-        containerId: d.containerId,
-        weightKg: d.deduct.toFixed(),
-        costPerKg: (rate ?? ZERO).toFixed(),
-        totalCost: d.deduct
-          .times(rate ?? 0)
-          .toDecimalPlaces(6)
-          .toFixed(6),
-      });
-    }
+
+      if (supplierRawStocks.length === 0) {
+        if (lockedRate === null) {
+          throw new Error(
+            `Supplier has no established raw-material rate yet. Record a container offload or opening-balance/ADD adjustment before using it as a mix-batch source.`
+          );
+        }
+        mixCost.add(weight, lockedRate, { supplierId });
+        sourceRecords.push({
+          supplierId,
+          weightKg: weight.toFixed(),
+          costPerKg: lockedRate.toFixed(),
+          totalCost: weight.times(lockedRate).toDecimalPlaces(6).toFixed(6),
+        });
+      }
+      for (const d of perRsDeductions) {
+        const landed = await containerUsdRate(tx, companyId, d.containerId);
+        const rate = lockedRate ?? landed;
+        mixCost.add(d.deduct, rate, { supplierId, containerId: d.containerId });
+        mixCost.addPriceDifference(d.deduct, rate, landed);
+        sourceRecords.push({
+          supplierId,
+          containerId: d.containerId,
+          weightKg: d.deduct.toFixed(),
+          costPerKg: (rate ?? ZERO).toFixed(),
+          totalCost: d.deduct
+            .times(rate ?? 0)
+            .toDecimalPlaces(6)
+            .toFixed(6),
+        });
+      }
+    };
+    await applySupplierUsage();
   }
 
   for (const bSource of sourceInputs.batchSources) {

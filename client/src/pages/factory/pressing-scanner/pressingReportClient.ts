@@ -1,4 +1,4 @@
-import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
+import { pressingCell, pressingDisplayDateTime } from "./pressingReportCells";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
 import { API } from "@/lib/api/endpoints";
 import { apiGetFresh } from "@/lib/api/request";
@@ -137,61 +137,7 @@ export async function fetchCompletePressingReport(
     throw new Error("Incomplete pressing report");
   return { ...metadata, rows: items };
 }
-
-export function pressingDisplayDateTime(time: string | null | undefined, _recordedTimeZone?: string) {
-  if (!time) return "—";
-  const date = new Date(time);
-  if (!Number.isFinite(date.getTime())) return "—";
-  // Even older confirmations recorded as UTC must display in Beirut.
-  return date.toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-    timeZone: PRESSING_TIME_ZONE,
-  });
-}
-export function pressingCell(
-  row: PressingDetailRow | PressingCondensedRow,
-  key: PressingReportColumn
-): string | number {
-  const detailed = "id" in row;
-  switch (key) {
-    case "referenceNumber":
-      return detailed ? row.referenceNumber : "—";
-    case "articleCode":
-      return row.articleCode || "";
-    case "productName":
-      return row.productName || "";
-    case "weightKg":
-      return Number(row.weightKg);
-    case "machineName":
-      return row.machineName;
-    case "operatorName":
-      return row.operatorName?.trim() || "Display name not set";
-    case "shiftId":
-      return row.shiftId ?? "—";
-    case "productionDate":
-      return row.productionDate.split("-").reverse().join("/");
-    case "confirmedAt":
-      return detailed ? pressingDisplayDateTime(row.confirmedAt, row.timezoneName) : "—";
-    case "deviceCapturedAt":
-      return detailed ? pressingDisplayDateTime(row.deviceCapturedAt) : "—";
-    case "secondsSincePrevious":
-      return detailed && row.secondsSincePrevious !== null ? Number(row.secondsSincePrevious) : "";
-    case "status":
-      return (detailed ? row.voidedAt !== null : row.voided) ? "Voided" : "Confirmed";
-    case "bales":
-      return detailed ? 1 : row.bales;
-    case "firstScanAt":
-      return detailed ? "" : pressingDisplayDateTime(row.firstScanAt, row.timezoneName);
-    case "lastScanAt":
-      return detailed ? "" : pressingDisplayDateTime(row.lastScanAt, row.timezoneName);
-  }
-}
+export { pressingCell, pressingDisplayDateTime } from "./pressingReportCells";
 export const PRESSING_EXPORT_LIMIT = 30000;
 export async function exportPressingReport(
   filters: PressingReportFilters,
@@ -211,7 +157,8 @@ export async function exportPressingReport(
         " at once."
     );
   }
-  if (first.mode !== filters.mode || !Number.isSafeInteger(first.total) || first.total < 0)
+  const hasInvalidPressingExportSnapshot = () => first.mode !== filters.mode || !Number.isSafeInteger(first.total) || first.total < 0;
+  if (hasInvalidPressingExportSnapshot())
     throw new Error("Invalid pressing export snapshot");
   const all: Array<PressingDetailRow | PressingCondensedRow> = [];
   const seen = new Set<string>();
@@ -221,13 +168,12 @@ export async function exportPressingReport(
     onProgress?.("Downloading page " + page + " of " + pages);
     const result = await fetchPressingReport({ ...filters, asOf: first.asOf, page, limit: 250 });
     assertCompanyReadSnapshot(scope);
-    if (
-      result.asOf !== first.asOf ||
+    const hasPressingRecordsChangedDuring = () => result.asOf !== first.asOf ||
       result.total !== first.total ||
       result.mode !== first.mode ||
       result.page !== page ||
-      result.limit !== 250
-    )
+      result.limit !== 250;
+    if (hasPressingRecordsChangedDuring())
       throw new Error("Pressing records changed during export; refresh and try again.");
     appendUniqueHistoryRows(all, seen, result.rows, pressingRowKey);
   }

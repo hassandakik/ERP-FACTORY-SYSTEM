@@ -88,11 +88,7 @@ export default function BaleLedger() {
 
   const grand = data?.totals.grand;
   const [firstSheet, ...otherSheets] = ledgerExportSheets(data);
-
-  return (
-    <div className="flex flex-col h-full overflow-hidden">
-      <div className="shrink-0 sm:px-6 sm:pt-4">
-        <PageHeader
+  const renderRowsExportMenu = () => <PageHeader
           title="Bale Production Ledger"
           subtitle="Complete lifecycle view — stock in hand, wipers/garbages, sold, and waste"
           icon={<Layers className="h-5 w-5" />}
@@ -117,7 +113,47 @@ export default function BaleLedger() {
             resource="erp.inventory"
             size="default"
           />
-        </PageHeader>
+        </PageHeader>;
+  const renderGrandTotals = (totals: NonNullable<typeof grand>) => <div className="flex items-center gap-6 flex-wrap">
+    <div className="text-center">
+      <p className="text-xl font-bold" data-testid="totals-total-bales">
+        {fmtN(totals.baleCount)}
+      </p>
+      <p className="text-xs text-muted-foreground">total bales</p>
+    </div>
+    <div className="text-center">
+      <p className="text-xl font-bold" data-testid="totals-total-weight">
+        {fmtKg(totals.totalWeightKg)}
+      </p>
+      <p className="text-xs text-muted-foreground">kg produced</p>
+    </div>
+    <div className="text-center">
+      <p className="text-xl font-bold" data-testid="totals-total-cost">
+        <ViewUsd value={totals.totalCost} />
+      </p>
+      <p className="text-xs text-muted-foreground">total sell value</p>
+    </div>
+    {totals.baleCount > 0 && totals.totalCost > 0 && (
+      <div className="text-center">
+        <ViewUsdText as="p" className="text-xl font-bold" value={totals.totalCost / totals.baleCount} />
+        <p className="text-xs text-muted-foreground">avg/bale</p>
+      </div>
+    )}
+  </div>;
+  const renderSectionTable = () => <SectionTable
+    section="currentStock"
+    title="Current Stock — In Hand"
+    subtitle="Bales in stock (IN_STOCK / FINALIZED), excluding wipers and garbages"
+    icon={<Package className="w-4 h-4 text-success-soft-foreground" />}
+    badgeColor="text-success-soft-foreground border-success-soft-border"
+    rows={data?.currentStock || []}
+    total={data?.totals.currentStock || { baleCount: 0, totalWeightKg: 0, totalCost: 0 }}
+    defaultOpen={false}
+  />;
+  return (
+    <div className="flex flex-col h-full overflow-hidden">
+      <div className="shrink-0 sm:px-6 sm:pt-4">
+        {renderRowsExportMenu()}
       </div>
 
       <div className="flex-1 overflow-y-auto space-y-3 sm:p-6">
@@ -131,17 +167,7 @@ export default function BaleLedger() {
           <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
         ) : (
           <>
-            <SectionTable
-              section="currentStock"
-              title="Current Stock — In Hand"
-              subtitle="Bales in stock (IN_STOCK / FINALIZED), excluding wipers and garbages"
-              icon={<Package className="w-4 h-4 text-success-soft-foreground" />}
-              badgeColor="text-success-soft-foreground border-success-soft-border"
-              rows={data?.currentStock || []}
-              total={data?.totals.currentStock || { baleCount: 0, totalWeightKg: 0, totalCost: 0 }}
-              defaultOpen={false}
-            />
-
+            {renderSectionTable()}
             <SectionTable
               section="wasteStock"
               title="Wipers & Garbages — In Hand"
@@ -186,7 +212,6 @@ export default function BaleLedger() {
               total={data?.totals.wasteDispatched || { baleCount: 0, totalWeightKg: 0, totalCost: 0 }}
               defaultOpen={false}
             />
-
             {grand && (
               <Card className="border-primary/20 bg-primary/5">
                 <CardContent className="p-4">
@@ -197,32 +222,7 @@ export default function BaleLedger() {
                         Sum of all sections — complete production output
                       </p>
                     </div>
-                    <div className="flex items-center gap-6 flex-wrap">
-                      <div className="text-center">
-                        <p className="text-xl font-bold" data-testid="grand-total-bales">
-                          {fmtN(grand.baleCount)}
-                        </p>
-                        <p className="text-xs text-muted-foreground">total bales</p>
-                      </div>
-                      <div className="text-center">
-                        <p className="text-xl font-bold" data-testid="grand-total-weight">
-                          {fmtKg(grand.totalWeightKg)}
-                        </p>
-                        <p className="text-xs text-muted-foreground">kg produced</p>
-                      </div>
-                      <div className="text-center">
-                        <p className="text-xl font-bold" data-testid="grand-total-cost">
-                          <ViewUsd value={grand.totalCost} />
-                        </p>
-                        <p className="text-xs text-muted-foreground">total sell value</p>
-                      </div>
-                      {grand.baleCount > 0 && grand.totalCost > 0 && (
-                        <div className="text-center">
-                          <ViewUsdText as="p" className="text-xl font-bold" value={grand.totalCost / grand.baleCount} />
-                          <p className="text-xs text-muted-foreground">avg/bale</p>
-                        </div>
-                      )}
-                    </div>
+                    {renderGrandTotals(grand)}
                   </div>
 
                   {data && (

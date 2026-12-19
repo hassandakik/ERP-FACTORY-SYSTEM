@@ -48,14 +48,7 @@ export async function generateExcel(
 ) {
   const workbook = new ExcelJS.Workbook();
   const boldFont = { bold: true };
-  let xlLogoId2: number | null = null;
-  try {
-    if (fs.existsSync(hmdLogo)) {
-      xlLogoId2 = workbook.addImage({ buffer: toArrayBuffer(fs.readFileSync(hmdLogo)), extension: "jpeg" });
-    }
-  } catch {
-    // Failure here is non-fatal and the surrounding flow continues deliberately.
-  }
+  const xlLogoId2 = workbookLogo(workbook);
   const sheet1 = workbook.addWorksheet("Summary");
   const lr1 = sheet1.addRow([]);
   lr1.height = 90;
@@ -208,28 +201,11 @@ export async function generateExcel(
   mixHeaderRow.font = boldFont;
 
   for (const ms of allMixSources) {
-    const container = ms.containerId !== null ? containerMap.get(ms.containerId) : undefined;
-    const supplier = container?.supplierId != null ? supplierMap.get(container.supplierId) : null;
-    if (hideAllCosts) {
-      const row = sheet3.addRow([
-        ms.mixBatchId,
-        ms.containerId,
-        container ? container.containerNumber : `C-${ms.containerId}`,
-        supplier ? supplier.name : "Unknown",
-        toMoney(ms.weightKg).toNumber(),
-      ]);
-      row.getCell(5).numFmt = numberFmt;
-    } else {
-      const row = sheet3.addRow([
-        ms.mixBatchId,
-        ms.containerId,
-        container ? container.containerNumber : `C-${ms.containerId}`,
-        supplier ? supplier.name : "Unknown",
-        toMoney(ms.weightKg).toNumber(),
-        toMoney(ms.costPerKg).toNumber(),
-        toMoney(ms.totalCost).toNumber(),
-      ]);
-      row.getCell(5).numFmt = numberFmt;
+    const cells = mixCells(ms, containerMap, supplierMap);
+    if (!hideAllCosts) cells.push(toMoney(ms.costPerKg).toNumber(), toMoney(ms.totalCost).toNumber());
+    const row = sheet3.addRow(cells);
+    row.getCell(5).numFmt = numberFmt;
+    if (!hideAllCosts) {
       row.getCell(6).numFmt = rateFmt;
       row.getCell(7).numFmt = moneyFmt;
     }
@@ -254,13 +230,7 @@ export async function generateExcel(
   ]);
   balHeaderRow.font = boldFont;
 
-  for (const s of supplierSummaries) {
-    const row = sheet4.addRow([s.supplierName, s.openingBalance, s.totalPurchasedKg, s.totalUsedKg, s.remaining]);
-    row.getCell(2).numFmt = numberFmt;
-    row.getCell(3).numFmt = numberFmt;
-    row.getCell(4).numFmt = numberFmt;
-    row.getCell(5).numFmt = numberFmt;
-  }
+  writeBalances(sheet4, supplierSummaries);
 
   sheet4.columns.forEach((col) => {
     let maxLen = 12;
@@ -280,4 +250,42 @@ export async function generateExcel(
   res.setHeader("Content-Disposition", `attachment; filename="supplier_usage_report_${startDate}_${endDate}.xlsx"`);
   res.setHeader("Content-Length", xlsBuffer2.byteLength);
   res.end(xlsBuffer2);
+}
+
+function mixCells(
+  ms: MixSourceRow,
+  containerMap: Map<number, { containerNumber: string; supplierId: number | null }>,
+  supplierMap: Map<number, { name: string }>
+) {
+  const container = ms.containerId !== null ? containerMap.get(ms.containerId) : undefined;
+  const supplier = container?.supplierId != null ? supplierMap.get(container.supplierId) : null;
+  return [
+    ms.mixBatchId,
+    ms.containerId,
+    container ? container.containerNumber : `C-${ms.containerId}`,
+    supplier ? supplier.name : "Unknown",
+    toMoney(ms.weightKg).toNumber(),
+  ];
+}
+
+function workbookLogo(workbook: ExcelJS.Workbook) {
+  let xlLogoId2: number | null = null;
+  try {
+    if (fs.existsSync(hmdLogo)) {
+      xlLogoId2 = workbook.addImage({ buffer: toArrayBuffer(fs.readFileSync(hmdLogo)), extension: "jpeg" });
+    }
+  } catch {
+    // Failure here is non-fatal and the surrounding flow continues deliberately.
+  }
+  return xlLogoId2;
+}
+
+function writeBalances(sheet4: ExcelJS.Worksheet, supplierSummaries: SupplierUsageSummaryRow[]) {
+  for (const s of supplierSummaries) {
+    const row = sheet4.addRow([s.supplierName, s.openingBalance, s.totalPurchasedKg, s.totalUsedKg, s.remaining]);
+    row.getCell(2).numFmt = numberFmt;
+    row.getCell(3).numFmt = numberFmt;
+    row.getCell(4).numFmt = numberFmt;
+    row.getCell(5).numFmt = numberFmt;
+  }
 }

@@ -59,17 +59,17 @@ export async function sendRevisedTransferWhatsApp(opts: SendRevisedTransferWAOpt
     voucherNumber,
     voucherDate,
   } = opts;
-
+  const resolveRevisedTransferWaStarting = () => `[RevisedTransferWA] Starting for ${voucherNumber} → sourceLocId=${sourceLocationId}, destLocId=${destinationLocationId ?? "unknown"}, items=${items.length}`;
   logger.info(
-    `[RevisedTransferWA] Starting for ${voucherNumber} → sourceLocId=${sourceLocationId}, destLocId=${destinationLocationId ?? "unknown"}, items=${items.length}`
+    resolveRevisedTransferWaStarting()
   );
-
-  if (!items || items.length === 0) {
+  const matchesItems = () => !items || items.length === 0;
+  if (matchesItems()) {
     logger.warn(`[RevisedTransferWA] No items for ${voucherNumber} — skipping`);
     return;
   }
-
-  if (!Number.isInteger(sourceLocationId) || sourceLocationId <= 0) {
+  const matchesIntegerSourceLocationId = () => !Number.isInteger(sourceLocationId) || sourceLocationId <= 0;
+  if (matchesIntegerSourceLocationId()) {
     logger.warn(`[RevisedTransferWA] Invalid POS source location for ${voucherNumber} — skipping`);
     return;
   }
@@ -89,21 +89,21 @@ export async function sendRevisedTransferWhatsApp(opts: SendRevisedTransferWAOpt
     logger.warn(`[RevisedTransferWA] Source location ${sourceLocationId} not found for ${voucherNumber} — skipping`);
     return;
   }
-
   // Settings → Stock Transfers group for the POS source location, falling back
   // to the company-level transfer group — the same routing as transfer creation.
   let chatId = sourceLocation.transferWaGroupChatId?.trim() || null;
   let routingSource = "location transfer group";
-  if (!chatId && sourceLocation.companyId) {
+  const matchesChatIdSourceLocation = () => !chatId && sourceLocation.companyId;
+  if (matchesChatIdSourceLocation()) {
     const [company] = await db
       .select({ transferWaGroupChatId: companies.transferWaGroupChatId })
       .from(companies)
       .where(eq(companies.id, sourceLocation.companyId))
       .limit(1);
-    chatId = company?.transferWaGroupChatId?.trim() || null;
+    const resolveCompanyTransferWaGroup = () => company?.transferWaGroupChatId?.trim() || null;
+    chatId = resolveCompanyTransferWaGroup();
     routingSource = "company transfer group";
   }
-
   if (!chatId) {
     logger.info(
       `[RevisedTransferWA] No transfer WhatsApp group configured for source location ${sourceLocationId} (${sourceLocation.name}) or its company for ${voucherNumber} — skipping without fallback`

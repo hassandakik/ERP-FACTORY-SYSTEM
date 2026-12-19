@@ -128,12 +128,7 @@ export async function buildStockTransferByTargetQuantityContext(
   // ── Stock groups already present (qty > 0) at the destination ─────────
   const destGroupIds = new Set<number>();
   const destQtyByItem = new Map<number, number>();
-  for (const r of invRows) {
-    if (r.locationId !== destinationLocationId) continue;
-    const qty = toMoney(r.quantity).toNumber();
-    if (qty > 0 && r.stockGroupId) destGroupIds.add(r.stockGroupId);
-    destQtyByItem.set(r.stockItemId, (destQtyByItem.get(r.stockItemId) || 0) + qty);
-  }
+  collectInventoryLocations(invRows, destinationLocationId, destGroupIds, destQtyByItem);
 
   // ── Per-source eligible items, sorted by lowest destination stock first
   //    (i.e. items the destination needs most get filled first) ─────────
@@ -154,16 +149,19 @@ export async function buildStockTransferByTargetQuantityContext(
     candidates = candidates
       .slice()
       .sort((a, b) => (destQtyByItem.get(a.stockItemId) || 0) - (destQtyByItem.get(b.stockItemId) || 0));
-
     const items: TargetQtyDraftItem[] = [];
     let sourceTotal = 0;
-    for (const c of candidates) {
+    const updateItems = () => {
+      for (const c of candidates) {
       if (remaining <= 0) break;
       const available = Math.floor(toMoney(c.quantity).toNumber());
       if (available <= 0) continue;
       const take = Math.min(available, remaining);
       if (take <= 0) continue;
       const groupName = c.stockGroupId ? groupNameById.get(c.stockGroupId) || null : null;
+      const resolveReason = () => onlyDestinationStockGroups
+          ? `Stock group "${groupName || "Unassigned"}" already carried at ${destinationLocationName}; destination currently holds ${destQtyByItem.get(c.stockItemId) || 0}.`
+          : `Available at ${sourceLocationName}; destination currently holds ${destQtyByItem.get(c.stockItemId) || 0}.`;
       items.push({
         stockItemId: c.stockItemId,
         stockItemName: c.stockItemName,
@@ -173,14 +171,13 @@ export async function buildStockTransferByTargetQuantityContext(
         destinationQty: destQtyByItem.get(c.stockItemId) || 0,
         stockGroupId: c.stockGroupId,
         stockGroupName: groupName,
-        reason: onlyDestinationStockGroups
-          ? `Stock group "${groupName || "Unassigned"}" already carried at ${destinationLocationName}; destination currently holds ${destQtyByItem.get(c.stockItemId) || 0}.`
-          : `Available at ${sourceLocationName}; destination currently holds ${destQtyByItem.get(c.stockItemId) || 0}.`,
+        reason: resolveReason(),
       });
       remaining -= take;
       sourceTotal += take;
     }
-
+    };
+    updateItems();
     if (items.length > 0) {
       drafts.push({
         sourceLocationId,
@@ -204,4 +201,25 @@ export async function buildStockTransferByTargetQuantityContext(
     eligibleStockGroupCount: destGroupIds.size,
     drafts,
   };
+}
+
+function collectInventoryLocations(
+  invRows: {
+    stockItemId: number;
+    locationId: number;
+    quantity: string;
+    stockItemName: string;
+    stockItemCode: string;
+    stockGroupId: number | null;
+  }[],
+  destinationLocationId: number,
+  destGroupIds: Set<number>,
+  destQtyByItem: Map<number, number>
+) {
+  for (const r of invRows) {
+    if (r.locationId !== destinationLocationId) continue;
+    const qty = toMoney(r.quantity).toNumber();
+    if (qty > 0 && r.stockGroupId) destGroupIds.add(r.stockGroupId);
+    destQtyByItem.set(r.stockItemId, (destQtyByItem.get(r.stockItemId) || 0) + qty);
+  }
 }

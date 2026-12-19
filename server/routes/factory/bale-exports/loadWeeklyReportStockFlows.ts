@@ -78,19 +78,7 @@ export async function loadWeeklyReportStockFlows(companyId: number, period: stri
     id != null ? catNameMap.get(id) || `Category ${id}` : "Uncategorized";
 
   const stockInByDate = new Map<string, Map<WrCatKey, number>>();
-  for (const r of rawStockRows) {
-    const ck = getCK(r.categoryId as number | null);
-    const rem = toMoney(r.receivedKg as string)
-      .minus(toMoney(r.usedKg as string))
-      .toNumber();
-    const bal = catBalMap.get(ck);
-    if (bal) bal.currentBalance += rem;
-    else catBalMap.set(ck, { name: getCN(r.categoryId as number | null), currentBalance: rem });
-    const ds = (r.offloadedAt as Date).toISOString().slice(0, 10);
-    const dm = dayAmounts(stockInByDate, ds);
-    dm.set(ck, plusMoney(dm.get(ck) || 0, r.receivedKg as string));
-  }
-
+  accumulateRawStock(rawStockRows, getCK, catBalMap, getCN, stockInByDate);
   const adjRows = await db
     .select({
       date: factoryRawMaterialAdjustments.date,
@@ -102,23 +90,26 @@ export async function loadWeeklyReportStockFlows(companyId: number, period: stri
     .leftJoin(factorySuppliers, eq(factoryRawMaterialAdjustments.supplierId, factorySuppliers.id))
     .where(eq(factoryRawMaterialAdjustments.companyId, companyId));
   const manualRemoveByDate = new Map<string, Map<WrCatKey, number>>();
-  for (const adj of adjRows) {
-    const ck = getCK(adj.catId as number | null);
-    const kg = toMoney(adj.kg as string).toNumber();
-    if (kg <= 0) continue;
-    const isAdd = adj.type === "ADD";
-    const bal = catBalMap.get(ck);
-    if (bal) bal.currentBalance += isAdd ? kg : -kg;
-    else catBalMap.set(ck, { name: getCN(adj.catId as number | null), currentBalance: isAdd ? kg : -kg });
-    const ds = _wrDateOnly(adj.date);
-    if (isAdd) {
-      const dm = dayAmounts(stockInByDate, ds);
-      dm.set(ck, (dm.get(ck) || 0) + kg);
-    } else {
-      const dm = dayAmounts(manualRemoveByDate, ds);
-      dm.set(ck, (dm.get(ck) || 0) + kg);
+  const updateCatBalMap = () => {
+    for (const adj of adjRows) {
+      const ck = getCK(adj.catId as number | null);
+      const kg = toMoney(adj.kg as string).toNumber();
+      if (kg <= 0) continue;
+      const isAdd = adj.type === "ADD";
+      const bal = catBalMap.get(ck);
+      if (bal) bal.currentBalance += isAdd ? kg : -kg;
+      else catBalMap.set(ck, { name: getCN(adj.catId as number | null), currentBalance: isAdd ? kg : -kg });
+      const ds = _wrDateOnly(adj.date);
+      if (isAdd) {
+        const dm = dayAmounts(stockInByDate, ds);
+        dm.set(ck, (dm.get(ck) || 0) + kg);
+      } else {
+        const dm = dayAmounts(manualRemoveByDate, ds);
+        dm.set(ck, (dm.get(ck) || 0) + kg);
+      }
     }
-  }
+  };
+  updateCatBalMap();
 
   const srcRows = await db
     .select({
@@ -145,8 +136,38 @@ export async function loadWeeklyReportStockFlows(companyId: number, period: stri
       r.containerId as number,
       plusMoney(srcSumByCont.get(r.containerId as number) || 0, r.weightKg as string)
     );
-
   const consByDate = new Map<string, Map<WrCatKey, number>>();
+  accumulateSourceWeights(srcRows, getCK, consByDate, catBalMap, getCN);
+  const updateDm = () => {
+    for (const r of rawStockRows) {
+      const actualUsed = toMoney(r.usedKg as string).toNumber();
+      if (actualUsed <= 0) continue;
+      const gap = actualUsed - (srcSumByCont.get(r.containerId as number) || 0);
+      if (gap <= 0.001) continue;
+      const ds = (r.offloadedAt as Date).toISOString().slice(0, 10);
+      const ck = getCK(r.categoryId as number | null);
+      const dm = dayAmounts(consByDate, ds);
+      dm.set(ck, (dm.get(ck) || 0) + gap);
+      if (!catBalMap.has(ck)) catBalMap.set(ck, { name: getCN(r.categoryId as number | null), currentBalance: 0 });
+    }
+  };
+  updateDm();
+  return reconcileManualRemovals(manualRemoveByDate, consByDate, stockInByDate, catBalMap, periodStart);
+}
+
+function accumulateSourceWeights(
+  srcRows: {
+    containerId: number | null;
+    batchDate: string | null;
+    batchCreatedAt: Date;
+    catId: number | null;
+    weightKg: string;
+  }[],
+  getCK: (id: number | null | undefined) => WrCatKey,
+  consByDate: Map<string, Map<WrCatKey, number>>,
+  catBalMap: Map<WrCatKey, { name: string; currentBalance: number }>,
+  getCN: (id: number | null | undefined) => string
+) {
   for (const r of srcRows) {
     const w = toMoney(r.weightKg as string).toNumber();
     if (w <= 0) continue;
@@ -160,17 +181,15 @@ export async function loadWeeklyReportStockFlows(companyId: number, period: stri
     dm.set(ck, (dm.get(ck) || 0) + w);
     if (!catBalMap.has(ck)) catBalMap.set(ck, { name: getCN(r.catId as number | null), currentBalance: 0 });
   }
-  for (const r of rawStockRows) {
-    const actualUsed = toMoney(r.usedKg as string).toNumber();
-    if (actualUsed <= 0) continue;
-    const gap = actualUsed - (srcSumByCont.get(r.containerId as number) || 0);
-    if (gap <= 0.001) continue;
-    const ds = (r.offloadedAt as Date).toISOString().slice(0, 10);
-    const ck = getCK(r.categoryId as number | null);
-    const dm = dayAmounts(consByDate, ds);
-    dm.set(ck, (dm.get(ck) || 0) + gap);
-    if (!catBalMap.has(ck)) catBalMap.set(ck, { name: getCN(r.categoryId as number | null), currentBalance: 0 });
-  }
+}
+
+function reconcileManualRemovals(
+  manualRemoveByDate: Map<string, Map<WrCatKey, number>>,
+  consByDate: Map<string, Map<WrCatKey, number>>,
+  stockInByDate: Map<string, Map<WrCatKey, number>>,
+  catBalMap: Map<WrCatKey, { name: string; currentBalance: number }>,
+  periodStart: string | null
+) {
   for (const [ds, cm] of manualRemoveByDate) {
     const dm = dayAmounts(consByDate, ds);
     for (const [ck, kg] of cm) dm.set(ck, (dm.get(ck) || 0) + kg);
@@ -182,4 +201,31 @@ export async function loadWeeklyReportStockFlows(companyId: number, period: stri
   const allCKs = [...catBalMap.keys()];
   const { weekCons, weekSI, totSI, totC } = aggregateWeeks(sortedWks, weekMap, consByDate, stockInByDate);
   return { periodStart, catBalMap, consByDate, weekMap, sortedWks, allCKs, weekCons, weekSI, totSI, totC };
+}
+
+function accumulateRawStock(
+  rawStockRows: {
+    containerId: number;
+    categoryId: number | null;
+    receivedKg: string;
+    usedKg: string;
+    offloadedAt: Date;
+  }[],
+  getCK: (id: number | null | undefined) => WrCatKey,
+  catBalMap: Map<WrCatKey, { name: string; currentBalance: number }>,
+  getCN: (id: number | null | undefined) => string,
+  stockInByDate: Map<string, Map<WrCatKey, number>>
+) {
+  for (const r of rawStockRows) {
+    const ck = getCK(r.categoryId as number | null);
+    const rem = toMoney(r.receivedKg as string)
+      .minus(toMoney(r.usedKg as string))
+      .toNumber();
+    const bal = catBalMap.get(ck);
+    if (bal) bal.currentBalance += rem;
+    else catBalMap.set(ck, { name: getCN(r.categoryId as number | null), currentBalance: rem });
+    const ds = (r.offloadedAt as Date).toISOString().slice(0, 10);
+    const dm = dayAmounts(stockInByDate, ds);
+    dm.set(ck, plusMoney(dm.get(ck) || 0, r.receivedKg as string));
+  }
 }

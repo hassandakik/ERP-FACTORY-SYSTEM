@@ -68,26 +68,7 @@ export function writeSheet(
     ["Net Margin %", netMarginPct.toFixed(1) + "%", false],
   ];
 
-  for (const [label, value, isBold] of kpiRows) {
-    const row = ws.addRow(["", label, "", "", value]);
-    const numVal = typeof value === "number" ? value : toMoney(String(value).replace(/[^0-9.-]/g, "")).toNumber();
-    const profColor = numVal >= 0 ? "FF16A34A" : "FFDC2626";
-    row.getCell(2).font = { bold: isBold };
-    row.getCell(5).font = { bold: isBold, color: { argb: isBold ? profColor : "FF374151" } };
-    if (typeof value === "number" || !String(value).includes("%")) row.getCell(5).numFmt = usdFmt;
-    ws.mergeCells(`B${row.number}:D${row.number}`);
-    if (isBold) {
-      row.eachCell((cell: ExcelJS.Cell) => {
-        cell.fill = {
-          type: "pattern",
-          pattern: "solid",
-          fgColor: { argb: numVal >= 0 ? "FFD1FAE5" : "FFFEE2E2" },
-        };
-      });
-      row.getCell(2).font = { bold: true };
-      row.getCell(5).font = { bold: true, color: { argb: profColor } };
-    }
-  }
+  writeKpis(ws, kpiRows);
   ws.addRow([]);
 
   // Helper: section header row
@@ -257,3 +238,26 @@ export function writeSheet(
 }
 
 const usdFmt = excelNumberFormat("money", { currencyCode: "USD" });
+
+function writeKpis(ws: ExcelJS.Worksheet, kpiRows: [string, string | number, boolean][]) {
+  for (const [label, value, isBold] of kpiRows) {
+    const row = ws.addRow(["", label, "", "", value]);
+    const numVal = typeof value === "number" ? value : toMoney(String(value).replace(/[^0-9.-]/g, "")).toNumber();
+    const profColor = numVal >= 0 ? "FF16A34A" : "FFDC2626";
+    row.getCell(2).font = { bold: isBold };
+    row.getCell(5).font = { bold: isBold, color: { argb: isBold ? profColor : "FF374151" } };
+    if (typeof value === "number" || !String(value).includes("%")) row.getCell(5).numFmt = usdFmt;
+    ws.mergeCells(`B${row.number}:D${row.number}`);
+    if (isBold) {
+      row.eachCell((cell: ExcelJS.Cell) => {
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: numVal >= 0 ? "FFD1FAE5" : "FFFEE2E2" },
+        };
+      });
+      row.getCell(2).font = { bold: true };
+      row.getCell(5).font = { bold: true, color: { argb: profColor } };
+    }
+  }
+}

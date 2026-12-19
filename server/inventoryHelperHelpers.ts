@@ -78,27 +78,12 @@ export async function reverseInventoryByExactValue(
   if (newQty.abs().lt(QTY_EPSILON)) newQty = ZERO;
   const newValue = currentValue.minus(reverseValue);
 
-  let newRate: Dec;
-  if (newQty.gt(ZERO) && newValue.gt(ZERO)) {
-    newRate = newValue.dividedBy(newQty);
-  } else if (newQty.isNegative() && newValue.isNegative()) {
-    newRate = newValue.dividedBy(newQty);
-  } else {
-    newRate = currentRate; // cost memory, never lost
-  }
-  if (newRate.isNegative()) newRate = ZERO;
+  const newRate = reversalRate(newQty, newValue, currentRate);
 
   const shortageQty = incrementalShortage(currentQty, newQty);
   const layerCompanyId = companyId ?? existing.company_id;
   if (shortageQty.gt(QTY_EPSILON) && layerCompanyId) {
-    const provisionalRate =
-      negativeLayerRateOverride !== undefined
-        ? toDecimal(negativeLayerRateOverride).abs()
-        : newRate.gt(ZERO)
-          ? newRate
-          : reverseQty.gt(ZERO)
-            ? reverseValue.dividedBy(reverseQty).abs()
-            : ZERO;
+    const provisionalRate = shortageRate(newRate, reverseQty, reverseValue, negativeLayerRateOverride);
     await createNegativeLayer(
       tx,
       layerCompanyId,
@@ -127,4 +112,16 @@ export async function reverseInventoryByExactValue(
     newTotalValue: newValue.toNumber(),
     valueDelta: newValue.minus(currentValue).toFixed(VALUE_DP),
   };
+}
+
+function reversalRate(quantity: Dec, value: Dec, currentRate: Dec) {
+  const matchingSign = (quantity.gt(ZERO) && value.gt(ZERO)) || (quantity.isNegative() && value.isNegative());
+  const rate = matchingSign ? value.dividedBy(quantity) : currentRate;
+  return rate.isNegative() ? ZERO : rate;
+}
+
+function shortageRate(rate: Dec, qty: Dec, value: Dec, override?: Decimal.Value) {
+  if (override !== undefined) return toDecimal(override).abs();
+  if (rate.gt(ZERO)) return rate;
+  return qty.gt(ZERO) ? value.dividedBy(qty).abs() : ZERO;
 }

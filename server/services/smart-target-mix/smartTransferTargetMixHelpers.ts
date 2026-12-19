@@ -46,14 +46,14 @@ export function allocateTarget(input: {
   relaxBucketCaps?: boolean;
   relaxItemCaps?: boolean;
 }): Map<number, number> {
-  const allocations = new Map<number, number>(input.allocations ?? []);
+  const resolveInputAllocations = () => input.allocations ?? [];
+  const allocations = new Map<number, number>(resolveInputAllocations());
   const itemsById = new Map(input.items.map((item) => [item.stockItemId, item]));
   let remaining = Math.max(
     0,
     wholeNonNegative(input.requested) - Array.from(allocations.values()).reduce((sum, quantity) => sum + quantity, 0)
   );
   let guard = 0;
-
   while (remaining > 0 && guard < 100) {
     guard += 1;
     const categoryTotals = totalByBucket(allocations, itemsById, "category");

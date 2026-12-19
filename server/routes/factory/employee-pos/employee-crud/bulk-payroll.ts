@@ -210,59 +210,66 @@ export function registerFactoryEmployeeBulkPayrollRoutes(app: Express) {
           if (replayed) return { bulkVoucher, results: [] };
 
           // Per-employee: the advances and the running balance follow the net change
-          const results = [];
-          for (const dep of validDeposits) {
-            const { empId } = dep;
-            const amount = dep.amount.toNumber();
-            const deduction = dep.deduction.toNumber();
-            const net = dep.amount.minus(dep.deduction).toNumber();
-            const emp = employeeById.get(empId);
-            if (!emp) continue;
+          const processDepartments = async () => {
+            const results = [];
+            for (const dep of validDeposits) {
+              const { empId } = dep;
+              const amount = dep.amount.toNumber();
+              const deduction = dep.deduction.toNumber();
+              const net = dep.amount.minus(dep.deduction).toNumber();
+              const emp = employeeById.get(empId);
+              if (!emp) continue;
 
-            // Deduct outstanding advance balances FIFO (same as ERP payroll)
-            if (dep.deduction.gt(0)) {
-              const outstanding = await tx.execute<RawQueryRow<OutstandingAdvanceRow>>(sql`
+              // Deduct outstanding advance balances FIFO (same as ERP payroll)
+              const applyDeduction = async () => {
+                if (dep.deduction.gt(0)) {
+                  const outstanding = await tx.execute<RawQueryRow<OutstandingAdvanceRow>>(sql`
               SELECT id, remaining_balance FROM employee_advances
               WHERE company_id = ${companyId} AND employee_id = ${empId} AND fully_paid = false
               ORDER BY advance_date ASC, id ASC
             `);
-              let remaining = dep.deduction;
-              for (const adv of outstanding.rows) {
-                if (remaining.lte(0.001)) break;
-                const bal = toMoney(adv.remaining_balance);
-                if (bal.lte(0)) continue;
-                const toDeduct = MoneyDecimal.min(remaining, bal);
-                const newBal = MoneyDecimal.max(0, bal.minus(toDeduct));
-                const fullyPaid = newBal.lte(0.01);
+                  let remaining = dep.deduction;
+                  for (const adv of outstanding.rows) {
+                    if (remaining.lte(0.001)) break;
+                    const bal = toMoney(adv.remaining_balance);
+                    if (bal.lte(0)) continue;
+                    const toDeduct = MoneyDecimal.min(remaining, bal);
+                    const newBal = MoneyDecimal.max(0, bal.minus(toDeduct));
+                    const fullyPaid = newBal.lte(0.01);
 
-                await tx.execute(sql`
+                    await tx.execute(sql`
                 INSERT INTO employee_advance_repayments (company_id, advance_id, employee_id, repayment_date, amount, cash_account_id, notes)
                 VALUES (${companyId}, ${adv.id}, ${empId}, ${date}, ${toDeduct.toFixed(2)}, NULL, ${`Payroll deduction — ${voucherNumber}`})
               `);
-                await tx.execute(sql`
+                    await tx.execute(sql`
                 UPDATE employee_advances
                 SET remaining_balance = ${newBal.toFixed(2)}, fully_paid = ${fullyPaid}
                 WHERE id = ${adv.id}
               `);
-                remaining = remaining.minus(toDeduct);
-              }
+                    remaining = remaining.minus(toDeduct);
+                  }
+                }
+              };
+              await applyDeduction();
+
+              // Update employee balance: net = salary - deduction (can go negative)
+              const newBalance = toMoney(emp.currentBalance).plus(dep.amount).minus(dep.deduction);
+              const newDeposits = toMoney(emp.totalDeposits).plus(dep.amount);
+              const newWithdrawals = toMoney(emp.totalWithdrawals).plus(dep.deduction);
+              await tx
+                .update(employees)
+                .set({
+                  currentBalance: newBalance.toFixed(2),
+                  totalDeposits: newDeposits.toFixed(2),
+                  ...(dep.deduction.gt(0) ? { totalWithdrawals: newWithdrawals.toFixed(2) } : {}),
+                })
+                .where(eq(employees.id, empId));
+
+              results.push({ employeeId: empId, amount, deduction, net, name: `${emp.firstName} ${emp.lastName}` });
             }
-
-            // Update employee balance: net = salary - deduction (can go negative)
-            const newBalance = toMoney(emp.currentBalance).plus(dep.amount).minus(dep.deduction);
-            const newDeposits = toMoney(emp.totalDeposits).plus(dep.amount);
-            const newWithdrawals = toMoney(emp.totalWithdrawals).plus(dep.deduction);
-            await tx
-              .update(employees)
-              .set({
-                currentBalance: newBalance.toFixed(2),
-                totalDeposits: newDeposits.toFixed(2),
-                ...(dep.deduction.gt(0) ? { totalWithdrawals: newWithdrawals.toFixed(2) } : {}),
-              })
-              .where(eq(employees.id, empId));
-
-            results.push({ employeeId: empId, amount, deduction, net, name: `${emp.firstName} ${emp.lastName}` });
-          }
+            return results;
+          };
+          const results = await processDepartments();
 
           return { bulkVoucher, results };
         });

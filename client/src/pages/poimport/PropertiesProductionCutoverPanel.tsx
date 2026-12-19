@@ -71,23 +71,9 @@ export function PropertiesProductionCutoverPanel({
   const result = commit.data ?? approval?.result;
   // A typed stale conflict is a known pre-write refusal, not an ambiguous commit.
   // Never allow a repeat with the rejected review or after an unknown outcome.
-  const attemptBlocked =
-    attempted &&
-    !(
-      rejectedBaseline &&
-      status.isSuccess &&
-      otw &&
-      parent &&
-      otw.baselineDigest === parent.baselineDigest &&
-      otw.baselineDigest !== rejectedBaseline
-    );
-  const scopeMatches = !!(
-    approval &&
-    otw &&
-    otw.containerIds.length === approval.expected.containers &&
-    otw.landedTotal === approval.expected.landed
-  );
-  const reviewedBody =
+  const attemptBlocked = isAttemptBlocked(attempted, rejectedBaseline, status, otw, parent);
+  const scopeMatches = matchesScope(approval, otw);
+  const reviewedPayload = () =>
     ready && otw && parent
       ? {
           erpCompanyId,
@@ -100,6 +86,7 @@ export function PropertiesProductionCutoverPanel({
           provisioningEvidence: provisioningEvidence.trim(),
         }
       : null;
+  const reviewedBody = reviewedPayload();
   const reviewExport = useMutation({
     retry: false,
     mutationFn: async (body: NonNullable<typeof reviewedBody>) => {
@@ -121,6 +108,24 @@ export function PropertiesProductionCutoverPanel({
       return;
     commit.mutate({ body: reviewedBody, baselineDigest: otw.baselineDigest });
   };
+  const renderButton = () => approval?.enabled ? (
+      <>
+        {!ready && <p className="text-sm">Complete the current full-group review before proceeding.</p>}
+        <Button
+          type="button"
+          variant="destructive"
+          disabled={!reviewedBody || !scopeMatches || attemptBlocked || status.isFetching || commit.isPending}
+          onClick={start}
+        >
+          Transfer all 122 OTW containers
+        </Button>
+      </>
+    ) : (
+      <p className="text-sm">
+        Production transfer is not available on this database. Use the configured production service, not the isolated
+        test service.
+      </p>
+    );
   return (
     <section className="space-y-3 rounded-md border p-4" data-testid="properties-production-cutover">
       <h3 className="font-semibold">3B. Production OTW transfer</h3>
@@ -147,13 +152,7 @@ export function PropertiesProductionCutoverPanel({
       >
         Download exact production review request
       </Button>
-      {approval && (
-        <p className="text-sm">
-          Expected production scope: {approval.expected.containers} containers · USD {approval.expected.landed} ·{" "}
-          {approval.expected.suppliers} suppliers · {approval.expected.excluded} exclusions ·{" "}
-          {approval.expected.protectedPoReferences} protected historical PO references.
-        </p>
-      )}
+      {approvalClass(approval)}
       {reviewedBody && approval && !scopeMatches && !result && (
         <p role="alert">
           This review does not match the production scope. Refresh the full-group review before proceeding.
@@ -161,34 +160,13 @@ export function PropertiesProductionCutoverPanel({
       )}
       {reviewExport.error && <p role="alert">{reviewExport.error.message}</p>}
       {status.error && <p role="alert">{status.error.message}</p>}
-      {status.isSuccess && !status.isFetching && !result && (
-        <p className="text-sm" role="status">
-          No committed production transfer receipt found.
-        </p>
-      )}
+      {renderProgress(status, result)}
       {result ? (
         <p role="status">
           Production transfer committed, receipt #{result.id}. Group Net Position:{" "}
           {result.payload.groupNetPosition.after.netPosition}.
         </p>
-      ) : approval?.enabled ? (
-        <>
-          {!ready && <p className="text-sm">Complete the current full-group review before proceeding.</p>}
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={!reviewedBody || !scopeMatches || attemptBlocked || status.isFetching || commit.isPending}
-            onClick={start}
-          >
-            Transfer all 122 OTW containers
-          </Button>
-        </>
-      ) : (
-        <p className="text-sm">
-          Production transfer is not available on this database. Use the configured production service, not the isolated
-          test service.
-        </p>
-      )}
+      ) : renderButton()}
       {commit.error && (
         <p role="alert">
           {rejectedBaseline
@@ -197,5 +175,60 @@ export function PropertiesProductionCutoverPanel({
         </p>
       )}
     </section>
+  );
+}
+function isAttemptBlocked(
+  attempted: boolean,
+  rejectedBaseline: string | null,
+  status: import("@tanstack/react-query").UseQueryResult<Status, Error>,
+  otw: TestOtwReview | null,
+  parent: TestParentReview | null
+) {
+  return (
+    attempted &&
+    !(
+      rejectedBaseline &&
+      status.isSuccess &&
+      otw &&
+      parent &&
+      otw.baselineDigest === parent.baselineDigest &&
+      otw.baselineDigest !== rejectedBaseline
+    )
+  );
+}
+
+function matchesScope(approval: Status | undefined, otw: TestOtwReview | null) {
+  return !!(
+    approval &&
+    otw &&
+    otw.containerIds.length === approval.expected.containers &&
+    otw.landedTotal === approval.expected.landed
+  );
+}
+
+function renderProgress(
+  status: import("@tanstack/react-query").UseQueryResult<Status, Error>,
+  result: Receipt | null | undefined
+) {
+  return (
+    status.isSuccess &&
+    !status.isFetching &&
+    !result && (
+      <p className="text-sm" role="status">
+        No committed production transfer receipt found.
+      </p>
+    )
+  );
+}
+
+function approvalClass(approval: Status | undefined) {
+  return (
+    approval && (
+      <p className="text-sm">
+        Expected production scope: {approval.expected.containers} containers · USD {approval.expected.landed} ·{" "}
+        {approval.expected.suppliers} suppliers · {approval.expected.excluded} exclusions ·{" "}
+        {approval.expected.protectedPoReferences} protected historical PO references.
+      </p>
+    )
   );
 }

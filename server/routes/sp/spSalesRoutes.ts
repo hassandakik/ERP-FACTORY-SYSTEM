@@ -119,20 +119,24 @@ export function registerSpSalesRoutes(app: Express) {
             if (qtySold.lessThanOrEqualTo(0)) continue;
 
             const articleCode = sl.articleCode ? String(sl.articleCode).trim() : null;
-            let stockItemId = sl.stockItemId ? parseInt(sl.stockItemId) : null;
+            const resolveStockItem = async () => {
+              let stockItemId = sl.stockItemId ? parseInt(sl.stockItemId) : null;
 
-            if (!articleCode && !stockItemId) throw new Error("Each sale line needs articleCode or stockItemId");
+              if (!articleCode && !stockItemId) throw new Error("Each sale line needs articleCode or stockItemId");
 
-            // ── Alias resolution: articleCode → stockItemId ───────────────────
-            if (!stockItemId && articleCode) {
-              const aliasRows = await tx
-                .select()
-                .from(stockItemCodeAliases)
-                .where(
-                  and(eq(stockItemCodeAliases.companyId, companyId), eq(stockItemCodeAliases.aliasCode, articleCode))
-                );
-              if (aliasRows.length > 0) stockItemId = aliasRows[0].stockItemId;
-            }
+              // ── Alias resolution: articleCode → stockItemId ───────────────────
+              if (!stockItemId && articleCode) {
+                const aliasRows = await tx
+                  .select()
+                  .from(stockItemCodeAliases)
+                  .where(
+                    and(eq(stockItemCodeAliases.companyId, companyId), eq(stockItemCodeAliases.aliasCode, articleCode))
+                  );
+                if (aliasRows.length > 0) stockItemId = aliasRows[0].stockItemId;
+              }
+              return stockItemId;
+            };
+            const stockItemId = await resolveStockItem();
 
             // ── FIFO lot selection (server-side) ──────────────────────────────
             let lotsQuery: unknown;
@@ -159,50 +163,53 @@ export function registerSpSalesRoutes(app: Express) {
             }
 
             let qtyLeft = qtySold;
-            for (const lot of lots) {
-              if (qtyLeft.lessThanOrEqualTo("0.0001")) break;
-              const lotRemaining = num(lot.qty_remaining);
-              const qtyFromLot = Decimal.min(qtyLeft, lotRemaining);
-              qtyLeft = qtyLeft.minus(qtyFromLot);
-              const baseUC = num(lot.base_unit_cost_usd);
-              const landedUC = num(lot.landed_unit_cost_usd);
-              const finalUC = num(lot.final_unit_cost_usd);
-              const saleTotal = qtyFromLot.times(salePrice);
-              const baseTotal = qtyFromLot.times(baseUC);
-              const finalTotal = qtyFromLot.times(finalUC);
+            const allocateLots = async () => {
+              for (const lot of lots) {
+                if (qtyLeft.lessThanOrEqualTo("0.0001")) break;
+                const lotRemaining = num(lot.qty_remaining);
+                const qtyFromLot = Decimal.min(qtyLeft, lotRemaining);
+                qtyLeft = qtyLeft.minus(qtyFromLot);
+                const baseUC = num(lot.base_unit_cost_usd);
+                const landedUC = num(lot.landed_unit_cost_usd);
+                const finalUC = num(lot.final_unit_cost_usd);
+                const saleTotal = qtyFromLot.times(salePrice);
+                const baseTotal = qtyFromLot.times(baseUC);
+                const finalTotal = qtyFromLot.times(finalUC);
 
-              totalSalePrice = totalSalePrice.plus(saleTotal);
-              totalBaseCost = totalBaseCost.plus(baseTotal);
-              totalFinalCost = totalFinalCost.plus(finalTotal);
+                totalSalePrice = totalSalePrice.plus(saleTotal);
+                totalBaseCost = totalBaseCost.plus(baseTotal);
+                totalFinalCost = totalFinalCost.plus(finalTotal);
 
-              await tx.execute(
-                sql`UPDATE sp_stock_movements SET qty_remaining = ${lotRemaining.minus(qtyFromLot).toFixed()} WHERE id = ${lot.id}`
-              );
+                await tx.execute(
+                  sql`UPDATE sp_stock_movements SET qty_remaining = ${lotRemaining.minus(qtyFromLot).toFixed()} WHERE id = ${lot.id}`
+                );
 
-              await adjustSpInventoryAtomic(tx, {
-                companyId,
-                locationId: lot.location_id,
-                stockItemId: lot.stock_item_id,
-                deltaQty: qtyFromLot.negated().toNumber(),
-                context: `SP sale ${articleCode || `item #${stockItemId}`} from lot #${lot.id}`,
-                sourceVoucherType: "SP_SALE",
-              });
+                await adjustSpInventoryAtomic(tx, {
+                  companyId,
+                  locationId: lot.location_id,
+                  stockItemId: lot.stock_item_id,
+                  deltaQty: qtyFromLot.negated().toNumber(),
+                  context: `SP sale ${articleCode || `item #${stockItemId}`} from lot #${lot.id}`,
+                  sourceVoucherType: "SP_SALE",
+                });
 
-              postedLines.push({
-                movementId: lot.id,
-                articleCode: lot.article_code,
-                description: lot.description || null,
-                stockItemId: lot.stock_item_id || null,
-                qtySold: qtyFromLot.toNumber(),
-                salePricePerUnit: salePrice.toNumber(),
-                baseUnitCostUsd: baseUC.toNumber(),
-                landedUnitCostUsd: landedUC.toNumber(),
-                finalUnitCostUsd: finalUC.toNumber(),
-                saleTotal: saleTotal.toNumber(),
-                baseTotal: baseTotal.toNumber(),
-                finalTotal: finalTotal.toNumber(),
-              });
-            }
+                postedLines.push({
+                  movementId: lot.id,
+                  articleCode: lot.article_code,
+                  description: lot.description || null,
+                  stockItemId: lot.stock_item_id || null,
+                  qtySold: qtyFromLot.toNumber(),
+                  salePricePerUnit: salePrice.toNumber(),
+                  baseUnitCostUsd: baseUC.toNumber(),
+                  landedUnitCostUsd: landedUC.toNumber(),
+                  finalUnitCostUsd: finalUC.toNumber(),
+                  saleTotal: saleTotal.toNumber(),
+                  baseTotal: baseTotal.toNumber(),
+                  finalTotal: finalTotal.toNumber(),
+                });
+              }
+            };
+            await allocateLots();
           }
 
           return await recordSpSale(

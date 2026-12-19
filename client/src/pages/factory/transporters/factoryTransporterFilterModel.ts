@@ -53,12 +53,9 @@ export function readFactoryTransporterDirectory(
       entry.id <= 0 ||
       seen.has(entry.id) ||
       typeof entry.name !== "string" ||
-      typeof entry.totalCharged !== "number" ||
-      !Number.isFinite(entry.totalCharged) ||
-      typeof entry.totalPaid !== "number" ||
-      !Number.isFinite(entry.totalPaid) ||
-      typeof entry.outstanding !== "number" ||
-      !Number.isFinite(entry.outstanding)
+      !isFiniteAmount(entry.totalCharged) ||
+      !isFiniteAmount(entry.totalPaid) ||
+      !isFiniteAmount(entry.outstanding)
     )
       return null;
     seen.add(entry.id);
@@ -72,4 +69,8 @@ export function readFactoryTransporterDirectory(
     });
   }
   return rows;
+}
+
+function isFiniteAmount(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
 }

@@ -76,14 +76,7 @@ export function LoginHistoryTab() {
                   const locationStr = locationParts.length > 0 ? locationParts.join(", ") : "Unknown";
 
                   const ua = entry.userAgent || "";
-                  let deviceStr = "Unknown";
-                  if (ua.includes("Mobile")) deviceStr = "Mobile";
-                  else if (ua.includes("Tablet")) deviceStr = "Tablet";
-                  else if (ua.includes("Windows")) deviceStr = "Windows";
-                  else if (ua.includes("Mac")) deviceStr = "Mac";
-                  else if (ua.includes("Linux")) deviceStr = "Linux";
-                  else if (ua.includes("Chrome")) deviceStr = "Chrome";
-                  else if (ua.includes("Firefox")) deviceStr = "Firefox";
+                  const deviceStr = deviceLabels.find((label) => ua.includes(label)) ?? "Unknown";
 
                   return (
                     <tr
@@ -127,3 +120,5 @@ export function LoginHistoryTab() {
     </div>
   );
 }
+
+const deviceLabels = ["Mobile", "Tablet", "Windows", "Mac", "Linux", "Chrome", "Firefox"];

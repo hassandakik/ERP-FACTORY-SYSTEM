@@ -1,7 +1,7 @@
 // Extracted from ./scope.ts
 import { type ReplayScopeInternal, type ReplaySummary } from "./types";
 
-function emptySummary(): ReplaySummary {
+export function emptySummary(): ReplaySummary {
   return {
     totalReceivedContainers: 0,
     containersScanned: 0,

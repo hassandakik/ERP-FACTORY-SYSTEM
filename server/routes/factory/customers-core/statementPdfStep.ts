@@ -15,7 +15,7 @@ import fs from "fs";
 import type { Request, Response } from "express";
 
 export async function statementPdfStep({ req, res }: { req: Request; res: Response }) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = getCompanyId(req);
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
   const customerId = parseInt(req.params.id);
   if (isNaN(customerId))
@@ -32,9 +32,8 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
 
   // Ledger rows from the balance engine plus the amounts not yet in the
   // ledger, flagged (statementRows.ts); the closing is split below.
-  const dateFromParam = ((req.query.dateFrom as string) || "").trim();
-  const dateToParam = ((req.query.dateTo as string) || "").trim();
-  const destFilterParam = ((req.query.destination as string) || "").trim().toLowerCase();
+  const dateFromParam = getDateFromParam(req);
+  const { dateToParam, destFilterParam } = resolveStatementFilters(req);
   const statement = await buildFactoryCustomerStatement(companyId, customerId, {
     from: dateFromParam || undefined,
     to: dateToParam || undefined,
@@ -71,10 +70,7 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
       })
       .from(customerOrders)
       .where(inArray(customerOrders.id, invoiceRefIds));
-    for (const o of orderContainers) {
-      if (o.containerNumber) containerNumMap.set(o.id, o.containerNumber);
-      if (o.destination) destinationMapPdf.set(o.id, o.destination);
-    }
+    collectOrderContainers(orderContainers, containerNumMap, destinationMapPdf);
   }
 
   // First pass: enrich ALL rows (needed before filtering)
@@ -94,13 +90,8 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
 
   // "Brought forward" balance at the start of the filter period
   let bfCombined = openingExact;
-  if (dateFromParam) {
-    for (const r of allEnrichedPdf) {
-      const rDate = (r.transactionDate || "").toString().slice(0, 10);
-      if (rDate >= dateFromParam) break;
-      bfCombined = bfCombined.plus(r.combinedEffect);
-    }
-  }
+
+  filterStatementDates();
   const bfRunning = bfCombined.toNumber();
 
   // Apply filters (mirrors frontend filteredHistory logic)
@@ -126,7 +117,7 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
   const totalCr = totalCrExact.toNumber();
   const closingCombined = bfCombined.plus(totalDrExact).minus(totalCrExact);
   const closingBalance = closingCombined.abs().toNumber();
-  const closingBalanceSide: "Cr" | "Dr" = closingCombined.lessThan(0) ? "Cr" : "Dr";
+  const closingBalanceSide: "Cr" | "Dr" = getClosingBalanceSide(closingCombined);
 
   // Format: $1,234 (no .00 for whole numbers)
   const fmtAmt = (n: number) => {
@@ -190,13 +181,8 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
       logoBuffer = null;
     }
   }
-  if (!logoBuffer && fs.existsSync(custHmdLogoPath)) {
-    try {
-      logoBuffer = fs.readFileSync(custHmdLogoPath);
-    } catch {
-      // Failure here is non-fatal and the surrounding flow continues deliberately.
-    }
-  }
+
+  drawCustomerLogo();
 
   // ── PDF document ──
   const doc = new PDFDocument({ margin: 40, size: "A4", autoFirstPage: true });
@@ -245,4 +231,53 @@ export async function statementPdfStep({ req, res }: { req: Request; res: Respon
     custBidi,
     custHasAr,
   };
+
+  function drawCustomerLogo() {
+    if (!logoBuffer && fs.existsSync(custHmdLogoPath)) {
+      try {
+        logoBuffer = fs.readFileSync(custHmdLogoPath);
+      } catch {
+        // Failure here is non-fatal and the surrounding flow continues deliberately.
+      }
+    }
+  }
+
+  function filterStatementDates() {
+    if (dateFromParam) {
+      for (const r of allEnrichedPdf) {
+        const rDate = (r.transactionDate || "").toString().slice(0, 10);
+        if (rDate >= dateFromParam) break;
+        bfCombined = bfCombined.plus(r.combinedEffect);
+      }
+    }
+  }
+}
+
+function collectOrderContainers(
+  orderContainers: { id: number; containerNumber: string | null; destination: string | null }[],
+  containerNumMap: Map<number, string>,
+  destinationMapPdf: Map<number, string>
+) {
+  for (const o of orderContainers) {
+    if (o.containerNumber) containerNumMap.set(o.id, o.containerNumber);
+    if (o.destination) destinationMapPdf.set(o.id, o.destination);
+  }
+}
+
+function resolveStatementFilters(req: Request) {
+  const dateToParam = ((req.query.dateTo as string) || "").trim();
+  const destFilterParam = ((req.query.destination as string) || "").trim().toLowerCase();
+  return { dateToParam, destFilterParam };
+}
+
+function getCompanyId(req: Request) {
+  return req.session.factoryCompanyId || req.session.currentCompanyId;
+}
+
+function getDateFromParam(req: Request) {
+  return ((req.query.dateFrom as string) || "").trim();
+}
+
+function getClosingBalanceSide(closingCombined: import("decimal.js").default) {
+  return closingCombined.lessThan(0) ? "Cr" : "Dr";
 }

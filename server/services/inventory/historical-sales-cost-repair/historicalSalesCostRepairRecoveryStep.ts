@@ -21,7 +21,11 @@ import {
   replayMergedSourceLocationForward,
 } from "./historicalSalesCostRepairRecoveryHelpers";
 import type { HistoricalSalesRepairMovement } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
-import type { HistoricalMergeRow, RepairCheck, ValuationCheckpoint } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
+import type {
+  HistoricalMergeRow,
+  RepairCheck,
+  ValuationCheckpoint,
+} from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 
 export function historicalSalesCostRepairRecoveryStep({
   mergeBySource,
@@ -166,37 +170,41 @@ export function historicalSalesCostRepairRecoveryStep({
       .map((row) => Number(row.location_id)),
   ]);
 
-  const keptBeforeByLocation = new Map<number, HistoricalInventoryState>();
-  for (const locationId of relevantLocations) {
-    keptBeforeByLocation.set(locationId, stateForZeroOpening(merge.kept_opening_rate));
-  }
-  for (const movement of keptPreMovements) {
-    if (!relevantLocations.has(movement.locationId)) continue;
-    const current = keptBeforeByLocation.get(movement.locationId) ?? stateForZeroOpening(merge.kept_opening_rate);
-    keptBeforeByLocation.set(movement.locationId, applyHistoricalSalesRepairMovement(current, movement));
-  }
-
-  const combinedAtMergeByLocation = new Map<number, HistoricalInventoryState>();
-  let keptRewindFailure: { locationId: number; detail: string } | null = null;
-  for (const locationId of relevantLocations) {
-    const checkpointKey = historicalInventoryKey(input.companyId, locationId, keptItemId);
-    const checkpointState = input.checkpointStates.get(checkpointKey);
-    if (!checkpointState) {
-      keptRewindFailure = {
-        locationId,
-        detail: `Kept item ${keptItemId} has no checkpoint row at location ${locationId}`,
-      };
-      break;
+  const rewindCombinedBalances = () => {
+    const keptBeforeByLocation = new Map<number, HistoricalInventoryState>();
+    for (const locationId of relevantLocations) {
+      keptBeforeByLocation.set(locationId, stateForZeroOpening(merge.kept_opening_rate));
     }
-    combinedAtMergeByLocation.set(
-      locationId,
-      createHistoricalInventoryStateFromSnapshot(
-        checkpointState.quantity,
-        checkpointState.averageRate,
-        checkpointState.totalValue
-      )
-    );
-  }
+    for (const movement of keptPreMovements) {
+      if (!relevantLocations.has(movement.locationId)) continue;
+      const current = keptBeforeByLocation.get(movement.locationId) ?? stateForZeroOpening(merge.kept_opening_rate);
+      keptBeforeByLocation.set(movement.locationId, applyHistoricalSalesRepairMovement(current, movement));
+    }
+
+    const combinedAtMergeByLocation = new Map<number, HistoricalInventoryState>();
+    let keptRewindFailure: { locationId: number; detail: string } | null = null;
+    for (const locationId of relevantLocations) {
+      const checkpointKey = historicalInventoryKey(input.companyId, locationId, keptItemId);
+      const checkpointState = input.checkpointStates.get(checkpointKey);
+      if (!checkpointState) {
+        keptRewindFailure = {
+          locationId,
+          detail: `Kept item ${keptItemId} has no checkpoint row at location ${locationId}`,
+        };
+        break;
+      }
+      combinedAtMergeByLocation.set(
+        locationId,
+        createHistoricalInventoryStateFromSnapshot(
+          checkpointState.quantity,
+          checkpointState.averageRate,
+          checkpointState.totalValue
+        )
+      );
+    }
+    return { keptBeforeByLocation, combinedAtMergeByLocation, keptRewindFailure };
+  };
+  const { keptBeforeByLocation, combinedAtMergeByLocation, keptRewindFailure } = rewindCombinedBalances();
 
   return {
     done: false as const,

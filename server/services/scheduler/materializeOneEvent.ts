@@ -44,7 +44,7 @@ export async function materializeOneEvent(): Promise<boolean> {
       [event.ticket_id, event.company_id]
     );
     const ticket = ticketResult.rows[0];
-    if (!ticket || (event.event_type === "ticket_overdue" && ticket.status === "finalized")) {
+    if (skipTicketNotification(ticket, event)) {
       await client.query("UPDATE support_ticket_outbox SET processed_at=now() WHERE id=$1", [event.id]);
       await client.query("COMMIT");
       return true;
@@ -81,13 +81,7 @@ export async function materializeOneEvent(): Promise<boolean> {
       supervisorIds,
     });
     if (recipients.length) {
-      const active = await client.query<{
-        id: string;
-        email: string | null;
-        email_enabled: boolean | null;
-        whatsapp_chat_id: string | null;
-        whatsapp_enabled: boolean | null;
-      }>(
+      const active = await client.query<NotificationRecipient>(
         `SELECT DISTINCT u.id,c.email,c.email_enabled,c.whatsapp_chat_id,c.whatsapp_enabled
            FROM users u JOIN user_company_roles r ON r.user_id=u.id AND r.company_id=$1
            LEFT JOIN support_ticket_notification_contacts c ON c.company_id=r.company_id AND c.user_id=u.id
@@ -95,10 +89,7 @@ export async function materializeOneEvent(): Promise<boolean> {
         [event.company_id, recipients]
       );
       for (const recipient of active.rows) {
-        const channels = ["in_app"];
-        if (recipient.email_enabled && recipient.email) channels.push("email");
-        if (recipient.whatsapp_enabled && recipient.whatsapp_chat_id) channels.push("whatsapp");
-        for (const channel of channels) {
+        for (const channel of notificationChannels(recipient)) {
           await client.query(
             `INSERT INTO support_ticket_notifications(company_id,ticket_id,outbox_id,recipient_user_id,channel)
               VALUES($1,$2,$3,$4,$5) ON CONFLICT(outbox_id,recipient_user_id,channel) DO NOTHING`,
@@ -118,4 +109,23 @@ export async function materializeOneEvent(): Promise<boolean> {
   } finally {
     client.release();
   }
+}
+
+function skipTicketNotification(ticket: { status: string } | undefined, event: ClaimedEvent) {
+  return !ticket || (event.event_type === "ticket_overdue" && ticket.status === "finalized");
+}
+
+type NotificationRecipient = {
+  id: string;
+  email: string | null;
+  email_enabled: boolean | null;
+  whatsapp_chat_id: string | null;
+  whatsapp_enabled: boolean | null;
+};
+
+function notificationChannels(recipient: NotificationRecipient) {
+  const channels = ["in_app"];
+  if (recipient.email_enabled && recipient.email) channels.push("email");
+  if (recipient.whatsapp_enabled && recipient.whatsapp_chat_id) channels.push("whatsapp");
+  return channels;
 }

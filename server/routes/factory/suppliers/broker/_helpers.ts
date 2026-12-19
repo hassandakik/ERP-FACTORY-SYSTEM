@@ -42,9 +42,9 @@ export async function buildBrokerStatement(
   } = brokerInputs;
   const brokerLedger = buildBrokerStatementLedger({ brokerInputs, brokerId });
   const { addRow, ledgerByCurrency } = brokerLedger;
-
   // Container-level other charge rows (linked via container → supplier)
-  for (const oc of allContainerOtherCharges) {
+  const processAllContainerOtherCharges = () => {
+    for (const oc of allContainerOtherCharges) {
     // Skip charges tied to OTW containers when toggle is off
     if (oc.containerId != null && !filteredContainerIdSet.has(oc.containerId)) continue;
     const cc = oc.chargeCurrencyCode || oc.containerCurrencyCode || "USD";
@@ -60,6 +60,8 @@ export async function buildBrokerStatement(
       commissionCurrency: null,
     });
   }
+  };
+  processAllContainerOtherCharges();
 
   // factory_containers.other_charges column where other_charges_supplier_id is in the broker group
   // (distinct from the factoryContainerOtherCharges table which is a separate multi-row charges table)
@@ -87,8 +89,8 @@ export async function buildBrokerStatement(
             )
           )
       : [];
-
-  for (const c of containerColOtherCharges) {
+  const processContainerColOtherCharges = () => {
+    for (const c of containerColOtherCharges) {
     // Skip charges tied to OTW containers when toggle is off
     if (!filteredContainerIdSet.has(c.id)) continue;
     const cc = c.otherChargesCurrencyCode || "USD";
@@ -110,6 +112,8 @@ export async function buildBrokerStatement(
       commissionCurrency: null,
     });
   }
+  };
+  processContainerColOtherCharges();
 
   // Inject opening balance rows (always USD) for broker and all linked suppliers
   for (const s of allSuppliers) {
@@ -129,13 +133,7 @@ export async function buildBrokerStatement(
   }
 
   // Sort rows by date within each section
-  for (const cc of Object.keys(ledgerByCurrency)) {
-    ledgerByCurrency[cc].sort((a, b) => {
-      const da = a.date ? new Date(a.date).getTime() : 0;
-      const db2 = b.date ? new Date(b.date).getTime() : 0;
-      return da - db2;
-    });
-  }
+  applyCurrencyLedgers(ledgerByCurrency);
 
   // Build ledgers with running balance
   const currencyLedgers = Object.entries(ledgerByCurrency)
@@ -185,4 +183,14 @@ export async function buildBrokerStatement(
     );
 
   return { supplier: broker, linkedSuppliers: linkedRaw, currencyLedgers };
+}
+
+function applyCurrencyLedgers(ledgerByCurrency: Record<string, LedgerRow[]>) {
+  for (const cc of Object.keys(ledgerByCurrency)) {
+    ledgerByCurrency[cc].sort((a, b) => {
+      const da = a.date ? new Date(a.date).getTime() : 0;
+      const db2 = b.date ? new Date(b.date).getTime() : 0;
+      return da - db2;
+    });
+  }
 }

@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { StockTransferDraft, VerifyContainerDraft, DataQueryResult } from "./chatWidgetTypes";
 
 type OtwDetail = NonNullable<StockTransferDraft["items"][number]["otwDetails"]>[number];
-
 // ── Compact OTW (on-the-way) line for the AI stock transfer confirmation card ──
 // Examples: "OTW: 12 for Kolwezi in MSKU1234567, ETA 2026-07-20" / "OTW: 30 across 3 containers" / "OTW: none"
 export function formatOtwLine(
@@ -13,13 +12,15 @@ export function formatOtwLine(
   summary?: string
 ): string {
   if (!details || details.length === 0) {
-    return `OTW: ${otwQty === null || otwQty === undefined || otwQty === 0 ? "none" : otwQty}`;
+    const resolveOtwQtyNone = () => otwQty === null || otwQty === undefined || otwQty === 0 ? "none" : otwQty;
+    return `OTW: ${resolveOtwQtyNone()}`;
   }
   const counted = details.filter((d) => d.matchType !== "other");
   if (counted.length === 1) {
     const d = counted[0];
+    const resolveMatchUnknownShop = () => d.matchType === "unknown" ? ", shop unknown" : "";
     const shopText =
-      d.matchType === "direct" && d.shopName ? ` for ${d.shopName}` : d.matchType === "unknown" ? ", shop unknown" : "";
+      d.matchType === "direct" && d.shopName ? ` for ${d.shopName}` : resolveMatchUnknownShop();
     const etaText = d.eta ? `, ETA ${d.eta}` : d.trackingStatus ? `, ${d.trackingStatus}` : ", ETA unavailable";
     return `OTW: ${d.quantity}${shopText} in ${d.containerNumber}${etaText}`;
   }
@@ -30,7 +31,6 @@ export function formatOtwLine(
   // Only "other-shop" containers exist — none counted for this destination.
   return summary || "OTW exists but assigned to another shop, not counted for this destination";
 }
-
 // ── Verify Container Card ─────────────────────────────────────────────
 export function VerifyContainerCard({ draft, onDismiss }: { draft: VerifyContainerDraft; onDismiss: () => void }) {
   const downloadUrl = (proformaId: number) =>

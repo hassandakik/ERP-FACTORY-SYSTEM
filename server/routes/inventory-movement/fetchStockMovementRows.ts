@@ -162,7 +162,7 @@ export async function fetchStockMovementRows(
       )
     );
 
-  for (const r of adjRows) {
+  adjRows.forEach((r) => {
     const qtyExact = toMoney(r.qty);
     const rateExact = toMoney(r.rate);
     const qty = qtyExact.toNumber();
@@ -203,6 +203,6 @@ export async function fetchStockMovementRows(
         posSellingValue: 0,
       });
     }
-  }
+  });
   return { results, dateConds };
 }

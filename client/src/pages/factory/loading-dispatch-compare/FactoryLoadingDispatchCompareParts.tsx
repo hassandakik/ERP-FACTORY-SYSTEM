@@ -145,7 +145,17 @@ export function Findings(props: {
   const shown = props.canFilter ? rules.filteredRows : props.items;
   const visible = shown.slice(0, visibleCount);
   const icon = buildIcon(props.kind);
-
+  const renderKind = () => <div className="rounded-lg bg-muted p-4 text-sm text-muted-foreground dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
+    No{" "}
+    {props.kind === "missing"
+      ? "missing references"
+      : props.kind === "unexpected"
+        ? "unexpected verifications"
+        : props.kind === "cross"
+          ? "cross-trip allocation mismatches"
+          : "duplicate records"}{" "}
+    detected.
+  </div>;
   return (
     <Card className="min-w-0 border-border dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
       <CardContent className="space-y-3 p-4">
@@ -160,17 +170,7 @@ export function Findings(props: {
           <Badge variant="secondary">{printNumber(props.items.length)}</Badge>
         </div>
         {props.items.length === 0 ? (
-          <div className="rounded-lg bg-muted p-4 text-sm text-muted-foreground dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
-            No{" "}
-            {props.kind === "missing"
-              ? "missing references"
-              : props.kind === "unexpected"
-                ? "unexpected verifications"
-                : props.kind === "cross"
-                  ? "cross-trip allocation mismatches"
-                  : "duplicate records"}{" "}
-            detected.
-          </div>
+          renderKind()
         ) : (
           <>
             {props.canFilter && rules.controls}

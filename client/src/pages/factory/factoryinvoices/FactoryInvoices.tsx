@@ -76,6 +76,7 @@ export default function FactoryInvoices() {
     !isLoading && !isError
   );
 
+  const resolveValue = () => ({ fromDate, toDate, preset: fromDate || toDate ? "custom" as const : "all_time" as const });
   return (
     <div className="flex min-w-0 flex-col gap-3 p-3 sm:p-4" data-testid="invoicing-modern-dashboard">
       <Dialog
@@ -130,7 +131,6 @@ export default function FactoryInvoices() {
           setCustomerFilter={setCustomerFilter}
           customers={customers}
         />
-
         {/* Search and column controls retain all existing invoice actions. */}
         <FactoryInvoicesSearchToolbar
           searchTerm={searchTerm}
@@ -152,7 +152,7 @@ export default function FactoryInvoices() {
             <div className="flex flex-col gap-1 text-xs text-muted-foreground">
               <span>Period</span>
               <PeriodFilter
-                value={{ fromDate, toDate, preset: fromDate || toDate ? "custom" : "all_time" }}
+                value={resolveValue()}
                 onChange={(v) => {
                   setFromDate(v.fromDate);
                   setToDate(v.toDate);

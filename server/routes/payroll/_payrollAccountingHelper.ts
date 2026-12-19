@@ -33,13 +33,13 @@ export async function findOrCreateLedger(
       and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.name, name), isNull(ledgerAccounts.deletedAt))
     );
   if (existing) return existing;
-
   for (let attempt = 0; attempt < 5; attempt++) {
     const [maxCodeRow] = await executor
       .select({ maxCode: sql<number | null>`MAX(CAST(code AS INTEGER))` })
       .from(ledgerAccounts)
       .where(and(eq(ledgerAccounts.companyId, companyId), sql`code ~ '^\\d+$'`));
-    const nextCode = String((maxCodeRow?.maxCode ?? 0) + 1 + attempt);
+    const resolveMaxCode = () => maxCodeRow?.maxCode ?? 0;
+    const nextCode = String((resolveMaxCode()) + 1 + attempt);
     try {
       const insertVals: typeof ledgerAccounts.$inferInsert = {
         companyId,
@@ -51,11 +51,11 @@ export async function findOrCreateLedger(
       };
       if (opts?.parentId) insertVals.parentId = opts.parentId;
       if (opts?.subType) insertVals.subType = opts.subType;
-
       const [created] = await executor.insert(ledgerAccounts).values(insertVals).returning({ id: ledgerAccounts.id });
       return created;
     } catch (err: unknown) {
-      if ((err as { code?: string }).code === "23505" || getErrorMessage(err)?.includes("unique")) {
+      const matchesGetErrorMessage = () => (err as { code?: string }).code === "23505" || getErrorMessage(err)?.includes("unique");
+      if (matchesGetErrorMessage()) {
         const [nowFound] = await executor
           .select({ id: ledgerAccounts.id })
           .from(ledgerAccounts)

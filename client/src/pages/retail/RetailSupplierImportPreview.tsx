@@ -123,7 +123,14 @@ export function RetailSupplierImportPreview({
     [rows, catalogByRow]
   );
   const previewRows = showProblemsOnly ? issueRows.map((entry) => entry.row) : rows;
-
+  const renderNode = () => <p className="text-xs text-muted-foreground">
+    {tNode("retail.retailSupplierImportPreview.supplierLocationDate", {
+      legalName: knownSupplier?.legalName || knownSupplier?.name || "not selected",
+      name: knownLocation?.name || "not selected",
+      invoiceDate: invoiceDate || "not selected",
+    })}
+    {purchaseRecorded ? "This purchase has been recorded." : "This is a preview until you confirm the purchase."}
+  </p>;
   return (
     <div className="space-y-3">
       <ImportSummaryBadges summary={summary} currency={currency} />
@@ -168,14 +175,7 @@ export function RetailSupplierImportPreview({
           </p>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">
-        {tNode("retail.retailSupplierImportPreview.supplierLocationDate", {
-          legalName: knownSupplier?.legalName || knownSupplier?.name || "not selected",
-          name: knownLocation?.name || "not selected",
-          invoiceDate: invoiceDate || "not selected",
-        })}
-        {purchaseRecorded ? "This purchase has been recorded." : "This is a preview until you confirm the purchase."}
-      </p>
+      {renderNode()}
       {issueRows.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-destructive">

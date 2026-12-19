@@ -67,8 +67,8 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
 
       if (bale.mixBatchId) {
         const [mb] = await db.select().from(factoryMixBatches).where(eq(factoryMixBatches.id, bale.mixBatchId));
-        mixBatch = mb || null;
-
+        const resolveMb = () => mb || null;
+        mixBatch = resolveMb();
         if (mixBatch) {
           const mixSources = await db
             .select()

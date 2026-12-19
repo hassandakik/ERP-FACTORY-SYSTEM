@@ -85,13 +85,7 @@ export function separateGoldenCoastSalesCash(input: {
   const roles = goldenCoastRoles(companyAccounts);
   if (!roles) return { done: true as const, value: body satisfies NetProfitResponse };
 
-  let forUsAccounts: DisplayAccount[] = Array.isArray(body.forUs.accounts)
-    ? body.forUs.accounts.map((account: DisplayAccount) => ({ ...account }))
-    : [];
-  let onUsAccounts: DisplayAccount[] = Array.isArray(body.onUs.accounts)
-    ? body.onUs.accounts.map((account: DisplayAccount) => ({ ...account }))
-    : [];
-  let forUsTotal = numberValue(body.forUs.total ?? body.forUsTotal);
+  let { forUsAccounts, onUsAccounts, forUsTotal } = copyPositionAccounts(body.forUs, body.onUs, body.forUsTotal);
   let onUsTotal = numberValue(body.onUs.total ?? body.onUsTotal);
 
   let gcSalesCashNetPositionValue = 0;
@@ -120,18 +114,20 @@ export function separateGoldenCoastSalesCash(input: {
       });
     }
   }
-
   // If the generic response already supplied HADI Intercompany, remove it from
   // this presentation before adding any missing Golden Coast accounts.
-  for (const account of roles.active) {
-    if (account.subType !== "sp_hadi_intercompany") continue;
-    const removedAsset = removeAccountById(forUsAccounts, account.id);
-    const removedLiability = removeAccountById(onUsAccounts, account.id);
-    forUsAccounts = removedAsset.accounts;
-    onUsAccounts = removedLiability.accounts;
-    forUsTotal = round2(forUsTotal - removedAsset.removed);
-    onUsTotal = round2(onUsTotal - removedLiability.removed);
-  }
+  const processRolesactive = () => {
+    for (const account of roles.active) {
+      if (account.subType !== "sp_hadi_intercompany") continue;
+      const removedAsset = removeAccountById(forUsAccounts, account.id);
+      const removedLiability = removeAccountById(onUsAccounts, account.id);
+      forUsAccounts = removedAsset.accounts;
+      onUsAccounts = removedLiability.accounts;
+      forUsTotal = round2(forUsTotal - removedAsset.removed);
+      onUsTotal = round2(onUsTotal - removedLiability.removed);
+    }
+  };
+  processRolesactive();
 
   // Exclude the profit-correction suspense counterpart from GC Net Position
   // entirely, not just from visible rows. It is a reconciliation control
@@ -148,7 +144,6 @@ export function separateGoldenCoastSalesCash(input: {
     forUsTotal = round2(forUsTotal - asset.removed);
     onUsTotal = round2(onUsTotal - liability.removed);
   }
-
   // Fresh Start inventory in transit is a GC asset, like GC Sales Cash on the
   // "What We Have" side of Net Position. Rebase from the canonical Goods OTW
   // ledger instead of blindly adding a second row if the base report included
@@ -156,39 +151,42 @@ export function separateGoldenCoastSalesCash(input: {
   // counterpart and MUST remain excluded from this partner-equity presentation.
   // As goods are offloaded, their debit leaves Goods OTW and moves to Stock;
   // showing both the old and new value would overstate Fresh Start's residual.
-  for (const account of roles.active) {
-    if (account.subType !== "sp_goods_otw") continue;
-    const oldAsset = removeAccountById(forUsAccounts, account.id);
-    const oldLiability = removeAccountById(onUsAccounts, account.id);
-    forUsAccounts = oldAsset.accounts;
-    onUsAccounts = oldLiability.accounts;
-    forUsTotal = round2(forUsTotal - oldAsset.removed);
-    onUsTotal = round2(onUsTotal - oldLiability.removed);
+  const updateForUsAccounts = () => {
+    for (const account of roles.active) {
+      if (account.subType !== "sp_goods_otw") continue;
+      const oldAsset = removeAccountById(forUsAccounts, account.id);
+      const oldLiability = removeAccountById(onUsAccounts, account.id);
+      forUsAccounts = oldAsset.accounts;
+      onUsAccounts = oldLiability.accounts;
+      forUsTotal = round2(forUsTotal - oldAsset.removed);
+      onUsTotal = round2(onUsTotal - oldLiability.removed);
 
-    const amount = round2(getAccountNetBalance(account, accountBalances));
-    if (amount >= 0.005) {
-      forUsAccounts.push({
-        id: account.id,
-        name: "Goods OTW",
-        code: account.code || "",
-        value: amount,
-        category: "Goods OTW",
-      });
-      forUsTotal = round2(forUsTotal + amount);
-    } else if (amount <= -0.005) {
-      // A credit/negative OTW balance is not an asset. Represent its adverse
-      // effect once on the owe side rather than inflating Fresh Start equity.
-      const deficit = round2(-amount);
-      onUsAccounts.push({
-        id: account.id,
-        name: "Goods OTW",
-        code: account.code || "",
-        value: deficit,
-        category: "Goods OTW Adjustment",
-      });
-      onUsTotal = round2(onUsTotal + deficit);
+      const amount = round2(getAccountNetBalance(account, accountBalances));
+      if (amount >= 0.005) {
+        forUsAccounts.push({
+          id: account.id,
+          name: "Goods OTW",
+          code: account.code || "",
+          value: amount,
+          category: "Goods OTW",
+        });
+        forUsTotal = round2(forUsTotal + amount);
+      } else if (amount <= -0.005) {
+        // A credit/negative OTW balance is not an asset. Represent its adverse
+        // effect once on the owe side rather than inflating Fresh Start equity.
+        const deficit = round2(-amount);
+        onUsAccounts.push({
+          id: account.id,
+          name: "Goods OTW",
+          code: account.code || "",
+          value: deficit,
+          category: "Goods OTW Adjustment",
+        });
+        onUsTotal = round2(onUsTotal + deficit);
+      }
     }
-  }
+  };
+  updateForUsAccounts();
   return {
     done: false as const,
     body,
@@ -201,4 +199,15 @@ export function separateGoldenCoastSalesCash(input: {
     gcSalesCashNetPositionValue,
     gcSalesCashPayable,
   };
+}
+
+function copyPositionAccounts(assets: NetProfitSection, liabilities: NetProfitSection, fallbackTotal: unknown) {
+  const forUsAccounts: DisplayAccount[] = Array.isArray(assets.accounts)
+    ? assets.accounts.map((account: DisplayAccount) => ({ ...account }))
+    : [];
+  const onUsAccounts: DisplayAccount[] = Array.isArray(liabilities.accounts)
+    ? liabilities.accounts.map((account: DisplayAccount) => ({ ...account }))
+    : [];
+  const forUsTotal = numberValue(assets.total ?? fallbackTotal);
+  return { forUsAccounts, onUsAccounts, forUsTotal };
 }

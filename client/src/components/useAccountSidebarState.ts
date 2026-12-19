@@ -89,34 +89,32 @@ export function useAccountSidebarState({
   };
 
   const handleKeyDown = async (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "ArrowDown") {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      if (filteredAccounts.length > 0) {
-        onHighlightedIndexChange(Math.min(highlightedIndex + 1, filteredAccounts.length - 1));
-      }
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      if (filteredAccounts.length > 0) {
-        onHighlightedIndexChange(Math.max(highlightedIndex - 1, 0));
-      }
+      if (!filteredAccounts.length) return;
+      const next =
+        e.key === "ArrowDown"
+          ? Math.min(highlightedIndex + 1, filteredAccounts.length - 1)
+          : Math.max(highlightedIndex - 1, 0);
+      onHighlightedIndexChange(next);
     } else if (e.key === "Enter") {
       e.preventDefault();
+      const matchesFactoryCompanyAutoCreate = () => isFactoryCompany && onAutoCreateAccount && searchValue.trim();
       if (filteredAccounts.length > 0) {
         // Accounts exist — select highlighted (or first) just like ERP
-        const idx = highlightedIndex >= 0 && highlightedIndex < filteredAccounts.length ? highlightedIndex : 0;
+        const resolveIdx = () => highlightedIndex >= 0 && highlightedIndex < filteredAccounts.length ? highlightedIndex : 0;
+        const idx = resolveIdx();
         onSelectAccount(filteredAccounts[idx]);
-      } else if (isFactoryCompany && onAutoCreateAccount && searchValue.trim()) {
+      } else if (matchesFactoryCompanyAutoCreate()) {
         // No accounts found and factory mode — auto-create
         await handleAutoCreate();
       }
     }
   };
-
   // Calculate projected balances based on voucher entries
   const getProjectedBalance = (account: Account): number => {
     const currentBalance = Number(account.balance ?? 0);
     let adjustment = 0;
-
     const isPaymentAccount = account.id === paymentAccountId && account.type === paymentAccountType;
 
     // Check if this is the payment/receipt account

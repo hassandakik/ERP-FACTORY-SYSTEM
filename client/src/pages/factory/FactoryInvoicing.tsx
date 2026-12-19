@@ -90,11 +90,7 @@ export default function FactoryInvoicing() {
 
   if (!accessReady) return <LoadingSkeleton variant="page" className="p-4" />;
 
-  if (
-    Number.isSafeInteger(compareId) &&
-    compareId > 0 &&
-    ((compareKind === "proforma" && showProformas) || (compareKind === "invoice" && showInvoices))
-  ) {
+  if (mayCompare(compareKind, compareId, showProformas, showInvoices)) {
     return (
       <FactoryDocumentPriceComparison
         key={`${selectedCompany?.id}:${compareKind}:${compareId}`}
@@ -109,49 +105,8 @@ export default function FactoryInvoicing() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div
-        className={
-          pendingSelected
-            ? "shrink-0 border-b border-sky-200/60 bg-slate-50 dark:border-sky-800/50 dark:bg-[hsl(var(--factory-hue)_63%_12%)]  "
-            : "shrink-0 border-b border-border/70 bg-background"
-        }
-      >
-        <div
-          className={
-            activeTab === "invoices"
-              ? "mx-3 mt-2 rounded-2xl border border-blue-500/20 bg-emerald-500/[0.08] px-3 pt-3 dark:bg-[hsl(var(--factory-hue)_64%_12%)] sm:mx-4 sm:px-4"
-              : activeTab === "proformas"
-                ? "mx-3 mt-2 rounded-2xl border border-violet-500/20 bg-blue-500/[0.09] px-3 pt-3 dark:bg-[hsl(var(--factory-hue)_43%_15%)] sm:mx-4 sm:px-4"
-                : pendingSelected
-                  ? "mx-3 mt-2 rounded-2xl border border-blue-500/20 bg-blue-500/[0.08] px-3 pt-3 dark:bg-[hsl(var(--factory-hue)_76%_18%)] sm:mx-4 sm:px-4"
-                  : "px-4 pt-3"
-          }
-        >
-          <div className="[&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-3">
-            <PageHeader
-              title="Invoicing"
-              subtitle="Manage proformas, invoices and container shipments"
-              icon={
-                activeTab === "invoices" ? (
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/15">
-                    <FileText className="h-6 w-6" />
-                  </span>
-                ) : activeTab === "proformas" ? (
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500 text-white shadow-lg shadow-violet-500/20">
-                    <FileText className="h-6 w-6" />
-                  </span>
-                ) : pendingSelected ? (
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500 text-white shadow-lg shadow-blue-500/20">
-                    <Truck className="h-6 w-6" />
-                  </span>
-                ) : (
-                  <FileText className="h-5 w-5" />
-                )
-              }
-              showBackButton={false}
-            />
-          </div>
-        </div>
+      <div className={pendingSelected ? pendingHeader : standardHeader}>
+        <InvoicingHeader activeTab={activeTab} pendingSelected={pendingSelected} />
         <TabsList className="px-4 pb-2" aria-label="Factory sections">
           {tabs.map((tab) => {
             const isActive = tab.key === "loadings" ? loadingSelected : activeTab === tab.key;
@@ -169,14 +124,104 @@ export default function FactoryInvoicing() {
         </TabsList>
       </div>
 
-      <div className="flex-1 overflow-auto min-h-0">
-        {tabs.length === 0 && <RestrictedTabsState />}
-        {activeTab === "proformas" && showProformas && <FactoryProformas />}
-        {activeTab === "invoices" && showInvoices && <FactoryInvoices />}
-        {pendingSelected && <FactoryPendingLoadings />}
-        {activeTab === "loadings" && showLoadings && !showPending && <FactoryContainerLoadingScan embedded />}
-        {activeTab === "priority" && showPriority && <FactoryPriorityScan />}
+      <InvoiceWorkspace
+        activeTab={activeTab}
+        restricted={!tabs.length}
+        showProformas={showProformas}
+        showInvoices={showInvoices}
+        pendingSelected={pendingSelected}
+        scanSelected={activeTab === "loadings" && showLoadings && !showPending}
+        showPriority={showPriority}
+      />
+    </div>
+  );
+}
+
+function mayCompare(
+  compareKind: string | null,
+  compareId: number,
+  showProformas: boolean,
+  showInvoices: boolean
+): compareKind is "proforma" | "invoice" {
+  return (
+    Number.isSafeInteger(compareId) &&
+    compareId > 0 &&
+    ((compareKind === "proforma" && showProformas) || (compareKind === "invoice" && showInvoices))
+  );
+}
+
+const pendingHeader =
+  "shrink-0 border-b border-sky-200/60 bg-slate-50 dark:border-sky-800/50 dark:bg-[hsl(var(--factory-hue)_63%_12%)]  ";
+const standardHeader = "shrink-0 border-b border-border/70 bg-background";
+
+function InvoicingHeader({ activeTab, pendingSelected }: { activeTab: InvoicingTab; pendingSelected: boolean }) {
+  return (
+    <div
+      className={
+        activeTab === "invoices"
+          ? "mx-3 mt-2 rounded-2xl border border-blue-500/20 bg-emerald-500/[0.08] px-3 pt-3 dark:bg-[hsl(var(--factory-hue)_64%_12%)] sm:mx-4 sm:px-4"
+          : activeTab === "proformas"
+            ? "mx-3 mt-2 rounded-2xl border border-violet-500/20 bg-blue-500/[0.09] px-3 pt-3 dark:bg-[hsl(var(--factory-hue)_43%_15%)] sm:mx-4 sm:px-4"
+            : pendingSelected
+              ? "mx-3 mt-2 rounded-2xl border border-blue-500/20 bg-blue-500/[0.08] px-3 pt-3 dark:bg-[hsl(var(--factory-hue)_76%_18%)] sm:mx-4 sm:px-4"
+              : "px-4 pt-3"
+      }
+    >
+      <div className="[&>header]:mb-0 [&>header]:border-b-0 [&>header]:pb-3">
+        <PageHeader
+          title="Invoicing"
+          subtitle="Manage proformas, invoices and container shipments"
+          icon={
+            activeTab === "invoices" ? (
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/15">
+                <FileText className="h-6 w-6" />
+              </span>
+            ) : activeTab === "proformas" ? (
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500 text-white shadow-lg shadow-violet-500/20">
+                <FileText className="h-6 w-6" />
+              </span>
+            ) : pendingSelected ? (
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500 text-white shadow-lg shadow-blue-500/20">
+                <Truck className="h-6 w-6" />
+              </span>
+            ) : (
+              <FileText className="h-5 w-5" />
+            )
+          }
+          showBackButton={false}
+        />
       </div>
+    </div>
+  );
+}
+
+interface WorkspaceProps {
+  activeTab: InvoicingTab;
+  restricted: boolean;
+  showProformas: boolean;
+  showInvoices: boolean;
+  pendingSelected: boolean;
+  scanSelected: boolean;
+  showPriority: boolean;
+}
+
+function InvoiceWorkspace({
+  activeTab,
+  restricted,
+  showProformas,
+  showInvoices,
+  pendingSelected,
+  scanSelected,
+  showPriority,
+}: WorkspaceProps) {
+  return (
+    <div className="flex-1 overflow-auto min-h-0">
+      {restricted && <RestrictedTabsState />}
+      {activeTab === "proformas" && showProformas && <FactoryProformas />}
+      {activeTab === "invoices" && showInvoices && <FactoryInvoices />}
+      {pendingSelected && <FactoryPendingLoadings />}
+      {scanSelected && <FactoryContainerLoadingScan embedded />}
+      {activeTab === "priority" && showPriority && <FactoryPriorityScan />}
     </div>
   );
 }

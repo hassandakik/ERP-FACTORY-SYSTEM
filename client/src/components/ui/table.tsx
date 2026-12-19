@@ -1,3 +1,4 @@
+import { describeScrolling, stickyColumnClasses, resolveOverflow } from "./tableScrollPolicy";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -92,9 +93,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     // Some callers opt out of clipping so menus and popovers rendered inside a row can escape
     // the box. Those must not get a height cap either: with `overflow: visible` a capped table
     // would spill over whatever follows it instead of scrolling. They forgo the sticky header.
-    const unclipped = /overflow-visible/.test(wrapperClassName ?? "");
-    // Callers that size the region themselves (an explicit cap or overflow) keep their own scroll.
-    const callerScroll = Boolean(maxHeight) || /overflow-y-|overflow-auto|max-h-/.test(wrapperClassName ?? "");
+    const { unclipped, callerScroll } = resolveOverflow(wrapperClassName, maxHeight);
 
     React.useLayoutEffect(() => {
       setScrollMode(resolveTableScrollMode(wrapperRef.current, callerScroll, unclipped, phoneSheet));
@@ -119,10 +118,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     return (
       <div
         ref={setWrapperRef}
-        role={cards ? undefined : "region"}
-        aria-label={cards ? undefined : scrollLabel}
-        aria-describedby={cards ? undefined : descriptionId}
-        tabIndex={cards ? undefined : 0}
+        {...scrollRegionProps(cards, scrollLabel, descriptionId)}
         data-horizontal-scroll="true"
         data-table-scroll-region="true"
         data-history-scroll-region={historyScrollKey}
@@ -143,9 +139,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
           scrollMode === "page" &&
             (wide ? "max-h-none overflow-x-auto overflow-y-hidden" : "max-h-none overflow-visible"),
           scrollMode === "page" && "print:overflow-visible",
-          stickyFirstColumn &&
-            !cards &&
-            "[&_tr>*:first-child]:sticky [&_tr>*:first-child]:start-0 [&_tr>*:first-child]:z-20 [&_thead_tr>*:first-child]:bg-muted [&_tbody_tr>*:first-child]:bg-background [&_tr>*:first-child]:shadow-[1px_0_0_hsl(var(--border))] rtl:[&_tr>*:first-child]:shadow-[-1px_0_0_hsl(var(--border))]",
+          stickyColumnClasses(stickyFirstColumn, cards),
           // Cells default to py-2 (sm:py-1) and heads to h-10 (sm:h-8); densities must differ at every width.
           density === "compact" && "[&_thead_th]:h-8 sm:[&_thead_th]:h-7 [&_tbody_td]:py-1 sm:[&_tbody_td]:py-0.5",
           density === "comfortable" && "[&_thead_th]:h-11 sm:[&_thead_th]:h-10 [&_tbody_td]:py-3 sm:[&_tbody_td]:py-2",
@@ -156,10 +150,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
         style={{ maxHeight: cards ? undefined : maxHeight }}
       >
         <span id={descriptionId} className="sr-only">
-          {scrollDescription ??
-            (unclipped
-              ? "Scroll horizontally to view additional columns."
-              : "Scroll to view additional rows and columns.")}
+          {describeScrolling(scrollDescription, unclipped)}
         </span>
         <table
           ref={setTableRef}
@@ -267,3 +258,8 @@ const TableCaption = React.forwardRef<HTMLTableCaptionElement, React.HTMLAttribu
 TableCaption.displayName = "TableCaption";
 
 export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableRowHeader, TableCaption };
+
+function scrollRegionProps(cards: boolean, label: string | undefined, descriptionId: string) {
+  if (cards) return {};
+  return { role: "region", "aria-label": label, "aria-describedby": descriptionId, tabIndex: 0 };
+}

@@ -73,6 +73,34 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
     return <CombinedInventory headerActions={<BackToStockOtwButton onClick={onToggleCombined} />} />;
   }
 
+  const renderStockOTWContentContent = () => filteredItems.length === 0
+    ? hasLoadedSources &&
+      !hasErrors && (
+        <EmptyState
+          icon={Ship}
+          title={
+            stockItems.length === 0
+              ? "No stock on the way"
+              : columnRules.noMatches
+                ? "No items match the column filters"
+                : "No items match your search criteria"
+          }
+        />
+      )
+    : hasLoadedSources && (
+        <StockOTWContentContent
+          columnFiltersReady={columnFiltersReady}
+          columnCostFieldsAllowed={columnCostFieldsAllowed}
+          columnFilterScope={columnFilterScope}
+          displayTotal={displayTotal}
+          expandedItems={expandedItems}
+          filteredItems={filteredItems}
+          formatAmount={formatAmount}
+          toggleItemExpanded={toggleItemExpanded}
+          totalQuantity={totalQuantity}
+          uniqueItemCount={uniqueItemCount}
+        />
+      );
   return (
     <div className="space-y-4 sm:space-y-6">
       <PageHeader title="Stock On The Way" subtitle="All stock items from containers currently in transit">
@@ -161,36 +189,8 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
       )}
 
       {columnRules.controls}
-
       {/* Content */}
-      {filteredItems.length === 0
-        ? hasLoadedSources &&
-          !hasErrors && (
-            <EmptyState
-              icon={Ship}
-              title={
-                stockItems.length === 0
-                  ? "No stock on the way"
-                  : columnRules.noMatches
-                    ? "No items match the column filters"
-                    : "No items match your search criteria"
-              }
-            />
-          )
-        : hasLoadedSources && (
-            <StockOTWContentContent
-              columnFiltersReady={columnFiltersReady}
-              columnCostFieldsAllowed={columnCostFieldsAllowed}
-              columnFilterScope={columnFilterScope}
-              displayTotal={displayTotal}
-              expandedItems={expandedItems}
-              filteredItems={filteredItems}
-              formatAmount={formatAmount}
-              toggleItemExpanded={toggleItemExpanded}
-              totalQuantity={totalQuantity}
-              uniqueItemCount={uniqueItemCount}
-            />
-          )}
+      {renderStockOTWContentContent()}
     </div>
   );
 }

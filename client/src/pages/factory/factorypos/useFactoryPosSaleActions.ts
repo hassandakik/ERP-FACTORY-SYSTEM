@@ -148,7 +148,6 @@ export function useFactoryPosSaleActions({
     documentTitle: `FactoryPOS_${txDate}`,
     onAfterPrint: () => setShowPrintDialog(false),
   });
-
   // ---- Mutations ----
   const { saleMutation, editMutation, voidMutation } = useFactoryPosSaleMutations({
     ccPrefix,
@@ -179,11 +178,11 @@ export function useFactoryPosSaleActions({
     txDate,
     validRows,
   });
-
   const handleSubmit = () => {
     if (refSacCheckoutGate.pending)
       return toast({ title: "Wait for the REF SAC barcode lookup to finish.", variant: "destructive" });
-    if (refSacCheckoutGate.checkoutLocked || saleMutation.isPending || editMutation.isPending) return;
+    const matchesRefSacCheckoutGate = () => refSacCheckoutGate.checkoutLocked || saleMutation.isPending || editMutation.isPending;
+    if (matchesRefSacCheckoutGate()) return;
     if (editSaleData?.hasRefSacs)
       return toast({
         title: "Reverse this REF SAC sale and create a new one instead of editing.",
@@ -193,7 +192,7 @@ export function useFactoryPosSaleActions({
     if (validRows.length === 0) return toast({ title: "No items in sale", variant: "destructive" });
     const refRows = validRows.filter((row) => row.refSacReference);
     if (refRows.length) {
-      if (editSaleId || currencyCode !== "USD" || isKnownOffline() || coldStartReadOnlyActive()) {
+      if (saleCurrency(editSaleId, currencyCode)) {
         return toast({ title: "REF SACs require a new online USD sale.", variant: "destructive" });
       }
       if (
@@ -210,20 +209,21 @@ export function useFactoryPosSaleActions({
     }
     const validExpenses = expenseRows.filter((e) => parseFloat(e.amount) > 0 && e.accountId);
     if (totalExpenseAmount > total) return toast({ title: "Deductions exceed sales total", variant: "destructive" });
-    if (paymentType === "CREDIT" && !selectedCustomerId) {
+    const matchesPaymentCreditSelectedCustomer = () => paymentType === "CREDIT" && !selectedCustomerId;
+    if (matchesPaymentCreditSelectedCustomer()) {
       return toast({ title: "Select a customer for credit sale", variant: "destructive" });
     }
-    const payload = {
+    const resolvePayload = () => ({
       ...(refRows.length ? { expectedCompanyId: selectedCompany?.id } : {}),
       locationId: parseInt(locationId),
       customerName: customerName || null,
-      customerId: paymentType === "CREDIT" && selectedCustomerId ? parseInt(selectedCustomerId) : null,
+      customerId: getCustomerId(paymentType, selectedCustomerId),
       paymentType,
       depositAmount: "0",
       notes: notes || null,
       txDate,
       currencyCode,
-      cashAccountId: cashAccountId ? parseInt(cashAccountId) : null,
+      cashAccountId: getCashAccountId(cashAccountId),
       items: validRows.map((r) => ({
         productId: r.productId,
         productName: r.productName,
@@ -237,7 +237,8 @@ export function useFactoryPosSaleActions({
         description: e.description,
         amount: e.amount,
       })),
-    };
+    });
+    const payload = resolvePayload();
     if (!refSacCheckoutGate.beginCheckout()) return;
     if (editSaleId) {
       editMutation.mutate(payload);
@@ -245,7 +246,6 @@ export function useFactoryPosSaleActions({
       saleMutation.mutate(payload);
     }
   };
-
   // Mobile row being edited
   const mobileRow = mobileRowEditIdx !== null ? rows[mobileRowEditIdx] : null;
   return {
@@ -272,4 +272,16 @@ export function useFactoryPosSaleActions({
     validRows,
     voidMutation,
   };
+}
+
+function getCustomerId(paymentType: "CASH" | "CREDIT", selectedCustomerId: string) {
+  return paymentType === "CREDIT" && selectedCustomerId ? parseInt(selectedCustomerId) : null;
+}
+
+function saleCurrency(editSaleId: number | null, currencyCode: string) {
+  return editSaleId || currencyCode !== "USD" || isKnownOffline() || coldStartReadOnlyActive();
+}
+
+function getCashAccountId(cashAccountId: string) {
+  return cashAccountId ? parseInt(cashAccountId) : null;
 }

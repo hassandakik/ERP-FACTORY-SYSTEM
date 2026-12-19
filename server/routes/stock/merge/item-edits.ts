@@ -93,11 +93,11 @@ export function registerStockItemEditRoutes(app: Express) {
         });
         res.json(updated);
       } catch (error: unknown) {
-        res.status(error instanceof HttpError ? error.statusCode : 500).json({ message: getErrorMessage(error) });
+        const resolveInstanceofHttpCode500 = () => error instanceof HttpError ? error.statusCode : 500;
+        res.status(resolveInstanceofHttpCode500()).json({ message: getErrorMessage(error) });
       }
     }
   );
-
   // Update stock adjustment item
   app.patch(
     "/api/stock-adjustment-items/:id",
@@ -110,21 +110,21 @@ export function registerStockItemEditRoutes(app: Express) {
         if (isNaN(itemId)) {
           return res.status(400).json({ message: "Invalid item ID" });
         }
-
         if (!req.session.currentCompanyId) {
           return res.status(400).json({ message: "No company selected" });
         }
-
         // Validate numeric fields if provided
         if (req.body.quantity !== undefined) {
-          const qty = parseMoneyInput(req.body.quantity)?.toNumber() ?? NaN;
+          const resolveQty = () => parseMoneyInput(req.body.quantity)?.toNumber() ?? NaN;
+          const qty = resolveQty();
           if (isNaN(qty)) {
             return res.status(400).json({ message: "Quantity must be a valid number" });
           }
         }
         if (req.body.rate !== undefined) {
           const rate = parseMoneyInput(req.body.rate)?.toNumber() ?? NaN;
-          if (isNaN(rate) || rate < 0) {
+          const hasRateMustBeValid = () => isNaN(rate) || rate < 0;
+          if (hasRateMustBeValid()) {
             return res.status(400).json({ message: "Rate must be a valid non-negative number" });
           }
         }

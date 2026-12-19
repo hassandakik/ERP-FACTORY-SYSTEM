@@ -141,15 +141,64 @@ export function ConfirmDialog({
     setOpen(false);
   };
 
-  const ResolvedIcon = Icon ?? (tone === "destructive" || tone === "warning" ? AlertTriangle : null);
+  const ResolvedIcon = renderResolvedIcon(Icon, tone);
   const second = stage === 2 ? doubleConfirm : undefined;
   const showSecond = !!second;
   const headerTitle = second ? second.title : title;
   const headerDescription = second ? second.description : description;
-  const primaryLabel = second ? (second.confirmText ?? confirmText) : confirmText;
+  const primaryLabel = getPrimaryLabel(second, confirmText);
 
   const primaryClassName = primaryButtonClassName(tone, showSecond);
+  const renderAlertDialogDescription = () => <div className="overflow-y-auto p-5 sm:p-6">
+    <AlertDialogHeader>
+      <div className="flex min-w-0 items-start gap-3">
+        {renderIconContainer(ResolvedIcon, tone)}
+        <div className="min-w-0 flex-1 text-start">
+          <AlertDialogTitle ref={titleRef} tabIndex={-1} className="wrap-break-word focus-visible:outline-hidden">
+            {headerTitle}
+          </AlertDialogTitle>
+          {headerDescription ? (
+            <AlertDialogDescription className="mt-1 whitespace-pre-line wrap-break-word leading-5">
+              {headerDescription}
+            </AlertDialogDescription>
+          ) : (
+            <AlertDialogDescription className="sr-only">
+              Review the details and confirm or cancel this action.
+            </AlertDialogDescription>
+          )}
+        </div>
+      </div>
+    </AlertDialogHeader>
 
+    {!showSecond && children && <div className="mt-4 min-w-0 space-y-3">{children}</div>}
+    {confirmError && (
+      <p
+        ref={errorRef}
+        tabIndex={-1}
+        role="alert"
+        className="mt-4 text-sm text-destructive focus-visible:outline-hidden"
+        data-testid="text-confirm-error"
+      >
+        {confirmError}
+      </p>
+    )}
+
+    {!showSecond && requirePhrase && (
+      <div className="mt-4 space-y-2">
+        <Label htmlFor={phraseInputId} className="text-xs">
+          Type <span className="font-mono font-semibold">{requirePhrase}</span> to confirm
+        </Label>
+        <Input
+          id={phraseInputId}
+          value={phrase}
+          onChange={(event) => setPhrase(event.target.value)}
+          autoComplete="off"
+          disabled={isLoading}
+          data-testid="input-confirm-phrase"
+        />
+      </div>
+    )}
+  </div>;
   return (
     <AlertDialog open={open} onOpenChange={(nextOpen) => !isLoading && setOpen(nextOpen)}>
       {trigger && <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>}
@@ -168,67 +217,7 @@ export function ConfirmDialog({
         aria-busy={isLoading ? "true" : undefined}
         className="max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-lg overflow-hidden p-0"
       >
-        <div className="overflow-y-auto p-5 sm:p-6">
-          <AlertDialogHeader>
-            <div className="flex min-w-0 items-start gap-3">
-              {ResolvedIcon && (
-                <div
-                  className={cn(
-                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
-                    tone === "destructive" && "bg-destructive-soft text-destructive-soft-foreground",
-                    tone === "warning" && "bg-warning-soft text-warning-soft-foreground",
-                    tone === "default" && "bg-primary/10 text-primary"
-                  )}
-                >
-                  <ResolvedIcon className="h-5 w-5" aria-hidden="true" />
-                </div>
-              )}
-              <div className="min-w-0 flex-1 text-start">
-                <AlertDialogTitle ref={titleRef} tabIndex={-1} className="wrap-break-word focus-visible:outline-hidden">
-                  {headerTitle}
-                </AlertDialogTitle>
-                {headerDescription ? (
-                  <AlertDialogDescription className="mt-1 whitespace-pre-line wrap-break-word leading-5">
-                    {headerDescription}
-                  </AlertDialogDescription>
-                ) : (
-                  <AlertDialogDescription className="sr-only">
-                    Review the details and confirm or cancel this action.
-                  </AlertDialogDescription>
-                )}
-              </div>
-            </div>
-          </AlertDialogHeader>
-
-          {!showSecond && children && <div className="mt-4 min-w-0 space-y-3">{children}</div>}
-          {confirmError && (
-            <p
-              ref={errorRef}
-              tabIndex={-1}
-              role="alert"
-              className="mt-4 text-sm text-destructive focus-visible:outline-hidden"
-              data-testid="text-confirm-error"
-            >
-              {confirmError}
-            </p>
-          )}
-
-          {!showSecond && requirePhrase && (
-            <div className="mt-4 space-y-2">
-              <Label htmlFor={phraseInputId} className="text-xs">
-                Type <span className="font-mono font-semibold">{requirePhrase}</span> to confirm
-              </Label>
-              <Input
-                id={phraseInputId}
-                value={phrase}
-                onChange={(event) => setPhrase(event.target.value)}
-                autoComplete="off"
-                disabled={isLoading}
-                data-testid="input-confirm-phrase"
-              />
-            </div>
-          )}
-        </div>
+        {renderAlertDialogDescription()}
 
         <AlertDialogFooter className="border-t bg-muted/20 p-4 sm:flex-row sm:justify-end sm:px-6">
           <AlertDialogCancel
@@ -258,4 +247,32 @@ export function ConfirmDialog({
       </AlertDialogContent>
     </AlertDialog>
   );
+}
+
+function renderResolvedIcon(Icon: LucideIcon | undefined, tone: ConfirmDialogTone) {
+  return Icon ?? (tone === "destructive" || tone === "warning" ? AlertTriangle : null);
+}
+
+function renderIconContainer(ResolvedIcon: LucideIcon | null, tone: ConfirmDialogTone) {
+  return (
+    ResolvedIcon && (
+      <div
+        className={cn(
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
+          tone === "destructive" && "bg-destructive-soft text-destructive-soft-foreground",
+          tone === "warning" && "bg-warning-soft text-warning-soft-foreground",
+          tone === "default" && "bg-primary/10 text-primary"
+        )}
+      >
+        <ResolvedIcon className="h-5 w-5" aria-hidden="true" />
+      </div>
+    )
+  );
+}
+
+function getPrimaryLabel(
+  second: { title: string; description?: React.ReactNode; confirmText?: string } | undefined,
+  confirmText: string
+) {
+  return second ? (second.confirmText ?? confirmText) : confirmText;
 }

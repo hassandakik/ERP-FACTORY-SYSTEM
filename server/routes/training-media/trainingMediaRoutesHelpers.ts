@@ -145,14 +145,7 @@ export async function authenticatedVercelTrainingObjectRequest(
     const body = (await grant.json()) as { url?: unknown };
     if (typeof body.url !== "string" || body.url.length > 8000) return null;
     const url = new URL(body.url);
-    if (
-      url.protocol !== "https:" ||
-      url.host !== "txyfgtsysrceqhoj.private.blob.vercel-storage.com" ||
-      url.pathname !== "/" + key ||
-      !url.searchParams.has("vercel-blob-delegation") ||
-      !url.searchParams.has("vercel-blob-signature")
-    )
-      return null;
+    if (invalidStorageUrl(url, key) || !url.searchParams.has("vercel-blob-signature")) return null;
     if (key !== TRAINING_MANIFEST_KEY) {
       if (grantCache.size > 200) grantCache.clear();
       grantCache.set(key, { url: url.toString(), expiresAt: Date.now() + GRANT_REUSE_MS });
@@ -186,11 +179,7 @@ function storageConfig() {
     return null;
   }
   if (
-    url.protocol !== "https:" ||
-    url.username ||
-    url.password ||
-    url.pathname !== "/" ||
-    url.search ||
+    unsafeMediaUrl(url) ||
     url.hash ||
     !/^[a-z0-9.-]+$/i.test(url.hostname) ||
     !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket) ||
@@ -237,4 +226,17 @@ export function signedTrainingObjectRequest(
   };
   if (range) headers.range = range;
   return { url: cfg.url.protocol + "//" + host + canonicalPath, headers };
+}
+
+function invalidStorageUrl(url: URL, key: string) {
+  return (
+    url.protocol !== "https:" ||
+    url.host !== "txyfgtsysrceqhoj.private.blob.vercel-storage.com" ||
+    url.pathname !== "/" + key ||
+    !url.searchParams.has("vercel-blob-delegation")
+  );
+}
+
+function unsafeMediaUrl(url: URL) {
+  return url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search;
 }

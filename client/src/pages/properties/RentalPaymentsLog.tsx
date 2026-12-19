@@ -98,7 +98,6 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
 
     total,
     clipboardIsUsd,
-
     SectionIcon,
     header,
   } = state;
@@ -114,8 +113,7 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
       selectedTenant,
       onTenantChange: setSelectedTenant,
     };
-    return (
-      <div className="space-y-4" data-testid={`page-${testIdPrefix}-payments-log`}>
+    const renderPropertiesPaymentsPremium = () => <div className="space-y-4" data-testid={`page-${testIdPrefix}-payments-log`}>
         {header}
         {isHassanProperties && (
           <PaymentsReconciliation
@@ -153,7 +151,9 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
           onClose={() => setDeleteTarget(null)}
           onConfirm={(id) => deleteMutation.mutateAsync(id)}
         />
-      </div>
+      </div>;
+    return (
+      renderPropertiesPaymentsPremium()
     );
   }
 

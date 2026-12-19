@@ -26,8 +26,8 @@ export function isPhase5OperationalVoucherRequest(method: string, pathname: stri
 
   // Factory container lifecycle: create/edit/offload reversal/charge sync.
   if (path === "/api/factory/containers" && verb === "POST") return true;
-  if (/^\/api\/factory\/containers\/[^/]+$/.test(path) && (verb === "PATCH" || verb === "DELETE")) return true;
-  if (/^\/api\/factory\/containers\/[^/]+\/(?:other-charges\/sync|reverse-offload)$/.test(path) && verb === "POST") {
+  if (isContainerUpdate(path, verb)) return true;
+  if (isContainerCharge(path, verb)) {
     return true;
   }
 
@@ -44,25 +44,7 @@ export function isPhase5OperationalVoucherRequest(method: string, pathname: stri
   // matcher so one request is not claimed by two boundaries.
   if (path === "/api/factory/advances/bulk" && verb === "POST") return true;
   if (path.startsWith("/api/factory/advance-repayments") && STATE_CHANGING_METHODS.has(verb)) return true;
-  if (/^\/api\/factory\/workers\/[^/]+\/advances(?:\/.*)?$/.test(path) && STATE_CHANGING_METHODS.has(verb)) return true;
-
-  // Rental unit files do not post vouchers, and upload/replace uses multipart.
-  if (/^\/api\/(?:erp|properties|factory)\/rental\/units\/[^/]+\/documents(?:\/[^/]+)?$/.test(path)) return false;
-
-  // All three rental shells use the same shared accounting implementation.
-  if (
-    path.startsWith("/api/erp/rental/") ||
-    path.startsWith("/api/properties/rental/") ||
-    path.startsWith("/api/factory/rental/")
-  ) {
-    return true;
-  }
-
-  // Supplier Partner operational writes. Migration/cutover routes are Phase 6
-  // and deliberately excluded from browser-generated request identity.
-  if (path.startsWith("/api/sp/") && !path.startsWith("/api/sp/migration/")) return true;
-
-  return false;
+  return workforceVoucherPath(path, verb);
 }
 
 // POST /api/exchange-rates is deliberately absent. Since wave 9 a rate save
@@ -98,3 +80,33 @@ export const PHASE6_INTRINSIC_REPLAY_SAFE_WRITERS = [
   "server/routes/factory/docs-users/companyImportRoutes.ts",
   "server/routes/rental/rentalAccrualConfigRoutes.ts",
 ] as const;
+
+function workforceVoucherPath(path: string, verb: string) {
+  if (/^\/api\/factory\/workers\/[^/]+\/advances(?:\/.*)?$/.test(path) && STATE_CHANGING_METHODS.has(verb)) return true;
+
+  // Rental unit files do not post vouchers, and upload/replace uses multipart.
+  if (/^\/api\/(?:erp|properties|factory)\/rental\/units\/[^/]+\/documents(?:\/[^/]+)?$/.test(path)) return false;
+
+  // All three rental shells use the same shared accounting implementation.
+  if (
+    path.startsWith("/api/erp/rental/") ||
+    path.startsWith("/api/properties/rental/") ||
+    path.startsWith("/api/factory/rental/")
+  ) {
+    return true;
+  }
+
+  // Supplier Partner operational writes. Migration/cutover routes are Phase 6
+  // and deliberately excluded from browser-generated request identity.
+  if (path.startsWith("/api/sp/") && !path.startsWith("/api/sp/migration/")) return true;
+
+  return false;
+}
+
+function isContainerUpdate(path: string, verb: string) {
+  return /^\/api\/factory\/containers\/[^/]+$/.test(path) && (verb === "PATCH" || verb === "DELETE");
+}
+
+function isContainerCharge(path: string, verb: string) {
+  return /^\/api\/factory\/containers\/[^/]+\/(?:other-charges\/sync|reverse-offload)$/.test(path) && verb === "POST";
+}

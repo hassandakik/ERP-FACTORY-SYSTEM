@@ -218,7 +218,8 @@ export async function buildLiveCanonicalInvoiceDocument(
     }
   }
 
-  if(dispatchTrips) {
+  const applyDispatchTrips = () => {
+if(dispatchTrips) {
     // Fail closed: the PDF/Excel commercial document must reconcile to
     // the signed, already-posted customer totals, including billable trip fees,
     // discounts and original order charges. Never emit a misleading invoice.
@@ -230,7 +231,7 @@ export async function buildLiveCanonicalInvoiceDocument(
   }
 
   return {
-    version: 1,
+    version: 1 as const,
     orderId: safeNumber(header.id),
     companyId: safeNumber(header.company_id),
     invoiceNumber: safeString(header.invoice_number) || `INV-${String(orderId).padStart(6, "0")}`,
@@ -252,4 +253,6 @@ export async function buildLiveCanonicalInvoiceDocument(
     ...(dispatchTrips ? { dispatchTrips } : {}),
     frozenAt: null,
   };
+};
+  return applyDispatchTrips();
 }

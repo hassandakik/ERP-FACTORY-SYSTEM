@@ -115,9 +115,14 @@ export function registerContainerPurchaseOrderRoutes(app: Express) {
             .from(stockItems)
             .where(inArray(stockItems.id, keptIds));
           const keptMap = new Map(keptItems.map((s) => [s.id, s]));
-          for (const log of mergeLogs) {
-            const kept = keptMap.get(log.keptItemId);
-            if (kept) stockItemMap.set(log.mergedItemId, kept);
+
+          indexMergedItems();
+
+          function indexMergedItems() {
+            for (const log of mergeLogs) {
+              const kept = keptMap.get(log.keptItemId);
+              if (kept) stockItemMap.set(log.mergedItemId, kept);
+            }
           }
         }
       }

@@ -56,15 +56,7 @@ export function buildPropertiesCutoverWorkpaper(pairs: readonly Pair[], original
     unmatchedDebit = 0n,
     unmatchedCredit = 0n;
   const rows = pairs.map((p) => {
-    if (
-      identities.has(p.id) ||
-      types.has(p.erpCompanyId + ":" + p.pairKind) ||
-      p.rightCompanyId !== p.erpCompanyId ||
-      p.leftCompanyId === p.rightCompanyId ||
-      !["legacy-credit", "new-credit", "migration-clearing", "resale"].includes(p.pairKind)
-    )
-      throw new Error("Invalid or repeated reporting pair");
-    identities.add(p.id);
+    checkDuplicateIdentity(identities, p, types);
     types.add(p.erpCompanyId + ":" + p.pairKind);
     const supplier = p.pairKind === "resale";
     if (
@@ -119,4 +111,16 @@ export function buildPropertiesCutoverWorkpaper(pairs: readonly Pair[], original
     postingAuthorized: false as const,
     independentReportExecutionRequired: true as const,
   };
+}
+
+function checkDuplicateIdentity(identities: Set<number>, p: Pair, types: Set<string>) {
+  if (
+    identities.has(p.id) ||
+    types.has(p.erpCompanyId + ":" + p.pairKind) ||
+    p.rightCompanyId !== p.erpCompanyId ||
+    p.leftCompanyId === p.rightCompanyId ||
+    !["legacy-credit", "new-credit", "migration-clearing", "resale"].includes(p.pairKind)
+  )
+    throw new Error("Invalid or repeated reporting pair");
+  identities.add(p.id);
 }

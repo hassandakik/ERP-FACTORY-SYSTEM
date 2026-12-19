@@ -124,7 +124,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
           }
 
           // Resolve product name for new bale
-          let newBaleName = newBale.productName || newBale.articleCode || newBale.baleCode || "";
+          let newBaleName = replacementBaleLabel(newBale);
           if (newBale.productId) {
             const [prod] = await tx
               .select({ name: factoryBaleProducts.name })
@@ -132,8 +132,8 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
               .where(eq(factoryBaleProducts.id, newBale.productId));
             if (prod?.name) newBaleName = prod.name;
           }
-          const effectiveArticleCode = String(newBale.articleCode || oldOrderBale.articleCode || "").trim();
-
+          const resolveBaleArticleCodeOld = () => String(newBale.articleCode || oldOrderBale.articleCode || "");
+          const effectiveArticleCode = resolveBaleArticleCodeOld().trim();
           // Remove the old capacity contribution first. If the new article is not
           // allowed, throwing below rolls this deletion and the status change back.
           // The order row goes before the status: while the bale is still on this
@@ -154,16 +154,16 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
             if (!capacity) throw new Error("Linked proforma is unavailable");
             const decision = evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading");
             if (!decision.allowed) {
-              throw new Error(
-                decision.reason === "not_in_proforma"
+              const resolveDecisionReasonProformaReplacement = () => decision.reason === "not_in_proforma"
                   ? `Replacement article ${effectiveArticleCode || "UNKNOWN"} is not requested on the linked proforma`
-                  : `Replacement article ${effectiveArticleCode || "UNKNOWN"} exceeds proforma quantity (${decision.consumedQty}/${decision.requestedQty})`
+                  : `Replacement article ${effectiveArticleCode || "UNKNOWN"} exceeds proforma quantity (${decision.consumedQty}/${decision.requestedQty})`;
+              throw new Error(
+                resolveDecisionReasonProformaReplacement()
               );
             }
           }
-
           // Insert new order bale row (preserve price from the row being replaced)
-          await tx.insert(customerOrderBales).values({
+          const buildValuesInput = () => ({
             orderId,
             baleId: newBale.id,
             baleReference: newBale.referenceNumber || newRef,
@@ -173,7 +173,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
             baleName: newBaleName || oldOrderBale.baleName,
             priceUsed: oldOrderBale.priceUsed,
           });
-
+          await tx.insert(customerOrderBales).values(buildValuesInput());
           // Mark new bale as sold (same status as other finalized bales)
           await tx
             .update(factoryBales)
@@ -239,4 +239,8 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function replacementBaleLabel(newBale: { productName: string | null; articleCode: string | null; baleCode: string }) {
+  return newBale.productName || newBale.articleCode || newBale.baleCode || "";
 }

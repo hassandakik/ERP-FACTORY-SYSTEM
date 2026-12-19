@@ -55,7 +55,11 @@ function classify(kind: BalanceRowKind, type: string | null, code: string | null
   return category === "party" ? (signed.gte(0) ? "asset" : "liability") : category;
 }
 
-export type ConsolidationMemberScope = <T>(companyId: number, allowedCompanyIds: ReadonlySet<number>, run: () => Promise<T>) => Promise<T>;
+export type ConsolidationMemberScope = <T>(
+  companyId: number,
+  allowedCompanyIds: ReadonlySet<number>,
+  run: () => Promise<T>
+) => Promise<T>;
 
 export async function loadConsolidationMemberBalances(input: {
   asOfDate: string;
@@ -97,41 +101,27 @@ export async function loadConsolidationMemberBalances(input: {
   // and PostgreSQL RLS contexts, never SELECTs sister-company private data
   // while executing under a different member's transaction scope.
   for (const c of companies) {
-    const collected = await (input.withMemberScope ?? runWithGroupCompanyScope)(c.id, input.allowedCompanyIds, async () => {
-      // The balance sheet includes period-close transfers into retained
-      // earnings. Period P&L must exclude those *same* closing journals, using
-      // the canonical engine's established excludeFiscalClose switch.
-      const [balance, incomePeriod, ic, readiness] = await Promise.all([
-        loadBalanceRows(db, { companyId: c.id, from: fromDate, asOf: asOfDate }),
-        loadBalanceRows(db, { companyId: c.id, from: fromDate, asOf: asOfDate, excludeFiscalClose: true }),
-        loadCompanyIntercompanyAccounts(c, companies, asOfDate, { includeExplicitLinks: true }),
-        getHistoricalCurrencyReadiness(c.id, asOfDate),
-      ]);
-      return { balance, incomePeriod, ic, readiness };
-    });
+    const collected = await (input.withMemberScope ?? runWithGroupCompanyScope)(
+      c.id,
+      input.allowedCompanyIds,
+      async () => {
+        // The balance sheet includes period-close transfers into retained
+        // earnings. Period P&L must exclude those *same* closing journals, using
+        // the canonical engine's established excludeFiscalClose switch.
+        const [balance, incomePeriod, ic, readiness] = await Promise.all([
+          loadBalanceRows(db, { companyId: c.id, from: fromDate, asOf: asOfDate }),
+          loadBalanceRows(db, { companyId: c.id, from: fromDate, asOf: asOfDate, excludeFiscalClose: true }),
+          loadCompanyIntercompanyAccounts(c, companies, asOfDate, { includeExplicitLinks: true }),
+          getHistoricalCurrencyReadiness(c.id, asOfDate),
+        ]);
+        return { balance, incomePeriod, ic, readiness };
+      }
+    );
     const pnlByKey = new Map(
       collected.incomePeriod.map((r) => [`${r.kind}:${r.id ?? "-"}`, r.periodDebit.minus(r.periodCredit)])
     );
-    for (const record of collected.balance) {
-      const snapshot = toPartyBalance(record);
-      const signed = decimal(snapshot.historicalBaseClosing);
-      rows.push({
-        companyId: c.id,
-        companyName: c.name,
-        companyCode: c.code,
-        accountKind: record.kind,
-        accountId: record.id,
-        code: record.code,
-        name: record.name,
-        accountType: record.accountType,
-        financialClass: classify(record.kind, record.accountType, record.code, signed),
-        openingSideAssumed: record.openingSideAssumed,
-        bookedUsd: money(signed),
-        periodMovementUsd: money(pnlByKey.get(`${record.kind}:${record.id ?? "-"}`) ?? decimal(0)),
-        eliminationUsd: "0.00",
-        adjustedUsd: money(signed),
-      });
-    }
+
+    accumulateMemberBalances();
     links.push(...collected.ic);
     origins.push({
       companyId: c.id,
@@ -151,11 +141,37 @@ export async function loadConsolidationMemberBalances(input: {
         collected.readiness.unresolvedEmployeeOpeningCount +
         collected.readiness.unresolvedFixedAssetCount,
     });
+
+    function accumulateMemberBalances() {
+      for (const record of collected.balance) {
+        const snapshot = toPartyBalance(record);
+        const signed = decimal(snapshot.historicalBaseClosing);
+        rows.push({
+          companyId: c.id,
+          companyName: c.name,
+          companyCode: c.code,
+          accountKind: record.kind,
+          accountId: record.id,
+          code: record.code,
+          name: record.name,
+          accountType: record.accountType,
+          financialClass: classify(record.kind, record.accountType, record.code, signed),
+          openingSideAssumed: record.openingSideAssumed,
+          bookedUsd: money(signed),
+          periodMovementUsd: money(pnlByKey.get(`${record.kind}:${record.id ?? "-"}`) ?? decimal(0)),
+          eliminationUsd: "0.00",
+          adjustedUsd: money(signed),
+        });
+      }
+    }
   }
   const balanceByKey = new Map(
     rows
-      .filter((r) => (r.accountKind==="ledger"||r.accountKind==="supplier")&&r.accountId!==null)
-      .map(r=>[r.accountKind==="supplier"?`${r.companyId}:supplier:${r.accountId}`:`${r.companyId}:${r.accountId}`,r])
+      .filter((r) => (r.accountKind === "ledger" || r.accountKind === "supplier") && r.accountId !== null)
+      .map((r) => [
+        r.accountKind === "supplier" ? `${r.companyId}:supplier:${r.accountId}` : `${r.companyId}:${r.accountId}`,
+        r,
+      ])
   );
   const paired = pairIntercompanyBalances(
     links.map((account) => ({ ...account, value: Number(account.balance) })),

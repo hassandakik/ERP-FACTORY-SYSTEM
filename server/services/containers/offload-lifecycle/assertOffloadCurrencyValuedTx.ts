@@ -96,30 +96,35 @@ export async function assertOffloadCurrencyValuedTx(
     }
     let nativeTotal = new MoneyDecimal(0);
     let usdTotal = new MoneyDecimal(0);
-    for (const row of purchaseLines) {
-      if (
-        row.nativeRate == null ||
-        row.nativeLineTotal == null ||
-        toMoney(row.quantity).lte(0) ||
-        !toMoney(row.nativeRate).div(rate).toDecimalPlaces(2).eq(toMoney(row.rate)) ||
-        !toMoney(row.nativeLineTotal).div(rate).toDecimalPlaces(2).eq(toMoney(row.lineTotal)) ||
-        !toMoney(row.quantity).times(toMoney(row.nativeRate)).toDecimalPlaces(2).eq(toMoney(row.nativeLineTotal))
-      ) {
-        throw new ContainerOffloadLifecycleError(
-          "Native ZMW purchase line does not reconcile to the original USD inventory valuation.",
-          409,
-          OFFLOAD_CURRENCY_UNCONFIRMED_CODE
-        );
-      }
-      nativeTotal = nativeTotal.plus(row.nativeLineTotal);
-      usdTotal = usdTotal.plus(row.lineTotal);
-    }
+
+    calculateNativeLineValues();
     if (!nativeTotal.eq(toMoney(po.nativeItemsTotal)) || !usdTotal.eq(toMoney(po.itemsTotal))) {
       throw new ContainerOffloadLifecycleError(
         "ZMW purchase totals do not reconcile to original item-level historical cost.",
         409,
         OFFLOAD_CURRENCY_UNCONFIRMED_CODE
       );
+    }
+
+    function calculateNativeLineValues() {
+      for (const row of purchaseLines) {
+        if (
+          row.nativeRate == null ||
+          row.nativeLineTotal == null ||
+          toMoney(row.quantity).lte(0) ||
+          !toMoney(row.nativeRate).div(rate).toDecimalPlaces(2).eq(toMoney(row.rate)) ||
+          !toMoney(row.nativeLineTotal).div(rate).toDecimalPlaces(2).eq(toMoney(row.lineTotal)) ||
+          !toMoney(row.quantity).times(toMoney(row.nativeRate)).toDecimalPlaces(2).eq(toMoney(row.nativeLineTotal))
+        ) {
+          throw new ContainerOffloadLifecycleError(
+            "Native ZMW purchase line does not reconcile to the original USD inventory valuation.",
+            409,
+            OFFLOAD_CURRENCY_UNCONFIRMED_CODE
+          );
+        }
+        nativeTotal = nativeTotal.plus(row.nativeLineTotal);
+        usdTotal = usdTotal.plus(row.lineTotal);
+      }
     }
   }
 }

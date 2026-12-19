@@ -33,7 +33,6 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
         return dates[dates.length - 1] >= periodStart || _wrMondayOfWeek(dates[0]) >= periodStart;
       })
     : sortedWks;
-
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
   const sh = wb.addWorksheet("Weekly Report");
@@ -116,7 +115,7 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
         wtD[i] += v;
       });
       const dr = sh.getRow(row);
-      const vals: (string | number | null)[] = [
+      const buildProductionExportRow = () => [
         info.name,
         Math.round(ob) || 0,
         si > 0.5 ? Math.round(si) : null,
@@ -124,6 +123,7 @@ export async function buildWeeklyReportExcelBuffer(companyId: number, period: st
         Math.round(tot) > 0 ? Math.round(tot) : null,
         Math.round(rem),
       ];
+      const vals: (string | number | null)[] = buildProductionExportRow();
       vals.forEach((v, ci) => {
         const c = dr.getCell(ci + 1);
         c.value = v;

@@ -102,56 +102,12 @@ export function SidePanel({
     : isEquity
       ? "text-violet-600 dark:text-violet-400"
       : "text-destructive-soft-foreground";
-  const iconBg = isAsset
-    ? "bg-success-soft text-success-soft-foreground"
-    : isEquity
-      ? "bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-400"
-      : "bg-destructive-soft text-destructive-soft-foreground";
-  const footerBg = isAsset
-    ? "bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200/60 dark:border-emerald-800/40"
-    : isEquity
-      ? "bg-violet-50/50 dark:bg-violet-950/30 border-violet-200/60 dark:border-violet-800/40"
-      : "bg-rose-50/50 dark:bg-rose-950/30 border-rose-200/60 dark:border-rose-800/40";
+  const iconBg = getIconBg(isAsset, isEquity);
+  const footerBg = getFooterBg(isAsset, isEquity);
   const displayTotal = isEquity ? Math.abs(total) : total;
-  const totalSide = isEquity && total !== 0 ? (total > 0 ? "Dr" : "Cr") : null;
+  const totalSide = getTotalSide(isEquity, total);
 
-  return (
-    <Card data-testid={`card-${id}`} className="flex flex-col overflow-hidden">
-      <div
-        className={`${headerGradient} px-5 py-4 cursor-pointer select-none`}
-        {...activationProps(() => setManual({ ...current, panelOpen: !open }))}
-      >
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg ${iconBg}`}>
-              {isAsset ? (
-                <ArrowUpRight className="h-4 w-4" />
-              ) : isEquity ? (
-                <Scale className="h-4 w-4" />
-              ) : (
-                <ArrowDownRight className="h-4 w-4" />
-              )}
-            </div>
-            <div>
-              <div className={`font-semibold text-base ${totalColor}`}>{title}</div>
-              {subtitle && <div className="text-xs text-muted-foreground mt-0.5">{subtitle}</div>}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className={`text-2xl font-bold font-mono tabular-nums ${totalColor}`}>
-              {formatAmount(displayTotal)}
-              {totalSide && <span className="text-xs font-normal ms-1">{totalSide}</span>}
-            </span>
-            {open ? (
-              <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
-            ) : (
-              <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
-            )}
-          </div>
-        </div>
-      </div>
-
-      {open && (
+  const renderCategoryGroup = () => open && (
         <CardContent className="pt-3 pb-4 flex-1 space-y-2">
           {sortedCategories.length > 0 || informationalGroup ? (
             <>
@@ -192,7 +148,63 @@ export function SidePanel({
             <EmptyState title="No data recorded" />
           )}
         </CardContent>
-      )}
+      );
+  const renderArrowDownRight = () => <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-3">
+            <div className={`p-2 rounded-lg ${iconBg}`}>
+              {isAsset ? (
+                <ArrowUpRight className="h-4 w-4" />
+              ) : isEquity ? (
+                <Scale className="h-4 w-4" />
+              ) : (
+                <ArrowDownRight className="h-4 w-4" />
+              )}
+            </div>
+            <div>
+              <div className={`font-semibold text-base ${totalColor}`}>{title}</div>
+              {subtitle && <div className="text-xs text-muted-foreground mt-0.5">{subtitle}</div>}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className={`text-2xl font-bold font-mono tabular-nums ${totalColor}`}>
+              {formatAmount(displayTotal)}
+              {totalSide && <span className="text-xs font-normal ms-1">{totalSide}</span>}
+            </span>
+            {open ? (
+              <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+            ) : (
+              <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
+            )}
+          </div>
+        </div>;
+  return (
+    <Card data-testid={`card-${id}`} className="flex flex-col overflow-hidden">
+      <div
+        className={`${headerGradient} px-5 py-4 cursor-pointer select-none`}
+        {...activationProps(() => setManual({ ...current, panelOpen: !open }))}
+      >
+        {renderArrowDownRight()}
+      </div>
+      {renderCategoryGroup()}
     </Card>
   );
+}
+function getTotalSide(isEquity: boolean, total: number) {
+  return isEquity && total !== 0 ? (total > 0 ? "Dr" : "Cr") : null;
+}
+
+function getFooterBg(isAsset: boolean, isEquity: boolean) {
+  return isAsset
+    ? "bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200/60 dark:border-emerald-800/40"
+    : isEquity
+      ? "bg-violet-50/50 dark:bg-violet-950/30 border-violet-200/60 dark:border-violet-800/40"
+      : "bg-rose-50/50 dark:bg-rose-950/30 border-rose-200/60 dark:border-rose-800/40";
+}
+
+function getIconBg(isAsset: boolean, isEquity: boolean) {
+  return isAsset
+    ? "bg-success-soft text-success-soft-foreground"
+    : isEquity
+      ? "bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-400"
+      : "bg-destructive-soft text-destructive-soft-foreground";
 }

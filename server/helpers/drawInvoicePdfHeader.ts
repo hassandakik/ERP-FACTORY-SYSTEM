@@ -18,12 +18,8 @@ export function drawInvoicePdfHeader(
   doc.rect(0, 0, PAGE_W, HEADER_BAR_H).fill(CLR_BRAND);
   doc.restore();
 
-  const titleFontSize = d.compactMode ? 12 : 15;
-  const metaFontSize = d.compactMode ? 7 : 8;
-  const subFontSize = d.compactMode ? 7 : 8.5;
-  const titleY = d.compactMode ? 7 : 10;
-  const companyY = d.compactMode ? 21 : 29;
-  const dateY = d.compactMode ? 9 : 23;
+  const { titleFontSize, subFontSize, metaFontSize } = headerFonts(d);
+  const { titleY, companyY, dateY } = headerPositions(d);
   const userY = d.compactMode ? 18 : 35;
 
   doc.font("Helvetica-Bold").fontSize(titleFontSize).fillColor(CLR_WHITE);
@@ -79,4 +75,18 @@ export function drawInvoicePdfHeader(
     y += boxH + (d.compactMode ? 3 : 5);
   }
   return { y };
+}
+
+function headerFonts(d: InvoiceData) {
+  const titleFontSize = d.compactMode ? 12 : 15;
+  const metaFontSize = d.compactMode ? 7 : 8;
+  const subFontSize = d.compactMode ? 7 : 8.5;
+  return { titleFontSize, subFontSize, metaFontSize };
+}
+
+function headerPositions(d: InvoiceData) {
+  const titleY = d.compactMode ? 7 : 10;
+  const companyY = d.compactMode ? 21 : 29;
+  const dateY = d.compactMode ? 9 : 23;
+  return { titleY, companyY, dateY };
 }

@@ -159,86 +159,16 @@ export function ContainerListViewTableBody({
                     <TableCell>
                       <ContainerStatusBadge status={c.status} />
                     </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1">
-                        {c.status !== "OFFLOADED" && c.status !== "PARTIALLY_RECEIVED" && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={onNavigateOffload}
-                                disabled={!recordChanges.allowed}
-                                title={recordChangeReason}
-                                aria-label={recordChanges.reason ?? "Offload to Production"}
-                                data-testid={`button-offload-container-${c.id}`}
-                              >
-                                <ArrowDown className="h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Offload to Production</TooltipContent>
-                          </Tooltip>
-                        )}
-                        {(c.status === "OFFLOADED" || c.status === "PARTIALLY_RECEIVED") && (
-                          <>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => onPostOffload(c)}
-                                  disabled={!recordChanges.allowed}
-                                  title={recordChangeReason}
-                                  aria-label={recordChanges.reason ?? "Add Post-Offload Charges"}
-                                  data-testid={`button-post-offload-charges-${c.id}`}
-                                >
-                                  <PlusCircle className="h-4 w-4 text-blue-500" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Add Post-Offload Charges</TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => onReverseOffload(c)}
-                                  disabled={!recordChanges.allowed}
-                                  title={recordChangeReason}
-                                  aria-label={recordChanges.reason ?? "Reverse Offload"}
-                                  data-testid={`button-reverse-offload-${c.id}`}
-                                >
-                                  <RotateCcw className="h-4 w-4 text-warning-soft-foreground" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Reverse Offload</TooltipContent>
-                            </Tooltip>
-                          </>
-                        )}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => onEdit(c)}
-                          disabled={!recordChanges.allowed}
-                          title={recordChangeReason}
-                          aria-label={recordChanges.reason ?? "Edit container"}
-                          data-testid={`button-edit-container-${c.id}`}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => onDelete(c.id)}
-                          disabled={!recordChanges.allowed}
-                          title={recordChangeReason}
-                          aria-label={recordChanges.reason ?? "Delete container"}
-                          data-testid={`button-delete-container-${c.id}`}
-                        >
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </div>
-                    </TableCell>
+                    {renderContainerActions({
+                      c,
+                      onNavigateOffload,
+                      recordChanges,
+                      recordChangeReason,
+                      onPostOffload,
+                      onReverseOffload,
+                      onEdit,
+                      onDelete,
+                    })}
                   </TableRow>
                 );
               })
@@ -246,5 +176,108 @@ export function ContainerListViewTableBody({
         ];
       })}
     </TableBody>
+  );
+}
+
+function renderContainerActions({
+  c,
+  onNavigateOffload,
+  recordChanges,
+  recordChangeReason,
+  onPostOffload,
+  onReverseOffload,
+  onEdit,
+  onDelete,
+}: Pick<
+  Parameters<typeof ContainerListViewTableBody>[0],
+  | "onNavigateOffload"
+  | "recordChanges"
+  | "recordChangeReason"
+  | "onPostOffload"
+  | "onReverseOffload"
+  | "onEdit"
+  | "onDelete"
+> & { c: Parameters<typeof ContainerListViewTableBody>[0]["groups"][number]["containers"][number] }) {
+  return (
+    <TableCell>
+      <div className="flex items-center gap-1">
+        {c.status !== "OFFLOADED" && c.status !== "PARTIALLY_RECEIVED" && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onNavigateOffload}
+                disabled={!recordChanges.allowed}
+                title={recordChangeReason}
+                aria-label={recordChanges.reason ?? "Offload to Production"}
+                data-testid={`button-offload-container-${c.id}`}
+              >
+                <ArrowDown className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Offload to Production</TooltipContent>
+          </Tooltip>
+        )}
+        {(c.status === "OFFLOADED" || c.status === "PARTIALLY_RECEIVED") && (
+          <>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => onPostOffload(c)}
+                  disabled={!recordChanges.allowed}
+                  title={recordChangeReason}
+                  aria-label={recordChanges.reason ?? "Add Post-Offload Charges"}
+                  data-testid={`button-post-offload-charges-${c.id}`}
+                >
+                  <PlusCircle className="h-4 w-4 text-blue-500" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Add Post-Offload Charges</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => onReverseOffload(c)}
+                  disabled={!recordChanges.allowed}
+                  title={recordChangeReason}
+                  aria-label={recordChanges.reason ?? "Reverse Offload"}
+                  data-testid={`button-reverse-offload-${c.id}`}
+                >
+                  <RotateCcw className="h-4 w-4 text-warning-soft-foreground" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Reverse Offload</TooltipContent>
+            </Tooltip>
+          </>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => onEdit(c)}
+          disabled={!recordChanges.allowed}
+          title={recordChangeReason}
+          aria-label={recordChanges.reason ?? "Edit container"}
+          data-testid={`button-edit-container-${c.id}`}
+        >
+          <Pencil className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => onDelete(c.id)}
+          disabled={!recordChanges.allowed}
+          title={recordChangeReason}
+          aria-label={recordChanges.reason ?? "Delete container"}
+          data-testid={`button-delete-container-${c.id}`}
+        >
+          <Trash2 className="h-4 w-4 text-destructive" />
+        </Button>
+      </div>
+    </TableCell>
   );
 }

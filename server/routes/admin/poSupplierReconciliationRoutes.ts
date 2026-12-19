@@ -12,7 +12,10 @@ import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
 } from "../../services/security/databaseScopeRuntimeContext";
-import { retireVouchersWithClient, sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersWithClient,
+  sessionRetirementActor,
+} from "../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   editPostedVoucherWithClient,
   sendVoucherCorrectionRefusal,
@@ -118,55 +121,58 @@ function registerPoSupplierReconciliationRollbackRoutes(app: Express) {
               let removedGeneratedVouchers = 0;
 
               if (apply) {
-                if (generatedVoucherIds.length > 0) {
-                  const resetResult = await client.query(
-                    "UPDATE purchase_orders SET voucher_id = NULL WHERE voucher_id = ANY($1::int[])",
-                    [generatedVoucherIds]
-                  );
-                  resetPoLinks = resetResult.rowCount ?? 0;
-                }
-
-                if (insertedEntryRows.rows.length > 0) {
-                  // Phase 22 (C), G4: each voucher's inserted lines go in an audited
-                  // edit of that voucher (refused, 409, in a closed period).
-                  const byVoucher = new Map<number, number[]>();
-                  for (const row of insertedEntryRows.rows) {
-                    byVoucher.set(row.voucher_id, [...(byVoucher.get(row.voucher_id) ?? []), row.id]);
-                  }
-                  for (const [voucherId, entryIds] of byVoucher) {
-                    const owner = await client.query<{ company_id: number }>(
-                      "SELECT company_id FROM vouchers WHERE id = $1",
-                      [voucherId]
+                const removeGeneratedEntries = async () => {
+                  if (generatedVoucherIds.length > 0) {
+                    const resetResult = await client.query(
+                      "UPDATE purchase_orders SET voucher_id = NULL WHERE voucher_id = ANY($1::int[])",
+                      [generatedVoucherIds]
                     );
-                    await editPostedVoucherWithClient(
-                      client,
-                      {
-                        companyId: Number(owner.rows[0]?.company_id ?? selectedCompanyId),
-                        voucherId,
-                        reason: "po-supplier-reconciliation-rollback",
-                        actor: { userId: req.session.userId, username: req.session.username },
-                      },
-                      async () => {
-                        const deleteInserted = await client.query(
-                          "DELETE FROM voucher_entries WHERE id = ANY($1::int[])",
-                          [entryIds]
-                        );
-                        removedInsertedEntries += deleteInserted.rowCount ?? 0;
-                      }
-                    );
+                    resetPoLinks = resetResult.rowCount ?? 0;
                   }
-                }
 
-                if (generatedVoucherIds.length > 0) {
-                  // Wave 16 (A): retired (soft delete with their lines, audited in
-                  // this transaction, numbers released), not hard-deleted.
-                  const retired = await retireVouchersWithClient(client, {
-                    voucherIds: generatedVoucherIds,
-                    reason: "po-supplier-reconciliation-rollback",
-                    actor: sessionRetirementActor(req),
-                  });
-                  removedGeneratedVouchers = retired.length;
-                }
+                  if (insertedEntryRows.rows.length > 0) {
+                    // Phase 22 (C), G4: each voucher's inserted lines go in an audited
+                    // edit of that voucher (refused, 409, in a closed period).
+                    const byVoucher = new Map<number, number[]>();
+                    for (const row of insertedEntryRows.rows) {
+                      byVoucher.set(row.voucher_id, [...(byVoucher.get(row.voucher_id) ?? []), row.id]);
+                    }
+                    for (const [voucherId, entryIds] of byVoucher) {
+                      const owner = await client.query<{ company_id: number }>(
+                        "SELECT company_id FROM vouchers WHERE id = $1",
+                        [voucherId]
+                      );
+                      await editPostedVoucherWithClient(
+                        client,
+                        {
+                          companyId: Number(owner.rows[0]?.company_id ?? selectedCompanyId),
+                          voucherId,
+                          reason: "po-supplier-reconciliation-rollback",
+                          actor: { userId: req.session.userId, username: req.session.username },
+                        },
+                        async () => {
+                          const deleteInserted = await client.query(
+                            "DELETE FROM voucher_entries WHERE id = ANY($1::int[])",
+                            [entryIds]
+                          );
+                          removedInsertedEntries += deleteInserted.rowCount ?? 0;
+                        }
+                      );
+                    }
+                  }
+
+                  if (generatedVoucherIds.length > 0) {
+                    // Wave 16 (A): retired (soft delete with their lines, audited in
+                    // this transaction, numbers released), not hard-deleted.
+                    const retired = await retireVouchersWithClient(client, {
+                      voucherIds: generatedVoucherIds,
+                      reason: "po-supplier-reconciliation-rollback",
+                      actor: sessionRetirementActor(req),
+                    });
+                    removedGeneratedVouchers = retired.length;
+                  }
+                };
+                await removeGeneratedEntries();
 
                 await client.query(
                   `INSERT INTO audit_log

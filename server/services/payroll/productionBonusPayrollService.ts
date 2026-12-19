@@ -78,15 +78,15 @@ export async function syncProductionBonusProposalsForPeriod(
 
     const actualBales = actualMap.get(`${entry.productionDate}:${entry.positionId}`) ?? 0;
     const linkedWorkerGroups = activeLinkedGroupsForDate(linkedWorkerWindows, entry.productionDate, entry.members);
+    const resolveLinkedWorkerGroups = () => linkedWorkerGroups.length > 0 ? { linkedWorkerGroups } : {};
     const preview = calculateProductionBonusPreview({
       targetBales: entry.targetBales,
       actualBales,
       bonusPerExtraBale: entry.bonusPerExtraBale,
       bonusEnabled: entry.bonusEnabled,
       members: entry.members,
-      ...(linkedWorkerGroups.length > 0 ? { linkedWorkerGroups } : {}),
+      ...(resolveLinkedWorkerGroups()),
     });
-
     const runResult = await executor.execute(sql`
       INSERT INTO factory_production_bonus_runs (
         company_id, plan_id, plan_entry_id, production_date, position_id,

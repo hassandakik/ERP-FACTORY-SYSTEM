@@ -36,6 +36,36 @@ export function FactorySettingsAdminToolsCardSection({
   | "setBaleImportResult"
   | "setBaleValidationResult"
 >) {
+  const renderLoader2 = (activeBaleValidationResult: NonNullable<typeof baleValidationResult>) => <div className="flex items-center gap-3 flex-wrap pt-2">
+                <Button
+                  onClick={() => baleImportFile && baleImportMutation.mutate(baleImportFile)}
+                  disabled={!baleImportFile || baleImportMutation.isPending || !baleImportLocationId}
+                  data-testid="button-finalize-import-bales"
+                >
+                  {baleImportMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin me-2" />
+                  ) : (
+                    <Upload className="h-4 w-4 me-2" />
+                  )}
+                  {baleImportMutation.isPending
+                    ? "Importing..."
+                    : `Finalize Import (${activeBaleValidationResult.totalBales} bales)`}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setBaleValidationResult(null);
+                    setBaleImportFile(null);
+                    if (baleFileInputRef.current) baleFileInputRef.current.value = "";
+                  }}
+                  data-testid="button-cancel-import"
+                >
+                  Cancel
+                </Button>
+                {!baleImportLocationId && (
+                  <span className="text-xs text-destructive">Please select a location above before finalizing</span>
+                )}
+              </div>;
   return (
     <Card className="md:col-span-2">
       <CardHeader>
@@ -186,38 +216,8 @@ export function FactorySettingsAdminToolsCardSection({
                 ))}
               </div>
             )}
-
             {baleValidationResult.validRows.length > 0 && (
-              <div className="flex items-center gap-3 flex-wrap pt-2">
-                <Button
-                  onClick={() => baleImportFile && baleImportMutation.mutate(baleImportFile)}
-                  disabled={!baleImportFile || baleImportMutation.isPending || !baleImportLocationId}
-                  data-testid="button-finalize-import-bales"
-                >
-                  {baleImportMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin me-2" />
-                  ) : (
-                    <Upload className="h-4 w-4 me-2" />
-                  )}
-                  {baleImportMutation.isPending
-                    ? "Importing..."
-                    : `Finalize Import (${baleValidationResult.totalBales} bales)`}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setBaleValidationResult(null);
-                    setBaleImportFile(null);
-                    if (baleFileInputRef.current) baleFileInputRef.current.value = "";
-                  }}
-                  data-testid="button-cancel-import"
-                >
-                  Cancel
-                </Button>
-                {!baleImportLocationId && (
-                  <span className="text-xs text-destructive">Please select a location above before finalizing</span>
-                )}
-              </div>
+              renderLoader2(baleValidationResult)
             )}
           </div>
         )}

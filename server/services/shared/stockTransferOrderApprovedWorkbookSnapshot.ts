@@ -6,7 +6,10 @@
 import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
-import { StockTransferOrderApprovalError, stockTransferOrderIntegerIdArray } from "../stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch";
+import {
+  StockTransferOrderApprovalError,
+  stockTransferOrderIntegerIdArray,
+} from "../stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch";
 
 export type ApprovedOrderNoCostRow = {
   stockItemName: string;
@@ -24,27 +27,28 @@ export type ApprovedOrderNoCostSnapshot = {
 
 const MAX_ROWS = 5000;
 const MAX_JSON_BYTES = 2_000_000;
-
 export function validateApprovedOrderNoCostSnapshot(raw: unknown): ApprovedOrderNoCostSnapshot {
   const s = raw as Partial<ApprovedOrderNoCostSnapshot> | null;
-  if (!s || typeof s !== "object" ||
-      !s.companyName || typeof s.companyName !== "string" ||
-      !s.destinationName || typeof s.destinationName !== "string" ||
-      typeof s.transferDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s.transferDate) ||
-      typeof s.batchKey !== "string" || !/^[a-f0-9-]{36}$/i.test(s.batchKey) ||
-      !Array.isArray(s.orderNumbers) || s.orderNumbers.length < 1 || s.orderNumbers.length > 100 ||
-      s.orderNumbers.some(v => typeof v !== "string" || !v || v.length > 100) ||
-      !Array.isArray(s.items) || s.items.length < 1 || s.items.length > MAX_ROWS) {
-    throw new StockTransferOrderApprovalError("STO_WA_EXPORT_INVALID",
-      "The approved Stock Transfer Order workbook snapshot is missing required information.");
+  if (
+    !hasSnapshotHeader(s) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(s.transferDate) ||
+    typeof s.batchKey !== "string" ||
+    !/^[a-f0-9-]{36}$/i.test(s.batchKey) ||
+    !Array.isArray(s.orderNumbers) ||
+    s.orderNumbers.length < 1 ||
+    s.orderNumbers.length > 100 ||
+    s.orderNumbers.some((v) => typeof v !== "string" || !v || v.length > 100) ||
+    !Array.isArray(s.items) ||
+    s.items.length < 1 ||
+    s.items.length > MAX_ROWS
+  ) {
+    throw new StockTransferOrderApprovalError(
+      "STO_WA_EXPORT_INVALID",
+      "The approved Stock Transfer Order workbook snapshot is missing required information."
+    );
   }
   for (const item of s.items) {
-    if (!item || typeof item.stockItemName !== "string" || !item.stockItemName ||
-        typeof item.sourceLocationName !== "string" || !item.sourceLocationName ||
-        !Number.isFinite(item.quantity) || item.quantity <= 0 || item.quantity > 1_000_000_000) {
-      throw new StockTransferOrderApprovalError("STO_WA_EXPORT_INVALID",
-        "The approved Stock Transfer Order workbook contains invalid quantity data.");
-    }
+    validateApprovalItem(item);
   }
   return s as ApprovedOrderNoCostSnapshot;
 }
@@ -54,9 +58,14 @@ function canonical(value: unknown): string {
   if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
   if (value && typeof value === "object") {
     const entry = value as Record<string, unknown>;
-    return "{" + Object.keys(entry).sort().map(key =>
-      JSON.stringify(key) + ":" + canonical(entry[key])
-    ).join(",") + "}";
+    return (
+      "{" +
+      Object.keys(entry)
+        .sort()
+        .map((key) => JSON.stringify(key) + ":" + canonical(entry[key]))
+        .join(",") +
+      "}"
+    );
   }
   return JSON.stringify(value);
 }
@@ -66,11 +75,7 @@ export function snapshotSha256(snapshot: ApprovedOrderNoCostSnapshot): string {
 
 export async function freezeApprovedStockTransferOrderWorkbookTx(
   tx: DbTransaction,
-  companyId: number,
-  batchId: number,
-  batchKey: string,
-  destinationLocationId: number,
-  transferIds: number[],
+  { companyId, batchId, batchKey, destinationLocationId, transferIds }: WorkbookSnapshotInput
 ): Promise<ApprovedOrderNoCostSnapshot> {
   const headers = await tx.execute(sql`
     SELECT c.name AS company_name, d.name AS destination_name
@@ -89,7 +94,10 @@ export async function freezeApprovedStockTransferOrderWorkbookTx(
      ORDER BY bi.transfer_id
   `);
   if (orders.rows.length !== transferIds.length) {
-    throw new StockTransferOrderApprovalError("STO_WA_EXPORT_INVALID", "Approved orders do not match the selected batch.");
+    throw new StockTransferOrderApprovalError(
+      "STO_WA_EXPORT_INVALID",
+      "Approved orders do not match the selected batch."
+    );
   }
 
   // Deliberately select ONLY names, source locations and stock quantities.
@@ -114,28 +122,25 @@ export async function freezeApprovedStockTransferOrderWorkbookTx(
      ORDER BY src.name,i.name,i.id
   `);
   if (rows.rows.length < 1 || rows.rows.length > MAX_ROWS) {
-    throw new StockTransferOrderApprovalError("STO_WA_EXPORT_INVALID",
-      "The approved batch has no positive stock quantities or exceeds the workbook size limit.");
+    throw new StockTransferOrderApprovalError(
+      "STO_WA_EXPORT_INVALID",
+      "The approved batch has no positive stock quantities or exceeds the workbook size limit."
+    );
   }
-  const now = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Beirut", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date());
+  const now = workbookDate();
   const snapshot = validateApprovedOrderNoCostSnapshot({
     companyName: String(header.company_name),
     destinationName: String(header.destination_name),
     transferDate: now,
     batchKey,
-    orderNumbers: orders.rows.map(v => String((v as { voucher_number_snapshot: string }).voucher_number_snapshot)),
-    items: rows.rows.map(v => ({
+    orderNumbers: orders.rows.map((v) => String((v as { voucher_number_snapshot: string }).voucher_number_snapshot)),
+    items: rows.rows.map((v) => ({
       stockItemName: String((v as { stock_item_name: string }).stock_item_name),
       sourceLocationName: String((v as { source_location_name: string }).source_location_name),
       quantity: Number((v as { quantity: string }).quantity),
     })),
   });
-  const encoded = JSON.stringify(snapshot);
-  if (Buffer.byteLength(encoded) > MAX_JSON_BYTES) {
-    throw new StockTransferOrderApprovalError("STO_WA_EXPORT_INVALID", "Approved workbook exceeds its safe data limit.");
-  }
+  const encoded = encodeSnapshot(snapshot);
   await tx.execute(sql`
     INSERT INTO stock_transfer_order_approval_workbooks
       (company_id,batch_id,snapshot_json,snapshot_sha256)
@@ -143,4 +148,64 @@ export async function freezeApprovedStockTransferOrderWorkbookTx(
     ON CONFLICT (company_id,batch_id) DO NOTHING
   `);
   return snapshot;
+}
+
+function validateApprovalItem(item: ApprovedOrderNoCostRow) {
+  if (
+    !item ||
+    typeof item.stockItemName !== "string" ||
+    !item.stockItemName ||
+    typeof item.sourceLocationName !== "string" ||
+    !item.sourceLocationName ||
+    !Number.isFinite(item.quantity) ||
+    item.quantity <= 0 ||
+    item.quantity > 1_000_000_000
+  ) {
+    throw new StockTransferOrderApprovalError(
+      "STO_WA_EXPORT_INVALID",
+      "The approved Stock Transfer Order workbook contains invalid quantity data."
+    );
+  }
+}
+
+type WorkbookSnapshotInput = {
+  companyId: number;
+  batchId: number;
+  batchKey: string;
+  destinationLocationId: number;
+  transferIds: number[];
+};
+
+function encodeSnapshot(snapshot: ApprovedOrderNoCostSnapshot) {
+  const encoded = JSON.stringify(snapshot);
+  if (Buffer.byteLength(encoded) > MAX_JSON_BYTES) {
+    throw new StockTransferOrderApprovalError(
+      "STO_WA_EXPORT_INVALID",
+      "Approved workbook exceeds its safe data limit."
+    );
+  }
+  return encoded;
+}
+
+function workbookDate() {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Beirut",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+function hasSnapshotHeader(
+  s: Partial<ApprovedOrderNoCostSnapshot> | null
+): s is Partial<ApprovedOrderNoCostSnapshot> & { transferDate: string } {
+  return Boolean(
+    s &&
+    typeof s === "object" &&
+    s.companyName &&
+    typeof s.companyName === "string" &&
+    s.destinationName &&
+    typeof s.destinationName === "string" &&
+    typeof s.transferDate === "string"
+  );
 }

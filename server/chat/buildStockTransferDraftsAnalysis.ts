@@ -58,11 +58,10 @@ If this is not a two-location stock-transfer analysis request, respond with exac
     const parsedAnalysis = JSON.parse(rawAnalysis);
     const sourceMatch = await matchLocationByName(companyId, parsedAnalysis.sourceLocationName || "");
     const destMatch = await matchLocationByName(companyId, parsedAnalysis.destinationLocationName || "");
-
     if (sourceMatch.candidates.length > 1 || destMatch.candidates.length > 1) {
       // Ambiguous location name(s) — never guess silently.
       const ambiguous = sourceMatch.candidates.length > 1 ? sourceMatch.candidates : destMatch.candidates;
-      stockTransferDraft = {
+      const resolveTodaySourceLocationId = () => ({
         date: today,
         sourceLocationId: sourceMatch.matched?.id || 0,
         sourceLocationName: sourceMatch.matched?.name || parsedAnalysis.sourceLocationName || "",
@@ -72,21 +71,22 @@ If this is not a two-location stock-transfer analysis request, respond with exac
         locationCandidates: ambiguous.map((c) => ({ id: c.id, name: `${c.name} (${c.code})` })),
         optional: true,
         analysisSummary: "Multiple locations matched that name. Please pick the correct one before I can analyze.",
-      };
+      });
+      stockTransferDraft = resolveTodaySourceLocationId();
     } else if (sourceMatch.matched && destMatch.matched) {
       const days = Math.min(365, Math.max(1, Number(parsedAnalysis.days) || 30));
       const dateTo = today;
       const dateFromObj = new Date();
       dateFromObj.setDate(dateFromObj.getDate() - (days - 1));
       const dateFrom = dateFromObj.toISOString().slice(0, 10);
-      const aggressiveness: "conservative" | "normal" | "aggressive" = [
+      const resolveAggressiveness = () => [
         "conservative",
         "normal",
         "aggressive",
       ].includes(parsedAnalysis.aggressiveness)
         ? parsedAnalysis.aggressiveness
         : "normal";
-
+      const aggressiveness: "conservative" | "normal" | "aggressive" = resolveAggressiveness();
       const ctx = await buildStockTransferSuggestionContext(
         companyId,
         sourceMatch.matched.id,

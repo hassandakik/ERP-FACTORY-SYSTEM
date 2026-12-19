@@ -118,35 +118,38 @@ export function registerFactoryAlertRoutes(app: Express, requireAuth: AuthMiddle
         const requiredDocTypeCount = requiredDocTypes.length;
         const requiredDocTypeIds = requiredDocTypes.map((d) => d.id);
 
-        if (requiredDocTypeCount > 0) {
-          const allContainers = await db
-            .select()
-            .from(factoryContainers)
-            .where(eq(factoryContainers.companyId, companyId));
+        const checkRequiredDocuments = async () => {
+          if (requiredDocTypeCount > 0) {
+            const allContainers = await db
+              .select()
+              .from(factoryContainers)
+              .where(eq(factoryContainers.companyId, companyId));
 
-          const docs = await db.select().from(containerDocuments).where(eq(containerDocuments.companyId, companyId));
+            const docs = await db.select().from(containerDocuments).where(eq(containerDocuments.companyId, companyId));
 
-          for (const container of allContainers) {
-            const containerDocs = docs.filter((d) => d.containerId === container.id);
-            const uploadedRequiredIds = new Set(
-              containerDocs.filter((d) => requiredDocTypeIds.includes(d.docTypeId)).map((d) => d.docTypeId)
-            );
-            if (uploadedRequiredIds.size < requiredDocTypeCount) {
-              if (!alertExists("MISSING_DOCS", "container", container.id)) {
-                await db.insert(factoryAlerts).values({
-                  companyId,
-                  type: "MISSING_DOCS",
-                  severity: "warning",
-                  title: `Container ${container.containerNumber} missing documents`,
-                  message: `Container is missing ${requiredDocTypeCount - uploadedRequiredIds.size} required document(s).`,
-                  entityType: "container",
-                  entityId: container.id,
-                });
-                newAlertCount++;
+            for (const container of allContainers) {
+              const containerDocs = docs.filter((d) => d.containerId === container.id);
+              const uploadedRequiredIds = new Set(
+                containerDocs.filter((d) => requiredDocTypeIds.includes(d.docTypeId)).map((d) => d.docTypeId)
+              );
+              if (uploadedRequiredIds.size < requiredDocTypeCount) {
+                if (!alertExists("MISSING_DOCS", "container", container.id)) {
+                  await db.insert(factoryAlerts).values({
+                    companyId,
+                    type: "MISSING_DOCS",
+                    severity: "warning",
+                    title: `Container ${container.containerNumber} missing documents`,
+                    message: `Container is missing ${requiredDocTypeCount - uploadedRequiredIds.size} required document(s).`,
+                    entityType: "container",
+                    entityId: container.id,
+                  });
+                  newAlertCount++;
+                }
               }
             }
           }
-        }
+        };
+        await checkRequiredDocuments();
 
         const freightEntries = await db
           .select()
@@ -158,30 +161,33 @@ export function registerFactoryAlertRoutes(app: Express, requireAuth: AuthMiddle
           .from(containerFreightPayments)
           .where(eq(containerFreightPayments.companyId, companyId));
 
-        for (const f of freightEntries) {
-          if (!f.dueDate) continue;
-          if (f.dueDate >= today) continue;
+        const checkFreight = async () => {
+          for (const f of freightEntries) {
+            if (!f.dueDate) continue;
+            if (f.dueDate >= today) continue;
 
-          const amount = toMoney(f.freightAmount).toNumber();
-          const paid = freightPayments
-            .filter((p) => p.containerFreightId === f.id)
-            .reduce((s: number, p) => plusMoney(s, p.amount), 0);
+            const amount = toMoney(f.freightAmount).toNumber();
+            const paid = freightPayments
+              .filter((p) => p.containerFreightId === f.id)
+              .reduce((s: number, p) => plusMoney(s, p.amount), 0);
 
-          if (amount - paid > 0.01) {
-            if (!alertExists("FREIGHT_OVERDUE", "freight", f.id)) {
-              await db.insert(factoryAlerts).values({
-                companyId,
-                type: "FREIGHT_OVERDUE",
-                severity: "error",
-                title: `Freight overdue: ${f.vendorName || "Unknown vendor"}`,
-                message: `Freight of ${amount.toFixed(2)} was due on ${f.dueDate}. Remaining: ${(amount - paid).toFixed(2)}.`,
-                entityType: "freight",
-                entityId: f.id,
-              });
-              newAlertCount++;
+            if (amount - paid > 0.01) {
+              if (!alertExists("FREIGHT_OVERDUE", "freight", f.id)) {
+                await db.insert(factoryAlerts).values({
+                  companyId,
+                  type: "FREIGHT_OVERDUE",
+                  severity: "error",
+                  title: `Freight overdue: ${f.vendorName || "Unknown vendor"}`,
+                  message: `Freight of ${amount.toFixed(2)} was due on ${f.dueDate}. Remaining: ${(amount - paid).toFixed(2)}.`,
+                  entityType: "freight",
+                  entityId: f.id,
+                });
+                newAlertCount++;
+              }
             }
           }
-        }
+        };
+        await checkFreight();
 
         const workers = await db
           .select()

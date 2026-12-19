@@ -1,3 +1,4 @@
+import { groupMaterials, receivedStock, consumedStock, producedBales, baleDate } from "./supplierUsagePeriod";
 /**
  * factoryReportRoutes: FactorySupplierUsageReport endpoints.
  *
@@ -10,7 +11,6 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
-import type Decimal from "decimal.js";
 import { eq, desc } from "drizzle-orm";
 import { factorySuppliers, factoryMixBatches, factoryBales } from "@shared/schema";
 import { generateExcel, generatePdf, writeDaybookEntry } from "./_helpers";
@@ -80,92 +80,28 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
           containerMap.set(c.id, c);
         }
 
-        const mixBatchIdsByContainer = new Map<number, Set<number>>();
-        for (const src of allMixSources) {
-          if (src.containerId) {
-            const batchIds = mixBatchIdsByContainer.get(src.containerId);
-            if (batchIds) batchIds.add(src.mixBatchId);
-            else mixBatchIdsByContainer.set(src.containerId, new Set([src.mixBatchId]));
-          }
-        }
-
+        const { mixBatchIdsByContainer, supplierGroups } = groupMaterials(supplierUsageReportRequestResult);
         const supplierSummaries = [];
-        const supplierGroups = new Map<number, (typeof allContainers)[number][]>();
-
-        for (const container of allContainers) {
-          const sid = container.supplierId || 0;
-          const group = supplierGroups.get(sid);
-          if (group) group.push(container);
-          else supplierGroups.set(sid, [container]);
-        }
 
         for (const [sid, sContainers] of Array.from(supplierGroups.entries())) {
           const supplier = supplierMap.get(sid);
-          const supplierName = supplier ? supplier.name : `Unknown (ID: ${sid})`;
+          const resolveSupplierName = () => supplier ? supplier.name : `Unknown (ID: ${sid})`;
+          const supplierName = resolveSupplierName();
           const sContainerIds = sContainers.map((c) => c.id);
-
           const sRawStock = relevantRawStock.filter((rs) => sContainerIds.includes(rs.containerId));
 
-          const openingReceived: Decimal[] = [];
-          const openingUsed: Decimal[] = [];
-          const periodPurchased: Decimal[] = [];
-          const costsPerKg: Decimal[] = [];
-
-          for (const rs of sRawStock) {
-            const rsDate = rs.offloadedAt
-              ? new Date(rs.offloadedAt).toISOString().split("T")[0]
-              : rs.createdAt
-                ? new Date(rs.createdAt).toISOString().split("T")[0]
-                : startDate;
-
-            const receivedKg = toMoney(rs.receivedKg);
-            const usedKg = toMoney(rs.usedKg);
-            const usdCostPerKg = toMoney(rs.costPerKgUsd);
-            const cpk = usdCostPerKg.isZero() ? toMoney(rs.costPerKg) : usdCostPerKg;
-
-            if (rsDate < startDate) {
-              openingReceived.push(receivedKg);
-              openingUsed.push(usedKg);
-            } else if (rsDate >= startDate && rsDate <= endDate) {
-              periodPurchased.push(receivedKg);
-            }
-
-            if (cpk.gt(0)) costsPerKg.push(cpk);
-          }
-
-          const sMixSources = allMixSources.filter(
-            (ms) => ms.containerId !== null && sContainerIds.includes(ms.containerId)
+          const { openingReceived, openingUsed, periodPurchased, costsPerKg } = receivedStock(
+            sRawStock,
+            startDate,
+            endDate
           );
-
-          const periodUsed: string[] = [];
-          for (const ms of sMixSources) {
-            const mb = mixBatchMap.get(ms.mixBatchId);
-            if (mb) {
-              const mbDate = mb.createdAt ? new Date(mb.createdAt).toISOString().split("T")[0] : "";
-              if (mbDate >= startDate && mbDate <= endDate) {
-                periodUsed.push(ms.weightKg || "0");
-              }
-            }
-          }
-
-          const sMixBatchIds = new Set<number>();
-          for (const cid of sContainerIds) {
-            const mbIds = mixBatchIdsByContainer.get(cid);
-            if (mbIds) {
-              mbIds.forEach((id: number) => sMixBatchIds.add(id));
-            }
-          }
-
-          const sBales = allBales.filter((b) => b.mixBatchId && sMixBatchIds.has(b.mixBatchId));
-
-          const periodBales = sBales.filter((b) => {
-            const bDate = b.finalizedAt
-              ? new Date(b.finalizedAt).toISOString().split("T")[0]
-              : b.createdAt
-                ? new Date(b.createdAt).toISOString().split("T")[0]
-                : "";
-            return bDate >= startDate && bDate <= endDate;
-          });
+          const periodUsed = consumedStock(supplierUsageReportRequestResult, sContainerIds, mixBatchMap);
+          const periodBales = producedBales(
+            supplierUsageReportRequestResult,
+            sContainerIds,
+            mixBatchIdsByContainer,
+            allBales
+          );
 
           const totalBales = periodBales.length;
           const periodPurchasedKg = sumMoney(periodPurchased);
@@ -216,11 +152,7 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
               weightKg: toMoney(bale.weightKg).toNumber(),
               costPerKg: toMoney(bale.costPerKg).toNumber(),
               totalCost: toMoney(bale.totalCost).toNumber(),
-              date: bale.finalizedAt
-                ? new Date(bale.finalizedAt).toISOString().split("T")[0]
-                : bale.createdAt
-                  ? new Date(bale.createdAt).toISOString().split("T")[0]
-                  : "",
+              date: baleDate(bale),
               materials,
             });
           }
@@ -242,15 +174,15 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
             hideAllCosts
           );
         }
-
         const today = getClientDate(req);
-        await writeDaybookEntry(db, {
+        const buildWriteDaybookEntryInput = () => ({
           companyId,
           txDate: today,
           txType: "REPORT_GENERATED",
           description: `Supplier Usage Report (${format.toUpperCase()}) – ${startDate} to ${endDate}${supplierId ? ` – ${supplierMap.get(supplierId)?.name || `Supplier #${supplierId}`}` : " – All Suppliers"}`,
           metaJson: JSON.stringify({ format, startDate, endDate, supplierId: supplierId || null }),
         });
+        await writeDaybookEntry(db, buildWriteDaybookEntryInput());
       } catch (error: unknown) {
         logger.error("Error generating supplier usage report:", { error: error });
         res.status(500).json({ message: getErrorMessage(error) });

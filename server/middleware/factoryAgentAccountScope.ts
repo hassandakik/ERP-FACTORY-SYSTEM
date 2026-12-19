@@ -25,10 +25,10 @@ export async function requireFactoryAgentStatementAccount(
       sendFactoryAccessDenied(res, decision);
       return;
     }
-
     const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
     const accountId = Number(req.params.id);
-    if (!companyId || !Number.isSafeInteger(accountId) || accountId <= 0) {
+    const hasInvalidAccountId = () => !companyId || !Number.isSafeInteger(accountId) || accountId <= 0;
+    if (hasInvalidAccountId()) {
       res.status(400).json({ message: "Invalid account ID" });
       return;
     }

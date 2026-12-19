@@ -128,54 +128,44 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
                   </TableCell>
                 )}
 
-                {/* All-mode: editable price per visible master location */}
-                {isAllMode && <MasterPriceCells model={model} item={item} />}
-
-                {isAllMode && (
-                  <TableCell
-                    className="text-end text-sm text-muted-foreground tabular-nums"
-                    data-testid={`text-total-qty-${item.stockItemId}`}
-                  >
-                    {formatQty(item.totalQuantity ?? "0")}
-                  </TableCell>
-                )}
-
-                {/* Read-only historical prices and quantity, before the current editable price. */}
-                {!isAllMode && (
-                  <TableCell
-                    className="text-end text-sm tabular-nums"
-                    data-testid={`text-highest-sold-${item.stockItemId}`}
-                  >
-                    {item.highestPriceSold == null ? "—" : formatAmount(Number(item.highestPriceSold))}
-                  </TableCell>
-                )}
-                {!isAllMode && (
-                  <TableCell
-                    className="text-end text-sm tabular-nums"
-                    data-testid={`text-lowest-sold-${item.stockItemId}`}
-                  >
-                    {item.lowestPriceSold == null ? "—" : formatAmount(Number(item.lowestPriceSold))}
-                  </TableCell>
-                )}
-                {!isAllMode && (
-                  <TableCell
-                    className="text-end text-sm tabular-nums"
-                    data-testid={`text-qty-sold-${item.stockItemId}`}
-                  >
-                    {formatQty(item.qtySold ?? "0")}
-                  </TableCell>
-                )}
-
-                {/* Single-location mode: editable Selling Price */}
-                {!isAllMode && <SingleLocationPriceCell model={model} item={item} />}
-
-                {!isAllMode && (
-                  <TableCell
-                    className="text-end hidden sm:table-cell text-sm text-muted-foreground tabular-nums"
-                    data-testid={`text-qty-${item.stockItemId}`}
-                  >
-                    {formatQty(item.quantity)}
-                  </TableCell>
+                {isAllMode ? (
+                  <>
+                    <MasterPriceCells model={model} item={item} />
+                    <TableCell
+                      className="text-end text-sm text-muted-foreground tabular-nums"
+                      data-testid={`text-total-qty-${item.stockItemId}`}
+                    >
+                      {formatQty(item.totalQuantity ?? "0")}
+                    </TableCell>
+                  </>
+                ) : (
+                  <>
+                    <TableCell
+                      className="text-end text-sm tabular-nums"
+                      data-testid={`text-highest-sold-${item.stockItemId}`}
+                    >
+                      {item.highestPriceSold == null ? "—" : formatAmount(Number(item.highestPriceSold))}
+                    </TableCell>
+                    <TableCell
+                      className="text-end text-sm tabular-nums"
+                      data-testid={`text-lowest-sold-${item.stockItemId}`}
+                    >
+                      {item.lowestPriceSold == null ? "—" : formatAmount(Number(item.lowestPriceSold))}
+                    </TableCell>
+                    <TableCell
+                      className="text-end text-sm tabular-nums"
+                      data-testid={`text-qty-sold-${item.stockItemId}`}
+                    >
+                      {formatQty(item.qtySold ?? "0")}
+                    </TableCell>
+                    <SingleLocationPriceCell model={model} item={item} />
+                    <TableCell
+                      className="text-end hidden sm:table-cell text-sm text-muted-foreground tabular-nums"
+                      data-testid={`text-qty-${item.stockItemId}`}
+                    >
+                      {formatQty(item.quantity)}
+                    </TableCell>
+                  </>
                 )}
               </TableRow>
             ))}

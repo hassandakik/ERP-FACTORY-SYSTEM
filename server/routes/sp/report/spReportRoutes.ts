@@ -90,8 +90,8 @@ export function registerSpReportRoutes(app: Express) {
       const siRow = resultRows(siRows)[0];
       totalRevenue = parseNum(siRow?.total_revenue);
       totalCogs = parseNum(siRow?.total_cogs);
-      saleCount = parseInt(String(siRow?.cnt ?? "0"), 10);
-
+      const resolveIntSiCnt10 = () => parseInt(String(siRow?.cnt ?? "0"), 10);
+      saleCount = resolveIntSiCnt10();
       // Shared Charges can be posted on either side depending on the settlement flow.
       // Report the net charge magnitude so a credit-side GC settlement still appears as
       // a positive charge while debit-side SP expense postings continue to work.
@@ -115,12 +115,13 @@ export function registerSpReportRoutes(app: Express) {
         const sr = resultRows(sharedRows)[0];
         totalSharedCharges = parseNum(sr?.total);
       }
-
       let approvedNetProfit: string | null = null;
       // Only a whole calendar-month report may use a developer-approved target.
       // Partial date ranges retain their original source-ledger arithmetic.
-      const first = typeof startDate === "string" ? startDate : "";
-      const last = typeof endDate === "string" ? endDate : "";
+      const resolveFirst = () => typeof startDate === "string" ? startDate : "";
+      const first = resolveFirst();
+      const resolveLast = () => typeof endDate === "string" ? endDate : "";
+      const last = resolveLast();
       const match = /^(\d{4}-(?:0[1-9]|1[0-2]))-01$/.exec(first);
       if (match) {
         const [year, month] = match[1].split("-").map(Number);
@@ -147,7 +148,6 @@ export function registerSpReportRoutes(app: Express) {
       const ourCents = Math.sign(netCents) * Math.round(Math.abs(netCents) / 2);
       const ourShare = ourCents / 100;
       const supplierShare = (netCents - ourCents) / 100;
-
       res.json({
         totalRevenue,
         totalCogs,

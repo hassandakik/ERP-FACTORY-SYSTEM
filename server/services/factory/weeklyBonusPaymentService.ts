@@ -40,17 +40,19 @@ async function reviewedWeekTx(tx: DbTransaction, companyId: number, weekStart: s
   // The review is immutable. Verify its signed frozen snapshot has not drifted,
   // and the selected fee version still exists for this company.
   const snapshot = row.snapshot;
-  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot))
-    conflict("Weekly review source snapshot is missing");
+  validatePaymentSnapshot(snapshot);
   const saved = snapshot as Record<string, unknown>;
-  if (saved.companyId !== companyId || saved.workerId !== workerId ||
-      saved.weekStart !== weekStart || saved.weekEnd !== row.weekEnd ||
-      saved.method !== "weekly_flat" || Number(saved.methodVersionId) !== Number(row.methodVersionId) ||
-      saved.amount !== approvedAmount || saved.targetBales !== row.targetBales ||
-      saved.creditedBales !== Number(row.creditedBales) ||
-      saved.extraBales !== row.extraBales ||
-      weeklyBonusReviewToken(saved) !== row.snapshotHash)
-    conflict("Weekly review snapshot integrity check failed");
+  const verifySavedBonus = () => {
+    if (saved.companyId !== companyId || saved.workerId !== workerId ||
+        saved.weekStart !== weekStart || saved.weekEnd !== row.weekEnd ||
+        saved.method !== "weekly_flat" || Number(saved.methodVersionId) !== Number(row.methodVersionId) ||
+        saved.amount !== approvedAmount || saved.targetBales !== row.targetBales ||
+        saved.creditedBales !== Number(row.creditedBales) ||
+        saved.extraBales !== row.extraBales ||
+        weeklyBonusReviewToken(saved) !== row.snapshotHash)
+      conflict("Weekly review snapshot integrity check failed");
+  };
+  verifySavedBonus();
   const method = first(await tx.execute(sql`
     SELECT id, method FROM factory_production_target_bonus_weekly_methods
     WHERE company_id = ${companyId} AND id = ${Number(row.methodVersionId)}
@@ -131,11 +133,14 @@ export async function postWeeklyBonusPayments(
         conflict("Approved weekly amount changed; refresh before posting");
       const prior = await currentWeeklyClaimTx(tx, companyId, review.reviewId);
       if (prior) {
-        if (prior.status !== "POSTED" || String(prior.currency) !== "USD" ||
-            String(prior.amount) !== review.amount ||
-            Number(prior.cashAccountId) !== cashId ||
-            String(prior.paymentDate) !== command.paymentDate)
-          conflict("Weekly bonus was already posted or reversed with different details");
+        const verifyPriorPosting = () => {
+          if (prior.status !== "POSTED" || String(prior.currency) !== "USD" ||
+              String(prior.amount) !== review.amount ||
+              Number(prior.cashAccountId) !== cashId ||
+              String(prior.paymentDate) !== command.paymentDate)
+            conflict("Weekly bonus was already posted or reversed with different details");
+        };
+        verifyPriorPosting();
         results.push({ paymentId: Number(prior.id), reviewId: review.reviewId,
           workerId: review.workerId, weekStart: review.weekStart, amount: review.amount,
           voucherId: Number(prior.voucherId), replayed: true });
@@ -146,13 +151,16 @@ export async function postWeeklyBonusPayments(
         WHERE company_id=${companyId} AND worker_id=${review.workerId}
           AND week_start=${review.weekStart}::date AND status='POSTED' LIMIT 1
       `));
-      if (manualBonus) conflict("A manual bonus was already paid for this worker/week; reconcile before paying the calculated weekly bonus");
-      if (review.status !== "approved") conflict("Only approved weekly bonuses can be paid");
-      if (command.paymentDate < review.weekEnd)
-        conflict("Weekly bonus payment cannot predate the end of production week");
-      if (await conflictingOldBonusTx(tx, companyId, review.workerId, review.weekStart, review.weekEnd))
-        conflict("Another reviewed or paid bonus/payroll overlaps this worker/week; reconcile first");
-      if (expenseId == null) expenseId = await expenseAccountTx(tx, companyId);
+      const checkManualBonus = async () => {
+        if (manualBonus) conflict("A manual bonus was already paid for this worker/week; reconcile before paying the calculated weekly bonus");
+        if (review.status !== "approved") conflict("Only approved weekly bonuses can be paid");
+        if (command.paymentDate < review.weekEnd)
+          conflict("Weekly bonus payment cannot predate the end of production week");
+        if (await conflictingOldBonusTx(tx, companyId, review.workerId, review.weekStart, review.weekEnd))
+          conflict("Another reviewed or paid bonus/payroll overlaps this worker/week; reconcile first");
+        if (expenseId == null) expenseId = await expenseAccountTx(tx, companyId);
+      };
+      await checkManualBonus();
       const narration = `Production Targets weekly flat bonus: ${review.workerName} (${review.weekStart}–${review.weekEnd})`;
       const {voucher,replayed} = await postErpVoucherTx(tx, {
         companyId, voucherType: "Payment", voucherDate: command.paymentDate,
@@ -272,4 +280,9 @@ export async function reverseWeeklyBonusPayment(
     }, tx);
     return {paymentId, reversed: true, replayed: false, voucherId: voucher.id};
   });
+}
+
+function validatePaymentSnapshot(snapshot: unknown) {
+  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot))
+    conflict("Weekly review source snapshot is missing");
 }

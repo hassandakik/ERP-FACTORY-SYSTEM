@@ -65,6 +65,17 @@ function StatusPill({
       </span>
     );
   }
+  return renderLeave(status, editable, onClick, onKeyDown);
+}
+
+/* ── Main Component ─────────────────────────────────────────────────────────── */
+
+function renderLeave(
+  status: string,
+  editable: boolean | undefined,
+  onClick: (() => void) | undefined,
+  onKeyDown: ((e: React.KeyboardEvent) => void) | undefined
+) {
   if (status === "Leave") {
     return (
       <span
@@ -109,5 +120,3 @@ function StatusPill({
     </span>
   );
 }
-
-/* ── Main Component ─────────────────────────────────────────────────────────── */

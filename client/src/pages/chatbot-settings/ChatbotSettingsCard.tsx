@@ -28,6 +28,32 @@ export function ChatbotSettingsCard({
   | "setShowToken"
   | "showToken"
 >) {
+  const renderEyeOff = () => <div className="space-y-2">
+    <label className="text-xs font-medium text-muted-foreground">
+      Personal Access Token
+      {githubSettings?.hasToken && (
+        <span className="ms-2 text-success-soft-foreground">(currently set — enter new to replace)</span>
+      )}
+    </label>
+    <div className="relative">
+      <input
+        type={showToken ? "text" : "password"}
+        className="w-full h-9 rounded-md border border-border bg-background px-3 pe-9 text-sm font-mono focus:outline-hidden focus:ring-1 focus:ring-ring"
+        placeholder={githubSettings?.hasToken ? "Enter new token to replace…" : "ghp_xxxxxxxxxxxx"}
+        value={githubToken}
+        onChange={(e) => setGithubToken(e.target.value)}
+        data-testid="input-github-token"
+      />
+      <button
+        type="button"
+        className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+        onClick={() => setShowToken((v) => !v)}
+        tabIndex={-1}
+      >
+        {showToken ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+      </button>
+    </div>
+  </div>;
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -75,33 +101,7 @@ export function ChatbotSettingsCard({
                 data-testid="input-github-repo-url"
               />
             </div>
-
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground">
-                Personal Access Token
-                {githubSettings?.hasToken && (
-                  <span className="ms-2 text-success-soft-foreground">(currently set — enter new to replace)</span>
-                )}
-              </label>
-              <div className="relative">
-                <input
-                  type={showToken ? "text" : "password"}
-                  className="w-full h-9 rounded-md border border-border bg-background px-3 pe-9 text-sm font-mono focus:outline-hidden focus:ring-1 focus:ring-ring"
-                  placeholder={githubSettings?.hasToken ? "Enter new token to replace…" : "ghp_xxxxxxxxxxxx"}
-                  value={githubToken}
-                  onChange={(e) => setGithubToken(e.target.value)}
-                  data-testid="input-github-token"
-                />
-                <button
-                  type="button"
-                  className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                  onClick={() => setShowToken((v) => !v)}
-                  tabIndex={-1}
-                >
-                  {showToken ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                </button>
-              </div>
-            </div>
+            {renderEyeOff()}
 
             <Button
               size="sm"

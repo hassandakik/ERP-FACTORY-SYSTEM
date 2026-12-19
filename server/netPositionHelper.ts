@@ -140,24 +140,7 @@ export function classifyNetPositionAccounts(
 
   // Build the set of accounts excluded from expense tracking (IMPORT_CHARGES
   // children, PURCHASES, etc.) — the same set the ERP uses.
-  const excludedFromExpenses = new Set<number>();
-  const importChargesParent = accounts.find((a) => a.code === "IMPORT_CHARGES");
-  if (importChargesParent) {
-    excludedFromExpenses.add(importChargesParent.id);
-    for (const acc of accounts) {
-      if (acc.parentId === importChargesParent.id) excludedFromExpenses.add(acc.id);
-    }
-  }
-  for (const acc of accounts) {
-    if (
-      acc.code === "PURCHASES" ||
-      acc.code?.startsWith("PURCHASES_") ||
-      acc.code === "PRODUCTION_ADJUSTMENT" ||
-      acc.code === "CONSUMPTION_EXPENSE"
-    ) {
-      excludedFromExpenses.add(acc.id);
-    }
-  }
+  excludeImportedExpenses(accounts);
 
   const isExcludedFromNetPosition = createNetPositionExclusionFilter(
     includeSupplierMigrationClearing,
@@ -182,34 +165,22 @@ export function classifyNetPositionAccounts(
     const netBalance = getAccountNetBalance(acc, balanceMap);
     if (Math.abs(netBalance) < 0.01) continue;
 
-    const isLiabilityType = accountClass === "liability";
-    const category = acc.accountType || "Other";
+    const classifyBalance = () => {
+      const isLiabilityType = accountClass === "liability";
+      const category = acc.accountType || "Other";
 
-    if (isLiabilityType) {
-      // Positive balance on a liability account = deposit we paid = asset
-      // Negative balance on a liability account = we owe them = liability
-      if (netBalance > 0) {
-        forUsTotal += netBalance;
-        categoryTotals[`asset_${category} Deposits`] = (categoryTotals[`asset_${category} Deposits`] || 0) + netBalance;
-        forUsAccounts.push({
-          id: acc.id,
-          name: acc.name,
-          code: acc.code || "",
-          value: round2(netBalance),
-          category: `${category} Deposits`,
-        });
-      } else {
-        onUsTotal += Math.abs(netBalance);
-        categoryTotals[`liability_${category}`] = (categoryTotals[`liability_${category}`] || 0) + Math.abs(netBalance);
-        onUsAccounts.push({
-          id: acc.id,
-          name: acc.name,
-          code: acc.code || "",
-          value: round2(Math.abs(netBalance)),
-          category,
-        });
+      if (isLiabilityType) {
+        // Positive balance on a liability account = deposit we paid = asset
+        // Negative balance on a liability account = we owe them = liability
+        if (netBalance > 0) {
+          forUsTotal += netBalance;
+          addAssetDeposits(categoryTotals, category, netBalance, forUsAccounts, acc);
+        } else {
+          onUsTotal += Math.abs(netBalance);
+          addLiabilityBalance(categoryTotals, category, netBalance, onUsAccounts, acc);
+        }
+        return;
       }
-    } else {
       // Asset-type (and other) accounts: positive = asset, negative = liability (overdraft).
       // Exception: accounts whose names contain "prepaid" are always balance-sheet assets.
       // When they carry a credit balance they REDUCE the asset total rather than creating
@@ -219,14 +190,9 @@ export function classifyNetPositionAccounts(
       // An inventory credit balance is a contra-asset, not money owed.
       const isInventoryContraAsset = category.trim().toLowerCase() === "inventory";
 
-      if (netBalance > 0) {
+      // Prepaid and inventory credits reduce assets instead of creating a liability.
+      if (netBalance > 0 || isPrepaid || isInventoryContraAsset) {
         forUsTotal += netBalance;
-        categoryTotals[`asset_${category}`] = (categoryTotals[`asset_${category}`] || 0) + netBalance;
-        forUsAccounts.push({ id: acc.id, name: acc.name, code: acc.code || "", value: round2(netBalance), category });
-      } else if (isPrepaid || isInventoryContraAsset) {
-        // Credit-balance prepaid: add as a negative entry on the asset side so it
-        // reduces the prepaid total without appearing on the liability side.
-        forUsTotal += netBalance; // netBalance is negative, so this reduces forUsTotal
         categoryTotals[`asset_${category}`] = (categoryTotals[`asset_${category}`] || 0) + netBalance;
         forUsAccounts.push({ id: acc.id, name: acc.name, code: acc.code || "", value: round2(netBalance), category });
       } else {
@@ -240,7 +206,8 @@ export function classifyNetPositionAccounts(
           category,
         });
       }
-    }
+    };
+    classifyBalance();
   }
 
   return {
@@ -250,4 +217,59 @@ export function classifyNetPositionAccounts(
     onUsAccounts: onUsAccounts.sort((a, b) => b.value - a.value),
     categoryTotals,
   };
+}
+
+function excludeImportedExpenses(accounts: AccountLike[]) {
+  const excludedFromExpenses = new Set<number>();
+  const importChargesParent = accounts.find((a) => a.code === "IMPORT_CHARGES");
+  if (importChargesParent) {
+    excludedFromExpenses.add(importChargesParent.id);
+    for (const acc of accounts) {
+      if (acc.parentId === importChargesParent.id) excludedFromExpenses.add(acc.id);
+    }
+  }
+  for (const acc of accounts) {
+    if (
+      acc.code === "PURCHASES" ||
+      acc.code?.startsWith("PURCHASES_") ||
+      acc.code === "PRODUCTION_ADJUSTMENT" ||
+      acc.code === "CONSUMPTION_EXPENSE"
+    ) {
+      excludedFromExpenses.add(acc.id);
+    }
+  }
+}
+
+function addAssetDeposits(
+  categoryTotals: Record<string, number>,
+  category: string,
+  netBalance: number,
+  forUsAccounts: NetPositionAccount[],
+  acc: AccountLike
+) {
+  categoryTotals[`asset_${category} Deposits`] = (categoryTotals[`asset_${category} Deposits`] || 0) + netBalance;
+  forUsAccounts.push({
+    id: acc.id,
+    name: acc.name,
+    code: acc.code || "",
+    value: round2(netBalance),
+    category: `${category} Deposits`,
+  });
+}
+
+function addLiabilityBalance(
+  categoryTotals: Record<string, number>,
+  category: string,
+  netBalance: number,
+  onUsAccounts: NetPositionAccount[],
+  acc: AccountLike
+) {
+  categoryTotals[`liability_${category}`] = (categoryTotals[`liability_${category}`] || 0) + Math.abs(netBalance);
+  onUsAccounts.push({
+    id: acc.id,
+    name: acc.name,
+    code: acc.code || "",
+    value: round2(Math.abs(netBalance)),
+    category,
+  });
 }

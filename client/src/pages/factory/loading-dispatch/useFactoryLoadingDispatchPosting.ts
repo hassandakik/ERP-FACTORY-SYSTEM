@@ -143,11 +143,11 @@ export function useFactoryLoadingDispatchPosting(
       toast({ title: "Financial action refused", description: errorText(e), variant: "destructive" });
     },
   });
+  const resolveModePostCanPost = () => mode === "post" ? !canPost : !canReverse || reason.trim().length < 10 || reason.trim().length > 1000;
   const submitDisabled =
     mutation.isPending ||
     !confirmed ||
-    (mode === "post" ? !canPost : !canReverse || reason.trim().length < 10 || reason.trim().length > 1000);
-
+    (resolveModePostCanPost());
   const [exportingInvoice, setExportingInvoice] = useState(false);
   const exportTripInvoice = async (includeCosts: boolean) => {
     setExportingInvoice(true);

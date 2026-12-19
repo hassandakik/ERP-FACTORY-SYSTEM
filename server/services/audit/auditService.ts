@@ -166,8 +166,8 @@ export async function writeAuditEvent(event: AuditEvent, executor: AuditExecutor
   // An explicit blank id is still a caller error (refused below).
   const actorMissing = event.userId === undefined || event.userId === null || givenUserId === "unknown";
   const userId = actorMissing ? contextActor.userId : givenUserId;
-  const username = actorMissing ? contextActor.username || userId : String(event.username ?? "system").trim();
-  const reason = String(event.reason ?? getAuditActorContext()?.reason ?? "").trim() || null;
+  const username = getUsername(actorMissing, contextActor, userId, event);
+  const reason = getReason(event);
   const recordId = event.recordId ?? event.entityId ?? null;
   const changes = event.changes ?? (event.metadata ? { metadata: { new: event.metadata } } : null);
 
@@ -203,4 +203,17 @@ export async function writeAuditEvent(event: AuditEvent, executor: AuditExecutor
     });
     throw error;
   }
+}
+
+function getReason(event: AuditEvent) {
+  return String(event.reason ?? getAuditActorContext()?.reason ?? "").trim() || null;
+}
+
+function getUsername(
+  actorMissing: boolean,
+  contextActor: { userId: string; username: string },
+  userId: string,
+  event: AuditEvent
+) {
+  return actorMissing ? contextActor.username || userId : String(event.username ?? "system").trim();
 }

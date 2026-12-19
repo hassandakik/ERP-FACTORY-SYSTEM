@@ -106,15 +106,15 @@ export function useSupplierProfitCheckItemEditing({
           const row = raw[index];
           const code = String(row[codeIndex] ?? "").trim();
           if (!code) continue;
-          const costPrice = colCost >= 0 ? parseFloat(String(row[colCost] ?? "")) : Number.NaN;
-          const sellPrice = colSell >= 0 && colSell !== codeIndex ? parseFloat(String(row[colSell] ?? "")) : Number.NaN;
-          const qty = colQty >= 0 ? parseFloat(String(row[colQty] ?? "")) : Number.NaN;
-          parsed.push({
-            code,
-            costPrice: !Number.isNaN(costPrice) && costPrice > 0 ? costPrice : undefined,
-            sellPrice: !Number.isNaN(sellPrice) && sellPrice > 0 ? sellPrice : undefined,
-            qty: !Number.isNaN(qty) && qty > 0 ? qty : undefined,
-          });
+          const readPricing = () => {
+            const costPrice = colCost >= 0 ? parseFloat(String(row[colCost] ?? "")) : Number.NaN;
+            const sellPrice =
+              colSell >= 0 && colSell !== codeIndex ? parseFloat(String(row[colSell] ?? "")) : Number.NaN;
+            const qty = colQty >= 0 ? parseFloat(String(row[colQty] ?? "")) : Number.NaN;
+            return { costPrice, sellPrice, qty };
+          };
+          const { costPrice, sellPrice, qty } = readPricing();
+          parseProduct(parsed, code, costPrice, sellPrice, qty);
         }
         if (!parsed.length) {
           toast({ title: "No valid codes found", variant: "destructive" });
@@ -248,4 +248,13 @@ export function useSupplierProfitCheckItemEditing({
     totalBales,
     totalExtraCharges,
   };
+}
+
+function parseProduct(parsed: ImportedPriceRow[], code: string, costPrice: number, sellPrice: number, qty: number) {
+  parsed.push({
+    code,
+    costPrice: !Number.isNaN(costPrice) && costPrice > 0 ? costPrice : undefined,
+    sellPrice: !Number.isNaN(sellPrice) && sellPrice > 0 ? sellPrice : undefined,
+    qty: !Number.isNaN(qty) && qty > 0 ? qty : undefined,
+  });
 }

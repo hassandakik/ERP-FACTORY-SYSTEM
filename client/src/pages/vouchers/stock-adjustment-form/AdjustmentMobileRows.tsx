@@ -40,24 +40,8 @@ export function AdjustmentMobileRows({ model }: { model: StockAdjustmentFormMode
         );
         const rowAmount = parseFloat(currentEntry?.quantity || "0") * parseFloat(currentEntry?.rate || "0");
         const mobileAdjItems = activeAdjustmentRow === index ? filteredAdjustmentItems.slice(0, 10) : [];
-        return (
-          <div key={field.id} className="border rounded-md p-3 space-y-2 bg-card">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground font-medium">#{index + 1}</span>
-              {adjustmentFields.length > 1 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => removeAdjustment(index)}
-                  className="h-7 w-7"
-                  aria-label="Remove item"
-                  data-testid={`button-remove-adjustment-mobile-${index}`}
-                >
-                  <X className="h-3.5 w-3.5" />
-                </Button>
-              )}
-            </div>
+        function renderAdjustmentFields() {
+          return (
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">Type (P/C)</label>
@@ -85,6 +69,27 @@ export function AdjustmentMobileRows({ model }: { model: StockAdjustmentFormMode
                 </div>
               )}
             </div>
+          );
+        }
+        return (
+          <div key={field.id} className="border rounded-md p-3 space-y-2 bg-card">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted-foreground font-medium">#{index + 1}</span>
+              {adjustmentFields.length > 1 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => removeAdjustment(index)}
+                  className="h-7 w-7"
+                  aria-label="Remove item"
+                  data-testid={`button-remove-adjustment-mobile-${index}`}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </Button>
+              )}
+            </div>
+            {renderAdjustmentFields()}
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">Item</label>
               <input

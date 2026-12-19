@@ -17,9 +17,9 @@ function safetyError(message: string, details?: unknown): Error & { code: string
 function sorted(values: Iterable<number>): number[] {
   return [...new Set(values)].sort((left, right) => left - right);
 }
-
 function assertPlannedCostArithmetic(scope: ReplayScopeInternal): void {
-  const sourceCorrections = scope._sourceCorrections ?? new Map();
+  const resolveSourceCorrections = () => scope._sourceCorrections ?? new Map();
+  const sourceCorrections = resolveSourceCorrections();
   for (const correction of sourceCorrections.values()) {
     const expectedTotal = new Decimal(correction.weightKg).times(correction.expectedCostPerKg).toDecimalPlaces(6);
     if (expectedTotal.minus(correction.expectedTotalCost).abs().gt(0.01)) {
@@ -47,14 +47,14 @@ function assertPlannedCostArithmetic(scope: ReplayScopeInternal): void {
         batchCode: correction.batchCode,
       });
     }
-
     let totalWeight = new Decimal(0);
     let totalCost = new Decimal(0);
     for (const source of sources) {
-      const costPerKg =
-        sourceCorrections.get(source.sourceId)?.expectedCostPerKg ??
+      const resolveCostPerKg = () => sourceCorrections.get(source.sourceId)?.expectedCostPerKg ??
         correction.correctedSourceCosts.get(source.sourceId) ??
         source.storedCostPerKg;
+      const costPerKg =
+        resolveCostPerKg();
       totalWeight = totalWeight.plus(source.weightKg);
       totalCost = totalCost.plus(new Decimal(source.weightKg).times(costPerKg));
     }
@@ -68,10 +68,9 @@ function assertPlannedCostArithmetic(scope: ReplayScopeInternal): void {
 
     const expectedTotal = totalCost.toDecimalPlaces(6);
     const expectedRate = totalCost.div(totalWeight).toDecimalPlaces(6);
-    if (
-      expectedTotal.minus(correction.expectedTotalCost).abs().gt(0.01) ||
-      expectedRate.minus(correction.expectedCostPerKg).abs().gt(0.000001)
-    ) {
+    const hasHistoricalReplayBatchArithmetic = () => expectedTotal.minus(correction.expectedTotalCost).abs().gt(0.01) ||
+      expectedRate.minus(correction.expectedCostPerKg).abs().gt(0.000001);
+    if (hasHistoricalReplayBatchArithmetic()) {
       throw safetyError("Historical Replay batch arithmetic does not reconcile.", {
         batchId: correction.batchId,
         batchCode: correction.batchCode,

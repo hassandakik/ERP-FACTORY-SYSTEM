@@ -615,6 +615,7 @@
     "docs/audits/mali-hmd-cost-repair-procedure.md": "reference",
     "docs/ci/branch-protection.md": "reference",
     "docs/engineering/api-quickstart.md": "reference",
+    "docs/engineering/architecture-hotspots.md": "reference",
     "docs/engineering/architecture-optimization-program.md": "reference",
     "docs/engineering/audit-framework.md": "reference",
     "docs/engineering/backend-verification.md": "reference",

@@ -43,10 +43,7 @@ function parseNodes(raw: unknown): LayoutNode[] {
     const n = entry as Record<string, unknown>;
     if (typeof n.key !== "string" || keys.has(n.key)) throw new Error("Duplicate or invalid layout key");
     keys.add(n.key);
-    if (n.type !== "group" && n.type !== "ledger") throw new Error("Invalid layout node type");
-    if (!Number.isInteger(n.order) || (n.order as number) < 0 || (n.order as number) > 1000000) {
-      throw new Error("Invalid account order");
-    }
+    validateLayoutNode(n);
     if (n.type === "group") {
       if (
         !/^group:[A-Za-z0-9-]{8,60}$/.test(n.key) ||
@@ -152,5 +149,12 @@ export function registerAccountDisplayLayoutRoutes(app: Express) {
         client.release();
       }
     });
+  }
+}
+
+function validateLayoutNode(n: Record<string, unknown>) {
+  if (n.type !== "group" && n.type !== "ledger") throw new Error("Invalid layout node type");
+  if (!Number.isInteger(n.order) || (n.order as number) < 0 || (n.order as number) > 1000000) {
+    throw new Error("Invalid account order");
   }
 }

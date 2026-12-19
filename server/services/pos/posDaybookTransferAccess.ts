@@ -101,10 +101,10 @@ export async function getPosTransferScopes(
       };
       transfers.set(row.voucherId, transfer);
     }
-    const source = row.lineId === null ? row.headerSourceId : (row.lineSourceId ?? row.headerSourceId);
+    const resolveSource = () => row.lineId === null ? row.headerSourceId : (row.lineSourceId ?? row.headerSourceId);
+    const source = resolveSource();
     if (source != null) transfer.sources.add(source);
   }
-
   const result = new Map<number, PosTransferScope>();
   for (const [voucherId, transfer] of transfers) {
     const isDestination = assignedLocations.has(transfer.destinationId);

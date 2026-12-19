@@ -107,7 +107,15 @@ function ActiveVoucherPreview({ target, onClose }: { target: DaybookVoucherTarge
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [viewOpen, selectedVoucher]);
-
+  const renderDialogDescription = () => <DialogContent>
+    <DialogHeader>
+      <DialogTitle>Voucher Details</DialogTitle>
+      <DialogDescription>
+        {isLoading ? "Loading voucher details…" : "Could not load voucher details."}
+      </DialogDescription>
+    </DialogHeader>
+    {!isLoading && <Button onClick={() => void refetch()}>Retry</Button>}
+  </DialogContent>;
   if (!selectedVoucher)
     return (
       <Dialog
@@ -116,15 +124,7 @@ function ActiveVoucherPreview({ target, onClose }: { target: DaybookVoucherTarge
           if (!open) onClose();
         }}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Voucher Details</DialogTitle>
-            <DialogDescription>
-              {isLoading ? "Loading voucher details…" : "Could not load voucher details."}
-            </DialogDescription>
-          </DialogHeader>
-          {!isLoading && <Button onClick={() => void refetch()}>Retry</Button>}
-        </DialogContent>
+        {renderDialogDescription()}
       </Dialog>
     );
 

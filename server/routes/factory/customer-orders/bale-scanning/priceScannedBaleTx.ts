@@ -28,12 +28,12 @@ export async function priceScannedBaleTx(
   req: Request
 ): Promise<BaleScanStop | { done: false; priceUsed: string }> {
   const ignoreProforma = !isPriorityScan && req.body.allowBypassProforma === true;
-  const enforceOverload = shouldEnforceProformaOverload({
+  const buildShouldEnforceProformaOverloadInput = () => ({
     ignoreProforma,
     allowBypassOverload: !isPriorityScan && req.body.allowBypassOverload === true,
     isReinstatingRemovedBale: !isPriorityScan && bale.removedFromThisOrder,
   });
-
+  const enforceOverload = shouldEnforceProformaOverload(buildShouldEnforceProformaOverloadInput());
   let priceUsed = resolveScannedBalePrice({ weightKg: bale.weightKg, sellingPrice: bale.productSellingPrice });
 
   if (order.proformaIdUsed) {
@@ -90,9 +90,9 @@ export async function priceScannedBaleTx(
           },
         };
       }
-
       const decision = evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading");
-      if (decision.reason === "quantity_exceeded" && enforceOverload) {
+      const hasQuantityExceededDecisionConsumed = () => decision.reason === "quantity_exceeded" && enforceOverload;
+      if (hasQuantityExceededDecisionConsumed()) {
         return {
           done: true as const,
           value: {

@@ -65,6 +65,9 @@ export function useBaleProductsState(catalogView?: CatalogView) {
 
   useEffect(() => {
     if (editingProduct) {
+      const resolveProductionPrice = () => editingProduct.productionPrice && parseFloat(editingProduct.productionPrice) > 0
+        ? String(parseFloat(editingProduct.productionPrice))
+        : "";
       setEditForm({
         name: editingProduct.name || "",
         articleCode: editingProduct.articleCode || "",
@@ -74,9 +77,7 @@ export function useBaleProductsState(catalogView?: CatalogView) {
         description: editingProduct.description || "",
         grade: "",
         productionPrice:
-          editingProduct.productionPrice && parseFloat(editingProduct.productionPrice) > 0
-            ? String(parseFloat(editingProduct.productionPrice))
-            : "",
+          resolveProductionPrice(),
         sellingPrice:
           editingProduct.sellingPrice && parseFloat(editingProduct.sellingPrice) > 0
             ? String(parseFloat(editingProduct.sellingPrice))
@@ -85,7 +86,6 @@ export function useBaleProductsState(catalogView?: CatalogView) {
       });
     }
   }, [editingProduct]);
-
   const { data: currentUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const isAdmin = ["Admin", "Owner", "Developer"].includes(currentUser?.currentRole ?? currentUser?.role ?? "");
 

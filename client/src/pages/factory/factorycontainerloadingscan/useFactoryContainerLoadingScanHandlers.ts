@@ -113,7 +113,6 @@ export function useFactoryContainerLoadingScanHandlers({
         });
         return;
       }
-
       const trimmed = code.trim();
       // A fresh second scan of exactly the rejected code is the intended override.
       const isBypassProforma = pendingBypassBaleRef !== null && pendingBypassBaleRef === trimmed;
@@ -121,13 +120,14 @@ export function useFactoryContainerLoadingScanHandlers({
       setPendingBypassBaleRef(null);
       setPendingBypassOverloadRef(null);
       scanSubmissionInFlightRef.current = true;
-      addBaleMutation.mutate({
+      const buildMutateInput = () => ({
         scanCode: trimmed,
         locationId: parseInt(selectedLocationId),
         // Ignore Proforma retains its original full-bypass behavior.
         allowBypassProforma: ignoreProformaRef.current ? true : isBypassProforma || undefined,
         allowBypassOverload: isBypassOverload || undefined,
       });
+      addBaleMutation.mutate(buildMutateInput());
       return true;
     },
     [

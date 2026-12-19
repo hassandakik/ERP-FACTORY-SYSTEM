@@ -72,15 +72,19 @@ export function registerErpSupplierReturnCommitRoute(app: Express) {
         throw new ReturnError(400, "RETURN_IDEMPOTENCY_KEY_REQUIRED", "A valid unique request key is required");
       const returnDay = String(body?.returnDate ?? "");
       const parsedReturnDay = new Date(returnDay + "T00:00:00Z");
-      if (
-        !/^\d{4}-\d{2}-\d{2}$/.test(returnDay) ||
-        Number.isNaN(parsedReturnDay.getTime()) ||
-        parsedReturnDay.toISOString().slice(0, 10) !== returnDay
-      )
-        throw new ReturnError(400, "RETURN_DATE_INVALID", "Return date must be a valid YYYY-MM-DD");
-      if (!Array.isArray(body.lines) || body.lines.length === 0 || body.lines.length > 1000)
-        throw new ReturnError(400, "RETURN_LINES_INVALID", "Select at least one matched line (max 1000)");
-      const input = sortedReturnLines(body.lines);
+      const validateReturnDate = () => {
+        if (
+          !/^\d{4}-\d{2}-\d{2}$/.test(returnDay) ||
+          Number.isNaN(parsedReturnDay.getTime()) ||
+          parsedReturnDay.toISOString().slice(0, 10) !== returnDay
+        )
+          throw new ReturnError(400, "RETURN_DATE_INVALID", "Return date must be a valid YYYY-MM-DD");
+        if (!Array.isArray(body.lines) || body.lines.length === 0 || body.lines.length > 1000)
+          throw new ReturnError(400, "RETURN_LINES_INVALID", "Select at least one matched line (max 1000)");
+        return body.lines;
+      };
+      const returnLines = validateReturnDate();
+      const input = sortedReturnLines(returnLines);
       let requestedTotal: string | null = null;
       if (body.requestedRows !== undefined) {
         try {
@@ -117,29 +121,32 @@ export function registerErpSupplierReturnCommitRoute(app: Express) {
           );
           if (!lock) throw new ReturnError(404, "RETURN_SOURCE_MISSING", "An offloaded item no longer exists");
           const source = await byId(tx, companyId, line.id);
-          if (
-            source.supplierCount !== 1 ||
-            !source.supplierId ||
-            source.currencyCount !== 1 ||
-            source.currency !== "USD"
-          )
-            throw new ReturnError(
-              409,
-              "RETURN_SUPPLIER_OR_CURRENCY_AMBIGUOUS",
-              `Container ${source.containerNumber} has an ambiguous supplier or non-USD PO; manual review required`
-            );
-          if (body.supplierId != null && source.supplierId !== body.supplierId)
-            throw new ReturnError(
-              409,
-              "RETURN_SUPPLIER_MISMATCH",
-              `Source container ${source.containerNumber} does not belong to the selected supplier`
-            );
-          if (new Decimal(source.remainingQty).lt(line.qty))
-            throw new ReturnError(
-              409,
-              "RETURN_EXCEEDS_OFFLOAD",
-              `Returned qty exceeds remaining offload for ${source.code} on ${source.containerNumber}`
-            );
+          const validateReturnSource = () => {
+            if (
+              source.supplierCount !== 1 ||
+              !source.supplierId ||
+              source.currencyCount !== 1 ||
+              source.currency !== "USD"
+            )
+              throw new ReturnError(
+                409,
+                "RETURN_SUPPLIER_OR_CURRENCY_AMBIGUOUS",
+                `Container ${source.containerNumber} has an ambiguous supplier or non-USD PO; manual review required`
+              );
+            if (body.supplierId != null && source.supplierId !== body.supplierId)
+              throw new ReturnError(
+                409,
+                "RETURN_SUPPLIER_MISMATCH",
+                `Source container ${source.containerNumber} does not belong to the selected supplier`
+              );
+            if (new Decimal(source.remainingQty).lt(line.qty))
+              throw new ReturnError(
+                409,
+                "RETURN_EXCEEDS_OFFLOAD",
+                `Returned qty exceeds remaining offload for ${source.code} on ${source.containerNumber}`
+              );
+          };
+          validateReturnSource();
           matched.push({ source, qty: line.qty });
         }
         const { orderedDemand } = await lockSupplierReturnInventoryDemand({ body, companyId }, matched, tx);
@@ -162,7 +169,7 @@ export function registerErpSupplierReturnCommitRoute(app: Express) {
               `Inventory row missing at location ${locationId} for item ${stockItemId}`
             );
         }
-        return await postSupplierReturnCommit({ companyId, body }, tx, req, matched, parsedReturnDay, requestedTotal);
+        return await postSupplierReturnCommit({ companyId, body, tx, req, matched, parsedReturnDay, requestedTotal });
       });
       res.json({ success: true, ...result });
     } catch (error) {

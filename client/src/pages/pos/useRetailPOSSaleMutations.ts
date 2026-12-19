@@ -1,3 +1,5 @@
+import type { CartLine } from "./retailPosTypes";
+import type { Location } from "../../contexts/LocationContext";
 // Extracted from ./useRetailPOSState.ts
 import { useMutation } from "@tanstack/react-query";
 import { retailCartWithinStock } from "./useRetailCartState";
@@ -63,13 +65,11 @@ export function useRetailPOSSaleMutations({
     "preview" | "previewQuery" | "previewSignature" | "checkoutItems" | "refreshRetailPos"
   >) {
   const { t } = useModuleTranslation(posCatalog);
-
   const saleMutation = useMutation({
     // The approval token can be passed explicitly so the retry right after a manager
     // approves uses the fresh token instead of the state value from this render.
     mutationFn: async (options?: { approvalToken?: string | null }) => {
-      if (!selectedLocation?.id || !cart.length) throw new Error("Select a location and add at least one item");
-      if (!retailCartWithinStock(cart)) throw new Error("Insufficient stock. Reduce the quantity in the cart.");
+      assertRetailCheckoutReady(selectedLocation, cart);
       if (!orderDiscount.ready) throw new Error("Enter a valid whole-sale discount and reason");
       if (!preview || previewQuery.isFetching || previewQuery.isError)
         throw previewQuery.error ?? new Error("Wait for the sale total to be calculated");
@@ -87,9 +87,9 @@ export function useRetailPOSSaleMutations({
       if (!saleAttemptRef.current || saleAttemptRef.current.fingerprint !== fingerprint) {
         saleAttemptRef.current = { fingerprint, key: makeKey("retail-sale") };
       }
-      const response = await apiRequest("POST", "/api/pos/retail/sales", {
+      const buildApiRequestInput = (activeSaleAttemptRefCurrent: NonNullable<typeof saleAttemptRef.current>) => ({
         locationId: selectedLocation.id,
-        idempotencyKey: saleAttemptRef.current.key,
+        idempotencyKey: activeSaleAttemptRefCurrent.key,
         notes: notes.trim() || undefined,
         customerId: customer?.id ?? null,
         customerName: customer?.legalName ?? null,
@@ -98,6 +98,7 @@ export function useRetailPOSSaleMutations({
         orderDiscount: orderDiscount.payload ?? undefined,
         approvalToken: options?.approvalToken ?? approvalToken ?? undefined,
       });
+      const response = await apiRequest("POST", "/api/pos/retail/sales", buildApiRequestInput(saleAttemptRef.current));
       return (await response.json()) as { replayed: boolean; sale: RetailSale };
     },
     onSuccess: async (data) => {
@@ -170,4 +171,12 @@ export function useRetailPOSSaleMutations({
     onError: (error) => setApprovalRequest((current) => ({ ...current, pending: false, error: error.message })),
   });
   return { saleMutation, approvalMutation };
+}
+
+function assertRetailCheckoutReady(
+  selectedLocation: Location | null,
+  cart: CartLine[]
+): asserts selectedLocation is Location {
+  if (!selectedLocation?.id || !cart.length) throw new Error("Select a location and add at least one item");
+  if (!retailCartWithinStock(cart)) throw new Error("Insufficient stock. Reduce the quantity in the cart.");
 }

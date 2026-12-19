@@ -56,8 +56,8 @@ export async function postRecurringJournalTx(
       .from(recurringJournals)
       .where(and(eq(recurringJournals.id, recurring.id), eq(recurringJournals.companyId, recurring.companyId)))
       .for("update");
-
-    if (!locked || !locked.active || locked.nextRunDate !== scheduledFor) {
+    const matchesLockedActiveNextRun = () => !locked || !locked.active || locked.nextRunDate !== scheduledFor;
+    if (matchesLockedActiveNextRun()) {
       return {
         posted: false as const,
         replayed: false,
@@ -153,8 +153,8 @@ export async function postRecurringJournalTx(
         const currency = posted.voucher.currency || "USD";
         const baseTotal = toMoney(posted.voucher.totalAmount);
         const rate = posted.voucher.exchangeRate ? toMoney(posted.voucher.exchangeRate) : new MoneyDecimal(1);
-        const transactionTotal = currency !== "USD" && rate.gt(0) ? baseTotal.times(rate) : baseTotal;
-
+        const resolveTransactionTotal = () => currency !== "USD" && rate.gt(0) ? baseTotal.times(rate) : baseTotal;
+        const transactionTotal = resolveTransactionTotal();
         await tx.insert(factoryDaybookEntries).values({
           companyId: locked.companyId,
           txDate: posted.voucher.voucherDate,

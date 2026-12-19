@@ -13,6 +13,17 @@ import { voidAsync } from "@/lib/voidAsync";
 export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
   const { replayPreview } = m;
   const { selectedSupplierIds } = m;
+  const resolveReplayPreviewSummarySafe = (activeReplayPreview: NonNullable<typeof replayPreview>) => activeReplayPreview.summary.safeSuppliers === 0 &&
+                !activeReplayPreview.supplierRows.some(
+                  (s) => !s.safeToRepair && s.reasons.length === 1 && s.reasons[0] === "TIMELINE_QUANTITY_MISMATCH"
+                ) &&
+                activeReplayPreview.supplierRows.length > 0 && (
+                  <div className="text-sm text-muted-foreground py-8 text-center border rounded-md bg-card">
+                    No suppliers are safe to repair automatically.
+                    {activeReplayPreview.summary.manualReviewSuppliers > 0 &&
+                      ` ${activeReplayPreview.summary.manualReviewSuppliers} supplier(s) require manual review (missing event dates or quantity mismatches).`}
+                  </div>
+                );
   return (
     <>
       {m.activeTab === "replay" && (
@@ -166,6 +177,12 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                         const isForceAppliable =
                           !s.safeToRepair && s.reasons.length === 1 && s.reasons[0] === "TIMELINE_QUANTITY_MISMATCH";
                         const kgGap = Math.abs((s.replayRemainingKg ?? 0) - (s.authoritativeRemainingKg ?? 0));
+                        const renderTableCell = () => <TableCell
+                              className={`text-end font-mono ${Math.abs(delta) > 0.000001 ? (delta > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground") : "text-muted-foreground"}`}
+                            >
+                              {delta > 0 ? "+" : ""}
+                              {delta.toFixed(6)}
+                            </TableCell>;
                         return (
                           <TableRow
                             key={s.supplierId}
@@ -195,12 +212,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                             <TableCell className="font-medium">{s.supplierName}</TableCell>
                             <TableCell className="text-end font-mono">${s.currentStoredRate.toFixed(6)}</TableCell>
                             <TableCell className="text-end font-mono">${s.endingExpectedRate.toFixed(6)}</TableCell>
-                            <TableCell
-                              className={`text-end font-mono ${Math.abs(delta) > 0.000001 ? (delta > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground") : "text-muted-foreground"}`}
-                            >
-                              {delta > 0 ? "+" : ""}
-                              {delta.toFixed(6)}
-                            </TableCell>
+                            {renderTableCell()}
                             <TableCell className="text-end">{s.affectedSourceCount}</TableCell>
                             <TableCell className="text-end">{s.affectedBatchCount}</TableCell>
                             <TableCell className="text-end">{s.affectedBaleCount}</TableCell>
@@ -232,7 +244,6 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                   </Table>
                 </div>
               )}
-
               {/* Options and apply — show when there are safe suppliers OR force-appliable ones */}
               {(replayPreview.summary.safeSuppliers > 0 ||
                 replayPreview.supplierRows.some(
@@ -244,18 +255,7 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                   selectedSupplierIds={selectedSupplierIds}
                 />
               )}
-
-              {replayPreview.summary.safeSuppliers === 0 &&
-                !replayPreview.supplierRows.some(
-                  (s) => !s.safeToRepair && s.reasons.length === 1 && s.reasons[0] === "TIMELINE_QUANTITY_MISMATCH"
-                ) &&
-                replayPreview.supplierRows.length > 0 && (
-                  <div className="text-sm text-muted-foreground py-8 text-center border rounded-md bg-card">
-                    No suppliers are safe to repair automatically.
-                    {replayPreview.summary.manualReviewSuppliers > 0 &&
-                      ` ${replayPreview.summary.manualReviewSuppliers} supplier(s) require manual review (missing event dates or quantity mismatches).`}
-                  </div>
-                )}
+              {resolveReplayPreviewSummarySafe(replayPreview)}
 
               {replayPreview.supplierRows.length === 0 && (
                 <div className="text-sm text-muted-foreground py-12 text-center border rounded-md bg-card">

@@ -1,6 +1,7 @@
+import { renderDraftWarning, renderRemoveItemButton, analysisRowClass } from "./transferAnalysisActions";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
-import { ArrowLeftRight, XCircle, Loader2, Minus } from "lucide-react";
+import { ArrowLeftRight, XCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StockTransferDraft } from "./chatWidgetTypes";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,6 @@ export function StockTransferConfirmCard({
   const isDraftIncomplete = hasAmbiguousLocation || !hasValidLocations || !hasSubmittableItems;
 
   const removeItem = (idx: number) => setEditItems((prev) => prev.filter((_, i) => i !== idx));
-
   const handleConfirmClick = () => {
     const resolved: StockTransferDraft = {
       ...draft,
@@ -71,7 +71,19 @@ export function StockTransferConfirmCard({
     };
     onConfirm(resolved);
   };
-
+  const renderArrowLeftRight = () => <Button
+    size="sm"
+    onClick={handleConfirmClick}
+    disabled={isSubmitting || hasNoSuggestions || isDraftIncomplete}
+    data-testid="button-confirm-stock-transfer"
+  >
+    {isSubmitting ? (
+      <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
+    ) : (
+      <ArrowLeftRight className="h-3.5 w-3.5 me-1" />
+    )}
+    {isAnalysis ? "Create Optional Transfer" : "Confirm Transfer"}
+  </Button>;
   return (
     <div
       className="mt-2 rounded-md border border-blue-500/30 bg-blue-500/5 overflow-hidden"
@@ -137,12 +149,7 @@ export function StockTransferConfirmCard({
               const insufficient = item.currentStock !== undefined && qty > item.currentStock;
               const candidates = item.candidates ?? [];
               const hasChoice = candidates.length > 1;
-              return (
-                <div
-                  key={i}
-                  className={cn("rounded-sm border border-border/50 p-1.5", isAnalysis && "bg-background/40")}
-                >
-                  <div className="grid grid-cols-[1fr_50px_60px_auto] gap-1 items-center">
+              const renderSelectTrigger = () => <div className="grid grid-cols-[1fr_50px_60px_auto] gap-1 items-center">
                     {hasChoice ? (
                       <Select
                         value={String(item.selectedId)}
@@ -197,18 +204,11 @@ export function StockTransferConfirmCard({
                         ? formatNumber(item.currentStock, { maximumFractionDigits: 2 })
                         : "—"}
                     </span>
-                    {isAnalysis && (
-                      <button
-                        type="button"
-                        onClick={() => removeItem(i)}
-                        className="text-muted-foreground hover:text-destructive"
-                        data-testid={`button-remove-transfer-item-${i}`}
-                        title="Remove suggestion"
-                      >
-                        <Minus className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
+                    {renderRemoveItemButton(isAnalysis, removeItem, i)}
+                  </div>;
+              return (
+                <div key={i} className={cn("rounded-sm border border-border/50 p-1.5", analysisRowClass(isAnalysis))}>
+                  {renderSelectTrigger()}
                   {isAnalysis && (
                     <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
                       <span>
@@ -251,15 +251,7 @@ export function StockTransferConfirmCard({
             Warning: transfer quantity exceeds available stock for one or more items.
           </p>
         )}
-        {!hasNoSuggestions && isDraftIncomplete && (
-          <p className="text-[11px] text-destructive border-t pt-1">
-            {hasAmbiguousLocation
-              ? "Please resolve the location choice above before confirming."
-              : !hasValidLocations
-                ? "This draft is missing a valid source and/or destination location and can't be confirmed."
-                : "Add at least one item with a quantity greater than 0 before confirming."}
-          </p>
-        )}
+        {renderDraftWarning(hasNoSuggestions, isDraftIncomplete, hasAmbiguousLocation, hasValidLocations)}
         {isAnalysis && (
           <p className="text-[11px] text-warning-soft-foreground border-t pt-1">
             This is optional. Inventory will not move until approved/posted.
@@ -276,19 +268,7 @@ export function StockTransferConfirmCard({
         >
           <XCircle className="h-3.5 w-3.5 me-1" /> Dismiss
         </Button>
-        <Button
-          size="sm"
-          onClick={handleConfirmClick}
-          disabled={isSubmitting || hasNoSuggestions || isDraftIncomplete}
-          data-testid="button-confirm-stock-transfer"
-        >
-          {isSubmitting ? (
-            <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
-          ) : (
-            <ArrowLeftRight className="h-3.5 w-3.5 me-1" />
-          )}
-          {isAnalysis ? "Create Optional Transfer" : "Confirm Transfer"}
-        </Button>
+        {renderArrowLeftRight()}
       </div>
     </div>
   );

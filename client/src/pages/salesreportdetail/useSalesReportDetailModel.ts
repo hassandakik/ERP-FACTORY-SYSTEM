@@ -58,9 +58,9 @@ export function useSalesReportDetailModel() {
   };
 
   useEscapeToParent("/sales-report");
-
   const params = new URLSearchParams(window.location.search);
-  const startDate = params.get("startDate") || "";
+  const resolveStartDate = () => params.get("startDate") || "";
+  const startDate = resolveStartDate();
   const endDate = params.get("endDate") || "";
   const displayDate = params.get("displayDate") || startDate;
   const locationId = params.get("locationId") || "";
@@ -73,18 +73,8 @@ export function useSalesReportDetailModel() {
   const companyFilter = params.get("companyFilter") || "";
   const isCreditSaleParam = params.get("isCreditSale");
 
-  const queryParams = new URLSearchParams();
-  if (startDate) queryParams.append("startDate", startDate);
-  if (endDate) queryParams.append("endDate", endDate);
-  if (locationId && locationId !== "all") queryParams.append("locationId", locationId);
-  if (stockItemId && stockItemId !== "all") queryParams.append("stockItemId", stockItemId);
-  if (stockGroupId && stockGroupId !== "all") queryParams.append("stockGroupId", stockGroupId);
-  if (allCompanies && stockGroupName) queryParams.append("stockGroupName", stockGroupName);
-  if (allCompanies && companyFilter) queryParams.append("companyFilter", companyFilter);
-  const queryString = queryParams.toString();
-
-  const apiBase = allCompanies ? "/api/dashboard/sales-report-all" : "/api/sales-report";
-  const apiUrl = queryString ? `${apiBase}?${queryString}` : apiBase;
+  const queryParams = buildReportParams(startDate, endDate, locationId, stockItemId);
+  const apiUrl = buildDetailUrl(stockGroupId, queryParams, allCompanies, stockGroupName, companyFilter);
 
   const {
     data: reportItems = [],
@@ -118,7 +108,6 @@ export function useSalesReportDetailModel() {
   const items = showZmw ? baseItems.map((item) => projectSalesReportItemToZmw(item, rate)) : baseItems;
   const hasUnverifiedZmw =
     showZmw && baseItems.some((item) => item.voucherCurrency === "ZMW" && item.nativeZmwVerified !== true);
-
   // Credit and search scope come from the report row that opened this page.
   const scopedItems = items.filter((item) => {
     if (isCreditSaleParam === "true" && !item.isCreditSale) return false;
@@ -126,15 +115,16 @@ export function useSalesReportDetailModel() {
     return !searchTerm || searchAny(searchTerm, item.stockItemName, item.locationName);
   });
   const lineColumns = useMemo(() => salesReportDetailColumns(allCompanies), [allCompanies]);
+  const resolveSalesReportDetailSelected = () => `sales-report-detail:${selectedCompany?.id ?? "none"}:${apiUrl}:${isCreditSaleParam ?? ""}:${searchTerm}`;
+  const resolvePendingScopedItems = () => isPending ? [] : scopedItems;
   const lineRules = useToolbarColumnRules(
-    isPending ? [] : scopedItems,
+    resolvePendingScopedItems(),
     lineColumns,
-    `sales-report-detail:${selectedCompany?.id ?? "none"}:${apiUrl}:${isCreditSaleParam ?? ""}:${searchTerm}`,
+    resolveSalesReportDetailSelected(),
     "sales-report-lines",
     "Sale line column filters"
   );
   const ruledItems = isPending ? scopedItems : lineRules.filteredRows;
-
   // Apply the P/L filter to the column-filtered lines
   const filteredItems = ruledItems.filter((item) => {
     if (plFilter === "all") return true;
@@ -281,4 +271,30 @@ function buildCreditCustomerLabel(creditCustomerNames: string[]) {
     : creditCustomerNames.length > 1
       ? `${creditCustomerNames.length} customers`
       : null;
+}
+
+function buildDetailUrl(
+  stockGroupId: string,
+  queryParams: URLSearchParams,
+  allCompanies: boolean,
+  stockGroupName: string,
+  companyFilter: string
+) {
+  if (stockGroupId && stockGroupId !== "all") queryParams.append("stockGroupId", stockGroupId);
+  if (allCompanies && stockGroupName) queryParams.append("stockGroupName", stockGroupName);
+  if (allCompanies && companyFilter) queryParams.append("companyFilter", companyFilter);
+  const queryString = queryParams.toString();
+
+  const apiBase = allCompanies ? "/api/dashboard/sales-report-all" : "/api/sales-report";
+  const apiUrl = queryString ? `${apiBase}?${queryString}` : apiBase;
+  return apiUrl;
+}
+
+function buildReportParams(startDate: string, endDate: string, locationId: string, stockItemId: string) {
+  const queryParams = new URLSearchParams();
+  if (startDate) queryParams.append("startDate", startDate);
+  if (endDate) queryParams.append("endDate", endDate);
+  if (locationId && locationId !== "all") queryParams.append("locationId", locationId);
+  if (stockItemId && stockItemId !== "all") queryParams.append("stockItemId", stockItemId);
+  return queryParams;
 }

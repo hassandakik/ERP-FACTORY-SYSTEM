@@ -109,7 +109,9 @@ export async function runCustomerBalanceStatement(options: {
     if (!Number.isFinite(startMillis)) throw new Error("invalid_factory_statement_start_date");
     const priorDate = new Date(startMillis - 86400000).toISOString().slice(0, 10);
     const priorHeld = await loadHeldChargeSnapshot(companyId, [customerId], priorDate);
-    return toMoney(raw).minus(priorHeld.byCustomer.get(customerId) ?? 0).toNumber();
+    return toMoney(raw)
+      .minus(priorHeld.byCustomer.get(customerId) ?? 0)
+      .toNumber();
   };
   const loadNotInLedger = () =>
     loadCustomerNotInLedger(db, {
@@ -127,11 +129,8 @@ export async function runCustomerBalanceStatement(options: {
       endDate: dates.effectiveEndDate,
     });
     let cursor: CustomerCursor | null = null;
-    if (continuous.token) {
-      const decoded = decodeContinuousCursor<unknown>(scope, continuous.token);
-      if (!isCustomerCursor(decoded)) throw new ContinuousCursorError();
-      cursor = decoded;
-    }
+
+    applyContinuationToken();
     const chunkValues = [...values];
     const bind = (value: unknown): string => {
       chunkValues.push(value);
@@ -167,22 +166,17 @@ export async function runCustomerBalanceStatement(options: {
 
     const hasMore = chunkResult.rows.length > continuous.limit;
     const visibleRaw = chunkResult.rows.slice(0, continuous.limit);
-    const rows = await enrichCustomerLedgerDestinations(companyId, customerId, visibleRaw.map(({ sort_date: _date, sort_id: _id, ...row }) => row));
+    const rows = await enrichCustomerLedgerDestinations(
+      companyId,
+      customerId,
+      visibleRaw.map(({ sort_date: _date, sort_id: _id, ...row }) => row)
+    );
     const previousChunkNet = cursor?.net ?? 0;
     const chunkNet = rows.reduce((sum, row) => sum + statementRowNet(row), 0);
     const last = visibleRaw.at(-1);
     let nextCursor: string | null = null;
-    if (hasMore && last) {
-      const sortDate = cursorDate(last.sort_date);
-      const sortId = finiteNumber(last.sort_id);
-      if (!sortDate || sortId === null) throw new Error("customer-statement-cursor-row-invalid");
-      nextCursor = encodeContinuousCursor(scope, {
-        sortDate,
-        sortId,
-        net: previousChunkNet + chunkNet,
-        meta,
-      } satisfies CustomerCursor);
-    }
+
+    appendNextCursor();
     const response = buildContinuousResponse({
       rows,
       summary: summaryFromContinuousMeta(meta),
@@ -199,8 +193,33 @@ export async function runCustomerBalanceStatement(options: {
     return {
       ...response,
       customerId,
-      notInLedger: { ...notInLedger, rows: await enrichCustomerLedgerDestinations(companyId, customerId, notInLedger.rows) },
+      notInLedger: {
+        ...notInLedger,
+        rows: await enrichCustomerLedgerDestinations(companyId, customerId, notInLedger.rows),
+      },
     };
+
+    function appendNextCursor() {
+      if (hasMore && last) {
+        const sortDate = cursorDate(last.sort_date);
+        const sortId = finiteNumber(last.sort_id);
+        if (!sortDate || sortId === null) throw new Error("customer-statement-cursor-row-invalid");
+        nextCursor = encodeContinuousCursor(scope, {
+          sortDate,
+          sortId,
+          net: previousChunkNet + chunkNet,
+          meta,
+        } satisfies CustomerCursor);
+      }
+    }
+
+    function applyContinuationToken() {
+      if (continuous.token) {
+        const decoded = decodeContinuousCursor<unknown>(scope, continuous.token);
+        if (!isCustomerCursor(decoded)) throw new ContinuousCursorError();
+        cursor = decoded;
+      }
+    }
   }
 
   const pageQuery = `WITH ${cte}
@@ -230,7 +249,11 @@ export async function runCustomerBalanceStatement(options: {
     loadPrePeriodNet(),
     loadNotInLedger(),
   ]);
-  const rows = await enrichCustomerLedgerDestinations(companyId, customerId, pageResult.rows.map(({ sort_date: _date, sort_id: _id, ...row }) => row));
+  const rows = await enrichCustomerLedgerDestinations(
+    companyId,
+    customerId,
+    pageResult.rows.map(({ sort_date: _date, sort_id: _id, ...row }) => row)
+  );
   return {
     ...buildPageResponse(
       rows,
@@ -240,7 +263,10 @@ export async function runCustomerBalanceStatement(options: {
       pagination,
       dates
     ),
-    notInLedger: { ...notInLedger, rows: await enrichCustomerLedgerDestinations(companyId, customerId, notInLedger.rows) },
+    notInLedger: {
+      ...notInLedger,
+      rows: await enrichCustomerLedgerDestinations(companyId, customerId, notInLedger.rows),
+    },
     customerId,
   };
 }

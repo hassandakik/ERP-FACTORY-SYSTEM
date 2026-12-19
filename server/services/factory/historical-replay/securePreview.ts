@@ -54,12 +54,12 @@ async function computeManualRawMaterialAsset(executor: ReplayQueryExecutor, comp
     const bucket = buckets.get(key) ?? { kg: new Decimal(0), value: new Decimal(0) };
     const kg = new Decimal(row.kg ?? 0);
     const cost = new Decimal(row.cost_per_kg ?? 0);
-
     if (type === "ADD") {
       bucket.kg = bucket.kg.plus(kg);
       bucket.value = bucket.value.plus(kg.times(cost));
     } else if (kg.gt(0)) {
-      const average = bucket.kg.gt(0) ? bucket.value.div(bucket.kg) : new Decimal(0);
+      const resolveAverage = () => bucket.kg.gt(0) ? bucket.value.div(bucket.kg) : new Decimal(0);
+      const average = resolveAverage();
       bucket.kg = bucket.kg.minus(kg);
       bucket.value = bucket.value.minus(kg.times(average));
     }

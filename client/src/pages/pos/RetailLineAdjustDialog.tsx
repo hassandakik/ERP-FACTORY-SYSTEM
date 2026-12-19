@@ -73,17 +73,7 @@ export function RetailLineAdjustDialog({
     (mode === "fixed" && (!validNumber || numeric > line.price)) ||
     (mode === "override" && (!validNumber || numeric <= 0)) ||
     (needsReason && !reason.trim());
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent data-testid="retail-line-adjust">
-        <DialogHeader>
-          <DialogTitle>{t("pos.retailLineAdjustDialog.lineDiscountPriceOverride")}</DialogTitle>
-          <DialogDescription data-no-translate>
-            {retailItemBrandCategory(line)} · {line.color} · {line.size} — list {money(line.price)}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3">
+  const renderNumericInput = () => <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2">
             {(
               [
@@ -132,7 +122,17 @@ export function RetailLineAdjustDialog({
               />
             </div>
           )}
-        </div>
+        </div>;
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent data-testid="retail-line-adjust">
+        <DialogHeader>
+          <DialogTitle>{t("pos.retailLineAdjustDialog.lineDiscountPriceOverride")}</DialogTitle>
+          <DialogDescription data-no-translate>
+            {retailItemBrandCategory(line)} · {line.color} · {line.size} — list {money(line.price)}
+          </DialogDescription>
+        </DialogHeader>
+        {renderNumericInput()}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             {t("pos.retailLineAdjustDialog.cancel")}

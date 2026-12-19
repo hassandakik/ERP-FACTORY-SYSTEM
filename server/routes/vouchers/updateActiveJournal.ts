@@ -1,92 +1,23 @@
-import { correctClosedManagementLedgerTx } from "../../services/accounting/closedManagementLedgerCorrection";
+import { journalEditScope } from "./journalEditScope";
+import { closedPeriodJournalCorrectionTx } from "../../services/vouchers/closedPeriodJournalCorrectionTx";
+import { journalWhatsAppPrompt } from "./journalWhatsAppPrompt";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 // Extracted from ./centralJournalLifecycleRoute.ts to keep that module under the source-size cap.
 import { sendPropertiesCutoverRefusal } from "../../services/accounting/voucherCorrectionHelpers";
 import type { NextFunction, Request, Response } from "express";
-import { db, type DbTransaction } from "../../db";
-import { HttpError } from "../../lib/httpError";
-import {
-  createTenantDatabaseScope,
-  runWithDatabaseScopeRuntimeContext,
-} from "../../services/security/databaseScopeRuntimeContext";
+import { db } from "../../db";
 import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { storage } from "../../storage";
 import { buildManualJournalPostingRequest } from "../../services/accounting/manualJournalPosting";
-import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
-import { findIntercompanyCounterpart } from "./intercompanyCounterpartRescale";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
-import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { updateActiveJournalTx } from "./updateActiveJournalTx";
 import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 import { capturePcJournalEditTx, pcJournalEditSnapshotTx } from "./journalPcCapture";
 import { pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
 import { sendClosedPeriodCorrection } from "./closedPeriodCorrectionResponse";
-
-type JournalWhatsAppPrompt = {
-  prompt: boolean;
-  accountId?: number;
-  voucherDate?: string;
-  month?: string;
-};
-
-/** The WhatsApp prompt check is non-fatal: a failure is logged and no prompt is offered. */
-async function journalWhatsAppPrompt(p: {
-  companyId: number;
-  voucherId: number;
-  voucherDate: string;
-  entries: Parameters<typeof checkVoucherWhatsAppPrompt>[0]["entries"];
-  mainAccountId: number | undefined;
-  mainAccountType: string | undefined;
-}): Promise<JournalWhatsAppPrompt> {
-  const { companyId, voucherId, voucherDate, entries, mainAccountId, mainAccountType } = p;
-  let whatsapp: JournalWhatsAppPrompt = { prompt: false };
-  try {
-    whatsapp = await checkVoucherWhatsAppPrompt({
-      companyId,
-      voucherType: "Journal",
-      voucherDate,
-      preferred: mainAccountId ? { accountId: mainAccountId, accountType: mainAccountType || "ledger" } : undefined,
-      entries,
-    });
-  } catch (error: unknown) {
-    logger.error("Central journal update WhatsApp check failed (non-fatal)", {
-      companyId,
-      voucherId,
-      error,
-    });
-  }
-  return whatsapp;
-}
-
-/** A closed-period management journal edit posts a current-period correction before any ordinary edit. */
-async function closedPeriodJournalCorrectionTx(
-  tx: DbTransaction,
-  p: {
-    req: Request;
-    companyId: number;
-    voucherId: number;
-    userId: Request["session"]["userId"];
-    counterpart: Awaited<ReturnType<typeof findIntercompanyCounterpart>>;
-    role: string;
-    proposed: Parameters<typeof correctClosedManagementLedgerTx>[1]["proposed"];
-  }
-) {
-  if (p.counterpart || pcLocalEntryMode()) return null;
-  return correctClosedManagementLedgerTx(tx, {
-    companyId: p.companyId,
-    voucherId: p.voucherId,
-    role: p.role,
-    actor: { userId: String(p.userId), username: p.req.session.username || "unknown" },
-    proposed: p.proposed,
-    versionCheck: {
-      expectedVersion: expectedVoucherVersion(p.req.body),
-      route: "PATCH /api/vouchers/:id/journal",
-    },
-  });
-}
 
 export async function updateActiveJournal(req: Request, res: Response, next: NextFunction): Promise<void> {
   const startedAt = Date.now();
@@ -94,7 +25,7 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
   const companyId = req.session.currentCompanyId;
   const userId = req.session.userId;
 
-  if (!Number.isInteger(voucherId) || voucherId <= 0) {
+  if (invalidVoucherId(voucherId)) {
     res.status(400).json({ message: "Invalid voucher ID" });
     return;
   }
@@ -122,17 +53,13 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
     // Only active Journal -> active Journal updates are converged here. Optional
     // transitions retain the unchanged legacy behavior until their draft lifecycle
     // is separately designed.
-    if (existing.voucherType !== "Journal" || existing.optional || req.body?.optional === true) {
+    const previousVoucherType = () =>
+      existing.voucherType !== "Journal" || existing.optional || req.body?.optional === true;
+    if (previousVoucherType()) {
       // On a PC in entry mode only an active journal's edit is recorded for the
       // cloud (Phase D1); the compatibility route would commit unrecorded.
-      if (pcLocalEntryMode()) {
-        res.status(423).json({ code: "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED" });
-        return;
-      }
-      next();
-      return;
+      return resolveEntryMode(res, next);
     }
-
     const {
       voucherDate,
       entries,
@@ -144,12 +71,12 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
       mainAccountId,
       mainAccountType,
     } = req.body ?? {};
-    if (!voucherDate || !Array.isArray(entries) || entries.length === 0) {
+    const hasMissingRequiredFields = () => !voucherDate || !Array.isArray(entries) || entries.length === 0;
+    if (hasMissingRequiredFields()) {
       res.status(400).json({ message: "Missing required fields" });
       return;
     }
-
-    const built = buildManualJournalPostingRequest({
+    const resolveBuilt = () => buildManualJournalPostingRequest({
       companyId,
       voucherNumber: existing.voucherNumber,
       voucherDate,
@@ -159,37 +86,15 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
       exchangeRate: exchangeRate ?? null,
       effectiveDate: effectiveDate || null,
       clientRequestId: clientRequestId || `journal-update-${voucherId}-${Date.now()}`,
-      actor: {
-        userId: userId ?? null,
-        username: req.session.username || "unknown",
-        reason: "Manual journal update",
-      },
+      actor: getActor(userId, req),
     });
+    const built = resolveBuilt();
 
     // Wave 18 (B): the order-charge sync and the intercompany counterpart run
     // inside this transaction. The counterpart belongs to the other company of
     // the transfer, so the transaction is scoped to both (as the intercompany
     // POS mirror is).
-    const counterpart = await findIntercompanyCounterpart(voucherId, companyId);
-    // The counterpart is the other company's posted voucher: the editor must
-    // have access to that company too, or the edit is refused (it would
-    // otherwise rewrite books the user cannot see).
-    if (counterpart && counterpart.otherCompanyId !== companyId) {
-      const accessible = userId ? await getAccessibleCompanyIds(String(userId)) : new Set<number>();
-      if (!accessible.has(counterpart.otherCompanyId)) {
-        throw new HttpError(
-          403,
-          "This journal has an intercompany counterpart in a company you cannot access; it cannot be edited here."
-        );
-      }
-    }
-    const inEditScope = <T>(work: () => Promise<T>): Promise<T> =>
-      counterpart && counterpart.otherCompanyId !== companyId
-        ? runWithDatabaseScopeRuntimeContext(
-            createTenantDatabaseScope(companyId, [counterpart.otherCompanyId], "authorized-companies"),
-            work
-          )
-        : work();
+    const { counterpart, inEditScope } = await journalEditScope(voucherId, companyId, userId);
 
     const liveAccess = await getActiveCompanyPermissionContext(req);
     const result = await inEditScope(() =>
@@ -268,4 +173,25 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
     if (sendPropertiesCutoverRefusal(res, error)) return;
     res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
   }
+}
+
+function getActor(userId: string | undefined, req: Request) {
+  return {
+    userId: userId ?? null,
+    username: req.session.username || "unknown",
+    reason: "Manual journal update",
+  };
+}
+
+function resolveEntryMode(res: Response, next: NextFunction) {
+  if (pcLocalEntryMode()) {
+    res.status(423).json({ code: "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED" });
+    return;
+  }
+  next();
+  return;
+}
+
+function invalidVoucherId(voucherId: number) {
+  return !Number.isInteger(voucherId) || voucherId <= 0;
 }

@@ -52,36 +52,51 @@ function formatQty(value: number): string {
 }
 
 export default function ClosingStockDetail() {
-  const { t } = useModuleTranslation(stockSummaryCatalog);
-
-  const params = useParams<{ groupId: string }>();
-  const handleBack = useBackToParent();
-  useEscapeToParent();
-  const searchString = useSearch();
-  const { selectedCompany } = useCompany();
-  const { formatAmount } = useCurrencyContext();
-  const isPhone = useErpPhoneLayout();
-
-  const groupName = new URLSearchParams(searchString).get("name") || "Stock Group";
-  const groupId = params.groupId;
-
-  const { data, isLoading, isError, refetch } = useQuery<ClosingStockDetailData>({
-    queryKey: ["/api/reports/closing-stock-summary", groupId, "items", selectedCompany?.id],
-    queryFn: async () => {
-      const response = await apiRequest("GET", `/api/reports/closing-stock-summary/${groupId}/items`);
-      return response.json();
-    },
-    enabled: !!selectedCompany?.id && !!groupId,
-  });
-  const allItems = data?.items ?? [];
-  const items = useLoadedTableColumnMenus(
+  const {
+    t,
+    groupName,
+    handleBack,
+    selectedCompany,
+    data,
     allItems,
-    closingColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, groupId]),
-    "closing-stock-items"
-  );
-  const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;
+    items,
+    filteredOut,
+    isPhone,
+    formatAmount,
+    isLoading,
+    isError,
+    refetch,
+  } = useClosingStockDetail();
   const noMatches = <p className="p-6 text-center text-sm text-muted-foreground">{t("stock.closeDetail.noMatches")}</p>;
+  const renderDesktopRows = () =>
+    isLoading ? (
+      <div className="p-4 space-y-3">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+    ) : isError && !data ? (
+      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
+    ) : filteredOut ? (
+      noMatches
+    ) : allItems.length > 0 ? (
+      <>
+        {items.filteredRows.map((item) => (
+          <div key={item.id} className="grid grid-cols-5 p-3" data-testid={`row-stock-item-${item.id}`}>
+            <div className="col-span-2 font-medium">
+              <span className="text-muted-foreground text-sm me-2">[{item.code}]</span>
+              {item.name}
+            </div>
+            <div className="text-end font-mono text-sm">{formatQty(item.closing.quantity)}</div>
+            <div className="text-end font-mono text-sm">{formatAmount(item.closing.rate)}</div>
+            <div className="text-end font-mono text-sm">{formatAmount(item.closing.value)}</div>
+          </div>
+        ))}
+      </>
+    ) : (
+      <EmptyState title={t("stock.closeDetail.empty")} className="m-4" />
+    );
+
   const emptyItems = filteredOut ? noMatches : <EmptyState title={t("stock.closeDetail.empty")} />;
 
   return (
@@ -145,35 +160,7 @@ export default function ClosingStockDetail() {
           <div className="overflow-x-auto">
             {renderClosingStockDetailDiv()}
 
-            <div className="divide-y min-w-[420px]">
-              {isLoading ? (
-                <div className="p-4 space-y-3">
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                    <Skeleton key={i} className="h-10 w-full" />
-                  ))}
-                </div>
-              ) : isError && !data ? (
-                <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-              ) : filteredOut ? (
-                noMatches
-              ) : allItems.length > 0 ? (
-                <>
-                  {items.filteredRows.map((item) => (
-                    <div key={item.id} className="grid grid-cols-5 p-3" data-testid={`row-stock-item-${item.id}`}>
-                      <div className="col-span-2 font-medium">
-                        <span className="text-muted-foreground text-sm me-2">[{item.code}]</span>
-                        {item.name}
-                      </div>
-                      <div className="text-end font-mono text-sm">{formatQty(item.closing.quantity)}</div>
-                      <div className="text-end font-mono text-sm">{formatAmount(item.closing.rate)}</div>
-                      <div className="text-end font-mono text-sm">{formatAmount(item.closing.value)}</div>
-                    </div>
-                  ))}
-                </>
-              ) : (
-                <EmptyState title={t("stock.closeDetail.empty")} className="m-4" />
-              )}
-            </div>
+            <div className="divide-y min-w-[420px]">{renderDesktopRows()}</div>
 
             {data?.totals && <ClosingStockTotals totals={data.totals} formatAmount={formatAmount} />}
           </div>
@@ -222,14 +209,24 @@ function renderClosingStockDetailDiv() {
   return (
     <div className="bg-primary text-primary-foreground min-w-[420px]">
       <div className="grid grid-cols-5 p-3 font-semibold text-sm">
-        <div className="col-span-2"><StockSummaryMessage k="stock.closeDetail.itemName" /></div>
-        <div className="col-span-3 text-center border-s border-primary-foreground/30"><StockSummaryMessage k="stock.closeDetail.closingBalance" /></div>
+        <div className="col-span-2">
+          <StockSummaryMessage k="stock.closeDetail.itemName" />
+        </div>
+        <div className="col-span-3 text-center border-s border-primary-foreground/30">
+          <StockSummaryMessage k="stock.closeDetail.closingBalance" />
+        </div>
       </div>
       <div className="grid grid-cols-5 px-3 pb-2 text-xs">
         <div className="col-span-2"></div>
-        <div className="text-end"><StockSummaryMessage k="stock.closeDetail.quantity" /></div>
-        <div className="text-end"><StockSummaryMessage k="stock.closeDetail.rate" /></div>
-        <div className="text-end"><StockSummaryMessage k="stock.closeDetail.value" /></div>
+        <div className="text-end">
+          <StockSummaryMessage k="stock.closeDetail.quantity" />
+        </div>
+        <div className="text-end">
+          <StockSummaryMessage k="stock.closeDetail.rate" />
+        </div>
+        <div className="text-end">
+          <StockSummaryMessage k="stock.closeDetail.value" />
+        </div>
       </div>
     </div>
   );
@@ -253,4 +250,51 @@ function ClosingStockTotals({
       </div>
     </div>
   );
+}
+
+function useClosingStockDetail() {
+  const { t } = useModuleTranslation(stockSummaryCatalog);
+
+  const params = useParams<{ groupId: string }>();
+  const handleBack = useBackToParent();
+  useEscapeToParent();
+  const searchString = useSearch();
+  const { selectedCompany } = useCompany();
+  const { formatAmount } = useCurrencyContext();
+  const isPhone = useErpPhoneLayout();
+
+  const groupName = new URLSearchParams(searchString).get("name") || "Stock Group";
+  const groupId = params.groupId;
+
+  const { data, isLoading, isError, refetch } = useQuery<ClosingStockDetailData>({
+    queryKey: ["/api/reports/closing-stock-summary", groupId, "items", selectedCompany?.id],
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/reports/closing-stock-summary/${groupId}/items`);
+      return response.json();
+    },
+    enabled: !!selectedCompany?.id && !!groupId,
+  });
+  const allItems = data?.items ?? [];
+  const items = useLoadedTableColumnMenus(
+    allItems,
+    closingColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, groupId]),
+    "closing-stock-items"
+  );
+  const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;
+  return {
+    t,
+    groupName,
+    handleBack,
+    selectedCompany,
+    data,
+    allItems,
+    items,
+    filteredOut,
+    isPhone,
+    formatAmount,
+    isLoading,
+    isError,
+    refetch,
+  };
 }

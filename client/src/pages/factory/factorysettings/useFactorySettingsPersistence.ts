@@ -5,37 +5,11 @@ import { useEffect, useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
-import type { FactorySettingsData, Location, WaChat } from "./types";
+import type { FactorySettingsData, Location, WaChat, PersistenceOptions } from "./types";
 import { defaultSettings } from "./utils";
 import { type FactoryCompanyUiSettings, factoryRenameDefaults } from "@shared/factoryUiDefaults";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useFactorySettingsMaintenanceTools } from "./useFactorySettingsMaintenanceTools";
 import { API } from "@/lib/api/endpoints";
-
-type PersistenceOptions = Pick<
-  Awaited<ReturnType<typeof useFactorySettingsMaintenanceTools>>,
-  | "attendanceWaPickerOpen"
-  | "attendanceWaSearch"
-  | "prodWaPickerOpen"
-  | "prodWaSearch"
-  | "selectedCompany"
-  | "setAttendanceWaGroupId"
-  | "setAttendanceWaPickerOpen"
-  | "setAttendanceWaSearch"
-  | "setCodePrefix"
-  | "setFindStr"
-  | "setProdWaGroupId"
-  | "setProdWaPickerOpen"
-  | "setRenamePreview"
-  | "setReplaceStr"
-  | "setSettings"
-  | "setWeeklyWaGroupId"
-  | "setWeeklyWaPickerOpen"
-  | "settings"
-  | "toast"
-  | "weeklyWaPickerOpen"
-  | "weeklyWaSearch"
->;
 
 export function useFactorySettingsPersistence({
   attendanceWaPickerOpen,
@@ -81,7 +55,11 @@ export function useFactorySettingsPersistence({
   // The bulk settings as last saved, so the page can show unsaved changes and discard them.
   const savedSettings = useMemo<FactorySettingsData>(() => {
     if (!data) return defaultSettings;
-    const { automaticPriorityPrintingEnabled: _automaticMode, monthlyProductionRowOrder: _rowOrder, ...bulkSettings } = data as FactorySettingsData & {
+    const {
+      automaticPriorityPrintingEnabled: _automaticMode,
+      monthlyProductionRowOrder: _rowOrder,
+      ...bulkSettings
+    } = data as FactorySettingsData & {
       automaticPriorityPrintingEnabled?: boolean;
       monthlyProductionRowOrder?: unknown;
     };
@@ -98,9 +76,13 @@ export function useFactorySettingsPersistence({
       setRenamePreview(null);
       // The automatic allocation flag has its own protected editor and must
       // never leak into the generic bulk settings Save payload.
-      const { automaticPriorityPrintingEnabled: _automaticMode, monthlyProductionRowOrder: _rowOrder, ...bulkSettings } = data as FactorySettingsData & {
+      const {
+        automaticPriorityPrintingEnabled: _automaticMode,
+        monthlyProductionRowOrder: _rowOrder,
+        ...bulkSettings
+      } = data as FactorySettingsData & {
         automaticPriorityPrintingEnabled?: boolean;
-      monthlyProductionRowOrder?: unknown;
+        monthlyProductionRowOrder?: unknown;
       };
       setSettings({ ...defaultSettings, ...bulkSettings });
       const waGroupId = (data as FactorySettingsData & { productionWorkerMatrixWhatsappGroupId?: string | null })

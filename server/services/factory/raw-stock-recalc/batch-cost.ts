@@ -172,54 +172,59 @@ export async function getAffectedMixBatchesPreview(
   const batchById = new Map(sourceRows.map((r) => [r.batch.id, r.batch]));
 
   const results: AffectedMixBatchPreviewRow[] = [];
-  for (const batchId of touchedBatchIds) {
-    const batch = defined(batchById.get(batchId), `mix batch ${batchId}`);
-    const sourcesForBatch = allSourcesForTouchedBatches.filter((r) => r.src.mixBatchId === batchId);
-    const calc = calculateBatchCostPreview(sourcesForBatch, correctedCostUsdByContainer);
 
-    const oldCostPerKg = toMoney(batch.costPerKg).toNumber();
-    const newCostPerKg = calc.newCostPerKg.toNumber();
-    const oldTotalCost = calc.totalWeightKg.times(new Decimal(oldCostPerKg)).toNumber();
-    const newTotalCost = calc.newTotalCost.toNumber();
-    const diffPct = oldCostPerKg > 0 ? ((newCostPerKg - oldCostPerKg) / oldCostPerKg) * 100 : 0;
-
-    const containerNumbers = new Set<string>();
-    for (const { src, containerNumber } of sourcesForBatch) {
-      if (containerNumber && src.containerId != null && correctedCostUsdByContainer.has(src.containerId)) {
-        containerNumbers.add(containerNumber);
-      }
-    }
-
-    results.push({
-      batchId,
-      batchCode: batch.batchCode,
-      name: batch.name,
-      status: batch.status,
-      batchDate: batch.batchDate ? String(batch.batchDate) : null,
-      wasCompleted: COMPLETED_BATCH_STATUSES.includes(batch.status),
-      totalWeightKg: calc.totalWeightKg.toNumber(),
-      weightKgFromSelectedContainers: calc.weightKgFromSelectedContainers.toNumber(),
-      oldCostPerKg,
-      newCostPerKg,
-      oldTotalCost,
-      newTotalCost,
-      costDifferencePerKg: new Decimal(newCostPerKg)
-        .minus(new Decimal(oldCostPerKg))
-        .toDecimalPlaces(COST_SCALE)
-        .toNumber(),
-      totalCostDifference: new Decimal(newTotalCost)
-        .minus(new Decimal(oldTotalCost))
-        .toDecimalPlaces(COST_SCALE)
-        .toNumber(),
-      diffPct,
-      baleCount: baleCountByBatch.get(batchId) || 0,
-      sourceContainerNumbers: [...containerNumbers],
-      sourceChanges: calc.sourceChanges,
-    });
-  }
+  calculateTouchedBatches();
 
   results.sort((a, b) => Math.abs(b.diffPct) - Math.abs(a.diffPct));
   return results;
+
+  function calculateTouchedBatches() {
+    for (const batchId of touchedBatchIds) {
+      const batch = defined(batchById.get(batchId), `mix batch ${batchId}`);
+      const sourcesForBatch = allSourcesForTouchedBatches.filter((r) => r.src.mixBatchId === batchId);
+      const calc = calculateBatchCostPreview(sourcesForBatch, correctedCostUsdByContainer);
+
+      const oldCostPerKg = toMoney(batch.costPerKg).toNumber();
+      const newCostPerKg = calc.newCostPerKg.toNumber();
+      const oldTotalCost = calc.totalWeightKg.times(new Decimal(oldCostPerKg)).toNumber();
+      const newTotalCost = calc.newTotalCost.toNumber();
+      const diffPct = oldCostPerKg > 0 ? ((newCostPerKg - oldCostPerKg) / oldCostPerKg) * 100 : 0;
+
+      const containerNumbers = new Set<string>();
+      for (const { src, containerNumber } of sourcesForBatch) {
+        if (containerNumber && src.containerId != null && correctedCostUsdByContainer.has(src.containerId)) {
+          containerNumbers.add(containerNumber);
+        }
+      }
+
+      results.push({
+        batchId,
+        batchCode: batch.batchCode,
+        name: batch.name,
+        status: batch.status,
+        batchDate: batch.batchDate ? String(batch.batchDate) : null,
+        wasCompleted: COMPLETED_BATCH_STATUSES.includes(batch.status),
+        totalWeightKg: calc.totalWeightKg.toNumber(),
+        weightKgFromSelectedContainers: calc.weightKgFromSelectedContainers.toNumber(),
+        oldCostPerKg,
+        newCostPerKg,
+        oldTotalCost,
+        newTotalCost,
+        costDifferencePerKg: new Decimal(newCostPerKg)
+          .minus(new Decimal(oldCostPerKg))
+          .toDecimalPlaces(COST_SCALE)
+          .toNumber(),
+        totalCostDifference: new Decimal(newTotalCost)
+          .minus(new Decimal(oldTotalCost))
+          .toDecimalPlaces(COST_SCALE)
+          .toNumber(),
+        diffPct,
+        baleCount: baleCountByBatch.get(batchId) || 0,
+        sourceContainerNumbers: [...containerNumbers],
+        sourceChanges: calc.sourceChanges,
+      });
+    }
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

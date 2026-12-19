@@ -47,21 +47,7 @@ export function writeSpSalesFormCostingAndSalesSheets({
   | "salesWs"
   | "startDate"
 >) {
-  for (let r = E_DATA_START; r <= E_DATA_END; r++) {
-    const row = entryWs.getRow(r);
-    const nameCell = row.getCell(E_NAME_COL).value;
-    const codeCell = row.getCell(E_CODE_COL).value;
-
-    const rawName = cellText(nameCell);
-    if (!rawName || rawName.startsWith("Total ")) continue;
-
-    const systemCode = typeof codeCell === "string" && codeCell.trim() ? codeCell.trim() : rawName;
-
-    nameToSystemCode.set(rawName, systemCode);
-    // Also store under normalized key for case-insensitive Costing/Sales lookups
-    if (nk(rawName) !== rawName) nameToSystemCode.set(nk(rawName), systemCode);
-    itemRows.set(rawName, r);
-  }
+  populateCostingRows(E_DATA_END, entryWs, nameToSystemCode, itemRows);
 
   // ── 1. Costing sheet: write opening stock ─────────────────────────────────
   // FIX: When qty = 0, also write 0 to the Avg Cost cell (G = C_AVG_COL).
@@ -71,7 +57,8 @@ export function writeSpSalesFormCostingAndSalesSheets({
   // errors visible in the exported sheet. Overwriting with the plain value 0
   // replaces the formula entirely so Excel shows 0 instead of the error.
   const costingLastRow = costingWs.rowCount;
-  for (let r = 2; r <= costingLastRow; r++) {
+  const resolveCostingLastWsName = () => {
+    for (let r = 2; r <= costingLastRow; r++) {
     const row = costingWs.getRow(r);
     const nameRaw = row.getCell(C_NAME_COL).value;
     const displayName = cellText(nameRaw);
@@ -92,17 +79,7 @@ export function writeSpSalesFormCostingAndSalesSheets({
     const systemCode = nameToSystemCode.get(displayName) ?? nameToSystemCode.get(nk(displayName)) ?? displayName;
     const stock = getOpening(displayName, systemCode);
 
-    const qtyCell = row.getCell(C_QTY_COL);
-    const avgCostCell = row.getCell(C_AVG_COL);
-    const valCell = row.getCell(C_VAL_COL);
-
-    if (!isFormula(qtyCell)) {
-      qtyCell.value = stock.qty > 0 ? r3(stock.qty) : null;
-    }
-    if (!isFormula(valCell)) {
-      const assetVal = stock.qty * stock.avgCost;
-      valCell.value = assetVal > 0 ? r2(assetVal) : null;
-    }
+    const avgCostCell = readCostCells(row, stock);
 
     // Avg Cost cell:
     //   • qty > 0 → write formula =H<r>/E<r> with the computed result as cached value.
@@ -116,6 +93,8 @@ export function writeSpSalesFormCostingAndSalesSheets({
 
     row.commit();
   }
+  };
+  resolveCostingLastWsName();
 
   // ── 2. Sales sheet: write date row and item qty ───────────────────────────
   //
@@ -150,34 +129,7 @@ export function writeSpSalesFormCostingAndSalesSheets({
     // Scope: ALL rows (date row + item rows + total rows), columns >= S_DATE_START.
     // Use row.getCell(c) column-by-column to force materialisation of every cell,
     // for the same reason as the ENTRY pre-sweep above.
-    const salesLastCol = salesWs.columnCount;
-    for (let r = S_DATE_ROW; r <= salesWs.rowCount; r++) {
-      const row = salesWs.getRow(r);
-      let rowChanged = false;
-      for (let c = S_DATE_START; c <= salesLastCol; c++) {
-        const cell = row.getCell(c);
-        const v = cell.value;
-        if (v && typeof v === "object" && "sharedFormula" in v) {
-          cell.value = null;
-          rowChanged = true;
-        }
-      }
-      if (rowChanged) row.commit();
-    }
-
-    const sDateRow = salesWs.getRow(S_DATE_ROW);
-    // Write fromDate to the plain anchor cell (F1 = col S_DATE_START).
-    // Formula cells for d=1… auto-chain from F1 — do not overwrite them.
-    for (let d = 0; d < effectiveDayCount; d++) {
-      const cell = sDateRow.getCell(S_DATE_START + d);
-      if (!isFormula(cell)) cell.value = addDays(startDate, d);
-    }
-    // Clear ALL cells beyond the export range — including formula-chain cells.
-    // Using +40 to safely cover any template day-column extent.
-    for (let d = effectiveDayCount; d < effectiveDayCount + 40; d++) {
-      sDateRow.getCell(S_DATE_START + d).value = null;
-    }
-    sDateRow.commit();
+    populateSalesRows(salesWs, effectiveDayCount, startDate);
 
     // Named rows (items + totals): write qty and clear beyond range.
     //
@@ -201,21 +153,20 @@ export function writeSpSalesFormCostingAndSalesSheets({
 
       // Completely skip blank/unnamed rows.
       if (!displayName) continue;
-
       // (a) Data writing — item rows only (not "Total …").
-      if (!displayName.startsWith("Total ")) {
-        const systemCode = nameToSystemCode.get(displayName) ?? nameToSystemCode.get(nk(displayName)) ?? displayName;
-        const daySalesMap = getSalesMap(displayName, systemCode);
+      const applyDisplayNameStartsTotal = () => {
+        if (!displayName.startsWith("Total ")) {
+          const systemCode = nameToSystemCode.get(displayName) ?? nameToSystemCode.get(nk(displayName)) ?? displayName;
+          const daySalesMap = getSalesMap(displayName, systemCode);
 
-        for (let d = 0; d < effectiveDayCount; d++) {
-          const cell = row.getCell(S_DATE_START + d);
-          // Always overwrite — template formulas in item rows are stale data
-          // that must be replaced with the actual sale qty (or null).
-          // The old `if (isFormula(cell)) continue` guard was wrong here.
-          const ds = daySalesMap?.get(dates[d]);
-          cell.value = ds && ds.qty > 0 ? r3(ds.qty) : null;
+          for (let d = 0; d < effectiveDayCount; d++) {
+            const cell = row.getCell(S_DATE_START + d);
+            // Overwrite stale template formulas even on days without sales.
+            cell.value = dailySalesQuantity(daySalesMap?.get(dates[d]));
+          }
         }
-      }
+      };
+      applyDisplayNameStartsTotal();
 
       // (b) Beyond-range clearing — ALL named rows (items AND totals).
       for (let d = effectiveDayCount; d < effectiveDayCount + 40; d++) {
@@ -225,4 +176,77 @@ export function writeSpSalesFormCostingAndSalesSheets({
     }
   }
   return {};
+}
+
+function populateSalesRows(salesWs: ExcelJS.Worksheet, effectiveDayCount: number, startDate: Date) {
+  const salesLastCol = salesWs.columnCount;
+  for (let r = S_DATE_ROW; r <= salesWs.rowCount; r++) {
+    const row = salesWs.getRow(r);
+    let rowChanged = false;
+    for (let c = S_DATE_START; c <= salesLastCol; c++) {
+      const cell = row.getCell(c);
+      const v = cell.value;
+      if (v && typeof v === "object" && "sharedFormula" in v) {
+        cell.value = null;
+        rowChanged = true;
+      }
+    }
+    if (rowChanged) row.commit();
+  }
+
+  const sDateRow = salesWs.getRow(S_DATE_ROW);
+  // Write fromDate to the plain anchor cell (F1 = col S_DATE_START).
+  // Formula cells for d=1… auto-chain from F1 — do not overwrite them.
+  for (let d = 0; d < effectiveDayCount; d++) {
+    const cell = sDateRow.getCell(S_DATE_START + d);
+    if (!isFormula(cell)) cell.value = addDays(startDate, d);
+  }
+  // Clear ALL cells beyond the export range — including formula-chain cells.
+  // Using +40 to safely cover any template day-column extent.
+  for (let d = effectiveDayCount; d < effectiveDayCount + 40; d++) {
+    sDateRow.getCell(S_DATE_START + d).value = null;
+  }
+  sDateRow.commit();
+}
+
+function readCostCells(row: ExcelJS.Row, stock: { qty: number; avgCost: number }) {
+  const qtyCell = row.getCell(C_QTY_COL);
+  const avgCostCell = row.getCell(C_AVG_COL);
+  const valCell = row.getCell(C_VAL_COL);
+
+  if (!isFormula(qtyCell)) {
+    qtyCell.value = stock.qty > 0 ? r3(stock.qty) : null;
+  }
+  if (!isFormula(valCell)) {
+    const assetVal = stock.qty * stock.avgCost;
+    valCell.value = assetVal > 0 ? r2(assetVal) : null;
+  }
+  return avgCostCell;
+}
+
+function populateCostingRows(
+  E_DATA_END: number,
+  entryWs: ExcelJS.Worksheet,
+  nameToSystemCode: Map<string, string>,
+  itemRows: Map<string, number>
+) {
+  for (let r = E_DATA_START; r <= E_DATA_END; r++) {
+    const row = entryWs.getRow(r);
+    const nameCell = row.getCell(E_NAME_COL).value;
+    const codeCell = row.getCell(E_CODE_COL).value;
+
+    const rawName = cellText(nameCell);
+    if (!rawName || rawName.startsWith("Total ")) continue;
+
+    const systemCode = typeof codeCell === "string" && codeCell.trim() ? codeCell.trim() : rawName;
+
+    nameToSystemCode.set(rawName, systemCode);
+    // Also store under normalized key for case-insensitive Costing/Sales lookups
+    if (nk(rawName) !== rawName) nameToSystemCode.set(nk(rawName), systemCode);
+    itemRows.set(rawName, r);
+  }
+}
+
+function dailySalesQuantity(sales: { qty: number } | undefined) {
+  return sales && sales.qty > 0 ? r3(sales.qty) : null;
 }

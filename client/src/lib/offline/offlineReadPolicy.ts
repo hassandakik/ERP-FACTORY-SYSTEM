@@ -72,16 +72,7 @@ function intOrZero(value: unknown): number {
 const MAX_OFFLINE_PAGES = 1000;
 
 export function readPaginationPlan(payload: unknown, headers: Headers): PaginationPlan {
-  if (Array.isArray(payload)) {
-    const total = headers.has("X-Total-Count") ? intOrZero(headers.get("X-Total-Count")) : payload.length;
-    const totalPages = headers.has("X-Total-Pages") ? Math.max(1, intOrZero(headers.get("X-Total-Pages"))) : 1;
-    const pageSize = headers.has("X-Page-Size") ? intOrZero(headers.get("X-Page-Size")) : Math.max(1, payload.length);
-    if (!totalPages || totalPages > MAX_OFFLINE_PAGES || !pageSize || total < payload.length) {
-      throw offlineError("OFFLINE_PAGINATION_UNBOUNDED");
-    }
-    return { totalPages, total, pageSize, field: "array" };
-  }
-
+  if (Array.isArray(payload)) return arrayPagination(payload, headers);
   if (!payload || typeof payload !== "object") throw offlineError("OFFLINE_RESPONSE_SHAPE_INVALID");
   const record = payload as JsonRecord;
   if (!Array.isArray(record.data)) {
@@ -101,6 +92,16 @@ export function readPaginationPlan(payload: unknown, headers: Headers): Paginati
     throw offlineError("OFFLINE_PAGINATION_UNBOUNDED");
   }
   return { totalPages, total, pageSize, field: "data" };
+}
+
+function arrayPagination(payload: unknown[], headers: Headers): PaginationPlan {
+  const total = headers.has("X-Total-Count") ? intOrZero(headers.get("X-Total-Count")) : payload.length;
+  const totalPages = headers.has("X-Total-Pages") ? Math.max(1, intOrZero(headers.get("X-Total-Pages"))) : 1;
+  const pageSize = headers.has("X-Page-Size") ? intOrZero(headers.get("X-Page-Size")) : Math.max(1, payload.length);
+  if (!totalPages || totalPages > MAX_OFFLINE_PAGES || !pageSize || total < payload.length) {
+    throw offlineError("OFFLINE_PAGINATION_UNBOUNDED");
+  }
+  return { totalPages, total, pageSize, field: "array" };
 }
 
 export function mergeOfflinePages(pages: unknown[], plan: PaginationPlan): unknown {

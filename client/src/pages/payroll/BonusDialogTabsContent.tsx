@@ -104,6 +104,58 @@ export function BonusDialogTabsContent({
   | "setBonusSalesStart"
 > &
   Pick<ReturnType<typeof useCurrencyContext>, "formatAmount">) {
+  const renderSeparator = (activeBonusSalesPreview: NonNullable<typeof bonusSalesPreview>) => <div className="rounded-md border bg-muted/30 p-4 space-y-2 text-sm">
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Period</span>
+            <span className="font-medium font-mono text-xs">
+              {(() => {
+                const r =
+                  bonusSalesPeriod === "thisMonth"
+                    ? getThisMonthRange()
+                    : { start: bonusSalesStart, end: bonusSalesEnd };
+                return `${r.start} – ${r.end}`;
+              })()}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Location</span>
+            <span className="font-medium">{activeBonusSalesPreview.locationName}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Bales Sold</span>
+            <span className="font-medium font-mono">
+              {formatNumber(parseFloat(activeBonusSalesPreview.totalQuantity || "0"))}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Total Sales</span>
+            <span className="font-medium font-mono">
+              {formatAmount(parseFloat(activeBonusSalesPreview.totalSalesAmount || "0"))}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Rate</span>
+            <span className="font-medium">{bonusSalesCustomPct}%</span>
+          </div>
+          <Separator />
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>Formula</span>
+            <span className="font-mono">
+              {formatAmount(parseFloat(activeBonusSalesPreview.totalSalesAmount || "0"))} × {bonusSalesCustomPct}% ={" "}
+              {formatAmount(
+                (parseFloat(activeBonusSalesPreview.totalSalesAmount || "0") * parseFloat(bonusSalesCustomPct || "0")) / 100
+              )}
+            </span>
+          </div>
+          <div className="flex justify-between text-base font-semibold">
+            <span>Bonus Amount</span>
+            <span className="text-success-soft-foreground font-mono">
+              {formatAmount(
+                (parseFloat(activeBonusSalesPreview.totalSalesAmount || "0") * parseFloat(bonusSalesCustomPct || "0")) / 100
+              )}
+            </span>
+          </div>
+        </div>;
   return (
     <TabsContent value="sales" className="space-y-4 mt-4">
       {selectedEmployee?.salesBonusPct == null || parseFloat(selectedEmployee.salesBonusPct) === 0 ? (
@@ -228,60 +280,8 @@ export function BonusDialogTabsContent({
         {bonusSalesLoading ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <RefreshCw className="h-4 w-4 me-2" />}
         Calculate Bonus
       </Button>
-
       {bonusSalesPreview && (
-        <div className="rounded-md border bg-muted/30 p-4 space-y-2 text-sm">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Period</span>
-            <span className="font-medium font-mono text-xs">
-              {(() => {
-                const r =
-                  bonusSalesPeriod === "thisMonth"
-                    ? getThisMonthRange()
-                    : { start: bonusSalesStart, end: bonusSalesEnd };
-                return `${r.start} – ${r.end}`;
-              })()}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Location</span>
-            <span className="font-medium">{bonusSalesPreview.locationName}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Bales Sold</span>
-            <span className="font-medium font-mono">
-              {formatNumber(parseFloat(bonusSalesPreview.totalQuantity || "0"))}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Total Sales</span>
-            <span className="font-medium font-mono">
-              {formatAmount(parseFloat(bonusSalesPreview.totalSalesAmount || "0"))}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Rate</span>
-            <span className="font-medium">{bonusSalesCustomPct}%</span>
-          </div>
-          <Separator />
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Formula</span>
-            <span className="font-mono">
-              {formatAmount(parseFloat(bonusSalesPreview.totalSalesAmount || "0"))} × {bonusSalesCustomPct}% ={" "}
-              {formatAmount(
-                (parseFloat(bonusSalesPreview.totalSalesAmount || "0") * parseFloat(bonusSalesCustomPct || "0")) / 100
-              )}
-            </span>
-          </div>
-          <div className="flex justify-between text-base font-semibold">
-            <span>Bonus Amount</span>
-            <span className="text-success-soft-foreground font-mono">
-              {formatAmount(
-                (parseFloat(bonusSalesPreview.totalSalesAmount || "0") * parseFloat(bonusSalesCustomPct || "0")) / 100
-              )}
-            </span>
-          </div>
-        </div>
+        renderSeparator(bonusSalesPreview)
       )}
     </TabsContent>
   );

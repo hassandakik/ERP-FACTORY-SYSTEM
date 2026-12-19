@@ -53,8 +53,7 @@ export function useSalesReportLegacyData() {
   // Wave 4 heavy-read path: the interactive list requests only SQL-aggregated
   // summary rows. Raw sale lines are fetched only for explicit export/drill-down.
   const singleSummaryParams = new URLSearchParams();
-  if (periodFilter.fromDate) singleSummaryParams.set("startDate", periodFilter.fromDate);
-  if (periodFilter.toDate) singleSummaryParams.set("endDate", periodFilter.toDate);
+  applyReportPeriod(singleSummaryParams, periodFilter);
   singleSummaryParams.set("grouping", grouping);
   singleSummaryParams.set("mergeView", String(mergeView));
   singleSummaryParams.set("profitFilter", profitFilter);
@@ -64,8 +63,7 @@ export function useSalesReportLegacyData() {
   const singleSummaryUrl = `/api/sales-report/summary?${singleSummaryParams.toString()}`;
 
   const multiSummaryParams = new URLSearchParams();
-  if (periodFilter.fromDate) multiSummaryParams.set("startDate", periodFilter.fromDate);
-  if (periodFilter.toDate) multiSummaryParams.set("endDate", periodFilter.toDate);
+  applyReportPeriod(multiSummaryParams, periodFilter);
   multiSummaryParams.set("grouping", grouping);
   multiSummaryParams.set("mergeView", String(mergeView));
   multiSummaryParams.set("profitFilter", profitFilter);
@@ -77,15 +75,13 @@ export function useSalesReportLegacyData() {
   const multiSummaryUrl = `/api/dashboard/sales-report-all/summary?${multiSummaryParams.toString()}`;
 
   const singleRawParams = new URLSearchParams();
-  if (periodFilter.fromDate) singleRawParams.set("startDate", periodFilter.fromDate);
-  if (periodFilter.toDate) singleRawParams.set("endDate", periodFilter.toDate);
+  applyReportPeriod(singleRawParams, periodFilter);
   const singleCompanyRawUrl = singleRawParams.toString()
     ? `/api/sales-report?${singleRawParams.toString()}`
     : "/api/sales-report";
 
   const multiRawParams = new URLSearchParams();
-  if (periodFilter.fromDate) multiRawParams.set("startDate", periodFilter.fromDate);
-  if (periodFilter.toDate) multiRawParams.set("endDate", periodFilter.toDate);
+  applyReportPeriod(multiRawParams, periodFilter);
   if (selectedCompanies.length > 0) multiRawParams.set("companyFilter", selectedCompanies.join(","));
   if (selectedStockGroupNames.length > 0) multiRawParams.set("stockGroupName", selectedStockGroupNames[0]);
   const multiCompanyRawUrl = multiRawParams.toString()
@@ -178,4 +174,9 @@ function useSelectedGroupNames(stockGroups: ApiListRow[], selectedStockGroups: s
     () => stockGroups.filter((g) => selectedStockGroups.includes(String(g.id))).map((g) => g.name as string),
     [stockGroups, selectedStockGroups]
   );
+}
+
+function applyReportPeriod(params: URLSearchParams, period: PeriodFilterValue) {
+  if (period.fromDate) params.set("startDate", period.fromDate);
+  if (period.toDate) params.set("endDate", period.toDate);
 }

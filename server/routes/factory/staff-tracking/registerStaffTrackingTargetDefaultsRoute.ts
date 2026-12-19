@@ -47,16 +47,16 @@ export function registerStaffTrackingTargetDefaultsRoute(app: Express) {
         if (!(await canAccessTrackingPage(req, companyId, "production"))) {
           return res.status(403).json({ message: factoryStaffTrackingMessages.forbiddenTab });
         }
-
-        const effectiveFrom = String(req.body?.effectiveFrom || "");
+        const resolveBodyEffective = () => req.body?.effectiveFrom || "";
+        const effectiveFrom = String(resolveBodyEffective());
         const records = Array.isArray(req.body?.records) ? req.body.records : [];
         if (!ISO_DATE.test(effectiveFrom)) {
           return res.status(400).json({ message: factoryStaffTrackingMessages.invalidPeriod });
         }
-        if (records.length === 0 || records.length > 500) {
+        const matchesRecords500 = () => records.length === 0 || records.length > 500;
+        if (matchesRecords500()) {
           return res.status(400).json({ message: factoryStaffTrackingMessages.invalidRecordCount });
         }
-
         const allWorkers = await db
           .select({ id: factoryWorkers.id })
           .from(factoryWorkers)
@@ -65,15 +65,15 @@ export function registerStaffTrackingTargetDefaultsRoute(app: Express) {
         const workerGroupNames = await loadWorkerGroupNames(companyId);
         const normalized: Array<{ workerId: number; category: string; targetBales: number | null }> = [];
         const seen = new Set<number>();
-
         for (const raw of records) {
           const workerId = Number(raw?.workerId);
-          const category = String(raw?.category ?? "")
+          const resolveRawCategory = () => String(raw?.category ?? "");
+          const category = resolveRawCategory()
             .trim()
             .slice(0, 150);
           const targetBales = numberOrNull(raw?.targetBales);
-
-          if (!Number.isInteger(workerId) || workerId <= 0 || !workerIds.has(workerId)) {
+          const matchesIntegerWorkerIdIds = () => !Number.isInteger(workerId) || workerId <= 0 || !workerIds.has(workerId);
+          if (matchesIntegerWorkerIdIds()) {
             return res.status(400).json({ message: factoryStaffTrackingMessages.personOutsideFactory });
           }
           if (!workerGroupNames.has(workerId)) {
@@ -82,12 +82,11 @@ export function registerStaffTrackingTargetDefaultsRoute(app: Express) {
           if (seen.has(workerId)) {
             return res.status(400).json({ message: factoryStaffTrackingMessages.duplicatePersonInBatch });
           }
-          if (
-            raw?.targetBales !== null &&
+          const matchesTargetBales = () => raw?.targetBales !== null &&
             raw?.targetBales !== undefined &&
             raw?.targetBales !== "" &&
-            targetBales === null
-          ) {
+            targetBales === null;
+          if (matchesTargetBales()) {
             return res.status(400).json({ message: factoryStaffTrackingMessages.invalidBaleNumbers });
           }
 

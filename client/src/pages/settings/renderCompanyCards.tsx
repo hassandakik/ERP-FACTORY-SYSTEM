@@ -35,7 +35,6 @@ export function renderCompanyCards({
       </p>
     );
   }
-
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {filtered.map((company) => {
@@ -44,7 +43,7 @@ export function renderCompanyCards({
         const isSupplierPartner = company.companyType === "supplier_partner";
         const isRetail = company.companyType === "retail";
         const parentCompany = companies.find((candidate) => Number(candidate.id) === Number(company.parentCompanyId));
-        const typeLabel = isFactory
+        const resolveTypeLabel = () => isFactory
           ? "Factory"
           : isProperties
             ? "Properties"
@@ -53,6 +52,7 @@ export function renderCompanyCards({
               : isRetail
                 ? "Retail"
                 : "ERP";
+        const typeLabel = resolveTypeLabel();
 
         const accentClass = isFactory
           ? "bg-orange-500"
@@ -64,25 +64,9 @@ export function renderCompanyCards({
                 ? "bg-sky-500"
                 : "bg-indigo-500";
 
-        const typeBadgeClass = isFactory
-          ? "border-warning-soft-border text-warning-soft-foreground bg-warning-soft"
-          : isProperties
-            ? "border-success-soft-border text-success-soft-foreground bg-success-soft"
-            : isSupplierPartner
-              ? "border-destructive-soft-border text-destructive-soft-foreground bg-destructive-soft"
-              : isRetail
-                ? "border-sky-200 text-sky-700 bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:bg-sky-950"
-                : "border-indigo-200 text-indigo-700 bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:bg-indigo-950";
+        const typeBadgeClass = getTypeBadgeClass(isFactory, isProperties, isSupplierPartner, isRetail);
 
-        return (
-          <div
-            key={company.id}
-            className="rounded-md border bg-card flex flex-col overflow-hidden"
-            data-testid={`card-company-${company.id}`}
-          >
-            <div className={`h-1.5 w-full ${accentClass}`} />
-
-            <div className="flex flex-col gap-3 p-4 flex-1">
+        const renderCompanyId = () => <div className="flex flex-col gap-3 p-4 flex-1">
               <div className="flex items-start justify-between gap-2">
                 <p className="font-semibold text-base leading-tight" data-testid={`text-company-name-${company.id}`}>
                   {company.name}
@@ -118,7 +102,15 @@ export function renderCompanyCards({
                   </p>
                 )}
               </div>
-            </div>
+            </div>;
+        return (
+          <div
+            key={company.id}
+            className="rounded-md border bg-card flex flex-col overflow-hidden"
+            data-testid={`card-company-${company.id}`}
+          >
+            <div className={`h-1.5 w-full ${accentClass}`} />
+            {renderCompanyId()}
 
             <div className="border-t px-4 py-2 flex justify-end gap-1">
               <Button
@@ -151,4 +143,16 @@ export function renderCompanyCards({
       })}
     </div>
   );
+}
+
+function getTypeBadgeClass(isFactory: boolean, isProperties: boolean, isSupplierPartner: boolean, isRetail: boolean) {
+  return isFactory
+    ? "border-warning-soft-border text-warning-soft-foreground bg-warning-soft"
+    : isProperties
+      ? "border-success-soft-border text-success-soft-foreground bg-success-soft"
+      : isSupplierPartner
+        ? "border-destructive-soft-border text-destructive-soft-foreground bg-destructive-soft"
+        : isRetail
+          ? "border-sky-200 text-sky-700 bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:bg-sky-950"
+          : "border-indigo-200 text-indigo-700 bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:bg-indigo-950";
 }

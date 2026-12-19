@@ -115,29 +115,35 @@ export function suggestedErpPoCharges(source: PostedTripPoSource): {
   for (const key of TRIP_PO_CHARGE_KEYS) amounts.set(key, new MoneyDecimal(0));
   const unmappedBillableCharges: Array<{ id: number; name: string; amount: string }> = [];
   const seen = new Set<number>();
-  for (const charge of source.charges) {
-    if (seen.has(charge.id) || !Number.isSafeInteger(charge.id) || charge.id < 1 || charge.currency !== "USD") {
-      refuse("PO_CHARGES_INVALID", "Frozen trip charges are not unique USD records");
-    }
-    seen.add(charge.id);
-    const amount = exactMoney(charge.amount, "Factory charge amount");
-    const key: PoChargeKey | null =
-      charge.kind === "DISCOUNT"
-        ? "discount"
-        : charge.kind === "BILLABLE" && charge.erpChargeType
-          ? charge.erpChargeType
-          : null;
-    if (key) {
-      if (!(TRIP_PO_CHARGE_KEYS as readonly string[]).includes(key)) {
-        refuse("PO_CHARGE_UNSUPPORTED", "Unsupported ERP PO charge type on a finalized Factory trip");
+  const updateSeen = () => {
+    for (const charge of source.charges) {
+      if (seen.has(charge.id) || !Number.isSafeInteger(charge.id) || charge.id < 1 || charge.currency !== "USD") {
+        refuse("PO_CHARGES_INVALID", "Frozen trip charges are not unique USD records");
       }
-      amounts.set(key, defined(amounts.get(key), "PO charge total").plus(amount));
-    } else if (charge.kind === "BILLABLE") {
-      unmappedBillableCharges.push({ id: charge.id, name: charge.name, amount: amount.toFixed(2) });
-    } else if (charge.kind !== "INTERNAL") {
-      refuse("PO_CHARGE_UNSUPPORTED", "Unknown Factory charge classification");
+      seen.add(charge.id);
+      const amount = exactMoney(charge.amount, "Factory charge amount");
+      const key: PoChargeKey | null =
+        charge.kind === "DISCOUNT"
+          ? "discount"
+          : charge.kind === "BILLABLE" && charge.erpChargeType
+            ? charge.erpChargeType
+            : null;
+      const updateAmounts = () => {
+        if (key) {
+          if (!(TRIP_PO_CHARGE_KEYS as readonly string[]).includes(key)) {
+            refuse("PO_CHARGE_UNSUPPORTED", "Unsupported ERP PO charge type on a finalized Factory trip");
+          }
+          amounts.set(key, defined(amounts.get(key), "PO charge total").plus(amount));
+        } else if (charge.kind === "BILLABLE") {
+          unmappedBillableCharges.push({ id: charge.id, name: charge.name, amount: amount.toFixed(2) });
+        } else if (charge.kind !== "INTERNAL") {
+          refuse("PO_CHARGE_UNSUPPORTED", "Unknown Factory charge classification");
+        }
+      };
+      updateAmounts();
     }
-  }
+  };
+  updateSeen();
   for (const key of TRIP_PO_CHARGE_KEYS) value[key] = defined(amounts.get(key), "PO charge total").toFixed(2);
   const internalExpenseTotal = sumMoney(
     source.charges.filter((c) => c.kind === "INTERNAL").map((c) => c.amount)

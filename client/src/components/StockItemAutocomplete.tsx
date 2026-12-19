@@ -98,14 +98,12 @@ export function StockItemAutocomplete({
     searchTerm !== null && searchTerm.length > 0
       ? sortedItems.filter((item) => searchAny(searchTerm, item.name, item.code))
       : sortedItems;
-
   useEffect(() => {
     setSelectedIndex((previous) => {
       if (filteredItems.length === 0) return 0;
       return Math.min(previous, filteredItems.length - 1);
     });
   }, [filteredItems.length]);
-
   const handleSelect = (item: StockItem) => {
     cancelPendingBlur();
     onChange(item.id, item.name);
@@ -113,49 +111,36 @@ export function StockItemAutocomplete({
     setIsOpen(false);
     setSelectedIndex(0);
   };
-
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown") {
-      if (isOpen && filteredItems.length > 0) {
-        e.preventDefault();
-        setSelectedIndex((prev) => Math.min(prev + 1, filteredItems.length - 1));
-      } else if (!isOpen && onArrowDown) {
-        e.preventDefault();
-        onArrowDown();
-      }
+      handleItemNavigation(isOpen, filteredItems, e, setSelectedIndex, onArrowDown);
     } else if (e.key === "ArrowUp") {
-      if (isOpen && filteredItems.length > 0) {
-        e.preventDefault();
-        setSelectedIndex((prev) => Math.max(prev - 1, 0));
-      } else if (!isOpen && onArrowUp) {
-        e.preventDefault();
-        onArrowUp();
-      }
-    } else if (e.key === "ArrowLeft") {
-      if (!isOpen && onArrowLeft) {
-        e.preventDefault();
-        onArrowLeft();
-      }
-    } else if (e.key === "ArrowRight") {
-      if (!isOpen && onArrowRight) {
-        e.preventDefault();
-        onArrowRight();
-      }
-    } else if (e.key === "Enter") {
-      if (isOpen && filteredItems.length > 0) {
-        e.preventDefault();
-        handleSelect(filteredItems[selectedIndex]);
-      } else if (onEnter) {
-        e.preventDefault();
-        onEnter();
-      }
-    } else if (e.key === "Tab") {
-      if (isOpen && filteredItems.length > 0 && searchTerm !== null && searchTerm.length > 0) {
+      handleItemSelection(isOpen, filteredItems, e, setSelectedIndex, onArrowUp);
+      return;
+    }
+    const matchesKeyArrowLeftRight = () => e.key === "ArrowLeft" || e.key === "ArrowRight";
+    if (matchesKeyArrowLeftRight()) {
+      const resolveNavigate = () => e.key === "ArrowLeft" ? onArrowLeft : onArrowRight;
+      const navigate = resolveNavigate();
+      if (isOpen || !navigate) return;
+      e.preventDefault();
+      navigate();
+      return;
+    }
+    const isCommitKey = () => e.key === "Enter" || e.key === "Tab";
+    if (isCommitKey()) {
+      const resolveFallback = () => e.key === "Enter" ? onEnter : onTab;
+      const fallback = resolveFallback();
+      const canSelect = e.key === "Enter" || !!searchTerm;
+      const matchesOpenFilteredItemsCan = () => isOpen && filteredItems.length > 0 && canSelect;
+      if (matchesOpenFilteredItemsCan()) {
         e.preventDefault();
         handleSelect(filteredItems[selectedIndex]);
-      } else if (onTab) {
+        return;
+      }
+      if (fallback) {
         e.preventDefault();
-        onTab();
+        fallback();
       }
     } else if (e.key === "Escape") {
       cancelPendingBlur();
@@ -164,9 +149,7 @@ export function StockItemAutocomplete({
       setSelectedIndex(0);
     }
   };
-
   useKeepSelectedOptionVisible(dropdownRef, selectedIndex, isOpen, filteredItems.length);
-
   return (
     <div className="relative">
       <Input
@@ -224,4 +207,36 @@ export function StockItemAutocomplete({
       )}
     </div>
   );
+}
+
+function handleItemNavigation(
+  isOpen: boolean,
+  filteredItems: StockItem[],
+  e: React.KeyboardEvent<HTMLInputElement>,
+  setSelectedIndex: React.Dispatch<React.SetStateAction<number>>,
+  onArrowDown: (() => void) | undefined
+) {
+  if (isOpen && filteredItems.length > 0) {
+    e.preventDefault();
+    setSelectedIndex((prev) => Math.min(prev + 1, filteredItems.length - 1));
+  } else if (!isOpen && onArrowDown) {
+    e.preventDefault();
+    onArrowDown();
+  }
+}
+
+function handleItemSelection(
+  isOpen: boolean,
+  filteredItems: StockItem[],
+  e: React.KeyboardEvent<HTMLInputElement>,
+  setSelectedIndex: React.Dispatch<React.SetStateAction<number>>,
+  onArrowUp: (() => void) | undefined
+) {
+  if (isOpen && filteredItems.length > 0) {
+    e.preventDefault();
+    setSelectedIndex((prev) => Math.max(prev - 1, 0));
+  } else if (!isOpen && onArrowUp) {
+    e.preventDefault();
+    onArrowUp();
+  }
 }

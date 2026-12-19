@@ -20,7 +20,6 @@ import {
   type Reconciliation,
   type Split,
 } from "./CostCenterHistoricalTypes";
-
 export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: string; centers: CostCenter[] }) {
   const { selectedCompany } = useCompany();
   const isFactory = useAppMode() === "factory";
@@ -86,15 +85,7 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
     new Set(splits.map((s) => s.costCenterId)).size === splits.length &&
     pctTotal.gt(0) &&
     pctTotal.lte(100);
-  const valid =
-    canWrite &&
-    validWindow &&
-    validSplits &&
-    Number.isInteger(Number(limit)) &&
-    Number(limit) > 0 &&
-    Number(limit) <= MAX_BATCH &&
-    reason.trim().length >= 5 &&
-    reason.trim().length <= 500;
+  const valid = isBatchRequestValid(canWrite, validWindow, validSplits, limit, reason);
   function invalidatePreview() {
     setPreview(null);
     setConfirmation("");
@@ -199,4 +190,23 @@ export function useCostCenterHistoricalState({ baseUrl, centers }: { baseUrl: st
     to,
     valid,
   };
+}
+
+function isBatchRequestValid(
+  canWrite: boolean,
+  validWindow: boolean,
+  validSplits: boolean,
+  limit: string,
+  reason: string
+) {
+  return (
+    canWrite &&
+    validWindow &&
+    validSplits &&
+    Number.isInteger(Number(limit)) &&
+    Number(limit) > 0 &&
+    Number(limit) <= MAX_BATCH &&
+    reason.trim().length >= 5 &&
+    reason.trim().length <= 500
+  );
 }

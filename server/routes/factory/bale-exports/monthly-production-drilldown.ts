@@ -148,18 +148,19 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
       // Daily groups are paginated in SQL, not grouped after paginating bales:
       // otherwise one production day can be split into several partial totals.
       const dateExpr = sql`COALESCE(b.stock_entry_date::date, b.created_at::date)`;
-      const [totalsResult, rowsResult, filtered] = await Promise.all([
-        db.execute(sql`
+      const loadProductionMetrics = () =>
+        Promise.all([
+          db.execute(sql`
           SELECT COUNT(*)::int AS "totalBales",
                  COUNT(DISTINCT ${dateExpr})::int AS "totalGroups",
                  COALESCE(SUM(b.weight_kg), 0)::text AS "totalWeightKg"
           ${productionSource(companyId, period)}
           AND ${workerFilter}
         `),
-        headerRequest.encoded
-          ? null
-          : view === "condensed"
-            ? db.execute(sql`
+          headerRequest.encoded
+            ? null
+            : view === "condensed"
+              ? db.execute(sql`
               SELECT ${dateExpr}::text AS date,
                      MAX(p.name) AS "productName",
                      COUNT(*)::int AS quantity,
@@ -170,7 +171,7 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
               ORDER BY ${dateExpr} DESC
               LIMIT ${limit} OFFSET ${offset}
             `)
-            : db.execute(sql`
+              : db.execute(sql`
               SELECT b.id, b.bale_code AS "baleCode", b.reference_number AS "referenceNumber",
                      b.article_code AS "articleCode", b.product_name AS "productName",
                      b.weight_kg::text AS "weightKg", b.quantity, b.status,
@@ -183,14 +184,15 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
               ORDER BY b.stock_entry_date DESC NULLS LAST, b.created_at DESC, b.id DESC
               LIMIT ${limit} OFFSET ${offset}
             `),
-        headerRequest.encoded
-          ? monthlyBaleFilteredRows(source, view, product, headerRequest.headers, limit, offset)
-          : null,
-      ]);
+          headerRequest.encoded
+            ? monthlyBaleFilteredRows(source, view, product, headerRequest.headers, limit, offset)
+            : null,
+        ]);
+      const [totalsResult, rowsResult, filtered] = await loadProductionMetrics();
       const totals = resultRows<Row>(totalsResult)[0];
       const totalBales = number(totals?.totalBales);
       const { totalWeightKg, totalRows, unfilteredRows } = buildTotalRows(totals, view, totalBales, filtered);
-      const rows = filtered?.rows ?? (rowsResult ? resultRows<Row>(rowsResult) : []);
+      const rows = selectDrilldownRows();
       const { groups, bales } = buildBales(view, rows, product);
       res.set("Cache-Control", "private, no-store");
       return res.json({
@@ -207,6 +209,10 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
         bales,
         ...(headerRequest.encoded ? { unfilteredRows, headerFilters: headerRequest.encoded } : {}),
       });
+
+      function selectDrilldownRows() {
+        return filtered?.rows ?? (rowsResult ? resultRows<Row>(rowsResult) : []);
+      }
     } catch (error: unknown) {
       logger.error("Monthly production bale details failed", { error });
       return res.status(500).json({ message: "Unable to load bale details" });

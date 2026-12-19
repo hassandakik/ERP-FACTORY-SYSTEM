@@ -137,24 +137,23 @@ export function usePressingHistoryReportState({
   // confirmed scans made by admin and other non-scoreboard accounts.
   const allConfirmed = useAllConfirmed({ companyId, userId, productionDay, active, simpleMode, canSeeEveryone });
   const summary = report.data?.summary;
-  const kpiSummary = baseReport.data?.overview || baseReport.data?.summary;
-  // The four daily KPI cards are the sum of the exact same 07:00–17:00
-  // server-confirmed hourly rows displayed underneath, for the same Beirut date.
-  // History filters below remain independent and can cover larger periods.
-  const sameHourlyDay =
-    hourlySnapshot?.companyId === companyId && hourlySnapshot.data?.day === (hourlyDay || options.data?.serverToday);
-  const byOperator = simpleMode
-    ? kpiSummary?.byOperator || []
-    : pressingHourlyKpiTotals(sameHourlyDay ? hourlySnapshot?.data : undefined);
-  const detail = (report.data?.rows || []).filter((row): row is PressingDetailRow => "id" in row);
+  const resolveReportingPeriod = () => {
+    const kpiSummary = baseReport.data?.overview || baseReport.data?.summary;
+    // The four daily KPI cards are the sum of the exact same 07:00–17:00
+    // server-confirmed hourly rows displayed underneath, for the same Beirut date.
+    // History filters below remain independent and can cover larger periods.
+    const sameHourlyDay =
+      hourlySnapshot?.companyId === companyId && hourlySnapshot.data?.day === (hourlyDay || options.data?.serverToday);
+    const byOperator = simpleMode
+      ? kpiSummary?.byOperator || []
+      : pressingHourlyKpiTotals(sameHourlyDay ? hourlySnapshot?.data : undefined);
+    const detail = (report.data?.rows || []).filter((row): row is PressingDetailRow => "id" in row);
+    return { byOperator, detail, sameHourlyDay };
+  };
+  const { byOperator, detail, sameHourlyDay } = resolveReportingPeriod();
   const condensed = (report.data?.rows || []).filter((row): row is PressingCondensedRow => !("id" in row));
   const pageCount = Math.max(1, Math.ceil((report.data?.total || 0) / filters.limit));
-  const operators = options.data?.operators || [];
-  const weightOptions = options.data?.weightsKg || [];
-
-  // The account login identifies the worker; the visible KPI title is the
-  // current Factory profile display name, not P1/P2/P3.
-  const workers = pressingKpiWorkers(operators, byOperator);
+  const { workers, operators, weightOptions } = buildOperatorOptions(options, byOperator);
 
   const allWorkerBales = workers.reduce((sum, worker) => sum + worker.bales, 0);
   const allWorkerKg = workers.reduce((sum, worker) => sum + worker.kg, 0);
@@ -257,4 +256,17 @@ function useAllConfirmed({
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });
+}
+
+function buildOperatorOptions(
+  options: import("@tanstack/react-query").UseQueryResult<PressingReportOptions, Error>,
+  byOperator: { userId: string; name: string | null; totalBales: number; totalKg: string }[]
+) {
+  const operators = options.data?.operators || [];
+  const weightOptions = options.data?.weightsKg || [];
+
+  // The account login identifies the worker; the visible KPI title is the
+  // current Factory profile display name, not P1/P2/P3.
+  const workers = pressingKpiWorkers(operators, byOperator);
+  return { workers, operators, weightOptions };
 }

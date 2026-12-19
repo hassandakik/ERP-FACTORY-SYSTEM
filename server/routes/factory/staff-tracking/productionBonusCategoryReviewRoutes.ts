@@ -129,16 +129,7 @@ export function registerProductionBonusCategoryReviewRoutes(app: Express): void 
             note: string | null;
           }>;
           if (prior.length) {
-            const row = prior[0];
-            if (
-              row.status !== command.decision ||
-              row.snapshotHash !== command.reviewToken ||
-              row.amount !== command.expectedAmount ||
-              (row.note ?? "") !== command.note
-            ) {
-              fail(409, "Category bonus already has a different immutable decision");
-            }
-            return { replayed: true, reviewId: Number(row.id), status: row.status, amount: row.amount };
+            return replayCategoryReview(prior, command);
           }
           const legacy = resultRows(
             await tx.execute(sql`
@@ -172,17 +163,8 @@ export function registerProductionBonusCategoryReviewRoutes(app: Express): void 
             fail(409, "Weekly flat bonus is selected for this week; daily category reviews are disabled");
           const proposal = await previewProductionBonusCategories(companyId, command.date, tx);
           const worker = proposal.workers.find((item) => item.workerId === command.workerId);
-          if (
-            !worker ||
-            worker.blocked ||
-            !proposal.finalized ||
-            !proposal.evidenceVerified ||
-            worker.lines.length === 0 ||
-            worker.proposedBonusUsd === "0.00" ||
-            worker.extraBales === "0.00"
-          ) {
-            fail(409, "Bonus evidence, category rate or target allocation is not eligible for review");
-          }
+
+          validateWorkerEligibility();
           const payload = categoryReviewSnapshotPayload(proposal.calculationVersion, worker);
           const token = categoryReviewSnapshotToken(payload);
           if (worker.proposedBonusUsd !== command.expectedAmount || token !== command.reviewToken) {
@@ -242,13 +224,21 @@ export function registerProductionBonusCategoryReviewRoutes(app: Express): void 
             RETURNING id
           `)
           ) as Array<{ id: string | number }>;
-          if (inserted.length !== 1) fail(409, "Review submitted concurrently; refresh");
-          return {
-            replayed: false,
-            reviewId: Number(inserted[0].id),
-            status: command.decision,
-            amount: worker.proposedBonusUsd,
-          };
+          return confirmCategoryReview(inserted, command, worker);
+
+          function validateWorkerEligibility() {
+            if (
+              !worker ||
+              worker.blocked ||
+              !proposal.finalized ||
+              !proposal.evidenceVerified ||
+              worker.lines.length === 0 ||
+              worker.proposedBonusUsd === "0.00" ||
+              worker.extraBales === "0.00"
+            ) {
+              fail(409, "Bonus evidence, category rate or target allocation is not eligible for review");
+            }
+          }
         });
         if (outcome.replayed) res.setHeader("X-Idempotent-Replay", "true");
         return res.status(outcome.replayed ? 200 : 201).json({
@@ -265,4 +255,34 @@ export function registerProductionBonusCategoryReviewRoutes(app: Express): void 
       }
     }
   );
+}
+
+function replayCategoryReview(
+  prior: { id: string | number; status: string; amount: string; snapshotHash: string; note: string | null }[],
+  command: { decision: "approved" | "rejected"; reviewToken: string; expectedAmount: string; note: string }
+) {
+  const row = prior[0];
+  if (
+    row.status !== command.decision ||
+    row.snapshotHash !== command.reviewToken ||
+    row.amount !== command.expectedAmount ||
+    (row.note ?? "") !== command.note
+  ) {
+    fail(409, "Category bonus already has a different immutable decision");
+  }
+  return { replayed: true, reviewId: Number(row.id), status: row.status, amount: row.amount };
+}
+
+function confirmCategoryReview(
+  inserted: { id: string | number }[],
+  command: { decision: "approved" | "rejected" },
+  worker: { proposedBonusUsd: string }
+) {
+  if (inserted.length !== 1) fail(409, "Review submitted concurrently; refresh");
+  return {
+    replayed: false,
+    reviewId: Number(inserted[0].id),
+    status: command.decision,
+    amount: worker.proposedBonusUsd,
+  };
 }

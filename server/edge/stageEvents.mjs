@@ -52,10 +52,14 @@ export async function stagePhase9Events(pool, body, siteId) {
           ]
         );
       } catch (error) {
-        if (error && typeof error === "object" && "code" in error && error.code === "23505") {
-          throw new Phase9StageConflict("EDGE_EVENT_DUPLICATE_OPERATION");
-        }
+        rejectDuplicateEvent();
         throw error;
+
+        function rejectDuplicateEvent() {
+          if (error && typeof error === "object" && "code" in error && error.code === "23505") {
+            throw new Phase9StageConflict("EDGE_EVENT_DUPLICATE_OPERATION");
+          }
+        }
       }
       last = BigInt(event.sequence);
     }

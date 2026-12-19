@@ -89,21 +89,9 @@ function requestPathname(input: RequestInfo | URL) {
   return pathname;
 }
 
-/* ── Global fetch interceptor ────────────────────────────────────────────── */
-// Wraps window.fetch so that ALL state-changing requests to /api/* (including
-// raw fetch() calls in legacy pages, hooks, sync engines, dialogs, etc.) get
-// the X-CSRF-Token header automatically. This is the bridge between the new
-// CSRF middleware and the ~350 raw fetch sites scattered across the codebase
-// — without this, those sites would all need to be migrated to apiRequest()
-// before CSRF_ENFORCE=1 could be flipped on. With this, the migration becomes
-// invisible. The interceptor:
-//   • Only acts on /api/* URLs (relative or same-origin absolute)
-//   • Skips /api/csrf-token to avoid recursion
-//   • Skips GET/HEAD/OPTIONS
-//   • Never overrides an existing X-CSRF-Token header
-//   • Falls through cleanly if the token cannot be fetched
-//   • Auto-retries once on CSRF_TOKEN_MISMATCH (stale cached token after
-//     server restart / session regeneration on Render)
+// Install the CSRF interceptor once for direct fetch callers as well as apiRequest.
+// Existing tokens are preserved. If token acquisition fails, fall back before sending.
+// Only a verified token mismatch permits a single retry after the request was sent.
 if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
   window.__csrfFetchPatched = true;
   const originalFetch = window.fetch.bind(window);
@@ -115,24 +103,18 @@ if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
     isRetry = false,
     originalWriteScope?: CompanyMutationSnapshot | null
   ): Promise<Response> {
-    // Capacitor: prefix relative /api/* paths with the remote server base URL.
-    // No-op when VITE_API_BASE_URL is unset (all web builds — zero behavior change).
-    if (_CAPACITOR_API_BASE && typeof input === "string" && input.startsWith("/")) {
-      input = `${_CAPACITOR_API_BASE}${input}`;
-    }
+    input = apiUrl(input);
 
     const pathname = requestPathname(input);
-    const method = (init?.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
+    const method = requestMethod(init, input);
     // Capture at the original user action, before any asynchronous CSRF work.
     // A retry must carry the same scope, not silently adopt the next company.
-    const writeScope =
-      originalWriteScope === undefined ? captureCompanyMutationSnapshot(method, pathname ?? "") : originalWriteScope;
+    const writeScope = resolveWriteScope(originalWriteScope, method, pathname);
     assertCompanyMutationSnapshot(writeScope);
     // The authenticated server session, not the URL, owns company-specific
     // responses. Reject GETs started before or during a company transition.
     // Session/auth/health probes remain available to complete the switch.
-    const readScope =
-      method === "GET" && pathname && isCompanyOwnedApiRead(pathname) ? captureCompanyReadSnapshot() : null;
+    const readScope = captureReadScope(method, pathname);
     if (readScope) assertCompanyReadSnapshot(readScope);
 
     // Once /api/auth/me has confirmed expiry, stop protected traffic at the
@@ -146,18 +128,10 @@ if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
     const coldStart = fetchWithCsrfColdStartStep(method, pathname);
     if (coldStart.done) return coldStart.value;
 
-    let effectiveInit = init;
-    if (writeScope) {
-      const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
-      addCompanyMutationHeaders(headers, writeScope);
-      effectiveInit = { ...init, headers, credentials: init?.credentials ?? "include" };
-    }
-    // The browser HTTP cache is also URL-keyed and must not reuse an API
-    // representation from an earlier authenticated company session.
-    if (readScope) effectiveInit = { ...effectiveInit, cache: "no-store" };
-    const factoryStep = fetchWithCsrfFactoryStep(input, pathname, method, effectiveInit);
+    const scoped = scopedInit(input, init, writeScope, !!readScope);
+    const factoryStep = fetchWithCsrfFactoryStep(input, pathname, method, scoped);
     if (factoryStep.done) return factoryStep.value;
-    effectiveInit = factoryStep.effectiveInit;
+    const effectiveInit = factoryStep.effectiveInit;
 
     const applyReferenceMutation = async (response: Response) => {
       if (!referenceMutationQueryClient || !pathname) return;
@@ -188,42 +162,23 @@ if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
 
     let attemptedMutationWrite = false;
     try {
-      const isStateChanging = method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
-      const isApi = !!pathname && pathname.startsWith("/api/") && pathname !== "/api/csrf-token";
+      if (requiresCsrf(method, pathname)) {
+        const newInit = await prepareCsrfWrite(input, effectiveInit);
+        if (newInit) {
+          assertCompanyMutationSnapshot(writeScope);
+          attemptedMutationWrite = true;
+          const res = await originalFetch(input, newInit);
+          await applyReferenceMutation(res);
 
-      if (isStateChanging && isApi) {
-        const existingHeaders = new Headers(
-          effectiveInit?.headers || (input instanceof Request ? input.headers : undefined)
-        );
-        if (!existingHeaders.has("x-csrf-token")) {
-          const token = await ensureCsrfToken();
-          if (token) {
-            existingHeaders.set("X-CSRF-Token", token);
-            const newInit: RequestInit = { ...effectiveInit, headers: existingHeaders };
-            if (newInit.credentials === undefined) newInit.credentials = "include";
-            assertCompanyMutationSnapshot(writeScope);
-            attemptedMutationWrite = true;
-            const res = await originalFetch(input, newInit);
-            await applyReferenceMutation(res);
-
-            // If the server rejected our token (stale after restart/session regen),
-            // clear the cache, fetch a fresh token, and retry exactly once.
-            if (!isRetry && res.status === 403) {
-              try {
-                const clone = res.clone();
-                const body = await clone.json();
-                if (body?.code === "CSRF_TOKEN_MISMATCH") {
-                  resetCsrfToken();
-                  return fetchWithCsrf(input, init, true, writeScope);
-                }
-              } catch {
-                /* not JSON — not a CSRF error */
-              }
-            }
-            // Verify session before redirecting — a business 401 must not log users out.
-            await handlePossibleSessionExpiry(res, pathname, originalFetch);
-            return res;
+          // If the server rejected our token (stale after restart/session regen),
+          // clear the cache, fetch a fresh token, and retry exactly once.
+          if (!isRetry && res.status === 403 && (await hasCsrfMismatch(res))) {
+            resetCsrfToken();
+            return fetchWithCsrf(input, init, true, writeScope);
           }
+          // Verify session before redirecting — a business 401 must not log users out.
+          await handlePossibleSessionExpiry(res, pathname, originalFetch);
+          return res;
         }
       }
     } catch (error) {
@@ -266,4 +221,75 @@ for (const prefix of STABLE_SETTINGS_QUERY_PREFIXES) {
 }
 for (const prefix of ACCESS_QUERY_PREFIXES) {
   queryClient.setQueryDefaults([prefix], accessQueryPolicy);
+}
+
+async function hasCsrfMismatch(res: Response) {
+  try {
+    const clone = res.clone();
+    const body = await clone.json();
+    return body?.code === "CSRF_TOKEN_MISMATCH";
+  } catch {
+    return false;
+  }
+}
+
+async function prepareCsrfWrite(input: RequestInfo | URL, effectiveInit: RequestInit | undefined) {
+  const existingHeaders = new Headers(effectiveInit?.headers || (input instanceof Request ? input.headers : undefined));
+  if (existingHeaders.has("x-csrf-token")) return null;
+  const token = await ensureCsrfToken();
+  if (!token) return null;
+  existingHeaders.set("X-CSRF-Token", token);
+  const newInit: RequestInit = { ...effectiveInit, headers: existingHeaders };
+  if (newInit.credentials === undefined) newInit.credentials = "include";
+  return newInit;
+}
+
+function captureReadScope(method: string, pathname: string | null) {
+  return method === "GET" && pathname && isCompanyOwnedApiRead(pathname) ? captureCompanyReadSnapshot() : null;
+}
+
+function requiresCsrf(method: string, pathname: string | null) {
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return false;
+  return !!pathname && pathname.startsWith("/api/") && pathname !== "/api/csrf-token";
+}
+
+function requestHeaders(init: RequestInit | undefined, input: RequestInfo | URL) {
+  return new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
+}
+
+function requestMethod(init: RequestInit | undefined, input: RequestInfo | URL) {
+  return (init?.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
+}
+
+function resolveWriteScope(
+  originalWriteScope: CompanyMutationSnapshot | null | undefined,
+  method: string,
+  pathname: string | null
+) {
+  return originalWriteScope === undefined ? captureCompanyMutationSnapshot(method, pathname ?? "") : originalWriteScope;
+}
+
+function scopedInit(
+  input: RequestInfo | URL,
+  init: RequestInit | undefined,
+  writeScope: CompanyMutationSnapshot | null,
+  readScope: boolean
+) {
+  let effectiveInit = init;
+  if (writeScope) {
+    const headers = requestHeaders(init, input);
+    addCompanyMutationHeaders(headers, writeScope);
+    effectiveInit = { ...init, headers, credentials: init?.credentials ?? "include" };
+  }
+  // The browser HTTP cache is also URL-keyed and must not reuse an API
+  // representation from an earlier authenticated company session.
+  if (readScope) effectiveInit = { ...effectiveInit, cache: "no-store" };
+  return effectiveInit;
+}
+
+function apiUrl(input: RequestInfo | URL) {
+  // Only Capacitor builds prefix relative requests with a remote base URL.
+  return _CAPACITOR_API_BASE && typeof input === "string" && input.startsWith("/")
+    ? `${_CAPACITOR_API_BASE}${input}`
+    : input;
 }

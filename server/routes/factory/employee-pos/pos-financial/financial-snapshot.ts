@@ -50,10 +50,10 @@ export function registerFactoryFinancialSnapshotRoutes(app: Express) {
       for (const r of rawStockRows) {
         const remaining = toMoney(r.receivedKg).minus(toMoney(r.usedKg));
         const costUsd = toMoney(r.costPerKgUsd);
-        const cost = costUsd.isZero() ? toMoney(r.costPerKg) : costUsd;
+        const resolveCost = () => costUsd.isZero() ? toMoney(r.costPerKg) : costUsd;
+        const cost = resolveCost();
         rawMaterialValue = rawMaterialValue.plus(remaining.times(cost));
       }
-
       // ── 2. Mix batch value (non-finalized batches: not COMPLETED or CLOSED) ─
       const mixBatchRows = await db
         .select({
@@ -90,9 +90,9 @@ export function registerFactoryFinancialSnapshotRoutes(app: Express) {
         .where(
           and(eq(factoryBales.companyId, companyId), inArray(factoryBales.status, ["IN_STOCK", "RESERVED_FOR_ORDER", "LOST"]))
         );
-
       const baleWeightTotal = toMoney(baleAgg[0]?.totalWeight);
-      const baleCount = parseInt(baleAgg[0]?.totalCount || "0");
+      const resolveBaleAggTotalCount = () => baleAgg[0]?.totalCount || "0";
+      const baleCount = parseInt(resolveBaleAggTotalCount());
       const baleValueTotal = toMoney(baleAgg[0]?.totalValue);
 
       // ── 4. Outstanding worker advances ────────────────────────────────────

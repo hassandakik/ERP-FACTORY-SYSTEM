@@ -39,12 +39,12 @@ export function PurchaseVoucherEntries({
     .filter((e) => e.isPurchaseItem)
     .sort((a, b) => compareItemNamesAZ(a.stockItemName || a.accountName, b.stockItemName || b.accountName));
   const showPosting = showAccountingEntries && !isPOSUser;
-  const supplierBalanceInPosting =
-    showPosting &&
-    !!purchaseOrderData?.supplierId &&
-    purchaseAccountingEntries(viewVoucherEntries).some(
-      (entry) => entry.supplierId === purchaseOrderData.supplierId && entryBalances[entry.id] !== undefined
-    );
+  const supplierBalanceInPosting = getSupplierBalanceInPosting(
+    showPosting,
+    purchaseOrderData,
+    viewVoucherEntries,
+    entryBalances
+  );
   const totalQty = purchaseItems.reduce((sum: number, e) => sum + parseFloat(e.quantity || "0"), 0);
   const charges = purchaseOrderData
     ? [
@@ -58,29 +58,29 @@ export function PurchaseVoucherEntries({
       ].filter((c) => c.value != null && parseFloat(String(c.value)) !== 0)
     : [];
   const links = purchaseOrderData ? purchaseOrderLinks(purchaseOrderData, window.location.pathname) : null;
-  const showCharges = !isPOSUser && purchaseOrderData && !(charges.length === 0 && totalQty === 0);
-
+  const showCharges = getShowCharges(isPOSUser, purchaseOrderData, charges, totalQty);
+  const renderPoDestination = (order: NonNullable<typeof purchaseOrderData>) => <div>
+    <p className="font-semibold text-sm">{order.supplierName || "Unknown Supplier"}</p>
+    {!isPOSUser && !supplierBalanceInPosting && poSupplierBalance != null && (
+      <p className="text-xs text-muted-foreground">
+        Balance: <span className="font-mono">{formatAmount(poSupplierBalance)}</span>
+      </p>
+    )}
+    {order.containerNumber && (
+      <p className="text-xs text-muted-foreground">Container: {order.containerNumber}</p>
+    )}
+    {order.destinationCompanyName && (
+      <p className="text-xs text-muted-foreground" data-testid="text-po-destination">
+        Destination: {order.destinationCompanyName}
+      </p>
+    )}
+  </div>;
   return (
     <div>
       {/* Supplier card */}
       {purchaseOrderData && links && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-b bg-muted/20">
-          <div>
-            <p className="font-semibold text-sm">{purchaseOrderData.supplierName || "Unknown Supplier"}</p>
-            {!isPOSUser && !supplierBalanceInPosting && poSupplierBalance != null && (
-              <p className="text-xs text-muted-foreground">
-                Balance: <span className="font-mono">{formatAmount(poSupplierBalance)}</span>
-              </p>
-            )}
-            {purchaseOrderData.containerNumber && (
-              <p className="text-xs text-muted-foreground">Container: {purchaseOrderData.containerNumber}</p>
-            )}
-            {purchaseOrderData.destinationCompanyName && (
-              <p className="text-xs text-muted-foreground" data-testid="text-po-destination">
-                Destination: {purchaseOrderData.destinationCompanyName}
-              </p>
-            )}
-          </div>
+          {renderPoDestination(purchaseOrderData)}
           {!readOnlyPreview && (
             <div className="flex items-center gap-2 shrink-0">
               <Button
@@ -168,5 +168,29 @@ export function PurchaseVoucherEntries({
         </div>
       )}
     </div>
+  );
+}
+
+function getShowCharges(
+  isPOSUser: boolean,
+  purchaseOrderData: PurchaseOrderDialogData | null,
+  charges: { label: string; value: string | number | null | undefined }[],
+  totalQty: number
+) {
+  return !isPOSUser && purchaseOrderData && !(charges.length === 0 && totalQty === 0);
+}
+
+function getSupplierBalanceInPosting(
+  showPosting: boolean,
+  purchaseOrderData: PurchaseOrderDialogData | null,
+  viewVoucherEntries: ViewVoucherEntry[],
+  entryBalances: Record<number, string>
+) {
+  return (
+    showPosting &&
+    !!purchaseOrderData?.supplierId &&
+    purchaseAccountingEntries(viewVoucherEntries).some(
+      (entry) => entry.supplierId === purchaseOrderData.supplierId && entryBalances[entry.id] !== undefined
+    )
   );
 }

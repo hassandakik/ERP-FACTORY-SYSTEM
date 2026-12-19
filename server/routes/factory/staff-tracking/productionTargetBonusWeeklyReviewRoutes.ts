@@ -1,3 +1,4 @@
+import { parseDecision, type WeeklyDecision } from "./weeklyBonusReviewDecision";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
@@ -50,44 +51,6 @@ function errorResponse(res: Response, error: unknown): Response {
           ? error.message
           : "Invalid weekly bonus review",
   });
-}
-interface WeeklyDecision {
-  weekStart: string;
-  workerId: number;
-  decision: "approved" | "rejected";
-  expectedAmount: string;
-  reviewToken: string;
-  note: string;
-}
-function parseDecision(body: unknown): WeeklyDecision | null {
-  if (!body || typeof body !== "object") return null;
-  const v = body as Record<string, unknown>;
-  if (
-    v.confirm !== true ||
-    !isBonusCategoryDate(v.weekStart) ||
-    mondayOfProductionBonusWeek(v.weekStart) !== v.weekStart ||
-    typeof v.workerId !== "number" ||
-    !Number.isSafeInteger(v.workerId) ||
-    v.workerId <= 0 ||
-    (v.decision !== "approved" && v.decision !== "rejected") ||
-    typeof v.expectedAmount !== "string" ||
-    !/^(?:0|[1-9]\d{0,5})\.\d{2}$/.test(v.expectedAmount) ||
-    Number(v.expectedAmount) <= 0 ||
-    typeof v.reviewToken !== "string" ||
-    !/^[a-f0-9]{64}$/.test(v.reviewToken) ||
-    (v.note !== undefined && typeof v.note !== "string")
-  )
-    return null;
-  const note = typeof v.note === "string" ? v.note.trim() : "";
-  if (note.length > 500) return null;
-  return {
-    weekStart: v.weekStart,
-    workerId: v.workerId,
-    decision: v.decision,
-    expectedAmount: v.expectedAmount,
-    reviewToken: v.reviewToken,
-    note,
-  };
 }
 type StoredReview = {
   id: number | string;
@@ -186,15 +149,7 @@ export function registerProductionTargetBonusWeeklyReviewRoutes(app: Express): v
             note: string | null;
           }>;
           if (saved.length) {
-            const previous = saved[0];
-            if (
-              previous.status !== command.decision ||
-              previous.amount !== command.expectedAmount ||
-              previous.snapshotHash !== command.reviewToken ||
-              (previous.note ?? "") !== command.note
-            )
-              fail(409, "Weekly bonus already has a different immutable decision");
-            return { replayed: true, reviewId: Number(previous.id), amount: previous.amount, status: previous.status };
+            return replayBonusDecision(saved, command);
           }
 
           const proposal = await loadWeeklyFlatBonusProposal(companyId, command.weekStart, tx);
@@ -278,4 +233,25 @@ export function registerProductionTargetBonusWeeklyReviewRoutes(app: Express): v
       }
     }
   );
+}
+
+function replayBonusDecision(
+  saved: {
+    id: number | string;
+    status: "approved" | "rejected";
+    amount: string;
+    snapshotHash: string;
+    note: string | null;
+  }[],
+  command: WeeklyDecision
+) {
+  const previous = saved[0];
+  if (
+    previous.status !== command.decision ||
+    previous.amount !== command.expectedAmount ||
+    previous.snapshotHash !== command.reviewToken ||
+    (previous.note ?? "") !== command.note
+  )
+    fail(409, "Weekly bonus already has a different immutable decision");
+  return { replayed: true, reviewId: Number(previous.id), amount: previous.amount, status: previous.status };
 }

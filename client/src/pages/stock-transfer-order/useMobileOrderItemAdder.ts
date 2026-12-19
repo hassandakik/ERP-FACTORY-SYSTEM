@@ -39,7 +39,7 @@ export function useMobileOrderItemAdder({
     }
 
     const quantity = parseFloat(mobileQty);
-    if (isNaN(quantity) || quantity <= 0) {
+    if (!(quantity > 0)) {
       toast({ title: "Enter a valid quantity", variant: "destructive" });
       return;
     }
@@ -48,37 +48,23 @@ export function useMobileOrderItemAdder({
     const sourceLocation = locations.find((location) => location.id === mobileSourceLocationId);
     if (!stockItem || !sourceLocation) return;
 
-    let rate = 0;
-    let availableQty = 0;
-    let hasAvailabilityData = false;
-    if (summaryData) {
-      let itemFound = false;
-      for (const group of summaryData.stockGroups) {
-        const matrixItem = group.items.find((item) => item.id === mobileSelectedItemId);
-        if (!matrixItem) continue;
-        itemFound = true;
-        const locationData = matrixItem.locationData[mobileSourceLocationId];
-        if (locationData) {
-          rate = locationData.rate ?? 0;
-          availableQty = locationData.quantity ?? 0;
-        }
-        break;
-      }
-      hasAvailabilityData = itemFound;
-      if (itemFound && availableQty <= 0) {
-        toast({
-          title: "No Stock",
-          description: `${stockItem.name} has no available stock at ${sourceLocation.name}`,
-          variant: "destructive",
-        });
-        return;
-      }
+    const availability = lookupAvailability(summaryData, mobileSelectedItemId, mobileSourceLocationId);
+    const hasAvailabilityData = availability !== undefined;
+    const rate = availability?.rate ?? 0;
+    const availableQty = availability?.quantity ?? 0;
+    if (hasAvailabilityData && availableQty <= 0) {
+      toast({
+        title: "No Stock",
+        description: `${stockItem.name} has no available stock at ${sourceLocation.name}`,
+        variant: "destructive",
+      });
+      return;
     }
 
     const existingIndex = orderItems.findIndex(
       (item) => item.stockItemId === mobileSelectedItemId && item.sourceLocationId === mobileSourceLocationId
     );
-    const currentAllocated = existingIndex >= 0 ? orderItems[existingIndex].quantity : 0;
+    const currentAllocated = orderItems[existingIndex]?.quantity ?? 0;
     const totalAfterAdd = currentAllocated + quantity;
 
     if (hasAvailabilityData && totalAfterAdd > availableQty) {
@@ -117,4 +103,12 @@ export function useMobileOrderItemAdder({
       description: `${formatNumber(quantity, 0)} ${stockItem.uom} of ${stockItem.name}`,
     });
   };
+}
+
+function lookupAvailability(summary: LocationSummaryResponse | undefined, itemId: number, locationId: number) {
+  for (const group of summary?.stockGroups ?? []) {
+    const item = group.items.find((candidate) => candidate.id === itemId);
+    if (item) return item.locationData[locationId] ?? { rate: 0, quantity: 0 };
+  }
+  return undefined;
 }

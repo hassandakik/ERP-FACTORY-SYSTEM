@@ -94,7 +94,27 @@ export function StockTransferExportWhatsAppSection() {
     const found = chats.find((x) => x.id === nextId);
     if (found) setGroupName(found.name);
   }
-
+  const renderSavedGroupRow = () => <div className="space-y-2">
+    <Label>Saved WhatsApp groups for {selectedCompany?.name || "current company"}</Label>
+    {groupQuery.isLoading ? (
+      <p className="text-sm text-muted-foreground">Loading groups…</p>
+    ) : groupQuery.isError ? (
+      <p className="text-sm text-destructive">Unable to load groups. Check the connection.</p>
+    ) : (groupQuery.data?.groups.length ?? 0) === 0 ? (
+      <p className="text-sm text-muted-foreground">No groups linked yet.</p>
+    ) : (
+      <div className="space-y-2">
+        {groupQuery.data?.groups.map((group) => (
+          <SavedGroupRow
+            key={group.id}
+            group={group}
+            removing={removeGroup.isPending}
+            onRemove={() => removeGroup.mutate(group.id)}
+          />
+        ))}
+      </div>
+    )}
+  </div>;
   return (
     <>
       <Card data-testid="stock-transfer-export-whatsapp-settings">
@@ -117,27 +137,7 @@ export function StockTransferExportWhatsAppSection() {
               Uses the main Green API instance from Settings → Export Center.
             </span>
           </div>
-          <div className="space-y-2">
-            <Label>Saved WhatsApp groups for {selectedCompany?.name || "current company"}</Label>
-            {groupQuery.isLoading ? (
-              <p className="text-sm text-muted-foreground">Loading groups…</p>
-            ) : groupQuery.isError ? (
-              <p className="text-sm text-destructive">Unable to load groups. Check the connection.</p>
-            ) : (groupQuery.data?.groups.length ?? 0) === 0 ? (
-              <p className="text-sm text-muted-foreground">No groups linked yet.</p>
-            ) : (
-              <div className="space-y-2">
-                {groupQuery.data?.groups.map((group) => (
-                  <SavedGroupRow
-                    key={group.id}
-                    group={group}
-                    removing={removeGroup.isPending}
-                    onRemove={() => removeGroup.mutate(group.id)}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+          {renderSavedGroupRow()}
           <div className="space-y-3 rounded-md border p-3">
             <div className="flex items-center justify-between gap-2">
               <Label>Add a WhatsApp group</Label>

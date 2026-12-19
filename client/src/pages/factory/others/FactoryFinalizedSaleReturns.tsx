@@ -43,6 +43,18 @@ export default function FactoryFinalizedSaleReturns() {
   );
   const historyPages = Math.max(1, Math.ceil(filteredHistory.length / 100));
   const currentHistoryPage = Math.min(historyPage, historyPages);
+  const renderButton = (activeDetail: NonNullable<typeof detail>) => <Button
+    onClick={() => model.mutation.mutate()}
+    disabled={
+      !!activeDetail.blockedReason ||
+      model.chosen.length === 0 ||
+      model.reason.trim().length < 5 ||
+      !model.confirmed ||
+      model.mutation.isPending
+    }
+  >
+    {model.mutation.isPending ? model.copy.posting : model.copy.apply}
+  </Button>;
   return (
     <div className="space-y-5" data-testid="finalized-sale-returns">
       <div>
@@ -121,18 +133,7 @@ export default function FactoryFinalizedSaleReturns() {
             <Checkbox checked={model.confirmed} onCheckedChange={(v) => model.setConfirmed(v === true)} />
             {model.copy.physicalConfirm}
           </label>
-          <Button
-            onClick={() => model.mutation.mutate()}
-            disabled={
-              !!detail.blockedReason ||
-              model.chosen.length === 0 ||
-              model.reason.trim().length < 5 ||
-              !model.confirmed ||
-              model.mutation.isPending
-            }
-          >
-            {model.mutation.isPending ? model.copy.posting : model.copy.apply}
-          </Button>
+          {renderButton(detail)}
           {model.result && (
             <p className="text-sm" role="status">
               {model.copy.posted} {model.result.quantity} {model.copy.returnedBales} · {model.copy.reducedBy}{" "}
@@ -142,7 +143,6 @@ export default function FactoryFinalizedSaleReturns() {
           )}
         </div>
       )}
-
       <div className="space-y-2 border-t pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">{model.copy.history}</h3>

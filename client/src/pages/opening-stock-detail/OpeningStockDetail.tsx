@@ -48,7 +48,100 @@ export default function OpeningStockDetail() {
   const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;
   const noMatches = <p className="p-6 text-center text-sm text-muted-foreground">{uiLabel("noRowsMatchFilters")}</p>;
   const emptyItems = filteredOut ? noMatches : <EmptyState title="No items in this stock group." />;
-
+  const renderStockRows = () =>
+    isLoading ? (
+      <div className="p-4 space-y-3">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+    ) : isError && !data ? (
+      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
+    ) : filteredOut ? (
+      noMatches
+    ) : allItems.length > 0 ? (
+      <>
+        {items.filteredRows.map((item) => (
+          <div
+            key={item.id}
+            className="grid grid-cols-7 p-3 cursor-pointer hover-elevate"
+            {...activationProps(() => handleItemClick(item.id))}
+            data-testid={`row-stock-item-${item.id}`}
+          >
+            <div className="font-medium truncate flex items-center gap-1" title={item.name}>
+              <Search className="h-3 w-3 text-muted-foreground" />
+              {item.name}
+            </div>
+            {/* Opening Balance */}
+            <div className="text-end font-mono text-sm">{formatQty(item.opening.quantity, item.uom)}</div>
+            <div className="text-end font-mono text-sm">{formatNumber(item.opening.rate)}</div>
+            <div className="text-end font-mono text-sm">
+              {item.opening.value === 0 ? "" : formatAmount(item.opening.value)}
+            </div>
+            {/* Closing Balance */}
+            <div className="text-end font-mono text-sm border-s ps-2">{formatQty(item.closing.quantity, item.uom)}</div>
+            <div className="text-end font-mono text-sm">{formatNumber(item.closing.rate)}</div>
+            <div className="text-end font-mono text-sm">
+              {item.closing.value === 0 ? "" : formatAmount(item.closing.value)}
+            </div>
+          </div>
+        ))}
+      </>
+    ) : (
+      <EmptyState title="No items in this stock group." className="m-4" />
+    );
+  const renderErpMobileSummaryGrid = () => (
+    <div className="space-y-3" data-testid="opening-stock-detail-phone">
+      {data?.grandTotal && (
+        <ErpMobileSummaryGrid
+          items={[
+            { label: "Opening qty", value: `${formatNumber(data.grandTotal.opening.quantity)} BL` },
+            { label: "Opening value", value: formatAmount(data.grandTotal.opening.value) },
+            { label: "Closing qty", value: `${formatNumber(data.grandTotal.closing.quantity)} BL` },
+            { label: "Closing value", value: formatAmount(data.grandTotal.closing.value) },
+          ]}
+        />
+      )}
+      {isLoading ? (
+        <div className="space-y-2">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-24 w-full" />
+          ))}
+        </div>
+      ) : isError && !data ? (
+        <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
+      ) : (
+        <ErpMobileRecordList isEmpty={!items.filteredRows.length} empty={emptyItems}>
+          {items.filteredRows.map((item) => (
+            <ErpMobileRecordCard
+              key={item.id}
+              data-testid={`card-stock-item-${item.id}`}
+              title={item.name}
+              value={item.closing.value === 0 ? undefined : formatAmount(item.closing.value)}
+              onOpen={() => handleItemClick(item.id)}
+              openLabel={item.name}
+              fields={[
+                { label: "Opening qty", value: formatQty(item.opening.quantity, item.uom), numeric: true },
+                { label: "Closing qty", value: formatQty(item.closing.quantity, item.uom), numeric: true },
+                { label: "Opening rate", value: formatNumber(item.opening.rate), numeric: true },
+                { label: "Closing rate", value: formatNumber(item.closing.rate), numeric: true },
+                {
+                  label: "Opening value",
+                  value: item.opening.value === 0 ? "—" : formatAmount(item.opening.value),
+                  numeric: true,
+                },
+                {
+                  label: "Closing value",
+                  value: item.closing.value === 0 ? "—" : formatAmount(item.closing.value),
+                  numeric: true,
+                },
+              ]}
+            />
+          ))}
+        </ErpMobileRecordList>
+      )}
+    </div>
+  );
   return (
     <div className="space-y-6 sm:p-6">
       <PageHeader
@@ -79,58 +172,8 @@ export default function OpeningStockDetail() {
           testId="opening-stock-items-filtered"
         />
       )}
-
       {isPhone ? (
-        <div className="space-y-3" data-testid="opening-stock-detail-phone">
-          {data?.grandTotal && (
-            <ErpMobileSummaryGrid
-              items={[
-                { label: "Opening qty", value: `${formatNumber(data.grandTotal.opening.quantity)} BL` },
-                { label: "Opening value", value: formatAmount(data.grandTotal.opening.value) },
-                { label: "Closing qty", value: `${formatNumber(data.grandTotal.closing.quantity)} BL` },
-                { label: "Closing value", value: formatAmount(data.grandTotal.closing.value) },
-              ]}
-            />
-          )}
-          {isLoading ? (
-            <div className="space-y-2">
-              {[1, 2, 3, 4].map((i) => (
-                <Skeleton key={i} className="h-24 w-full" />
-              ))}
-            </div>
-          ) : isError && !data ? (
-            <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
-          ) : (
-            <ErpMobileRecordList isEmpty={!items.filteredRows.length} empty={emptyItems}>
-              {items.filteredRows.map((item) => (
-                <ErpMobileRecordCard
-                  key={item.id}
-                  data-testid={`card-stock-item-${item.id}`}
-                  title={item.name}
-                  value={item.closing.value === 0 ? undefined : formatAmount(item.closing.value)}
-                  onOpen={() => handleItemClick(item.id)}
-                  openLabel={item.name}
-                  fields={[
-                    { label: "Opening qty", value: formatQty(item.opening.quantity, item.uom), numeric: true },
-                    { label: "Closing qty", value: formatQty(item.closing.quantity, item.uom), numeric: true },
-                    { label: "Opening rate", value: formatNumber(item.opening.rate), numeric: true },
-                    { label: "Closing rate", value: formatNumber(item.closing.rate), numeric: true },
-                    {
-                      label: "Opening value",
-                      value: item.opening.value === 0 ? "—" : formatAmount(item.opening.value),
-                      numeric: true,
-                    },
-                    {
-                      label: "Closing value",
-                      value: item.closing.value === 0 ? "—" : formatAmount(item.closing.value),
-                      numeric: true,
-                    },
-                  ]}
-                />
-              ))}
-            </ErpMobileRecordList>
-          )}
-        </div>
+        renderErpMobileSummaryGrid()
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
@@ -138,51 +181,7 @@ export default function OpeningStockDetail() {
             {renderOpeningStockDetailDiv()}
 
             {/* Body */}
-            <div className="divide-y min-w-[560px]">
-              {isLoading ? (
-                <div className="p-4 space-y-3">
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                    <Skeleton key={i} className="h-10 w-full" />
-                  ))}
-                </div>
-              ) : isError && !data ? (
-                <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-              ) : filteredOut ? (
-                noMatches
-              ) : allItems.length > 0 ? (
-                <>
-                  {items.filteredRows.map((item) => (
-                    <div
-                      key={item.id}
-                      className="grid grid-cols-7 p-3 cursor-pointer hover-elevate"
-                      {...activationProps(() => handleItemClick(item.id))}
-                      data-testid={`row-stock-item-${item.id}`}
-                    >
-                      <div className="font-medium truncate flex items-center gap-1" title={item.name}>
-                        <Search className="h-3 w-3 text-muted-foreground" />
-                        {item.name}
-                      </div>
-                      {/* Opening Balance */}
-                      <div className="text-end font-mono text-sm">{formatQty(item.opening.quantity, item.uom)}</div>
-                      <div className="text-end font-mono text-sm">{formatNumber(item.opening.rate)}</div>
-                      <div className="text-end font-mono text-sm">
-                        {item.opening.value === 0 ? "" : formatAmount(item.opening.value)}
-                      </div>
-                      {/* Closing Balance */}
-                      <div className="text-end font-mono text-sm border-s ps-2">
-                        {formatQty(item.closing.quantity, item.uom)}
-                      </div>
-                      <div className="text-end font-mono text-sm">{formatNumber(item.closing.rate)}</div>
-                      <div className="text-end font-mono text-sm">
-                        {item.closing.value === 0 ? "" : formatAmount(item.closing.value)}
-                      </div>
-                    </div>
-                  ))}
-                </>
-              ) : (
-                <EmptyState title="No items in this stock group." className="m-4" />
-              )}
-            </div>
+            <div className="divide-y min-w-[560px]">{renderStockRows()}</div>
 
             {/* Grand Total */}
             {data?.grandTotal && (

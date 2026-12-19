@@ -14,187 +14,15 @@ import {
 
 export async function rebuildPurchaseOrderVoucherEntries(
   { existingEntries }: Pick<Awaited<ReturnType<typeof updatePurchaseOrderVoucherTotal>>, "existingEntries">,
-  newFreightParentAccountId: {
-    existingPO: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["existingPO"];
-    voucherTotalMismatch: LockedPurchaseOrderUpdateResult["voucherTotalMismatch"];
-    newLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newLocalVoucherTotal"];
-    oldLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["oldLocalVoucherTotal"];
-    freightPaidByChanged: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["freightPaidByChanged"];
-    freightOwnAccountChanged: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["freightOwnAccountChanged"];
-    freightParentVoucherNeedsUpdate: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["freightParentVoucherNeedsUpdate"];
-    tx: DbTransaction;
-    req: Request;
-    newHasParentFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasParentFreight"];
-    newFreightParentAccountId: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["newFreightParentAccountId"];
-    _pfParentId: LockedPurchaseOrderUpdateResult["_pfParentId"];
-    _isSameCompanyOrNoInterco: LockedPurchaseOrderUpdateResult["_isSameCompanyOrNoInterco"];
-    newFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreight"];
-    newGrandTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newGrandTotal"];
-    supplierTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["supplierTotal"];
-    _freightNarration: LockedPurchaseOrderUpdateResult["_freightNarration"];
-    newHasOwnFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasOwnFreight"];
-    newFreightOwnAccountId: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreightOwnAccountId"];
-  }["newFreightParentAccountId"],
-  tx: {
-    existingPO: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["existingPO"];
-    voucherTotalMismatch: LockedPurchaseOrderUpdateResult["voucherTotalMismatch"];
-    newLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newLocalVoucherTotal"];
-    oldLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["oldLocalVoucherTotal"];
-    freightPaidByChanged: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["freightPaidByChanged"];
-    freightOwnAccountChanged: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["freightOwnAccountChanged"];
-    freightParentVoucherNeedsUpdate: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["freightParentVoucherNeedsUpdate"];
-    tx: DbTransaction;
-    req: Request;
-    newHasParentFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasParentFreight"];
-    newFreightParentAccountId: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["newFreightParentAccountId"];
-    _pfParentId: LockedPurchaseOrderUpdateResult["_pfParentId"];
-    _isSameCompanyOrNoInterco: LockedPurchaseOrderUpdateResult["_isSameCompanyOrNoInterco"];
-    newFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreight"];
-    newGrandTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newGrandTotal"];
-    supplierTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["supplierTotal"];
-    _freightNarration: LockedPurchaseOrderUpdateResult["_freightNarration"];
-    newHasOwnFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasOwnFreight"];
-    newFreightOwnAccountId: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreightOwnAccountId"];
-  }["tx"],
-  newGrandTotal: {
-    existingPO: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["existingPO"];
-    voucherTotalMismatch: LockedPurchaseOrderUpdateResult["voucherTotalMismatch"];
-    newLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newLocalVoucherTotal"];
-    oldLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["oldLocalVoucherTotal"];
-    freightPaidByChanged: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["freightPaidByChanged"];
-    freightOwnAccountChanged: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["freightOwnAccountChanged"];
-    freightParentVoucherNeedsUpdate: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["freightParentVoucherNeedsUpdate"];
-    tx: DbTransaction;
-    req: Request;
-    newHasParentFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasParentFreight"];
-    newFreightParentAccountId: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["newFreightParentAccountId"];
-    _pfParentId: LockedPurchaseOrderUpdateResult["_pfParentId"];
-    _isSameCompanyOrNoInterco: LockedPurchaseOrderUpdateResult["_isSameCompanyOrNoInterco"];
-    newFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreight"];
-    newGrandTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newGrandTotal"];
-    supplierTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["supplierTotal"];
-    _freightNarration: LockedPurchaseOrderUpdateResult["_freightNarration"];
-    newHasOwnFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasOwnFreight"];
-    newFreightOwnAccountId: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreightOwnAccountId"];
-  }["newGrandTotal"],
-  supplierTotal: {
-    existingPO: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["existingPO"];
-    voucherTotalMismatch: LockedPurchaseOrderUpdateResult["voucherTotalMismatch"];
-    newLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newLocalVoucherTotal"];
-    oldLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["oldLocalVoucherTotal"];
-    freightPaidByChanged: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["freightPaidByChanged"];
-    freightOwnAccountChanged: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["freightOwnAccountChanged"];
-    freightParentVoucherNeedsUpdate: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["freightParentVoucherNeedsUpdate"];
-    tx: DbTransaction;
-    req: Request;
-    newHasParentFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasParentFreight"];
-    newFreightParentAccountId: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["newFreightParentAccountId"];
-    _pfParentId: LockedPurchaseOrderUpdateResult["_pfParentId"];
-    _isSameCompanyOrNoInterco: LockedPurchaseOrderUpdateResult["_isSameCompanyOrNoInterco"];
-    newFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreight"];
-    newGrandTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newGrandTotal"];
-    supplierTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["supplierTotal"];
-    _freightNarration: LockedPurchaseOrderUpdateResult["_freightNarration"];
-    newHasOwnFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasOwnFreight"];
-    newFreightOwnAccountId: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreightOwnAccountId"];
-  }["supplierTotal"],
-  newFreight: {
-    existingPO: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["existingPO"];
-    voucherTotalMismatch: LockedPurchaseOrderUpdateResult["voucherTotalMismatch"];
-    newLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newLocalVoucherTotal"];
-    oldLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["oldLocalVoucherTotal"];
-    freightPaidByChanged: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["freightPaidByChanged"];
-    freightOwnAccountChanged: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["freightOwnAccountChanged"];
-    freightParentVoucherNeedsUpdate: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["freightParentVoucherNeedsUpdate"];
-    tx: DbTransaction;
-    req: Request;
-    newHasParentFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasParentFreight"];
-    newFreightParentAccountId: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["newFreightParentAccountId"];
-    _pfParentId: LockedPurchaseOrderUpdateResult["_pfParentId"];
-    _isSameCompanyOrNoInterco: LockedPurchaseOrderUpdateResult["_isSameCompanyOrNoInterco"];
-    newFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreight"];
-    newGrandTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newGrandTotal"];
-    supplierTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["supplierTotal"];
-    _freightNarration: LockedPurchaseOrderUpdateResult["_freightNarration"];
-    newHasOwnFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasOwnFreight"];
-    newFreightOwnAccountId: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreightOwnAccountId"];
-  }["newFreight"],
-  _freightNarration: {
-    existingPO: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["existingPO"];
-    voucherTotalMismatch: LockedPurchaseOrderUpdateResult["voucherTotalMismatch"];
-    newLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newLocalVoucherTotal"];
-    oldLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["oldLocalVoucherTotal"];
-    freightPaidByChanged: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["freightPaidByChanged"];
-    freightOwnAccountChanged: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["freightOwnAccountChanged"];
-    freightParentVoucherNeedsUpdate: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["freightParentVoucherNeedsUpdate"];
-    tx: DbTransaction;
-    req: Request;
-    newHasParentFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasParentFreight"];
-    newFreightParentAccountId: Extract<
-      ContainerFreightWriteRoutesStepResult,
-      { done: false }
-    >["newFreightParentAccountId"];
-    _pfParentId: LockedPurchaseOrderUpdateResult["_pfParentId"];
-    _isSameCompanyOrNoInterco: LockedPurchaseOrderUpdateResult["_isSameCompanyOrNoInterco"];
-    newFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreight"];
-    newGrandTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newGrandTotal"];
-    supplierTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["supplierTotal"];
-    _freightNarration: LockedPurchaseOrderUpdateResult["_freightNarration"];
-    newHasOwnFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasOwnFreight"];
-    newFreightOwnAccountId: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreightOwnAccountId"];
-  }["_freightNarration"],
-  poVoucherId: number
+  {
+    newFreightParentAccountId,
+    tx,
+    newGrandTotal,
+    supplierTotal,
+    newFreight,
+    _freightNarration,
+    poVoucherId,
+  }: VoucherRebuildInput
 ) {
   // ── Same-company parent freight ──────────────────────────────────────
   // The PO is on the parent company itself (or there is no interco config).
@@ -212,17 +40,18 @@ export async function rebuildPurchaseOrderVoucherEntries(
   let mainCrEntryId: number | null = null;
   const toDeleteIds: number[] = [];
   const freightCrCandidatesPatch: number[] = [];
-
   for (const entry of existingEntries) {
     const acctId = entry.ledgerAccountId as number | null;
     const isDebit = isDebitOnly(entry);
     const isCredit = isCreditOnly(entry);
-
-    if (isCredit && acctId === newFreightParentAccountId) {
+    const matchesCreditAcctIdFreight = () => isCredit && acctId === newFreightParentAccountId;
+    const matchesDebitPurchasesEntryId = () => isDebit && purchasesEntryId === null;
+    const matchesCreditMainCrEntry = () => isCredit && mainCrEntryId === null;
+    if (matchesCreditAcctIdFreight()) {
       freightCrCandidatesPatch.push(entry.id);
-    } else if (isDebit && purchasesEntryId === null) {
+    } else if (matchesDebitPurchasesEntryId()) {
       purchasesEntryId = entry.id; // first DR = purchases
-    } else if (isCredit && mainCrEntryId === null) {
+    } else if (matchesCreditMainCrEntry()) {
       mainCrEntryId = entry.id; // first non-freight CR = supplier payable
     } else {
       toDeleteIds.push(entry.id); // extras — delete
@@ -230,7 +59,6 @@ export async function rebuildPurchaseOrderVoucherEntries(
   }
   const freightCrEntryId: number | null = freightCrCandidatesPatch[0] ?? null;
   toDeleteIds.push(...freightCrCandidatesPatch.slice(1));
-
   if (toDeleteIds.length > 0) {
     await tx.delete(voucherEntries).where(inArray(voucherEntries.id, toDeleteIds));
   }
@@ -270,3 +98,187 @@ export async function rebuildPurchaseOrderVoucherEntries(
     });
   }
 }
+
+type VoucherRebuildInput = {
+  newFreightParentAccountId: {
+    existingPO: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["existingPO"];
+    voucherTotalMismatch: LockedPurchaseOrderUpdateResult["voucherTotalMismatch"];
+    newLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newLocalVoucherTotal"];
+    oldLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["oldLocalVoucherTotal"];
+    freightPaidByChanged: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["freightPaidByChanged"];
+    freightOwnAccountChanged: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["freightOwnAccountChanged"];
+    freightParentVoucherNeedsUpdate: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["freightParentVoucherNeedsUpdate"];
+    tx: DbTransaction;
+    req: Request;
+    newHasParentFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasParentFreight"];
+    newFreightParentAccountId: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["newFreightParentAccountId"];
+    _pfParentId: LockedPurchaseOrderUpdateResult["_pfParentId"];
+    _isSameCompanyOrNoInterco: LockedPurchaseOrderUpdateResult["_isSameCompanyOrNoInterco"];
+    newFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreight"];
+    newGrandTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newGrandTotal"];
+    supplierTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["supplierTotal"];
+    _freightNarration: LockedPurchaseOrderUpdateResult["_freightNarration"];
+    newHasOwnFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasOwnFreight"];
+    newFreightOwnAccountId: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreightOwnAccountId"];
+  }["newFreightParentAccountId"];
+  tx: {
+    existingPO: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["existingPO"];
+    voucherTotalMismatch: LockedPurchaseOrderUpdateResult["voucherTotalMismatch"];
+    newLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newLocalVoucherTotal"];
+    oldLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["oldLocalVoucherTotal"];
+    freightPaidByChanged: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["freightPaidByChanged"];
+    freightOwnAccountChanged: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["freightOwnAccountChanged"];
+    freightParentVoucherNeedsUpdate: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["freightParentVoucherNeedsUpdate"];
+    tx: DbTransaction;
+    req: Request;
+    newHasParentFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasParentFreight"];
+    newFreightParentAccountId: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["newFreightParentAccountId"];
+    _pfParentId: LockedPurchaseOrderUpdateResult["_pfParentId"];
+    _isSameCompanyOrNoInterco: LockedPurchaseOrderUpdateResult["_isSameCompanyOrNoInterco"];
+    newFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreight"];
+    newGrandTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newGrandTotal"];
+    supplierTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["supplierTotal"];
+    _freightNarration: LockedPurchaseOrderUpdateResult["_freightNarration"];
+    newHasOwnFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasOwnFreight"];
+    newFreightOwnAccountId: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreightOwnAccountId"];
+  }["tx"];
+  newGrandTotal: {
+    existingPO: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["existingPO"];
+    voucherTotalMismatch: LockedPurchaseOrderUpdateResult["voucherTotalMismatch"];
+    newLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newLocalVoucherTotal"];
+    oldLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["oldLocalVoucherTotal"];
+    freightPaidByChanged: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["freightPaidByChanged"];
+    freightOwnAccountChanged: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["freightOwnAccountChanged"];
+    freightParentVoucherNeedsUpdate: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["freightParentVoucherNeedsUpdate"];
+    tx: DbTransaction;
+    req: Request;
+    newHasParentFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasParentFreight"];
+    newFreightParentAccountId: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["newFreightParentAccountId"];
+    _pfParentId: LockedPurchaseOrderUpdateResult["_pfParentId"];
+    _isSameCompanyOrNoInterco: LockedPurchaseOrderUpdateResult["_isSameCompanyOrNoInterco"];
+    newFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreight"];
+    newGrandTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newGrandTotal"];
+    supplierTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["supplierTotal"];
+    _freightNarration: LockedPurchaseOrderUpdateResult["_freightNarration"];
+    newHasOwnFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasOwnFreight"];
+    newFreightOwnAccountId: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreightOwnAccountId"];
+  }["newGrandTotal"];
+  supplierTotal: {
+    existingPO: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["existingPO"];
+    voucherTotalMismatch: LockedPurchaseOrderUpdateResult["voucherTotalMismatch"];
+    newLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newLocalVoucherTotal"];
+    oldLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["oldLocalVoucherTotal"];
+    freightPaidByChanged: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["freightPaidByChanged"];
+    freightOwnAccountChanged: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["freightOwnAccountChanged"];
+    freightParentVoucherNeedsUpdate: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["freightParentVoucherNeedsUpdate"];
+    tx: DbTransaction;
+    req: Request;
+    newHasParentFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasParentFreight"];
+    newFreightParentAccountId: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["newFreightParentAccountId"];
+    _pfParentId: LockedPurchaseOrderUpdateResult["_pfParentId"];
+    _isSameCompanyOrNoInterco: LockedPurchaseOrderUpdateResult["_isSameCompanyOrNoInterco"];
+    newFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreight"];
+    newGrandTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newGrandTotal"];
+    supplierTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["supplierTotal"];
+    _freightNarration: LockedPurchaseOrderUpdateResult["_freightNarration"];
+    newHasOwnFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasOwnFreight"];
+    newFreightOwnAccountId: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreightOwnAccountId"];
+  }["supplierTotal"];
+  newFreight: {
+    existingPO: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["existingPO"];
+    voucherTotalMismatch: LockedPurchaseOrderUpdateResult["voucherTotalMismatch"];
+    newLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newLocalVoucherTotal"];
+    oldLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["oldLocalVoucherTotal"];
+    freightPaidByChanged: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["freightPaidByChanged"];
+    freightOwnAccountChanged: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["freightOwnAccountChanged"];
+    freightParentVoucherNeedsUpdate: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["freightParentVoucherNeedsUpdate"];
+    tx: DbTransaction;
+    req: Request;
+    newHasParentFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasParentFreight"];
+    newFreightParentAccountId: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["newFreightParentAccountId"];
+    _pfParentId: LockedPurchaseOrderUpdateResult["_pfParentId"];
+    _isSameCompanyOrNoInterco: LockedPurchaseOrderUpdateResult["_isSameCompanyOrNoInterco"];
+    newFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreight"];
+    newGrandTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newGrandTotal"];
+    supplierTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["supplierTotal"];
+    _freightNarration: LockedPurchaseOrderUpdateResult["_freightNarration"];
+    newHasOwnFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasOwnFreight"];
+    newFreightOwnAccountId: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreightOwnAccountId"];
+  }["newFreight"];
+  _freightNarration: {
+    existingPO: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["existingPO"];
+    voucherTotalMismatch: LockedPurchaseOrderUpdateResult["voucherTotalMismatch"];
+    newLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newLocalVoucherTotal"];
+    oldLocalVoucherTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["oldLocalVoucherTotal"];
+    freightPaidByChanged: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["freightPaidByChanged"];
+    freightOwnAccountChanged: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["freightOwnAccountChanged"];
+    freightParentVoucherNeedsUpdate: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["freightParentVoucherNeedsUpdate"];
+    tx: DbTransaction;
+    req: Request;
+    newHasParentFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasParentFreight"];
+    newFreightParentAccountId: Extract<
+      ContainerFreightWriteRoutesStepResult,
+      { done: false }
+    >["newFreightParentAccountId"];
+    _pfParentId: LockedPurchaseOrderUpdateResult["_pfParentId"];
+    _isSameCompanyOrNoInterco: LockedPurchaseOrderUpdateResult["_isSameCompanyOrNoInterco"];
+    newFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreight"];
+    newGrandTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newGrandTotal"];
+    supplierTotal: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["supplierTotal"];
+    _freightNarration: LockedPurchaseOrderUpdateResult["_freightNarration"];
+    newHasOwnFreight: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newHasOwnFreight"];
+    newFreightOwnAccountId: Extract<ContainerFreightWriteRoutesStepResult, { done: false }>["newFreightOwnAccountId"];
+  }["_freightNarration"];
+  poVoucherId: number;
+};

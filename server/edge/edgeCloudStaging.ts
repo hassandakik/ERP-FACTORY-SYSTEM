@@ -11,7 +11,6 @@ export class EdgeStageConflict extends Error {
     this.name = "EdgeStageConflict";
   }
 }
-
 export async function stageVoucherEvents(pool: Pool, body: unknown, siteId: string) {
   const events = validateStageEnvelope(body, siteId);
   const client = await pool.connect();
@@ -36,14 +35,13 @@ export async function stageVoucherEvents(pool: Pool, body: unknown, siteId: stri
       );
       if (existing.rowCount) {
         const old = existing.rows[0];
-        if (
-          String(old.operation_id) !== e.operationId ||
+        const matchesOldOperationIdId = () => String(old.operation_id) !== e.operationId ||
           Number(old.company_id) !== e.companyId ||
           Number(old.local_voucher_id) !== e.localVoucherId ||
           String(old.operation_kind) !== e.kind ||
           String(old.actor_user_id) !== e.actorUserId ||
-          String(old.payload_sha256).trim() !== e.payloadSha256
-        ) {
+          String(old.payload_sha256).trim() !== e.payloadSha256;
+        if (matchesOldOperationIdId()) {
           throw new EdgeStageConflict("EDGE_SYNC_DIVERGENT_REPLAY");
         }
         continue;
@@ -68,7 +66,8 @@ export async function stageVoucherEvents(pool: Pool, body: unknown, siteId: stri
           ]
         );
       } catch (error) {
-        if (error instanceof Error && "code" in error && error.code === "23505") {
+        const matchesInstanceofCode23505 = () => error instanceof Error && "code" in error && error.code === "23505";
+        if (matchesInstanceofCode23505()) {
           throw new EdgeStageConflict("EDGE_SYNC_DUPLICATE_OPERATION_ID");
         }
         throw error;

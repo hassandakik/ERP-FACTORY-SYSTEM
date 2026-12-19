@@ -40,7 +40,8 @@ export function useStockEntryHistoryModel({
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60_000,
   });
-  const companyAccess = myAccess?.companyId === selectedCompany?.id && selectedCompany?.id ? myAccess : undefined;
+  const resolveCompanyAccess = () => myAccess?.companyId === selectedCompany?.id && selectedCompany?.id ? myAccess : undefined;
+  const companyAccess = resolveCompanyAccess();
   const canReadWorkerPicker =
     canUseFactorySurface(companyAccess, "factory/stock-entry", ["hide_tab_stockentry_history"]) ||
     canUseFactorySurface(companyAccess, "factory/payroll-hub", ["hide_tab_payrollhub_workers"]);
@@ -48,7 +49,6 @@ export function useStockEntryHistoryModel({
     "hide_tab_stockentry_production_targets",
   ]);
   const today = toIsoLocalDate(new Date());
-
   const [fromDate, setFromDate] = useState(today);
   const [toDate, setToDate] = useState(today);
   const [selectedWorkerId, setSelectedWorkerId] = useState("all");

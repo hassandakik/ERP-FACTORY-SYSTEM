@@ -94,10 +94,9 @@ export function registerInvoiceLoadingSessionReportRoutes(app: Express) {
         cellFill(tc, "FF1E3A5F");
         tc.alignment = { horizontal: "center", vertical: "middle" };
         ws.getRow(1).height = 28;
-
         // Meta info
         ws.getRow(2).height = 6;
-        const metaItems = [
+        const resolveMetaItems = () => [
           ["Invoice", invoice?.invoiceNumber || `#${session.invoiceId}`, "Customer", invoice?.customerName || ""],
           ["Status", session.status, "Truck No", session.truckNo || "—"],
           ["Driver", session.driverName || "—", "Notes", session.notes || "—"],
@@ -114,6 +113,7 @@ export function registerInvoiceLoadingSessionReportRoutes(app: Express) {
             remainingBales.length.toString(),
           ],
         ];
+        const metaItems = resolveMetaItems();
         let r = 3;
         metaItems.forEach((row) => {
           [0, 2].forEach((ci) => {

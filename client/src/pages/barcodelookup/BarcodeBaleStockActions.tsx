@@ -1,3 +1,4 @@
+import type { AppMode } from "../../lib/factoryApiHelpers";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight, Undo2 } from "lucide-react";
@@ -38,8 +39,7 @@ export function BarcodeBaleStockActions({ bale, reference, location, onUpdated }
     staleTime: 0,
   });
 
-  if (appMode !== "factory" || !companyId || !reference || bale.archivedRecord ||
-      !["LOST", "IN_STOCK"].includes(bale.status)) return null;
+  if (hideStockActions(appMode, companyId, reference, bale)) return null;
 
   async function submit() {
     if (busy || !destination || (!recover && Number(destination) === location.id)) return;
@@ -70,6 +70,9 @@ export function BarcodeBaleStockActions({ bale, reference, location, onUpdated }
       setError(err instanceof Error ? err.message : String(err));
     } finally { setBusy(false); }
   }
+  const renderButton = () => <Button disabled={busy || !destination || !options.data?.some(row => row.id === Number(destination))} onClick={() => void submit()}>
+    {busy ? "Saving…" : recover ? "Return to Stock" : "Confirm Move"}
+  </Button>;
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)} data-testid={recover ? "button-recover-lost-bale" : "button-move-stock-bale"}>
@@ -104,12 +107,19 @@ export function BarcodeBaleStockActions({ bale, reference, location, onUpdated }
           </div>
           <DialogFooter>
             <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button>
-            <Button disabled={busy || !destination || !options.data?.some(row => row.id === Number(destination))} onClick={() => void submit()}>
-              {busy ? "Saving…" : recover ? "Return to Stock" : "Confirm Move"}
-            </Button>
+            {renderButton()}
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+function hideStockActions(appMode: AppMode, companyId: number, reference: string, bale: BaleInfo) {
+  return (
+    appMode !== "factory" ||
+    !companyId ||
+    !reference ||
+    bale.archivedRecord ||
+    !["LOST", "IN_STOCK"].includes(bale.status)
   );
 }

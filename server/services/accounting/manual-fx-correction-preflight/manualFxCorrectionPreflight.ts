@@ -55,9 +55,7 @@ export async function getManualFxCorrectionPreflight(
   companyId: number,
   voucherId: number
 ): Promise<ManualFxCorrectionPreflight> {
-  if (!Number.isSafeInteger(companyId) || companyId <= 0 || !Number.isSafeInteger(voucherId) || voucherId <= 0) {
-    throw new RangeError("FX_CORRECTION_INVALID_ID");
-  }
+  validateCompany(companyId, voucherId);
   const snapshot = await db.transaction(async (tx) => {
     await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`);
     await assertTransactionCompanyScope(tx, companyId);
@@ -136,45 +134,48 @@ export async function getManualFxCorrectionPreflight(
   });
   const candidates: ManualFxCorrectionCandidate[] = [];
   let unresolved = 0;
-  for (const row of valuation.accounts) {
-    const manualMovement = manualByTarget.get(row.accountKey);
-    if (!manualMovement) continue;
-    if (
-      row.provisional ||
-      row.currentTranslatedUsd === null ||
-      !["cash_bank", "loan", "customer"].includes(row.eligibility)
-    ) {
-      unresolved++;
-      continue;
+  const collectManualCorrectionCandidates = () => {
+    for (const row of valuation.accounts) {
+      const manualMovement = manualByTarget.get(row.accountKey);
+      if (!manualMovement) continue;
+      if (
+        row.provisional ||
+        row.currentTranslatedUsd === null ||
+        !["cash_bank", "loan", "customer"].includes(row.eligibility)
+      ) {
+        unresolved++;
+        continue;
+      }
+      const foreignHolding = Object.entries(row.nativeBalancesByCurrency).some(
+        ([currency, amount]) => currency !== "USD" && !new Decimal(amount).isZero()
+      );
+      if (!foreignHolding) {
+        unresolved++;
+        continue;
+      }
+      // The live book already contains the manual journal. The proposed base-only
+      // replacement must use the book after subtracting that manual movement.
+      const pendingManual = snapshot.header?.reversed ? new Decimal(0) : manualMovement;
+      const beforeManual = new Decimal(row.bookClosingUsd).minus(pendingManual);
+      // Native USD cash was also reduced by the erroneous IDENTITY journal.
+      // Reversing it raises both the native current translation AND the book.
+      const translatedAfterReversal = new Decimal(row.currentTranslatedUsd).minus(pendingManual);
+      candidates.push({
+        accountKey: row.accountKey,
+        accountName: row.name,
+        bookClosingUsd: row.bookClosingUsd,
+        bookBeforeManualUsd: beforeManual.toFixed(2),
+        currentTranslatedUsd: row.currentTranslatedUsd,
+        translatedAfterManualReversalUsd: translatedAfterReversal.toFixed(6),
+        nativeBalancesByCurrency: row.nativeBalancesByCurrency,
+        expectedBaseOnlyAdjustmentUsd: postedFxRevaluationAdjustmentUsd(
+          translatedAfterReversal.toFixed(6),
+          beforeManual.toFixed(2)
+        ),
+      });
     }
-    const foreignHolding = Object.entries(row.nativeBalancesByCurrency).some(
-      ([currency, amount]) => currency !== "USD" && !new Decimal(amount).isZero()
-    );
-    if (!foreignHolding) {
-      unresolved++;
-      continue;
-    }
-    // The live book already contains the manual journal. The proposed base-only
-    // replacement must use the book after subtracting that manual movement.
-    const pendingManual = snapshot.header?.reversed ? new Decimal(0) : manualMovement;
-    const beforeManual = new Decimal(row.bookClosingUsd).minus(pendingManual);
-    // Native USD cash was also reduced by the erroneous IDENTITY journal.
-    // Reversing it raises both the native current translation AND the book.
-    const translatedAfterReversal = new Decimal(row.currentTranslatedUsd).minus(pendingManual);
-    candidates.push({
-      accountKey: row.accountKey,
-      accountName: row.name,
-      bookClosingUsd: row.bookClosingUsd,
-      bookBeforeManualUsd: beforeManual.toFixed(2),
-      currentTranslatedUsd: row.currentTranslatedUsd,
-      translatedAfterManualReversalUsd: translatedAfterReversal.toFixed(6),
-      nativeBalancesByCurrency: row.nativeBalancesByCurrency,
-      expectedBaseOnlyAdjustmentUsd: postedFxRevaluationAdjustmentUsd(
-        translatedAfterReversal.toFixed(6),
-        beforeManual.toFixed(2)
-      ),
-    });
-  }
+  };
+  collectManualCorrectionCandidates();
   // A balanced voucher totals zero across all accounts. Its FX counter-line
   // is the amount of the original loss, not the sum of the entire journal.
   unresolved += [...manualByTarget.keys()].filter(
@@ -230,15 +231,25 @@ export async function getManualFxCorrectionPreflight(
     blockers: classified.blockers,
     manualFxCounterDebitUsd: originalCounter.toFixed(2),
     manualCashMovementUsd: cashMovement.toFixed(2),
-    fxCounterAccount: fxCounter?.ledger_account_id
-      ? {
-          id: fxCounter.ledger_account_id,
-          code: fxCounter.account_code ?? "",
-          type: fxCounter.account_type ?? "",
-        }
-      : null,
+    fxCounterAccount: getFxCounterAccount(fxCounter),
     candidates,
     candidateNetAdjustmentUsd: netAdjustment.toFixed(2),
     readOnly: true,
   };
+}
+
+function validateCompany(companyId: number, voucherId: number) {
+  if (!Number.isSafeInteger(companyId) || companyId <= 0 || !Number.isSafeInteger(voucherId) || voucherId <= 0) {
+    throw new RangeError("FX_CORRECTION_INVALID_ID");
+  }
+}
+
+function getFxCounterAccount(fxCounter: VoucherLine | undefined) {
+  return fxCounter?.ledger_account_id
+    ? {
+        id: fxCounter.ledger_account_id,
+        code: fxCounter.account_code ?? "",
+        type: fxCounter.account_type ?? "",
+      }
+    : null;
 }

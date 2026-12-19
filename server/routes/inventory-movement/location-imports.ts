@@ -10,7 +10,7 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole, checkPOSLocation } from "../../auth";
 import { privilegedMutationRateLimit } from "../../middleware/privilegedEndpointSecurity";
-import { stockItemCodeAliases } from "@shared/schema";
+import { findImportedStock, matchStockGroup } from "./locationImportStock";
 import { validateRequest } from "../../lib/validateRequest";
 import { sendInventoryCutoverRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { applyPostedLocationImport, planLocationImport, type PostedImportRow } from "./locationImportJournal";
@@ -127,73 +127,13 @@ export function registerLocationImportRoutes(app: Express) {
         // This prevents the same barcode from ever mapping to more than one product.
         const barcodeItemMap = new Map();
 
-        for (const item of items) {
-          try {
-            const barcodeKey = item.Item_barcode.trim().toLowerCase();
-
-            // 1. Check session-local registry first (fastest, no DB hit)
-            let stockItem = barcodeItemMap.get(barcodeKey) ?? null;
-
-            // 2. If not seen this session, look up in DB (code field OR alias)
-            if (!stockItem) {
-              stockItem = (await storage.getStockItemByCodeOrAlias(item.Item_barcode, companyId)) ?? null;
-              if (stockItem) barcodeItemMap.set(barcodeKey, stockItem);
-            }
-
-            // If stock item doesn't exist, create it
-            if (!stockItem) {
-              // ── Name-match check: if an existing item's NAME equals the
-              //    uploaded barcode string, register the barcode as an alias
-              //    and reuse that item instead of creating a duplicate. ─────
-              const nameMatch = allStockItems.find((si) => si.name.trim().toLowerCase() === barcodeKey);
-
-              if (nameMatch) {
-                // Guard: only register alias if the barcode isn't already the
-                // primary code of a *different* item (belt-and-suspenders check)
-                const alreadyACode = allStockItems.find(
-                  (si) => si.id !== nameMatch.id && si.code.trim().toLowerCase() === barcodeKey
-                );
-                if (!alreadyACode) {
-                  await db
-                    .insert(stockItemCodeAliases)
-                    .values({
-                      stockItemId: nameMatch.id,
-                      aliasCode: item.Item_barcode.trim(),
-                      companyId,
-                    })
-                    .onConflictDoNothing();
-                }
-                stockItem = alreadyACode ?? nameMatch;
-                barcodeItemMap.set(barcodeKey, stockItem);
-              } else {
-                // Auto-detect stock group from item code prefix (first 2-3 uppercase letters)
-                let stockGroupId: number | null = null;
-
-                // Normalize and try to extract prefix from Item_barcode
-                const normalizedCode = item.Item_barcode.trim().toUpperCase();
-
-                // Try 3-letter prefix first, then 2-letter (e.g., "UN259" -> "UN", "GCC123" -> "GCC")
-                const prefixes = [];
-                if (normalizedCode.length >= 3) prefixes.push(normalizedCode.substring(0, 3));
-                if (normalizedCode.length >= 2) prefixes.push(normalizedCode.substring(0, 2));
-
-                for (const prefix of prefixes) {
-                  const stockGroup = allStockGroups.find((sg) => sg.code.toUpperCase() === prefix);
-                  if (stockGroup) {
-                    stockGroupId = stockGroup.id;
-                    break; // Found a match, stop searching
-                  }
-                }
-
-                // Fall back to stockGroupCode column if provided and prefix didn't match
-                if (!stockGroupId && item.stockGroupCode) {
-                  const stockGroup = allStockGroups.find(
-                    (sg) => (sg.code || "").toLowerCase() === (item.stockGroupCode || "").toLowerCase()
-                  );
-                  if (stockGroup) {
-                    stockGroupId = stockGroup.id;
-                  }
-                }
+        const importLocationItems = async () => {
+          for (const item of items) {
+            try {
+              const barcodeKey = item.Item_barcode.trim().toLowerCase();
+              let stockItem = await findImportedStock(item, companyId, allStockItems, barcodeItemMap, barcodeKey);
+              if (!stockItem) {
+                const stockGroupId = matchStockGroup(allStockGroups, item);
 
                 // Require valid stock group - reject if none found
                 if (!stockGroupId) {
@@ -217,78 +157,79 @@ export function registerLocationImportRoutes(app: Express) {
                 stockItem = newStockItem;
                 allStockItems.push(newStockItem); // Add to cache for subsequent rows
                 barcodeItemMap.set(barcodeKey, newStockItem); // lock barcode in session registry
-              } // end else (no name match → create new)
-            }
+              }
 
-            const quantity = toMoney(item.quantity).toNumber();
-            const rate = toMoney(item.rate).toNumber();
-            const value = parseMoneyInput(item.value || (quantity * rate).toString())?.toNumber() ?? NaN;
+              const quantity = toMoney(item.quantity).toNumber();
+              const rate = toMoney(item.rate).toNumber();
+              const value = importedValue(item.value, quantity, rate);
 
-            if (importPlan.posted) {
-              // Applied below in one transaction with its journal.
-              postedRows.push({ code: item.Item_barcode, stockItem, quantity, rate, value });
-              continue;
-            }
+              if (importPlan.posted) {
+                // Applied below in one transaction with its journal.
+                postedRows.push({ code: item.Item_barcode, stockItem, quantity, rate, value });
+                continue;
+              }
 
-            // Check if inventory already exists for this item at this location
-            const existingInventory = await storage.getLocationInventory(companyId, locationId);
-            const existing = existingInventory.find((inv) => inv.stockItemId === stockItem.id);
+              // Check if inventory already exists for this item at this location
+              const existingInventory = await storage.getLocationInventory(companyId, locationId);
+              const existing = existingInventory.find((inv) => inv.stockItemId === stockItem.id);
 
-            if (existing) {
-              // Update existing inventory - add to existing quantities
-              const newQuantity = toMoney(existing.quantity).plus(quantity).toNumber();
-              const newTotalValue = toMoney(existing.totalValue).plus(value).toNumber();
-              const newAverageRate = newQuantity > 0 ? newTotalValue / newQuantity : 0;
+              if (existing) {
+                // Update existing inventory - add to existing quantities
+                const newQuantity = toMoney(existing.quantity).plus(quantity).toNumber();
+                const newTotalValue = toMoney(existing.totalValue).plus(value).toNumber();
+                const newAverageRate = importAverageRate(newQuantity, newTotalValue);
 
-              await storage.updateInventory(
-                locationId,
-                stockItem.id,
-                newQuantity.toString(),
-                newAverageRate.toString(),
-                newTotalValue.toString()
-              );
+                await storage.updateInventory(
+                  locationId,
+                  stockItem.id,
+                  newQuantity.toString(),
+                  newAverageRate.toString(),
+                  newTotalValue.toString()
+                );
 
-              results.updated.push({
-                code: item.Item_barcode,
-                itemName: stockItem.name,
-                addedQuantity: quantity,
-                newQuantity: newQuantity,
+                results.updated.push({
+                  code: item.Item_barcode,
+                  itemName: stockItem.name,
+                  addedQuantity: quantity,
+                  newQuantity: newQuantity,
+                });
+              } else {
+                // Create new inventory record
+                await storage.updateInventory(
+                  locationId,
+                  stockItem.id,
+                  quantity.toString(),
+                  rate.toString(),
+                  value.toString()
+                );
+
+                results.created.push({
+                  code: item.Item_barcode,
+                  itemName: stockItem.name,
+                  quantity: quantity,
+                });
+              }
+            } catch (error: unknown) {
+              results.errors.push({
+                code: item.code,
+                error: getErrorMessage(error),
               });
-            } else {
-              // Create new inventory record
-              await storage.updateInventory(
-                locationId,
-                stockItem.id,
-                quantity.toString(),
-                rate.toString(),
-                value.toString()
-              );
-
-              results.created.push({
-                code: item.Item_barcode,
-                itemName: stockItem.name,
-                quantity: quantity,
-              });
             }
-          } catch (error: unknown) {
-            results.errors.push({
-              code: item.code,
-              error: getErrorMessage(error),
-            });
           }
-        }
 
-        if (importPlan.posted && postedRows.length > 0) {
-          const applied = await applyPostedLocationImport({
-            companyId: companyId,
-            locationId,
-            plan: importPlan,
-            rows: postedRows,
-            actor: { userId: getSessionUserId(req), username: req.session.username || "unknown" },
-          });
-          results.created.push(...applied.created);
-          results.updated.push(...applied.updated);
-        }
+          if (importPlan.posted && postedRows.length > 0) {
+            const applied = await applyPostedLocationImport({
+              companyId: companyId,
+              locationId,
+              plan: importPlan,
+              rows: postedRows,
+              actor: { userId: getSessionUserId(req), username: req.session.username || "unknown" },
+            });
+            results.created.push(...applied.created);
+            results.updated.push(...applied.updated);
+          }
+        };
+        await importLocationItems();
 
         res.json({ message: importSummary(results), results });
       } catch (error: unknown) {
@@ -297,4 +238,12 @@ export function registerLocationImportRoutes(app: Express) {
       }
     }
   );
+}
+
+function importedValue(value: string | number | undefined, quantity: number, rate: number) {
+  return parseMoneyInput(value || (quantity * rate).toString())?.toNumber() ?? NaN;
+}
+
+function importAverageRate(quantity: number, total: number) {
+  return quantity > 0 ? total / quantity : 0;
 }

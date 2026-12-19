@@ -19,7 +19,6 @@ export type RewindReversedMovement = Extract<
   ReturnType<typeof resolveRewindInverseConflicts>,
   { done: false }
 >["reversed"];
-
 /** Records sensitivity, the sale proposal and cost-memory resets for one rewound movement, then moves the rewind state back. */
 export function recordRewoundMovement({
   hrw1,
@@ -53,13 +52,14 @@ export function recordRewoundMovement({
   } = hrw1;
   const afterQty = repairQuantity(stateAfter.quantity);
   const beforeQty = repairQuantity(reversed.stateBefore.quantity);
+  const resolveSensitivity = () => rewindSensitivity.get(key) ?? (afterQty.gt(0) ? new Decimal(1).dividedBy(afterQty) : new Decimal(1));
   let sensitivity =
-    rewindSensitivity.get(key) ?? (afterQty.gt(0) ? new Decimal(1).dividedBy(afterQty) : new Decimal(1));
-  if (d(movement.quantityDelta).gt(0) && afterQty.gt(0) && beforeQty.gt(0)) {
+    resolveSensitivity();
+  const matchesMovementQuantityDeltaGt = () => d(movement.quantityDelta).gt(0) && afterQty.gt(0) && beforeQty.gt(0);
+  if (matchesMovementQuantityDeltaGt()) {
     sensitivity = Decimal.min(sensitivity.times(afterQty).dividedBy(beforeQty), new Decimal("1e15"));
   }
   rewindSensitivity.set(key, sensitivity);
-
   if (movement.sale && !forwardResetProvenSaleIds.has(movement.sale.salesItemId)) {
     const primaryProposal = historicalSaleProposalFromState(movement, reversed.stateBefore);
     proposalsBySaleId.set(movement.sale.salesItemId, primaryProposal);
@@ -100,14 +100,13 @@ export function recordRewoundMovement({
     }
     rewindAmplification.set(key, amplification);
   }
-  if (
-    isExactValuationReset(movement) ||
+  const matchesExactValuationResetMovement = () => isExactValuationReset(movement) ||
     (d(movement.quantityDelta).gt(0) &&
       movement.unitCost !== null &&
       movement.unitCost !== undefined &&
       !posJournalCostIsNotInventoryRate(movement) &&
-      repairQuantity(reversed.stateBefore.quantity).lte(0))
-  ) {
+      repairQuantity(reversed.stateBefore.quantity).lte(0));
+  if (matchesExactValuationResetMovement()) {
     costMemoryResetByKey.set(key, movement);
   }
   rewindStates.set(key, reversed.stateBefore);

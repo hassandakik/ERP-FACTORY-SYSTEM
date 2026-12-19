@@ -150,49 +150,54 @@ export async function findReplay(
       );
     }
     const amount = transfer.amountUsd;
-    if (item.role === "golden_coast") {
-      const cashDebit = entries.find(
-        (entry) =>
-          transfer.goldenCoastCashAccount != null &&
-          entryMatchesCashTarget(entry, transfer.goldenCoastCashAccount) &&
-          amountEquals(entry.debitAmount, amount) &&
-          amountEquals(entry.creditAmount, "0")
-      );
-      const icCredit = entries.find(
-        (entry) =>
-          Number(entry.ledgerAccountId ?? 0) === accounts.goldenCoastHadiIntercompanyAccountId &&
-          amountEquals(entry.debitAmount, "0") &&
-          amountEquals(entry.creditAmount, amount)
-      );
-      if (!cashDebit || !icCredit) {
-        throw new GoldenCoastPhase16HadiError(
-          "Golden Coast remittance replay entries were altered",
-          "GC_PHASE16_IDEMPOTENCY_INCONSISTENT",
-          409
+
+    validateGoldenCoastCash();
+    found.push({ role: item.role, companyId: item.companyId, voucher, entries });
+
+    function validateGoldenCoastCash() {
+      if (item.role === "golden_coast") {
+        const cashDebit = entries.find(
+          (entry) =>
+            transfer.goldenCoastCashAccount != null &&
+            entryMatchesCashTarget(entry, transfer.goldenCoastCashAccount) &&
+            amountEquals(entry.debitAmount, amount) &&
+            amountEquals(entry.creditAmount, "0")
         );
-      }
-    } else {
-      const icDebit = entries.find(
-        (entry) =>
-          Number(entry.ledgerAccountId ?? 0) === accounts.hadiGoldenCoastIntercompanyAccountId &&
-          amountEquals(entry.debitAmount, amount) &&
-          amountEquals(entry.creditAmount, "0")
-      );
-      const cashCredit = entries.find(
-        (entry) =>
-          entryMatchesCashTarget(entry, transfer.hadiCashAccount) &&
-          amountEquals(entry.debitAmount, "0") &&
-          amountEquals(entry.creditAmount, amount)
-      );
-      if (!icDebit || !cashCredit) {
-        throw new GoldenCoastPhase16HadiError(
-          "HADI remittance replay entries were altered",
-          "GC_PHASE16_IDEMPOTENCY_INCONSISTENT",
-          409
+        const icCredit = entries.find(
+          (entry) =>
+            Number(entry.ledgerAccountId ?? 0) === accounts.goldenCoastHadiIntercompanyAccountId &&
+            amountEquals(entry.debitAmount, "0") &&
+            amountEquals(entry.creditAmount, amount)
         );
+        if (!cashDebit || !icCredit) {
+          throw new GoldenCoastPhase16HadiError(
+            "Golden Coast remittance replay entries were altered",
+            "GC_PHASE16_IDEMPOTENCY_INCONSISTENT",
+            409
+          );
+        }
+      } else {
+        const icDebit = entries.find(
+          (entry) =>
+            Number(entry.ledgerAccountId ?? 0) === accounts.hadiGoldenCoastIntercompanyAccountId &&
+            amountEquals(entry.debitAmount, amount) &&
+            amountEquals(entry.creditAmount, "0")
+        );
+        const cashCredit = entries.find(
+          (entry) =>
+            entryMatchesCashTarget(entry, transfer.hadiCashAccount) &&
+            amountEquals(entry.debitAmount, "0") &&
+            amountEquals(entry.creditAmount, amount)
+        );
+        if (!icDebit || !cashCredit) {
+          throw new GoldenCoastPhase16HadiError(
+            "HADI remittance replay entries were altered",
+            "GC_PHASE16_IDEMPOTENCY_INCONSISTENT",
+            409
+          );
+        }
       }
     }
-    found.push({ role: item.role, companyId: item.companyId, voucher, entries });
   }
 
   await assertTransactionCompanyScope(tx, pair.goldenCoastCompanyId);

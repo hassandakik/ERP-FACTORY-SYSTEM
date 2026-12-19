@@ -20,7 +20,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
     const optionsOnly = req.query.filterOptions === "true";
     const paginated = wantsPagination(req);
     // Preserve the legacy array response while using the identical live projection.
-    if (!paginated && !optionsOnly && !(req.session.factoryCompanyId || req.session.currentCompanyId)) return next();
+    if (isUnscopedLegacyRequest(req, paginated, optionsOnly)) return next();
 
     try {
       const step1 = await factoryDaybookRequestStep1(req, res);
@@ -96,12 +96,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
         voucherConditions.push(`v.currency = ${param}`);
       }
 
-      if (!elevatedRole && currentUserId) {
-        realConditions.push(`f.created_by = ${bind(currentUserId)}`);
-      } else if (ownOnly && currentUserId) {
-        const param = bind(currentUserId);
-        realConditions.push(`(f.created_by = ${param} OR f.created_by IS NULL)`);
-      }
+      restrictDaybookScope();
 
       const canSeeSynthetic = elevatedRole && !ownOnly;
       voucherConditions.push(`${bind(canSeeSynthetic)}::boolean`);
@@ -114,7 +109,7 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
       // Without a post-deduplication filter, keeping the newest invoice per
       // reference cannot add or remove a transaction type.
       const typesOnly = optionsOnly && outerConditions.length === 1;
-      const includeProduction = (!txType || txType === "BALE_STOCK_ENTRY") && (!currencyCode || currencyCode === "USD");
+      const includeProduction = resolveIncludeProduction(txType, currencyCode);
       const productionCtes = includeProduction
         ? buildProductionDaybookCtes(
             { companyParam, bind, startDate, endDate, currentUserId, elevatedRole, ownOnly },
@@ -123,8 +118,9 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
         : "";
       // A legacy caller (no pagination parameter) gets the first page as a plain
       // array, cut in SQL rather than after loading every row.
-      const limitParam = optionsOnly ? null : bind(paginated ? limit : LIST_PAGE_DEFAULT_LIMIT);
-      const offsetParam = optionsOnly ? null : bind(paginated ? offset : 0);
+      const pageBounds = daybookPageBounds(paginated, limit, offset);
+      const limitParam = optionsOnly ? null : bind(pageBounds.limit);
+      const offsetParam = optionsOnly ? null : bind(pageBounds.offset);
 
       // Ledger-derived families come from their vouchers (audit 4.6); see ledgerDerivedDaybook.ts.
       const daybookEntries = factoryDaybookEntriesRelation();
@@ -241,20 +237,54 @@ export function registerFactoryDaybookPaginationRoutes(app: Express): void {
         `;
 
       const result = await pool.query(query, values);
-      // Lightweight filter metadata: same company, date, permissions and source
-      // integrity rules as the paginated Daybook, without returning full rows.
-      if (optionsOnly) {
-        return res.json({ types: result.rows.map((row: { txType: string }) => row.txType) });
+      return await sendDaybookResults(res, result.rows, { companyId, page, limit, optionsOnly, paginated });
+
+      function restrictDaybookScope() {
+        if (!elevatedRole && currentUserId) {
+          realConditions.push(`f.created_by = ${bind(currentUserId)}`);
+        } else if (ownOnly && currentUserId) {
+          const param = bind(currentUserId);
+          realConditions.push(`(f.created_by = ${param} OR f.created_by IS NULL)`);
+        }
       }
-      if (!paginated) {
-        return sendLegacyListPage(res, Array.isArray(result.rows[0]?.items) ? result.rows[0].items : [], {
-          limit: LIST_PAGE_DEFAULT_LIMIT,
-          total: Number(result.rows[0]?.total || 0),
-        });
-      }
-      return await sendFactoryDaybookPage(res, result.rows, { companyId, page, limit });
     } catch (error: unknown) {
       return res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function resolveIncludeProduction(txType: string | undefined, currencyCode: string | undefined) {
+  return (!txType || txType === "BALE_STOCK_ENTRY") && (!currencyCode || currencyCode === "USD");
+}
+
+function isUnscopedLegacyRequest(req: Request, paginated: boolean, optionsOnly: boolean) {
+  return !paginated && !optionsOnly && !(req.session.factoryCompanyId || req.session.currentCompanyId);
+}
+function daybookPageBounds(paginated: boolean, limit: number, offset: number) {
+  return paginated ? { limit, offset } : { limit: LIST_PAGE_DEFAULT_LIMIT, offset: 0 };
+}
+
+async function sendDaybookResults(
+  res: Response,
+  rows: Array<{ txType?: string; items?: unknown; total?: unknown }>,
+  {
+    companyId,
+    page,
+    limit,
+    optionsOnly,
+    paginated,
+  }: { companyId: number; page: number; limit: number; optionsOnly: boolean; paginated: boolean }
+) {
+  // Lightweight filter metadata: same company, date, permissions and source
+  // integrity rules as the paginated Daybook, without returning full rows.
+  if (optionsOnly) {
+    return res.json({ types: rows.map((row) => row.txType) });
+  }
+  if (!paginated) {
+    return sendLegacyListPage(res, Array.isArray(rows[0]?.items) ? rows[0].items : [], {
+      limit: LIST_PAGE_DEFAULT_LIMIT,
+      total: Number(rows[0]?.total || 0),
+    });
+  }
+  return await sendFactoryDaybookPage(res, rows, { companyId, page, limit });
 }

@@ -28,13 +28,13 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
   );
   const { data, isError } = sales;
   const totals = data?.totals;
-  if (!totals || isError || ![totals.totalSales, totals.totalCost, totals.costProfit].every(Number.isFinite))
-    return reconciliation && (isError || totals) ? (
+  const renderProfitUnavailable = () => reconciliation && (isError || totals) ? (
       <p role="status" className="text-sm text-muted-foreground">
         Sales cost profit is unavailable for this period.
       </p>
     ) : null;
-
+  if (!totals || isError || ![totals.totalSales, totals.totalCost, totals.costProfit].every(Number.isFinite))
+    return renderProfitUnavailable();
   const bridge =
     reconciliation &&
     salesProfitBridge(totals, indirect, reconciliation, expense.data?.inventoryCostBasisExpense != null);
@@ -56,7 +56,6 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
   }
   const kinshasaAllTime = Boolean(reconciliation?.kinshasa && !fromDate && !toDate);
   const signedAmount = (amount: number) => (amount > 0 ? `+${formatAmount(amount)}` : formatAmount(amount));
-
   const renderReconciliation = () =>
     !reconciliation ? (
       <p className="text-xs text-muted-foreground">
@@ -105,16 +104,17 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
         {buildReconciliationAssets(reconciliation, formatAmount)}
       </section>
     ) : null;
+  const renderProfitHeading = () => <h2 className="text-sm font-semibold">
+    {fromDate || toDate
+      ? "Sales Cost Profit for the selected period"
+      : reconciliation
+        ? "All-Time Sales Cost Profit"
+        : "Today’s Sales Cost Profit"}
+  </h2>;
   return (
     <Card data-testid="erp-net-position-sales-profit">
       <CardContent className="space-y-2 p-4">
-        <h2 className="text-sm font-semibold">
-          {fromDate || toDate
-            ? "Sales Cost Profit for the selected period"
-            : reconciliation
-              ? "All-Time Sales Cost Profit"
-              : "Today’s Sales Cost Profit"}
-        </h2>
+        {renderProfitHeading()}
         <dl className="grid gap-2 text-sm sm:grid-cols-3">
           {rows.map(([label, amount]) => (
             <div key={label}>

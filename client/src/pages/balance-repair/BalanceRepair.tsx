@@ -43,6 +43,28 @@ export default function BalanceRepair() {
   const busy = ["scanning", "applying", "undoing"].includes(phase);
   const total = scan?.totalDiscrepancies ?? 0;
 
+  const renderCardContent = () => <CardContent className="flex flex-wrap gap-3">
+    <Button variant="outline" onClick={voidAsync(runScan)} disabled={busy} data-testid="button-scan-balances">
+      {phase === "scanning" ? (
+        <Loader2 className="me-2 h-4 w-4 animate-spin" />
+      ) : (
+        <ScanSearch className="me-2 h-4 w-4" />
+      )}
+      Scan for Issues
+    </Button>
+    {phase === "scanned" && total > 0 && (
+      <Button onClick={voidAsync(applyFixes)} disabled={busy} data-testid="button-apply-fixes">
+        {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Wrench className="me-2 h-4 w-4" />}
+        Apply {total} Fix{total !== 1 ? "es" : ""}
+      </Button>
+    )}
+    {phase === "applied" && undoRun && (
+      <Button variant="outline" onClick={voidAsync(undoFixes)} disabled={busy} data-testid="button-undo-repair">
+        {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Undo2 className="me-2 h-4 w-4" />}
+        Undo Repair
+      </Button>
+    )}
+  </CardContent>;
   return (
     <div className="p-4 md:p-6 w-full min-w-0 max-w-full space-y-6">
       <PageHeader
@@ -59,7 +81,6 @@ export default function BalanceRepair() {
           Scan first to preview, then apply to fix.
         </AlertDescription>
       </Alert>
-
       {/* Actions */}
       <Card>
         <CardHeader>
@@ -68,47 +89,11 @@ export default function BalanceRepair() {
             Scan first to preview all issues, then apply fixes in one click. An undo snapshot is saved automatically.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
-          <Button variant="outline" onClick={voidAsync(runScan)} disabled={busy} data-testid="button-scan-balances">
-            {phase === "scanning" ? (
-              <Loader2 className="me-2 h-4 w-4 animate-spin" />
-            ) : (
-              <ScanSearch className="me-2 h-4 w-4" />
-            )}
-            Scan for Issues
-          </Button>
-          {phase === "scanned" && total > 0 && (
-            <Button onClick={voidAsync(applyFixes)} disabled={busy} data-testid="button-apply-fixes">
-              {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Wrench className="me-2 h-4 w-4" />}
-              Apply {total} Fix{total !== 1 ? "es" : ""}
-            </Button>
-          )}
-          {phase === "applied" && undoRun && (
-            <Button variant="outline" onClick={voidAsync(undoFixes)} disabled={busy} data-testid="button-undo-repair">
-              {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Undo2 className="me-2 h-4 w-4" />}
-              Undo Repair
-            </Button>
-          )}
-        </CardContent>
+        {renderCardContent()}
       </Card>
 
       {/* Applied summary */}
-      {phase === "applied" && applied && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
-              Repair Applied
-            </CardTitle>
-            <CardDescription>
-              {applied.ledger} ledger row{applied.ledger !== 1 ? "s" : ""} &middot; {applied.vouchers} voucher
-              {applied.vouchers !== 1 ? "s" : ""} re-posted &middot; {applied.orphans} orphaned transfer
-              {applied.orphans !== 1 ? "s" : ""} cleaned &middot; {applied.deposits} deposit flag
-              {applied.deposits !== 1 ? "s" : ""} fixed. Click <strong>Undo Repair</strong> to revert all changes.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      )}
+      {renderRepairSummary(phase, applied)}
 
       {/* All clear */}
       {phase === "scanned" && scan && total === 0 && (
@@ -173,9 +158,7 @@ export default function BalanceRepair() {
       )}
 
       {/* Section 2: Missing voucher entries */}
-      {phase === "scanned" && scan && scan.voucherEntryMissing.length > 0 && (
-        <BalanceRepairMissingEntriesCard scan={scan} />
-      )}
+      {renderMissingVoucherEntries(phase, scan)}
 
       {/* Section 3: Orphaned transfer sides */}
       {phase === "scanned" && scan && scan.orphanedTransfers.length > 0 && (
@@ -224,9 +207,54 @@ export default function BalanceRepair() {
       )}
 
       {/* Section 4: Deposit flag mismatches */}
-      {phase === "scanned" && scan && scan.depositFlagMismatches.length > 0 && (
-        <BalanceRepairDepositMismatchesCard scan={scan} />
-      )}
+      {renderDepositMismatches(phase, scan)}
     </div>
+  );
+}
+
+function renderDepositMismatches(
+  phase: ReturnType<typeof useBalanceRepairState>["phase"],
+  scan: ReturnType<typeof useBalanceRepairState>["scan"]
+) {
+  return (
+    phase === "scanned" &&
+    scan &&
+    scan.depositFlagMismatches.length > 0 && <BalanceRepairDepositMismatchesCard scan={scan} />
+  );
+}
+
+function renderMissingVoucherEntries(
+  phase: ReturnType<typeof useBalanceRepairState>["phase"],
+  scan: ReturnType<typeof useBalanceRepairState>["scan"]
+) {
+  return (
+    phase === "scanned" &&
+    scan &&
+    scan.voucherEntryMissing.length > 0 && <BalanceRepairMissingEntriesCard scan={scan} />
+  );
+}
+
+function renderRepairSummary(
+  phase: ReturnType<typeof useBalanceRepairState>["phase"],
+  applied: ReturnType<typeof useBalanceRepairState>["applied"]
+) {
+  return (
+    phase === "applied" &&
+    applied && (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
+            Repair Applied
+          </CardTitle>
+          <CardDescription>
+            {applied.ledger} ledger row{applied.ledger !== 1 ? "s" : ""} &middot; {applied.vouchers} voucher
+            {applied.vouchers !== 1 ? "s" : ""} re-posted &middot; {applied.orphans} orphaned transfer
+            {applied.orphans !== 1 ? "s" : ""} cleaned &middot; {applied.deposits} deposit flag
+            {applied.deposits !== 1 ? "s" : ""} fixed. Click <strong>Undo Repair</strong> to revert all changes.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    )
   );
 }

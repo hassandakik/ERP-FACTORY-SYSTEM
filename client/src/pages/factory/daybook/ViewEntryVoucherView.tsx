@@ -25,19 +25,19 @@ export function ViewEntryVoucherView({
 }) {
   const { viewEntries, badgeVariant, badgeClass, displayCurrentBalance, sourceBalance, entryBalances } = m;
   const projection = useUsdReportProjection();
+  const getVoucherType = () => entry.txType === "PAYMENT"
+    ? "Payment"
+    : entry.txType === "RECEIPT"
+      ? "Receipt"
+      : entry.txType === "JOURNAL"
+        ? "Journal"
+        : entry.txType;
   const voucherType =
-    entry.txType === "PAYMENT"
-      ? "Payment"
-      : entry.txType === "RECEIPT"
-        ? "Receipt"
-        : entry.txType === "JOURNAL"
-          ? "Journal"
-          : entry.txType;
+    getVoucherType();
   const isPayment = voucherType === "Payment";
   const isReceipt = voucherType === "Receipt";
   const isJournal = voucherType === "Journal";
   const isPaymentOrReceipt = isPayment || isReceipt;
-
   // Source account: For Payment = credit entry (cash going OUT), For Receipt = debit entry (cash coming IN)
   const sourceEntry = isPayment
     ? viewEntries.find((e) => apiNumber(e.creditAmount) > 0)
@@ -59,6 +59,20 @@ export function ViewEntryVoucherView({
       ? viewEntries.filter((e) => apiNumber(e.creditAmount) > 0)
       : viewEntries;
 
+  const renderPaymentOrJournalDetails = () => isPaymentOrReceipt || isJournal ? (
+      <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        {uiLabel("amount")}
+      </th>
+    ) : (
+      <>
+        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {uiLabel("debit")}
+        </th>
+        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {uiLabel("credit")}
+        </th>
+      </>
+    );
   return (
     <>
       <DialogHeader>
@@ -107,7 +121,6 @@ export function ViewEntryVoucherView({
             </div>
           </div>
         )}
-
         {/* Entries table */}
         <div>
           <h3 className="font-semibold mb-3">{uiLabel("entries")}</h3>
@@ -121,20 +134,7 @@ export function ViewEntryVoucherView({
                     <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                       {uiLabel("account")}
                     </th>
-                    {isPaymentOrReceipt || isJournal ? (
-                      <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                        {uiLabel("amount")}
-                      </th>
-                    ) : (
-                      <>
-                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          {uiLabel("debit")}
-                        </th>
-                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          {uiLabel("credit")}
-                        </th>
-                      </>
-                    )}
+                    {renderPaymentOrJournalDetails()}
                   </tr>
                 </thead>
                 <tbody>

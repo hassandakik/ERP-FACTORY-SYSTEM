@@ -10,36 +10,13 @@ function parseFlexibleDate(raw: string): Date | null {
   const s = raw.trim();
   if (!s) return null;
 
-  // YYYY-MM-DD
-  let d = parse(s, "yyyy-MM-dd", new Date());
-  if (isValid(d) && d.getFullYear() > 1900) return d;
-
-  // DD/MM/YYYY
-  d = parse(s, "dd/MM/yyyy", new Date());
-  if (isValid(d) && d.getFullYear() > 1900) return d;
-
-  // D/M/YYYY
-  d = parse(s, "d/M/yyyy", new Date());
-  if (isValid(d) && d.getFullYear() > 1900) return d;
-
-  // DD-MM-YYYY
-  d = parse(s, "dd-MM-yyyy", new Date());
-  if (isValid(d) && d.getFullYear() > 1900) return d;
-
-  // DDMMYYYY (no separator — fast keyboard entry)
-  if (/^\d{8}$/.test(s)) {
-    d = parse(s, "ddMMyyyy", new Date());
-    if (isValid(d) && d.getFullYear() > 1900) return d;
+  // Keep four-digit years ahead of the two-digit fallback. Only accept
+  // separator-free keyboard input when all eight digits are present.
+  for (const format of ["yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "ddMMyyyy", "dd/MM/yy", "d/M/yy"]) {
+    if (format === "ddMMyyyy" && !/^\d{8}$/.test(s)) continue;
+    const date = parse(s, format, new Date());
+    if (isValid(date) && date.getFullYear() > 1900) return date;
   }
-
-  // DD/MM/YY
-  d = parse(s, "dd/MM/yy", new Date());
-  if (isValid(d) && d.getFullYear() > 1900) return d;
-
-  // D/M/YY
-  d = parse(s, "d/M/yy", new Date());
-  if (isValid(d) && d.getFullYear() > 1900) return d;
-
   return null;
 }
 

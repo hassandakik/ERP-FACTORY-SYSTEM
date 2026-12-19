@@ -1,3 +1,4 @@
+import { sensitiveActionKey } from "./spSensitiveAction";
 import { getErrorDetails } from "@shared/errorUtils";
 import { releaseDebtEnglish } from "../../i18n/finalCloseoutEnglish";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
@@ -66,16 +67,8 @@ export function classifyPermission(req: Pick<Request, "path" | "method">): SpPer
   // classified before the generic sales rule below: the path contains "sales",
   // which would otherwise grant it to any sales-entry user via sp_sales_create.
   if (path === "/golden-coast/equity-sales-cash-settlement" && method === "POST") return "sp_owner_withdrawal";
-  if (
-    path.includes("/report/") ||
-    path.includes("/export") ||
-    path.includes("reconciliation") ||
-    path.includes("profit-splits") ||
-    path.includes("profit-correction")
-  )
-    return "sp_reports";
-  if (path.includes("/sales/") && path.endsWith("/reverse")) return "sp_sales_reverse";
-  if (path.includes("offload") && path.endsWith("/reverse")) return "sp_offload_reverse";
+  const resolveExportResult = resolveExport(path);
+  if (resolveExportResult !== undefined) return resolveExportResult;
   if ((path === "/offload" || path === "/golden-coast/phase8/offload") && method === "POST") return "sp_offload";
   if (path.includes("container") && method !== "GET") return "sp_container_manage";
   if ((path.includes("sales") || path.includes("sale")) && method !== "GET") return "sp_sales_create";
@@ -126,14 +119,7 @@ function sensitiveRequirement(req: Request): { confirmation: string; requireReas
     return { confirmation: "REVERSE SP OFFLOAD", requireReason: true };
   if (path.includes("opening-stock") && req.method !== "GET")
     return { confirmation: "POST SP OPENING STOCK", requireReason: true };
-  if (path === "/golden-coast/profit-correction" && req.method === "POST")
-    return { confirmation: "ADJUST SP PROFIT", requireReason: true };
-  if (path.includes("profit-splits") && req.method === "POST")
-    return { confirmation: "FINALIZE SP PROFIT SPLIT", requireReason: true };
-  if ((path.includes("migration") || path.includes("cutover")) && req.method !== "GET")
-    return { confirmation: "RUN SP MIGRATION", requireReason: true };
-  if (path.includes("setup") && req.method !== "GET") return { confirmation: "CHANGE SP SETUP", requireReason: true };
-  return null;
+  return resolveGoldenCoast(path, req);
 }
 
 function sanitizedBody(body: unknown): unknown {
@@ -167,9 +153,7 @@ async function enforceSpAccess(req: Request, res: Response, next: NextFunction):
     const companyId = await requireSpCompany(req, res);
     if (!companyId) return;
 
-    const permission = classifyPermission(req);
-    const userId = String(req.user?.id ?? req.session.userId ?? "");
-    const role = String(req.user?.role ?? req.session.currentRole ?? "");
+    const { userId, role, permission } = actorPermission(req);
     if (!userId || !(await hasPermission(companyId, userId, role, permission))) {
       await db.execute(sql`
         INSERT INTO sp_audit_events(company_id, user_id, username, role, permission, action, method, path, status_code, request_body)
@@ -182,9 +166,7 @@ async function enforceSpAccess(req: Request, res: Response, next: NextFunction):
       return;
     }
 
-    const sensitive = sensitiveRequirement(req);
-    const reason = String(req.body?.reason ?? "").trim();
-    const confirmation = String(req.body?.confirmation ?? "").trim();
+    const { reason, sensitive, confirmation } = readConfirmation(req);
     // Correction value/reason are stored in the Developer-only correction audit,
     // not copied into the broadly accessible Supplier Partner activity feed.
     const isPrivateProfitCorrection = req.path === "/golden-coast/profit-correction";
@@ -192,43 +174,9 @@ async function enforceSpAccess(req: Request, res: Response, next: NextFunction):
     const auditReason = isPrivateProfitCorrection ? null : reason;
     let idempotencyKey: string | null = null;
     if (sensitive) {
-      if (confirmation !== sensitive.confirmation) {
-        res.status(400).json({
-          code: "SP_EXACT_CONFIRMATION_REQUIRED",
-          message: releaseDebtEnglish(`Type exactly: ${sensitive.confirmation}`),
-        });
-        return;
-      }
-      if (sensitive.requireReason && reason.length < 5) {
-        res.status(400).json({
-          code: "SP_REASON_REQUIRED",
-          message: releaseDebtEnglish("A meaningful reason of at least 5 characters is required."),
-        });
-        return;
-      }
-      idempotencyKey = String(req.header("Idempotency-Key") ?? req.body?.idempotencyKey ?? "").trim();
-      if (!idempotencyKey) {
-        res.status(400).json({
-          code: "SP_IDEMPOTENCY_KEY_REQUIRED",
-          message: releaseDebtEnglish("Idempotency-Key is required for this sensitive action."),
-        });
-        return;
-      }
-      try {
-        await db.execute(sql`
-          INSERT INTO sp_idempotency_keys(company_id, user_id, permission, idempotency_key, method, path)
-          VALUES (${companyId}, ${userId}, ${permission}, ${idempotencyKey}, ${req.method}, ${req.originalUrl})
-        `);
-      } catch (error) {
-        if (getErrorDetails(error).code === "23505") {
-          res.status(409).json({
-            code: "SP_DUPLICATE_REQUEST",
-            message: releaseDebtEnglish("This sensitive request has already been submitted."),
-          });
-          return;
-        }
-        throw error;
-      }
+      idempotencyKey = sensitiveActionKey(req, res, { sensitive, reason, confirmation });
+      if (!idempotencyKey) return;
+      if (!(await reserveRequestKey(req, res, { companyId, userId, permission, idempotencyKey }))) return;
     }
 
     res.once("finish", () => {
@@ -275,4 +223,66 @@ export function registerSpAccessControl(app: SpMiddlewareMount): void {
   app.use("/api/sp", requireAuth, (req, res, next) => {
     void enforceSpAccess(req, res, next);
   });
+}
+
+function resolveExport(path: string) {
+  if (
+    path.includes("/report/") ||
+    path.includes("/export") ||
+    path.includes("reconciliation") ||
+    path.includes("profit-splits") ||
+    path.includes("profit-correction")
+  )
+    return "sp_reports";
+  if (path.includes("/sales/") && path.endsWith("/reverse")) return "sp_sales_reverse";
+  if (path.includes("offload") && path.endsWith("/reverse")) return "sp_offload_reverse";
+}
+
+function resolveGoldenCoast(path: string, req: Request) {
+  if (path === "/golden-coast/profit-correction" && req.method === "POST")
+    return { confirmation: "ADJUST SP PROFIT", requireReason: true };
+  if (path.includes("profit-splits") && req.method === "POST")
+    return { confirmation: "FINALIZE SP PROFIT SPLIT", requireReason: true };
+  if ((path.includes("migration") || path.includes("cutover")) && req.method !== "GET")
+    return { confirmation: "RUN SP MIGRATION", requireReason: true };
+  if (path.includes("setup") && req.method !== "GET") return { confirmation: "CHANGE SP SETUP", requireReason: true };
+  return null;
+}
+
+function actorPermission(req: Request) {
+  const permission = classifyPermission(req);
+  const userId = String(req.user?.id ?? req.session.userId ?? "");
+  const role = String(req.user?.role ?? req.session.currentRole ?? "");
+  return { userId, role, permission };
+}
+
+function readConfirmation(req: Request) {
+  const sensitive = sensitiveRequirement(req);
+  const reason = String(req.body?.reason ?? "").trim();
+  const confirmation = String(req.body?.confirmation ?? "").trim();
+  return { reason, sensitive, confirmation };
+}
+
+async function reserveRequestKey(
+  req: Request,
+  res: Response,
+  key: { companyId: number; userId: string; permission: SpPermission; idempotencyKey: string }
+) {
+  const { companyId, userId, permission, idempotencyKey } = key;
+  try {
+    await db.execute(sql`
+      INSERT INTO sp_idempotency_keys(company_id, user_id, permission, idempotency_key, method, path)
+      VALUES (${companyId}, ${userId}, ${permission}, ${idempotencyKey}, ${req.method}, ${req.originalUrl})
+    `);
+  } catch (error) {
+    if (getErrorDetails(error).code === "23505") {
+      res.status(409).json({
+        code: "SP_DUPLICATE_REQUEST",
+        message: releaseDebtEnglish("This sensitive request has already been submitted."),
+      });
+      return false;
+    }
+    throw error;
+  }
+  return true;
 }

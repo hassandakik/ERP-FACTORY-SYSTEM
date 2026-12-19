@@ -15,7 +15,8 @@ export function ScheduledContainersTable() {
   const model = useScheduledContainersTableState();
   const { editing } = model;
   const selectedCompany = useOptionalCompany()?.selectedCompany;
-  const canFilter = !model.isLoading && !model.isError && !model.adding && !editing;
+  const resolveCanFilter = () => !model.isLoading && !model.isError && !model.adding && !editing;
+  const canFilter = resolveCanFilter();
   const rules = useToolbarColumnRules(
     canFilter ? model.activeRows : [],
     scheduledColumns,
@@ -24,11 +25,7 @@ export function ScheduledContainersTable() {
     "Scheduled container filters"
   );
   const shown = canFilter ? rules.filteredRows : model.activeRows;
-
-  return (
-    <div className="space-y-3">
-      <div className="rounded-md border overflow-hidden">
-        <div className={`flex items-center justify-between px-4 py-3 bg-muted/20 ${model.expanded ? "border-b" : ""}`}>
+  const renderChevronRight = () => <div className={`flex items-center justify-between px-4 py-3 bg-muted/20 ${model.expanded ? "border-b" : ""}`}>
           <button
             type="button"
             className="flex flex-1 items-center gap-2 text-start text-sm font-medium text-muted-foreground hover:text-foreground"
@@ -57,8 +54,11 @@ export function ScheduledContainersTable() {
               <Plus className="h-3.5 w-3.5 me-1" /> Add Row
             </Button>
           )}
-        </div>
-
+        </div>;
+  return (
+    <div className="space-y-3">
+      <div className="rounded-md border overflow-hidden">
+        {renderChevronRight()}
         {model.expanded && (
           <div className="overflow-x-auto">
             <div className="px-3 pt-2">{rules.controls}</div>

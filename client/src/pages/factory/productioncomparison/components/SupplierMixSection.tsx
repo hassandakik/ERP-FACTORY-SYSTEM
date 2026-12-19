@@ -15,6 +15,40 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
   const fmtUsd = useDisplayUsdFormatter();
   const costPerKgUsd = (cost: number, kg: number) => (kg > 0 ? fmtUsd(cost / kg, 4) : "—");
   const { summary, daily } = useProductionSupplierColumnRules(m);
+  const renderTableHead = () => <TableRow className="bg-slate-100/80 hover:bg-slate-100/80 dark:bg-[hsl(var(--factory-hue)_44%_17%)] dark:hover:bg-[hsl(var(--factory-hue)_44%_17%)]">
+    <TableHead className="w-9">#</TableHead>
+    <TableHead className="min-w-[150px] font-semibold">Supplier</TableHead>
+    <TableHead className="min-w-[105px] text-end font-semibold text-blue-700 dark:text-sky-300">
+      {m.labelA} · KG
+    </TableHead>
+    {!m.costsHidden && (
+      <TableHead className="text-end font-semibold text-blue-700 dark:text-sky-300">
+        {m.labelA} · Cost
+      </TableHead>
+    )}
+    {!m.costsHidden && (
+      <TableHead className="text-end font-semibold text-blue-700 dark:text-sky-300">
+        {m.labelA} · Rate/kg
+      </TableHead>
+    )}
+    <TableHead className="text-end font-semibold text-violet-700 dark:text-violet-300">
+      {m.labelB} · KG
+    </TableHead>
+    {!m.costsHidden && (
+      <TableHead className="text-end font-semibold text-violet-700 dark:text-violet-300">
+        {m.labelB} · Cost
+      </TableHead>
+    )}
+    {!m.costsHidden && (
+      <TableHead className="text-end font-semibold text-violet-700 dark:text-violet-300">
+        {m.labelB} · Rate/kg
+      </TableHead>
+    )}
+    <TableHead className="text-end font-semibold">KG Diff</TableHead>
+    {!m.costsHidden && <TableHead className="text-end font-semibold">Cost Diff</TableHead>}
+    <TableHead className="text-end font-semibold">% Change</TableHead>
+    <TableHead className="text-end font-semibold">Daily Trend</TableHead>
+  </TableRow>;
   return (
     <>
       {(m.supplierBreakdownA.length > 0 || m.supplierBreakdownB.length > 0) && (
@@ -56,7 +90,6 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
               />
             </div>
           </div>
-
           <div className="px-4 pt-3">{summary.controls}</div>
           <Table
             mobileLayout="cards"
@@ -65,46 +98,30 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
             wrapperClassName="overflow-x-auto"
           >
             <TableHeader>
-              <TableRow className="bg-slate-100/80 hover:bg-slate-100/80 dark:bg-[hsl(var(--factory-hue)_44%_17%)] dark:hover:bg-[hsl(var(--factory-hue)_44%_17%)]">
-                <TableHead className="w-9">#</TableHead>
-                <TableHead className="min-w-[150px] font-semibold">Supplier</TableHead>
-                <TableHead className="min-w-[105px] text-end font-semibold text-blue-700 dark:text-sky-300">
-                  {m.labelA} · KG
-                </TableHead>
-                {!m.costsHidden && (
-                  <TableHead className="text-end font-semibold text-blue-700 dark:text-sky-300">
-                    {m.labelA} · Cost
-                  </TableHead>
-                )}
-                {!m.costsHidden && (
-                  <TableHead className="text-end font-semibold text-blue-700 dark:text-sky-300">
-                    {m.labelA} · Rate/kg
-                  </TableHead>
-                )}
-                <TableHead className="text-end font-semibold text-violet-700 dark:text-violet-300">
-                  {m.labelB} · KG
-                </TableHead>
-                {!m.costsHidden && (
-                  <TableHead className="text-end font-semibold text-violet-700 dark:text-violet-300">
-                    {m.labelB} · Cost
-                  </TableHead>
-                )}
-                {!m.costsHidden && (
-                  <TableHead className="text-end font-semibold text-violet-700 dark:text-violet-300">
-                    {m.labelB} · Rate/kg
-                  </TableHead>
-                )}
-                <TableHead className="text-end font-semibold">KG Diff</TableHead>
-                {!m.costsHidden && <TableHead className="text-end font-semibold">Cost Diff</TableHead>}
-                <TableHead className="text-end font-semibold">% Change</TableHead>
-                <TableHead className="text-end font-semibold">Daily Trend</TableHead>
-              </TableRow>
+              {renderTableHead()}
             </TableHeader>
             <TableBody>
               {summary.filteredRows.map((row, index) => {
                 const kd = row.aKg - row.bKg;
                 const cd = row.aCost - row.bCost;
                 const percent = row.bKg > 0 ? (kd / row.bKg) * 100 : null;
+                const resolvePercentClassNameMuted = () => percent == null ? (
+                    <span className="text-muted-foreground">{row.aKg > 0 ? "New" : "—"}</span>
+                  ) : (
+                    <span
+                      className={cn(
+                        "font-semibold tabular-nums",
+                        percent > 0
+                          ? "text-success-soft-foreground"
+                          : percent < 0
+                            ? "text-destructive-soft-foreground"
+                            : "text-muted-foreground"
+                      )}
+                    >
+                      {percent > 0 ? "+" : ""}
+                      {percent.toFixed(1)}%
+                    </span>
+                  );
                 return (
                   <TableRow
                     key={row.supplier}
@@ -139,23 +156,7 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
                       </TableCell>
                     )}
                     <TableCell className="text-end">
-                      {percent == null ? (
-                        <span className="text-muted-foreground">{row.aKg > 0 ? "New" : "—"}</span>
-                      ) : (
-                        <span
-                          className={cn(
-                            "font-semibold tabular-nums",
-                            percent > 0
-                              ? "text-success-soft-foreground"
-                              : percent < 0
-                                ? "text-destructive-soft-foreground"
-                                : "text-muted-foreground"
-                          )}
-                        >
-                          {percent > 0 ? "+" : ""}
-                          {percent.toFixed(1)}%
-                        </span>
-                      )}
+                      {resolvePercentClassNameMuted()}
                     </TableCell>
                     <TableCell className="text-end">
                       <SupplierDailyTrend rows={m.supplierBreakdownA} supplier={row.supplier} increased={kd >= 0} />
@@ -180,7 +181,6 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
             </TableBody>
             {m.supplierSummary.length > 0 && <SupplierMixTotals m={m} />}
           </Table>
-
           {/* Daily detail (collapsible-style: always shown when ≤30 rows, hidden behind toggle otherwise) */}
           {m.dailyBreakdown.length > 0 && (
             <details className="group">

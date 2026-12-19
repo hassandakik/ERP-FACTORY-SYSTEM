@@ -126,7 +126,6 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
             .status(400)
             .json({ message: "Import 1–1000 non-empty bale reference codes (maximum 100 characters each)" });
         }
-
         const references = raw.map((value: string) => value.trim());
         const keys = references.map(normalized);
         const counts = new Map<string, number>();
@@ -169,7 +168,6 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
               sql`, `
             )})
         `);
-
         const byReference = new Map<string, Match[]>();
         for (const row of found.rows) {
           const list = byReference.get(row.key) ?? [];
@@ -199,14 +197,15 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
             };
           const match = matches[0];
           let problem: string | null = null;
+          const matchesMatchBaleDeletedSold = () => match.baleDeletedAt || !["SOLD", "IN_STOCK"].includes(match.baleStatus);
           if (match.dispatchBatchId) problem = "Invoice has an active dispatch batch; use dispatch-trip reversal";
-          else if (match.baleDeletedAt || !["SOLD", "IN_STOCK"].includes(match.baleStatus))
+          else if (matchesMatchBaleDeletedSold())
             problem = "Bale has an incompatible physical stock status";
           else if (match.currentLocationId !== match.soldLocationId)
             problem = "Bale changed locations since the finalized sale";
           else if (Number(match.balanceCount) !== 1 || Number(match.cleanBalanceCount) !== 1)
             problem = "Invoice has a paid, adjusted or missing receivable; it cannot be automatically repriced";
-          return {
+          const buildReference = () => ({
             reference,
             status: problem ? ("blocked" as const) : ("matched" as const),
             message: problem,
@@ -218,7 +217,8 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
             grandTotal: match.grandTotal,
             articleCode: match.articleCode,
             productName: match.productName,
-          };
+          });
+          return buildReference();
         });
         return res.json({
           customerId,

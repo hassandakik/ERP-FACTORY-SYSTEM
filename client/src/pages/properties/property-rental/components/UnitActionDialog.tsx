@@ -1,3 +1,4 @@
+import type { Contract } from "../types";
 /**
  * UnitActionDialog — extracted sub-component.
  *
@@ -46,9 +47,7 @@ function UnitActionDialog({
   const contractTabDefault = showPaymentTab ? "payment" : "ledger";
   // Source-module references can read their original contract when the same
   // company is active; a cross-company projection remains read-only.
-  const referenceBase =
-    unit.sourceModule === "ERP" ? "/api/erp/rental" : unit.sourceModule === "FACTORY" ? "/api/factory/rental" : apiBase;
-  const detailApiBase = unit.isInternalLeaseProjection ? referenceBase : apiBase;
+  const detailApiBase = resolveRentalEndpoints(unit, apiBase);
   const canReadSourceDetail =
     !unit.isInternalLeaseProjection || (unit.sourceCompanyId === selectedCompany?.id && Boolean(unit.sourceModule));
   const { data: detail, isLoading } = useQuery<UnitActionDetail>({
@@ -64,81 +63,8 @@ function UnitActionDialog({
   const contract = detail?.contract ?? unit.contract;
   const isShared = unit.isShared || detail?.isShared;
 
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" data-testid={`dialog-${testIdPrefix}-actions`}>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 flex-wrap">
-            <Badge variant="outline">{unit.unitNumber}</Badge>
-            {contract && <span className="text-base font-normal text-muted-foreground">— {contract.tenantName}</span>}
-            {!contract && <Badge variant="secondary">Vacant</Badge>}
-            {unit.isInternalLeaseProjection ? (
-              <Badge className="text-xs">
-                Internal {unit.sourceModule === "ERP" ? "ERP" : "Factory"} lease · read only
-              </Badge>
-            ) : isShared ? (
-              <Badge className="text-xs">Shared from {unit.ownerCompanyName ?? "another company"}</Badge>
-            ) : null}
-          </DialogTitle>
-        </DialogHeader>
-
-        {isLoading ? (
-          <LoadingState className="p-6" />
-        ) : !contract ? (
-          isShared ? (
-            <div className="p-6 text-center text-muted-foreground text-sm">This is a read-only shared unit.</div>
-          ) : (
-            <Tabs defaultValue="contract" className="w-full">
-              <TabsList aria-label="Rental unit actions">
-                <TabsTrigger
-                  value="info"
-                  disabled={!recordChanges.allowed}
-                  title={recordChangeReason}
-                  data-testid={`tab-${testIdPrefix}-unit-info`}
-                >
-                  <UserCog className="h-4 w-4 me-1" />
-                  Edit Info
-                </TabsTrigger>
-                <TabsTrigger value="contract" data-testid={`tab-${testIdPrefix}-new-contract`}>
-                  <Plus className="h-4 w-4 me-1" />
-                  New Contract
-                </TabsTrigger>
-                <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
-                  Documents
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="documents">
-                <RentalUnitDocuments
-                  key={`${selectedCompany?.id}-${apiBase}-${unit.id}`}
-                  apiBase={apiBase}
-                  unitId={unit.id}
-                  companyId={selectedCompany?.id}
-                />
-              </TabsContent>
-              <TabsContent value="info">
-                <VacantUnitInfoForm unit={unit} testIdPrefix={testIdPrefix} />
-              </TabsContent>
-              <TabsContent value="contract">
-                <StartContractForm unitId={unit.id} testIdPrefix={testIdPrefix} onClose={onClose} unitType={unitType} />
-              </TabsContent>
-            </Tabs>
-          )
-        ) : unit.isInternalLeaseProjection ? (
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Reference-only {unit.sourceModule === "ERP" ? "ERP" : "Factory"} lease. Manage rent, payments and
-              accounting from {unit.sourceModule === "ERP" ? "ERP" : "Factory"} Rentals.
-            </p>
-            <LedgerView
-              ledger={detail?.ledger ?? []}
-              postedPayments={detail?.postedPayments ?? []}
-              scheduledPayments={detail?.scheduledPayments ?? []}
-              guaranteePayments={detail?.guaranteePayments ?? []}
-              contract={contract}
-              unitId={unit.id}
-              readOnly
-            />
-          </div>
+  const renderUnitContractActionTabs = (contract: Contract) => unit.isInternalLeaseProjection ? (
+          renderReferenceLease(unit, detail, contract)
         ) : isShared ? (
           <Tabs defaultValue={contractTabDefault} className="w-full">
             <TabsList aria-label="Rental unit actions">
@@ -191,7 +117,60 @@ function UnitActionDialog({
             recordChangesAllowed={recordChanges.allowed}
             recordChangeReason={recordChangeReason}
           />
-        )}
+        );
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" data-testid={`dialog-${testIdPrefix}-actions`}>
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 flex-wrap">
+            <Badge variant="outline">{unit.unitNumber}</Badge>
+            {contract && <span className="text-base font-normal text-muted-foreground">— {contract.tenantName}</span>}
+            {!contract && <Badge variant="secondary">Vacant</Badge>}
+            {renderLeaseBadge(unit, isShared)}
+          </DialogTitle>
+        </DialogHeader>
+        {isLoading ? (
+          <LoadingState className="p-6" />
+        ) : !contract ? (
+          isShared ? (
+            <div className="p-6 text-center text-muted-foreground text-sm">This is a read-only shared unit.</div>
+          ) : (
+            <Tabs defaultValue="contract" className="w-full">
+              <TabsList aria-label="Rental unit actions">
+                <TabsTrigger
+                  value="info"
+                  disabled={!recordChanges.allowed}
+                  title={recordChangeReason}
+                  data-testid={`tab-${testIdPrefix}-unit-info`}
+                >
+                  <UserCog className="h-4 w-4 me-1" />
+                  Edit Info
+                </TabsTrigger>
+                <TabsTrigger value="contract" data-testid={`tab-${testIdPrefix}-new-contract`}>
+                  <Plus className="h-4 w-4 me-1" />
+                  New Contract
+                </TabsTrigger>
+                <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
+                  Documents
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="documents">
+                <RentalUnitDocuments
+                  key={`${selectedCompany?.id}-${apiBase}-${unit.id}`}
+                  apiBase={apiBase}
+                  unitId={unit.id}
+                  companyId={selectedCompany?.id}
+                />
+              </TabsContent>
+              <TabsContent value="info">
+                <VacantUnitInfoForm unit={unit} testIdPrefix={testIdPrefix} />
+              </TabsContent>
+              <TabsContent value="contract">
+                <StartContractForm unitId={unit.id} testIdPrefix={testIdPrefix} onClose={onClose} unitType={unitType} />
+              </TabsContent>
+            </Tabs>
+          )
+        ) : renderUnitContractActionTabs(contract)}
       </DialogContent>
     </Dialog>
   );
@@ -200,3 +179,38 @@ function UnitActionDialog({
 // ──────────────────────────────────────────────────────────
 // START CONTRACT (vacant unit)
 // ──────────────────────────────────────────────────────────
+
+function renderReferenceLease(unit: Unit, detail: UnitActionDetail | undefined, contract: Contract) {
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        Reference-only {unit.sourceModule === "ERP" ? "ERP" : "Factory"} lease. Manage rent, payments and accounting
+        from {unit.sourceModule === "ERP" ? "ERP" : "Factory"} Rentals.
+      </p>
+      <LedgerView
+        ledger={detail?.ledger ?? []}
+        postedPayments={detail?.postedPayments ?? []}
+        scheduledPayments={detail?.scheduledPayments ?? []}
+        guaranteePayments={detail?.guaranteePayments ?? []}
+        contract={contract}
+        unitId={unit.id}
+        readOnly
+      />
+    </div>
+  );
+}
+
+function renderLeaseBadge(unit: Unit, isShared: boolean | undefined) {
+  return unit.isInternalLeaseProjection ? (
+    <Badge className="text-xs">Internal {unit.sourceModule === "ERP" ? "ERP" : "Factory"} lease · read only</Badge>
+  ) : isShared ? (
+    <Badge className="text-xs">Shared from {unit.ownerCompanyName ?? "another company"}</Badge>
+  ) : null;
+}
+
+function resolveRentalEndpoints(unit: Unit, apiBase: string) {
+  const referenceBase =
+    unit.sourceModule === "ERP" ? "/api/erp/rental" : unit.sourceModule === "FACTORY" ? "/api/factory/rental" : apiBase;
+  const detailApiBase = unit.isInternalLeaseProjection ? referenceBase : apiBase;
+  return detailApiBase;
+}

@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
   rate: null as { rate: unknown } | null,
   today: "2026-10-20",
 }));
+vi.mock("../server/storage/auth", () => ({ getCompanyById: async () => h.company }));
+vi.mock("../server/storage/accounting/exchange-rates", () => ({ getExchangeRateForDate: async () => h.rate }));
 vi.mock("../server/storage", () => ({
   storage: {
     getCompanyById: async () => h.company,

@@ -94,8 +94,7 @@ export function useDailyProductionReport(loadProductionData = true) {
   );
 
   useDateShortcuts(stepDates);
-
-  const { data, isLoading } = useQuery<ReportData>({
+  const buildUseQueryInput = (): import("@tanstack/react-query").UseQueryOptions<ReportData> => ({
     queryKey: companyQueryKey(
       "/api/factory/production-value-report",
       selectedCompany?.id,
@@ -125,6 +124,7 @@ export function useDailyProductionReport(loadProductionData = true) {
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });
+  const { data, isLoading } = useQuery<ReportData>(buildUseQueryInput());
 
   const { data: attendanceData } = useQuery<{
     dates: { date: string; isWeekend: boolean }[];

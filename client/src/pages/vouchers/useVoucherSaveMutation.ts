@@ -121,22 +121,8 @@ export function useVoucherSaveMutation({
       const autoDesc = formData.notes?.trim()
         ? formData.notes.trim()
         : `${voucherType} (${formData.paymentAccountName || "—"})`;
-      const payload = {
-        voucherType,
-        voucherDate: format(formData.voucherDate, "yyyy-MM-dd"),
-        paymentAccountType: formData.paymentAccountType,
-        paymentAccountId: formData.paymentAccountId,
-        paymentAccountName: formData.paymentAccountName,
-        paymentAccountNarration: formData.paymentAccountNarration,
-        entries: formData.entries,
-        ...(formData.localSupplierVoucher ? { localSupplierVoucher: true } : {}),
-        notes: autoDesc,
-        optional: formData.optional,
-        ...(isFxEurDraft ? { fxWalletDraft: true } : {}),
-        currency: isFxEurDraft ? "EUR" : paymentPostingCurrency,
-        exchangeRate: isFxEurDraft ? draftRate : paymentPostingRate ? paymentPostingRate.toString() : undefined,
-        effectiveDate: voucherEffectiveDate || null,
-      };
+
+      const payload = buildVoucherPayload();
       if (formData.intercompanyMirror || formData.localReceiptId) {
         if (isEditMode)
           throw new Error("Paired vouchers must be reversed together; they cannot be edited individually.");
@@ -162,6 +148,25 @@ export function useVoucherSaveMutation({
       } else {
         const res = await modeApiRequest("POST", "/api/vouchers/payment-receipt", payload);
         return await res.json();
+      }
+
+      function buildVoucherPayload() {
+        return {
+          voucherType,
+          voucherDate: format(formData.voucherDate, "yyyy-MM-dd"),
+          paymentAccountType: formData.paymentAccountType,
+          paymentAccountId: formData.paymentAccountId,
+          paymentAccountName: formData.paymentAccountName,
+          paymentAccountNarration: formData.paymentAccountNarration,
+          entries: formData.entries,
+          ...(formData.localSupplierVoucher ? { localSupplierVoucher: true } : {}),
+          notes: autoDesc,
+          optional: formData.optional,
+          ...(isFxEurDraft ? { fxWalletDraft: true } : {}),
+          currency: isFxEurDraft ? "EUR" : paymentPostingCurrency,
+          exchangeRate: isFxEurDraft ? draftRate : paymentPostingRate ? paymentPostingRate.toString() : undefined,
+          effectiveDate: voucherEffectiveDate || null,
+        };
       }
     },
     onSuccess: async (data) => {
@@ -192,24 +197,29 @@ export function useVoucherSaveMutation({
       discardPaymentDraft();
       resetWalletPayment();
       invalidateVoucherSaveQueries(paymentAccountType, paymentAccountId, selectedCompany?.id);
-      if (isEditMode) {
-        invalidateContainerLandedCostQueries();
-        if (data?.transportRevalued) {
-          for (const family of Object.values(API.revaluedReadFamilies))
-            void invalidateApiFamily(queryClient, family.path);
+
+      invalidateEditedContainer();
+
+      function invalidateEditedContainer() {
+        if (isEditMode) {
+          invalidateContainerLandedCostQueries();
+          if (data?.transportRevalued) {
+            for (const family of Object.values(API.revaluedReadFamilies))
+              void invalidateApiFamily(queryClient, family.path);
+          }
+          setLocation(`${modePrefix}/daybook`);
+        } else {
+          form.reset({
+            paymentAccountType: "ledger",
+            paymentAccountId: 0,
+            paymentAccountName: "",
+            voucherDate: new Date(),
+            entries: [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }],
+            paymentAccountNarration: "",
+            notes: "",
+            optional: false,
+          });
         }
-        setLocation(`${modePrefix}/daybook`);
-      } else {
-        form.reset({
-          paymentAccountType: "ledger",
-          paymentAccountId: 0,
-          paymentAccountName: "",
-          voucherDate: new Date(),
-          entries: [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }],
-          paymentAccountNarration: "",
-          notes: "",
-          optional: false,
-        });
       }
     },
     onError: (error: ClientErrorLike) => {

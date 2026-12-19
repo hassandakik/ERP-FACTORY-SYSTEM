@@ -193,26 +193,27 @@ export function computeEffectivePermissions(input: EffectivePermissionInput): Ef
   for (const resource of ACCESS_CONTROL_RESOURCES) {
     const row = {} as Record<AccessControlAction, EffectiveDecision>;
     for (const action of ACCESS_CONTROL_ACTIONS) {
-      let decision: EffectiveDecision;
-      if (role === null) {
-        decision = {
-          allowed: false,
-          source: "not_member",
-          legacyAllowed: false,
-          proposedAllowed: false,
-          proposedReason: "invalid_company_scope",
-          ruleSource: null,
-        };
-      } else if (SYSTEM_ROLES.has(role)) {
-        decision = {
-          allowed: true,
-          source: "system_role",
-          legacyAllowed: true,
-          proposedAllowed: true,
-          proposedReason: "system_role",
-          ruleSource: null,
-        };
-      } else {
+      const resolveDecision = (): EffectiveDecision => {
+        if (role === null) {
+          return {
+            allowed: false,
+            source: "not_member",
+            legacyAllowed: false,
+            proposedAllowed: false,
+            proposedReason: "invalid_company_scope",
+            ruleSource: null,
+          };
+        }
+        if (SYSTEM_ROLES.has(role)) {
+          return {
+            allowed: true,
+            source: "system_role",
+            legacyAllowed: true,
+            proposedAllowed: true,
+            proposedReason: "system_role",
+            ruleSource: null,
+          };
+        }
         const legacyAllowed = legacyDecision(role, resource, action, input.legacyModules);
         const hard = isHardRestricted(role, resource, action);
         const key = `${resource}\u0000${action}`;
@@ -239,32 +240,20 @@ export function computeEffectivePermissions(input: EffectivePermissionInput): Ef
           proposedAllowed = evaluation.allowed && legacyAllowed;
           proposedReason = evaluation.reason;
         }
-        const ruleSource =
+        const ruleSource: EffectiveDecision["ruleSource"] =
           userDecision && userDecision !== "inherit"
             ? "user_override"
             : roleDecision && roleDecision !== "inherit"
               ? "role_rule"
               : null;
-        decision = hard
-          ? {
-              allowed: false,
-              source: "hard_restriction",
-              legacyAllowed,
-              proposedAllowed: false,
-              proposedReason,
-              ruleSource,
-            }
-          : enforced
-            ? {
-                allowed: proposedAllowed,
-                source: "v2_active",
-                legacyAllowed,
-                proposedAllowed,
-                proposedReason,
-                ruleSource,
-              }
-            : { allowed: legacyAllowed, source: "legacy", legacyAllowed, proposedAllowed, proposedReason, ruleSource };
-      }
+        const evidence = { legacyAllowed, proposedAllowed, proposedReason, ruleSource };
+        if (hard) {
+          return { ...evidence, allowed: false, source: "hard_restriction", proposedAllowed: false };
+        }
+        if (enforced) return { ...evidence, allowed: proposedAllowed, source: "v2_active" };
+        return { ...evidence, allowed: legacyAllowed, source: "legacy" };
+      };
+      const decision = resolveDecision();
       if (decision.allowed) summary.allowed += 1;
       else summary.denied += 1;
       if (decision.legacyAllowed !== decision.proposedAllowed) summary.divergent += 1;

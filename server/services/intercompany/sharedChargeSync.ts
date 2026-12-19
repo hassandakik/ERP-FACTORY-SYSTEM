@@ -108,8 +108,7 @@ export async function reviseSharedCharge(input: ReviseSharedChargeInput, identit
           .from(intercompanySharedChargeInvoices)
           .where(eq(intercompanySharedChargeInvoices.id, invoice.id))
           .for("update");
-        if (!latest || latest.version !== input.expectedInvoiceVersion)
-          rejectEdit("Invoice was reallocated; refresh before editing", "IC_CHARGE_STALE");
+        checkInvoiceVersion(latest, input.expectedInvoiceVersion);
         const sorted = [...input.allocations].sort((a, b) => a.tradeId - b.tradeId);
         const result = [];
         for (const item of sorted) {
@@ -234,4 +233,9 @@ export async function reviseSharedCharge(input: ReviseSharedChargeInput, identit
         return { invoiceId: invoice.id, version: invoice.version + 1, faceAmount: invoice.faceAmount, changed: result };
       })
   );
+}
+
+function checkInvoiceVersion(latest: { version: number } | undefined, expectedVersion: number) {
+  if (!latest || latest.version !== expectedVersion)
+    rejectEdit("Invoice was reallocated; refresh before editing", "IC_CHARGE_STALE");
 }
