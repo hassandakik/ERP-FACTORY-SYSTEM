@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.22.7",
+    "date": "2026-12-19",
+    "changes": ["Show eligible German Goods and other Factory ledger accounts when choosing raw-material offload charges."]
+  },
+  {
     "version": "3.22.6",
     "date": "2026-12-19",
     "changes": ["Restore eligible ledger accounts in the Factory raw-material offload charge pickers."]
