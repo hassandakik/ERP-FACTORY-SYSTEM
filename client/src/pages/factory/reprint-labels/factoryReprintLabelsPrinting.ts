@@ -1,3 +1,4 @@
+import { allHaveGermanGoodsBaleBanners, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useFactoryReprintLabelsState.ts: bale filtering, label preparation and browser/Zebra printing of reprints.
 import { getErrorDetails } from "@shared/errorUtils";
 import { assertReprintMatchesPrepared, preparePriorityPrintLabels } from "@/lib/priorityPrintPreflight";
@@ -122,12 +123,14 @@ function openLabelPrintWindows(labels: LabelData[], fmt: string, designColor?: A
 
 export function createOpenBrowserPrint(
   toast: Toast,
-  askForDesign: (labels: LabelData[]) => void
+  askForDesign: (labels: LabelData[]) => void,
+  companyName?: string | null
 ): (labels: LabelData[], designColor?: A4DesignColor) => void {
-  return (labels, designColor) => {
+  return (entries, designColor) => {
+    const labels = withGermanGoodsBaleBrand(entries, companyName);
     prefetchBannersForPrint();
     const fmt = getPaperFormat();
-    if (fmt === "A4" && !designColor) {
+    if (fmt === "A4" && !designColor && !allHaveGermanGoodsBaleBanners(labels)) {
       askForDesign(labels);
       return;
     }

@@ -85,7 +85,8 @@ export const printLabels = async (
   toast: ToastFn,
   preOpenedWindowsRef: React.MutableRefObject<{ a4: Window | null; sticker: Window | null } | null>,
   autoAllocations: AutoAssignment[] = [],
-  autoModeEnabled = false
+  autoModeEnabled = false,
+  defaultLogo?: LabelData["defaultLogo"]
 ) => {
   try {
     const printPayload = {
@@ -132,6 +133,7 @@ export const printLabels = async (
         pieces: 1,
         approxWeightKg: bale.weightKg || "0",
         productName: bale.productName || "",
+        ...(defaultLogo ? { defaultLogo } : {}),
         ...(assignment
           ? {
               priorityColor: assignment.color,

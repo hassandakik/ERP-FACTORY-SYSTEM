@@ -3,7 +3,8 @@ import type { ProductEditPayload } from "./ProductEditPayload";
 type Model = ReturnType<typeof useBaleProductsModel>;
 export function changedProductFields(
   editForm: Model["editForm"],
-  editingProduct: NonNullable<Model["editingProduct"]>
+  editingProduct: NonNullable<Model["editingProduct"]>,
+  hasAutomaticLabel: boolean,
 ) {
   const payload: ProductEditPayload = {};
   const name = editForm.name.trim();
@@ -16,7 +17,7 @@ export function changedProductFields(
   const description = editForm.description.trim();
   if (description !== (editingProduct.description ?? "")) payload.description = description;
 
-  applyPricingAndLabel(payload, editForm, editingProduct);
+  applyPricingAndLabel(payload, editForm, editingProduct, hasAutomaticLabel);
 
   // An inferred grade is display-only; never cascade it for a price edit.
   if (editForm.grade) payload.grade = editForm.grade;
@@ -40,7 +41,8 @@ function applyProductAttributes(
 function applyPricingAndLabel(
   payload: ProductEditPayload,
   editForm: Model["editForm"],
-  editingProduct: NonNullable<Model["editingProduct"]>
+  editingProduct: NonNullable<Model["editingProduct"]>,
+  hasAutomaticLabel: boolean,
 ) {
   // An empty price input represents zero, not a null value or an instruction
   // to rewrite another field. Include prices only when their value changes.
@@ -48,5 +50,5 @@ function applyPricingAndLabel(
   if (Number(selling || 0) !== Number(editingProduct.sellingPrice ?? 0)) payload.sellingPrice = selling || "0";
 
   const labelColor = editForm.labelDesignColor || null;
-  if (labelColor !== (editingProduct.labelDesignColor ?? null)) payload.labelDesignColor = labelColor;
+  if (!hasAutomaticLabel && labelColor !== (editingProduct.labelDesignColor ?? null)) payload.labelDesignColor = labelColor;
 }

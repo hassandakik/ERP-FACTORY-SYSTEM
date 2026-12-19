@@ -1,4 +1,4 @@
-import { defined } from "@shared/defined";
+import { allHaveGermanGoodsBaleBanners } from "@/lib/germanGoodsBaleLabels";
 import { getErrorDetails } from "@shared/errorUtils";
 import {
   generateA5LabelsHtml,
@@ -53,7 +53,7 @@ export function printLabelsInBrowser(
   designColor?: A4DesignColor
 ): boolean {
   prefetchBannersForPrint();
-  if (format === "A4" && !designColor) return false;
+  if (format === "A4" && !designColor && !allHaveGermanGoodsBaleBanners(labels)) return false;
 
   const popup = window.open("", "_blank");
   if (!popup) return true;
@@ -62,7 +62,7 @@ export function printLabelsInBrowser(
       ? generateStickerLabelsHtml(labels)
       : format === "A5"
         ? generateA5LabelsHtml(labels)
-        : generateCombinedLabelsHtml(labels, defined(designColor, "A4 design colour"));
+        : generateCombinedLabelsHtml(labels, designColor);
   popup.document.write(html);
   popup.document.close();
   popup.focus();

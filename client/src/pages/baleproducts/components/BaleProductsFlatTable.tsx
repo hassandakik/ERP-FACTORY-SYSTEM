@@ -45,6 +45,7 @@ function CompanyPriceTable({
   categoryMap: Map<number, string>;
   setEditingProduct: ReturnType<typeof useBaleProductsView1State>["setEditingProduct"];
 }) {
+  const { selectedCompany } = useCompany();
   const rows = activeProducts;
   const { renderPrice, tableRef } = useBaleProductPriceGrid(rows, canEditProducts, hideAvgRate, hideSellingPriceBP);
 
@@ -119,6 +120,7 @@ function CompanyPriceTable({
                 {showColors && (
                   <ProductColorPills
                     product={product}
+                    companyName={selectedCompany?.name}
                     designColors={designColors}
                     colorUpdateMutation={colorUpdateMutation}
                     canEdit={canEditProducts}

@@ -26,8 +26,8 @@ export interface CompanySummary {
   cfaCr: number;
 }
 
-export function useTransactionJournalModel() {
-  const filterState = useTransactionJournalFilterState();
+export function useTransactionJournalModel(defaultCompanyId?: number) {
+  const filterState = useTransactionJournalFilterState(defaultCompanyId);
   const {
     setLocation,
     selectCompany,
@@ -74,13 +74,16 @@ export function useTransactionJournalModel() {
     voucherTypes,
   } = journalData;
 
+  const ownerCompanyType = (companyId: number) =>
+    selectedCompany?.id === companyId
+      ? selectedCompany.companyType
+      : contextCompanies.find((company) => company.id === companyId)?.companyType;
   const [previewTarget, setPreviewTarget] = useState<DaybookVoucherTarget | null>(null);
   const closePreview = () => setPreviewTarget(null);
   const openVoucherInDaybook = (voucher: JournalVoucher) => {
     if (voucher.id <= 0 || voucher.entryType === "offload") return;
     const target = { id: voucher.id, companyId: voucher.companyId };
-    const owner = contextCompanies.find((company) => company.id === target.companyId);
-    void openInCompany(target.companyId, daybookVoucherPreviewPath(target, owner?.companyType));
+    void openInCompany(target.companyId, daybookVoucherPreviewPath(target, ownerCompanyType(target.companyId)));
   };
   const openDetail = (voucher: JournalVoucher) => {
     if (voucher.id <= 0 || voucher.entryType === "offload") return;
@@ -88,8 +91,10 @@ export function useTransactionJournalModel() {
   };
   const openPreviewOwnerDaybook = () => {
     if (!previewTarget) return;
-    const owner = contextCompanies.find((company) => company.id === previewTarget.companyId);
-    void openInCompany(previewTarget.companyId, daybookVoucherPreviewPath(previewTarget, owner?.companyType));
+    void openInCompany(
+      previewTarget.companyId,
+      daybookVoucherPreviewPath(previewTarget, ownerCompanyType(previewTarget.companyId))
+    );
   };
 
   const handleSearch = useCallback(() => {
@@ -111,7 +116,8 @@ export function useTransactionJournalModel() {
       return;
     }
     closePreview();
-    setLocation(path);
+    const propertiesLogistics = ownerCompanyType(companyId) === "properties" && /^\/(offloads|containers)\//.test(path);
+    setLocation(propertiesLogistics ? `/properties${path}` : path);
   };
 
   // Compare opens its own tab, but only after the current session has
