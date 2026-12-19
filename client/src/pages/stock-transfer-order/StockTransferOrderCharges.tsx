@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { API } from "@/lib/api/endpoints";
-import { chargeAmountUsd, previewTransferCharges, TRANSFER_CHARGE_CURRENCIES, type StockTransferCharge } from "./stockTransferCharges";
+import { chargeAmountUsd, isTransferBaleUnit, previewTransferCharges, TRANSFER_CHARGE_CURRENCIES, type StockTransferCharge } from "./stockTransferCharges";
+import { StockTransferChargeCostPreview } from "./StockTransferChargeCostPreview";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
@@ -33,10 +34,8 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
   }]);
   const update = (id: string, patch: Partial<StockTransferCharge>) =>
     setCharges((current) => current.map((charge) => charge.id === id ? { ...charge, ...patch } : charge));
-  const preview = previewTransferCharges(charges, totalBales);
-  const baseValue = model.orderItems.length > 0 && model.orderItems.every((item) => Number.isFinite(item.rate) && item.rate > 0)
-    ? model.orderItems.reduce((sum, item) => sum + item.quantity * item.rate, 0) : null;
-  const landedValue = baseValue !== null && preview.totalUsd !== null ? baseValue + preview.totalUsd : null;
+  const balesOnly = model.orderItems.every((row) => isTransferBaleUnit(row.uom));
+  const preview = previewTransferCharges(charges, balesOnly ? totalBales : 0);
   const disabled = isProcessing || hasDraft || !selectedCompany?.id || (!!model.editVoucherId && !model.editDataLoaded);
 
   return (
@@ -57,7 +56,7 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
               <Plus className="me-1 h-4 w-4" /> Add Charge
             </Button>
           </div>
-          {accounts.isError && <p role="alert" className="text-sm text-destructive">Unable to load accounts. <Button type="button" variant="link" onClick={() => { void accounts.refetch(); }}>Retry</Button></p>}
+          {accounts.isError && <p role="alert" className="text-sm text-destructive">Unable to load accounts. <Button type="button" variant="ghost" onClick={() => { void accounts.refetch(); }}>Retry</Button></p>}
           {accounts.isFetching && <p className="text-sm text-muted-foreground">Loading accounts…</p>}
           {charges.map((charge, index) => (
             <fieldset key={charge.id} disabled={disabled} className="min-w-0 space-y-2 rounded-md border p-3">
@@ -110,13 +109,13 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
             </fieldset>
           ))}
           <dl className="grid gap-2 rounded-md bg-muted/40 p-3 text-sm sm:grid-cols-3">
-            <div><dt className="text-muted-foreground">Total bales</dt><dd className="font-semibold tabular-nums">{totalBales}</dd></div>
+            <div><dt className="text-muted-foreground">Total bales</dt><dd className="font-semibold tabular-nums">{balesOnly ? totalBales : "—"}</dd></div>
             <div><dt className="text-muted-foreground">Total charges (USD)</dt><dd className="font-semibold tabular-nums">{usd(preview.totalUsd)}</dd></div>
             <div><dt className="text-muted-foreground">Extra cost per bale</dt><dd className="font-semibold tabular-nums">{usd(preview.perBale, 6)}</dd></div>
           </dl>
-          {charges.length > 0 && baseValue !== null && <p className="text-sm tabular-nums">Current estimated item value: {usd(baseValue)} · Estimated value with charges: {usd(landedValue)}</p>}
+          {charges.length > 0 && <StockTransferChargeCostPreview model={model} totalUsd={preview.totalUsd} />}
           {charges.length > 0 && <p role="status" className="text-sm text-muted-foreground">
-            Charges are saved in a local draft on this device. Transfer posting and cost allocation are unavailable until the next phases are implemented.
+            Charges are saved on this device. This preview does not change inventory. Posting transfers with charges remains disabled until linked accounting is implemented.
             {model.autosaveStatus === "failed" ? " Draft save failed." : model.autosaveStatus === "saved" ? " Draft saved." : ""}
           </p>}
         </div>
