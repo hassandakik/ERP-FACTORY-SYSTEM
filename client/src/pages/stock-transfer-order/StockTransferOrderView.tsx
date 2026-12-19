@@ -11,6 +11,7 @@ import { DetailDialog } from "./dialogs/DetailDialog";
 import { RevisionHistoryPanel } from "./RevisionHistoryPanel";
 import { StockTransferOrderHeader } from "./StockTransferOrderHeader";
 import { StockTransferOrderMatrix } from "./StockTransferOrderMatrix";
+import { StockTransferOrderCharges } from "./StockTransferOrderCharges";
 import { StockTransferOrderPanel } from "./StockTransferOrderPanel";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { voidAsync } from "@/lib/voidAsync";
@@ -109,6 +110,7 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
       <TransferDraftBanner
         hasDraft={hasDraft}
         editVoucherId={editVoucherId}
+        editDataLoaded={model.editDataLoaded}
         discardDraft={discardDraft}
         restoreDraft={restoreDraft}
       />
@@ -146,6 +148,8 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
           </div>
         </div>
       </div>
+
+      <StockTransferOrderCharges model={model} />
 
       <TransferOrderActionBar model={model} orderSummary={orderSummary} />
 
@@ -230,10 +234,11 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
 function TransferDraftBanner({
   hasDraft,
   editVoucherId,
+  editDataLoaded,
   discardDraft,
   restoreDraft,
-}: Pick<Model, "hasDraft" | "editVoucherId" | "discardDraft" | "restoreDraft">) {
-  if (!hasDraft || editVoucherId) return null;
+}: Pick<Model, "hasDraft" | "editVoucherId" | "editDataLoaded" | "discardDraft" | "restoreDraft">) {
+  if (!hasDraft) return null;
   return (
     <div
       className="flex items-center justify-between gap-3 rounded-md border border-warning-soft-border bg-warning-soft px-4 py-2 text-sm"
@@ -246,7 +251,7 @@ function TransferDraftBanner({
         <Button size="sm" variant="outline" onClick={voidAsync(discardDraft)} data-testid="button-discard-draft">
           Discard
         </Button>
-        <Button size="sm" onClick={voidAsync(restoreDraft)} data-testid="button-restore-draft">
+        <Button size="sm" disabled={!!editVoucherId && !editDataLoaded} onClick={voidAsync(restoreDraft)} data-testid="button-restore-draft">
           Restore Draft
         </Button>
       </div>
@@ -260,7 +265,7 @@ function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSu
     <VoucherActionBar
       isEditing={!!editVoucherId}
       saving={model.isProcessing}
-      disabled={model.orderItems.length === 0 || !model.destinationLocationId}
+      disabled={model.pendingCharges || model.orderItems.length === 0 || !model.destinationLocationId}
       onSave={voidAsync(model.handleProcessOrder)}
       saveTestId="button-process-order"
       data-testid="transfer-order-actions"
@@ -272,7 +277,7 @@ function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSu
       }
       phoneSummary={orderSummary}
       status={
-        model.orderItems.length === 0
+        model.pendingCharges ? { ok: false, label: "Resolve local draft" } : model.orderItems.length === 0
           ? { ok: false, label: "Add an item" }
           : !model.destinationLocationId
             ? { ok: false, label: "Choose destination" }
@@ -294,7 +299,7 @@ function TransferOrderActionBar({ model, orderSummary }: { model: Model; orderSu
               type="button"
               variant="outline"
               onClick={voidAsync(model.handleSaveAsRevision)}
-              disabled={isSavingRevision || !model.destinationLocationId}
+              disabled={model.pendingCharges || isSavingRevision || !model.destinationLocationId}
               data-testid="button-save-as-revision"
             >
               <GitBranch className="h-4 w-4 me-1" />

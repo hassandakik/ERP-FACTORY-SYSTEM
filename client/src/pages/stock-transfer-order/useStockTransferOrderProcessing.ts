@@ -3,7 +3,6 @@ import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { OrderItem } from "../stocktransferorder/types";
-import { DRAFT_KEY } from "../stocktransferorder/utils";
 import { useStockTransferOrderWorkflows } from "./useStockTransferOrderWorkflows";
 import { isGloballyHandledError, useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 import { useStockTransferOrderSelection } from "./useStockTransferOrderSelection";
@@ -11,6 +10,9 @@ import { useStockTransferOrderItemActions } from "./useStockTransferOrderItemAct
 import { API } from "@/lib/api/endpoints";
 
 export function useStockTransferOrderProcessing({
+  draftKey,
+  charges,
+  hasDraft,
   destinationLocationId,
   editVoucherId,
   existingTransfer,
@@ -38,6 +40,9 @@ export function useStockTransferOrderProcessing({
   transferDate,
 }: Pick<
   Awaited<ReturnType<typeof useStockTransferOrderQueries>> & Awaited<ReturnType<typeof useStockTransferOrderSelection>>,
+  | "draftKey"
+  | "charges"
+  | "hasDraft"
   | "destinationLocationId"
   | "editVoucherId"
   | "existingTransfer"
@@ -95,6 +100,7 @@ export function useStockTransferOrderProcessing({
       voucherDate: string;
       optional: boolean;
     }) => {
+      if (charges.length > 0 || hasDraft) throw new Error("Resolve the additional charges draft before posting.");
       if (editVoucherId && existingTransfer?.id) {
         const wasOptional = existingVoucher?.optional === true;
         const wantOptional = data.optional;
@@ -138,7 +144,7 @@ export function useStockTransferOrderProcessing({
       return response.json();
     },
     onSuccess: () => {
-      localStorage.removeItem(DRAFT_KEY);
+      try { if (draftKey) localStorage.removeItem(draftKey); } catch { /* The transfer is already saved. */ }
       setAutosaveStatus("idle");
       toast({
         title: editVoucherId ? "Order Updated" : "Order Processed",

@@ -91,6 +91,7 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
               <Button
                 variant="outline"
                 size="sm"
+                disabled={model.pendingCharges}
                 onClick={() => {
                   if (onSwitchToNormalView) {
                     onSwitchToNormalView();
@@ -121,11 +122,11 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
                 >
                   Export without Cost
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setSendWhatsAppOpen(true)} data-testid="send-export-no-cost-whatsapp">
+                <DropdownMenuItem disabled={model.pendingCharges} onClick={() => setSendWhatsAppOpen(true)} data-testid="send-export-no-cost-whatsapp">
                   <MessageCircle className="me-2 h-4 w-4" /> Send to WhatsApp (without Cost)
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  disabled={orderItems.length === 0}
+                  disabled={model.pendingCharges || orderItems.length === 0}
                   onClick={voidAsync(() => handleExportOrder(true))}
                   data-testid="export-order-with-cost"
                 >

@@ -4,8 +4,10 @@ import { useStockTransferOrderProcessing, useStockTransferOrderSubmission } from
 
 export function useStockTransferOrderModel() {
   const {
+    charges,
+    setCharges,
+    draftKey,
     autosaveStatus,
-    autosaveTimer,
     destinationLocationId,
     detailData,
     detailDirection,
@@ -98,7 +100,10 @@ export function useStockTransferOrderModel() {
     toggleGroup,
     toggleLocation,
   } = useStockTransferOrderSelection({
-    autosaveTimer,
+    charges,
+    setCharges,
+    draftKey,
+    hasDraft,
     destinationLocationId,
     editDataLoaded,
     editVoucherId,
@@ -144,6 +149,9 @@ export function useStockTransferOrderModel() {
     removeFromOrder,
     validateOrder,
   } = useStockTransferOrderProcessing({
+    draftKey,
+    charges,
+    hasDraft,
     destinationLocationId,
     editVoucherId,
     existingTransfer,
@@ -190,7 +198,21 @@ export function useStockTransferOrderModel() {
     validateOrder,
   });
 
+  const pendingCharges = charges.length > 0 || hasDraft;
+  const guardDraft = (action: () => Promise<void>) => async () => {
+    if (pendingCharges) {
+      toast({ title: "Resolve the local draft before posting", description: "Additional charges cannot be posted until costing and accounting support is complete.", variant: "destructive" });
+      return;
+    }
+    await action();
+  };
+
   return {
+    charges,
+    setCharges,
+    selectedCompany,
+    editDataLoaded,
+    pendingCharges,
     navigate,
     editVoucherId,
     selectedLocationIds,
@@ -271,8 +293,10 @@ export function useStockTransferOrderModel() {
     discardDraft,
     handleValidate,
     handleExportOrder,
-    handleProcessOrder,
+    handleProcessOrder: guardDraft(handleProcessOrder),
     totalBales,
     ...workflows,
+    handleSaveAsRevision: guardDraft(workflows.handleSaveAsRevision),
+    confirmSaveAsRevision: guardDraft(workflows.confirmSaveAsRevision),
   };
 }

@@ -14,7 +14,8 @@ import type {
   QuantityPickerState,
   StockItemData,
 } from "../stocktransferorder/types";
-import { SESSION_STATE_KEY, STORAGE_KEY } from "../stocktransferorder/utils";
+import type { StockTransferCharge } from "./stockTransferCharges";
+import { DRAFT_KEY, SESSION_STATE_KEY, STORAGE_KEY } from "../stocktransferorder/utils";
 import { API } from "@/lib/api/endpoints";
 
 function readEditVoucherId(): number | null {
@@ -100,8 +101,12 @@ export function useStockTransferOrderFormState() {
   const prevDialogOpen = useRef(false);
 
   const [autosaveStatus, setAutosaveStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
-  const [hasDraft, setHasDraft] = useState(false);
-  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const draftKey = selectedCompany?.id ? `${DRAFT_KEY}:${selectedCompany.id}:${editVoucherId ?? "new"}` : null;
+  const [charges, setCharges] = useState<StockTransferCharge[]>([]);
+  const [hasDraft, setHasDraft] = useState(() => {
+    try { return !!draftKey && (localStorage.getItem(draftKey) !== null || (editVoucherId === null && localStorage.getItem(DRAFT_KEY) !== null)); } catch { return false; }
+  });
+
   const [revisionsExpanded, setRevisionsExpanded] = useState(false);
 
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
@@ -228,11 +233,13 @@ export function useStockTransferOrderFormState() {
     focusedCell,
     setFocusedCell,
     prevDialogOpen,
+    charges,
+    setCharges,
+    draftKey,
     autosaveStatus,
     setAutosaveStatus,
     hasDraft,
     setHasDraft,
-    autosaveTimer,
     revisionsExpanded,
     setRevisionsExpanded,
     mobileSheetOpen,
