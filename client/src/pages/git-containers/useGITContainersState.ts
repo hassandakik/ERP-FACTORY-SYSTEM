@@ -14,6 +14,7 @@ import {
 } from "./gitContainerTypes";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { useContainerSummaryStats } from "./containerHelpers";
+import { trackingDisplayTotals, trackingFilterOptions } from "./trackingPresentation";
 import { useGITContainersData } from "./useGITContainersData";
 import { usePaginatedGITContainers } from "./usePaginatedGITContainers";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
@@ -105,45 +106,6 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const filteredContainers = allContainers;
 
   const localSummary = useContainerSummaryStats({ filteredContainers });
-  function displayTotals() {
-    const summary = data?.summary;
-    return {
-      atSea: summary?.atSea ?? localSummary.atSea,
-      atPort: summary?.atPort ?? localSummary.atPort,
-      leftDar: summary?.leftDar ?? localSummary.leftDar,
-      inTransit: summary?.inTransit ?? localSummary.inTransit,
-      arrived: summary?.arrived ?? localSummary.arrived,
-      delayed: summary?.delayed ?? localSummary.delayed,
-      offloadOverdue: summary?.overdue ?? localSummary.offloadOverdue,
-      totalCost: formatDisplayUsd(summary?.totalCost ?? localSummary.totalCostUsd, 0),
-      totalTransport: formatDisplayUsd(summary?.totalTransport ?? localSummary.totalTransportUsd, 0),
-      totalDuty: formatDisplayUsd(summary?.totalDuty ?? localSummary.totalDutyUsd, 0),
-    };
-  }
-
-  function filterOptions() {
-    const facets = data?.facets;
-    return {
-      companies: facets?.companies ?? [...new Set(allContainers.map((c) => c.companyName))].sort(),
-      containerNumbers: facets?.containerNumbers ?? [...new Set(allContainers.map((c) => c.containerNumber))].sort(),
-      suppliers:
-        facets?.suppliers ??
-        ([...new Set(allContainers.map((c) => c.supplierCode).filter(Boolean))].sort() as string[]),
-      transporters:
-        facets?.transporters ??
-        ([...new Set(allContainers.map((c) => c.transporter).filter(Boolean))].sort() as string[]),
-      agents: facets?.agents ?? ([...new Set(allContainers.map((c) => c.agent).filter(Boolean))].sort() as string[]),
-      trucks:
-        facets?.trucks ?? ([...new Set(allContainers.map((c) => c.numberPlate).filter(Boolean))].sort() as string[]),
-      locations:
-        facets?.locations ??
-        ([...new Set(allContainers.map((c) => c.trackingLocation).filter(Boolean))].sort() as string[]),
-      allEtaDates:
-        facets?.etaDates ?? ([...new Set(allContainers.map((c) => c.eta).filter(Boolean))].sort() as string[]),
-      hasContainersWithNoEta: facets?.hasContainersWithNoEta ?? allContainers.some((c) => !c.eta),
-    };
-  }
-
   async function openDrawer(c: EnrichedContainerRow) {
     setDrawerContainer(c);
     setDrawerOpen(true);
@@ -163,8 +125,8 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     }
   }
   return {
-    ...displayTotals(),
-    ...filterOptions(),
+    ...trackingDisplayTotals(data?.summary, localSummary, formatDisplayUsd),
+    ...trackingFilterOptions(data?.facets, allContainers),
     agentFilters,
 
     allCompanies,

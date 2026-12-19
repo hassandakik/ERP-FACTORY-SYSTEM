@@ -9,51 +9,47 @@ export function readSettlement(req: Request) {
   const paymentVoucher = req.body?.paymentVoucher === true;
   const targetCurrency = String(req.body?.targetCurrency || "USD").toUpperCase();
   const directEurPayment = paymentVoucher && targetCurrency === "EUR";
-  const enteredEur = String(req.body?.eurAmount || "");
-  const usdAmount = String(req.body?.usdAmount || "");
-  const fx = String(req.body?.rateUsdPerEur || "");
-  const key = String(req.body?.requestKey || "");
+  const enteredEur = settlementText(req.body?.eurAmount);
+  const usdAmount = settlementText(req.body?.usdAmount);
+  const fx = settlementText(req.body?.rateUsdPerEur);
+  const key = settlementText(req.body?.requestKey);
   const date = String(req.body?.date || getClientDate(req));
-  const targetKind = String(req.body?.targetKind || "");
-  const narration = String(req.body?.narration || "").slice(0, 500);
-  const sourceNarration = String(req.body?.paymentAccountNarration || "").slice(0, 500);
-  const beneficiaryNarration = String(req.body?.beneficiaryNarration || "").slice(0, 500);
+  const targetKind = settlementText(req.body?.targetKind);
+  const narration = settlementText(req.body?.narration).slice(0, 500);
+  const sourceNarration = settlementText(req.body?.paymentAccountNarration).slice(0, 500);
+  const beneficiaryNarration = settlementText(req.body?.beneficiaryNarration).slice(0, 500);
   const draftVoucherId = req.body?.draftVoucherId === undefined ? null : Number(req.body.draftVoucherId);
-  const invalidSettlementInput = () => {
-    const invalidDraftInput = () =>
-      !cid ||
-      (draftVoucherId !== null && (!Number.isSafeInteger(draftVoucherId) || draftVoucherId < 1)) ||
-      (draftVoucherId !== null && (!paymentVoucher || !directEurPayment)) ||
-      !Number.isSafeInteger(walletId) ||
-      walletId < 1 ||
-      !Number.isSafeInteger(targetId) ||
-      targetId < 1 ||
-      !/^[A-Za-z0-9._:-]{8,100}$/.test(key) ||
-      !["EUR", "USD"].includes(targetCurrency) ||
-      (!paymentVoucher && (targetCurrency !== "USD" || !/^\d+(?:\.\d{1,6})?$/.test(enteredEur)));
-    return (
-      invalidDraftInput() ||
-      (directEurPayment &&
-        (!/^\d+(?:\.\d{1,2})?$/.test(enteredEur) || toMoney(enteredEur).lte(0) || targetKind !== "factorySupplier")) ||
-      (paymentVoucher && !directEurPayment && (!/^\d+(?:\.\d{1,2})?$/.test(usdAmount) || toMoney(usdAmount).lte(0))) ||
-      (!directEurPayment && (!/^\d+(?:\.\d{1,10})?$/.test(fx) || toMoney(fx).lte(0))) ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      date > getClientDate(req) ||
-      !["factorySupplier", "ledger"].includes(targetKind)
-    );
-  };
-  if (invalidSettlementInput()) return null;
-  // Native EUR supplier payments are already EUR: never translate the
-  // entered amount to USD or require a new negotiated payout rate.
-  const resolveEur = () => {
-    const eur = directEurPayment
-      ? enteredEur
-      : paymentVoucher
-        ? toMoney(usdAmount).div(toMoney(fx)).toDecimalPlaces(6).toFixed(6)
-        : enteredEur;
-    if (toMoney(eur).lte(0)) throw new Error("EUR payment amount is too small");
-    return eur;
-  };
+  if (
+    !validSettlementIdentity({
+      cid,
+      draftVoucherId,
+      paymentVoucher,
+      directEurPayment,
+      walletId,
+      targetId,
+      key,
+      targetCurrency,
+    })
+  )
+    return null;
+  if (
+    invalidSettlementAmounts({
+      paymentVoucher,
+      directEurPayment,
+      targetCurrency,
+      enteredEur,
+      usdAmount,
+      fx,
+      targetKind,
+    })
+  )
+    return null;
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    date > getClientDate(req) ||
+    !["factorySupplier", "ledger"].includes(targetKind)
+  )
+    return null;
 
   return {
     cid,
@@ -62,7 +58,7 @@ export function readSettlement(req: Request) {
     paymentVoucher,
     targetCurrency,
     directEurPayment,
-    eur: resolveEur(),
+    eur: resolveSettlementEur({ directEurPayment, paymentVoucher, enteredEur, usdAmount, fx }),
     usdAmount,
     fx,
     key,
@@ -73,4 +69,74 @@ export function readSettlement(req: Request) {
     beneficiaryNarration,
     draftVoucherId,
   };
+}
+
+function settlementText(value: unknown) {
+  return String(value || "");
+}
+
+function validId(id: number) {
+  return Number.isSafeInteger(id) && id >= 1;
+}
+
+function validSettlementIdentity(input: {
+  cid: number;
+  draftVoucherId: number | null;
+  paymentVoucher: boolean;
+  directEurPayment: boolean;
+  walletId: number;
+  targetId: number;
+  key: string;
+  targetCurrency: string;
+}) {
+  const { cid, draftVoucherId, paymentVoucher, directEurPayment, walletId, targetId, key, targetCurrency } = input;
+  return (
+    !!cid &&
+    !invalidDraft(draftVoucherId, paymentVoucher, directEurPayment) &&
+    validId(walletId) &&
+    validId(targetId) &&
+    /^[A-Za-z0-9._:-]{8,100}$/.test(key) &&
+    ["EUR", "USD"].includes(targetCurrency)
+  );
+}
+
+function resolveSettlementEur(input: {
+  directEurPayment: boolean;
+  paymentVoucher: boolean;
+  enteredEur: string;
+  usdAmount: string;
+  fx: string;
+}) {
+  const { directEurPayment, paymentVoucher, enteredEur, usdAmount, fx } = input;
+  // Native EUR supplier payments do not use a negotiated USD rate.
+  const eur =
+    paymentVoucher && !directEurPayment
+      ? toMoney(usdAmount).div(toMoney(fx)).toDecimalPlaces(6).toFixed(6)
+      : enteredEur;
+  if (toMoney(eur).lte(0)) throw new Error("EUR payment amount is too small");
+  return eur;
+}
+
+function invalidDraft(draftVoucherId: number | null, paymentVoucher: boolean, directEurPayment: boolean) {
+  return draftVoucherId !== null && (!validId(draftVoucherId) || !paymentVoucher || !directEurPayment);
+}
+
+function invalidSettlementAmounts(input: {
+  paymentVoucher: boolean;
+  directEurPayment: boolean;
+  targetCurrency: string;
+  enteredEur: string;
+  usdAmount: string;
+  fx: string;
+  targetKind: string;
+}) {
+  const { paymentVoucher, directEurPayment, targetCurrency, enteredEur, usdAmount, fx, targetKind } = input;
+  if (!paymentVoucher && (targetCurrency !== "USD" || !/^\d+(?:\.\d{1,6})?$/.test(enteredEur))) return true;
+  if (directEurPayment) return invalidPayoutAmount(enteredEur) || targetKind !== "factorySupplier";
+  if (paymentVoucher && invalidPayoutAmount(usdAmount)) return true;
+  return !/^\d+(?:\.\d{1,10})?$/.test(fx) || toMoney(fx).lte(0);
+}
+
+function invalidPayoutAmount(amount: string) {
+  return !/^\d+(?:\.\d{1,2})?$/.test(amount) || toMoney(amount).lte(0);
 }

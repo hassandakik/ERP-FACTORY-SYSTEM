@@ -10,16 +10,7 @@ export function cascadeEditError(
     ["Cost price", productionPrice],
     ["Selling price", sellingPrice],
   ] as const) {
-    if (price !== undefined && price !== "") {
-      if (
-        (typeof price !== "string" && typeof price !== "number") ||
-        !Number.isFinite(Number(price)) ||
-        Number(price) < 0 ||
-        String(price).trim() === ""
-      ) {
-        return { status: 400, message: `${field} must be a valid non-negative number` };
-      }
-    }
+    if (invalidPriceEdit(price)) return { status: 400, message: `${field} must be a valid non-negative number` };
   }
   if (
     labelDesignColor !== undefined &&
@@ -28,4 +19,10 @@ export function cascadeEditError(
   )
     return { status: 403, message: "Only administrators can change the label design color" };
   return null;
+}
+
+function invalidPriceEdit(price: unknown) {
+  if (price === undefined || price === "") return false;
+  if (typeof price !== "string" && typeof price !== "number") return true;
+  return !Number.isFinite(Number(price)) || Number(price) < 0 || String(price).trim() === "";
 }

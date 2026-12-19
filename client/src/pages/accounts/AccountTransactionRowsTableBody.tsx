@@ -67,27 +67,23 @@ export function AccountTransactionRowsTableBody({
   const openingDebit = !hideBalances && signedOpening > 0 ? fmt(Math.abs(openingBalance)) : "—";
   const openingCredit = !hideBalances && signedOpening < 0 ? fmt(Math.abs(openingBalance)) : "—";
   function renderAmounts(v: (typeof renderedVouchers)[number]) {
+    const formatVoucherAmount = (baseAmount: number, transactionAmount?: string | null) =>
+      formatTransactionAmount && v.transactionCurrency
+        ? formatTransactionAmount(transactionAmount || baseAmount, v.transactionCurrency)
+        : fmt(baseAmount);
     return (
       <>
         {" "}
         <TableCell className="py-3 text-end font-mono text-sm tabular-nums">
           {v.totalDebit > 0 ? (
-            <span className="text-foreground">
-              {formatTransactionAmount && v.transactionCurrency
-                ? formatTransactionAmount(v.transactionDebitAmount || v.totalDebit, v.transactionCurrency)
-                : fmt(v.totalDebit)}
-            </span>
+            <span className="text-foreground">{formatVoucherAmount(v.totalDebit, v.transactionDebitAmount)}</span>
           ) : (
             <span className="text-muted-foreground/40">—</span>
           )}
         </TableCell>
         <TableCell className="py-3 text-end font-mono text-sm tabular-nums">
           {v.totalCredit > 0 ? (
-            <span className="text-foreground">
-              {formatTransactionAmount && v.transactionCurrency
-                ? formatTransactionAmount(v.transactionCreditAmount || v.totalCredit, v.transactionCurrency)
-                : fmt(v.totalCredit)}
-            </span>
+            <span className="text-foreground">{formatVoucherAmount(v.totalCredit, v.transactionCreditAmount)}</span>
           ) : (
             <span className="text-muted-foreground/40">—</span>
           )}

@@ -1,5 +1,5 @@
 import { useOptionalCompany } from "@/contexts/CompanyContext";
-import { allHaveGermanGoodsBaleBanners, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
+import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 import { assertReprintMatchesPrepared, preparePriorityPrintLabels } from "@/lib/priorityPrintPreflight";
 import { useState } from "react";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -59,8 +59,7 @@ export function useFactoryLocationReprint(selectedLocation: Location | null) {
     const labels = withGermanGoodsBaleBrand(entries, companyName);
     prefetchBannersForPrint();
     const format = getPaperFormat();
-    const needsDesignPicker = () => format === "A4" && !designColor && !allHaveGermanGoodsBaleBanners(labels);
-    if (needsDesignPicker()) {
+    if (needsFactoryBaleBannerPicker(format, designColor, labels)) {
       setReprintPendingLabels(labels);
       setReprintDesignPickerOpen(true);
       return;

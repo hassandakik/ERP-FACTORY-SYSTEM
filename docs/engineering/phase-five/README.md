@@ -2,6 +2,12 @@
 
 The review covers the branch at `acf78a48f3a304fa3f1576592152a0f4f631a870` following the sync at `1e744a78a`. The comparison uses the sync's main parent `1345df27b0defffb1852e9ee37a3a1b33be049b6`. The census uses zero history depth for structural metrics. It covers tracked source, from a clean checkout. The dependency graph is static and cannot prove the absence of cycles through unresolved or computed imports.
 
+## Dec 19 follow-up against the synced main
+
+The unchanged no-growth gate compared `19183d1e` with exact main `b0ed1a07`: 621 findings across 284 files. The first remediation batch reduced this to **598 findings across 275 files**. See [remaining no-growth worklist](remaining-no-growth.csv). The branch is still draft and phase remediation is not complete.
+
+The batch preserves push-account boundaries, ledger amount presentation, chat typing updates, stock import availability, container tracking facets, reprint behavior and existing FX and product validation rules. The local build, focused UI and architecture tests, 22 isolated PostgreSQL tests after all 92 migrations, and 10,624 differential validation cases passed. Full TypeScript now has no client diagnostics; the same 66 server diagnostics remain. No rule, threshold, exception, posting behavior or production configuration changed.
+
 ## Local evidence
 
 - The census scanned 14,070 source files with zero skips and zero parse errors. All 9,846 application files are within 300 lines. The highest score is 12. The 4,926 scored files include 172 fan-in, 34 fan-out and 16 naming flags. Categories overlap.

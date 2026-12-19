@@ -196,29 +196,6 @@ export function PushNotificationControl() {
   if (!account || account.userId !== userId || configAccount !== account || !config?.enabled) return null;
   const supported = canUseWebPush();
   const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  function renderDeviceToggle() {
-    return (
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">Phone and desktop push</span>
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-7 gap-1 text-xs"
-          disabled={busy || !supported || checkedAccount !== account}
-          onClick={() => void (subscribed ? disable() : enable())}
-        >
-          {busy ? (
-            <Loader2 className="h-3 w-3 animate-spin" />
-          ) : subscribed ? (
-            <BellOff className="h-3 w-3" />
-          ) : (
-            <BellRing className="h-3 w-3" />
-          )}
-          {subscribed ? "Disable" : "Enable"}
-        </Button>
-      </div>
-    );
-  }
   async function handleSubscriptionFailure(
     account: BrowserPushAccount,
     createdSubscription: PushSubscription | null,
@@ -239,7 +216,13 @@ export function PushNotificationControl() {
   }
   return (
     <div className="border-b px-4 py-2 space-y-1" data-testid="push-device-controls">
-      {renderDeviceToggle()}
+      <PushDeviceToggle
+        busy={busy}
+        supported={supported}
+        accountChecked={checkedAccount === account}
+        subscribed={subscribed}
+        onToggle={() => void (subscribed ? disable() : enable())}
+      />
       {deviceCount !== null && deviceCount > 0 && (
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">{deviceCount} registered device(s)</span>
@@ -262,6 +245,42 @@ export function PushNotificationControl() {
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+function PushDeviceToggle({
+  busy,
+  supported,
+  accountChecked,
+  subscribed,
+  onToggle,
+}: {
+  busy: boolean;
+  supported: boolean;
+  accountChecked: boolean;
+  subscribed: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-xs text-muted-foreground">Phone and desktop push</span>
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-7 gap-1 text-xs"
+        disabled={busy || !supported || !accountChecked}
+        onClick={onToggle}
+      >
+        {busy ? (
+          <Loader2 className="h-3 w-3 animate-spin" />
+        ) : subscribed ? (
+          <BellOff className="h-3 w-3" />
+        ) : (
+          <BellRing className="h-3 w-3" />
+        )}
+        {subscribed ? "Disable" : "Enable"}
+      </Button>
     </div>
   );
 }
