@@ -101,22 +101,21 @@ export function clearSubmittedDraft(draftKey: string | null) {
   }
 }
 
-export function savedOrderToast(result: StockTransferOrderSaveResult, editVoucherId: number | null) {
+function savedOrderDescription(result: StockTransferOrderSaveResult, editVoucherId: number | null) {
   if (editVoucherId) {
-    return {
-      title: "Order Updated",
-      description:
-        result.status === "reversed"
-          ? "Reversed stock and charges; cash was not changed."
-          : "Successfully updated stock transfer voucher",
-    };
+    return result.status === "reversed"
+      ? "Reversed stock and charges; cash was not changed."
+      : "Successfully updated stock transfer voucher";
   }
+  return result.transfer?.chargeLifecycleStatus === "draft"
+    ? "Saved charged draft without moving stock or posting accounts."
+    : "Successfully created stock transfer voucher";
+}
+
+export function savedOrderToast(result: StockTransferOrderSaveResult, editVoucherId: number | null) {
   return {
-    title: "Order Processed",
-    description:
-      result.transfer?.chargeLifecycleStatus === "draft"
-        ? "Saved charged draft without moving stock or posting accounts."
-        : "Successfully created stock transfer voucher",
+    title: editVoucherId ? "Order Updated" : "Order Processed",
+    description: savedOrderDescription(result, editVoucherId),
   };
 }
 
