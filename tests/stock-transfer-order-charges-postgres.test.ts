@@ -14,6 +14,11 @@ import { assertExactReversalAllowedTx } from "../server/services/accounting/vouc
 import * as s from "../shared/schema";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
+/** Lifecycle results carry `journalId` only for actions that post; absent means no journal. */
+function journalIdOf(result: object): number | null | undefined {
+  return "journalId" in result ? (result.journalId as number | null | undefined) : undefined;
+}
+
 const prefix = "stchargephase3";
 const date = "2026-12-19";
 let ctx: TestContext;
@@ -278,7 +283,7 @@ describe("Stock Transfer Order charge posting", () => {
         expect(await changeStockTransferChargeLifecycleTx(tx, reverse)).toMatchObject({
           replayed: true,
           revision: 2,
-          journalId: reversed.journalId,
+          journalId: journalIdOf(reversed),
         });
         expect(await companyVouchers()).toEqual(headers);
         expect(await ledgerEntries()).toEqual(ledger);
@@ -410,7 +415,7 @@ describe("charged transfer lifecycle", () => {
         const originalJournal = await tx
           .select()
           .from(s.voucherEntries)
-          .where(eq(s.voucherEntries.voucherId, defined(posted.journalId, "original charge journal ID")));
+          .where(eq(s.voucherEntries.voucherId, defined(journalIdOf(posted), "original charge journal ID")));
         expect(
           originalJournal
             .filter((entry) => entry.ledgerAccountId === creditor.id)
@@ -536,7 +541,7 @@ describe("charged transfer lifecycle", () => {
                 voucherNumber: draft.newVoucher.voucherNumber,
                 optional: false,
               },
-              { id: posted.journalId, voucherDate: date, voucherType: "Journal" },
+              { id: journalIdOf(posted), voucherDate: date, voucherType: "Journal" },
             ]);
             expect(await stock()).toMatchObject([
               { quantity: "7.000", totalValue: "252.00", averageRate: "36.0000000" },

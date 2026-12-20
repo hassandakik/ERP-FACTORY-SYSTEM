@@ -54,7 +54,7 @@ it("sends one revisioned reversal only after confirming, without a voucher write
   expect(page.sent("POST", path)).toHaveLength(0);
 
   await page.user.click(reverse);
-  await page.user.click(await screen.findByRole("button", { name: "Reverse transfer", exact: true }));
+  await page.user.click(await screen.findByRole("button", { name: "Reverse transfer" }));
   await waitFor(() =>
     expect(page.sent("POST", path)).toEqual([
       {
