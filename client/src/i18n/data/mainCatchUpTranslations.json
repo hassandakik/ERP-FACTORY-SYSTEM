@@ -10793,5 +10793,85 @@
     "en": "Stock Transfer access is required.",
     "ar": "يلزم الوصول إلى تحويل المخزون.",
     "fr": "L’accès au transfert de stock est requis."
+  },
+  {
+    "en": "Search values…",
+    "ar": "البحث في القيم…",
+    "fr": "Rechercher des valeurs…"
+  },
+  {
+    "en": "No values found",
+    "ar": "لم يتم العثور على قيم",
+    "fr": "Aucune valeur trouvée"
+  },
+  {
+    "en": "Clear sort",
+    "ar": "مسح الفرز",
+    "fr": "Effacer le tri"
+  },
+  {
+    "en": "Deselect all",
+    "ar": "إلغاء تحديد الكل",
+    "fr": "Tout désélectionner"
+  },
+  {
+    "en": "Loading values…",
+    "ar": "جارٍ تحميل القيم…",
+    "fr": "Chargement des valeurs…"
+  },
+  {
+    "en": "Could not load values. Retry",
+    "ar": "تعذّر تحميل القيم. إعادة المحاولة",
+    "fr": "Impossible de charger les valeurs. Réessayer"
+  },
+  {
+    "en": "Search workspaces",
+    "ar": "البحث في مساحات العمل",
+    "fr": "Rechercher des espaces de travail"
+  },
+  {
+    "en": "Search workspace...",
+    "ar": "البحث عن مساحة عمل...",
+    "fr": "Rechercher un espace de travail..."
+  },
+  {
+    "en": "Available workspaces",
+    "ar": "مساحات العمل المتاحة",
+    "fr": "Espaces de travail disponibles"
+  },
+  {
+    "en": "Current workspace",
+    "ar": "مساحة العمل الحالية",
+    "fr": "Espace de travail actuel"
+  },
+  {
+    "en": "No matching workspaces",
+    "ar": "لا توجد مساحات عمل مطابقة",
+    "fr": "Aucun espace de travail correspondant"
+  },
+  {
+    "en": "Search permissions",
+    "ar": "البحث في الصلاحيات",
+    "fr": "Rechercher des autorisations"
+  },
+  {
+    "en": "Stock & Sales",
+    "ar": "المخزون والمبيعات",
+    "fr": "Stock et ventes"
+  },
+  {
+    "en": "Properties All Daybook",
+    "ar": "دفتر اليومية الشامل للعقارات",
+    "fr": "Journal général des propriétés"
+  },
+  {
+    "en": "Browse, filter and view vouchers and offloads",
+    "ar": "تصفّح السندات وعمليات التفريغ وتصفيتها وعرضها",
+    "fr": "Parcourir, filtrer et consulter les pièces et les déchargements"
+  },
+  {
+    "en": "Remaining to post",
+    "ar": "المتبقي للترحيل",
+    "fr": "Reste à comptabiliser"
   }
 ]

@@ -123,7 +123,7 @@ describe("Factory stock entry", () => {
             print: ignore,
             location: { replace: (_url: string | URL): void => undefined, href: "" },
             document: { open: ignore, write: (markup: string) => output.push(markup), close: ignore, images: [] },
-          }) as Window
+          }) as unknown as Window
       );
       await waitFor(async () => {
         await add("P1");

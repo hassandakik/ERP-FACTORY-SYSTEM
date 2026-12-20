@@ -124,7 +124,7 @@ describe("Stock entry form review drafts", () => {
     act(() => form().setCart([item]));
     await waitFor(() => expect(form().workerCategoryFilter).toBe("41"));
     expect(form().filteredWorkers.map((w) => w.id)).toEqual([21]);
-    expect(form().tr("productionTargets")).toBeTruthy();
+    expect(form().tr("factory.production")).toBe("Production");
     act(() => {
       form().setWorkerCategoryFilterManual(true);
       form().setWorkerCategoryFilter("42");

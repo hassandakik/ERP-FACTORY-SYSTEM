@@ -61,7 +61,7 @@ describe("Opening stock summary", () => {
   });
 
   it("exports the full opening and closing balance columns and totals", async () => {
-    const exported = vi.spyOn(exportWorkbook, "exportOperationalWorkbook").mockResolvedValue(undefined);
+    const exported = vi.spyOn(exportWorkbook, "exportOperationalWorkbook").mockResolvedValue([]);
     try {
       const page = renderPage(<OpeningStockSummary />, {
         route: "/opening-stock",

@@ -83,7 +83,7 @@ async function call<TBody = unknown>(path: string, companyId: number, query: Rec
   if (!handler) throw new Error(`route not registered: ${path}`);
   await handler(
     { session: { factoryCompanyId: companyId } as Request["session"], query } as Request,
-    res as Response,
+    res as unknown as Response,
     () => undefined
   );
   return { statusCode: res.statusCode, body: res.body as TBody, headers: res.headers };
