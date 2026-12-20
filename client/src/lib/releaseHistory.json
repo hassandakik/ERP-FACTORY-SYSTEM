@@ -1,8 +1,13 @@
 [
   {
-    "version": "3.22.9",
+    "version": "3.23.1",
     "date": "2026-12-20",
-    "changes": ["Repair main's quality checks: pin the release-recovery workflow's actions and run it on Node 24, document the IS_PULL_REQUEST setting, fix test lint and type-check errors, and pin the refreshed HMD connector audit evidence."]
+    "changes": ["Repair main's quality checks: move automatic release recovery into the Repository Maintenance workflow with pinned actions, document the IS_PULL_REQUEST setting, fix test type-check errors, record the reviewed Factory raw-material picker company check, and pin the refreshed HMD connector audit evidence."]
+  },
+  {
+    "version": "3.23.0",
+    "date": "2026-12-20",
+    "changes": ["Add and manage freight and other charges on Stock Transfer Orders, with destination cost previews and linked accounting."]
   },
   {
     "version": "3.22.8",

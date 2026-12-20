@@ -1,0 +1,99 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { EDIT_VOUCHER_ID, EXISTING_TRANSFER, TRANSFER_ID, YARD } from "./stoFixtures";
+import { openOrder, processOrder, waitForOrderRows } from "./stoPage";
+
+const path = "/api/stock-transfer-orders";
+const charge = {
+  description: "Transport",
+  amount: "7.00",
+  amountUsd: "7.00",
+  currency: "USD",
+  fxRateToUsd: "1",
+  debitAccountId: 101,
+  creditAccountId: 102,
+};
+
+async function openChargedOrder(status: "draft" | "posted" | "reversed") {
+  const page = openOrder({
+    edit: true,
+    sources: [YARD.id],
+    api(api) {
+      api.get(`/api/vouchers/${EDIT_VOUCHER_ID}`, {
+        optional: status === "draft",
+        voucherDate: "2026-11-15",
+        description: "Charged order",
+      });
+      api.get("/api/stock-transfers", [
+        {
+          ...EXISTING_TRANSFER,
+          chargeRevision: 2,
+          chargeLifecycleStatus: status,
+          charges: [charge],
+        },
+      ]);
+      api.post(path, { status: "reversed", transfer: { chargeLifecycleStatus: "posted" } });
+    },
+  });
+  await waitForOrderRows(2);
+  return page;
+}
+
+async function showCharges(page: Awaited<ReturnType<typeof openChargedOrder>>) {
+  const toggle = await screen.findByRole("button", { name: /additional charges/i });
+  if (toggle.getAttribute("aria-expanded") !== "true") await page.user.click(toggle);
+}
+
+it("sends one revisioned reversal only after confirming, without a voucher write", async () => {
+  const page = await openChargedOrder("posted");
+  await showCharges(page);
+  const reverse = screen.getByRole("button", { name: "Reverse charged order" });
+  await page.user.click(reverse);
+  const prompt = within(await screen.findByRole("alertdialog", { name: "Reverse this charged transfer?" }));
+  expect(prompt.getByText(/previous payment vouchers stay unchanged/i)).toBeVisible();
+  await page.user.click(prompt.getByRole("button", { name: /cancel/i }));
+  expect(page.sent("POST", path)).toHaveLength(0);
+
+  await page.user.click(reverse);
+  await page.user.click(await screen.findByRole("button", { name: "Reverse transfer" }));
+  await waitFor(() =>
+    expect(page.sent("POST", path)).toEqual([
+      {
+        chargeLifecycle: {
+          action: "reverse",
+          transferId: TRANSFER_ID,
+          expectedRevision: 2,
+          requestId: expect.any(String),
+        },
+      },
+    ])
+  );
+  expect(page.sent("PATCH", `/api/vouchers/${EDIT_VOUCHER_ID}`)).toHaveLength(0);
+  expect(page.sent("POST", `/api/vouchers/${EDIT_VOUCHER_ID}/finalize`)).toHaveLength(0);
+});
+
+it("keeps an already reversed charged order read-only", async () => {
+  const page = await openChargedOrder("reversed");
+  await showCharges(page);
+  expect(screen.queryByRole("button", { name: "Reverse charged order" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Add Charge" })).toBeDisabled();
+  expect(page.sent("POST", path)).toHaveLength(0);
+});
+
+it("saves an existing charged draft through the revisioned lifecycle route only", async () => {
+  const page = await openChargedOrder("draft");
+  await processOrder(page);
+  await waitFor(() =>
+    expect(page.sent("POST", path)).toEqual([
+      {
+        chargeLifecycle: {
+          action: "save-draft",
+          transferId: TRANSFER_ID,
+          expectedRevision: 2,
+          requestId: expect.any(String),
+          charges: [expect.objectContaining({ description: "Transport", amount: "7.00" })],
+        },
+      },
+    ])
+  );
+  expect(page.sent("PATCH", `/api/vouchers/${EDIT_VOUCHER_ID}`)).toHaveLength(0);
+});

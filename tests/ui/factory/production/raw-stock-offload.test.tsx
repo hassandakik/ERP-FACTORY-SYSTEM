@@ -3,7 +3,6 @@
  * the server receives for a first receipt, the locked subsequent receipt of
  * a partially received container, and the failure toast.
  */
-import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import type { OffloadContainer } from "@/pages/factory/production-raw-stock/offloadDialogTypes";
 import { respond } from "../../pageHarness";
@@ -65,12 +64,8 @@ describe("Offload a container", () => {
     await page.user.click(within(dialog).getByRole("combobox", { name: "Select Container" }));
     await page.user.click(await screen.findByRole("option", { name: /MSKU4100/ }));
     await page.user.click(within(dialog).getByRole("button", { name: "Add" }));
-    await page.user.click(
-      defined(
-        within(dialog).getAllByRole("combobox", { name: "Select account" }).at(-1),
-        "...getAllByRole('combobox', { name: 'Select account' }).at(-1)"
-      )
-    );
+    const accountPickers = within(dialog).getAllByRole("combobox", { name: "Select account" });
+    await page.user.click(accountPickers[accountPickers.length - 1]);
     expect(await screen.findByRole("option", { name: "Factory Cash" })).toBeVisible();
     expect(screen.getByRole("option", { name: "Transport Payable" })).toBeVisible();
     expect(screen.getByRole("option", { name: "Atlas Rags" })).toBeVisible();

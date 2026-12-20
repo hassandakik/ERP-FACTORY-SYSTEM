@@ -116,6 +116,7 @@ export const API = {
   },
   inventory: {
     root: resource("/api/inventory"),
+    byLocation: resource("/api/inventory-by-location"),
   },
   fiscalPeriod: {
     closures: resource("/api/fiscal-period/closures"),
@@ -136,6 +137,7 @@ export const API = {
     pickerWithHidden: list("/api/ledger-accounts?includeHidden=true&profile=picker"),
   },
   locations: {
+    summary: resource("/api/location-summary"),
     /** Locations of the session company, each with its WhatsApp schedule settings. */
     list: endpoint<ApiRow<Location>[]>()("/api/locations"),
     /** The POS user's assigned shops. */
@@ -221,6 +223,7 @@ export const API = {
     light: list("/api/stock-items/light"),
   },
   stockTransferOrder: {
+    root: resource("/api/stock-transfer-orders"),
     /** Base of the WhatsApp approval delivery review reads and reconcile writes. */
     waApproval: resource("/api/stock-transfer-order/wa-approval"),
   },
