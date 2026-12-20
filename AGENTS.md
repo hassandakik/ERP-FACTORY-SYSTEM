@@ -13,7 +13,7 @@ These instructions apply to every human or AI contributor, including ChatGPT, Co
 - Run `RELEASE_BASE_SHA=$(git rev-parse origin/main) node --test tests/ci-release-version.node.test.mjs` before requesting review. The required PR checks include the same version guard. Report the proposed version and test results in the PR.
 - The sidebar automatically displays the version from the checked-out build. The release entry date and build time are not proof of a successful deployment. Keep build/cache-recovery identifiers independent.
 
-The automatic release recovery workflow runs on main pushes and periodically to recover missing entries after skipped CI. It does not replace the normal PR versioning policy. Recovery uses commit subjects and defaults to patch bumps unless the subject starts with conventional feat syntax. The sidebar shows only the release version; the release information dialog shows the build commit.
+The automatic release recovery job (`recover` in `.github/workflows/repo-maintenance.yml`) runs every 10 minutes, and on manual dispatch with `only: release-recovery`, to recover missing entries after skipped CI. It does not replace the normal PR versioning policy. Recovery uses commit subjects and defaults to patch bumps unless the subject starts with conventional feat syntax. The sidebar shows only the release version; the release information dialog shows the build commit.
 
 ## HMD AI connector compatibility
 

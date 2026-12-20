@@ -405,6 +405,10 @@
       "description": "Explicit Phase 4 review registry for legacy data queries that are safe because their caller, ownership join, transaction context, or controlled maintenance context provides the company boundary.",
       "reviews": [
         {
+          "path": "server/middleware/sharedFactoryAccessBoundaryHelpers.ts",
+          "reason": "Reviewed 2026-12-20 (owner-approved): rawMaterialAccountPickerRequirements reads req.query.companyId only as a refusal condition. A GET/HEAD /api/ledger-accounts?profile=picker request without includeHidden=true and without companyId may also be satisfied by the factory/raw-materials page; when companyId is present, no extra grant is added and the request falls back to the ordinary account permissions. This helper never uses the value to select a company or data, so it can only narrow access: the extra grant applies only to the session-company picker read. Whether server/routes/ledger/reads.ts may honour an explicit companyId is decided by the ordinary account permissions, not by this review."
+        },
+        {
           "path": "server/routes/import/factoryDispatchPoImportReceipt.ts",
           "reason": "Reviewed 2026-11-10: reserveFactoryTripPoReceipt performs a deliberate global container_number duplicate-existence check before import. shared/schema/containers.ts declares containerNumber .unique() across all companies; adding company_id would miss collisions and weaken fail-closed import prevention. The query uses a server-authorized scope for other purchase-order and receipt operations; the global probe returns only existence and refuses insertion, not cross-tenant row data to the caller. Any future tenant-data read in this file requires separate scoped review."
         },
