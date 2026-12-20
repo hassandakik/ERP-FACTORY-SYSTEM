@@ -28,9 +28,10 @@ export interface ErpNetPositionClassifyInput {
   accountBalances: Map<number, AccountBalance>;
   customerLedgerIds: ReadonlySet<number>;
   report: NetPositionProfile;
-  /** Reads the GC L'SHI intercompany accounts; defaults to the ledger query. */
-  readGcAccounts?: (companyId: number) => Promise<ReadonlyArray<{ id: number }>>;
 }
+
+/** Ledger reads the classifier depends on; tests replace them with vi.spyOn. */
+export const erpNetPositionReads = { readGcLshiLedgerAccounts };
 
 /**
  * The one ERP net-position account pass, for every company type the generic
@@ -65,8 +66,7 @@ export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput)
     accountBalances
   );
   const isGcManagement = companyType === "erp" && companyId === GC_LSHI_MOVEMENT_COMPANY_ID;
-  const readGcAccounts = input.readGcAccounts ?? readGcLshiLedgerAccounts;
-  const gcAccounts = isGcManagement ? await readGcAccounts(companyId) : [];
+  const gcAccounts = isGcManagement ? await erpNetPositionReads.readGcLshiLedgerAccounts(companyId) : [];
   const gcAccountIds = new Set(gcAccounts.map(a => a.id));
   const classified = classifyNetPositionAccounts(
     accountsForClassify.filter(a => !gcAccountIds.has(a.id) && (!retailStock || !retailStock.accountIds.has(a.id))),
