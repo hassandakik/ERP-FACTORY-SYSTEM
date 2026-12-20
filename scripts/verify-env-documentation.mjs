@@ -57,8 +57,8 @@ function collectSourceFiles(dir) {
 // server/lib/databaseConfig.ts). Matching only the first missed 9 variables.
 const DIRECT = /process\.env\.([A-Z][A-Z_0-9]{2,})/g;
 const ALIASED = /(?<![.\w])env\.([A-Z][A-Z_0-9]{2,})/g;
-// server/config/fixedRenderIntegrationDefaults.ts reads `env[key]` for the key
-// each caller names, so the caller's literal is the read.
+// A third shape: server/config/fixedRenderIntegrationDefaults.ts reads `env[key]`
+// for keys its callers pass by name, e.g. fixedRenderIntegrationValue("GREEN_API_POS_API_URL").
 const FIXED_DEFAULT = /fixedRenderIntegrationValue\(\s*["']([A-Z][A-Z_0-9]{2,})["']/g;
 
 const used = new Map();

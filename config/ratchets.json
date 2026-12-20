@@ -406,7 +406,7 @@
       "reviews": [
         {
           "path": "server/middleware/sharedFactoryAccessBoundaryHelpers.ts",
-          "reason": "Reviewed 2026-12-20: rawMaterialAccountPickerRequirements reads req.query.companyId only to refuse the Raw Materials picker exception when a company override is present; it never uses the requested company as a target. A request with companyId falls back to the normal accounting access checks. Any future use of the requested company in this file requires separate scoped review."
+          "reason": "Reviewed 2026-12-20 (owner-approved): rawMaterialAccountPickerRequirements reads req.query.companyId only as a refusal condition. A GET/HEAD /api/ledger-accounts?profile=picker request without includeHidden=true and without companyId may also be satisfied by the factory/raw-materials page; when companyId is present, no extra grant is added and the request falls back to the ordinary account permissions. This helper never uses the value to select a company or data, so it can only narrow access: the extra grant applies only to the session-company picker read. Whether server/routes/ledger/reads.ts may honour an explicit companyId is decided by the ordinary account permissions, not by this review."
         },
         {
           "path": "server/routes/import/factoryDispatchPoImportReceipt.ts",

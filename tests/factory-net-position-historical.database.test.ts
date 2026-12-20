@@ -9,7 +9,7 @@
  * derived from the report under test.
  */
 import fs from "node:fs";
-import express, { type Request, type Response } from "express";
+import type { Request, Response } from "express";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
@@ -53,27 +53,36 @@ const app = appWithRoutes((target) => {
 });
 const handlers = new Map([...routeChains(app)].map(([key, chain]) => [key.replace(/^GET /, ""), chain.at(-1)]));
 
+interface CallResponse {
+  statusCode: number;
+  setHeader(name: string, value: number | string | readonly string[]): CallResponse;
+  status(code: number): CallResponse;
+  json(body: unknown): CallResponse;
+}
+
 async function call<TBody = unknown>(path: string, companyId: number, query: Record<string, string>) {
   const headers = new Map<string, string>();
   let body: unknown;
-  // A real Express response (its status() included); only the socket writes are replaced.
-  const res: Response = Object.create(express.response);
-  res.statusCode = 200;
-  Object.assign(res, {
-    setHeader(name: string, value: string) {
-      headers.set(name.toLowerCase(), value);
+  const res: CallResponse = {
+    statusCode: 200,
+    setHeader(name, value) {
+      headers.set(name.toLowerCase(), String(value));
       return res;
     },
-    json(value: unknown) {
-      body = value;
+    status(code) {
+      res.statusCode = code;
       return res;
     },
-  });
+    json(payload) {
+      body = payload;
+      return res;
+    },
+  };
   const handler = handlers.get(path);
   if (!handler) throw new Error(`route not registered: ${path}`);
   await handler(
     { session: { factoryCompanyId: companyId } as Request["session"], query } as Request,
-    res,
+    res as Response,
     () => undefined
   );
   return { statusCode: res.statusCode, body: body as TBody, headers };

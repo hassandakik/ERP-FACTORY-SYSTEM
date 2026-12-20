@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.23.1",
+    "date": "2026-12-20",
+    "changes": ["Restore passing main checks: supplier archive tables and access recovery buttons use the shared components, Factory data helpers move into services, Properties and filter labels are translated, and checks match the current main."]
+  },
+  {
     "version": "3.23.0",
     "date": "2026-12-20",
     "changes": ["Add and manage freight and other charges on Stock Transfer Orders, with destination cost previews and linked accounting."]

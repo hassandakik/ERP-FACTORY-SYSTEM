@@ -98,7 +98,7 @@ it("shows matched sales with low and high prices but no average column", async (
   expect(screen.getByText("8*")).toBeTruthy();
   fireEvent.mouseEnter(screen.getByText("Joggers"));
   await screen.findByRole("dialog", { name: "Joggers sales" });
-  expect(screen.queryByRole("columnheader", { name: "Avg" })).toBeNull();
+  expect(screen.queryByRole("columnheader", { name: /^Avg$/ })).toBeNull();
   expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
     "Company",
     "Avg low",
