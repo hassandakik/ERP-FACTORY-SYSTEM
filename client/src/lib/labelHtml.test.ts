@@ -482,4 +482,3 @@ describe("German Goods artwork", () => {
     expect(withoutBanner.querySelectorAll(".a4-banner-img, .a4-company-wordmark")).toHaveLength(0);
   });
 });
-

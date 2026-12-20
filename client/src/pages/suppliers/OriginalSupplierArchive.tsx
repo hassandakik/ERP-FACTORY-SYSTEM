@@ -27,8 +27,7 @@ const ROW_COLUMNS: DataTableColumn<ArchiveRow>[] = [
   {
     id: "native",
     header: "Native amount",
-    cell: (row) =>
-      `${row.transactionCurrency} ${row.transactionDebit ?? "—"} / ${row.transactionCredit ?? "—"}`,
+    cell: (row) => `${row.transactionCurrency} ${row.transactionDebit ?? "—"} / ${row.transactionCredit ?? "—"}`,
   },
   { id: "status", header: "Status", cell: archiveStatus },
 ];

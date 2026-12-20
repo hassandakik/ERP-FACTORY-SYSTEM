@@ -71,7 +71,13 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
               {company.name}
             </Button>
           ))}
-          <Button type="button" variant="ghost" aria-label="Sign out" disabled={busy} onClick={() => void run(onLogout)}>
+          <Button
+            type="button"
+            variant="ghost"
+            aria-label="Sign out"
+            disabled={busy}
+            onClick={() => void run(onLogout)}
+          >
             <RecoveryLabel k="signOut" />
           </Button>
           {error && (

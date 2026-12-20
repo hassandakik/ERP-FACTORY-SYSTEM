@@ -64,9 +64,9 @@ describe("factoryPageOwnsRawMaterialsPicker", () => {
   });
 
   it("refuses other origins, paths, profiles, hidden accounts, company overrides and bad URLs", () => {
-    expect(factoryPageOwnsRawMaterialsPicker(page, "https://elsewhere.example/api/ledger-accounts?profile=picker")).toBe(
-      false
-    );
+    expect(
+      factoryPageOwnsRawMaterialsPicker(page, "https://elsewhere.example/api/ledger-accounts?profile=picker")
+    ).toBe(false);
     expect(factoryPageOwnsRawMaterialsPicker(page, "/api/accounts?profile=picker")).toBe(false);
     expect(factoryPageOwnsRawMaterialsPicker(page, "/api/ledger-accounts")).toBe(false);
     expect(factoryPageOwnsRawMaterialsPicker(page, "/api/ledger-accounts?profile=picker&profile=picker")).toBe(false);

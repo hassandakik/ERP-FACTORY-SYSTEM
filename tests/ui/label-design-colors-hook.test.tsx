@@ -87,7 +87,17 @@ describe("useLabelDesignColors", () => {
       json: async () => {
         // The user switches company while the response body is still being read.
         setLabelBannerCompanyScope(2, before.revision + 1, false);
-        return [{ id: 4, slug: "blue", label: "Blue", colorHex: "#00f", isDefault: true, hasCustom: false, lastModified: null }];
+        return [
+          {
+            id: 4,
+            slug: "blue",
+            label: "Blue",
+            colorHex: "#00f",
+            isDefault: true,
+            hasCustom: false,
+            lastModified: null,
+          },
+        ];
       },
     });
     try {
