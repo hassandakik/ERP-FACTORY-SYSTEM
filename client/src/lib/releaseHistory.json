@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.22.9",
+    "date": "2026-12-20",
+    "changes": ["Repair main's quality checks: pin the release-recovery workflow's actions and run it on Node 24, document the IS_PULL_REQUEST setting, and fix test lint and type-check errors."]
+  },
+  {
     "version": "3.22.8",
     "date": "2026-12-19",
     "changes": ["Remove the unused ERP Account Transfer and Bale Ledger pages and duplicate GIT/Containers OTW addresses; the C shortcut now opens Containers OTW at the ERP home page."]
