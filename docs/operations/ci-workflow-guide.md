@@ -31,11 +31,12 @@ Required producer workflows must run on every PR targeting `main`. They cannot u
 | `main-certification.yml` | Manual dispatch on current main | Certifies current main only; its exact-SHA guard and parallel job graph are unchanged |
 | `security-maintenance.yml` | Full Semgrep schedule; Scorecards main/rule/schedule events; weekly Actions audit | `all`, `semgrep`, `scorecards`, or `actions-quality` |
 | `repair-intake.yml` | Completed main smoke, main certification and scheduled Security runs | Evidence intake with summary, HTTPS evidence URL, and validated main base |
+| `automatic-release-recovery.yml` | Push to main, every 10 minutes, manual | Recovers release history entries for merges that skipped the version guard; the only workflow with `contents: write` on main |
 | `repo-maintenance.yml` | Canary/janitor/drift/governance schedules | One former workflow per run, including `source-line-report` (informational full source line-count report) |
 
 `release.yml` keeps its existing contract. Existing disabled workflows and protected publication environments are not enabled or modified by this cleanup. The live-backup workflow remains separate from the disposable rehearsal.
 
-These files stay standalone on purpose. The training upload gateway pins `nightly-training-audit.yml` by OIDC `workflow_ref`, so that file keeps its name; on 2026-12-01 it absorbed the former `training-videos.yml`, `publish-training-video.yml`, `nightly-system-regression.yml` and `nightly.yml`. Every run other than the audit (manual runs, the mutation and rehearsal crons, pull requests) gets its own run name, so the planner's last-successful-nightly lookup ignores them. `security-maintenance.yml` keeps Scorecards as the single OIDC writer, and `repair-intake.yml` keeps its `workflow_run` trigger away from PR workflows.
+These files stay standalone on purpose. The training upload gateway pins `nightly-training-audit.yml` by OIDC `workflow_ref`, so that file keeps its name; on 2026-12-01 it absorbed the former `training-videos.yml`, `publish-training-video.yml`, `nightly-system-regression.yml` and `nightly.yml`. Every run other than the audit (manual runs, the mutation and rehearsal crons, pull requests) gets its own run name, so the planner's last-successful-nightly lookup ignores them. `security-maintenance.yml` keeps Scorecards as the single OIDC writer, `repair-intake.yml` keeps its `workflow_run` trigger away from PR workflows, and `automatic-release-recovery.yml` keeps the only `contents: write` grant that pushes to main away from every other job.
 
 ## Removed disabled workflows
 

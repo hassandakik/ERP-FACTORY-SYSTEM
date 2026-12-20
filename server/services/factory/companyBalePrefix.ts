@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { companies, factorySettings } from "@shared/schema";
 import { balePrefix } from "@shared/baleArticleCodes";
-import { db } from "../../../db";
+import { db } from "../../db";
 
 export async function companyBalePrefix(companyId: number) {
   const [row] = await db

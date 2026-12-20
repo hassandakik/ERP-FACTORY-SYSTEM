@@ -57,11 +57,14 @@ function collectSourceFiles(dir) {
 // server/lib/databaseConfig.ts). Matching only the first missed 9 variables.
 const DIRECT = /process\.env\.([A-Z][A-Z_0-9]{2,})/g;
 const ALIASED = /(?<![.\w])env\.([A-Z][A-Z_0-9]{2,})/g;
+// server/config/fixedRenderIntegrationDefaults.ts reads `env[key]` for the key
+// each caller names, so the caller's literal is the read.
+const FIXED_DEFAULT = /fixedRenderIntegrationValue\(\s*["']([A-Z][A-Z_0-9]{2,})["']/g;
 
 const used = new Map();
 for (const file of collectSourceFiles(SERVER_DIR)) {
   const source = readFileSync(file, "utf8");
-  for (const pattern of [DIRECT, ALIASED]) {
+  for (const pattern of [DIRECT, ALIASED, FIXED_DEFAULT]) {
     pattern.lastIndex = 0;
     let match;
     while ((match = pattern.exec(source)) !== null) {

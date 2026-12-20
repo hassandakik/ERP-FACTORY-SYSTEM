@@ -22,6 +22,9 @@ const APPROVED = [
   "repo-maintenance.yml",
   "security-maintenance.yml",
   "repair-intake.yml",
+  // The only workflow allowed to push to main (contents: write): it restores
+  // release history entries skipped by unchecked merges. See AGENTS.md.
+  "automatic-release-recovery.yml",
   // Pinned by the training upload gateway's OIDC workflow_ref. Holds every
   // nightly and weekly job: training audit, recorder, publisher, whole-system
   // regression, mutation testing and the backup/restore rehearsal.

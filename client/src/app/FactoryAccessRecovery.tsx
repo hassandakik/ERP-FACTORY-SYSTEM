@@ -38,7 +38,13 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
       action={
         <div className="flex w-full max-w-sm flex-col gap-2">
           {selectedCompany && <p className="text-sm font-medium">{selectedCompany.name}</p>}
-          <Button type="button" variant="outline" disabled={busy} onClick={() => void run(onRetry)}>
+          <Button
+            type="button"
+            variant="outline"
+            aria-label="Check access again"
+            disabled={busy}
+            onClick={() => void run(onRetry)}
+          >
             <RecoveryLabel k="checkAccessAgain" />
           </Button>
           {otherCompanies.length > 0 && (
@@ -65,7 +71,7 @@ export function FactoryAccessRecovery({ onRetry, onLogout }: FactoryAccessRecove
               {company.name}
             </Button>
           ))}
-          <Button type="button" variant="ghost" disabled={busy} onClick={() => void run(onLogout)}>
+          <Button type="button" variant="ghost" aria-label="Sign out" disabled={busy} onClick={() => void run(onLogout)}>
             <RecoveryLabel k="signOut" />
           </Button>
           {error && (
