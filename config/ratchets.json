@@ -1281,7 +1281,6 @@
           "client/src/pages/analyticslegacy/components/SupplierBalancesPanel.tsx": 1,
           "client/src/pages/analyticslegacy/useAccountRenderers.tsx": 1,
           "client/src/pages/balance-repair/BalanceRepairDepositMismatchesCard.tsx": 1,
-          "client/src/pages/bale-ledger/BaleLedgerSectionTable.tsx": 1,
           "client/src/pages/baleproducts/components/BaleProductsDialog2.tsx": 1,
           "client/src/pages/baleproducts/components/BaleProductsFlatTable.tsx": 1,
           "client/src/pages/baleproducts/components/BaleProductsGroupedTable.tsx": 1,
@@ -2009,7 +2008,6 @@
           "client/src/components/useNotificationsCenterState.ts": 5,
           "client/src/pages/ClosingStockSummary.tsx": 1,
           "client/src/pages/account-migration/useAccountMigrationState.ts": 3,
-          "client/src/pages/account-transfer/useAccountTransferState.ts": 1,
           "client/src/pages/accounting-open-items/useAccountingOpenItemsData.ts": 1,
           "client/src/pages/accountingcreate/components/LedgerAccountForm.tsx": 1,
           "client/src/pages/accounts/ZambiaCashCurrencyTransfer.tsx": 3,
@@ -2024,7 +2022,6 @@
           "client/src/pages/analyticslegacy/useAnalyticsLegacyProfitAndLoss.ts": 4,
           "client/src/pages/analyticslegacy/useAnalyticsLegacySalesData.ts": 2,
           "client/src/pages/analyticslegacy/useAnalyticsLegacyStockAndContainers.ts": 1,
-          "client/src/pages/bale-ledger/BaleLedgerSectionTableParts.tsx": 1,
           "client/src/pages/baleproducts/baleOrderSheetExport.ts": 1,
           "client/src/pages/baleproducts/baleOrderSheetExportNoPrice.ts": 1,
           "client/src/pages/baleproducts/useBaleProductsMutations.ts": 1,
@@ -4013,7 +4010,6 @@
           "tests/transporter-statement-settings-whatsapp-coverage.test.ts": 1,
           "tests/ui/account-display-order-behavior.test.tsx": 3,
           "tests/ui/account-migration-page.test.tsx": 2,
-          "tests/ui/account-transfer-behavior.test.tsx": 2,
           "tests/ui/app-shell-skip-navigation.test.tsx": 20,
           "tests/ui/app-wide-refetch-no-abort.test.tsx": 2,
           "tests/ui/application-language-behavior.test.tsx": 1,
@@ -5240,7 +5236,7 @@
     },
     "local-formatter-ratchet": {
       "description": "Per-file count of number/date formatting calls outside client/src/lib/format (new Intl.NumberFormat/DateTimeFormat, .toLocaleString/.toLocaleDateString/.toLocaleTimeString, date-fns format). Counts may only fall; lower with node scripts/audit-local-formatters.mjs --update after moving calls to the format module.",
-      "total": 562,
+      "total": 561,
       "files": {
         "client/src/components/ChatWidget.tsx": 1,
         "client/src/components/CountryActivityKPIContainerChargesDialog.tsx": 4,
@@ -5279,7 +5275,6 @@
         "client/src/lib/queryClientGetAppDate.ts": 1,
         "client/src/pages/ClosingStockSummary.tsx": 1,
         "client/src/pages/ConflictCenter.tsx": 1,
-        "client/src/pages/account-transfer/AccountTransferCard.tsx": 1,
         "client/src/pages/accounts/AccountsLegacy.tsx": 2,
         "client/src/pages/accounts/HistoricalOpeningResolver.tsx": 1,
         "client/src/pages/accounts/PropertiesFreightHistoryPanel.tsx": 1,
@@ -6329,18 +6324,6 @@
             "count": 1,
             "max": 203
           },
-          "client/src/pages/account-transfer/AccountTransfer.tsx": {
-            "count": 1,
-            "max": 188
-          },
-          "client/src/pages/account-transfer/AccountTransferCard.tsx": {
-            "count": 1,
-            "max": 192
-          },
-          "client/src/pages/account-transfer/useAccountTransferState.ts": {
-            "count": 1,
-            "max": 140
-          },
           "client/src/pages/accounting-open-items/AccountingOpenItems.tsx": {
             "count": 1,
             "max": 190
@@ -6604,14 +6587,6 @@
           "client/src/pages/balance-repair/BalanceRepair.tsx": {
             "count": 1,
             "max": 217
-          },
-          "client/src/pages/bale-ledger/BaleLedger.tsx": {
-            "count": 1,
-            "max": 210
-          },
-          "client/src/pages/bale-ledger/BaleLedgerSectionTable.tsx": {
-            "count": 1,
-            "max": 189
           },
           "client/src/pages/bale-products-bilingual/BaleProductsBilingual.tsx": {
             "count": 1,
@@ -20253,10 +20228,6 @@
             "count": 1,
             "max": 17
           },
-          "client/src/pages/account-transfer/AccountTransfer.tsx": {
-            "count": 1,
-            "max": 16
-          },
           "client/src/pages/accounts/AccountStatementView.tsx": {
             "count": 4,
             "max": 28
@@ -20850,10 +20821,6 @@
           "client/src/pages/account-migration/useAccountMigrationState.ts": {
             "count": 1,
             "max": 33
-          },
-          "client/src/pages/account-transfer/useAccountTransferState.ts": {
-            "count": 1,
-            "max": 28
           },
           "client/src/pages/accounts/useAccountStatementViewState.tsx": {
             "count": 1,
@@ -21968,7 +21935,7 @@
     },
     "client-api-url-ratchet": {
       "description": "Per-file count of raw API URL strings (string or template literals starting with /api/) in client/src outside client/src/lib/api. Counts may only fall; lower with node scripts/audit-client-api-urls.mjs --update after moving URLs onto the endpoint registry (client/src/lib/api/endpoints.ts).",
-      "total": 3383,
+      "total": 3376,
       "files": {
         "client/src/App.tsx": 1,
         "client/src/api/accountsApi.ts": 2,
@@ -22134,7 +22101,6 @@
         "client/src/pages/StockQuery.tsx": 1,
         "client/src/pages/account-groups/useLegacyAccountGroupsState.ts": 1,
         "client/src/pages/account-migration/useAccountMigrationState.ts": 9,
-        "client/src/pages/account-transfer/useAccountTransferState.ts": 4,
         "client/src/pages/accounting-open-items/useAccountingOpenItemsData.ts": 7,
         "client/src/pages/accountingcreate/components/LedgerAccountForm.tsx": 1,
         "client/src/pages/accounts/DisplayAccountGroups.tsx": 1,
@@ -22167,8 +22133,6 @@
         "client/src/pages/analyticslegacy/useAnalyticsLegacyStockAndContainers.ts": 8,
         "client/src/pages/balance-repair/BalanceRepair.tsx": 1,
         "client/src/pages/balance-repair/useBalanceRepairState.tsx": 2,
-        "client/src/pages/bale-ledger/BaleLedger.tsx": 1,
-        "client/src/pages/bale-ledger/BaleLedgerSectionTableParts.tsx": 2,
         "client/src/pages/baleproducts/components/useBaleProductPriceGrid.tsx": 3,
         "client/src/pages/baleproducts/useBaleProductsMutations.ts": 8,
         "client/src/pages/baleproducts/useBaleProductsState.ts": 2,
@@ -22920,7 +22884,7 @@
         "client/src/pages/vouchers/voucher-premium.css"
       ],
       "paletteUtilities": {
-        "total": 4300,
+        "total": 4292,
         "files": {
           "client/src/components/ChatWidget.tsx": 5,
           "client/src/components/ChatWidgetOpenPanel.tsx": 11,
@@ -22959,7 +22923,6 @@
           "client/src/pages/accounts/AccountsLegacy.tsx": 29,
           "client/src/pages/accounts/AccountsTabs.tsx": 3,
           "client/src/pages/agents/Agents.tsx": 5,
-          "client/src/pages/bale-ledger/BaleLedger.tsx": 8,
           "client/src/pages/baleproducts/BaleProducts.tsx": 22,
           "client/src/pages/bale-products-bilingual/BaleProductsBilingual.tsx": 7,
           "client/src/pages/chat/Chat.tsx": 1,
@@ -23550,7 +23513,7 @@
     "i18n-raw-literals": {
       "schemaVersion": 1,
       "description": "English interface literals still written in client source (JSX text, placeholder/title/aria-label/alt/label/description props, toast title/description), per module, counted by scripts/audit-i18n-raw-literals.mjs with the same detector as the keyed-translation codemod (scripts/codemods/i18n-literals-to-keys.mjs). System audit 2026-12-09 item 3.1: modules move to keyed catalogs (client/src/i18n/catalog) and these counts may only fall; the DOM translator is removed when they reach zero. Baseline taken on 2026-12-09 at c4ab48f5 (22115) before the first module migrations.",
-      "total": 20361,
+      "total": 20290,
       "modules": {
         "(root)": 3,
         "app": 31,
@@ -23574,7 +23537,6 @@
         "pages/(root)": 340,
         "pages/account-groups": 48,
         "pages/account-migration": 60,
-        "pages/account-transfer": 32,
         "pages/accounting-open-items": 49,
         "pages/accountingcreate": 99,
         "pages/accounts": 282,
@@ -23585,7 +23547,6 @@
         "pages/analytics": 1,
         "pages/analyticslegacy": 237,
         "pages/balance-repair": 55,
-        "pages/bale-ledger": 39,
         "pages/bale-products-bilingual": 9,
         "pages/baleproducts": 153,
         "pages/barcode-manager": 39,

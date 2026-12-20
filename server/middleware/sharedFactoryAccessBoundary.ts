@@ -14,6 +14,7 @@ import {
   voucherRequirementsForType,
   existingVoucherRequirements,
   ownerMismatch,
+  rawMaterialAccountPickerRequirements,
   evaluateRequirement,
   type SharedFactoryRequirement,
 } from "./sharedFactoryAccessBoundaryHelpers";
@@ -89,6 +90,7 @@ export async function resolveSharedFactoryRequirements(req: Request): Promise<Sh
       page("factory/payroll-hub"),
       page("factory/import"),
       page("factory/settings"),
+      ...rawMaterialAccountPickerRequirements(req, path, method),
     ];
 
     // Factory Daybook's voucher details show current account balances. Allow
