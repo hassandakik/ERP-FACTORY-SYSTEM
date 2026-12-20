@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.23.0",
+    "date": "2026-12-20",
+    "changes": ["Add and manage freight and other charges on Stock Transfer Orders, with destination cost previews and linked accounting."]
+  },
+  {
     "version": "3.22.8",
     "date": "2026-12-19",
     "changes": ["Remove the unused ERP Account Transfer and Bale Ledger pages and duplicate GIT/Containers OTW addresses; the C shortcut now opens Containers OTW at the ERP home page."]

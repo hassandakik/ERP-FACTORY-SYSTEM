@@ -2,6 +2,7 @@
 import Decimal from "decimal.js";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
+import { HttpError } from "../../lib/httpError";
 import {
   addInventoryValues,
   inventoryQuantity,
@@ -155,6 +156,35 @@ export async function assertTransferCompanyScopeTx(
   }
 }
 
+type LockedInventoryRows = Map<string, Awaited<ReturnType<typeof lockInventoryRow>>>;
+
+/** Enforce the negative-stock policies against rows that are already locked, before any mutation. */
+function assertTransferStockPolicy(
+  input: { destinationLocationId: number; allowNegativeInventory: boolean; requireNonnegativeDestination?: boolean },
+  movementItems: ReturnType<typeof groupTransferMovementItems>,
+  lockedRows: LockedInventoryRows
+) {
+  const lockedQuantity = (locationId: number, stockItemId: number) =>
+    toInventoryDecimal(lockedRows.get(`${locationId}:${stockItemId}`)?.quantity ?? "0");
+  if (
+    input.requireNonnegativeDestination &&
+    movementItems.some((item) => lockedQuantity(input.destinationLocationId, item.stockItemId).lt(0))
+  ) {
+    throw new HttpError(409, "Clear destination stock shortages before posting transfer charges.");
+  }
+  if (input.allowNegativeInventory) return;
+  for (const item of movementItems) {
+    const available = lockedQuantity(item.sourceLocationId, item.stockItemId);
+    const required = toInventoryDecimal(item.quantity);
+    if (available.lessThan(required)) {
+      throw new StockTransferPolicyError(
+        "STOCK_TRANSFER_NEGATIVE_STOCK_DISABLED",
+        `Location ${item.sourceLocationId} has ${inventoryQuantity(available)} available for stock item ${item.stockItemId}, but ${inventoryQuantity(required)} is required`
+      );
+    }
+  }
+}
+
 /**
  * Canonical stock-transfer movement path shared by both create routes.
  *
@@ -172,6 +202,7 @@ export async function applyStockTransferInventoryTx(
     destinationLocationId: number;
     items: TransferMovementItem[];
     allowNegativeInventory: boolean;
+    requireNonnegativeDestination?: boolean;
   }
 ): Promise<void> {
   const movementItems = groupTransferMovementItems(input.items);
@@ -196,7 +227,7 @@ export async function applyStockTransferInventoryTx(
     });
   }
 
-  const lockedRows = new Map<string, Awaited<ReturnType<typeof lockInventoryRow>>>();
+  const lockedRows: LockedInventoryRows = new Map();
   const orderedLocks = Array.from(lockKeys.values()).sort(
     (a, b) => a.locationId - b.locationId || a.stockItemId - b.stockItemId
   );
@@ -204,19 +235,7 @@ export async function applyStockTransferInventoryTx(
     lockedRows.set(`${key.locationId}:${key.stockItemId}`, await lockInventoryRow(tx, key.locationId, key.stockItemId));
   }
 
-  if (!input.allowNegativeInventory) {
-    for (const item of movementItems) {
-      const source = lockedRows.get(`${item.sourceLocationId}:${item.stockItemId}`);
-      const available = toInventoryDecimal(source?.quantity ?? "0");
-      const required = toInventoryDecimal(item.quantity);
-      if (available.lessThan(required)) {
-        throw new StockTransferPolicyError(
-          "STOCK_TRANSFER_NEGATIVE_STOCK_DISABLED",
-          `Location ${item.sourceLocationId} has ${inventoryQuantity(available)} available for stock item ${item.stockItemId}, but ${inventoryQuantity(required)} is required`
-        );
-      }
-    }
-  }
+  assertTransferStockPolicy(input, movementItems, lockedRows);
 
   // Wave 11: the destination receives exactly the value the source relieved,
   // and each line records it as value_moved (see conservedStockTransfer).
