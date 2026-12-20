@@ -115,15 +115,16 @@ describe("Factory stock entry", () => {
       const output: string[] = [];
       const ignore = (): void => undefined;
       const open = vi.spyOn(window, "open").mockImplementation(
+        // The print flow touches only these members of the popup window.
         () =>
-          ({
+          Object.assign(Object.create(null), {
             closed: false,
             close: ignore,
             focus: ignore,
             print: ignore,
             location: { replace: (_url: string | URL): void => undefined, href: "" },
             document: { open: ignore, write: (markup: string) => output.push(markup), close: ignore, images: [] },
-          }) as unknown as Window
+          })
       );
       await waitFor(async () => {
         await add("P1");

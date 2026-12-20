@@ -9,7 +9,7 @@
  * derived from the report under test.
  */
 import fs from "node:fs";
-import type { Request, Response } from "express";
+import express, { type Request, type Response } from "express";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
@@ -53,40 +53,30 @@ const app = appWithRoutes((target) => {
 });
 const handlers = new Map([...routeChains(app)].map(([key, chain]) => [key.replace(/^GET /, ""), chain.at(-1)]));
 
-interface CallResponse {
-  statusCode: number;
-  body?: unknown;
-  headers: Map<string, string>;
-  setHeader(name: string, value: string): CallResponse;
-  status(code: number): CallResponse;
-  json(body: unknown): CallResponse;
-}
-
 async function call<TBody = unknown>(path: string, companyId: number, query: Record<string, string>) {
-  const res: CallResponse = {
-    statusCode: 200,
-    headers: new Map(),
+  const headers = new Map<string, string>();
+  let body: unknown;
+  // A real Express response (its status() included); only the socket writes are replaced.
+  const res: Response = Object.create(express.response);
+  res.statusCode = 200;
+  Object.assign(res, {
     setHeader(name: string, value: string) {
-      res.headers.set(name.toLowerCase(), value);
+      headers.set(name.toLowerCase(), value);
       return res;
     },
-    status(code: number) {
-      res.statusCode = code;
+    json(value: unknown) {
+      body = value;
       return res;
     },
-    json(body: unknown) {
-      res.body = body;
-      return res;
-    },
-  };
+  });
   const handler = handlers.get(path);
   if (!handler) throw new Error(`route not registered: ${path}`);
   await handler(
     { session: { factoryCompanyId: companyId } as Request["session"], query } as Request,
-    res as unknown as Response,
+    res,
     () => undefined
   );
-  return { statusCode: res.statusCode, body: res.body as TBody, headers: res.headers };
+  return { statusCode: res.statusCode, body: body as TBody, headers };
 }
 
 async function report(companyId: number, asOf?: string, valuationMode: "cost" | "selling" = "cost"): Promise<Report> {

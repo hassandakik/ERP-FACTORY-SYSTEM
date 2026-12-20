@@ -6,12 +6,30 @@ import { PropertyRentalGuaranteeCell } from "./PropertyRentalGuaranteeCell";
 import type { Unit } from "./property-rental/types";
 
 type CurrencyValue = NonNullable<ContextType<typeof CurrencyContext>>;
-const state = {
+// The cell reads only the currency state; the formatting helpers are never called.
+const unused = (): never => {
+  throw new Error("not used by the guarantee cell");
+};
+const state: CurrencyValue = {
   baseCurrency: "CFA",
   displayCurrency: "USD",
   selectedCurrency: "USD",
   exchangeRate: 623,
   hasExchangeRate: true,
+  isLoadingRate: false,
+  isLoadingCompany: false,
+  isMultiCurrency: true,
+  setCurrency: unused,
+  toggleCurrency: unused,
+  formatAmount: unused,
+  formatAmountRaw: unused,
+  formatCashAmount: unused,
+  formatHistoricalBaseAmount: unused,
+  formatTransactionAmount: unused,
+  formatCurrentCashTranslation: unused,
+  formatNewTransactionPreview: unused,
+  convertToDisplay: unused,
+  convertToUSD: unused,
 };
 
 it("keeps the paid badge while switching the guarantee between USD and CFA", () => {
@@ -24,9 +42,8 @@ it("keeps the paid badge while switching the guarantee between USD and CFA", () 
       guaranteePostedToStatement: true,
     },
   } as Unit;
-  // The cell reads only the currency state; the helpers are never called.
   const row = () => (
-    <CurrencyContext.Provider value={{ ...state } as unknown as CurrencyValue}>
+    <CurrencyContext.Provider value={{ ...state }}>
       <table>
         <tbody>
           <tr>

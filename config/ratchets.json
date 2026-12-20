@@ -405,6 +405,10 @@
       "description": "Explicit Phase 4 review registry for legacy data queries that are safe because their caller, ownership join, transaction context, or controlled maintenance context provides the company boundary.",
       "reviews": [
         {
+          "path": "server/middleware/sharedFactoryAccessBoundaryHelpers.ts",
+          "reason": "Reviewed 2026-12-20: rawMaterialAccountPickerRequirements reads req.query.companyId only to refuse the Raw Materials picker exception when a company override is present; it never uses the requested company as a target. A request with companyId falls back to the normal accounting access checks. Any future use of the requested company in this file requires separate scoped review."
+        },
+        {
           "path": "server/routes/import/factoryDispatchPoImportReceipt.ts",
           "reason": "Reviewed 2026-11-10: reserveFactoryTripPoReceipt performs a deliberate global container_number duplicate-existence check before import. shared/schema/containers.ts declares containerNumber .unique() across all companies; adding company_id would miss collisions and weaken fail-closed import prevention. The query uses a server-authorized scope for other purchase-order and receipt operations; the global probe returns only existence and refuses insertion, not cross-tenant row data to the caller. Any future tenant-data read in this file requires separate scoped review."
         },
