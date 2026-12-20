@@ -23,13 +23,15 @@ export interface ChargeRowProps {
 }
 
 const ACCOUNT_FIELDS = {
-  debitAccountId: { label: "Debit account", opposite: "creditAccountId" },
-  creditAccountId: { label: "Credit / payable account", opposite: "debitAccountId" },
+  debitAccountId: { labelKey: "debitAccount", opposite: "creditAccountId" },
+  creditAccountId: { labelKey: "creditPayableAccount", opposite: "debitAccountId" },
 } as const;
 
 function ChargeAccountField({ field, ...props }: ChargeRowProps & { field: keyof typeof ACCOUNT_FIELDS }) {
+  const t = useStockTransferChargeText();
   const { charge, update } = props;
-  const { label, opposite } = ACCOUNT_FIELDS[field];
+  const { labelKey, opposite } = ACCOUNT_FIELDS[field];
+  const label = t(labelKey);
   const options = field === "debitAccountId" ? props.inventoryOptions : props.payableOptions;
   return (
     <div className="min-w-0 space-y-1">
@@ -54,7 +56,7 @@ function ChargeAmountFields({ charge, disabled, update }: ChargeRowProps) {
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       <div className="space-y-1">
-        <Label htmlFor={`${charge.id}-amount`}>Amount</Label>
+        <Label htmlFor={`${charge.id}-amount`}>{t("amount")}</Label>
         <NumericInput
           id={`${charge.id}-amount`}
           min="0"
@@ -65,7 +67,7 @@ function ChargeAmountFields({ charge, disabled, update }: ChargeRowProps) {
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`${charge.id}-currency`}>Currency</Label>
+        <Label htmlFor={`${charge.id}-currency`}>{t("currency")}</Label>
         <Select
           value={charge.currency}
           disabled={disabled}
@@ -118,7 +120,7 @@ export function StockTransferChargeRow(props: ChargeRowProps) {
       <div className="flex items-center gap-2">
         <Input
           aria-label={`Charge ${index + 1} description`}
-          placeholder="Description"
+          placeholder={t("chargeDescription")}
           value={charge.description}
           onChange={(event) => update(charge.id, { description: event.target.value })}
         />

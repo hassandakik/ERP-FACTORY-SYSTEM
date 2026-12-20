@@ -35,5 +35,11 @@
   "draftTiming": "Leave Optional on to save without posting. Turn it off and save to post stock and charges on the original order date. If that accounting period is closed, the order stays a draft.",
   "addCharge": "Add Charge",
   "accountsLoading": "Loading accounts…",
-  "accountsError": "Unable to load accounts."
+  "accountsError": "Unable to load accounts.",
+  "chargeDescription": "Description",
+  "debitAccount": "Debit account",
+  "creditPayableAccount": "Credit / payable account",
+  "amount": "Amount",
+  "currency": "Currency",
+  "retry": "Retry"
 }

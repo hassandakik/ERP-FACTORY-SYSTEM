@@ -83,7 +83,7 @@ function ChargeNotices({
               void accounts.refetch();
             }}
           >
-            Retry
+            {t("retry")}
           </Button>
         </p>
       )}

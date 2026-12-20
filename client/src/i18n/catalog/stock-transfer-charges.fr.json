@@ -35,5 +35,11 @@
   "draftTiming": "Laissez l’option Facultatif activée pour enregistrer sans comptabiliser. Désactivez-la puis enregistrez pour comptabiliser les stocks et les frais à la date d’origine. Si la période comptable est clôturée, le transfert reste un brouillon.",
   "addCharge": "Ajouter des frais",
   "accountsLoading": "Chargement des comptes…",
-  "accountsError": "Impossible de charger les comptes."
+  "accountsError": "Impossible de charger les comptes.",
+  "chargeDescription": "Description",
+  "debitAccount": "Compte de débit",
+  "creditPayableAccount": "Compte créditeur / fournisseur",
+  "amount": "Montant",
+  "currency": "Devise",
+  "retry": "Réessayer"
 }
