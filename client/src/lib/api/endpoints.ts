@@ -116,6 +116,7 @@ export const API = {
   },
   inventory: {
     root: resource("/api/inventory"),
+    byLocation: resource("/api/inventory-by-location"),
   },
   fiscalPeriod: {
     closures: resource("/api/fiscal-period/closures"),

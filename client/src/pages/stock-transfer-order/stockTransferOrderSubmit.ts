@@ -36,12 +36,12 @@ async function updateExistingTransfer(
     transfer.notes?.trim() ||
     existingVoucher?.description?.trim() ||
     `Stock Transfer Order - ${data.orderItems.length} items`;
-  await apiRequest("PATCH", `/api/vouchers/${editVoucherId}`, {
+  await apiRequest("PATCH", `${API.vouchers.root.path}/${editVoucherId}`, {
     voucherDate: data.voucherDate,
     description: persistedDescription,
     ...(data.optional ? { optional: true } : {}),
   });
-  const response = await apiRequest("PUT", `/api/stock-transfers/${transfer.id}`, {
+  const response = await apiRequest("PUT", `${API.stockTransfers.root.path}/${transfer.id}`, {
     destinationLocationId: data.destinationLocationId,
     notes: persistedDescription,
     items: data.orderItems.map((item) => ({
@@ -52,7 +52,7 @@ async function updateExistingTransfer(
     })),
   });
   if (isFinalizingTransfer) {
-    await apiRequest("POST", `/api/vouchers/${editVoucherId}/finalize`, {});
+    await apiRequest("POST", `${API.vouchers.root.path}/${editVoucherId}/finalize`, {});
   }
   return response.json();
 }
@@ -123,7 +123,7 @@ export function savedOrderToast(result: StockTransferOrderSaveResult, editVouche
 export function invalidateSavedOrderQueries(editVoucherId: number | null) {
   void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
   void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, editVoucherId] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
+  void queryClient.invalidateQueries({ queryKey: [API.inventory.byLocation.path] });
   void queryClient.invalidateQueries({ queryKey: [API.locations.summary.path] });
 }
 
