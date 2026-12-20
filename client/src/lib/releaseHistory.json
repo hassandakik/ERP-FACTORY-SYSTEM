@@ -2,7 +2,7 @@
   {
     "version": "3.22.9",
     "date": "2026-12-20",
-    "changes": ["Repair main's quality checks: pin the release-recovery workflow's actions and run it on Node 24, document the IS_PULL_REQUEST setting, and fix test lint and type-check errors."]
+    "changes": ["Repair main's quality checks: pin the release-recovery workflow's actions and run it on Node 24, document the IS_PULL_REQUEST setting, fix test lint and type-check errors, and pin the refreshed HMD connector audit evidence."]
   },
   {
     "version": "3.22.8",
