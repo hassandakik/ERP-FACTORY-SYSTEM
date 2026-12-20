@@ -4,9 +4,7 @@ import NotFound from "@/pages/not-found";
 import {
   AccountGroups,
   AccountMigration,
-  AccountTransfer,
   BalanceRepair,
-  BaleLedger,
   BarcodeManager,
   Chat,
   ChatbotSettings,
@@ -137,7 +135,6 @@ export function erpStockReportAndAdminRoutes({
         </Route>
       )}
 
-      {G("/bale-ledger", "stock_items", BaleLedger)}
       {canAccess("pos_daybook") ? (
         <Route path="/pos-daybook">
           <Redirect replace to="/sales-tools?tab=daybook" />
@@ -193,7 +190,6 @@ export function erpStockReportAndAdminRoutes({
       {R("/net-position-details", true, NetProfitDetails)}
       {R("/company-data-reset", true, CompanyDataReset)}
       {R("/account-migration", true, AccountMigration)}
-      {R("/account-transfer", true, AccountTransfer)}
       {R("/my-settings", true, MySettings)}
       {/* Retired Supplier Partner pages (Overview, Opening Stock, Aliases, Golden Coast): old links land on SP Reports. */}
       <Route path="/sp">
