@@ -1,0 +1,137 @@
+// Request and result handling for saving a Stock Transfer Order, kept out of the processing hook.
+import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { API } from "@/lib/api/endpoints";
+import type { ExistingStockTransfer, ExistingVoucherHeader } from "../stocktransferorder/types";
+import {
+  newTransferChargeRequest,
+  transferChargeLifecycleRequest,
+  type ChargeOrderForm,
+} from "./stockTransferChargeActions";
+import type { StockTransferCharge } from "./stockTransferCharges";
+
+export interface StockTransferOrderSubmitContext {
+  hasDraft: boolean;
+  draftKey: string | null;
+  charges: readonly StockTransferCharge[];
+  editVoucherId: number | null;
+  existingTransfer: ExistingStockTransfer | undefined;
+  existingVoucher: ExistingVoucherHeader | undefined;
+}
+
+export interface StockTransferOrderSaveResult {
+  status?: string;
+  transfer?: { chargeLifecycleStatus?: string };
+  voucher?: { id?: number };
+}
+
+async function updateExistingTransfer(
+  editVoucherId: number,
+  transfer: ExistingStockTransfer,
+  existingVoucher: ExistingVoucherHeader | undefined,
+  data: ChargeOrderForm
+) {
+  const isFinalizingTransfer = existingVoucher?.optional === true && !data.optional;
+  const persistedDescription =
+    transfer.notes?.trim() ||
+    existingVoucher?.description?.trim() ||
+    `Stock Transfer Order - ${data.orderItems.length} items`;
+  await apiRequest("PATCH", `/api/vouchers/${editVoucherId}`, {
+    voucherDate: data.voucherDate,
+    description: persistedDescription,
+    ...(data.optional ? { optional: true } : {}),
+  });
+  const response = await apiRequest("PUT", `/api/stock-transfers/${transfer.id}`, {
+    destinationLocationId: data.destinationLocationId,
+    notes: persistedDescription,
+    items: data.orderItems.map((item) => ({
+      stockItemId: item.stockItemId,
+      sourceLocationId: item.sourceLocationId,
+      quantity: item.quantity,
+      rate: item.rate,
+    })),
+  });
+  if (isFinalizingTransfer) {
+    await apiRequest("POST", `/api/vouchers/${editVoucherId}/finalize`, {});
+  }
+  return response.json();
+}
+
+async function createTransfer(data: ChargeOrderForm, chargeRequest: ReturnType<typeof newTransferChargeRequest>) {
+  const response = await apiRequest("POST", API.stockTransferOrder.root.path, {
+    destinationLocationId: data.destinationLocationId,
+    notes: `Stock Transfer Order - ${data.orderItems.length} items`,
+    voucherDate: data.voucherDate,
+    optional: data.optional,
+    ...chargeRequest,
+    items: data.orderItems.map((item) => ({
+      stockItemId: item.stockItemId,
+      sourceLocationId: item.sourceLocationId,
+      quantity: item.quantity.toString(),
+    })),
+  });
+  return response.json();
+}
+
+/** Charged orders change only through the charge lifecycle; others update or create the transfer. */
+export async function submitStockTransferOrder(ctx: StockTransferOrderSubmitContext, data: ChargeOrderForm) {
+  const { existingTransfer, editVoucherId, charges } = ctx;
+  if (ctx.hasDraft) throw new Error(stockTransferChargeText("restoreDraftFirst"));
+  if (existingTransfer && (existingTransfer.chargeLifecycleStatus || existingTransfer.chargeVoucherId)) {
+    const body = transferChargeLifecycleRequest(existingTransfer, ctx.existingVoucher, data, charges, ctx.draftKey);
+    const response = await apiRequest("POST", API.stockTransferOrder.root.path, body);
+    return response.json();
+  }
+  if (editVoucherId && charges.length) throw new Error(stockTransferChargeText("newOrderOnly"));
+  const chargeRequest = newTransferChargeRequest(charges, data.orderItems, ctx.draftKey);
+  if (editVoucherId && existingTransfer?.id) {
+    return updateExistingTransfer(editVoucherId, existingTransfer, ctx.existingVoucher, data);
+  }
+  return createTransfer(data, chargeRequest);
+}
+
+export function clearSubmittedDraft(draftKey: string | null) {
+  try {
+    if (draftKey) {
+      localStorage.removeItem(draftKey);
+      localStorage.removeItem(`${draftKey}:charge-request`);
+    }
+  } catch {
+    /* The transfer is already saved. */
+  }
+}
+
+export function savedOrderToast(result: StockTransferOrderSaveResult, editVoucherId: number | null) {
+  if (editVoucherId) {
+    return {
+      title: "Order Updated",
+      description:
+        result.status === "reversed"
+          ? "Reversed stock and charges; cash was not changed."
+          : "Successfully updated stock transfer voucher",
+    };
+  }
+  return {
+    title: "Order Processed",
+    description:
+      result.transfer?.chargeLifecycleStatus === "draft"
+        ? "Saved charged draft without moving stock or posting accounts."
+        : "Successfully created stock transfer voucher",
+  };
+}
+
+export function invalidateSavedOrderQueries(editVoucherId: number | null) {
+  void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+  void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, editVoucherId] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
+  void queryClient.invalidateQueries({ queryKey: [API.locations.summary.path] });
+}
+
+/** Where to go after a save: the Daybook after an edit, the saved draft after a new charged draft. */
+export function savedOrderDestination(result: StockTransferOrderSaveResult, editVoucherId: number | null) {
+  if (editVoucherId) return "/daybook";
+  if (result.transfer?.chargeLifecycleStatus === "draft" && result.voucher?.id) {
+    return `/stock-transfer-order?edit=${result.voucher.id}`;
+  }
+  return null;
+}

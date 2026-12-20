@@ -85,15 +85,16 @@ export async function postChargeCorrectionJournal(
   return { id: voucher.id, number: voucher.voucherNumber };
 }
 
-async function recordMovement(
-  tx: DbTransaction,
-  ctx: ChargeCorrectionContext,
-  number: string,
-  itemId: number,
-  locationId: number,
-  quantity: Dec,
-  delta: Dec
-) {
+interface CorrectionMovement {
+  number: string;
+  itemId: number;
+  locationId: number;
+  quantity: Dec;
+  delta: Dec;
+}
+
+async function recordMovement(tx: DbTransaction, ctx: ChargeCorrectionContext, movement: CorrectionMovement) {
+  const { number, itemId, locationId, quantity, delta } = movement;
   if (quantity.isZero() && delta.isZero()) return;
   await tx.insert(inventoryValueMovements).values({
     companyId: ctx.companyId,
@@ -134,9 +135,9 @@ export async function reviseChargeInventoryTx(
   ctx: ChargeCorrectionContext,
   number: string,
   snapshot: StockChargeSnapshot[],
-  previous: Map<number, Dec>,
-  next: Map<number, Dec>
+  allocations: { previous: Map<number, Dec>; next: Map<number, Dec> }
 ) {
+  const { previous, next } = allocations;
   for (const row of snapshot) {
     const delta = (next.get(row.itemId) ?? ZERO).minus(previous.get(row.itemId) ?? ZERO);
     await writeStockChargeValueMovementTx(tx, row, delta, {
@@ -165,15 +166,17 @@ export async function lockReversalLocations(tx: DbTransaction, destinationId: nu
   }
 }
 
-export async function reverseChargedTransferInventoryTx(
-  tx: DbTransaction,
-  ctx: ChargeCorrectionContext,
-  number: string,
-  snapshot: StockChargeSnapshot[],
-  items: ChargedTransferItem[],
-  charges: Map<number, Dec>
-) {
-  const totals = new Map<number, { quantity: Dec; value: Dec }>();
+export interface ChargedTransferReversal {
+  number: string;
+  snapshot: StockChargeSnapshot[];
+  items: ChargedTransferItem[];
+  charges: Map<number, Dec>;
+}
+
+type ItemTotals = Map<number, { quantity: Dec; value: Dec }>;
+
+function totalsByItem(items: ChargedTransferItem[]): ItemTotals {
+  const totals: ItemTotals = new Map();
   for (const line of items) {
     const total = totals.get(line.stockItemId) ?? { quantity: ZERO, value: ZERO };
     totals.set(line.stockItemId, {
@@ -181,60 +184,98 @@ export async function reverseChargedTransferInventoryTx(
       value: total.value.plus(line.valueMoved),
     });
   }
-  for (const row of snapshot) {
-    const total = totals.get(row.itemId);
-    if (!total) throw stockChargeConflict("The reversal cannot match all destination items.");
-    const incoming = total.value.plus(charges.get(row.itemId) ?? ZERO);
-    const currentQty = toMoney(row.quantity);
-    const currentValue = toMoney(row.value);
-    if (
-      currentQty.lt(total.quantity) ||
-      currentValue.lt(incoming) ||
-      (currentQty.eq(total.quantity) && !currentValue.eq(incoming))
-    ) {
-      throw stockChargeConflict("There is not enough matching quantity and value to reverse this order.");
-    }
-    const reversed = await reverseReceivedValueTx(tx, {
-      companyId: ctx.companyId,
-      locationId: ctx.locationId,
-      stockItemId: row.itemId,
-      quantity: total.quantity,
-      value: incoming,
-    });
-    if (!reversed.eq(incoming.negated())) throw stockChargeConflict("The destination reversal did not reconcile.");
-    await recordMovement(tx, ctx, number, row.itemId, ctx.locationId, total.quantity.negated(), reversed);
+  return totals;
+}
+
+function assertReversibleDestination(row: StockChargeSnapshot, total: { quantity: Dec }, incoming: Dec) {
+  const currentQty = toMoney(row.quantity);
+  const currentValue = toMoney(row.value);
+  const short = currentQty.lt(total.quantity) || currentValue.lt(incoming);
+  const mismatched = currentQty.eq(total.quantity) && !currentValue.eq(incoming);
+  if (short || mismatched) {
+    throw stockChargeConflict("There is not enough matching quantity and value to reverse this order.");
   }
-  for (const line of items) {
-    const value = toMoney(line.valueMoved);
-    const quantity = toMoney(line.quantity);
-    const restored = await restoreIssuedValueTx(tx, {
+}
+
+async function reverseDestinationRowTx(
+  tx: DbTransaction,
+  ctx: ChargeCorrectionContext,
+  reversal: ChargedTransferReversal,
+  row: StockChargeSnapshot,
+  totals: ItemTotals
+) {
+  const total = totals.get(row.itemId);
+  if (!total) throw stockChargeConflict("The reversal cannot match all destination items.");
+  const incoming = total.value.plus(reversal.charges.get(row.itemId) ?? ZERO);
+  assertReversibleDestination(row, total, incoming);
+  const reversed = await reverseReceivedValueTx(tx, {
+    companyId: ctx.companyId,
+    locationId: ctx.locationId,
+    stockItemId: row.itemId,
+    quantity: total.quantity,
+    value: incoming,
+  });
+  if (!reversed.eq(incoming.negated())) throw stockChargeConflict("The destination reversal did not reconcile.");
+  await recordMovement(tx, ctx, {
+    number: reversal.number,
+    itemId: row.itemId,
+    locationId: ctx.locationId,
+    quantity: total.quantity.negated(),
+    delta: reversed,
+  });
+}
+
+async function restoreSourceLineTx(
+  tx: DbTransaction,
+  ctx: ChargeCorrectionContext,
+  number: string,
+  line: ChargedTransferItem
+) {
+  const value = toMoney(line.valueMoved);
+  const quantity = toMoney(line.quantity);
+  const restored = await restoreIssuedValueTx(tx, {
+    companyId: ctx.companyId,
+    locationId: line.sourceLocationId,
+    stockItemId: line.stockItemId,
+    quantity,
+    value,
+  });
+  if (!restored.eq(value)) throw stockChargeConflict("The original source value could not be restored exactly.");
+  await recordMovement(tx, ctx, {
+    number,
+    itemId: line.stockItemId,
+    locationId: line.sourceLocationId,
+    quantity,
+    delta: restored,
+  });
+  await postStockMovementTx(
+    tx,
+    {
       companyId: ctx.companyId,
-      locationId: line.sourceLocationId,
       stockItemId: line.stockItemId,
-      quantity,
-      value,
-    });
-    if (!restored.eq(value)) throw stockChargeConflict("The original source value could not be restored exactly.");
-    await recordMovement(tx, ctx, number, line.stockItemId, line.sourceLocationId, quantity, restored);
-    await postStockMovementTx(
-      tx,
-      {
-        companyId: ctx.companyId,
-        stockItemId: line.stockItemId,
-        kind: "transfer",
-        quantity: quantity.toFixed(3),
-        unitCost: value.div(quantity).toFixed(7),
-        fromLocationId: ctx.locationId,
-        toLocationId: line.sourceLocationId,
-        occurredAt: new Date().toISOString(),
-        allowNegativeStock: true,
-        source: {
-          sourceType: "stock-transfer-order-charge-reversal",
-          sourceId: String(ctx.transferId),
-          idempotencyKey: `sto-charge-reverse:${ctx.transferId}:${line.sourceLocationId}:${line.stockItemId}`,
-        },
+      kind: "transfer",
+      quantity: quantity.toFixed(3),
+      unitCost: value.div(quantity).toFixed(7),
+      fromLocationId: ctx.locationId,
+      toLocationId: line.sourceLocationId,
+      occurredAt: new Date().toISOString(),
+      allowNegativeStock: true,
+      source: {
+        sourceType: "stock-transfer-order-charge-reversal",
+        sourceId: String(ctx.transferId),
+        idempotencyKey: `sto-charge-reverse:${ctx.transferId}:${line.sourceLocationId}:${line.stockItemId}`,
       },
-      canonicalStockMovementAdapter
-    );
-  }
+    },
+    canonicalStockMovementAdapter
+  );
+}
+
+export async function reverseChargedTransferInventoryTx(
+  tx: DbTransaction,
+  ctx: ChargeCorrectionContext,
+  reversal: ChargedTransferReversal
+) {
+  const totals = totalsByItem(reversal.items);
+  for (const row of reversal.snapshot) await reverseDestinationRowTx(tx, ctx, reversal, row, totals);
+  for (const line of reversal.items) await restoreSourceLineTx(tx, ctx, reversal.number, line);
 }

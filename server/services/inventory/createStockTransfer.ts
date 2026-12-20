@@ -48,6 +48,47 @@ function normalizedTransferItems(items: CreateStockTransferInput["items"], sourc
     .sort((a, b) => a.sourceLocationId - b.sourceLocationId || a.stockItemId - b.stockItemId);
 }
 
+/**
+ * Insert the transfer lines. Line totals are taken at cents and the voucher
+ * total is their sum, so the header always equals the lines it carries.
+ */
+async function insertTransferItemsTx(
+  tx: DbTransaction,
+  transferId: number,
+  movementItems: ReturnType<typeof normalizedTransferItems>
+) {
+  let totalAmount = new MoneyDecimal(0);
+  const transferItems = [];
+  const inventoryItems: { sourceLocationId: number; stockItemId: number; quantity: string; rate: string }[] = [];
+  for (const item of movementItems) {
+    const quantity = toMoney(item.quantity);
+    const sourceInv = await lockInventoryRow(tx, item.sourceLocationId, item.stockItemId);
+    const rateText = sourceInv?.average_rate ?? item.rate ?? "0";
+    const rate = toMoney(String(rateText || "0"));
+    const totalItemAmount = quantity.times(rate).toDecimalPlaces(2);
+    totalAmount = totalAmount.plus(totalItemAmount);
+    const [insertedItem] = await tx
+      .insert(stockTransferItems)
+      .values({
+        transferId,
+        stockItemId: item.stockItemId,
+        sourceLocationId: item.sourceLocationId,
+        quantity: quantity.toString(),
+        rate: rate.toFixed(2),
+        totalAmount: totalItemAmount.toFixed(2),
+      })
+      .returning();
+    transferItems.push(insertedItem);
+    inventoryItems.push({
+      sourceLocationId: item.sourceLocationId,
+      stockItemId: insertedItem.stockItemId,
+      quantity: insertedItem.quantity,
+      rate: insertedItem.rate,
+    });
+  }
+  return { totalAmount, transferItems, inventoryItems };
+}
+
 export async function createStockTransferTx(tx: DbTransaction, input: CreateStockTransferInput) {
   const {
     companyId,
@@ -141,40 +182,11 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
     })
     .returning();
 
-  // Line totals are taken at cents and the voucher total is their sum,
-  // so the header always equals the lines it carries.
-  let totalAmount = new MoneyDecimal(0);
-  const transferItems = [];
-  const inventoryItems: { sourceLocationId: number; stockItemId: number; quantity: string; rate: string }[] = [];
-
-  for (const item of normalizedMovementItems) {
-    const quantity = toMoney(item.quantity);
-    const sourceInv = await lockInventoryRow(tx, item.sourceLocationId, item.stockItemId);
-    const rateText = sourceInv?.average_rate ?? item.rate ?? "0";
-    const rate = toMoney(String(rateText || "0"));
-    const totalItemAmount = quantity.times(rate).toDecimalPlaces(2);
-    totalAmount = totalAmount.plus(totalItemAmount);
-
-    const [insertedItem] = await tx
-      .insert(stockTransferItems)
-      .values({
-        transferId: transfer.id,
-        stockItemId: item.stockItemId,
-        sourceLocationId: item.sourceLocationId,
-        quantity: quantity.toString(),
-        rate: rate.toFixed(2),
-        totalAmount: totalItemAmount.toFixed(2),
-      })
-      .returning();
-
-    transferItems.push(insertedItem);
-    inventoryItems.push({
-      sourceLocationId: item.sourceLocationId,
-      stockItemId: insertedItem.stockItemId,
-      quantity: insertedItem.quantity,
-      rate: insertedItem.rate,
-    });
-  }
+  const { totalAmount, transferItems, inventoryItems } = await insertTransferItemsTx(
+    tx,
+    transfer.id,
+    normalizedMovementItems
+  );
 
   if (!optional) {
     await applyStockTransferInventoryTx(tx, {

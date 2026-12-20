@@ -2,39 +2,25 @@ import { useStockTransferChargeText } from "@/i18n/catalog/stock-transfer-charge
 import { voidAsync } from "@/lib/voidAsync";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
+import { ChevronDown, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { API } from "@/lib/api/endpoints";
-import {
-  chargeAmountUsd,
-  isTransferBaleUnit,
-  previewTransferCharges,
-  TRANSFER_CHARGE_CURRENCIES,
-  type StockTransferCharge,
-} from "./stockTransferCharges";
+import { isTransferBaleUnit, previewTransferCharges, type StockTransferCharge } from "./stockTransferCharges";
 import { StockTransferChargeCostPreview } from "./StockTransferChargeCostPreview";
+import { StockTransferChargeRow } from "./StockTransferChargeRow";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 type Account = { id: number; code: string; name: string; accountType: string; active?: boolean };
 const payableTypes = /^(liability|current liability|loans?|duty agent|transporter agent|accounts payable)$/i;
-export function StockTransferOrderCharges({ model }: { model: Model }) {
-  const t = useStockTransferChargeText();
-  const [expanded, setExpanded] = useState(model.charges.length > 0);
-  const { charges, setCharges, totalBales, isProcessing, hasDraft, selectedCompany } = model;
+
+/** Active ledger accounts for the charge pickers: Inventory for the debit, payables for the credit. */
+function useChargeAccounts(companyId: number | undefined, expanded: boolean) {
   const accounts = useQuery<Account[]>({
-    queryKey: [API.ledgerAccounts.picker.path, selectedCompany?.id],
-    enabled: !!selectedCompany?.id && expanded,
+    queryKey: [API.ledgerAccounts.picker.path, companyId],
+    enabled: !!companyId && expanded,
   });
-  useEffect(() => {
-    if (charges.length > 0) setExpanded(true);
-  }, [charges.length]);
   const available =
     accounts.isError || accounts.isFetching ? [] : (accounts.data ?? []).filter((row) => row.active !== false);
   const options = available.map((account) => ({ value: String(account.id), name: account.name }));
@@ -43,14 +29,117 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
   const payableOptions = options.filter((option) =>
     available.some((row) => String(row.id) === option.value && payableTypes.test(row.accountType.trim()))
   );
+  const defaultDebitAccountId = inventory.length === 1 ? String(inventory[0].id) : "";
+  return { accounts, inventoryOptions, payableOptions, defaultDebitAccountId };
+}
 
+function chargeEditorState(model: Model) {
+  const transfer = model.existingTransfer;
+  const lifecycle = transfer?.chargeLifecycleStatus;
+  const lockedEdit = !!model.editVoucherId && (!transfer?.chargeRevision || lifecycle === "reversed");
+  return {
+    lifecycle,
+    mayReverse: lifecycle === "posted" && !!transfer?.chargeRevision,
+    disabled: model.isProcessing || model.hasDraft || !model.selectedCompany?.id || lockedEdit,
+  };
+}
+
+function autosaveNote(status: Model["autosaveStatus"]) {
+  if (status === "failed") return " Draft save failed.";
+  return status === "saved" ? " Draft saved." : "";
+}
+
+function ChargeNotices({
+  model,
+  accounts,
+}: {
+  model: Model;
+  accounts: ReturnType<typeof useChargeAccounts>["accounts"];
+}) {
+  const t = useStockTransferChargeText();
+  const { lifecycle, mayReverse, disabled } = chargeEditorState(model);
+  return (
+    <>
+      {mayReverse && (
+        <Button
+          type="button"
+          variant="destructive"
+          size="sm"
+          disabled={disabled}
+          onClick={voidAsync(model.reverseChargedOrder)}
+        >
+          {t("reverseOrder")}
+        </Button>
+      )}
+      {lifecycle === "draft" && <p className="text-sm text-muted-foreground">{t("draftTiming")}</p>}
+      {lifecycle === "posted" && <p className="text-sm text-muted-foreground">{t("deltaOnly")}</p>}
+      {accounts.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("accountsError")}{" "}
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              void accounts.refetch();
+            }}
+          >
+            Retry
+          </Button>
+        </p>
+      )}
+      {accounts.isFetching && <p className="text-sm text-muted-foreground">{t("accountsLoading")}</p>}
+    </>
+  );
+}
+
+function ChargeSummary({
+  model,
+  balesOnly,
+  totalUsd,
+  perBale,
+}: {
+  model: Model;
+  balesOnly: boolean;
+  totalUsd: ReturnType<typeof previewTransferCharges>["totalUsd"];
+  perBale: ReturnType<typeof previewTransferCharges>["perBale"];
+}) {
+  const t = useStockTransferChargeText();
+  return (
+    <>
+      <dl className="grid gap-2 rounded-md bg-muted/40 p-3 text-sm sm:grid-cols-3">
+        <div>
+          <dt className="text-muted-foreground">{t("totalBales")}</dt>
+          <dd className="font-semibold tabular-nums">{balesOnly ? model.totalBales : "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">{t("totalCharges")}</dt>
+          <dd className="font-semibold tabular-nums">{formatUsd(totalUsd)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">{t("extraCost")}</dt>
+          <dd className="font-semibold tabular-nums">{formatUsd(perBale, 2, 6)}</dd>
+        </div>
+      </dl>
+      {model.charges.length > 0 && <StockTransferChargeCostPreview model={model} totalUsd={totalUsd} />}
+      {model.charges.length > 0 && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Save as Optional to keep a charged draft without posting. Finalizing posts inventory and the amount owed
+          together.
+          {autosaveNote(model.autosaveStatus)}
+        </p>
+      )}
+    </>
+  );
+}
+
+function chargeEditing(setCharges: Model["setCharges"], defaultDebitAccountId: string) {
   const add = (description: string) =>
     setCharges((current) => [
       ...current,
       {
         id: crypto.randomUUID(),
         description,
-        debitAccountId: inventory.length === 1 ? String(inventory[0].id) : "",
+        debitAccountId: defaultDebitAccountId,
         creditAccountId: "",
         amount: "",
         currency: "USD",
@@ -59,15 +148,23 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
     ]);
   const update = (id: string, patch: Partial<StockTransferCharge>) =>
     setCharges((current) => current.map((charge) => (charge.id === id ? { ...charge, ...patch } : charge)));
+  const remove = (id: string) => setCharges((current) => current.filter((row) => row.id !== id));
+  return { add, update, remove };
+}
+
+export function StockTransferOrderCharges({ model }: { model: Model }) {
+  const t = useStockTransferChargeText();
+  const [expanded, setExpanded] = useState(model.charges.length > 0);
+  const { charges, setCharges, totalBales } = model;
+  const chargeAccounts = useChargeAccounts(model.selectedCompany?.id, expanded);
+  useEffect(() => {
+    if (charges.length > 0) setExpanded(true);
+  }, [charges.length]);
+  const { add, update, remove } = chargeEditing(setCharges, chargeAccounts.defaultDebitAccountId);
   const balesOnly = model.orderItems.every((row) => isTransferBaleUnit(row.uom));
   const preview = previewTransferCharges(charges, balesOnly ? totalBales : 0);
-  const lifecycle = model.existingTransfer?.chargeLifecycleStatus;
-  const mayReverse = lifecycle === "posted" && !!model.existingTransfer?.chargeRevision;
-  const disabled =
-    isProcessing ||
-    hasDraft ||
-    !selectedCompany?.id ||
-    (!!model.editVoucherId && (!model.existingTransfer?.chargeRevision || lifecycle === "reversed"));
+  const { lifecycle, disabled } = chargeEditorState(model);
+  const { accounts } = chargeAccounts;
 
   return (
     <section className="min-w-0 rounded-lg border bg-card" data-testid="stock-transfer-additional-charges">
@@ -96,160 +193,21 @@ export function StockTransferOrderCharges({ model }: { model: Model }) {
               <Plus className="me-1 h-4 w-4" /> {t("addCharge")}
             </Button>
           </div>
-          {mayReverse && (
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              disabled={disabled}
-              onClick={voidAsync(model.reverseChargedOrder)}
-            >
-              {t("reverseOrder")}
-            </Button>
-          )}
-          {lifecycle === "draft" && <p className="text-sm text-muted-foreground">{t("draftTiming")}</p>}
-          {lifecycle === "posted" && <p className="text-sm text-muted-foreground">{t("deltaOnly")}</p>}
-          {accounts.isError && (
-            <p role="alert" className="text-sm text-destructive">
-              {t("accountsError")}{" "}
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  void accounts.refetch();
-                }}
-              >
-                Retry
-              </Button>
-            </p>
-          )}
-          {accounts.isFetching && <p className="text-sm text-muted-foreground">{t("accountsLoading")}</p>}
+          <ChargeNotices model={model} accounts={accounts} />
           {charges.map((charge, index) => (
-            <fieldset key={charge.id} disabled={disabled} className="min-w-0 space-y-2 rounded-md border p-3">
-              <div className="flex items-center gap-2">
-                <Input
-                  aria-label={`Charge ${index + 1} description`}
-                  placeholder="Description"
-                  value={charge.description}
-                  onChange={(event) => update(charge.id, { description: event.target.value })}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Remove charge ${index + 1}`}
-                  onClick={() => setCharges((current) => current.filter((row) => row.id !== charge.id))}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-              <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-                {(["debitAccountId", "creditAccountId"] as const).map((field) => {
-                  const label = field === "debitAccountId" ? "Debit account" : "Credit / payable account";
-                  const opposite = field === "debitAccountId" ? charge.creditAccountId : charge.debitAccountId;
-                  return (
-                    <div key={field} className="min-w-0 space-y-1">
-                      <Label htmlFor={`${charge.id}-${field}`}>{label}</Label>
-                      <UnifiedAccountPicker
-                        id={`${charge.id}-${field}`}
-                        ariaLabel={label}
-                        options={(field === "debitAccountId" ? inventoryOptions : payableOptions).filter(
-                          (option) => option.value !== opposite
-                        )}
-                        value={charge[field]}
-                        onChange={(value) => update(charge.id, { [field]: value })}
-                        placeholder={label}
-                        allowClear
-                        disabled={disabled || accounts.isFetching || accounts.isError}
-                        selectedFallbackName={charge[field] ? "Account unavailable" : undefined}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="space-y-1">
-                  <Label htmlFor={`${charge.id}-amount`}>Amount</Label>
-                  <NumericInput
-                    id={`${charge.id}-amount`}
-                    min="0"
-                    step="0.01"
-                    value={charge.amount}
-                    onChange={(event) => update(charge.id, { amount: event.target.value })}
-                    placeholder="0.00"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor={`${charge.id}-currency`}>Currency</Label>
-                  <Select
-                    value={charge.currency}
-                    disabled={disabled}
-                    onValueChange={(currency) =>
-                      update(charge.id, { currency, fxRateToUsd: currency === "USD" ? "1" : "" })
-                    }
-                  >
-                    <SelectTrigger id={`${charge.id}-currency`}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {TRANSFER_CHARGE_CURRENCIES.map((code) => (
-                        <SelectItem key={code} value={code}>
-                          {code}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {charge.currency !== "USD" && (
-                  <div className="space-y-1">
-                    <Label htmlFor={`${charge.id}-fx`}>USD per 1 {charge.currency}</Label>
-                    <NumericInput
-                      id={`${charge.id}-fx`}
-                      min="0"
-                      step="any"
-                      placeholder={t("exchangeRate")}
-                      value={charge.fxRateToUsd}
-                      onChange={(event) => update(charge.id, { fxRateToUsd: event.target.value })}
-                    />
-                  </div>
-                )}
-              </div>
-              <p className="text-sm text-muted-foreground">Converted charge: {formatUsd(chargeAmountUsd(charge))}</p>
-              {(!charge.description.trim() ||
-                !inventoryOptions.some((a) => a.value === charge.debitAccountId) ||
-                !payableOptions.some((a) => a.value === charge.creditAccountId) ||
-                charge.debitAccountId === charge.creditAccountId ||
-                chargeAmountUsd(charge) === null) && (
-                <p className="text-xs text-muted-foreground">{t("completeFields")}</p>
-              )}
-            </fieldset>
+            <StockTransferChargeRow
+              key={charge.id}
+              charge={charge}
+              index={index}
+              disabled={disabled}
+              accountsUnavailable={accounts.isFetching || accounts.isError}
+              inventoryOptions={chargeAccounts.inventoryOptions}
+              payableOptions={chargeAccounts.payableOptions}
+              update={update}
+              remove={remove}
+            />
           ))}
-          <dl className="grid gap-2 rounded-md bg-muted/40 p-3 text-sm sm:grid-cols-3">
-            <div>
-              <dt className="text-muted-foreground">{t("totalBales")}</dt>
-              <dd className="font-semibold tabular-nums">{balesOnly ? totalBales : "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">{t("totalCharges")}</dt>
-              <dd className="font-semibold tabular-nums">{formatUsd(preview.totalUsd)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">{t("extraCost")}</dt>
-              <dd className="font-semibold tabular-nums">{formatUsd(preview.perBale, 2, 6)}</dd>
-            </div>
-          </dl>
-          {charges.length > 0 && <StockTransferChargeCostPreview model={model} totalUsd={preview.totalUsd} />}
-          {charges.length > 0 && (
-            <p role="status" className="text-sm text-muted-foreground">
-              Save as Optional to keep a charged draft without posting. Finalizing posts inventory and the amount owed
-              together.
-              {model.autosaveStatus === "failed"
-                ? " Draft save failed."
-                : model.autosaveStatus === "saved"
-                  ? " Draft saved."
-                  : ""}
-            </p>
-          )}
+          <ChargeSummary model={model} balesOnly={balesOnly} totalUsd={preview.totalUsd} perBale={preview.perBale} />
         </div>
       )}
     </section>

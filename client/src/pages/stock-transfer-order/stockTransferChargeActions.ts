@@ -66,6 +66,29 @@ function orderShape(items: NonNullable<ExistingStockTransfer["items"]>) {
     .join("|");
 }
 
+/** A posted or draft charged order may change only its charges: same destination, lines and date. */
+function assertChargesOnlyChange(
+  transfer: ExistingStockTransfer,
+  originalVoucher: ExistingVoucherHeader | undefined,
+  data: ChargeOrderForm
+) {
+  if (data.reverseCharges) return;
+  const changedOrder =
+    data.destinationLocationId !== transfer.destinationLocationId ||
+    orderShape(data.orderItems) !== orderShape(transfer.items ?? []) ||
+    data.voucherDate !== originalVoucher?.voucherDate?.slice(0, 10);
+  if (changedOrder) throw new Error(stockTransferChargeText("chargesOnly"));
+}
+
+function chargeLifecycleAction(status: ExistingStockTransfer["chargeLifecycleStatus"], data: ChargeOrderForm) {
+  if (data.reverseCharges) {
+    if (status !== "posted") throw new Error(stockTransferChargeText("postedOnly"));
+    return "reverse" as const;
+  }
+  if (status === "posted") return "revise" as const;
+  return data.optional ? ("save-draft" as const) : ("finalize" as const);
+}
+
 export function transferChargeLifecycleRequest(
   transfer: ExistingStockTransfer,
   originalVoucher: ExistingVoucherHeader | undefined,
@@ -78,23 +101,8 @@ export function transferChargeLifecycleRequest(
   if (!chargeRevision || !chargeLifecycleStatus || chargeLifecycleStatus === "reversed" || !draftKey) {
     throw new Error(stockTransferChargeText("readOnly"));
   }
-  if (
-    !data.reverseCharges &&
-    (data.destinationLocationId !== transfer.destinationLocationId ||
-      orderShape(data.orderItems) !== orderShape(transfer.items ?? []) ||
-      data.voucherDate !== originalVoucher?.voucherDate?.slice(0, 10))
-  ) {
-    throw new Error(stockTransferChargeText("chargesOnly"));
-  }
-  const action = data.reverseCharges
-    ? "reverse"
-    : chargeLifecycleStatus === "posted"
-      ? "revise"
-      : data.optional
-        ? "save-draft"
-        : "finalize";
-  if (action === "reverse" && chargeLifecycleStatus !== "posted")
-    throw new Error(stockTransferChargeText("postedOnly"));
+  assertChargesOnlyChange(transfer, originalVoucher, data);
+  const action = chargeLifecycleAction(chargeLifecycleStatus, data);
   const key = `${draftKey}:charge-request:${chargeRevision}:${action}`;
   return {
     chargeLifecycle: {

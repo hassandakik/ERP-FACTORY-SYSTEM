@@ -1,30 +1,10 @@
 // Extracted from ./useStockTransferOrderSelection.ts
 import { useEffect } from "react";
-import type { OrderItem } from "../stocktransferorder/types";
+import type { ExistingStockTransfer, OrderItem } from "../stocktransferorder/types";
+import type { StockTransferCharge } from "./stockTransferCharges";
 import type { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 
-export function useStockTransferOrderDraftEffects({
-  charges,
-  draftKey,
-  hasDraft,
-  selectedLocationIds,
-  destinationLocationId,
-  editDataLoaded,
-  editVoucherId,
-  existingTransfer,
-  existingVoucher,
-  isOptional,
-  locations,
-  orderItems,
-  setAutosaveStatus,
-  setCharges,
-  setDestinationLocationId,
-  setEditDataLoaded,
-  setOrderItems,
-  setSelectedLocationIds,
-  stockItems,
-  transferDate,
-}: Pick<
+type DraftEffectsInput = Pick<
   Awaited<ReturnType<typeof useStockTransferOrderQueries>>,
   | "charges"
   | "draftKey"
@@ -46,7 +26,32 @@ export function useStockTransferOrderDraftEffects({
   | "setSelectedLocationIds"
   | "stockItems"
   | "transferDate"
->) {
+>;
+
+/** Saved charges in editor form, with stable row ids for the transfer being edited. */
+function savedChargesForEditing(transfer: ExistingStockTransfer): StockTransferCharge[] {
+  return (transfer.charges ?? []).map((charge, index) => ({
+    ...charge,
+    id: `saved-${transfer.id}-${index}`,
+    debitAccountId: String(charge.debitAccountId),
+    creditAccountId: String(charge.creditAccountId),
+  }));
+}
+
+/** Load the transfer being edited into the form once its locations and items are known. */
+function useEditTransferPreload({
+  editDataLoaded,
+  editVoucherId,
+  existingTransfer,
+  existingVoucher,
+  locations,
+  setCharges,
+  setDestinationLocationId,
+  setEditDataLoaded,
+  setOrderItems,
+  setSelectedLocationIds,
+  stockItems,
+}: DraftEffectsInput) {
   useEffect(() => {
     if (
       !editVoucherId ||
@@ -94,15 +99,7 @@ export function useStockTransferOrderDraftEffects({
       setOrderItems(preloaded);
     }
 
-    if (existingTransfer.charges)
-      setCharges(
-        existingTransfer.charges.map((charge, index) => ({
-          ...charge,
-          id: `saved-${existingTransfer.id}-${index}`,
-          debitAccountId: String(charge.debitAccountId),
-          creditAccountId: String(charge.creditAccountId),
-        }))
-      );
+    if (existingTransfer.charges) setCharges(savedChargesForEditing(existingTransfer));
     setEditDataLoaded(true);
   }, [
     editVoucherId,
@@ -117,7 +114,22 @@ export function useStockTransferOrderDraftEffects({
     setOrderItems,
     setSelectedLocationIds,
   ]);
+}
 
+/** Keep this company's draft in local storage; an edit keeps one only while it has charges. */
+function useStockTransferDraftAutosave({
+  charges,
+  draftKey,
+  hasDraft,
+  selectedLocationIds,
+  destinationLocationId,
+  editDataLoaded,
+  editVoucherId,
+  isOptional,
+  orderItems,
+  setAutosaveStatus,
+  transferDate,
+}: DraftEffectsInput) {
   useEffect(() => {
     if (!draftKey || hasDraft || (editVoucherId !== null && !editDataLoaded)) return;
     try {
@@ -155,4 +167,9 @@ export function useStockTransferOrderDraftEffects({
     isOptional,
     setAutosaveStatus,
   ]);
+}
+
+export function useStockTransferOrderDraftEffects(input: DraftEffectsInput) {
+  useEditTransferPreload(input);
+  useStockTransferDraftAutosave(input);
 }

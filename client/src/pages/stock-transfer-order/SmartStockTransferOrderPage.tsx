@@ -43,6 +43,42 @@ async function recordSmartFeedbackImport(payload: SmartPreviewImport): Promise<s
   return feedbackSessionId;
 }
 
+/** Store a smart preview as this company's draft and reload the order form to restore it. */
+async function importSmartPreview(payload: SmartPreviewImport, draftKey: string | null) {
+  if (!draftKey) return;
+  const existingDraft = localStorage.getItem(draftKey) ?? localStorage.getItem(DRAFT_KEY);
+  if (hasRestorableStockTransferDraft(existingDraft)) {
+    const replace = await confirmAction({
+      title: "Importing this smart preview will replace the current unsaved stock transfer order. Continue?",
+    });
+    if (!replace) return;
+  }
+
+  const feedbackSessionId = await recordSmartFeedbackImport(payload);
+
+  localStorage.setItem(SOURCE_STORAGE_KEY, JSON.stringify(payload.sourceLocationIds));
+  localStorage.setItem(
+    draftKey,
+    JSON.stringify({
+      destinationLocationId: payload.destinationLocationId,
+      orderItems: payload.orderItems,
+      transferDate: new Date().toISOString(),
+      isOptional: true,
+      savedAt: new Date().toISOString(),
+      generatedBy: "smart-multi-source-transfer",
+      smartFeedbackSessionId: feedbackSessionId,
+    })
+  );
+  localStorage.removeItem(DRAFT_KEY);
+  sessionStorage.setItem(AUTO_RESTORE_KEY, "1");
+  // Preserve (or inject) tab=transferorder so that if the dialog was opened
+  // from the Vouchers page (/vouchers), reloading doesn't fall back to the
+  // default Payment tab.
+  const url = new URL(window.location.href);
+  url.searchParams.set("tab", "transferorder");
+  window.location.href = url.toString();
+}
+
 /**
  * Adds the Phase 5 smart generator to the established StockTransferOrder page
  * without duplicating or rewriting that large editor. The approved preview is
@@ -75,40 +111,7 @@ export default function SmartStockTransferOrderPage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const importPreview = async (payload: SmartPreviewImport) => {
-    if (!draftKey) return;
-    const existingDraft = localStorage.getItem(draftKey) ?? localStorage.getItem(DRAFT_KEY);
-    if (hasRestorableStockTransferDraft(existingDraft)) {
-      const replace = await confirmAction({
-        title: "Importing this smart preview will replace the current unsaved stock transfer order. Continue?",
-      });
-      if (!replace) return;
-    }
-
-    const feedbackSessionId = await recordSmartFeedbackImport(payload);
-
-    localStorage.setItem(SOURCE_STORAGE_KEY, JSON.stringify(payload.sourceLocationIds));
-    localStorage.setItem(
-      draftKey,
-      JSON.stringify({
-        destinationLocationId: payload.destinationLocationId,
-        orderItems: payload.orderItems,
-        transferDate: new Date().toISOString(),
-        isOptional: true,
-        savedAt: new Date().toISOString(),
-        generatedBy: "smart-multi-source-transfer",
-        smartFeedbackSessionId: feedbackSessionId,
-      })
-    );
-    localStorage.removeItem(DRAFT_KEY);
-    sessionStorage.setItem(AUTO_RESTORE_KEY, "1");
-    // Preserve (or inject) tab=transferorder so that if the dialog was opened
-    // from the Vouchers page (/vouchers), reloading doesn't fall back to the
-    // default Payment tab.
-    const url = new URL(window.location.href);
-    url.searchParams.set("tab", "transferorder");
-    window.location.href = url.toString();
-  };
+  const importPreview = (payload: SmartPreviewImport) => importSmartPreview(payload, draftKey);
 
   return (
     <>

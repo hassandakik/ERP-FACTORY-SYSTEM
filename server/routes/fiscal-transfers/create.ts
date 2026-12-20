@@ -6,7 +6,7 @@
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
-import type { Express } from "express";
+import type { Express, Response } from "express";
 import { getErrorMessage, getErrorStack } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -50,6 +50,80 @@ function transferItemRefusal(
     return "Source and destination locations must be different for each item";
   }
   return null;
+}
+
+/** Answer the closed-period, authority and posting refusals a charged transfer can raise. */
+function sendStockTransferChargeError(res: Response, error: unknown): boolean {
+  const closedPeriod = closedPeriodErrorResponse(error);
+  if (closedPeriod) {
+    res.status(closedPeriod.status).json(closedPeriod.body);
+  } else if (error instanceof HttpError) {
+    res.status(error.statusCode).json({ message: error.message, code: error.code });
+  } else if (error instanceof ActiveCompanyPermissionContextError) {
+    res.status(error.status).json({ message: error.message, code: error.code });
+  } else if (error instanceof PostingValidationError) {
+    res.status(409).json({ message: error.message, code: error.code });
+  } else {
+    return false;
+  }
+  return true;
+}
+
+/** Map a create-route failure to its HTTP answer; anything unrecognised is a logged 500. */
+function sendStockTransferCreateError(
+  res: Response,
+  error: unknown,
+  { userId, companyId, startedAt }: { userId: string | undefined; companyId: number | undefined; startedAt: number }
+) {
+  if (sendStockTransferChargeError(res, error) || sendBaleMirrorMovementRefusal(res, error)) return;
+  if (error instanceof StockTransferPolicyError) {
+    logger.warn("stock transfer create rejected by inventory policy", {
+      module: "stockTransfer",
+      action: "create",
+      userId,
+      companyId,
+      code: error.code,
+    });
+    const status = error.code === "STOCK_TRANSFER_NEGATIVE_STOCK_DISABLED" ? 409 : 400;
+    return res.status(status).json({ code: error.code, message: error.message });
+  }
+  if (error instanceof DuplicateStockTransferError) {
+    // The voucher already carries a transfer. Building a second one would
+    // move the same stock twice under one document number.
+    logger.warn("stock transfer create refused a duplicate document", {
+      module: "stockTransfer",
+      action: "create",
+      userId,
+      companyId,
+    });
+    return res.status(409).json({ code: error.code, message: error.message });
+  }
+  if (error instanceof StockDocumentIdempotencyError) {
+    // A malformed request id is the caller's to fix; a corrupt marker is
+    // evidence nobody should paper over by creating a second transfer.
+    logger.warn("stock transfer create rejected the request id", {
+      module: "stockTransfer",
+      action: "create",
+      userId,
+      companyId,
+      code: error.code,
+    });
+    const status = error.code === "STOCK_DOCUMENT_REQUEST_ID_INVALID" ? 400 : 409;
+    return res.status(status).json({ code: error.code, message: error.message });
+  }
+  logger.error("stock transfer create failed", {
+    module: "stockTransfer",
+    action: "create",
+    userId,
+    companyId,
+    durationMs: Date.now() - startedAt,
+    error,
+  });
+  logger.error("[Stock Transfer] Error creating transfer:", {
+    error: getErrorMessage(error),
+    stack: getErrorStack(error),
+  });
+  res.status(500).json({ message: getErrorMessage(error) });
 }
 
 export function registerStockTransferCreateRoutes(app: Express) {
@@ -219,64 +293,7 @@ export function registerStockTransferCreateRoutes(app: Express) {
           })
         );
     } catch (error: unknown) {
-      const closedPeriod = closedPeriodErrorResponse(error);
-      if (closedPeriod) return res.status(closedPeriod.status).json(closedPeriod.body);
-      if (error instanceof HttpError)
-        return res.status(error.statusCode).json({ message: error.message, code: error.code });
-      if (error instanceof ActiveCompanyPermissionContextError) {
-        return res.status(error.status).json({ message: error.message, code: error.code });
-      }
-      if (error instanceof PostingValidationError)
-        return res.status(409).json({ message: error.message, code: error.code });
-      if (sendBaleMirrorMovementRefusal(res, error)) return;
-      if (error instanceof StockTransferPolicyError) {
-        logger.warn("stock transfer create rejected by inventory policy", {
-          module: "stockTransfer",
-          action: "create",
-          userId: _uid,
-          companyId: _cid,
-          code: error.code,
-        });
-        const status = error.code === "STOCK_TRANSFER_NEGATIVE_STOCK_DISABLED" ? 409 : 400;
-        return res.status(status).json({ code: error.code, message: error.message });
-      }
-      if (error instanceof DuplicateStockTransferError) {
-        // The voucher already carries a transfer. Building a second one would
-        // move the same stock twice under one document number.
-        logger.warn("stock transfer create refused a duplicate document", {
-          module: "stockTransfer",
-          action: "create",
-          userId: _uid,
-          companyId: _cid,
-        });
-        return res.status(409).json({ code: error.code, message: error.message });
-      }
-      if (error instanceof StockDocumentIdempotencyError) {
-        // A malformed request id is the caller's to fix; a corrupt marker is
-        // evidence nobody should paper over by creating a second transfer.
-        logger.warn("stock transfer create rejected the request id", {
-          module: "stockTransfer",
-          action: "create",
-          userId: _uid,
-          companyId: _cid,
-          code: error.code,
-        });
-        const status = error.code === "STOCK_DOCUMENT_REQUEST_ID_INVALID" ? 400 : 409;
-        return res.status(status).json({ code: error.code, message: error.message });
-      }
-      logger.error("stock transfer create failed", {
-        module: "stockTransfer",
-        action: "create",
-        userId: _uid,
-        companyId: _cid,
-        durationMs: Date.now() - _t,
-        error,
-      });
-      logger.error("[Stock Transfer] Error creating transfer:", {
-        error: getErrorMessage(error),
-        stack: getErrorStack(error),
-      });
-      res.status(500).json({ message: getErrorMessage(error) });
+      sendStockTransferCreateError(res, error, { userId: _uid, companyId: _cid, startedAt: _t });
     }
   });
 }

@@ -1,14 +1,11 @@
-import { stockTransferChargeText } from "@/i18n/catalog/stock-transfer-charges";
+import { stockTransferChargeGuards } from "./stockTransferChargeGuards";
 import { useStockTransferOrderQueries } from "./useStockTransferOrderQueries";
 import { useStockTransferOrderSelection } from "./useStockTransferOrderSelection";
 import { useStockTransferOrderProcessing, useStockTransferOrderSubmission } from "./useStockTransferOrderProcessing";
 
 export function useStockTransferOrderModel() {
   const {
-    charges,
-    setCharges,
-    draftKey,
-    autosaveStatus,
+    draft,
     destinationLocationId,
     detailData,
     detailDirection,
@@ -24,7 +21,6 @@ export function useStockTransferOrderModel() {
     expandedGroups,
     focusedCell,
     formatAmount,
-    hasDraft,
     historyData,
     historyDialogOpen,
     historyItem,
@@ -52,7 +48,6 @@ export function useStockTransferOrderModel() {
     revisionsExpanded,
     selectedCompany,
     selectedLocationIds,
-    setAutosaveStatus,
     setDestinationLocationId,
     setDetailDirection,
     setDetailMonth,
@@ -62,7 +57,6 @@ export function useStockTransferOrderModel() {
     setEditDataLoaded,
     setExpandedGroups,
     setFocusedCell,
-    setHasDraft,
     setHistoryDialogOpen,
     setHistoryItem,
     setHistoryLocation,
@@ -101,10 +95,7 @@ export function useStockTransferOrderModel() {
     toggleGroup,
     toggleLocation,
   } = useStockTransferOrderSelection({
-    charges,
-    setCharges,
-    draftKey,
-    hasDraft,
+    ...draft,
     destinationLocationId,
     editDataLoaded,
     editVoucherId,
@@ -120,12 +111,10 @@ export function useStockTransferOrderModel() {
     quantityInputRef,
     quantityPicker,
     selectedLocationIds,
-    setAutosaveStatus,
     setDestinationLocationId,
     setEditDataLoaded,
     setExpandedGroups,
     setFocusedCell,
-    setHasDraft,
     setHistoryDialogOpen,
     setHistoryItem,
     setHistoryLocation,
@@ -150,9 +139,7 @@ export function useStockTransferOrderModel() {
     removeFromOrder,
     validateOrder,
   } = useStockTransferOrderProcessing({
-    draftKey,
-    charges,
-    hasDraft,
+    ...draft,
     destinationLocationId,
     editVoucherId,
     existingTransfer,
@@ -166,8 +153,6 @@ export function useStockTransferOrderModel() {
     pickerQuantity,
     quantityPicker,
     selectedCompany,
-    setAutosaveStatus,
-    setCharges,
     setMobileQty,
     setMobileSelectedItemId,
     setMobileSheetOpen,
@@ -200,30 +185,14 @@ export function useStockTransferOrderModel() {
     validateOrder,
   });
 
-  const hasChargedHistory = !!(existingTransfer?.chargeLifecycleStatus || existingTransfer?.chargeVoucherId);
-  const pendingCharges = charges.length > 0 || hasDraft || hasChargedHistory;
-  const chargedSaveBlocked =
-    hasDraft ||
-    (hasChargedHistory && (!existingTransfer?.chargeRevision || existingTransfer.chargeLifecycleStatus === "reversed"));
-  const guardDraft = (action: () => Promise<void>) => async () => {
-    if (pendingCharges) {
-      toast({
-        title: stockTransferChargeText("resolveDraft"),
-        description: stockTransferChargeText("noRevision"),
-        variant: "destructive",
-      });
-      return;
-    }
-    await action();
-  };
+  const chargeGuards = stockTransferChargeGuards({ draft, existingTransfer, toast, workflows });
 
   return {
-    charges,
-    setCharges,
+    ...draft,
     selectedCompany,
     editDataLoaded,
-    pendingCharges,
-    chargedSaveBlocked,
+    pendingCharges: chargeGuards.pendingCharges,
+    chargedSaveBlocked: chargeGuards.chargedSaveBlocked,
     navigate,
     editVoucherId,
     selectedLocationIds,
@@ -248,8 +217,6 @@ export function useStockTransferOrderModel() {
     matrixRef,
     focusedCell,
     setFocusedCell,
-    autosaveStatus,
-    hasDraft,
     revisionsExpanded,
     setRevisionsExpanded,
     mobileSheetOpen,
@@ -307,8 +274,6 @@ export function useStockTransferOrderModel() {
     handleProcessOrder,
     reverseChargedOrder,
     totalBales,
-    ...workflows,
-    handleSaveAsRevision: guardDraft(workflows.handleSaveAsRevision),
-    confirmSaveAsRevision: guardDraft(workflows.confirmSaveAsRevision),
+    ...chargeGuards.workflows,
   };
 }

@@ -48,10 +48,7 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
   const [orderPanelCollapsed, setOrderPanelCollapsed] = useState(false);
   const orderSummary = `${model.orderItems.length} items · ${model.totalBales} bales`;
   const {
-    hasDraft,
     editVoucherId,
-    discardDraft,
-    restoreDraft,
     validationErrors,
     existingTransfer,
     revisions,
@@ -108,13 +105,7 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
   return (
     // overflow-x-clip, not -hidden: hidden makes this a scroll container and unpins the phone save bar.
     <div className="min-w-0 max-w-full space-y-4 overflow-x-clip">
-      <TransferDraftBanner
-        hasDraft={hasDraft}
-        editVoucherId={editVoucherId}
-        editDataLoaded={model.editDataLoaded}
-        discardDraft={discardDraft}
-        restoreDraft={restoreDraft}
-      />
+      <TransferDraftBanner model={model} />
 
       <StockTransferOrderHeader model={model} onSwitchToNormalView={onSwitchToNormalView} />
 
@@ -232,13 +223,8 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
   );
 }
 
-function TransferDraftBanner({
-  hasDraft,
-  editVoucherId,
-  editDataLoaded,
-  discardDraft,
-  restoreDraft,
-}: Pick<Model, "hasDraft" | "editVoucherId" | "editDataLoaded" | "discardDraft" | "restoreDraft">) {
+function TransferDraftBanner({ model }: { model: Model }) {
+  const { hasDraft, editVoucherId, editDataLoaded, discardDraft, restoreDraft } = model;
   if (!hasDraft) return null;
   return (
     <div

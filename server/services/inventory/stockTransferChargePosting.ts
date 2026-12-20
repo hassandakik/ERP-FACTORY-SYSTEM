@@ -28,41 +28,45 @@ function invalidCharge(message: string) {
 
 const decimalText = /^\d{1,15}(?:\.\d{1,10})?$/;
 
+const validAccountId = (id: number) => Number.isSafeInteger(id) && id > 0;
+
+function isValidChargeInput(charge: StockTransferChargeInput, description: string, currency: string) {
+  const supportedCurrency = isSupportedAccountingCurrency(currency) || currency === "LBP";
+  const validAccounts =
+    validAccountId(charge.debitAccountId) &&
+    validAccountId(charge.creditAccountId) &&
+    charge.debitAccountId !== charge.creditAccountId;
+  const validRate = currency === "USD" || decimalText.test(charge.fxRateToUsd);
+  const validDescription = description.length > 0 && description.length <= 250;
+  return validDescription && supportedCurrency && validAccounts && decimalText.test(charge.amount) && validRate;
+}
+
+function normalizeStockTransferCharge(charge: StockTransferChargeInput) {
+  const description = charge.description.trim();
+  const currency = normalizeAccountingCurrencyAlias(charge.currency);
+  if (!isValidChargeInput(charge, description, currency)) {
+    throw invalidCharge(
+      "Enter a description, Inventory, a different liability account, and a valid amount and historical FX rate."
+    );
+  }
+  const amount = toMoney(charge.amount);
+  const rate = currency === "USD" ? new MoneyDecimal(1) : toMoney(charge.fxRateToUsd);
+  const amountUsd = amount.times(rate).toDecimalPlaces(2);
+  if (!amount.gt(0) || !rate.gt(0) || !amountUsd.gt(0) || amountUsd.gte("1000000000000")) {
+    throw invalidCharge("Each charge must have a positive, supported USD equivalent.");
+  }
+  return {
+    ...charge,
+    description,
+    currency,
+    amount: amount.toFixed(),
+    fxRateToUsd: rate.toFixed(),
+    amountUsd: amountUsd.toFixed(2),
+  };
+}
+
 export function normalizeStockTransferCharges(charges: readonly StockTransferChargeInput[]) {
-  return charges.map((charge) => {
-    const description = charge.description.trim();
-    const currency = normalizeAccountingCurrencyAlias(charge.currency);
-    if (
-      !description ||
-      description.length > 250 ||
-      !(isSupportedAccountingCurrency(currency) || currency === "LBP") ||
-      !Number.isSafeInteger(charge.debitAccountId) ||
-      charge.debitAccountId <= 0 ||
-      !Number.isSafeInteger(charge.creditAccountId) ||
-      charge.creditAccountId <= 0 ||
-      charge.debitAccountId === charge.creditAccountId ||
-      !decimalText.test(charge.amount) ||
-      (currency !== "USD" && !decimalText.test(charge.fxRateToUsd))
-    ) {
-      throw invalidCharge(
-        "Enter a description, Inventory, a different liability account, and a valid amount and historical FX rate."
-      );
-    }
-    const amount = toMoney(charge.amount);
-    const rate = currency === "USD" ? new MoneyDecimal(1) : toMoney(charge.fxRateToUsd);
-    const amountUsd = amount.times(rate).toDecimalPlaces(2);
-    if (!amount.gt(0) || !rate.gt(0) || !amountUsd.gt(0) || amountUsd.gte("1000000000000")) {
-      throw invalidCharge("Each charge must have a positive, supported USD equivalent.");
-    }
-    return {
-      ...charge,
-      description,
-      currency,
-      amount: amount.toFixed(),
-      fxRateToUsd: rate.toFixed(),
-      amountUsd: amountUsd.toFixed(2),
-    };
-  });
+  return charges.map(normalizeStockTransferCharge);
 }
 
 export type NormalizedStockTransferCharges = ReturnType<typeof normalizeStockTransferCharges>;
@@ -120,9 +124,9 @@ interface ChargePosting {
   items: Array<{ stockItemId: number; sourceLocationId: number; quantity: string; valueMoved: string }>;
 }
 
-export async function postStockTransferChargesTx(tx: DbTransaction, input: ChargePosting) {
-  const { companyId, transferId, locationId, charges } = input;
-  const { total, lines } = await chargeJournalLines(tx, companyId, charges);
+type ChargeAllocation = NonNullable<ReturnType<typeof allocateTransferChargeCosts>>;
+
+function allocateChargePosting(input: ChargePosting, total: ReturnType<typeof toMoney>) {
   const allocation = allocateTransferChargeCosts(
     input.items.map((item) => ({
       itemId: item.stockItemId,
@@ -133,21 +137,16 @@ export async function postStockTransferChargesTx(tx: DbTransaction, input: Charg
     total.toFixed(2)
   );
   if (!allocation) throw invalidCharge("Unable to allocate the charges to the transfer's exact source values.");
+  return allocation;
+}
 
-  const { voucher, replayed } = await postErpVoucherTx(tx, {
-    companyId,
-    voucherType: "Journal",
-    voucherDate: input.date,
-    locationId,
-    currency: "USD",
-    exchangeRate: "1",
-    description: stockChargeJournalDescription(input.transferVoucherNumber),
-    sourceModule: "STOCK_TRANSFER_ORDER_CHARGES",
-    source: { type: "stock-transfer-order-charges", id: transferId },
-    actor: { userId: input.actorUserId, username: input.actorUserId },
-    lines,
-  });
-  if (replayed) throw new HttpError(409, "A charge journal already exists for this transfer.");
+async function capitalizeChargesTx(
+  tx: DbTransaction,
+  input: ChargePosting,
+  allocation: ChargeAllocation,
+  voucherNumber: string
+) {
+  const { companyId, transferId, locationId } = input;
   const byItem = new Map<number, ReturnType<typeof toMoney>>();
   for (const row of allocation.lines) {
     byItem.set(row.itemId, (byItem.get(row.itemId) ?? new MoneyDecimal(0)).plus(row.chargeValue));
@@ -167,12 +166,20 @@ export async function postStockTransferChargesTx(tx: DbTransaction, input: Charg
         locationId,
         movementDate: input.date,
         sourceId: String(transferId),
-        sourceNumber: voucher.voucherNumber,
+        sourceNumber: voucherNumber,
         sourceType: "stock-transfer-order-charges",
       }
     );
   }
+}
 
+async function recordChargePostingTx(
+  tx: DbTransaction,
+  input: ChargePosting,
+  allocation: ChargeAllocation,
+  voucherId: number
+) {
+  const { companyId, transferId, locationId, charges } = input;
   const chargePosting = { charges, allocation, fingerprint: input.fingerprint };
   const snapshot = await readChargeSnapshot(
     tx,
@@ -183,9 +190,9 @@ export async function postStockTransferChargesTx(tx: DbTransaction, input: Charg
   const [transfer] = await tx
     .update(stockTransferVouchers)
     .set({
-      chargeVoucherId: voucher.id,
+      chargeVoucherId: voucherId,
       chargePosting: { fingerprint: input.fingerprint },
-      chargeLifecycle: { status: "posted", revision: 1, charges, snapshot, lastJournalId: voucher.id },
+      chargeLifecycle: { status: "posted", revision: 1, charges, snapshot, lastJournalId: voucherId },
     })
     .where(eq(stockTransferVouchers.id, transferId))
     .returning();
@@ -197,7 +204,29 @@ export async function postStockTransferChargesTx(tx: DbTransaction, input: Charg
     tableName: "stock_transfer_order_charges",
     recordId: transferId,
     recordIdentifier: input.transferVoucherNumber,
-    changes: { chargeVoucherId: { new: voucher.id }, chargePosting: { new: chargePosting } },
+    changes: { chargeVoucherId: { new: voucherId }, chargePosting: { new: chargePosting } },
   });
   return transfer;
+}
+
+export async function postStockTransferChargesTx(tx: DbTransaction, input: ChargePosting) {
+  const { companyId, transferId, locationId, charges } = input;
+  const { total, lines } = await chargeJournalLines(tx, companyId, charges);
+  const allocation = allocateChargePosting(input, total);
+  const { voucher, replayed } = await postErpVoucherTx(tx, {
+    companyId,
+    voucherType: "Journal",
+    voucherDate: input.date,
+    locationId,
+    currency: "USD",
+    exchangeRate: "1",
+    description: stockChargeJournalDescription(input.transferVoucherNumber),
+    sourceModule: "STOCK_TRANSFER_ORDER_CHARGES",
+    source: { type: "stock-transfer-order-charges", id: transferId },
+    actor: { userId: input.actorUserId, username: input.actorUserId },
+    lines,
+  });
+  if (replayed) throw new HttpError(409, "A charge journal already exists for this transfer.");
+  await capitalizeChargesTx(tx, input, allocation, voucher.voucherNumber);
+  return recordChargePostingTx(tx, input, allocation, voucher.id);
 }

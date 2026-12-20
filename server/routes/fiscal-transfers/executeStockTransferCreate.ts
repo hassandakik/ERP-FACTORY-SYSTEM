@@ -53,6 +53,34 @@ function newTransferItemRefusal(
   return null;
 }
 
+/** The request's authorized charges, or null for an uncharged transfer. */
+async function readRequestCharges(req: Request, companyId: number | undefined) {
+  if (companyId) return readAuthorizedStockTransferCharges(req, companyId);
+  if (req.body?.charges) throw new HttpError(400, "No company selected");
+  return null;
+}
+
+/** Stock Transfer Orders need a company that allows manual orders and, when charged, the charge ledger. */
+async function refuseStockTransferOrderCompany(res: Response, companyId: number | undefined, charged: boolean) {
+  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  const [company] = await db
+    .select({ companyType: companies.companyType })
+    .from(companies)
+    .where(eq(companies.id, companyId))
+    .limit(1);
+  if (charged && (!company || company.companyType === "supplier_partner")) {
+    throw new HttpError(400, "This company does not use the supported stock transfer charge ledger.");
+  }
+  if (company?.companyType !== "retail") return null;
+  return {
+    done: true as const,
+    value: res.status(403).json({
+      code: "RETAIL_MANUAL_VOUCHER_TYPE_BLOCKED",
+      message: "Stock Transfer Orders cannot be created manually in Retail mode.",
+    }),
+  };
+}
+
 export async function executeStockTransferCreate(
   {
     clientRequestId,
@@ -90,27 +118,10 @@ export async function executeStockTransferCreate(
     );
   }
   const companyId = req.session.currentCompanyId;
-  if (req.body?.charges && !companyId) throw new HttpError(400, "No company selected");
-  const authorizedCharges = companyId ? await readAuthorizedStockTransferCharges(req, companyId) : null;
+  const authorizedCharges = await readRequestCharges(req, companyId);
   if (workflowOrigin === "stock_transfer_order") {
-    if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
-    const [company] = await db
-      .select({ companyType: companies.companyType })
-      .from(companies)
-      .where(eq(companies.id, companyId))
-      .limit(1);
-    if (authorizedCharges && (!company || company.companyType === "supplier_partner")) {
-      throw new HttpError(400, "This company does not use the supported stock transfer charge ledger.");
-    }
-    if (company?.companyType === "retail") {
-      return {
-        done: true as const,
-        value: res.status(403).json({
-          code: "RETAIL_MANUAL_VOUCHER_TYPE_BLOCKED",
-          message: "Stock Transfer Orders cannot be created manually in Retail mode.",
-        }),
-      };
-    }
+    const refusal = await refuseStockTransferOrderCompany(res, companyId, authorizedCharges !== null);
+    if (refusal) return refusal;
   }
 
   // Branch: Create new transfer from scratch (sourceLocationId provided, no voucherId)

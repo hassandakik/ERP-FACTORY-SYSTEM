@@ -5,7 +5,7 @@
  * first-match, so that order is behaviour.
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -34,6 +34,56 @@ import {
   type TransferListContext,
 } from "./stockTransferListRows";
 
+async function listStockTransfers(req: Request, res: Response) {
+  try {
+    const companyId = req.session.currentCompanyId;
+    if (!companyId) return res.status(400).json({ message: "No company selected" });
+
+    const startDate = req.query.startDate ? String(req.query.startDate) : null;
+    const endDate = req.query.endDate ? String(req.query.endDate) : null;
+
+    // Fetch all stock transfer vouchers for this company via vouchers join
+    const rows = await listStockTransferVouchers(companyId, startDate, endDate);
+
+    if (rows.length === 0) return res.json([]);
+
+    // Batch-fetch location names
+    const locationIds = transferLocationIds(rows);
+    const access = await getActiveCompanyPermissionContext(req);
+    const isPosUserList = hasRolePermission(access.role, "pos.terminal");
+    const assignedLocations = isPosUserList ? await getPosDaybookLocations(access) : new Map<number, string>();
+    const transferScopes = isPosUserList
+      ? await getPosTransferScopes(
+          companyId,
+          rows.map((row) => row.voucherId),
+          assignedLocations
+        )
+      : new Map();
+    for (const locationId of assignedLocations.keys()) locationIds.add(locationId);
+
+    const locationMap = await loadLocationNames(companyId, locationIds);
+    const { itemsByTransfer, stockItemMap } = await loadTransferItems(
+      companyId,
+      rows.map((r) => r.transferId)
+    );
+
+    const context: TransferListContext = {
+      isPosUserList,
+      transferScopes,
+      locationMap,
+      itemsByTransfer,
+      stockItemMap,
+    };
+    const allResult = rows.map((r) => transferListRow(context, r));
+
+    const result = isPosUserList ? allResult.filter((row) => transferScopes.has(row.voucherId)) : allResult;
+
+    res.json(result);
+  } catch (error: unknown) {
+    res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
 export function registerStockTransferReadRoutes(app: Express) {
   registerFinancialSalesRoutes(app);
 
@@ -42,55 +92,7 @@ export function registerStockTransferReadRoutes(app: Express) {
     requireAuth,
     requirePermission("mod_inventory"),
     requireStockTransferHistoryView,
-    async (req, res) => {
-      try {
-        const companyId = req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-
-        const startDate = req.query.startDate ? String(req.query.startDate) : null;
-        const endDate = req.query.endDate ? String(req.query.endDate) : null;
-
-        // Fetch all stock transfer vouchers for this company via vouchers join
-        const rows = await listStockTransferVouchers(companyId, startDate, endDate);
-
-        if (rows.length === 0) return res.json([]);
-
-        // Batch-fetch location names
-        const locationIds = transferLocationIds(rows);
-        const access = await getActiveCompanyPermissionContext(req);
-        const isPosUserList = hasRolePermission(access.role, "pos.terminal");
-        const assignedLocations = isPosUserList ? await getPosDaybookLocations(access) : new Map<number, string>();
-        const transferScopes = isPosUserList
-          ? await getPosTransferScopes(
-              companyId,
-              rows.map((row) => row.voucherId),
-              assignedLocations
-            )
-          : new Map();
-        for (const locationId of assignedLocations.keys()) locationIds.add(locationId);
-
-        const locationMap = await loadLocationNames(companyId, locationIds);
-        const { itemsByTransfer, stockItemMap } = await loadTransferItems(
-          companyId,
-          rows.map((r) => r.transferId)
-        );
-
-        const context: TransferListContext = {
-          isPosUserList,
-          transferScopes,
-          locationMap,
-          itemsByTransfer,
-          stockItemMap,
-        };
-        const allResult = rows.map((r) => transferListRow(context, r));
-
-        const result = isPosUserList ? allResult.filter((row) => transferScopes.has(row.voucherId)) : allResult;
-
-        res.json(result);
-      } catch (error: unknown) {
-        res.status(500).json({ message: getErrorMessage(error) });
-      }
-    }
+    (req, res) => listStockTransfers(req, res)
   );
 
   // Stock Transfers - GET endpoint

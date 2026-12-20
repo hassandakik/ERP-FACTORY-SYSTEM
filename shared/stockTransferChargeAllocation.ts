@@ -66,6 +66,32 @@ function projectedDestination(
   };
 }
 
+const positiveId = (id: number) => Number.isSafeInteger(id) && id >= 1;
+
+function parseCostLine(row: TransferCostLine) {
+  const { itemId, sourceId } = row;
+  if (!positiveId(itemId) || !positiveId(sourceId)) return null;
+  const quantity = nonnegative(row.quantity, 3);
+  const sourceValue = nonnegative(row.sourceValue, 2);
+  if (sourceValue === null || !quantity?.gt(0)) return null;
+  return { itemId, sourceId, quantity, sourceValue };
+}
+
+/** Parse lines in stable source/item order; null when any line is invalid or repeated. */
+function parseCostLines(input: readonly TransferCostLine[]) {
+  const ordered = [...input].sort((a, b) => a.sourceId - b.sourceId || a.itemId - b.itemId);
+  const parsed = [];
+  const seen = new Set<string>();
+  for (const row of ordered) {
+    const line = parseCostLine(row);
+    const key = `${row.sourceId}:${row.itemId}`;
+    if (!line || seen.has(key)) return null;
+    seen.add(key);
+    parsed.push(line);
+  }
+  return parsed;
+}
+
 /**
  * Build a destination receipt plan, without changing source values or writing a posting.
  * Cumulative rounding allocates each charge cent once, in stable source/item order.
@@ -78,20 +104,8 @@ export function allocateTransferChargeCosts(
   const chargeTotal = nonnegative(chargeTotalUsd, 2);
   if (!chargeTotal || input.length === 0) return null;
 
-  const ordered = [...input].sort((a, b) => a.sourceId - b.sourceId || a.itemId - b.itemId);
-  const parsed = [];
-  const seen = new Set<string>();
-  for (const row of ordered) {
-    const { itemId, sourceId } = row;
-    if (!Number.isSafeInteger(itemId) || itemId < 1 || !Number.isSafeInteger(sourceId) || sourceId < 1) return null;
-    const key = `${sourceId}:${itemId}`;
-    if (seen.has(key)) return null;
-    seen.add(key);
-    const quantity = nonnegative(row.quantity, 3);
-    const sourceValue = nonnegative(row.sourceValue, 2);
-    if (sourceValue === null || !quantity?.gt(0)) return null;
-    parsed.push({ itemId, sourceId, quantity, sourceValue });
-  }
+  const parsed = parseCostLines(input);
+  if (!parsed) return null;
 
   const quantity = parsed.reduce((total, row) => total.plus(row.quantity), ZERO);
   const sourceValue = parsed.reduce((total, row) => total.plus(row.sourceValue), ZERO);

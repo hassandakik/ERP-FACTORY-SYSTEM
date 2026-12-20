@@ -10,8 +10,28 @@ import { toMoney } from "../../lib/money";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { normalizeStockTransferCharges } from "../../services/inventory/stockTransferChargePosting";
 
+type CreateStockTransferBody = z.infer<typeof createStockTransferInput.body>;
+
+function chargedSourceLines(input: CreateStockTransferBody) {
+  const destinationId = Number(input.destinationLocationId);
+  const sourceLines = (input.items ?? [])
+    .map((row) => ({
+      stockItemId: Number(row.stockItemId),
+      sourceLocationId: Number(row.sourceLocationId || input.sourceLocationId),
+      quantity: toMoney(row.quantity).toFixed(),
+    }))
+    .sort((a, b) => a.sourceLocationId - b.sourceLocationId || a.stockItemId - b.stockItemId);
+  const invalidLine = (row: (typeof sourceLines)[number]) =>
+    !toMoney(row.quantity).gt(0) || toMoney(row.quantity).decimalPlaces() > 3 || row.sourceLocationId === destinationId;
+  const unique = new Set(sourceLines.map((row) => `${row.sourceLocationId}:${row.stockItemId}`)).size;
+  if (!sourceLines.length || sourceLines.some(invalidLine) || unique !== sourceLines.length) {
+    throw new HttpError(400, "Use one positive bale quantity for each source and item, at a different destination.");
+  }
+  return sourceLines;
+}
+
 export async function readAuthorizedStockTransferCharges(req: Request, companyId: number) {
-  const input = req.body as z.infer<typeof createStockTransferInput.body>;
+  const input = req.body as CreateStockTransferBody;
   const charges = input?.charges;
   if (!charges) return null;
   if (req.path !== "/api/stock-transfer-orders" || input.voucherId || isPhase9LanPrimary()) {
@@ -22,26 +42,7 @@ export async function readAuthorizedStockTransferCharges(req: Request, companyId
     throw new HttpError(400, "A request ID is required when posting stock transfer charges.");
   }
   const normalizedCharges = normalizeStockTransferCharges(charges);
-  const items = input.items ?? [];
-  const sourceLines = items
-    .map((row) => ({
-      stockItemId: Number(row.stockItemId),
-      sourceLocationId: Number(row.sourceLocationId || input.sourceLocationId),
-      quantity: toMoney(row.quantity).toFixed(),
-    }))
-    .sort((a, b) => a.sourceLocationId - b.sourceLocationId || a.stockItemId - b.stockItemId);
-  if (
-    !sourceLines.length ||
-    sourceLines.some(
-      (row) =>
-        !toMoney(row.quantity).gt(0) ||
-        toMoney(row.quantity).decimalPlaces() > 3 ||
-        row.sourceLocationId === Number(input.destinationLocationId)
-    ) ||
-    new Set(sourceLines.map((row) => `${row.sourceLocationId}:${row.stockItemId}`)).size !== sourceLines.length
-  ) {
-    throw new HttpError(400, "Use one positive bale quantity for each source and item, at a different destination.");
-  }
+  const sourceLines = chargedSourceLines(input);
   const fingerprint = createHash("sha256")
     .update(
       JSON.stringify({

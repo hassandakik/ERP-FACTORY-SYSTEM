@@ -224,9 +224,12 @@ async function applyPostedTransition(
   const older = allocationByItem(items, previous.charges);
   const journal = await postChargeCorrectionJournal(tx, context, previous.charges, charges);
   if (action === "reverse") {
-    await reverseChargedTransferInventoryTx(tx, context, journal.number, snapshot, items, older);
+    await reverseChargedTransferInventoryTx(tx, context, { number: journal.number, snapshot, items, charges: older });
   } else {
-    await reviseChargeInventoryTx(tx, context, journal.number, snapshot, older, allocationByItem(items, charges));
+    await reviseChargeInventoryTx(tx, context, journal.number, snapshot, {
+      previous: older,
+      next: allocationByItem(items, charges),
+    });
   }
   const next: StockChargeLifecycleState = {
     status: action === "reverse" ? "reversed" : "posted",
