@@ -1,3 +1,4 @@
+import { enforceCustomPartyDeletion } from "../../services/security/customPartyDeletion";
 import { and, eq } from "drizzle-orm";
 import { customers, insertCustomerSchema, ledgerAccounts, type Customer, type InsertCustomer } from "@shared/schema";
 
@@ -187,9 +188,16 @@ export const customerService = {
     return updated;
   },
 
-  async delete(customerId: number, companyId: number, actor: CustomerAuditActor) {
+  async delete(customerId: number, companyId: number, actor: CustomerAuditActor, delegated?: boolean) {
     const existing = await requireCustomer(customerId, companyId);
     await db.transaction(async (tx) => {
+      await enforceCustomPartyDeletion(tx, {
+        delegated,
+        kind: "customer",
+        companyId,
+        id: customerId,
+        userId: actor.userId,
+      });
       // A PC in entry mode records the delete for the cloud (Phase D3).
       const beforeSha256 = await pcPartyDeleteSnapshotTx(tx, "customer", companyId, customerId);
       await deleteCustomerTx(tx, existing, actor);

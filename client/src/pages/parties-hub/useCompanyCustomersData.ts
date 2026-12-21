@@ -120,7 +120,7 @@ export function useCompanyCustomersData() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async (data: z.infer<typeof formSchema> & { id: number }) => {
+    mutationFn: async (data: Partial<z.infer<typeof formSchema>> & { id: number }) => {
       return await customersApi.update(data.id, data);
     },
     onSuccess: () => {

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { systemSettings, userCompanyRoles } from "@shared/schema";
 import { validCustomFactoryPages } from "@shared/customFactoryPages";
 import { ACCESS_CONTROL_RESOURCES } from "@shared/accessControlV2";
-import { validCustomBusinessGrants } from "@shared/customBusinessActions";
+import { validCustomBusinessGrants, VERIFIED_CUSTOM_ACTION_NAMES } from "@shared/customBusinessActions";
 import { CUSTOM_BASE, type TypeDirectory } from "@shared/customUserTypes";
 import type { DatabaseOrTransaction } from "../../db";
 
@@ -16,7 +16,7 @@ const typeSchema = z.strictObject({
     .array(
       z.strictObject({
         resource: z.enum(ACCESS_CONTROL_RESOURCES),
-        action: z.enum(["create", "delete"]),
+        action: z.enum(VERIFIED_CUSTOM_ACTION_NAMES),
         days: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable().optional(),
       })
     )

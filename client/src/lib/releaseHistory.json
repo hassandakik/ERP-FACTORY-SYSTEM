@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.27.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Simplify custom user types with presets, duplicate types, bulk selection, permission previews and company-scoped audit history.",
+      "Add verified customer and supplier metadata edits and deletion windows, plus Factory loading-note edits."
+    ]
+  },
+  {
     "version": "3.26.2",
     "date": "2026-12-21",
     "changes": [

@@ -111,7 +111,7 @@ export function registerSupplierRoutes(app: Express) {
       try {
         const companyId = getActiveSupplierCompanyId(req);
         const supplierId = parseSupplierId(req.params.id);
-        await supplierService.delete(supplierId, companyId, getSupplierAuditActor(req));
+        await supplierService.delete(supplierId, companyId, getSupplierAuditActor(req), req.customVerifiedDelete);
         return res.status(204).send();
       } catch (error: unknown) {
         return sendSupplierRouteError(res, error, 500);

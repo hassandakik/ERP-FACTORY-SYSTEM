@@ -143,7 +143,7 @@ export function registerCustomerMasterRoutes(app: Express) {
       try {
         const companyId = getActiveCustomerCompanyId(req);
         const customerId = parseCustomerId(req.params.id);
-        await customerService.delete(customerId, companyId, getCustomerAuditActor(req));
+        await customerService.delete(customerId, companyId, getCustomerAuditActor(req), req.customVerifiedDelete);
         return res.status(204).send();
       } catch (error: unknown) {
         return sendCustomerRouteError(res, error, 500);

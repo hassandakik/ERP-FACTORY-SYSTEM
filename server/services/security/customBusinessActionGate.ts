@@ -7,6 +7,7 @@ import { db, type DbTransaction } from "../../db";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import type { ActiveCompanyPermissionContext } from "./activeCompanyPermissionContext";
 import { assignedType } from "./customUserTypes";
+import { customPartyActionAllowed } from "./customPartyActionPolicy";
 import { isViewOnlyWriteBlocked } from "./viewOnlyWritePolicy";
 
 declare global {
@@ -37,17 +38,20 @@ export async function enforceCustomBusinessAction(
   }
   const assignment = await dependencies.assignedType(db, context.companyId, context.userId);
   const grants = assignment?.entry.businessActions;
-  if (grants === undefined) return true;
+  if (!assignment || grants === undefined) return true;
   const access = req.routeAccess;
   const action = access && verifiedCustomAction(access.ruleIds, access.methodFallback);
-  if (!action || !customBusinessGrantFor(grants, action)) {
+  if (
+    !action ||
+    !customBusinessGrantFor(grants, action) ||
+    !customPartyActionAllowed(assignment.entry, action, req.body)
+  ) {
     res
       .status(403)
       .json({ code: "CUSTOM_BUSINESS_ACTION_DENIED", message: "This user type does not allow this action." });
     return false;
   }
-  if (action.action === "create") req.customVerifiedCreate = true;
-  if (action.action === "delete") req.customVerifiedDelete = true;
+  markVerifiedRequest(req, action.action);
   return true;
 }
 
@@ -66,7 +70,9 @@ export async function assertCustomRecordDeletion(
   // A delegated request must still have its grant when the record is locked.
   const grant = customBusinessGrantFor(grants ?? [], { resource: input.resource, action: "delete" });
   if (
+    !assignment ||
     !grant ||
+    !customPartyActionAllowed(assignment.entry, grant, undefined) ||
     grant.days === undefined ||
     !isWithinCustomDeleteWindow(
       grant.days,
@@ -76,4 +82,9 @@ export async function assertCustomRecordDeletion(
   ) {
     throw new CustomDeleteWindowRefusal("This record is outside your user type's permitted deletion window.");
   }
+}
+
+function markVerifiedRequest(req: Request, action: string) {
+  if (action === "create") req.customVerifiedCreate = true;
+  if (action === "delete") req.customVerifiedDelete = true;
 }

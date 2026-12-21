@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { setBusinessGrants } from "@shared/customTypeEditorTools";
 import type { CustomUserType } from "@shared/customUserTypes";
 import {
   customBusinessCapabilities,
@@ -12,12 +14,17 @@ import { customUserTypeText } from "@/i18n/customUserTypeTranslations";
 interface Props {
   entry: CustomUserType;
   update: (entry: CustomUserType) => void;
+  search: string;
 }
 
-export function CustomBusinessActionsEditor({ entry, update }: Props) {
+export function CustomBusinessActionsEditor({ entry, update, search }: Props) {
   const language = useApplicationLanguageCode();
   const tr = (key: Parameters<typeof customUserTypeText>[0]) => customUserTypeText(key, language);
   const grants = entry.businessActions;
+  const shown = customBusinessCapabilities.filter(({ resource, action }) => {
+    const labels = pageCatalog.pages.filter((page) => page.resource === resource).map((page) => page.label);
+    return [resource, action, ...labels].join(" ").toLowerCase().includes(search.trim().toLowerCase());
+  });
   function change(action: CustomBusinessGrant, enabled: boolean) {
     const rest = (grants ?? []).filter((grant) => grant.resource !== action.resource || grant.action !== action.action);
     update({ ...entry, businessActions: enabled ? [...rest, action] : rest });
@@ -35,8 +42,28 @@ export function CustomBusinessActionsEditor({ entry, update }: Props) {
         {tr("enforceActions")}
       </label>
       <p className="text-sm text-muted-foreground">{tr("limitedActionCoverage")}</p>
+      {grants !== undefined && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!shown.length}
+            onClick={() => update({ ...entry, businessActions: setBusinessGrants(grants, shown, true) })}
+          >
+            {tr("selectShown")}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!shown.length}
+            onClick={() => update({ ...entry, businessActions: setBusinessGrants(grants, shown, false) })}
+          >
+            {tr("clearShown")}
+          </Button>
+        </div>
+      )}
       {grants !== undefined &&
-        customBusinessCapabilities.map(({ resource, action }) => {
+        shown.map(({ resource, action }) => {
           const grant = customBusinessGrantFor(grants, { resource, action });
           const pages = pageCatalog.pages.filter((page) => page.resource === resource && page.actions.includes(action));
           return (
@@ -49,7 +76,7 @@ export function CustomBusinessActionsEditor({ entry, update }: Props) {
                     change({ resource, action, ...(action === "delete" ? { days: 1 } : {}) }, event.target.checked)
                   }
                 />
-                {tr(action === "create" ? "createRecords" : "deleteRecords")} ·{" "}
+                {tr(action === "create" ? "createRecords" : action === "edit" ? "editRecords" : "deleteRecords")} ·{" "}
                 {pages.map((page) => page.label).join(", ") || resource}
               </label>
               {grant?.action === "delete" && <DeleteWindow grant={grant} change={(next) => change(next, true)} />}

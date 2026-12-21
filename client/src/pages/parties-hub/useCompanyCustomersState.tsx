@@ -46,7 +46,7 @@ export function useCompanyCustomersState() {
 
   const onSubmit = (data: z.infer<typeof formSchema>) => {
     if (editingCustomer) {
-      updateMutation.mutate({ ...data, id: editingCustomer.id });
+      updateMutation.mutate(customerEditPayload(data, editingCustomer.id, form.getFieldState));
     } else {
       createMutation.mutate(data);
     }
@@ -223,5 +223,20 @@ export function useCompanyCustomersState() {
     totalReceivable,
     txnsLoading,
     withBalance,
+  };
+}
+
+// Unchanged financial fields must not turn a metadata edit into a financial mutation.
+function customerEditPayload(
+  data: z.infer<typeof formSchema>,
+  id: number,
+  getFieldState: (field: "openingBalance" | "openingBalanceSide") => { isDirty: boolean }
+) {
+  const { openingBalance, openingBalanceSide, ...metadata } = data;
+  return {
+    ...metadata,
+    id,
+    ...(getFieldState("openingBalance").isDirty ? { openingBalance } : {}),
+    ...(getFieldState("openingBalanceSide").isDirty ? { openingBalanceSide } : {}),
   };
 }

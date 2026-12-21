@@ -20,6 +20,12 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { customPermissions, customTypeError, type CustomUserType, type TypeEditorData } from "@shared/customUserTypes";
 
+import { duplicateCustomType } from "@shared/customTypeEditorTools";
+import { BulkPermissionButtons } from "./BulkPermissionButtons";
+import { CustomPageCoverage } from "./CustomPageCoverage";
+import { CustomTypeHistory } from "./CustomTypeHistory";
+import { CustomTypeStart } from "./CustomTypeStart";
+import { CustomTypePreview } from "./CustomTypePreview";
 import { CustomFactoryPageEditor } from "./CustomFactoryPageEditor";
 import { CustomBusinessActionsEditor } from "./CustomBusinessActionsEditor";
 
@@ -165,14 +171,23 @@ function TypeList({
                 .join(", ")}
             </p>
           </div>
-          <Button variant="outline" onClick={() => edit(type)}>
-            {tr("edit")}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() =>
+                edit(duplicateCustomType(type, crypto.randomUUID(), (tr("copyName") + " " + type.name).slice(0, 80)))
+              }
+            >
+              {tr("duplicate")}
+            </Button>
+            <Button variant="outline" onClick={() => edit(type)}>
+              {tr("edit")}
+            </Button>
+          </div>
         </div>
       ))}
-      <Button disabled={pending} onClick={() => edit({ id: crypto.randomUUID(), name: "", members: [], grants: [] })}>
-        {tr("create")}
-      </Button>
+      <CustomTypeStart edit={edit} pending={pending} />
+      <CustomTypeHistory history={data.history} />
     </>
   );
 }
@@ -213,37 +228,46 @@ function TypeFields({ entry, data, update }: FieldsProps) {
         update={update}
       />
       <CustomFactoryPageEditor entry={entry} update={update} search={search} />
+      <CustomPageCoverage search={search} />
       <PermissionChecklist
         title={tr("actionAccess")}
         entries={visible.filter((permission) => ["action", "sensitive", "export"].includes(permission.type))}
         entry={entry}
         update={update}
       />
-      <CustomBusinessActionsEditor entry={entry} update={update} />
-      <fieldset>
-        <legend className="font-medium">
-          {tr("assigned")} ({entry.members.length})
-        </legend>
-        {!data.people.length && <p>{tr("noUsers")}</p>}
-        <div className="grid max-h-48 gap-2 overflow-auto py-2 sm:grid-cols-2">
-          {data.people.map((person) => {
-            const other = data.types.find((t) => t.id !== entry.id && t.members.includes(person.id));
-            return (
-              <label key={person.id} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  disabled={!!other}
-                  checked={entry.members.includes(person.id)}
-                  onChange={() => update({ ...entry, members: toggle(entry.members, person.id) })}
-                />
-                {person.username}
-                {other && " · " + other.name}
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
+      <CustomBusinessActionsEditor entry={entry} update={update} search={search} />
+      <CustomTypePreview entry={entry} />
+      <TypeMembers entry={entry} data={data} update={update} />
     </>
+  );
+}
+
+function TypeMembers({ entry, data, update }: FieldsProps) {
+  const tr = useTypeText();
+  return (
+    <fieldset>
+      <legend className="font-medium">
+        {tr("assigned")} ({entry.members.length})
+      </legend>
+      {!data.people.length && <p>{tr("noUsers")}</p>}
+      <div className="grid max-h-48 gap-2 overflow-auto py-2 sm:grid-cols-2">
+        {data.people.map((person) => {
+          const other = data.types.find((t) => t.id !== entry.id && t.members.includes(person.id));
+          return (
+            <label key={person.id} className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                disabled={!!other}
+                checked={entry.members.includes(person.id)}
+                onChange={() => update({ ...entry, members: toggle(entry.members, person.id) })}
+              />
+              {person.username}
+              {other && " · " + other.name}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 
@@ -261,7 +285,14 @@ function PermissionChecklist({
   const tr = useTypeText();
   return (
     <section className="space-y-2">
-      <strong>{title}</strong>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <strong>{title}</strong>
+        <BulkPermissionButtons
+          keys={entries.map((p) => p.key)}
+          current={entry.grants}
+          update={(grants) => update({ ...entry, grants })}
+        />
+      </div>
       <div className="max-h-72 overflow-auto rounded border p-3">
         {!entries.length && <p>{tr("noPermissions")}</p>}
         {[...new Set(entries.map((permission) => permission.group))].map((group) => (
