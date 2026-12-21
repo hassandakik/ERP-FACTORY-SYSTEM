@@ -85,6 +85,42 @@ describe("opt-in reviewed company data access", () => {
       expect((await first.agent.get(path)).body.code).toBe("CUSTOM_DATA_READ_DENIED");
     }));
 
+  it("disallows offline snapshots for strict types without changing legacy users", () =>
+    withFactoryWorld(async (world) => {
+      const strict = await member(world);
+      const legacy = await member(world);
+      const entry: CustomUserType = {
+        id: randomUUID(),
+        name: "Online only",
+        members: [strict.id],
+        grants: ["mod_erp", "mod_inventory", "page_stock_items"],
+        strictDataReads: true,
+        businessActions: [],
+      };
+      const flag = process.env.OFFLINE_BROWSER_PAGE_READS_ENABLED;
+      process.env.OFFLINE_BROWSER_PAGE_READS_ENABLED = "1";
+      try {
+        expect((await save(world, 0, entry)).status).toBe(200);
+        await signIn(strict, world.companyId);
+        expect((await strict.agent.get("/api/auth/session-company")).body.offlineReadRestricted).toBe(true);
+        const read = await strict.agent
+          .get("/api/stock-items/light")
+          .set("X-ERP-Offline-Read", "1")
+          .set("X-ERP-Offline-Core-Read", "1");
+        expect(read.status, read.text).toBe(200);
+        expect(read.headers["x-erp-offline-read-scope"]).toBeUndefined();
+        expect(read.headers["x-erp-offline-core-scope"]).toBeUndefined();
+        expect(read.headers["cache-control"]).toContain("no-store");
+        expect((await legacy.agent.get("/api/auth/session-company")).body.offlineReadRestricted).toBeUndefined();
+        expect((await save(world, 1, { ...entry, members: [] })).status).toBe(200);
+        await signIn(strict, world.companyId);
+        expect((await strict.agent.get("/api/auth/session-company")).body.offlineReadRestricted).toBeUndefined();
+      } finally {
+        if (flag === undefined) delete process.env.OFFLINE_BROWSER_PAGE_READS_ENABLED;
+        else process.env.OFFLINE_BROWSER_PAGE_READS_ENABLED = flag;
+      }
+    }));
+
   it("restricts selected route and tab data for two shared members without changing unrelated access", () =>
     withFactoryWorld(async (world) => {
       const first = await member(world);

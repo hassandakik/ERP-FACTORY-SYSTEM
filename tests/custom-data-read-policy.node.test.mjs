@@ -76,3 +76,19 @@ test("masking opts into exact projected masters without granting financial repor
     assert.equal(customDataReadAllowed(party, route(sig), false), false);
   }
 });
+
+test("every unreviewed company-bound manifest read fails closed with all catalog grants", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../config/route-access-manifest.json", import.meta.url)));
+  const reviewed = new Set(verifiedCustomReadRules.map((rule) => rule.signature));
+  const allRequired = [...new Set(verifiedCustomReadRules.flatMap((rule) => rule.grants ?? []))];
+  for (const row of manifest.routes) {
+    const signature = row.id.replace(/#\d+$/, "");
+    if (
+      !/^(GET|HEAD) /.test(signature) ||
+      ["none", "context-optional"].includes(row.companyScope) ||
+      reviewed.has(signature)
+    )
+      continue;
+    assert.equal(customDataReadAllowed({ ...entry, grants: allRequired }, [row.id], false), false, row.id);
+  }
+});
