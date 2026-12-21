@@ -19,15 +19,13 @@ import { API } from "@/lib/api/endpoints";
 const PropertiesRentalWarehouses = lazy(() => import("./PropertiesRentalWarehouses"));
 const PropertiesRentalShops = lazy(() => import("./PropertiesRentalShops"));
 const PropertiesRentalPayments = lazy(() => import("./PropertiesRentalPayments"));
-const FormerTenants = lazy(() => import("./FormerTenants"));
 
-type HubTab = PropertiesRentalTab | "former-tenants";
-const RENTAL_TABS: HubTab[] = [...PROPERTIES_RENTAL_TABS.map((item) => item.value), "former-tenants"];
+type HubTab = PropertiesRentalTab;
+const RENTAL_TABS: HubTab[] = PROPERTIES_RENTAL_TABS.map((item) => item.value);
 const TAB_LOADING_TITLES: Record<HubTab, string> = {
   warehouses: "Loading warehouses…",
   shops: "Loading shops…",
   payments: "Loading rental payments…",
-  "former-tenants": "Loading former tenants…",
 };
 
 export default function PropertiesRentalsHub() {
@@ -65,8 +63,6 @@ export default function PropertiesRentalsHub() {
           <PropertiesRentalWarehouses />
         ) : tab === "shops" ? (
           <PropertiesRentalShops />
-        ) : tab === "former-tenants" ? (
-          <FormerTenants />
         ) : (
           <PropertiesRentalPayments />
         )}
