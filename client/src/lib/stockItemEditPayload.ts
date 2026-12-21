@@ -6,3 +6,10 @@ export function stockItemEditPayload<T extends object>(original: T, proposed: Pa
   }
   return patch;
 }
+
+export function stockItemRequiredTextError(code: string, name: string, uom: string): string | null {
+  if (!code.trim()) return "Code is required";
+  if (!name.trim()) return "Name is required";
+  if (!uom.trim()) return "Unit of measure is required";
+  return null;
+}
