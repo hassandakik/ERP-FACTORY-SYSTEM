@@ -1,6 +1,6 @@
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { customUserTypeText } from "@/i18n/customUserTypeTranslations";
-import { verifiedCustomReadRules } from "@shared/customDataReadPolicy";
+import { customDataReadAllowed, verifiedCustomReadRules } from "@shared/customDataReadPolicy";
 import type { CustomUserType } from "@shared/customUserTypes";
 
 export function CustomDataReadEditor({
@@ -20,7 +20,13 @@ export function CustomDataReadEditor({
           type="checkbox"
           checked={entry.strictDataReads === true}
           disabled={entry.businessActions === undefined}
-          onChange={(event) => update({ ...entry, strictDataReads: event.target.checked ? true : undefined })}
+          onChange={(event) =>
+            update({
+              ...entry,
+              strictDataReads: event.target.checked ? true : undefined,
+              customRoutePaths: event.target.checked ? entry.customRoutePaths : undefined,
+            })
+          }
         />
         {tr("strictDataReads")}
       </label>
@@ -33,7 +39,7 @@ export function CustomDataReadEditor({
             .map((rule) => (
               <li key={rule.signature} className="border-t py-1">
                 {rule.signature} ·{" "}
-                {rule.grants.every((key) => entry.grants.includes(key))
+                {customDataReadAllowed({ ...entry, strictDataReads: true }, [rule.signature], false)
                   ? tr("configuredAllowed")
                   : tr("configuredDenied")}
               </li>

@@ -16,6 +16,8 @@ vi.mock("@/pages/properties/PropertiesRentalWarehouses", () => ({ default: () =>
 vi.mock("@/pages/properties/PropertiesRentalShops", () => ({ default: () => <div>Shops panel</div> }));
 vi.mock("@/pages/properties/PropertiesRentalPayments", () => ({ default: () => <div>Payments panel</div> }));
 
+vi.mock("@/pages/properties/FormerTenants", () => ({ default: () => <div>Former tenants panel</div> }));
+
 import PropertiesRentalsHub from "@/pages/properties/PropertiesRentalsHub";
 import { RentalsHub, RoutedRentalsHub } from "@/pages/properties/RentalsHub";
 import { rentalSectionHref } from "@/pages/properties/config/rentalSections";
@@ -39,6 +41,10 @@ describe("Phase 9f rentals hub", () => {
     act(() => screen.getByRole("tab", { name: "Payments" }).click());
     expect(await screen.findByText("Payments panel")).toBeInTheDocument();
     await waitFor(() => expect(window.location.search).toBe("?tab=payments"));
+
+    act(() => screen.getByRole("tab", { name: "Former Tenants" }).click());
+    expect(await screen.findByText("Former tenants panel")).toBeInTheDocument();
+    await waitFor(() => expect(window.location.search).toBe("?tab=former-tenants"));
 
     act(() => screen.getByRole("tab", { name: "Warehouses" }).click());
     expect(await screen.findByText("Warehouses panel")).toBeInTheDocument();

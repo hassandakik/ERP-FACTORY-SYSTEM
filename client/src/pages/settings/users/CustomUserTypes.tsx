@@ -23,6 +23,7 @@ import { customPermissions, customTypeError, type CustomUserType, type TypeEdito
 import { duplicateCustomType } from "@shared/customTypeEditorTools";
 import { BulkPermissionButtons } from "./BulkPermissionButtons";
 import { CustomDataReadEditor } from "./CustomDataReadEditor";
+import { CustomRoutePageEditor } from "./CustomRoutePageEditor";
 import { CustomPageCoverage } from "./CustomPageCoverage";
 import { CustomTypeHistory } from "./CustomTypeHistory";
 import { CustomTypeStart } from "./CustomTypeStart";
@@ -230,6 +231,7 @@ function TypeFields({ entry, data, update }: FieldsProps) {
         update={update}
       />
       <CustomFactoryPageEditor entry={entry} update={update} search={search} />
+      <CustomRoutePageEditor entry={entry} update={update} search={search} />
       <CustomPageCoverage search={search} />
       <PermissionChecklist
         title={tr("actionAccess")}

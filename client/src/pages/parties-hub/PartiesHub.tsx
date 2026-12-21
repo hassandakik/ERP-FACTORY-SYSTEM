@@ -1,3 +1,4 @@
+import { customHubTabAllowed } from "@shared/customRoutePages";
 import { Suspense } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -26,6 +27,7 @@ export default function PartiesHub({ access }: { access?: ErpFeatureAccess }) {
   const visibleTabs = TABS.filter(
     (tab) =>
       canAccessErpFeature(access, tab.featureKey) &&
+      customHubTabAllowed(access?.customRoutePaths, "/parties", tab.key) &&
       (tab.key !== "profit-check" || selectedCompany?.companyType !== "retail")
   );
   const visibleKeys = visibleTabs.map((tab) => tab.key);

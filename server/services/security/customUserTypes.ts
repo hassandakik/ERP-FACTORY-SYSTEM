@@ -1,3 +1,4 @@
+import { validCustomRoutePaths } from "@shared/customRoutePages";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { systemSettings, userCompanyRoles } from "@shared/schema";
@@ -14,6 +15,7 @@ const typeSchema = z
     grants: z.array(z.string().max(100)),
     factoryPages: z.array(z.string().max(100)).refine(validCustomFactoryPages).optional(),
     strictDataReads: z.literal(true).optional(),
+    customRoutePaths: z.array(z.string().max(150)).refine(validCustomRoutePaths).optional(),
     businessActions: z
       .array(
         z.strictObject({
@@ -26,7 +28,8 @@ const typeSchema = z
       .optional(),
     members: z.array(z.number().int().positive()),
   })
-  .refine((entry) => !entry.strictDataReads || entry.businessActions !== undefined);
+  .refine((entry) => !entry.strictDataReads || entry.businessActions !== undefined)
+  .refine((entry) => entry.customRoutePaths === undefined || entry.strictDataReads === true);
 const directorySchema = z.strictObject({
   revision: z.number().int().nonnegative(),
   types: z.array(typeSchema),

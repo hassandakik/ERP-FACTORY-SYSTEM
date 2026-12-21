@@ -3,6 +3,7 @@ import type { FeatureKey } from "@shared/schema";
 export interface ErpFeatureAccess {
   fullAccess: boolean;
   pageKeys: string[];
+  customRoutePaths?: string[];
 }
 
 export { ERP_COMPOSITE_ROUTE_FEATURES, canonicalErpAccessPath, getErpRouteFeatureKeys } from "@shared/erpRouteAccess";

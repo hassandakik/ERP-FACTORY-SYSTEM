@@ -1,11 +1,19 @@
 [
   {
-    "version": "3.27.0",
+    "version": "3.28.0",
     "date": "2026-12-21",
     "changes": [
       "Simplify custom user types with presets, duplicate types, bulk selection, permission previews and company-scoped audit history.",
       "Add verified customer and supplier metadata edits and deletion windows, plus Factory loading-note edits.",
-      "Add reviewed stock master actions and an explicitly opt-in data-read permission pilot."
+      "Add reviewed stock master actions and an explicitly opt-in data-read permission pilot.",
+      "Add opt-in individual page route restrictions to custom user types without changing existing assignments."
+    ]
+  },
+  {
+    "version": "3.27.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Add a read-only Former Tenants tab to Properties Rentals with contract-specific historical statements, rent and guarantee activity, Excel and print/PDF exports, without changing active rental balances."
     ]
   },
   {

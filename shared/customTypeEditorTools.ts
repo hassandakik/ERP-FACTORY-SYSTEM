@@ -73,6 +73,7 @@ export function duplicateCustomType(source: CustomUserType, id: string, name: st
     members: [],
     grants: [...source.grants],
     factoryPages: source.factoryPages?.slice(),
+    customRoutePaths: source.customRoutePaths?.slice(),
     businessActions: source.businessActions?.map((grant) => ({ ...grant })),
   };
 }
@@ -106,4 +107,13 @@ export function setBusinessGrants(
       });
   }
   return [...selected.values()];
+}
+
+export function setCustomActionRestrictions(entry: CustomUserType, enabled: boolean): CustomUserType {
+  return {
+    ...entry,
+    businessActions: enabled ? [] : undefined,
+    strictDataReads: enabled ? entry.strictDataReads : undefined,
+    customRoutePaths: enabled ? entry.customRoutePaths : undefined,
+  };
 }

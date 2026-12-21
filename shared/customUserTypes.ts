@@ -1,3 +1,4 @@
+import { customRouteGrantError } from "./customRoutePages";
 import { validCustomFactoryPages } from "./customFactoryPages";
 import { validCustomBusinessGrants, type CustomBusinessGrant } from "./customBusinessActions";
 import { COMPANY_ROLE_NAMES } from "./accessControlV2RolePermissions";
@@ -13,6 +14,7 @@ export interface CustomUserType {
   name: string;
   grants: string[];
   factoryPages?: string[];
+  customRoutePaths?: string[]; // Explicit pilot; absent preserves saved access.
   strictDataReads?: true; // Explicit pilot opt-in; absent preserves existing access.
   businessActions?: CustomBusinessGrant[]; // undefined preserves existing behavior; [] denies business mutations
   members: number[]; // Membership IDs, never reusable global user IDs
@@ -41,7 +43,7 @@ export function customTypeGrantError(entry: CustomUserType): string | null {
   }
   if (entry.strictDataReads && entry.businessActions === undefined)
     return "Enable verified business action restrictions first.";
-  return null;
+  return customRouteGrantError(entry);
 }
 
 export function customTypeError(directory: TypeDirectory, entry: CustomUserType, eligible: Set<number>) {

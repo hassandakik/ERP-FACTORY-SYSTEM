@@ -1,3 +1,4 @@
+import { customMasterRouteAllowed } from "./customRoutePages";
 import type { CustomUserType } from "./customUserTypes";
 
 /**
@@ -58,7 +59,7 @@ const bySignature = new Map(verifiedCustomReadRules.map((rule) => [rule.signatur
 
 /** Multiple matching declarations must all be satisfied; no fallback or unknown signature is trusted. */
 export function customDataReadAllowed(
-  entry: Pick<CustomUserType, "strictDataReads" | "grants">,
+  entry: Pick<CustomUserType, "strictDataReads" | "grants" | "customRoutePaths">,
   ruleIds: readonly string[],
   methodFallback: boolean
 ): boolean {
@@ -66,7 +67,11 @@ export function customDataReadAllowed(
   if (methodFallback || !ruleIds.length) return false;
   return ruleIds.every((id) => {
     const grants = bySignature.get(id.replace(/#\d+$/, ""));
-    return grants !== undefined && grants.every((grant) => entry.grants.includes(grant));
+    return (
+      grants !== undefined &&
+      grants.every((grant) => entry.grants.includes(grant)) &&
+      (!grants.length || customMasterRouteAllowed(entry.customRoutePaths, grants[0]))
+    );
   });
 }
 
@@ -82,5 +87,9 @@ export function customDataWriteAllowed(entry: CustomUserType, resource: string):
         : resource === "erp.stock_items"
           ? stockFinancial
           : null;
-  return grants !== null && grants.every((grant) => entry.grants.includes(grant));
+  return (
+    grants !== null &&
+    grants.every((grant) => entry.grants.includes(grant)) &&
+    customMasterRouteAllowed(entry.customRoutePaths, grants[0])
+  );
 }

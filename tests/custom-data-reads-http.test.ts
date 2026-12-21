@@ -82,6 +82,38 @@ describe("opt-in reviewed company data access", () => {
       expect((await first.agent.get(path)).body.code).toBe("CUSTOM_DATA_READ_DENIED");
     }));
 
+  it("restricts selected route and tab data for two shared members without changing unrelated access", () =>
+    withFactoryWorld(async (world) => {
+      const first = await member(world);
+      const second = await member(world);
+      const unrelated = await member(world);
+      const entry: CustomUserType = {
+        id: randomUUID(),
+        name: "Page pilot",
+        members: [first.id, second.id],
+        grants: ["mod_erp", "mod_inventory", "page_stock_items"],
+        strictDataReads: true,
+        businessActions: [],
+        customRoutePaths: ["/stock", "/stock?tab=items"],
+      };
+      expect((await save(world, 0, { ...entry, strictDataReads: undefined })).status).toBe(400);
+      expect((await save(world, 0, entry)).status).toBe(200);
+      for (const person of [first, second]) {
+        await signIn(person, world.companyId);
+        const access = await person.agent.get("/api/my-erp-pages");
+        expect(access.status, access.text).toBe(200);
+        expect(access.body.customRoutePaths).toEqual(entry.customRoutePaths);
+        expect((await person.agent.get("/api/stock-items/light")).status).toBe(200);
+      }
+      expect((await unrelated.agent.get("/api/my-erp-pages")).body.customRoutePaths).toBeUndefined();
+      expect((await save(world, 1, { ...entry, customRoutePaths: ["/stock"] })).status).toBe(200);
+      for (const person of [first, second]) {
+        await signIn(person, world.companyId);
+        expect((await person.agent.get("/api/stock-items/light")).body.code).toBe("CUSTOM_DATA_READ_DENIED");
+        expect((await person.agent.get("/api/my-erp-pages")).body.customRoutePaths).toEqual(["/stock"]);
+      }
+    }));
+
   it("enforces stock metadata-only edits and deletion windows using locked record creation dates", () =>
     withFactoryWorld(async (world) => {
       const person = await member(world);

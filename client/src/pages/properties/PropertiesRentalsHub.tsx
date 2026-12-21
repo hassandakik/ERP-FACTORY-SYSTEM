@@ -19,12 +19,15 @@ import { API } from "@/lib/api/endpoints";
 const PropertiesRentalWarehouses = lazy(() => import("./PropertiesRentalWarehouses"));
 const PropertiesRentalShops = lazy(() => import("./PropertiesRentalShops"));
 const PropertiesRentalPayments = lazy(() => import("./PropertiesRentalPayments"));
+const FormerTenants = lazy(() => import("./FormerTenants"));
 
-const RENTAL_TABS = PROPERTIES_RENTAL_TABS.map((item) => item.value);
-const TAB_LOADING_TITLES: Record<PropertiesRentalTab, string> = {
+type HubTab = PropertiesRentalTab | "former-tenants";
+const RENTAL_TABS: HubTab[] = [...PROPERTIES_RENTAL_TABS.map((item) => item.value), "former-tenants"];
+const TAB_LOADING_TITLES: Record<HubTab, string> = {
   warehouses: "Loading warehouses…",
   shops: "Loading shops…",
   payments: "Loading rental payments…",
+  "former-tenants": "Loading former tenants…",
 };
 
 export default function PropertiesRentalsHub() {
@@ -32,7 +35,7 @@ export default function PropertiesRentalsHub() {
   const { selectedCompany } = useCompany();
   // Visibility only; the server continues to authorize transfer writes.
   const isDeveloper = canUsePropertiesCapability("developer", user, selectedCompany);
-  const [tab, setTab] = useHubQueryState<PropertiesRentalTab>({
+  const [tab, setTab] = useHubQueryState<HubTab>({
     key: "tab",
     allowedValues: RENTAL_TABS,
     defaultValue: "warehouses",
@@ -62,6 +65,8 @@ export default function PropertiesRentalsHub() {
           <PropertiesRentalWarehouses />
         ) : tab === "shops" ? (
           <PropertiesRentalShops />
+        ) : tab === "former-tenants" ? (
+          <FormerTenants />
         ) : (
           <PropertiesRentalPayments />
         )}

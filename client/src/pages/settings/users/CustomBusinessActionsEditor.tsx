@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { setBusinessGrants } from "@shared/customTypeEditorTools";
+import { setBusinessGrants, setCustomActionRestrictions } from "@shared/customTypeEditorTools";
 import type { CustomUserType } from "@shared/customUserTypes";
 import {
   customBusinessCapabilities,
@@ -37,13 +37,7 @@ export function CustomBusinessActionsEditor({ entry, update, search }: Props) {
         <input
           type="checkbox"
           checked={grants !== undefined}
-          onChange={(event) =>
-            update({
-              ...entry,
-              businessActions: event.target.checked ? [] : undefined,
-              strictDataReads: event.target.checked ? entry.strictDataReads : undefined,
-            })
-          }
+          onChange={(event) => update(setCustomActionRestrictions(entry, event.target.checked))}
         />
         {tr("enforceActions")}
       </label>

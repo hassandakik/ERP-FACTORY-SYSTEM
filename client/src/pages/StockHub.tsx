@@ -1,3 +1,4 @@
+import { customHubTabAllowed } from "@shared/customRoutePages";
 import { Suspense } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { Package, Search, Ship, Truck } from "lucide-react";
@@ -23,7 +24,7 @@ const TABS = [
 const TAB_VALUES = TABS.map((tab) => tab.value);
 
 export default function StockHub({ access }: { access?: ErpFeatureAccess }) {
-  const visibleTabs = TABS.filter((tab) => canAccessErpFeature(access, tab.featureKey));
+  const visibleTabs = TABS.filter((tab) => stockTabAllowed(access, tab));
   const visibleValues = visibleTabs.map((tab) => tab.value);
 
   const [activeTab, setTab] = useHubQueryState({
@@ -96,5 +97,11 @@ export default function StockHub({ access }: { access?: ErpFeatureAccess }) {
         </Suspense>
       </TabsContent>
     </Tabs>
+  );
+}
+
+function stockTabAllowed(access: ErpFeatureAccess | undefined, tab: (typeof TABS)[number]) {
+  return (
+    canAccessErpFeature(access, tab.featureKey) && customHubTabAllowed(access?.customRoutePaths, "/stock", tab.value)
   );
 }

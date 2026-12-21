@@ -1,7 +1,7 @@
 // Extracted from ./userManagementRoutes.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import type { Express } from "express";
+import type { Express, Response } from "express";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole } from "../../auth";
@@ -19,6 +19,7 @@ import { validateRequest } from "../../lib/validateRequest";
 import * as schema from "./userManagementWriteSchemas";
 import { registerEmployeeMigrationAndPermissionRoutes } from "./registerEmployeeMigrationAndPermissionRoutes";
 import { registerUserFeatureOverrideRoutes } from "./registerUserFeatureOverrideRoutes";
+import { assignedType } from "../../services/security/customUserTypes";
 import { loadVisibleErpPageKeys } from "../../services/security/personalAccessReads";
 
 /** GET /api/my-erp-pages' answer for the session company and role; GET /api/bootstrap reuses it. */
@@ -28,7 +29,14 @@ export async function loadMyErpPages(companyId: number, role: string, userId: st
     return { pageKeys: [...FEATURE_KEYS], fullAccess: true, hiddenErpCostFields: [] };
   }
   const visiblePageKeys = await loadVisibleErpPageKeys(companyId, role, userId);
-  return { pageKeys: visiblePageKeys, fullAccess: false, hiddenErpCostFields };
+  const assignment = role === "Normal User" ? await assignedType(db, companyId, userId) : null;
+  const customRoutePaths = assignment?.entry.customRoutePaths;
+  return {
+    pageKeys: visiblePageKeys,
+    fullAccess: false,
+    hiddenErpCostFields,
+    ...(customRoutePaths === undefined ? {} : { customRoutePaths }),
+  };
 }
 
 export function registerUserManagementRoutes(app: Express) {
@@ -228,7 +236,7 @@ export function registerUserManagementRoutes(app: Express) {
       const role = req.session.currentRole;
       const userId = req.user?.id;
       if (!companyId || !role || !userId) return res.status(400).json({ message: "No company or role selected" });
-      res.json(await loadMyErpPages(companyId, role, userId));
+      await sendMyErpPages(res, companyId, role, userId);
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
@@ -237,4 +245,10 @@ export function registerUserManagementRoutes(app: Express) {
   registerUserFeatureOverrideRoutes(app);
 
   // ── File Folders ──────────────────────────────────────────────
+}
+
+async function sendMyErpPages(res: Response, companyId: number, role: string, userId: string) {
+  const access = await loadMyErpPages(companyId, role, userId);
+  if ("customRoutePaths" in access) res.set("Cache-Control", "no-store");
+  res.json(access);
 }

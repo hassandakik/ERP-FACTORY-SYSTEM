@@ -18,6 +18,8 @@ import { requireAuth } from "../../../auth";
 import { eq, and, desc } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyPayments } from "@shared/schema";
 import { parseId } from "../../../lib/parseId";
+import { loadFormerRentalStatement } from "./formerTenantReads";
+import { sendFormerRentalWorkbook } from "./formerTenantExport";
 
 // This statement's existing monetary columns report USD.
 const moneyFmt = excelNumberFormat("money", { currencyCode: "USD" });
@@ -31,6 +33,14 @@ export function registerRentalStatementExportRoutes(app: Express, ctx: RentalRou
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const unitId = parseId(req.params.id);
       if (unitId === null) return res.status(400).json({ message: "Invalid id" });
+
+      if (module === "PROPERTIES" && req.query.formerContractId !== undefined) {
+        const contractId = parseId(req.query.formerContractId);
+        if (contractId === null) return res.status(400).json({ message: "Invalid former contract id" });
+        const former = await loadFormerRentalStatement(companyId, unitId, contractId);
+        if (!former) return res.status(404).json({ message: "Former contract not found" });
+        return await sendFormerRentalWorkbook(res, former);
+      }
 
       const [unit] = await db
         .select()
