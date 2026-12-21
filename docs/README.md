@@ -231,6 +231,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [confirmation-census-shared-ui-1.md](engineering/confirmation-census-shared-ui-1.md) | Confirmation census shared ui 1 |
 | [confirmation-census-shared-ui-2.md](engineering/confirmation-census-shared-ui-2.md) | Confirmation census shared ui 2 |
 | [confirmation-sweep-index.md](engineering/confirmation-sweep-index.md) | Confirmation sweep index |
+| [former-properties-tenants.md](accounting/former-properties-tenants.md) | Former tenant statements and exports |
 | [confirmation-simplification-program.md](engineering/confirmation-simplification-program.md) | Confirmation simplification implementation checklist and coverage status |
 | [confirmation-simplification-frontend-register.md](engineering/confirmation-simplification-frontend-register.md) | Pinned frontend confirmation audit evidence and classifications |
 | [confirmation-simplification-backend-register.md](engineering/confirmation-simplification-backend-register.md) | Pinned backend and shared confirmation contract evidence and classifications |

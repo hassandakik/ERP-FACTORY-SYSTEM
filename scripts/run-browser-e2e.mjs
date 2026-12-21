@@ -669,7 +669,10 @@ try {
   try {
     await journalPage.setViewport({ width: 1440, height: 900 });
     await runCase("Desktop journal voucher through the form UI", journalPage, async () => {
+      // Chromium suspends animation frames in background tabs. Finish the switch in the visible control tab.
+      await devPage.bringToFront();
       await selectCompany(devPage, "PHASE7-ERP", "/vouchers");
+      await journalPage.bringToFront();
       const lastVoucher = await queryOne(`SELECT COALESCE(MAX(id), 0) AS id FROM vouchers WHERE company_id = $1`, [
         fixture.companies.erp,
       ]);

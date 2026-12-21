@@ -11073,5 +11073,155 @@
     "en": "Paste into Excel to see all recorded rows and the posted rental income and guarantee balances.",
     "ar": "الصق في Excel لعرض جميع الصفوف المسجلة وأرصدة إيرادات الإيجار والضمانات المرحّلة.",
     "fr": "Collez dans Excel pour consulter toutes les lignes enregistrées et les soldes comptabilisés des loyers et des dépôts de garantie."
+  },
+  {
+    "en": "Unable to load this historical statement.",
+    "ar": "تعذر تحميل هذا الكشف السابق.",
+    "fr": "Impossible de charger ce relevé historique."
+  },
+  {
+    "en": "Please retry",
+    "ar": "يرجى إعادة المحاولة",
+    "fr": "Veuillez réessayer"
+  },
+  {
+    "en": "Statement scope changed",
+    "ar": "تغير نطاق الكشف",
+    "fr": "Le périmètre du relevé a changé"
+  },
+  {
+    "en": "Former Tenants",
+    "ar": "المستأجرون السابقون",
+    "fr": "Anciens locataires"
+  },
+  {
+    "en": "Search former tenants",
+    "ar": "البحث عن مستأجرين سابقين",
+    "fr": "Rechercher d’anciens locataires"
+  },
+  {
+    "en": "Search tenant, warehouse or contract…",
+    "ar": "ابحث عن مستأجر أو مستودع أو عقد…",
+    "fr": "Rechercher un locataire, un entrepôt ou un contrat…"
+  },
+  {
+    "en": "Loading former tenants…",
+    "ar": "جارٍ تحميل المستأجرين السابقين…",
+    "fr": "Chargement des anciens locataires…"
+  },
+  {
+    "en": "Unable to load former tenants.",
+    "ar": "تعذر تحميل المستأجرين السابقين.",
+    "fr": "Impossible de charger les anciens locataires."
+  },
+  {
+    "en": "View statement",
+    "ar": "عرض الكشف",
+    "fr": "Voir le relevé"
+  },
+  {
+    "en": "Invalid former contract id",
+    "ar": "رقم العقد السابق غير صالح",
+    "fr": "Identifiant de l’ancien contrat invalide"
+  },
+  {
+    "en": "Former contract not found",
+    "ar": "العقد السابق غير موجود",
+    "fr": "Ancien contrat introuvable"
+  },
+  {
+    "en": "Credit account already linked to another pair or inactive link",
+    "ar": "حساب الائتمان مرتبط بزوج آخر أو برابط غير نشط",
+    "fr": "Le compte de crédit est déjà associé à une autre paire ou à une liaison inactive"
+  },
+  {
+    "en": "Company topology changed since baseline",
+    "ar": "تغير هيكل الشركات منذ إنشاء المرجع",
+    "fr": "La structure des sociétés a changé depuis la référence initiale"
+  },
+  {
+    "en": "Original global parent changed",
+    "ar": "تغيرت الشركة الأم الرئيسية الأصلية",
+    "fr": "La société mère principale d’origine a changé"
+  },
+  {
+    "en": "Reviewed trading policy changed",
+    "ar": "تغيرت سياسة التداول التي تمت مراجعتها",
+    "fr": "La politique commerciale examinée a changé"
+  },
+  {
+    "en": "Provisioned account missing",
+    "ar": "الحساب المُعدّ غير موجود",
+    "fr": "Compte configuré introuvable"
+  },
+  {
+    "en": "Freight handover journal already exists",
+    "ar": "قيد تسليم الشحن موجود بالفعل",
+    "fr": "L’écriture de transfert du fret existe déjà"
+  },
+  {
+    "en": "Verified active company required",
+    "ar": "يجب التحقق من الشركة النشطة",
+    "fr": "Une société active vérifiée est requise"
+  },
+  {
+    "en": "Freight history includes non-USD movements requiring review",
+    "ar": "يتضمن سجل الشحن حركات بعملات غير الدولار الأمريكي تتطلب المراجعة",
+    "fr": "L’historique du fret contient des mouvements en devises autres que le dollar américain à examiner"
+  },
+  {
+    "en": "Freight history evidence is incomplete",
+    "ar": "مستندات سجل الشحن غير مكتملة",
+    "fr": "Les justificatifs de l’historique du fret sont incomplets"
+  },
+  {
+    "en": "Original freight statement could not be verified",
+    "ar": "تعذر التحقق من كشف الشحن الأصلي",
+    "fr": "Impossible de vérifier le relevé de fret d’origine"
+  },
+  {
+    "en": "Freight history exceeds the safe preview limit",
+    "ar": "يتجاوز سجل الشحن حد المعاينة الآمنة",
+    "fr": "L’historique du fret dépasse la limite de prévisualisation sécurisée"
+  },
+  {
+    "en": "Freight opening balances cannot be verified",
+    "ar": "تعذر التحقق من أرصدة الشحن الافتتاحية",
+    "fr": "Impossible de vérifier les soldes d’ouverture du fret"
+  },
+  {
+    "en": "Rent source snapshot changed",
+    "ar": "تغيرت بيانات الإيجار الأصلية منذ المعاينة",
+    "fr": "Les données sources du loyer ont changé depuis l’aperçu"
+  },
+  {
+    "en": "invalid amount",
+    "ar": "مبلغ غير صالح",
+    "fr": "montant invalide"
+  },
+  {
+    "en": "Contract details",
+    "ar": "تفاصيل العقد",
+    "fr": "Détails du contrat"
+  },
+  {
+    "en": "Monthly rent ledger (",
+    "ar": "سجل الإيجار الشهري (",
+    "fr": "Grand livre des loyers mensuels ("
+  },
+  {
+    "en": "Payment and guarantee activity",
+    "ar": "حركة الدفعات والضمانات",
+    "fr": "Mouvements des paiements et des dépôts de garantie"
+  },
+  {
+    "en": "Live guarantee vouchers (separate accounting evidence; do not add to payments)",
+    "ar": "سندات الضمان السارية (مستندات محاسبية منفصلة لا تُضاف إلى الدفعات)",
+    "fr": "Pièces actives de dépôt de garantie (justificatifs comptables distincts à exclure des paiements)"
+  },
+  {
+    "en": "Invalid stored rental amount",
+    "ar": "مبلغ الإيجار المحفوظ غير صالح",
+    "fr": "Montant du loyer enregistré invalide"
   }
 ]

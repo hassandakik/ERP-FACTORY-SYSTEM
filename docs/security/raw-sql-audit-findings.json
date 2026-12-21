@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 9219,
+    "scannedFiles": 9223,
     "perRoot": {
-      "server": 4846,
-      "shared": 341,
+      "server": 4848,
+      "shared": 342,
       "scripts": 390,
       "migrations": 193,
-      "tests": 3446
+      "tests": 3447
     },
     "totalSites": 1531,
     "byCategory": {
@@ -2647,7 +2647,7 @@
       "findingId": "RSQL-0112",
       "id": "0dc5f8c41faef91bfa2c",
       "path": "scripts/run-browser-e2e.mjs",
-      "line": 214,
+      "line": 219,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "setLanguage",

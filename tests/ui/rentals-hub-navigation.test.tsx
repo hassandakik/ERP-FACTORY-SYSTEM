@@ -40,6 +40,11 @@ describe("Phase 9f rentals hub", () => {
     expect(await screen.findByText("Payments panel")).toBeInTheDocument();
     await waitFor(() => expect(window.location.search).toBe("?tab=payments"));
 
+    stubFetch();
+    act(() => screen.getByRole("tab", { name: "Former Tenants" }).click());
+    expect(await screen.findByText("Ended contracts and their historical statements.")).toBeInTheDocument();
+    await waitFor(() => expect(window.location.search).toBe("?tab=former-tenants"));
+
     act(() => screen.getByRole("tab", { name: "Warehouses" }).click());
     expect(await screen.findByText("Warehouses panel")).toBeInTheDocument();
     await waitFor(() => expect(window.location.search).toBe(""));

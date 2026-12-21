@@ -1,10 +1,17 @@
 [
   {
-    "version": "3.26.5",
+    "version": "3.27.1",
     "date": "2026-12-21",
     "changes": [
       "Confirm or cancel routine actions across ERP, Factory, Retail and Properties without retyping phrases or adding unnecessary notes.",
       "Review the rental unit, end date and any guarantee refund before ending a contract."
+    ]
+  },
+  {
+    "version": "3.27.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Add a read-only Former Tenants tab to Properties Rentals with contract-specific historical statements, rent and guarantee activity, Excel and print/PDF exports, without changing active rental balances."
     ]
   },
   {
