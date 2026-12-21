@@ -91,7 +91,11 @@ function TypePanel({ companyId }: { companyId: number }) {
           <fieldset disabled={save.isPending} className="min-w-0 space-y-4">
             <TypeFields data={data} entry={draft.entry} update={(entry) => setDraft({ ...draft, entry })} />
             <p className="text-sm">{tr("warning")}</p>
-            {save.error && <p role="alert" className="text-destructive">{save.error.message}</p>}
+            {save.error && (
+              <p role="alert" className="text-destructive">
+                {save.error.message}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button disabled={!draft.entry.name.trim()} onClick={() => save.mutate(false)}>
                 {save.isPending ? tr("saving") : tr("save")}
@@ -145,7 +149,8 @@ function TypeList({
       {data.types.map((type) => (
         <div key={type.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
           <div className="min-w-0 break-words">
-            <strong>{type.name}</strong> · {type.members.length} {tr("users")} · {type.grants.length} {tr("permissions")}
+            <strong>{type.name}</strong> · {type.members.length} {tr("users")} · {type.grants.length}{" "}
+            {tr("permissions")}
             <p className="text-sm text-muted-foreground">
               {data.people
                 .filter((p) => type.members.includes(p.id))
@@ -188,37 +193,24 @@ function TypeFields({ entry, data, update }: FieldsProps) {
           onChange={(e) => update({ ...entry, name: e.target.value })}
         />
       </label>
-      <div>
-        <strong>
-          {tr("permissions")} ({entry.grants.length})
-        </strong>
-        <Input
-          aria-label={tr("find")}
-          placeholder={tr("search")}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <div className="max-h-72 overflow-auto rounded border p-3">
-          {!visible.length && <p>{tr("noPermissions")}</p>}
-          {[...new Set(visible.map((p) => p.group))].map((group) => (
-            <fieldset key={group} className="mb-3 grid gap-2 sm:grid-cols-2">
-              <legend className="mb-2 font-medium">{group}</legend>
-              {visible
-                .filter((p) => p.group === group)
-                .map((p) => (
-                  <label key={p.key} className="flex items-center gap-2 text-sm" title={p.description}>
-                    <input
-                      type="checkbox"
-                      checked={entry.grants.includes(p.key)}
-                      onChange={() => update({ ...entry, grants: toggle(entry.grants, p.key) })}
-                    />
-                    {p.label}
-                  </label>
-                ))}
-            </fieldset>
-          ))}
-        </div>
-      </div>
+      <Input
+        aria-label={tr("find")}
+        placeholder={tr("search")}
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      <PermissionChecklist
+        title={tr("pageAccess")}
+        entries={visible.filter((permission) => ["page", "module", "tab"].includes(permission.type))}
+        entry={entry}
+        update={update}
+      />
+      <PermissionChecklist
+        title={tr("actionAccess")}
+        entries={visible.filter((permission) => ["action", "sensitive", "export"].includes(permission.type))}
+        entry={entry}
+        update={update}
+      />
       <fieldset>
         <legend className="font-medium">
           {tr("assigned")} ({entry.members.length})
@@ -243,5 +235,44 @@ function TypeFields({ entry, data, update }: FieldsProps) {
         </div>
       </fieldset>
     </>
+  );
+}
+
+function PermissionChecklist({
+  title,
+  entries,
+  entry,
+  update,
+}: {
+  title: string;
+  entries: typeof customPermissions;
+  entry: CustomUserType;
+  update: FieldsProps["update"];
+}) {
+  const tr = useTypeText();
+  return (
+    <section className="space-y-2">
+      <strong>{title}</strong>
+      <div className="max-h-72 overflow-auto rounded border p-3">
+        {!entries.length && <p>{tr("noPermissions")}</p>}
+        {[...new Set(entries.map((permission) => permission.group))].map((group) => (
+          <fieldset key={group} className="mb-3 grid gap-2 sm:grid-cols-2">
+            <legend className="mb-2 font-medium">{group}</legend>
+            {entries
+              .filter((permission) => permission.group === group)
+              .map((permission) => (
+                <label key={permission.key} className="flex items-center gap-2 text-sm" title={permission.description}>
+                  <input
+                    type="checkbox"
+                    checked={entry.grants.includes(permission.key)}
+                    onChange={() => update({ ...entry, grants: toggle(entry.grants, permission.key) })}
+                  />
+                  {permission.label}
+                </label>
+              ))}
+          </fieldset>
+        ))}
+      </div>
+    </section>
   );
 }

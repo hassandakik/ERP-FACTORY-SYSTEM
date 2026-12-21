@@ -63,9 +63,7 @@ describe("shared custom user types", () => {
         expect(pages.body.pageKeys).not.toContain("settings");
       }
       expect((await unrelated.agent.get(inventory)).status).toBe(403);
-      const override = await world.agent
-        .put(`/api/user-feature-overrides/${first.user_id}`)
-        .send({ overrides: [] });
+      const override = await world.agent.put(`/api/user-feature-overrides/${first.user_id}`).send({ overrides: [] });
       expect(override.status, override.text).toBe(409);
 
       const revoked = await save(world, 1, { ...entry, grants: [] });
@@ -95,7 +93,9 @@ describe("shared custom user types", () => {
       expect((await save(world, 0, { ...entry, members: [foreignMembership] })).status).toBe(409);
       expect((await save(world, 0, entry)).status).toBe(200);
       expect((await save(world, 0, { ...entry, grants: [] })).status).toBe(409);
-      expect((await world.agent.get(endpoint).query({ view: "customTypes", companyId: otherCompany })).status).toBe(409);
+      expect((await world.agent.get(endpoint).query({ view: "customTypes", companyId: otherCompany })).status).toBe(
+        409
+      );
       await signIn(person, otherCompany);
       expect((await person.agent.get(inventory)).status).toBe(403);
       await signIn(person, world.companyId);

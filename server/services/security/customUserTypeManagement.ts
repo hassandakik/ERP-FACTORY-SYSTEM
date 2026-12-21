@@ -31,7 +31,10 @@ function emptyDirectory(): TypeDirectory {
 }
 
 export async function readCustomTypes(companyId: number, actor?: string) {
-  const [row] = await db.select().from(systemSettings).where(eq(systemSettings.key, directoryKey(companyId)));
+  const [row] = await db
+    .select()
+    .from(systemSettings)
+    .where(eq(systemSettings.key, directoryKey(companyId)));
   const members = await peopleFor(db, companyId);
   const people = members.filter((person) => person.userId !== actor).map(({ id, username }) => ({ id, username }));
   const directory = row ? activeDirectory(row.value, new Set(people.map((p) => p.id))) : emptyDirectory();
@@ -71,7 +74,10 @@ async function retireSessions(tx: DbTransaction, companyId: number, targets: Per
 async function persistEdit(tx: DbTransaction, input: Edit, actor: string, username: string) {
   const { companyId, entry, remove } = input;
   const key = directoryKey(companyId);
-  await tx.insert(systemSettings).values({ key, value: JSON.stringify(emptyDirectory()) }).onConflictDoNothing();
+  await tx
+    .insert(systemSettings)
+    .values({ key, value: JSON.stringify(emptyDirectory()) })
+    .onConflictDoNothing();
   const [row] = await tx.select().from(systemSettings).where(eq(systemSettings.key, key)).for("update");
   const people = await peopleFor(tx, companyId, true);
   const eligible = new Set(people.map((p) => p.id));
