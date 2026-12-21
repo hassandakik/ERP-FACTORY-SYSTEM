@@ -1,9 +1,51 @@
 [
   {
-    "version": "3.24.12",
+    "version": "3.25.3",
     "date": "2026-12-21",
     "changes": [
       "Restore main's quality gates after Fresh Start PO editing and the Golden Coast Daybook view: the Edit PO dialog uses the shared form dialog (with a discard prompt for unsaved changes and the server's reason shown in the dialog), its addresses come from the shared API list, saving a revised PO runs in a service instead of the route file, the Golden Coast Daybook queries are security-reviewed, and the PO correction guide is indexed."
+    ]
+  },
+  {
+    "version": "3.25.2",
+    "date": "2026-12-21",
+    "changes": [
+      "Daily Scan now records each bale on its production date and confirms the date without changing the day you are viewing."
+    ]
+  },
+  {
+    "version": "3.25.1",
+    "date": "2026-12-21",
+    "changes": [
+      "Removed the Master Bales & REF SACs tab from Bale Explorer. Old links open the first available tab."
+    ]
+  },
+  {
+    "version": "3.25.0",
+    "date": "2026-12-21",
+    "changes": [
+      "Create shared permission sets in Users & Permissions and assign them to multiple Normal Users in the selected company."
+    ]
+  },
+  {
+    "version": "3.24.14",
+    "date": "2026-12-21",
+    "changes": [
+      "Add the first transportation or other charge when editing a Stock Transfer Order without moving posted bales twice."
+    ]
+  },
+  {
+    "version": "3.24.13",
+    "date": "2026-12-21",
+    "changes": [
+      "Approve all-truck reconciliation with Confirm or Cancel, without manual notes or an extra checkbox."
+    ]
+  },
+  {
+    "version": "3.24.12",
+    "date": "2026-12-21",
+    "changes": [
+      "Return selected unscanned bales to stock from Pending Loading with one confirmation, without typing a reason or checking an extra box."
     ]
   },
   {

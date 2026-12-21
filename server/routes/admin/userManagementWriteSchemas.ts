@@ -1,3 +1,4 @@
+import { typeEditSchema } from "../../services/security/customUserTypes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, type RequestSchemas } from "../../lib/validateRequest";
 
@@ -13,6 +14,7 @@ export const migrateAllLegacyEmployeeAccountsInput = { query: emptyQuery, body: 
 export const updateRolePermissionsInput = {
   query: emptyQuery,
   body: z.strictObject({
+    customType: typeEditSchema.optional(),
     // The handler keeps its own "permissions must be an array" answer.
     permissions: z.array(z.strictObject({ role: z.string(), featureKey: z.string(), enabled: z.boolean() })).optional(),
     // sent by client/src/components/useAdvancedRestrictionsPanelState.ts and

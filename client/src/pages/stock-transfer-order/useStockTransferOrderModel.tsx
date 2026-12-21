@@ -166,6 +166,7 @@ export function useStockTransferOrderModel() {
     transferDate,
   });
   const { handleProcessOrder, reverseChargedOrder, totalBales, workflows } = useStockTransferOrderSubmission({
+    charges: draft.charges,
     destinationLocationId,
     editVoucherId,
     existingTransfer,
