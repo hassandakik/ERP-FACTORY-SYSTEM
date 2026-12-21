@@ -197,6 +197,9 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [architecture-optimization-program.md](engineering/architecture-optimization-program.md) | 12-phase architecture program: measured before/after, verification evidence, exceptions and backlog |
 | [code-file-line-policy-phase1.md](engineering/code-file-line-policy-phase1.md) | ERP + Factory 300-line warning and 500-line source-code cap |
 | [contributing.md](engineering/contributing.md) | Project layout and how to work in it |
+| [confirmation-simplification-program.md](engineering/confirmation-simplification-program.md) | Confirmation simplification implementation checklist and coverage status |
+| [confirmation-simplification-frontend-register.md](engineering/confirmation-simplification-frontend-register.md) | Pinned frontend confirmation audit evidence and classifications |
+| [confirmation-simplification-backend-register.md](engineering/confirmation-simplification-backend-register.md) | Pinned backend and shared confirmation contract evidence and classifications |
 | [coverage-program.md](engineering/coverage-program.md) | Coverage targets and phases, the UI test harness, measured coverage and removal candidates |
 | [database-migrations.md](engineering/database-migrations.md) | **Database migrations: the single schema authority — fresh install, adoption, authoring, deployment, recovery** |
 | [dead-code-prevention.md](engineering/dead-code-prevention.md) | Route, export, retirement and dependency rules that keep dead code out, and `npm run report:dead-code` |
