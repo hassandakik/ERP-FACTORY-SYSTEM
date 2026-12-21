@@ -8,6 +8,7 @@ import { ModifyRentForm } from "./ModifyRentForm";
 import { GuaranteeForm } from "./GuaranteeForm";
 import { EndContractForm } from "./EndContractForm";
 import { EditInfoForm } from "./EditInfoForm";
+import { FormerTenantHistory } from "./FormerTenantHistory";
 import { LedgerView } from "./LedgerView";
 import { RentalUnitDocuments } from "./RentalUnitDocuments";
 import type { UnitActionDetail } from "./UnitContractActionTabs";
@@ -24,6 +25,7 @@ export type UnitContractActionTabsProps = {
   apiBase: string;
   companyId: number | undefined;
   showPaymentTab: boolean;
+  showFormerTenants?: boolean;
   contractTabDefault: string;
   recordChangesAllowed: boolean;
   recordChangeReason: string | undefined;
@@ -33,11 +35,12 @@ export type UnitContractActionTabsProps = {
 export function UnitContractActionTabList({
   testIdPrefix,
   showPaymentTab,
+  showFormerTenants,
   recordChangesAllowed,
   recordChangeReason,
 }: Pick<
   UnitContractActionTabsProps,
-  "testIdPrefix" | "showPaymentTab" | "recordChangesAllowed" | "recordChangeReason"
+  "testIdPrefix" | "showPaymentTab" | "showFormerTenants" | "recordChangesAllowed" | "recordChangeReason"
 >) {
   return (
     <TabsList aria-label="Rental unit actions">
@@ -89,6 +92,7 @@ export function UnitContractActionTabList({
       <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
         Documents
       </TabsTrigger>
+      {showFormerTenants && <TabsTrigger value="former-tenants">Former Tenants</TabsTrigger>}
     </TabsList>
   );
 }
@@ -103,6 +107,7 @@ export function UnitContractStatementPanels({
   apiBase,
   companyId,
   showPaymentTab,
+  showFormerTenants,
   recordChangesAllowed,
 }: UnitContractActionTabsProps) {
   return (
@@ -132,6 +137,11 @@ export function UnitContractStatementPanels({
           )}
         />
       </TabsContent>
+      {showFormerTenants && companyId && (
+        <TabsContent value="former-tenants">
+          <FormerTenantHistory key={`${companyId}-${unit.id}`} unitId={unit.id} companyId={companyId} contracts={detail?.pastContracts} />
+        </TabsContent>
+      )}
       <TabsContent value="documents">
         <RentalUnitDocuments
           key={`${companyId}-${apiBase}-${unit.id}`}

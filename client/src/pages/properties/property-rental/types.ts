@@ -39,6 +39,7 @@ export type Contract = {
   guaranteePostedAmount: string | null;
   rentalAmount: string;
   startDate: string;
+  endDate?: string | null;
   status: string;
   notes: string | null;
   statementNote: string | null;

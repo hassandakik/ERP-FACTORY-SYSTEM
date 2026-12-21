@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.27.1",
+    "date": "2026-12-21",
+    "changes": [
+      "Move former tenant history into each Properties warehouse and shop, using the normal read-only statement layout and contract-specific exports without changing balances."
+    ]
+  },
+  {
     "version": "3.27.0",
     "date": "2026-12-21",
     "changes": [
