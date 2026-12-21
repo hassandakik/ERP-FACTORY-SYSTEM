@@ -63,6 +63,12 @@ function readTopicsForPath(path: string): RealtimeInvalidationTopic[] | undefine
     return ["accounting", "reference"];
   }
 
+  // Factory writes can post the vouchers behind these balances, so a Factory
+  // write evicts them as well as any accounting or reference write.
+  if (path === "/api/factory/accounts/list" || path === "/api/factory/agents/accounts") {
+    return ["factory", "accounting", "reference"];
+  }
+
   if (path === "/api/daybook" || path === "/api/accounts/voucher-sidebar" || path === "/api/stats/monthly-data") {
     return ["accounting"];
   }

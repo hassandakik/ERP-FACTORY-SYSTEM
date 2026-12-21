@@ -13,6 +13,9 @@ export const READ_MICROCACHE_TTL_MS = new Map<string, number>([
   ["/api/factory/daybook", 10_000],
   ["/api/daybook", 15_000],
   ["/api/accounts/all", 30_000],
+  // The same account list for the Factory-pinned company (resolveActiveCompanyId).
+  ["/api/factory/accounts/list", 30_000],
+  ["/api/factory/agents/accounts", 30_000],
   ["/api/stats/monthly-data", 30_000],
   ["/api/dashboard/sales-report-all", 30_000],
   ["/api/factory/payrolls", 120_000],
