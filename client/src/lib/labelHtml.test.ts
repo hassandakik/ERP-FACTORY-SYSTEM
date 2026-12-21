@@ -310,6 +310,34 @@ describe("Automatic Priority Printing labels", () => {
     expect(doc.querySelectorAll(".a4-top-content .barcode-img")).toHaveLength(1);
   });
 
+  it.each([
+    ["HMD11001", "purple"],
+    ["HMD12001", "green"],
+    ["HMD13001", "gold"],
+    ["HMD14001", "white"],
+  ])("prints %s with its grade's %s banner when no design is chosen", (articleCode, slug) => {
+    const doc = new DOMParser().parseFromString(generateCombinedLabelsHtml([label({ articleCode })]), "text/html");
+    const banners = [...doc.querySelectorAll(".a4-preprint-gap > .a4-banner-img")];
+    expect(banners).toHaveLength(2);
+    for (const banner of banners) expect(banner.getAttribute("src")).toContain(`hmd-${slug}`);
+  });
+
+  it("leaves the banner slot empty for an ungraded article without a design", () => {
+    const doc = new DOMParser().parseFromString(
+      generateCombinedLabelsHtml([label({ articleCode: "ART-100" })]),
+      "text/html"
+    );
+    expect(doc.querySelectorAll(".a4-preprint-gap > .a4-banner-img")).toHaveLength(0);
+    expect(doc.querySelectorAll(".a4-company-wordmark")).toHaveLength(0);
+  });
+
+  it("prints the H&M wordmark instead of a grade banner on H&M-logo labels", () => {
+    const html = generateCombinedLabelsHtml([label({ articleCode: "HMD12001", defaultLogo: "H&M" })]);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect(doc.querySelectorAll(".a4-preprint-gap > .a4-banner-img")).toHaveLength(0);
+    expect(doc.querySelectorAll(".a4-preprint-gap > .a4-company-wordmark")).toHaveLength(2);
+  });
+
   it("leaves ordinary labels with their original logo markup", () => {
     for (const print of printers) {
       const html = print([label({ customerLogoUrl: "https://example.test/logo.png" })]);

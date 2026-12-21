@@ -29,6 +29,7 @@ vi.mock("@/lib/labelHtml", () => ({
 }));
 
 import { useLabelDesignColors } from "./useLabelDesignColors";
+import { setLabelBannerCompanyScope } from "@/lib/labelBannerCompanyState";
 
 function getQuery(): NonNullable<typeof fixture.query> {
   const query = fixture.query;
@@ -43,6 +44,7 @@ describe("useLabelDesignColors", () => {
     fixture.query = null;
     fixture.data = undefined;
     fixture.loading = false;
+    setLabelBannerCompanyScope(null, 0, false);
   });
 
   it("provides static defaults and disables the query without a company", () => {
@@ -133,6 +135,28 @@ describe("useLabelDesignColors", () => {
     const values = await getQuery().queryFn();
     expect(values).toEqual([expect.objectContaining({ value: "blue", isDefault: true })]);
     expect(fixture.setBannerTimestamps).not.toHaveBeenCalled();
+  });
+
+  it("discards a palette that arrives after the company changed", async () => {
+    fixture.company = { selectedCompany: { id: 7 } };
+    setLabelBannerCompanyScope(7, 1, false);
+    useLabelDesignColors();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => {
+        setLabelBannerCompanyScope(8, 2, false);
+        return { json: vi.fn().mockResolvedValue([]) };
+      })
+    );
+    await expect(getQuery().queryFn()).rejects.toThrow("Company changed while loading label banners");
+    expect(fixture.setBannerTimestamps).not.toHaveBeenCalled();
+  });
+
+  it("discards a palette that arrives while the company is switching", async () => {
+    setLabelBannerCompanyScope(7, 1, true);
+    useLabelDesignColors();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: vi.fn().mockResolvedValue([]) }));
+    await expect(getQuery().queryFn()).rejects.toThrow("Company changed while loading label banners");
   });
 
   it("preserves an intentionally empty server-provided palette", async () => {
