@@ -16,6 +16,8 @@ import {
   type GoldenCoastPhase8RoleAccounts,
 } from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
 import { requireSpCompany } from "./spHelpers";
+import { poTotals } from "@shared/freshStartPo";
+import { recognizeFreshStartFundingJournal } from "./recognizeFreshStartFundingJournal";
 import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
 import { GoldenCoastPhase8RouteError } from "./spGoldenCoastRouteSupport";
 import {
@@ -75,6 +77,7 @@ export async function loadFundedContainer(
   `);
   const markers = resultRows(markerResult);
   let origin: GoldenCoastPhase8ContainerOrigin;
+  let recoveredFreshStart = false;
   if (
     markers.length === 1 &&
     String(markers[0].source_id ?? "").endsWith(`:${GOLDEN_COAST_FRESH_START_EXCEL_FUNDING_MARKER}`)
@@ -88,6 +91,9 @@ export async function loadFundedContainer(
       "GC_PHASE8_CONTAINER_NOT_FUNDED",
       409
     );
+  } else if (await recognizeFreshStartFundingJournal(tx, container)) {
+    origin = "fresh_start_excel";
+    recoveredFreshStart = true;
   } else {
     const cutoverVoucher = await tx.execute(sql`
       SELECT id
@@ -113,6 +119,16 @@ export async function loadFundedContainer(
     .select()
     .from(voucherEntries)
     .where(eq(voucherEntries.voucherId, container.goodsOtwVoucherId));
+  if (recoveredFreshStart && (entries.length !== 2 || entries.some((entry) =>
+    entry.companyId !== companyId || entry.ledgerAccountId == null || entry.bankAccountId != null ||
+    entry.fixedAssetId != null || entry.supplierId != null || entry.employeeId != null ||
+    entry.customerId != null || entry.factorySupplierId != null
+  ))) {
+    throw new GoldenCoastPhase8RouteError(
+      "Recovered Fresh Start funding must contain exactly two local ledger-only lines",
+      "GC_PHASE8_FUNDING_CORRUPT", 409
+    );
+  }
   const stockEntry = entries.filter(
     (entry) => Number(entry.ledgerAccountId) === accounts.stockOtwAccountId && toMoney(entry.debitAmount).greaterThan(0)
   );
@@ -224,6 +240,15 @@ export async function loadFundedContainer(
     lines.map((line) => line.stockItemId)
   );
   const lineValue = sumMoney(lines.map((line) => toMoney(line.qty).times(toMoney(line.unitRateUsd))));
+  if (recoveredFreshStart) {
+    const totals = poTotals(container, lines.map((line) => ({ ...line, id: line.containerLineId })));
+    if (!totals || toMoney(totals.total).minus(goodsCostUsd).abs().greaterThan("0.01")) {
+      throw new GoldenCoastPhase8RouteError(
+        "Recovered Fresh Start invoice lines, discount and freight do not reconcile to Goods OTW",
+        "GC_PHASE8_FUNDING_CORRUPT", 409
+      );
+    }
+  }
   if (origin !== "fresh_start_excel" && lineValue.minus(goodsCostUsd).abs().greaterThan("0.01")) {
     throw new GoldenCoastPhase8RouteError(
       "Container lines no longer reconcile to the funded Stock OTW amount",
