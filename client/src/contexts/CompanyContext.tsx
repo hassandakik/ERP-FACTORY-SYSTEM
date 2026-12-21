@@ -11,6 +11,7 @@ import {
 import { useCompanySessionFollower } from "@/hooks/useCompanySessionFollower";
 import { refreshRealtimeSessionScope } from "@/hooks/use-ws-invalidation";
 import { fetchSessionCompany } from "@/contracts/sessionQueryContracts";
+import { takeBootstrapSessionCompany } from "@/lib/appBootstrap";
 import { useCompanySelectionState, type Company, type CompanySelectionOptions } from "./useCompanySelectionState";
 import { clientLog } from "@/lib/clientLog";
 export type { Company, CompanySelectionOptions } from "./useCompanySelectionState";
@@ -95,7 +96,9 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    void fetchSessionCompany()
+    // The bootstrap that loaded this user already reported the session company.
+    const bootstrapSession = takeBootstrapSessionCompany();
+    void (bootstrapSession ? Promise.resolve(bootstrapSession) : fetchSessionCompany())
       .catch(() => ({ companyId: null, companyRevision: undefined }))
       .then(async ({ companyId: sessionCompanyId, companyRevision }) => {
         if (selectedCompanyRef.current) return;

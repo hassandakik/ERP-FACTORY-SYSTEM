@@ -2,7 +2,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request } from "express";
 import { randomUUID } from "node:crypto";
 
-import { requireAuth } from "../../auth";
+import { requireAuth, sessionCompanyUser } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -11,6 +11,7 @@ import { storage } from "../../storage";
 import { companies } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { authenticatedUserPayload } from "./coreAuthSessionRoutes";
 import { registerCompanyCrudRoutes } from "./registerCompanyCrudRoutes";
 import { LEGACY_COMPANY_REVISION } from "../../security/companyMutationScope";
 import { apiError } from "@shared/i18n/serverMessages";
@@ -110,10 +111,14 @@ function registerCompanySelectionRoutes(app: Express) {
         return res.status(500).json({ message: "Failed to save session" });
       }
 
+      // The signed-in user as GET /api/auth/me now reports it (the new company's
+      // role and flags), so the client can switch without reloading the app.
+      req.user = sessionCompanyUser(req, userRole.role);
       res.json({
         message: "Company set successfully",
         companyId,
         companyRevision: req.session.companyRevision ?? LEGACY_COMPANY_REVISION,
+        user: await authenticatedUserPayload(req),
       });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });

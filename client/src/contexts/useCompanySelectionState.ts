@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { retailWorkspaceLandingPath } from "@shared/retailWorkspaceLanding";
-import { apiRequest, queryClient, setAppTimezone } from "@/lib/queryClient";
+import { queryClient, setAppTimezone } from "@/lib/queryClient";
+import { switchCompanyOnServer } from "./companySwitchRequest";
 import { cancelCompanySessionQueries, removeCompanySessionQueries } from "@/lib/companyQueryScope";
 import { refetchAuthenticatedUser, refetchCompanySessionQueries } from "./companySessionRefetch";
 import { createCompanySwitchQueue, type CompanySwitchQueue } from "@/lib/companySwitchQueue";
@@ -17,7 +18,7 @@ import {
   resumeCompanyCacheScope,
 } from "@/lib/companyCacheScope";
 import { refreshRealtimeSessionScope } from "@/hooks/use-ws-invalidation";
-import { userCompaniesQueryOptions } from "@/contracts/sessionQueryContracts";
+import { authenticatedUserQueryKey, userCompaniesQueryOptions } from "@/contracts/sessionQueryContracts";
 import type { CompanyType, UserCompanyAssignment } from "@/contracts/sessionContracts";
 
 // Loaded lazily: the prefetch plan only runs after first paint, so it stays out
@@ -76,25 +77,6 @@ function mapCompanyAssignment(assignment: UserCompanyAssignment): Company {
     canAccessCustomers: assignment.canAccessCustomers,
     canDeleteRecords: assignment.canDeleteRecords,
   };
-}
-
-async function switchCompanyOnServer(companyId: number): Promise<{ ok: boolean; revision?: string }> {
-  try {
-    const response = await apiRequest("POST", "/api/auth/set-company", { companyId });
-    let revision: string | undefined;
-    if (response.ok && typeof response.json === "function") {
-      try {
-        const payload: unknown = await response.json();
-        const value = (payload as { companyRevision?: unknown } | null)?.companyRevision;
-        if (typeof value === "string") revision = value;
-      } catch {
-        // Older servers do not return a revision; use legacy compatibility.
-      }
-    }
-    return { ok: response.ok, revision };
-  } catch {
-    return { ok: false };
-  }
 }
 
 export function useCompanySelectionState() {
@@ -204,9 +186,11 @@ export function useCompanySelectionState() {
           return false;
         }
 
-        removeCompanySessionQueries(queryClient, {
-          resetAuthenticatedUser: !isInitialActivation,
-        });
+        // With the switched user in hand, its new role and flags are set in the
+        // same synchronous step as the company, so the app is not reloaded.
+        const switchedUser = isInitialActivation ? undefined : switched.user;
+        removeCompanySessionQueries(queryClient, { resetAuthenticatedUser: !isInitialActivation && !switchedUser });
+        if (switchedUser) queryClient.setQueryData(authenticatedUserQueryKey, switchedUser);
         commitCompanySelection(company, { prefetch: true, serverSynced: true, revision: switched.revision });
         publishCompanySessionCommit(company.id);
         // The WebSocket's company/user scope is captured when it connects. Since
