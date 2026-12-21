@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.25.4",
+    "date": "2026-12-21",
+    "changes": [
+      "Keep legacy purchase-order intercompany accounts connected through company and ledger renames using counterparty IDs, original postings and audited name history.",
+      "Keep account classifications, sales returns, rent controls and Golden Coast cash routing consistent after display-name edits."
+    ]
+  },
+  {
     "version": "3.25.3",
     "date": "2026-12-21",
     "changes": [
