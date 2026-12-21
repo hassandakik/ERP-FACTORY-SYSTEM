@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CustomDataReadEditor } from "@/pages/settings/users/CustomDataReadEditor";
 import { CustomTypeStart } from "@/pages/settings/users/CustomTypeStart";
 import { CustomTypePreview } from "@/pages/settings/users/CustomTypePreview";
 import { newCustomType } from "@shared/customTypeEditorTools";
@@ -22,6 +23,19 @@ describe("custom type editor shortcuts", () => {
       factoryPages: [],
       grants: expect.arrayContaining(["page_accounts", "page_vouchers"]),
     });
+  });
+
+  it("does not silently activate the read pilot or change user assignments", () => {
+    const entry = newCustomType("type", "Warehouse", "warehouse");
+    entry.members = [23, 45];
+    const update = vi.fn();
+    const { rerender } = render(<CustomDataReadEditor entry={entry} update={update} />);
+    const toggle = screen.getByRole("checkbox", { name: "Restrict data reads (pilot)" });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    expect(update).toHaveBeenCalledWith({ ...entry, strictDataReads: true });
+    rerender(<CustomDataReadEditor entry={{ ...entry, businessActions: undefined }} update={update} />);
+    expect(screen.getByRole("checkbox")).toBeDisabled();
   });
 
   it("previews configured deletion windows without pretending to impersonate an employee", () => {

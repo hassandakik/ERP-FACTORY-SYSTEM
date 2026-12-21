@@ -21,6 +21,8 @@ export function CustomTypePreview({ entry }: { entry: CustomUserType }) {
         <dd>{labels.join(", ") || tr("noPermissions")}</dd>
         <dt className="font-medium">{tr("factoryPages")}</dt>
         <dd>{entry.factoryPages === undefined ? tr("legacyMode") : factory.join(", ") || tr("noPermissions")}</dd>
+        <dt className="font-medium">{tr("strictDataReads")}</dt>
+        <dd>{entry.strictDataReads ? tr("strictDataReadsHint") : tr("legacyMode")}</dd>
         <dt className="font-medium">{tr("verifiedActions")}</dt>
         <dd>
           {entry.businessActions === undefined && tr("legacyMode")}
