@@ -27,6 +27,19 @@ import {
   readLinkedCostCorrectionView,
 } from "../../services/containers/offloadCostCorrectionTotals";
 
+/** Golden Coast Daybook views use negative IDs: one charge's two journal lines or one offload's detail. */
+async function readGoldenCoastView(companyId: number, viewId: number) {
+  const chargeId = gcChargeIdFromView(-viewId);
+  if (chargeId !== null) {
+    const lines = await readGcChargeEntries(companyId, chargeId);
+    return lines ? { status: 200, body: lines } : { status: 404, body: { message: "Golden Coast charge not found" } };
+  }
+  const offloadId = gcOffloadIdFromView(viewId);
+  if (offloadId === null) return null;
+  const detail = await readGcOffloadDetail(companyId, offloadId);
+  return detail ? { status: 200, body: detail } : { status: 404, body: { message: "Golden Coast offload not found" } };
+}
+
 export function registerOffloadDetailRoutes(app: Express) {
   // Get full offload detail with items for daybook view
   app.get("/api/offloads/:id", requireAuth, async (req, res) => {
@@ -40,16 +53,8 @@ export function registerOffloadDetailRoutes(app: Express) {
       if (offloadId < 0) {
         if (hasRolePermission(access.role, "pos.terminal"))
           return res.status(404).json({ message: "Offload not found" });
-        const chargeId = gcChargeIdFromView(-offloadId);
-        const gcOffloadId = gcOffloadIdFromView(offloadId);
-        if (chargeId !== null) {
-          const data = await readGcChargeEntries(access.activeCompanyId, chargeId);
-          return data ? res.json(data) : res.status(404).json({ message: "Golden Coast charge not found" });
-        }
-        if (gcOffloadId !== null) {
-          const data = await readGcOffloadDetail(access.activeCompanyId, gcOffloadId);
-          return data ? res.json(data) : res.status(404).json({ message: "Golden Coast offload not found" });
-        }
+        const goldenCoast = await readGoldenCoastView(access.activeCompanyId, offloadId);
+        if (goldenCoast) return res.status(goldenCoast.status).json(goldenCoast.body);
         if (offloadId < -2147483647) return res.status(404).json({ message: "Offload not found" });
         const linked = await readLinkedOffloadDetail(-offloadId, access.activeCompanyId);
         return linked

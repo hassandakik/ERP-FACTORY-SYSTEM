@@ -177,8 +177,8 @@ describe("Golden Coast offload credit accounts", () => {
   it("accepts local Loans and payables only for charges and refuses foreign or inactive ledgers", () =>
     run(async (w) => {
       const createLedger = async (type: string) => Number((await w.client.query(
-        `INSERT INTO ledger_accounts (company_id, code, name, account_type, active) VALUES ($1, $2, $2, $3, true) RETURNING id`,
-        [w.companyId, `CREDIT-${++seq}`, type]
+        `INSERT INTO ledger_accounts (company_id, code, name, account_type, active) VALUES ($1, $2, $3, $4, true) RETURNING id`,
+        [w.companyId, `CREDIT-${++seq}`, `CREDIT-${seq}`, type]
       )).rows[0].id);
       const loans = await createLedger("Loans");
       const payable = await createLedger("Liability");

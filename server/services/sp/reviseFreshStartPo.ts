@@ -5,6 +5,7 @@ import { poSnapshot, poTotals, type PoRow } from "@shared/freshStartPo";
 import { db, type DbTransaction } from "../../db";
 import { editPostedFactoryVoucherTx, type FactoryVoucherEditActor } from "../factory/factoryVoucherCorrection";
 import { usdLineAmounts } from "../factory/factory-voucher-posting/factoryVoucherPosting";
+import { restateVoucherEntryAmountsTx } from "../accounting/replaceVoucherEntriesTx";
 import { loadFundedContainer } from "../../routes/sp/loadFundedContainer";
 import { GoldenCoastPhase8RouteError } from "../../routes/sp/spGoldenCoastRouteSupport";
 import {
@@ -76,8 +77,13 @@ async function updateFunding(
     .update(vouchers)
     .set({ totalAmount: total })
     .where(and(eq(vouchers.companyId, companyId), eq(vouchers.id, voucherId)));
-  await tx.update(voucherEntries).set(usdLineAmounts(total, 0)).where(eq(voucherEntries.id, debit.id));
-  await tx.update(voucherEntries).set(usdLineAmounts(0, total)).where(eq(voucherEntries.id, credit.id));
+  for (const [entryId, amounts] of [
+    [debit.id, usdLineAmounts(total, 0)],
+    [credit.id, usdLineAmounts(0, total)],
+  ] as const) {
+    if (!(await restateVoucherEntryAmountsTx(tx, { voucherId, entryId, amounts })))
+      conflict("Unexpected funding accounts.");
+  }
 }
 
 export async function reviseFreshStartPo(actor: FactoryVoucherEditActor, companyId: number, input: Revision) {

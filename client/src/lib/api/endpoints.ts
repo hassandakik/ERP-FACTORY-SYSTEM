@@ -207,6 +207,8 @@ export const API = {
     /** Supplier Partner containers; one container is `${path}/:id`. */
     containers: resource("/api/sp/containers"),
     payableReport: resource("/api/sp/report/payable"),
+    /** Supplier Partner offloads; one offload's reversal is `${path}/:id/reverse`. */
+    offloads: resource("/api/sp/offloads"),
     goldenCoastFreshStartImport: resource("/api/sp/golden-coast/phase8/containers/import-excel"),
     stock: resource("/api/sp/stock"),
     profitReport: resource("/api/sp/report/profit"),
