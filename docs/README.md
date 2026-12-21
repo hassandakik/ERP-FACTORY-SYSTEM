@@ -169,6 +169,11 @@ Roles, the access manifest, Permissions V2 and the security posture.
 | [erp-test-company.md](security/erp-test-company.md) | Provisioning an isolated ERP test company and its limited tester account |
 | [individual-access-overrides.md](security/individual-access-overrides.md) | Live per-person Allow / Deny on any module, page, tab, action, field or export, its hard limits (POS, Admin and Developer unchanged) and where it is enforced |
 | [custom-user-types.md](security/custom-user-types.md) | Shared permission sets for Normal Users, company isolation, assignment and verification |
+| [custom-route-access-phase1.md](security/custom-route-access-phase1.md) | Independent reviewed page routes and tab access |
+| [custom-page-action-phase2.md](security/custom-page-action-phase2.md) | Reviewed page-action selections |
+| [custom-delete-windows-phase3.md](security/custom-delete-windows-phase3.md) | Verified record deletion windows and remaining coverage |
+| [custom-financial-fields-phase4.md](security/custom-financial-fields-phase4.md) | Financial field projection and limitations |
+| [custom-employee-simulation-phase5.md](security/custom-employee-simulation-phase5.md) | Read-only saved employee access simulation |
 | [manifest-driven-access-consolidation.md](security/manifest-driven-access-consolidation.md) | The access boundary: per-route access declarations, the one middleware that enforces them, and how to add or change a route |
 | [permissions-control-center-activation.md](security/permissions-control-center-activation.md) | Create Only activation: evidence, staging procedure, rollout, rollback and monitoring |
 | [permissions-control-center-admin-guide.md](security/permissions-control-center-admin-guide.md) | Shadow role/user permission editor instructions, audit review and troubleshooting |

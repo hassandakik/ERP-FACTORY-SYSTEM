@@ -36,7 +36,7 @@ export async function readCustomTypes(companyId: number, actor?: string) {
     .from(systemSettings)
     .where(eq(systemSettings.key, directoryKey(companyId)));
   const members = await peopleFor(db, companyId);
-  const people = members.filter((person) => person.userId !== actor).map(({ id, username }) => ({ id, username }));
+  const people = members.filter((person) => person.userId !== actor);
   const directory = row ? activeDirectory(row.value, new Set(people.map((p) => p.id))) : emptyDirectory();
   return { companyId, people, ...directory };
 }

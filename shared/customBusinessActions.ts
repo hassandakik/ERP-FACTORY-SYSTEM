@@ -1,7 +1,8 @@
 import type { AccessControlResource } from "./accessControlV2";
 import { CREATE_ONLY_VERIFIED_CREATE_SIGNATURES, type CreateOnlyVerifiedCreateName } from "./createOnlyRolePolicy";
 
-type VerifiedAction = "create" | "delete";
+export const VERIFIED_CUSTOM_ACTION_NAMES = ["create", "edit", "delete"] as const;
+type VerifiedAction = (typeof VERIFIED_CUSTOM_ACTION_NAMES)[number];
 export interface CustomBusinessGrant {
   resource: AccessControlResource;
   action: VerifiedAction;
@@ -32,6 +33,17 @@ const creates = Object.entries(CREATE_ONLY_VERIFIED_CREATE_SIGNATURES).flatMap((
 /** Only explicit, handler-reviewed routes. Never authorize from the candidate map. */
 export const VERIFIED_CUSTOM_ACTIONS = [
   ...creates,
+  { signature: "PATCH /api/suppliers/:id", resource: "erp.suppliers", action: "edit" },
+  { signature: "PUT /api/customers/:id", resource: "erp.customers", action: "edit" },
+  {
+    signature: "PATCH /api/factory/customer-orders/:id/loading-note",
+    resource: "factory.customer_orders",
+    action: "edit",
+  },
+  { signature: "PATCH /api/stock-items/:id", resource: "erp.stock_items", action: "edit" },
+  { signature: "DELETE /api/stock-items/:id", resource: "erp.stock_items", action: "delete" },
+  { signature: "DELETE /api/suppliers/:id", resource: "erp.suppliers", action: "delete" },
+  { signature: "DELETE /api/customers/:id", resource: "erp.customers", action: "delete" },
   { signature: "DELETE /api/factory/mix-batches/:id", resource: "factory.mix_batches", action: "delete" },
   { signature: "DELETE /api/factory/customer-orders/:id", resource: "factory.customer_orders", action: "delete" },
 ] as const;

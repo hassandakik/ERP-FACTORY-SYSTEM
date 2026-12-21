@@ -1,3 +1,4 @@
+import { customAdvancedGrantError } from "./customFinancialFields";
 import { validCustomFactoryPages } from "./customFactoryPages";
 import { validCustomBusinessGrants, type CustomBusinessGrant } from "./customBusinessActions";
 import { COMPANY_ROLE_NAMES } from "./accessControlV2RolePermissions";
@@ -13,6 +14,10 @@ export interface CustomUserType {
   name: string;
   grants: string[];
   factoryPages?: string[];
+  customRoutePaths?: string[]; // Explicit pilot; absent preserves saved access.
+  maskFinancialFields?: true; // Explicit reviewed field projection; requires strict reads.
+  strictDataReads?: true; // Explicit pilot opt-in; absent preserves existing access.
+  pageActionSignatures?: string[]; // Exact reviewed operation selections; absent is legacy.
   businessActions?: CustomBusinessGrant[]; // undefined preserves existing behavior; [] denies business mutations
   members: number[]; // Membership IDs, never reusable global user IDs
 }
@@ -24,7 +29,8 @@ export interface TypeDirectory {
 
 export interface TypeEditorData extends TypeDirectory {
   companyId: number;
-  people: { id: number; username: string }[];
+  people: { id: number; username: string; userId?: string }[];
+  history?: { id: number; username: string; action: string; createdAt: string; changes: unknown }[];
 }
 
 export function customTypeGrantError(entry: CustomUserType): string | null {
@@ -37,7 +43,7 @@ export function customTypeGrantError(entry: CustomUserType): string | null {
   if (entry.businessActions !== undefined && !validCustomBusinessGrants(entry.businessActions)) {
     return "Choose valid verified business actions and deletion limits.";
   }
-  return null;
+  return customAdvancedGrantError(entry);
 }
 
 export function customTypeError(directory: TypeDirectory, entry: CustomUserType, eligible: Set<number>) {

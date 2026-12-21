@@ -22,11 +22,11 @@ export function invalidateStockItemLists() {
   void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
 }
 
-export function useDeleteStockItemsDialog(selection: StockItemSelection) {
+export function useDeleteStockItemsDialog(selection: StockItemSelection, singleOnly = false) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const deleteMutation = useMutation({
-    mutationFn: async (ids: number[]) => apiRequest("POST", STOCK_ITEMS_PATHS.bulkDelete, { ids }),
+    mutationFn: async (ids: number[]) => deleteStockItemsRequest(ids, singleOnly),
     onSuccess: () => {
       invalidateStockItemLists();
       selection.clear();
@@ -83,4 +83,10 @@ export function DeleteStockItemsDialog({
       </AlertDialogContent>
     </AlertDialog>
   );
+}
+
+function deleteStockItemsRequest(ids: number[], singleOnly: boolean) {
+  if (!singleOnly) return apiRequest("POST", STOCK_ITEMS_PATHS.bulkDelete, { ids });
+  if (ids.length !== 1) throw new Error("Select one stock item for verified deletion.");
+  return apiRequest("DELETE", "/api/stock-items/" + ids[0]);
 }

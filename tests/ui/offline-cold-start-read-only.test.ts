@@ -76,14 +76,13 @@ const me = { id: userId, username: "operator", role: "Manager", active: true };
 const sessionCompany = { companyId };
 const companies = [{ companyId, companyName: "Factory", companyActive: true }];
 
-function serveIdentity(user: unknown = me, assignments: unknown = companies) {
+function serveIdentity(user: unknown = me, assignments: unknown = companies, selected: unknown = sessionCompany) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
-      const payload =
-        url === "/api/auth/me" ? user : url === "/api/auth/session-company" ? sessionCompany : assignments;
+      const payload = url === "/api/auth/me" ? user : url === "/api/auth/session-company" ? selected : assignments;
       return new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } });
-    }),
+    })
   );
 }
 
@@ -98,7 +97,7 @@ async function prepareOnline() {
   expect(await cache.verifyOfflineReadScope(companyId)).toEqual({ companyId, userId });
   await cache.saveVerifiedOfflineReadBatch(
     { companyId, userId, snapshots: [{ url: source, body }], total: 1 },
-    passphrase,
+    passphrase
   );
   return cache;
 }
@@ -155,8 +154,8 @@ describe("Read-only cold start (decision 10)", () => {
     await expect(
       cache.saveVerifiedOfflineReadBatch(
         { companyId, userId, snapshots: [{ url: source, body }], total: 1 },
-        passphrase,
-      ),
+        passphrase
+      )
     ).rejects.toThrow();
   });
 
@@ -203,6 +202,16 @@ describe("Read-only cold start (decision 10)", () => {
     expect(store.snapshots.size).toBe(0);
   });
 
+  it("wipes previously prepared data on a strict custom type restriction without a role change", async () => {
+    const cache = await prepareOnline();
+    serveIdentity(me, companies, { companyId, offlineReadRestricted: true });
+    expect(await cache.verifyOfflineReadScope(companyId)).toBeNull();
+    expect(store.tickets.size).toBe(0);
+    expect(store.grants.size).toBe(0);
+    expect(store.snapshots.size).toBe(0);
+    expect(await cache.readPreparedOfflineResponse("GET", source)).toBeNull();
+  });
+
   it("ends the read-only view when the user is verified online again", async () => {
     await prepareOnline();
     const cache = await restart();
@@ -236,6 +245,18 @@ describe("verified offline read scope refresh", () => {
     expect(await scope.reverifyUnlockedOfflineScope(actor, liveTransport, signal)).toBe(false);
   });
 
+  it("revokes the unlocked vault during refresh when custom access becomes online-only", async () => {
+    await prepareOnline();
+    const scope = await import("@/lib/offline/saveVerifiedOfflineReadBatch");
+    serveIdentity(me, companies, { companyId, offlineReadRestricted: true });
+    expect(await scope.reverifyUnlockedOfflineScope(actor, fetch, new AbortController().signal)).toBe(false);
+    expect(scope.verifiedTransactionIdentity(actor)).toBeNull();
+    expect(scope.unlockedVault).toBeNull();
+    expect(store.tickets.size).toBe(0);
+    expect(store.grants.size).toBe(0);
+    expect(store.snapshots.size).toBe(0);
+  });
+
   it("does not clear a live unlocked vault on network or transient service failure", async () => {
     await prepareOnline();
     const scope = await import("@/lib/offline/saveVerifiedOfflineReadBatch");
@@ -250,8 +271,8 @@ describe("verified offline read scope refresh", () => {
         async () => {
           throw new Error("network");
         },
-        signal,
-      ),
+        signal
+      )
     ).toBe(false);
     expect(scope.unlockedVault).toBe(vault);
     const cached = async () => new Response("{}", { headers: { "X-ERP-Offline-Snapshot": "1" } });
@@ -264,7 +285,7 @@ describe("verified offline read scope refresh", () => {
     const scope = await import("@/lib/offline/saveVerifiedOfflineReadBatch");
     const signal = new AbortController().signal;
     expect(
-      await scope.reverifyUnlockedOfflineScope(actor, async () => new Response(null, { status: 403 }), signal),
+      await scope.reverifyUnlockedOfflineScope(actor, async () => new Response(null, { status: 403 }), signal)
     ).toBe(false);
     expect(scope.getVerifiedOfflineReadScope()).toBeNull();
     expect(store.grants.size).toBe(0);
@@ -290,7 +311,7 @@ describe("verified offline read scope refresh", () => {
       return liveTransport(url);
     };
     expect(await scope.reverifyUnlockedOfflineScope(actor, revokeWhileReading, new AbortController().signal)).toBe(
-      false,
+      false
     );
     expect(scope.getVerifiedOfflineReadScope()).toBeNull();
   });
@@ -298,17 +319,17 @@ describe("verified offline read scope refresh", () => {
   it("rejects malformed actors and invalid identity responses before granting authority", async () => {
     const scope = await import("@/lib/offline/saveVerifiedOfflineReadBatch");
     expect(() => scope.activateVerifiedOfflineReadScope({ companyId: 0, userId })).toThrow(
-      "OFFLINE_READ_ACTOR_INVALID",
+      "OFFLINE_READ_ACTOR_INVALID"
     );
     expect(() => scope.activateVerifiedOfflineReadScope({ companyId, userId: " " })).toThrow(
-      "OFFLINE_READ_ACTOR_INVALID",
+      "OFFLINE_READ_ACTOR_INVALID"
     );
     expect(await scope.verifyOfflineReadScope(0)).toBeNull();
     serveIdentity(null, companies);
     expect(await scope.verifyOfflineReadScope(companyId)).toBeNull();
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(null, { status: 401 })),
+      vi.fn(async () => new Response(null, { status: 401 }))
     );
     expect(await scope.verifyOfflineReadScope(companyId)).toBeNull();
     expect(scope.verifiedTransactionIdentity(actor)).toBeNull();
@@ -329,7 +350,7 @@ describe("verified cache publication boundaries", () => {
     expect([...store.grants.values()][0].vaultSalt).toBe(before.vaultSalt);
     await scope.saveVerifiedOfflineReadBatch(
       { ...actor, snapshots: [{ url: source, body }], total: 1 },
-      "new-strong-device-passphrase",
+      "new-strong-device-passphrase"
     );
     expect([...store.grants.values()][0].vaultSalt).not.toBe(before.vaultSalt);
   });
@@ -354,16 +375,16 @@ describe("verified cache publication boundaries", () => {
     const snapshots = [{ url: source, body }];
     const before = [...store.grants.values()];
     await expect(scope.saveVerifiedOfflineReadBatch({ ...actor, snapshots, total: 2 })).rejects.toThrow(
-      "OFFLINE_READ_DATASET_INCOMPLETE",
+      "OFFLINE_READ_DATASET_INCOMPLETE"
     );
     await expect(
-      scope.saveVerifiedOfflineReadBatch({ ...actor, snapshots: [...snapshots, ...snapshots], total: 2 }),
+      scope.saveVerifiedOfflineReadBatch({ ...actor, snapshots: [...snapshots, ...snapshots], total: 2 })
     ).rejects.toThrow("OFFLINE_READ_DATASET_UNVERIFIED");
     await expect(scope.saveVerifiedOfflineReadBatch({ ...actor, companyId: 99, snapshots, total: 1 })).rejects.toThrow(
-      "OFFLINE_READ_SCOPE_MISMATCH",
+      "OFFLINE_READ_SCOPE_MISMATCH"
     );
     await expect(scope.saveVerifiedOfflineReadBatch({ ...actor, snapshots, total: 1 })).rejects.toThrow(
-      "OFFLINE_VAULT_PROTECTION_REQUIRED",
+      "OFFLINE_VAULT_PROTECTION_REQUIRED"
     );
     expect([...store.grants.values()]).toEqual(before);
   });
