@@ -50,45 +50,7 @@ export function FormerTenantStatementDialog({
   companyId: number;
   onClose: () => void;
 }) {
-  const { toast } = useToast();
-  const [exporting, setExporting] = useState(false);
-  const query = "?formerContractId=" + tenant.contractId;
-  const { data, isLoading, isError, refetch } = useQuery<FormerRentalStatement>({
-    queryKey: ["former-rental-statement", companyId, tenant.unitId, tenant.contractId],
-    queryFn: async ({ signal }) => {
-      const statement = (await readApiJson(base + "/" + tenant.unitId + "/detail" + query, {
-        signal,
-        on401: "throw",
-      })) as FormerRentalStatement;
-      if (
-        statement.tenant.companyId !== companyId ||
-        statement.tenant.contractId !== tenant.contractId ||
-        statement.tenant.unitId !== tenant.unitId
-      )
-        throw new Error("Statement scope changed");
-      return statement;
-    },
-  });
-  const excel = async () => {
-    setExporting(true);
-    try {
-      await downloadFromUrl(base + "/" + tenant.unitId + "/statement/export" + query, {
-        fileName: exportFileName("former tenant " + tenant.tenantName + " " + tenant.contractId, "xlsx"),
-      });
-    } catch (error) {
-      toast({
-        title: "Export failed",
-        description: error instanceof Error ? error.message : "Please retry",
-        variant: "destructive",
-      });
-    } finally {
-      setExporting(false);
-    }
-  };
-  const print = () => {
-    if (!data) return;
-    printFormerRentalStatement(data, display);
-  };
+  const { data, isLoading, isError, refetch, exporting, excel, print } = useFormerStatement(tenant, companyId);
   return (
     <Dialog
       open
@@ -132,4 +94,47 @@ export function FormerTenantStatementDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+function useFormerStatement(tenant: FormerTenant, companyId: number) {
+  const { toast } = useToast();
+  const [exporting, setExporting] = useState(false);
+  const query = "?formerContractId=" + tenant.contractId;
+  const { data, isLoading, isError, refetch } = useQuery<FormerRentalStatement>({
+    queryKey: ["former-rental-statement", companyId, tenant.unitId, tenant.contractId],
+    queryFn: async ({ signal }) => {
+      const statement = (await readApiJson(base + "/" + tenant.unitId + "/detail" + query, {
+        signal,
+        on401: "throw",
+      })) as FormerRentalStatement;
+      if (
+        statement.tenant.companyId !== companyId ||
+        statement.tenant.contractId !== tenant.contractId ||
+        statement.tenant.unitId !== tenant.unitId
+      )
+        throw new Error("Statement scope changed");
+      return statement;
+    },
+  });
+  const excel = async () => {
+    setExporting(true);
+    try {
+      await downloadFromUrl(base + "/" + tenant.unitId + "/statement/export" + query, {
+        fileName: exportFileName("former tenant " + tenant.tenantName + " " + tenant.contractId, "xlsx"),
+      });
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description: error instanceof Error ? error.message : "Please retry",
+        variant: "destructive",
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+  const print = () => {
+    if (!data) return;
+    printFormerRentalStatement(data, display);
+  };
+  return { data, isLoading, isError, refetch, exporting, excel, print };
 }

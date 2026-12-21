@@ -63,37 +63,7 @@ function FormerTenantsContent({ companyId }: { companyId: number }) {
           </Button>
         </div>
       ) : (
-        <DataTable
-          rows={rows}
-          rowKey={(t) => t.contractId}
-          emptyMessage={search ? "No matching former tenants." : "No ended contracts."}
-          columns={[
-            { id: "tenant", header: "Tenant", cell: (t) => t.tenantName },
-            {
-              id: "unit",
-              header: "Unit",
-              cell: (t) => (
-                <>
-                  {t.locationGroup} / {t.unitNumber}
-                  <div className="text-xs text-muted-foreground">{t.unitType}</div>
-                </>
-              ),
-            },
-            { id: "contract", header: "Contract", cell: (t) => "#" + t.contractId },
-            { id: "start", header: "Start", cell: (t) => t.startDate },
-            { id: "end", header: "End", cell: (t) => t.endDate ?? "—" },
-            {
-              id: "statement",
-              header: "Statement",
-              phone: "actions",
-              cell: (t) => (
-                <Button variant="outline" size="sm" onClick={() => setSelected(t)}>
-                  View statement
-                </Button>
-              ),
-            },
-          ]}
-        />
+        <FormerTenantTable rows={rows} search={search} setSelected={setSelected} />
       )}
       {selected && (
         <FormerTenantStatementDialog
@@ -104,5 +74,49 @@ function FormerTenantsContent({ companyId }: { companyId: number }) {
         />
       )}
     </div>
+  );
+}
+
+function FormerTenantTable({
+  rows,
+  search,
+  setSelected,
+}: {
+  rows: FormerTenant[];
+  search: string;
+  setSelected: (tenant: FormerTenant) => void;
+}) {
+  return (
+    <DataTable
+      rows={rows}
+      rowKey={(t) => t.contractId}
+      emptyMessage={search ? "No matching former tenants." : "No ended contracts."}
+      columns={[
+        { id: "tenant", header: "Tenant", cell: (t) => t.tenantName },
+        {
+          id: "unit",
+          header: "Unit",
+          cell: (t) => (
+            <>
+              {t.locationGroup} / {t.unitNumber}
+              <div className="text-xs text-muted-foreground">{t.unitType}</div>
+            </>
+          ),
+        },
+        { id: "contract", header: "Contract", cell: (t) => "#" + t.contractId },
+        { id: "start", header: "Start", cell: (t) => t.startDate },
+        { id: "end", header: "End", cell: (t) => t.endDate ?? "—" },
+        {
+          id: "statement",
+          header: "Statement",
+          phone: "actions",
+          cell: (t) => (
+            <Button variant="outline" size="sm" onClick={() => setSelected(t)}>
+              View statement
+            </Button>
+          ),
+        },
+      ]}
+    />
   );
 }
